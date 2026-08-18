@@ -1,3 +1,8 @@
+/*
+ * Copyright (c) 2026 Roland T. Lichti
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
 package de.paladinsinn.torg.codex.data.equivalence;
 
 import org.springframework.data.jpa.repository.JpaRepository;
