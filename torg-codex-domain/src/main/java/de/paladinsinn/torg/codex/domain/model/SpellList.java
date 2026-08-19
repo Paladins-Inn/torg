@@ -5,9 +5,6 @@
 
 package de.paladinsinn.torg.codex.domain.model;
 
-import lombok.Builder;
-import lombok.Value;
-
 import jakarta.validation.constraints.NotNull;
 
 import java.util.List;
@@ -17,19 +14,16 @@ import java.util.UUID;
 /**
  * Framework-independent domain model for a named collection of spells.
  */
-@Value
-@Builder
-public class SpellList {
-    @NotNull
-    UUID id;
-    @NotNull
-    String name;
-    ClearanceLevel clearanceLevel;
-    Set<String> products;
-    String cosm;
-    String unlockingPerk;
-    List<UUID> spells;
-    String text;
-    String notes;
-    String disableIf;
+public record SpellList(
+    @NotNull UUID id,
+    @NotNull String name,
+    ClearanceLevel clearanceLevel,
+    Set<String> products,
+    String cosm,
+    String unlockingPerk,
+    List<UUID> spells,
+    String text,
+    String notes,
+    String disableIf
+) {
 }

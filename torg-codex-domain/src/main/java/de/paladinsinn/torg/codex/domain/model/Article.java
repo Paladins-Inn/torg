@@ -5,9 +5,6 @@
 
 package de.paladinsinn.torg.codex.domain.model;
 
-import lombok.Builder;
-import lombok.Value;
-
 import jakarta.validation.constraints.NotNull;
 
 import java.util.UUID;
@@ -19,13 +16,10 @@ import java.util.UUID;
  * <p>Carries the raw, un-rendered {@code text}; product-gate censorship/markup
  * rendering remains an adapter concern.
  */
-@Value
-@Builder
-public class Article {
-    @NotNull
-    UUID id;
-    @NotNull
-    String name;
-    ClearanceLevel clearanceLevel;
-    String text;
+public record Article(
+    @NotNull UUID id,
+    @NotNull String name,
+    ClearanceLevel clearanceLevel,
+    String text
+) {
 }
