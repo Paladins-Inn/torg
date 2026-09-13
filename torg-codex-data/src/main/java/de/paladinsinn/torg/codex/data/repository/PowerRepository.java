@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.codex.data.repository;
 
+import de.paladinsinn.torg.codex.data.model.ClearanceLevel;
 import de.paladinsinn.torg.codex.data.model.Power;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -14,13 +15,14 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+@SuppressWarnings("unused")
 public interface PowerRepository extends JpaRepository<Power, UUID> {
 
     Optional<Power> findByNameIgnoreCase(String name);
 
     List<Power> findByNameContainingIgnoreCase(String namePart);
 
-    List<Power> findByClearanceLevel(String clearanceLevel);
+    List<Power> findByClearanceLevel(ClearanceLevel clearanceLevel);
 
 
     @Query("SELECT p FROM Power p WHERE :product MEMBER OF p.products")
