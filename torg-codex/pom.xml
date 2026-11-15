@@ -42,6 +42,7 @@
     <spring-cloud.version>2025.1.1</spring-cloud.version>
     <spring-modulith.version>2.0.6</spring-modulith.version>
     <archunit.version>1.4.1</archunit.version>
+    <swagger-request-validator.version>2.44.9</swagger-request-validator.version>
   </properties>
 
   <dependencyManagement>
@@ -299,6 +300,13 @@
     <dependency>
       <groupId>org.testcontainers</groupId>
       <artifactId>testcontainers-postgresql</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <!-- Validates the catalog OpenAPI contract and live responses against it (feature 005, ADR-006). -->
+    <dependency>
+      <groupId>com.atlassian.oai</groupId>
+      <artifactId>swagger-request-validator-core</artifactId>
+      <version>${swagger-request-validator.version}</version>
       <scope>test</scope>
     </dependency>
   </dependencies>

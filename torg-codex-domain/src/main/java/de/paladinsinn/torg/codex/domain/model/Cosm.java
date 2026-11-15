@@ -5,6 +5,8 @@
 
 package de.paladinsinn.torg.codex.domain.model;
 
+import de.paladinsinn.torg.codex.domain.markup.EntityType;
+
 import jakarta.validation.constraints.NotNull;
 
 import java.util.Map;
@@ -23,5 +25,10 @@ public record Cosm(
     Map<String, Integer> axioms,
     String text,
     String worldLaws
-) {
+) implements ProductBoundEntry {
+
+    @Override
+    public EntityType entityType() {
+        return EntityType.COSM;
+    }
 }

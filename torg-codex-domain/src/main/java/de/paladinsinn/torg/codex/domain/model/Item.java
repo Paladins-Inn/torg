@@ -5,6 +5,8 @@
 
 package de.paladinsinn.torg.codex.domain.model;
 
+import de.paladinsinn.torg.codex.domain.markup.EntityType;
+
 import jakarta.validation.constraints.NotNull;
 
 import java.util.Set;
@@ -29,5 +31,10 @@ public record Item(
     String features,
     String additionalFeatures,
     String text
-) {
+) implements ProductBoundEntry {
+
+    @Override
+    public EntityType entityType() {
+        return EntityType.ITEM;
+    }
 }
