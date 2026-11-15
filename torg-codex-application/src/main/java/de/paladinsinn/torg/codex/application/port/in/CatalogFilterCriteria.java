@@ -1,0 +1,92 @@
+/*
+ * Copyright (c) 2026 Roland T. Lichti
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+package de.paladinsinn.torg.codex.application.port.in;
+
+import de.paladinsinn.torg.codex.domain.catalog.CatalogSlugs;
+import de.paladinsinn.torg.codex.domain.catalog.GroupingDimension;
+
+import java.util.Collection;
+import java.util.EnumMap;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+/**
+ * Immutable filter, search, and sort criteria for browsing a catalog category (FR-004, FR-016).
+ *
+ * @param query     optional free-text substring search on entry name
+ * @param cosms     requested cosm filter values
+ * @param groupings requested structured facet filter values by {@link GroupingDimension}
+ * @param sortKey   column sort key (defaults to {@code "name"})
+ * @param direction sort direction (defaults to {@link SortDirection#ASC})
+ */
+public record CatalogFilterCriteria(
+        String query,
+        Set<String> cosms,
+        Map<GroupingDimension, Set<String>> groupings,
+        String sortKey,
+        SortDirection direction) {
+
+    /**
+     * Table sort direction.
+     */
+    public enum SortDirection {
+        ASC,
+        DESC;
+
+        public static SortDirection fromParam(final String raw) {
+            return "desc".equalsIgnoreCase(raw == null ? "" : raw.trim()) ? DESC : ASC;
+        }
+
+        public String paramValue() {
+            return name().toLowerCase(Locale.ROOT);
+        }
+
+        public SortDirection toggled() {
+            return this == ASC ? DESC : ASC;
+        }
+    }
+
+    public CatalogFilterCriteria {
+        query = query == null ? "" : query.trim();
+        cosms = normalizeSet(cosms);
+        Map<GroupingDimension, Set<String>> normalizedGroupings = new EnumMap<>(GroupingDimension.class);
+        if (groupings != null) {
+            groupings.forEach((dim, vals) -> {
+                if (dim != null) {
+                    Set<String> clean = normalizeSet(vals);
+                    if (!clean.isEmpty()) {
+                        normalizedGroupings.put(dim, clean);
+                    }
+                }
+            });
+        }
+        groupings = Map.copyOf(normalizedGroupings);
+        sortKey = sortKey == null || sortKey.isBlank() ? "name" : sortKey.trim();
+        direction = direction == null ? SortDirection.ASC : direction;
+    }
+
+    public static CatalogFilterCriteria empty() {
+        return new CatalogFilterCriteria("", Set.of(), Map.of(), "name", SortDirection.ASC);
+    }
+
+    public boolean hasActiveFilters() {
+        return !query.isEmpty() || !cosms.isEmpty() || !groupings.isEmpty();
+    }
+
+    private static Set<String> normalizeSet(final Collection<String> values) {
+        if (values == null || values.isEmpty()) {
+            return Set.of();
+        }
+        return values.stream()
+                .filter(Objects::nonNull)
+                .map(CatalogSlugs::normalize)
+                .filter(s -> !s.isEmpty())
+                .collect(Collectors.toUnmodifiableSet());
+    }
+}
