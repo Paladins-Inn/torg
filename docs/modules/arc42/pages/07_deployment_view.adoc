@@ -5,6 +5,8 @@ include::partial$config.adoc[]
 ----
 @startuml deployment-view
 
+skinparam actorStyle awesome
+
 together {
   actor "Player" <<Human>> as player
   actor "Editor" <<Human>> as editor
