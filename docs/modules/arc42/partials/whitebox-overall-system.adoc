@@ -5,6 +5,8 @@ include::partial$config.adoc[]
 ----
 @startuml whitebox-torg-codex
 
+skinparam actorStyle awesome
+
 actor "Player" <<Human>> as user
 actor "Editor" <<Human>> as editor
 actor "Services" <<Robots>> as services

@@ -45,6 +45,7 @@ codex --> drivetrhu : publications purchased
 ----
 @startuml usecases
 
+skinparam actorStyle awesome
 left to right direction
 
 actor "Editor" as editor
