@@ -11,8 +11,6 @@ include::partial$abstract.adoc[]
 * {fs01}
 * {fs02}
 * {fs03}
-* {fs04}
-* {fs05}
 
 * {us01}
 * {us02}
@@ -20,9 +18,6 @@ include::partial$abstract.adoc[]
 
 * {co01}
 * {co02}
-* {co03}
-* {co04}
-* {co05}
 
 
 == Quality Goals
@@ -39,20 +34,16 @@ include::partial$abstract.adoc[]
 |===
 |Role/Name|Contact|Expectations
 
-|[[player]]RPG Player
+|[[player]]Torg Player
 |Roland T. Lichti
-|Find conventions and events.
-Find tables to play on.
-Get notified about changes of my convention, events, or game tables.
+|Reads the game reference data
 
-|[[gm]]Game Master
+|[[editor]]Editor
 |Roland T. Lichti
-|Run games at a convention or at an event.
-I want to promote my game table on the convention.
+|Is publisher of the referenced data on DriveThruRPG and manages the data on {system}.
 
-|[[orga]]Convention Organizer
+|[[chief]]Editor-in-Chief
 |Roland T. Lichti
-|Manage one or more conventions or events.
-This should be as painless and easy as possible.
+|Adds publications and assignes editor roles to them.
 
 |===

@@ -4,11 +4,15 @@ include::partial$config.adoc[]
 [plantuml, whitebox-torg-codex]
 ----
 @startuml whitebox-torg-codex
-skinparam componentStyle rectangle
 
-actor "User / Player" as user
+actor "Player" <<Human>> as user
+actor "Editor" <<Human>> as editor
+actor "Services" <<Robots>> as services
+
+editor .l.|> user : is a
 
 interface "DriveThruRPG API" as drivethru
+interface "Torganized Play SSO" as sso
 database  "PostgreSQL"        as db
 
 rectangle "torg-codex" <<SCS, Spring Boot>> {
@@ -18,20 +22,32 @@ rectangle "torg-codex" <<SCS, Spring Boot>> {
     interface "REST API" <<JSON>>      as restapi
   }
 
-  component "torg-codex-data\n(Data Layer)" <<Spring Boot, JPA>> as data {
-    component "DriveThruRPG\nClient"    as dtclient
+  component "torg-codex-application" as app {
+    interface "Application" as port
+
     component "Security &\nUserService" as security
     component "Markup\nGenerator"       as markup
+    component "DriveThruRPG\nClient"    as dtclient
+
+    port --> markup
+  }
+
+  component "torg-codex-data" as data {
     component "Data Model\n& Repository" as model
   }
 
-  frontend -down-> data : uses
-  security -right-> dtclient : authenticates via
-  model    -down-> db        : persists via JPA
+  webui -d-> port
+  restapi -d-> port
+  markup --> model
+  markup --> security
+  security -r-> dtclient : authenticates via
+  model    -d-> db        : persists via JPA
 }
 
-user       -right-> frontend  : HTTP / REST
-dtclient   -down->  drivethru : REST (HTTPS)
+user       -d-> webui
+services   -d-> restapi
+dtclient   -d->  drivethru : REST (HTTPS)
+security   -d-> sso : OIDC\nUMA
 
 @enduml
 ----

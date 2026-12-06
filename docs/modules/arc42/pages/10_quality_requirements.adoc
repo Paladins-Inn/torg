@@ -7,14 +7,13 @@ include::partial$config.adoc[]
 
 |[[REQ-FS,Functional Suitability]] **Functional Suitability**
 |* The software offers a reference for TORG.
+* The software offers a RESTful API to access the data.
 
 |[[REQ-CO,Compatibility]] **Compatibility**
 |* The managed data **has to** integrate into spring-security.
 
 |[[REQ-US,Usability]] **Usability**
 |* The software **has to** be accessible via Web Browsers
-* The software **has to** be internationalized.
-  There has to be localization for at least _German_ and _English_ languages.
 
 |[[REQ-RE,Reliability]] **Reliability**
 |The systems needs to operate for world wide consumption.
@@ -24,9 +23,10 @@ include::partial$config.adoc[]
 This includes using widely used frameworks so help can be given quite easily.
 
 |[[REQ-SE,Security]] **Security**
-|The system needs to be secure and resilient.
-This includes IT security and data protection.
-
+|* The system needs to be secure and resilient.
+* This includes IT security and data protection.
+* Access to data is controlled by DRM based on DriveThruRPGs publication ownership.
+* Editors login via OpenID Connect and are authorized via roles assigned to them.
 |===
 
 
@@ -38,19 +38,23 @@ This includes IT security and data protection.
 + **Requirements**
 -- Functional Suitability (FS)
 ---_ Provide a reference for TORG players and GMs (FS01)
+---_ Data protection and privacy (GDPR) (FS02)
+---_ Offer a RESTful API to access the data (FS03)
 -- Compatibility (CO)
----_ Compatible with discord (CO01)
----_ Compatible with VTT systems (CO02)
+---_ Compatible with VTT systems (CO01)
+---_ Compatible with Spring Security (CO02)
 -- Security (SE)
----_ Data Retention TTL (SE01)
+---_ Secure and resilient operation (SE01)
 ---_ Attribute based access control (ABAC) (SE02)
+---_ Publication ownership based DRM (SE03)
+---_ OpenID Connect editor authorization (SE04)
+---_ Data Retention TTL (SE05)
 
 ++ Usability (US)
 +++_ Web based (US01)
-+++_ Multi-language (US02)
-+++_ Fast Responses (US03)
-+++_ Accessible (US04)
-+++_ Ready for tablet usage (US05)
++++_ Fast Responses (US02)
++++_ Accessible (US03)
++++_ Ready for tablet usage (US04)
 ++ Reliability (RE)
 +++_ Working Hours 24/7 (RE01)
 ++ Maintainability (MT)
@@ -70,34 +74,23 @@ This includes IT security and data protection.
 
 2+h| Functional Suitability
 
-|[[FS01,Provide Event Management (FS01)]] **FS01**
-| Provide a nice interface to manage events.
-This includes drill down to details.
+|[[FS01,Provide TORG Reference (FS01)]] **FS01**
+|Provide a reference for TORG players and game masters.
+The reference includes drill-down navigation to details.
 
-|[[FS03,Self-Service for Users (Gamers, Game Masters, Con Organizers) (FS03)]] **FS03**
-| Users should be able to use the system without help from admins.
+|[[FS02,Data Protection (FS02)]] **FS02**
+|The software needs to conform to the GDPR in Europe.
 
-|[[FS04,Notification System to users (FS04)]] **FS04**
-| There should be push notifcations when events change.
-Users should be able to subscribe or mute events.
-
-|[[FS05,Data Display for Events (FS05)]] **FS05**
-| Event Organizers should be able to display their events ongoing for all sessions in public displays.
-
+|[[FS03,RESTful API (FS03)]] **FS03**
+|The software offers a RESTful API to access the managed data.
 
 2+h| Compatibility
 
-|[[CO01,Compatible with discord (CO01)]] **CO01**
-|The system should offer a discord bot to use the data.
-
-|[[CO02,Compatible with 3words (CO02)]] **CO02**
-|The system should be able to display and search for 3words locations.
-
-|[[CO03,Compatible with OpenStreetMap (CO03)]] **CO03**
-|The system should display events using OpenStreetMap.
-
-|[[CO04,Compatible with VTT systems (CO04)]] **CO04**
+|[[CO01,Compatible with VTT systems (CO01)]] **CO01**
 |The system should offer direct links to Virtual Table Top systems like Roll20 or FoundryVTT.
+
+|[[CO02,Compatible with Spring Security (CO02)]] **CO02**
+|The managed data and authorization model should integrate with Spring Security.
 
 
 2+h| Usability
@@ -105,11 +98,7 @@ Users should be able to subscribe or mute events.
 |[[US01,Web based (US01)]] **US01**
 |The main interface should be web based.
 
-|[[US02,Multi Language (US02)]] **US02**
-|The system **has to** be available at least in *German* and *English*
-Other translations should be easy to add.
-
-|[[US03,Fast Response Times (US03)]] **US03**
+|[[US02,Fast Response Times (US02)]] **US02**
 | Request have to be answered quickly. The following time percentiles are sufficient:
 [cols="<.<1,<.<1",width=40%,options="header",frame="topbot",grid="rows"]
 !===
@@ -119,11 +108,11 @@ Other translations should be easy to add.
 !5%!5s
 !===
 
-|[[US04,Accessible (US04)]] **US04**
+|[[US03,Accessible (US03)]] **US03**
 |The system should be as accessible as possible.
 This includes following the {w3c01} and the {eu-barrierefreiheit}.
 
-|[[US05,Ready for tablet usage (US05)]] **US05**
+|[[US04,Ready for tablet usage (US04)]] **US04**
 |The system should be usable on tablets as well as on desktop computers.
 
 2+h| Reliability
@@ -141,14 +130,25 @@ So the systems have to work 24/7. There is no maintenance window available where
 |[[MT02,12 Factor (MT02)]] **MT02**
 |Following the guidelines of 'The Twelve-Factor App' {12factor} support the maintainability and resilience of the system.
 
+|[[MT03,Hexagonal Architecture (MT03)]] **MT03**
+|The software follows the ports-and-adapters structure described by the hexagonal architecture.
+
 
 2+h| Security
 
-|[[FS02,Data Protection (FS02)]] **FS02**
-|The software needs to conform to the GDPR in Europe.
+|[[SE01,Secure and resilient operation (SE01)]] **SE01**
+|The system needs to be secure and resilient.
 
-|[[US06,Attribute based access control (ABAC) (US06)]] **US06**
-|The system should use ABAC (&uparrow;xref:08_concepts/abac.adoc[]) to manage permissions.
-Uses should be able to form groups and manage eents on group level.
+|[[SE02,Attribute based access control (SE02)]] **SE02**
+|The system should control permissions at resource and scope level.
+
+|[[SE03,Publication ownership DRM (SE03)]] **SE03**
+|Access to publications and related catalog data is controlled by DriveThruRPG publication ownership.
+
+|[[SE04,OpenID Connect editor authorization (SE04)]] **SE04**
+|Editors authenticate with OpenID Connect and are authorized through assigned roles.
+
+|[[SE05,Data retention TTL (SE05)]] **SE05**
+|Personal and retained event data follows the documented retention and deletion TTL.
 
 |===

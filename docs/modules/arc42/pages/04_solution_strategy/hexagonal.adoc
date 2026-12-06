@@ -1,10 +1,6 @@
 = Hexagonal Module Structure
 include::partial$config.adoc[]
 
-Following the architecture migration described in
-link:https://github.com/Paladins-Inn/torg-codex/tree/main/specs/architecture-migration[
-`specs/architecture-migration/`], {system} is split into four Maven reactor modules that
-enforce a strict, one-directional hexagonal (ports-and-adapters) dependency chain.
 
 == Overview diagram
 
