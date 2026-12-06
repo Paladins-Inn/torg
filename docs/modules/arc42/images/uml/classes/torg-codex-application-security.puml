@@ -166,6 +166,37 @@ class DriveThruUserService {
 }
 
 
+class EditorialPublicationReconciler {
+	{field} {static} -log : Logger
+	{field} -registry : EditorialPublicationRegistry
+	{method} +onApplicationEvent ( event : ApplicationReadyEvent ) : void
+	{method} ~start () : CompletableFuture
+}
+
+
+class EditorialSecurityConfig {
+	{field} {static} -API_CHAIN_ORDER : int
+	{field} {static} -API_MEDIA_TYPE : String
+	{field} {static} -CONNECT_TIMEOUT : Duration
+	{field} {static} -EDITORS : String
+	{field} {static} -READ_TIMEOUT : Duration
+	{field} {static} -START : String
+	{field} {static} -WWW_AUTHENTICATE : String
+	{field} -provider : EditorialProvider
+	{method} -browserUser ( req : OidcUserRequest , permissions : KeycloakEditorialPermissions ) : EditorialBrowserUser
+	{method}  {static} -disabled ( http : HttpSecurity , status : int ) : SecurityFilterChain
+	{method} ~editorialApi ( http : HttpSecurity , permissions : KeycloakEditorialPermissions ) : SecurityFilterChain
+	{method} ~editorialBrowser ( http : HttpSecurity , permissions : KeycloakEditorialPermissions , uiCors : CorsConfigurationSource ) : SecurityFilterChain
+	{method} ~editorialPermissions ( identities : EditorialIdentityPort , mappings : EditorialPublicationResources ) : KeycloakEditorialPermissions
+	{method}  {static} ~editorialProvider ( clients : ObjectProvider , decoders : ObjectProvider , resources : OAuth2ResourceServerProperties ) : EditorialProvider
+	{method} ~editorialPublicationReconciler ( registry : EditorialPublicationRegistry ) : EditorialPublicationReconciler
+	{method} ~editorialPublicationRegistry ( mappings : EditorialPublicationResources ) : EditorialPublicationRegistry
+	{method}  {static} -editorsPath ( req : HttpServletRequest ) : boolean
+	{method}  {static} -problem ( res : HttpServletResponse , status : int , code : String ) : void
+	{method}  {static} -unavailable ( failure : Throwable ) : boolean
+}
+
+
 annotation EnableDrivethruRPGSecurity
 
 class GenerationAwareSecurityContextRepository {
@@ -179,6 +210,41 @@ class GenerationAwareSecurityContextRepository {
 	{method} +markLoggedOut ( request : HttpServletRequest ) : void
 	{method} +saveContext ( context : SecurityContext , request : HttpServletRequest , response : HttpServletResponse ) : void
 	{method} +saveExplicitAuthentication ( authentication : Authentication , syncState : DriveThruSessionSyncState , fingerprint : ApiKeyFingerprint , request : HttpServletRequest , response : HttpServletResponse ) : void
+}
+
+
+class KeycloakEditorialPermissions {
+	{field} {static} -CHIEF : String
+	{field} {static} -EDITOR : String
+	{field} -client : RestClient
+	{field} -identities : EditorialIdentityPort
+	{field} -provider : EditorialProvider
+	{field} -publications : EditorialPublicationResources
+	{method} +chief () : boolean
+	{method}  {static} -credential ( auth : Authentication ) : Credential
+	{method} +current ( operation : Operation ) : Grants
+	{method} +currentEditor () : Optional
+	{method}  {static} ~denied () : AccessDeniedException
+	{method} ~eligible ( auth : Authentication ) : Eligible
+	{method} ~roles ( claims : Map ) : Collection
+	{method}  {static} -scope ( op : Operation ) : String
+	{method} ~ticket ( eligible : Eligible , operation : Operation ) : String
+	{method} -tokenUri () : String
+}
+
+
+class KeycloakEditorialPublicationRegistry {
+	{field} {static} -RESOURCE_TYPE : String
+	{field} {static} -SCOPES : List
+	{field} -client : RestClient
+	{field} {static} -log : Logger
+	{field} -provider : EditorialProvider
+	{field} -resources : EditorialPublicationResources
+	{method} -protectionToken () : String
+	{method} +reconcile () : int
+	{method} +register ( publicationId : UUID , codexId : String ) : boolean
+	{method} -resource ( token : String , name : String ) : String
+	{method}  {static} -valid ( resourceId : String ) : String
 }
 
 

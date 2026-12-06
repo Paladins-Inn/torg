@@ -10,9 +10,11 @@ import de.paladinsinn.torg.codex.application.port.out.CallerProductsPort;
 import de.paladinsinn.torg.codex.application.port.out.CatalogAccessObserver;
 import de.paladinsinn.torg.codex.application.port.out.CatalogPersistencePort;
 import de.paladinsinn.torg.codex.application.port.out.CatalogUsageObserver;
+import de.paladinsinn.torg.codex.application.port.out.EditorialPermissionsPort;
 import de.paladinsinn.torg.codex.domain.access.AccessDecision;
 import de.paladinsinn.torg.codex.domain.access.CatalogAccessPolicy;
 import de.paladinsinn.torg.codex.domain.access.EntryAccess;
+import de.paladinsinn.torg.codex.domain.access.EditorialScope;
 import de.paladinsinn.torg.codex.domain.access.OwnedProducts;
 import de.paladinsinn.torg.codex.domain.catalog.CatalogArea;
 import de.paladinsinn.torg.codex.domain.catalog.CatalogSlugs;
@@ -24,7 +26,9 @@ import de.paladinsinn.torg.codex.domain.model.ReferencesEntries;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -51,6 +55,22 @@ public final class RestrictedCatalogQueryService<T extends ProductBoundEntry> im
     private final CatalogAccessPolicy policy;
     private final ReferenceFilter<T> references;
     private final CatalogUsageObserver usageObserver;
+    private final EditorialPermissionsPort editorialPermissions;
+
+    private static final EditorialPermissionsPort NO_EDITORIAL_ACCESS = op -> EditorialScope.Grants.NONE;
+    private static final int MAX_EDITORIAL_PAGE_SIZE = 100;
+
+    /**
+     * The two independent authorization mechanisms at the composition boundary.
+     * @param reader effective reader ownership
+     * @param editorial effective editorial permissions
+     */
+    public record AccessPorts(CallerProductsPort reader, EditorialPermissionsPort editorial) {
+        public AccessPorts {
+            Objects.requireNonNull(reader);
+            Objects.requireNonNull(editorial);
+        }
+    }
 
     public RestrictedCatalogQueryService(
             final EntityType area,
@@ -68,8 +88,15 @@ public final class RestrictedCatalogQueryService<T extends ProductBoundEntry> im
             final CatalogAccessObserver observer,
             final CatalogAccessPolicy policy,
             final CatalogUsageObserver usageObserver) {
+        this(area, persistence, callerProducts, observer, policy, usageObserver, NO_EDITORIAL_ACCESS);
+    }
+
+    public RestrictedCatalogQueryService(
+            EntityType area, CatalogPersistencePort<T> persistence, CallerProductsPort callerProducts,
+            CatalogAccessObserver observer, CatalogAccessPolicy policy, CatalogUsageObserver usageObserver,
+            EditorialPermissionsPort editorialPermissions) {
         this(area, persistence, callerProducts, observer, policy, (entries, owned) -> entries,
-                Objects.requireNonNull(usageObserver, "usageObserver must not be null"));
+                Objects.requireNonNull(usageObserver), Objects.requireNonNull(editorialPermissions));
     }
 
     public static <L extends ProductBoundEntry & ReferencesEntries<L>> RestrictedCatalogQueryService<L> withReferences(
@@ -90,9 +117,47 @@ public final class RestrictedCatalogQueryService<T extends ProductBoundEntry> im
             final CatalogAccessPolicy policy,
             final ReferencedEntryResolver<L> resolver,
             final CatalogUsageObserver usageObserver) {
+        return withReferences(area, persistence, new AccessPorts(callerProducts, NO_EDITORIAL_ACCESS),
+                observer, policy, resolver, usageObserver);
+    }
+
+    public static <L extends ProductBoundEntry & ReferencesEntries<L>> RestrictedCatalogQueryService<L> withReferences(
+            EntityType area, CatalogPersistencePort<L> persistence, AccessPorts access,
+            CatalogAccessObserver observer, CatalogAccessPolicy policy, ReferencedEntryResolver<L> resolver,
+            CatalogUsageObserver usageObserver) {
         return new RestrictedCatalogQueryService<>(
-                area, persistence, callerProducts, observer, policy, resolver::filter,
-                Objects.requireNonNull(usageObserver, "usageObserver must not be null"));
+                area, persistence, access.reader(), observer, policy, resolver::filter,
+                Objects.requireNonNull(usageObserver), access.editorial());
+    }
+
+    @Override
+    public EditorialPage editorialSearch(String search, int offset, int limit) {
+        var grants = editorialPermissions.current(EditorialPermissionsPort.Operation.READ);
+        if (offset < 0 || limit < 1 || limit > MAX_EDITORIAL_PAGE_SIZE) {
+            throw new IllegalArgumentException("Invalid editorial page");
+        }
+        if (!grants.chief() && grants.publicationIds().isEmpty()) {
+            return new EditorialPage(List.of(), null);
+        }
+        String query = search == null ? "" : search.strip().toLowerCase(Locale.ROOT);
+        List<EditorialSummary> hits = persistence.findAll().stream()
+                .filter(grants::allows)
+                .filter(entry -> entry.name().toLowerCase(Locale.ROOT).contains(query))
+                .sorted(Comparator.comparing(ProductBoundEntry::name).thenComparing(ProductBoundEntry::id))
+                .skip(offset).limit(limit + 1L)
+                .map(entry -> new EditorialSummary(entry.id(), entry.name())).toList();
+        return hits.size() > limit
+                ? new EditorialPage(hits.subList(0, limit), offset + limit)
+                : new EditorialPage(hits, null);
+    }
+
+    @Override
+    public Optional<EditorialDetail<T>> editorialDetail(UUID id) {
+        var grants = editorialPermissions.current(EditorialPermissionsPort.Operation.READ);
+        if (!grants.chief() && grants.publicationIds().isEmpty()) {
+            return Optional.empty();
+        }
+        return persistence.findById(id).filter(grants::allows).map(EditorialDetail::new);
     }
 
     @Override

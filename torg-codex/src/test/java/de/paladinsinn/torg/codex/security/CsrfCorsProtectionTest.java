@@ -77,7 +77,7 @@ class CsrfCorsProtectionTest {
         originalAllowedOrigins = List.copyOf(webCorsProperties.getAllowedOrigins());
         driveThruProperties.setBaseUrl(wmRuntimeInfo.getHttpBaseUrl() + "/api/vBeta");
         webCorsProperties.setAllowedOrigins(List.of());
-        mockMvc = MockMvcBuilders.webAppContextSetup(webApplicationContext)
+        mockMvc = BrowserSessionCookie.presentSessionCookie(MockMvcBuilders.webAppContextSetup(webApplicationContext))
                 .apply(springSecurity())
                 .build();
     }

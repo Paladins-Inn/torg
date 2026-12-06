@@ -25,22 +25,22 @@ class CatalogEntryContractTest {
 
         List<CatalogEntry> samples = List.of(
                 new Cosm(id, "aysle", "Aysle", ClearanceLevel.ALPHA, products, Map.of("Magic", 24), "text", "laws"),
-                new Race(id, "Elf", ClearanceLevel.ALPHA, products, true, Map.of(), "abilities", "text", "perk"),
-                new Perk(id, "Ace Pilot", ClearanceLevel.BETA, products, false, Set.of("universal"), "prowess", "prereq", "text"),
-                new PerkGroup(id, "Prowess", ClearanceLevel.ALPHA, products, "text", "infos"),
-                new Spell(id, "Fireball", ClearanceLevel.ALPHA, products, "14", Map.of(), "1 action", new DifficultyNumber("standard", "12"), "50m", "instant", "text"),
-                new SpellList(id, "Arcane", ClearanceLevel.ALPHA, products, Set.of("aysle"), Set.of("spellcraft"), List.of(), "text", "notes", null),
-                new Miracle(id, "Blessing", ClearanceLevel.ALPHA, products, "12", Map.of(), "1 action", new DifficultyNumber("standard", "10"), "touch", "scene", "text"),
-                new MiracleList(id, "Core Miracles", ClearanceLevel.ALPHA, products, Set.of("living-land"), Set.of("faith"), List.of(), "text", "notes", null),
-                new Power(id, "Telekinesis", ClearanceLevel.ALPHA, products, "12", Map.of(), "1 action", new DifficultyNumber("standard", "10"), "10m", "concentration", "text", "enh", "lim"),
-                new PowerList(id, "Psionics", ClearanceLevel.ALPHA, products, Set.of("core-earth"), Set.of("psionics"), List.of(), "text", "notes", null),
-                new Item(id, "Heavy Pistol", ClearanceLevel.ALPHA, products, "Firearms", Set.of("core-earth"), "18", null, "400", "+1", "9mm", "15/30/50", "Semi-Auto", null, "text"),
-                new Vehicle(id, "Sports Car", ClearanceLevel.ALPHA, products, "Ground", Set.of("core-earth"), "20", false, "Fast", "12", "+2", "Medium", "2", "10", "3", "14", "25000", List.of(), "text"),
-                new Shard(id, "Heart of Aysle", ClearanceLevel.GAMMA, products, Set.of("aysle"), "5", "DN 14", "purpose", "text", "powers", "restrictions"),
-                new Threat(id, "Gospog", ClearanceLevel.ALPHA, products, Set.of("orrorsh"), false, null, "quote", "text", "6", "9", "7", "8", "10", Map.of(), "8", null, null, "11", "10", "1", List.of(), List.of(), "0", Map.of()),
+                new Race(id, "Elf", ClearanceLevel.ALPHA, products, true, Map.of(), "abilities", "text", "perk", null),
+                new Perk(id, "Ace Pilot", ClearanceLevel.BETA, products, false, Set.of("universal"), "prowess", "prereq", "text", null),
+                new PerkGroup(id, "Prowess", ClearanceLevel.ALPHA, products, "text", "infos", null),
+                new Spell(id, "Fireball", ClearanceLevel.ALPHA, products, "14", Map.of(), "1 action", new DifficultyNumber("standard", "12"), "50m", "instant", "text", null),
+                new SpellList(id, "Arcane", ClearanceLevel.ALPHA, products, Set.of("aysle"), Set.of("spellcraft"), List.of(), "text", "notes", null, null),
+                new Miracle(id, "Blessing", ClearanceLevel.ALPHA, products, "12", Map.of(), "1 action", new DifficultyNumber("standard", "10"), "touch", "scene", "text", null),
+                new MiracleList(id, "Core Miracles", ClearanceLevel.ALPHA, products, Set.of("living-land"), Set.of("faith"), List.of(), "text", "notes", null, null),
+                new Power(id, "Telekinesis", ClearanceLevel.ALPHA, products, "12", Map.of(), "1 action", new DifficultyNumber("standard", "10"), "10m", "concentration", "text", "enh", "lim", null),
+                new PowerList(id, "Psionics", ClearanceLevel.ALPHA, products, Set.of("core-earth"), Set.of("psionics"), List.of(), "text", "notes", null, null),
+                new Item(id, "Heavy Pistol", ClearanceLevel.ALPHA, products, "Firearms", Set.of("core-earth"), "18", null, "400", "+1", "9mm", "15/30/50", "Semi-Auto", null, "text", null),
+                new Vehicle(id, "Sports Car", ClearanceLevel.ALPHA, products, "Ground", Set.of("core-earth"), "20", false, "Fast", "12", "+2", "Medium", "2", "10", "3", "14", "25000", List.of(), "text", null),
+                new Shard(id, "Heart of Aysle", ClearanceLevel.GAMMA, products, Set.of("aysle"), "5", "DN 14", "purpose", "text", "powers", "restrictions", null),
+                new Threat(id, "Gospog", ClearanceLevel.ALPHA, products, Set.of("orrorsh"), false, null, "quote", "text", "6", "9", "7", "8", "10", Map.of(), "8", null, null, "11", "10", "1", List.of(), List.of(), "0", Map.of(), null),
                 new Publication(id, "sourcebook-aysle", "Aysle Sourcebook", 295843, null, Set.of(295843)),
-                new Article(id, "Changelog", ClearanceLevel.ALPHA, "text"),
-                new Tag(id, "Combat", ClearanceLevel.ALPHA, null)
+                new Article(id, "Changelog", ClearanceLevel.ALPHA, "text", null),
+                new Tag(id, "Combat", ClearanceLevel.ALPHA, null, null)
         );
 
         EnumSet<CatalogArea> covered = EnumSet.noneOf(CatalogArea.class);

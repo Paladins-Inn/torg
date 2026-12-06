@@ -49,46 +49,31 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @Import(de.paladinsinn.torg.codex.TestcontainersConfiguration.class)
 @SpringBootTest
+@lombok.RequiredArgsConstructor(onConstructor_ = @Autowired)
 class AdminNotificationControllerTest {
-
-    @Autowired
-    private WebApplicationContext webApplicationContext;
-
-    @Autowired
-    private UserNotificationCommand notificationCommand;
-
-    @Autowired
-    private UserNotificationQuery notificationQuery;
-
-    @Autowired
-    private WebNotificationSupport notificationSupport;
-
-    @Autowired
-    private ApplicationEventPublisher eventPublisher;
-
-    @Autowired
-    private TemplateEngine templateEngine;
-
-    private MockMvc mockMvc;
-
-    @BeforeEach
-    void setUp() {
-        mockMvc = MockMvcBuilders.webAppContextSetup(webApplicationContext)
-                .apply(springSecurity())
-                .build();
-    }
-
+    private final WebApplicationContext context;
     @Test
-    void adminStreamAndAckEnforceIdenticalSecurityContractsAndIsolatedDarkThemeRendering() throws Exception {
-        MvcResult anonGet = mockMvc.perform(get("/admin/notifications/stream"))
-                .andExpect(status().isNoContent())
-                .andReturn();
-        assertThat(anonGet.getRequest().getSession(false)).isNull();
+    void readerOnlyDeploymentDoesNotExposeNotificationsOrAdminApi() throws Exception {
+        var mockMvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
+        mockMvc.perform(get("/admin/notifications/stream")).andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/admin/probe")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/login")).andExpect(status().isOk());
+    }
+}
 
+@org.springframework.boot.test.context.TestComponent
+@lombok.RequiredArgsConstructor
+class AdminNotificationsFixture {
+    private final UserNotificationCommand notificationCommand;
+    private final UserNotificationQuery notificationQuery;
+    private final WebNotificationSupport notificationSupport;
+    private final ApplicationEventPublisher eventPublisher;
+    private final TemplateEngine templateEngine;
+
+    void assertAuthorizedNotifications(MockMvc mockMvc, MockHttpSession adminSession) throws Exception {
         mockMvc.perform(post("/admin/notifications/ack").param("id", UUID.randomUUID().toString()))
                 .andExpect(status().isForbidden());
 
-        MockHttpSession adminSession = new MockHttpSession();
         MockHttpServletRequest req = new MockHttpServletRequest();
         req.setSession(adminSession);
         String channelId = notificationSupport.getOrCreateChannelId(req, true);

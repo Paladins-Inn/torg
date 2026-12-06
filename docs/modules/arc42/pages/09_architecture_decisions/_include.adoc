@@ -22,3 +22,6 @@
 :adr-022: xref:arc42:page$09_architecture_decisions/022_logging-policy.adoc[&uparrow;ADR-022]
 :adr-023: xref:arc42:page$09_architecture_decisions/023_async-library-sync-and-notifications.adoc[&uparrow;ADR-023]
 :adr-024: xref:arc42:page$09_architecture_decisions/024_event-driven-user-notifications.adoc[&uparrow;ADR-024]
+:adr-025: xref:arc42:page$09_architecture_decisions/025_editorial-catalog-access.adoc[&uparrow;ADR-025]
+:adr-026: xref:arc42:page$09_architecture_decisions/026_editorial-markdown-editor.adoc[&uparrow;ADR-026]
+:adr-027: xref:arc42:page$09_architecture_decisions/027_kubernetes-mounted-secret-configuration.adoc[&uparrow;ADR-027]

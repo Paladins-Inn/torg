@@ -1,4 +1,8 @@
 spring:
+  profiles:
+    group:
+      k8s:
+      - editorial
   application:
     name: torg-codex
     version: "@project.version@"
@@ -113,3 +117,33 @@ management:
           - liquidbase
           - hikari
           - quartz
+
+---
+spring:
+  config:
+    activate:
+      on-profile: editorial
+  security:
+    oauth2:
+      client:
+        registration:
+          editorial:
+            provider: keycloak
+            client-id: ${EDITORIAL_BROWSER_CLIENT_ID}
+            client-secret: ${EDITORIAL_BROWSER_CLIENT_SECRET}
+            authorization-grant-type: authorization_code
+            redirect-uri: "{baseUrl}/admin/login/oauth2/code/editorial"
+            scope:
+            - openid
+          editorial-protection:
+            provider: keycloak
+            client-id: ${EDITORIAL_API_AUDIENCE}
+            client-secret: ${EDITORIAL_PROTECTION_CLIENT_SECRET}
+            authorization-grant-type: client_credentials
+        provider:
+          keycloak:
+            issuer-uri: ${EDITORIAL_ISSUER}
+      resourceserver:
+        jwt:
+          issuer-uri: ${EDITORIAL_ISSUER}
+          audiences: ${EDITORIAL_API_AUDIENCE}

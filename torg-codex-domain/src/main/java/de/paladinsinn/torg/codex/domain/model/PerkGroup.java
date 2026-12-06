@@ -14,6 +14,8 @@ import java.util.UUID;
 
 /**
  * Framework-independent domain model for a perk category (group).
+ *
+ * <p>{@code slugSeed} is the persisted base of the stable reader slug; {@code null} derives it from the name.
  */
 public record PerkGroup(
     @NotNull UUID id,
@@ -21,7 +23,8 @@ public record PerkGroup(
     ClearanceLevel clearanceLevel,
     Set<String> products,
     String text,
-    String infos
+    String infos,
+    String slugSeed
 ) implements ProductBoundEntry {
 
     @Override

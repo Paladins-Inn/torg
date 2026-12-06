@@ -1,0 +1,160 @@
+---
+global:
+  partOf: &partOf "torganized-play"
+  name: &name "torg-codex-ng"
+  version: &version "1.0.0-SNAPSHOT"
+  dbName: &dbName "torg-codex-ng"
+  host: &host "codex.torganized-play.org"
+  uri: &uri "https://codex.torganized-play.org"
+  tlsIssuer: &tlsIssuer "letsencrypt-prod"
+
+image:
+  repository: quay.io/kaiserpfalzedv/torg-codex-ng
+  pullPolicy: IfNotPresent
+  tag: "1.0.0-SNAPSHOT"
+
+imagePullSecrets:
+- name: quay-io
+
+
+partOf: *partOf
+nameOverride: *name
+fullnameOverride: *name
+version: *version
+
+env:
+- name: SPRING_PROFILES_ACTIVE
+  value: k8s
+- name: TORG_CODEX_WEB_CORS_ALLOWED_ORIGINS
+  value: *uri
+envFrom: []
+
+serviceAccount:
+  create: true
+  automount: false
+  configurationWatcher:
+    enabled: true
+
+mounts:
+- name: database-config
+  path: /etc/torg-codex/database
+  readOnly: true
+  spec:
+    secret:
+      secretName: torg-codex-ng-app
+      items:
+      - key: jdbc-uri
+        path: jdbc-uri
+      - key: username
+        path: username
+      - key: password
+        path: password
+- name: editorial-config
+  path: /etc/torg-codex/editorial
+  readOnly: true
+  spec:
+    secret:
+      secretName: torg-codex-ng-editorial
+      items:
+      - key: ISSUER
+        path: EDITORIAL_ISSUER
+      - key: BROWSER_CLIENT_ID
+        path: EDITORIAL_BROWSER_CLIENT_ID
+      - key: BROWSER_CLIENT_SECRET
+        path: EDITORIAL_BROWSER_CLIENT_SECRET
+      - key: API_AUDIENCE
+        path: EDITORIAL_API_AUDIENCE
+      - key: PROTECTION_CLIENT_SECRET
+        path: EDITORIAL_PROTECTION_CLIENT_SECRET
+
+resources:
+  limits:
+    cpu: '2'
+    memory: 2Gi
+  requests:
+    cpu: 500m
+    memory: 1280Mi
+
+
+replicaCount: 1
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 3
+  targetCPUUtilizationPercentage: 80
+  targetMemoryUtilizationPercentage: 80
+
+
+service:
+  enabled: true
+
+
+metrics:
+  enabled: true
+  exposeMetrics: false
+
+ingress:
+  enabled: true
+  host: *host
+
+secrets:
+  store:
+    kind: ClusterSecretStore
+    name: bitwarden-secret-store
+externalSecrets:
+- name: "editorial" # Will be prefixed by $fullname
+  refreshInterval: "5m"
+  targetLabels:
+    spring.cloud.kubernetes.secret: "true"
+  targetAnnotations:
+    spring.cloud.kubernetes.secret.apps: *name
+  keys:
+  - secretKey: BROWSER_CLIENT_ID
+    vaultKey: "" # UUID of bitwarden secret
+  - secretKey: PROTECTION_CLIENT_SECRET
+    vaultKey: "" # UUID of bitwarden secret
+  - secretKey: API_AUDIENCE
+    vaultKey: "" # UUID of bitwarden secret
+  - secretKey: BROWSER_CLIENT_SECRET
+    vaultKey: "" # UUID of bitwarden secret
+  - secretKey: ISSUER
+    vaultKey: "" # UUID of bitwarden secret
+
+
+sso:
+  enabled: false
+
+tls:
+  enabled: true
+  clusterIssuer: *tlsIssuer
+
+
+postgres:
+  enabled: true
+  injectEnvironment: false
+  fullnameOverride: *dbName
+  cluster:
+    additionalLabels:
+      spring.cloud.kubernetes.secret: "true"
+    annotations:
+      spring.cloud.kubernetes.secret.apps: *name
+    instances: 1
+    storage:
+      size: 2Gi
+      storageClass: hcloud-volumes
+    resources:
+      limits:
+        cpu: "500m"
+        memory: 512Mi
+      requests:
+        cpu: 100m
+        memory: 128Mi
+    initdb:
+      database: app
+      owner: app
+      postInitApplicationSQL:
+        - ALTER ROLE app WITH SUPERUSER
+  labels:
+    app.kubernetes.io/part-of: *partOf
+    app.kubernetes.io/name: *name
+    app.kubernetes.io/component: db

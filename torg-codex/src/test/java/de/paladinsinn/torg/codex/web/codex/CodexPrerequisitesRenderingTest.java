@@ -88,7 +88,7 @@ class CodexPrerequisitesRenderingTest {
         CurrentUserCensorFactory factory = mock(CurrentUserCensorFactory.class);
         when(factory.create()).thenReturn(Censor.of(markup, products));
         Perk perk = new Perk(UUID.randomUUID(), "Test Perk", ClearanceLevel.ALPHA,
-                Set.of("core-rulebook"), false, Set.of(), "prowess", prerequisites, "");
+                Set.of("core-rulebook"), false, Set.of(), "prowess", prerequisites, "", null);
         CatalogBrowseResult result = new CatalogBrowseResult(CatalogArea.PERK,
                 CatalogCategoryRegistry.forArea(CatalogArea.PERK),
                 List.of(new ResolvedEntry(perk, "test-perk")), 1,

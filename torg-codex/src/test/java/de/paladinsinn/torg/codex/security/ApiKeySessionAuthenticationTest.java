@@ -26,6 +26,8 @@ import org.springframework.security.core.context.SecurityContext;
 import org.springframework.test.context.junit.jupiter.web.SpringJUnitWebConfig;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import de.paladinsinn.torg.codex.application.port.out.EditorialIdentityPort;
+import de.paladinsinn.torg.codex.application.port.out.EditorialPublicationResources;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -74,7 +76,7 @@ class ApiKeySessionAuthenticationTest {
     void setUp() {
         reset(authenticationManager);
         when(authenticationManager.authenticate(any())).thenReturn(authenticated("reader"));
-        mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
+        mvc = BrowserSessionCookie.presentSessionCookie(MockMvcBuilders.webAppContextSetup(context)).apply(springSecurity()).build();
     }
 
     @Test
@@ -299,6 +301,18 @@ class ApiKeySessionAuthenticationTest {
         @Bean
         CodexViewMapper viewMapper() {
             return mock(CodexViewMapper.class);
+        }
+
+        // The reader security configuration imports the editorial chains, as in production; without an identity
+        // provider they deny every admin request and never use these persistence ports.
+        @Bean
+        EditorialIdentityPort editorialIdentities() {
+            return mock(EditorialIdentityPort.class);
+        }
+
+        @Bean
+        EditorialPublicationResources editorialPublicationResources() {
+            return mock(EditorialPublicationResources.class);
         }
     }
 

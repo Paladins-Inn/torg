@@ -36,7 +36,8 @@ public class Threat extends TorgEntity {
     private Set<String> cosms = new HashSet<>();
 
     /** Whether this is a unique named character (true) or a generic template (false). */
-    @Column(nullable = false)
+    // "unique" is a reserved SQL keyword; quoting keeps editorial inserts valid.
+    @Column(name = "\"unique\"", nullable = false)
     private boolean unique = false;
 
     /** Subtitle or role (e.g. "High Concept Warrior"). */

@@ -15,6 +15,8 @@ import java.util.UUID;
 
 /**
  * Framework-independent domain model for a vehicle.
+ *
+ * <p>{@code slugSeed} is the persisted base of the stable reader slug; {@code null} derives it from the name.
  */
 public record Vehicle(
     @NotNull UUID id,
@@ -35,7 +37,8 @@ public record Vehicle(
     String tough,
     String price,
     List<VehicleWeapon> weaponry,
-    String text
+    String text,
+    String slugSeed
 ) implements ProductBoundEntry {
 
     @Override

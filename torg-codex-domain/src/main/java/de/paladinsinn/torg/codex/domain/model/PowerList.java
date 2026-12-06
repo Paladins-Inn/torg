@@ -15,6 +15,8 @@ import java.util.UUID;
 
 /**
  * Framework-independent domain model for a named collection of powers.
+ *
+ * <p>{@code slugSeed} is the persisted base of the stable reader slug; {@code null} derives it from the name.
  */
 public record PowerList(
     @NotNull UUID id,
@@ -26,7 +28,8 @@ public record PowerList(
     List<UUID> powers,
     String text,
     String notes,
-    String disableIf
+    String disableIf,
+    String slugSeed
 ) implements ProductBoundEntry, ReferencesEntries<PowerList> {
 
     @Override
@@ -46,7 +49,7 @@ public record PowerList(
 
     @Override
     public PowerList withReferencedEntries(List<UUID> referencedEntries) {
-        return new PowerList(id, name, clearanceLevel, products, cosms, unlockingPerks, referencedEntries, text, notes, disableIf);
+        return new PowerList(id, name, clearanceLevel, products, cosms, unlockingPerks, referencedEntries, text, notes, disableIf, slugSeed);
     }
 
     @Override

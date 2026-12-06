@@ -15,6 +15,8 @@ import java.util.UUID;
 
 /**
  * Framework-independent domain model for a psionic or pulp-power ability.
+ *
+ * <p>{@code slugSeed} is the persisted base of the stable reader slug; {@code null} derives it from the name.
  */
 public record Power(
     @NotNull UUID id,
@@ -29,7 +31,8 @@ public record Power(
     String duration,
     String text,
     String enhancements,
-    String limitations
+    String limitations,
+    String slugSeed
 ) implements ProductBoundEntry {
 
     @Override

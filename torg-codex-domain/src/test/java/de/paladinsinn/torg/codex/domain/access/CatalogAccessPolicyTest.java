@@ -84,6 +84,6 @@ class CatalogAccessPolicyTest {
     }
 
     private static Spell spell(Set<String> products) {
-        return new Spell(UUID.randomUUID(), "Fireball", null, products, null, null, null, null, null, null, null);
+        return new Spell(UUID.randomUUID(), "Fireball", null, products, null, null, null, null, null, null, null, null);
     }
 }

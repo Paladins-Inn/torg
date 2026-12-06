@@ -33,7 +33,7 @@
       <dependency>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-dependencies</artifactId>
-        <version>4.0.6</version>
+        <version>4.1.2</version>
         <type>pom</type>
         <scope>import</scope>
       </dependency>
@@ -52,12 +52,15 @@
       <artifactId>jakarta.validation-api</artifactId>
     </dependency>
 
-    <!-- Markup pipeline (relocated from torg-codex-data per ADR-016): the domain markup
-         classes use commonmark for Markdown-to-HTML rendering. Production (compile) scope. -->
     <dependency>
-      <groupId>org.commonmark</groupId>
-      <artifactId>commonmark</artifactId>
-      <version>0.24.0</version>
+      <groupId>com.vladsch.flexmark</groupId>
+      <artifactId>flexmark</artifactId>
+      <version>0.64.8</version>
+    </dependency>
+    <dependency>
+      <groupId>com.googlecode.owasp-java-html-sanitizer</groupId>
+      <artifactId>owasp-java-html-sanitizer</artifactId>
+      <version>20261110.1</version>
     </dependency>
 
     <dependency>

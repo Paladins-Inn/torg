@@ -1,0 +1,32 @@
+{
+  "mappings": [
+    {
+      "priority": 1,
+      "request": {"method":"POST","urlPath":"/realm/authz/protection/resource_set",
+        "bodyPatterns":[{"contains":"\"publication:catalog-reg-existing\""}]},
+      "response": {"status":409,"headers":{"Content-Type":"application/json"},
+        "jsonBody":{"error":"conflict","error_description":"Resource already exists."}}
+    },
+    {
+      "request": {"method":"GET","urlPath":"/realm/authz/protection/resource_set",
+        "queryParameters":{"name":{"equalTo":"publication:catalog-reg-existing"},"exactName":{"equalTo":"true"}}},
+      "response": {"status":200,"headers":{"Content-Type":"application/json"},
+        "jsonBody":["res-existing-catalog-reg"]}
+    },
+    {
+      "priority": 1,
+      "request": {"method":"POST","urlPath":"/realm/authz/protection/resource_set",
+        "bodyPatterns":[{"contains":"\"publication:catalog-reg-failing\""}]},
+      "response": {"status":503,"headers":{"Content-Type":"application/json"},
+        "jsonBody":{"error":"unavailable"}}
+    },
+    {
+      "priority": 5,
+      "request": {"method":"POST","urlPath":"/realm/authz/protection/resource_set",
+        "bodyPatterns":[{"matchesJsonPath":"$[?(@.name =~ /publication:[a-z0-9-]+/)]"}]},
+      "response": {"status":201,"headers":{"Content-Type":"application/json"},
+        "transformers":["response-template"],
+        "body":"{\"_id\":\"res-{{jsonPath request.body '$.name'}}\",\"name\":\"{{jsonPath request.body '$.name'}}\"}"}
+    }
+  ]
+}

@@ -67,9 +67,9 @@ class CatalogUsageInstrumentationTest {
         UUID aysleGroupId = UUID.fromString("22222222-2222-2222-2222-222222222222");
         UUID orphanGroupId = UUID.fromString("33333333-3333-3333-3333-333333333333");
 
-        PerkGroup prowess = new PerkGroup(coreGroupId, "Prowess", ClearanceLevel.ALPHA, Set.of("core-rulebook"), "txt", null);
-        PerkGroup spellcraft = new PerkGroup(aysleGroupId, "Spellcraft", ClearanceLevel.ALPHA, Set.of("sourcebook-aysle"), "txt", null);
-        PerkGroup orphan = new PerkGroup(orphanGroupId, "Orphan", ClearanceLevel.ALPHA, Set.of(), "txt", null);
+        PerkGroup prowess = new PerkGroup(coreGroupId, "Prowess", ClearanceLevel.ALPHA, Set.of("core-rulebook"), "txt", null, null);
+        PerkGroup spellcraft = new PerkGroup(aysleGroupId, "Spellcraft", ClearanceLevel.ALPHA, Set.of("sourcebook-aysle"), "txt", null, null);
+        PerkGroup orphan = new PerkGroup(orphanGroupId, "Orphan", ClearanceLevel.ALPHA, Set.of(), "txt", null, null);
         List<PerkGroup> groups = List.of(prowess, spellcraft, orphan);
 
         RecordingUsageObserver usage = new RecordingUsageObserver();
@@ -115,13 +115,13 @@ class CatalogUsageInstrumentationTest {
         assertThat(cosmService.findByIdentifier("aysle")).isInstanceOf(EntryAccess.Granted.class);
 
         UUID articleId = UUID.fromString("55555555-5555-5555-5555-555555555555");
-        Article changelog = new Article(articleId, "Changelog", ClearanceLevel.ALPHA, "v1");
+        Article changelog = new Article(articleId, "Changelog", ClearanceLevel.ALPHA, "v1", null);
         var articleService = new CatalogQueryService<>(CatalogArea.ARTICLE, inMemoryPort(List.of(changelog)), usage);
         assertThat(articleService.findByIdentifier("changelog")).contains(changelog);
         assertThat(articleService.findByIdentifier("missing-article")).isEmpty();
 
         UUID tagId = UUID.fromString("66666666-6666-6666-6666-666666666666");
-        Tag combat = new Tag(tagId, "Combat", ClearanceLevel.ALPHA, null);
+        Tag combat = new Tag(tagId, "Combat", ClearanceLevel.ALPHA, null, null);
         var tagService = new CatalogQueryService<>(CatalogArea.TAG, inMemoryPort(List.of(combat)), usage);
         assertThat(tagService.findById(tagId)).contains(combat);
 

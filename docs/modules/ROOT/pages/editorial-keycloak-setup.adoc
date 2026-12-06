@@ -1,0 +1,572 @@
+include::partial$config.adoc[]
+= Setting up Keycloak and the environment for the admin editor
+:description: Step-by-step guide to configure Keycloak and the runtime environment for the {system} admin interface and admin API.
+
+The admin interface (`/admin`) and the admin API (`/api/admin`) of {system} are protected by OpenID Connect (OIDC) and
+Keycloak Authorization Services (UMA 2.0).
+The reader pages and the reader API are not affected: readers still sign in with their DriveThruRPG API key and never
+need Keycloak.
+
+This guide walks you through a complete setup, from an empty Keycloak realm to a running {system} instance with a
+verified admin login.
+The background (trusted claims, UMA exchange, resource reconciliation) is described in
+xref:arc42:08_concepts/rbac.adoc#_catalog_editorial_credentials[Catalog editorial credentials]; data protection and
+account jobs in xref:arc42:08_concepts/data-protection.adoc[].
+
+NOTE: The admin console labels below refer to Keycloak 26.
+Older or newer versions may name some fields slightly differently.
+
+IMPORTANT: Without a complete editorial configuration, {system} still starts, but `/admin` and `/api/admin` deny every
+request.
+If the admin surfaces stay closed after the setup, check the <<troubleshooting>> section first.
+
+== Overview
+
+You will create the following objects.
+The names in the first column are only suggestions; use your own names consistently.
+
+[cols="1,1,3"]
+|===
+| Suggested name | Object | Purpose
+
+| `torg`
+| Realm
+| Holds users, clients, roles and authorization policies.
+
+| `torg-codex-api`
+| Confidential client ("API audience client")
+| Resource server of the admin API.
+  It owns the editorial client roles, the authorization scopes and the publication resources.
+  Its service account (`uma_protection`) lets {system} register publications and request permission tickets.
+
+| `torg-codex-admin`
+| Confidential client ("browser client")
+| Used by the admin browser interface for the authorization code login.
+  Its client ID must differ from the API audience client.
+
+| `ROLE_CHIEF_EDITOR`
+| Client role of `torg-codex-api`
+| Chief editor: may edit every publication and manage display names of all editors.
+
+| `ROLE_EDITOR_<codex-id>`
+| Client role of `torg-codex-api`
+| Editor of exactly one publication, for example `ROLE_EDITOR_core-rulebook`.
+|===
+
+The values end up in five environment variables:
+
+[cols="1,2"]
+|===
+| Variable | Value in this guide
+
+| `EDITORIAL_ISSUER` | `https://sso.example.org/realms/torg`
+| `EDITORIAL_BROWSER_CLIENT_ID` | `torg-codex-admin`
+| `EDITORIAL_BROWSER_CLIENT_SECRET` | Credentials tab of `torg-codex-admin`
+| `EDITORIAL_API_AUDIENCE` | `torg-codex-api`
+| `EDITORIAL_PROTECTION_CLIENT_SECRET` | Credentials tab of `torg-codex-api`
+|===
+
+== Prerequisites
+
+* A Keycloak server reachable via HTTPS by the users' browsers *and* by the {system} pods.
+  The issuer URL must be identical for both, because {system} compares the `iss` claim exactly.
+* An admin account for the Keycloak admin console.
+* The public base URL of {system}, for example `https://codex.example.org`.
+* A PostgreSQL database for {system} (see <<environment>>).
+* For a local test only: Podman or Docker (see <<local-keycloak>>).
+
+== Step 1: Create the realm
+
+. Open the Keycloak admin console and select *Create realm* in the realm drop-down.
+. Enter *Realm name* `torg` and select *Create*.
+. Open *Realm settings* > *General* and make sure *Frontend URL* is empty or exactly the public Keycloak URL.
+  The issuer becomes `https://sso.example.org/realms/torg`.
+. Open *Realm settings* > *Tokens* and set *Access Token Lifespan* to `5 minutes`.
+  {system} ends the admin session as soon as the shortest of ID token, access token and session expires; a short
+  access-token lifetime limits how long a revoked editor can keep working.
+
+== Step 2: Create the API audience client
+
+=== 2.1 Create the client
+
+. Open *Clients* > *Create client*.
+. *General settings*: *Client type* `OpenID Connect`, *Client ID* `torg-codex-api`, select *Next*.
+. *Capability config*:
+** *Client authentication*: `On` (confidential client).
+** *Authorization*: `On`.
+** *Authentication flow*: enable only *Service accounts roles*.
+   Disable *Standard flow* and *Direct access grants*; nobody signs in to this client directly.
+. *Login settings*: leave all fields empty and select *Save*.
+. Open the *Credentials* tab and copy the *Client secret*.
+  This is `EDITORIAL_PROTECTION_CLIENT_SECRET`.
+
+=== 2.2 Check the service account
+
+. Open the *Service accounts roles* tab of `torg-codex-api`.
+. Make sure the client role `uma_protection` of `torg-codex-api` is assigned.
+  Keycloak assigns it automatically when *Authorization* is switched on; if it is missing, select *Assign role*,
+  filter by clients and assign `torg-codex-api` `uma_protection`.
+
+=== 2.3 Configure Authorization Services
+
+. Open the *Authorization* tab > *Settings*.
+** *Policy enforcement mode*: `Enforcing`.
+** *Decision strategy*: `Unanimous`.
+** *Remote resource management*: `On` ({system} registers its publications through the Protection API).
+** Select *Save*.
+. Open *Authorization* > *Scopes* and create two authorization scopes:
+** `publication:read`
+** `publication:write`
+. Remove the defaults that Keycloak created together with the authorization settings, so that nothing is granted by
+  accident:
+** *Authorization* > *Permissions*: delete `Default Permission`.
+** *Authorization* > *Policies*: delete `Default Policy`.
+** *Authorization* > *Resources*: delete `Default Resource`.
+
+=== 2.4 Create the editorial client roles
+
+. Open the *Roles* tab of `torg-codex-api` and select *Create role*.
+. Create `ROLE_CHIEF_EDITOR`.
+. Create one role `ROLE_EDITOR_<codex-id>` for every publication that should have its own editors, for example
+  `ROLE_EDITOR_core-rulebook`.
+  The `<codex-id>` is the Codex ID of the publication as shown in the admin interface.
+
+[NOTE]
+====
+{system} trusts only roles in `resource_access.torg-codex-api.roles`.
+Realm roles, roles of other clients and reader authorities (`ROLE_<codex-id>`) are ignored on the admin surfaces.
+A role must be exactly `ROLE_CHIEF_EDITOR` or start with `ROLE_EDITOR_` followed by a Codex ID; everything else is
+ignored.
+====
+
+== Step 3: Create the browser client
+
+=== 3.1 Create the client
+
+. Open *Clients* > *Create client*.
+. *General settings*: *Client type* `OpenID Connect`, *Client ID* `torg-codex-admin`, select *Next*.
+. *Capability config*:
+** *Client authentication*: `On`.
+** *Authorization*: `Off`.
+** *Authentication flow*: enable *Standard flow* only.
+   Leave *Direct access grants*, *Implicit flow* and *Service accounts roles* disabled.
+. *Login settings*:
+** *Root URL*: `https://codex.example.org`
+** *Valid redirect URIs*: `https://codex.example.org/admin/login/oauth2/code/editorial`
+   (exactly this path; do not use wildcards).
+** *Valid post logout redirect URIs*: leave empty.
+   `POST /admin/logout` only ends the {system} admin session and does not redirect to Keycloak.
+** *Web origins*: `https://codex.example.org`
+. Select *Save*, open the *Credentials* tab and copy the *Client secret*.
+  This is `EDITORIAL_BROWSER_CLIENT_SECRET`.
+
+=== 3.2 Put the editorial roles into the tokens
+
+The browser login reads the editorial roles from the *ID token*, the admin API reads them from the *access token*.
+Keycloak's default `roles` scope puts client roles into the access token only, so add a dedicated mapper:
+
+. Open *Clients* > `torg-codex-admin` > *Client scopes* > `torg-codex-admin-dedicated`.
+. Select *Configure a new mapper* (or *Add mapper* > *By configuration*) > *User Client Role*.
+. Fill in:
+** *Name*: `editorial roles`
+** *Client ID*: `torg-codex-api`
+** *Multivalued*: `On`
+** *Token Claim Name*: `resource_access.+${client_id}+.roles`
+** *Claim JSON Type*: `String`
+** *Add to ID token*: `On`
+** *Add to access token*: `On`
+** *Add to userinfo*: `Off`
+. Select *Save*.
+
+=== 3.3 Add the API audience to the access token
+
+. In the same dedicated scope select *Add mapper* > *By configuration* > *Audience*.
+. Fill in:
+** *Name*: `torg-codex-api audience`
+** *Included Client Audience*: `torg-codex-api`
+** *Add to ID token*: `Off`
+** *Add to access token*: `On`
+. Select *Save*.
+
+=== 3.4 Check the default client scopes
+
+Open *Clients* > `torg-codex-admin` > *Client scopes* and make sure `profile` and `roles` are assigned as *Default*.
+
+* `profile` provides `preferred_username`.
+  {system} uses it as the initial display name of an editor; if the name is already taken, the issuer is appended in
+  parentheses.
+  Without `preferred_username`, the display name becomes `<subject> (<issuer>)`.
+  Editors can change their display name later in the admin interface (chief editors can change all of them).
+* `roles` is Keycloak's default and does no harm.
+
+== Step 4: Create users and assign roles
+
+. Open *Users* > *Add user*, enter a *Username* (this becomes `preferred_username`) and select *Create*.
+. Set a password on the *Credentials* tab or connect the realm to your existing identity provider or LDAP.
+. Open *Role mapping* > *Assign role* > *Filter by clients*, search for `torg-codex-api` and assign:
+** `ROLE_CHIEF_EDITOR` for chief editors, or
+** one or more `ROLE_EDITOR_<codex-id>` roles for publication editors.
+
+TIP: Instead of assigning roles to individual users, create groups such as `editors-core-rulebook`, assign the client
+role to the group and put the users into the group.
+
+A user without any of these roles is rejected at login with `insufficient_scope`.
+
+== Step 5: Start {system} with the editorial profile
+
+Configure the environment as described in <<environment>> and start {system}.
+On Kubernetes, use the `k8s` profile and mounted Secrets instead; this profile also activates `editorial`.
+See xref:deployment-with-argocd.adoc#step-environment[Mounted Kubernetes configuration].
+On startup and whenever a publication is created, {system} registers each publication in Keycloak as a resource:
+
+* *Name*: `publication:<codex-id>`
+* *Type*: `urn:torg-codex:publication`
+* *Scopes*: `publication:read`, `publication:write`
+
+Check *Clients* > `torg-codex-api` > *Authorization* > *Resources*: one resource per publication must be listed.
+If the list stays empty, the protection client cannot reach Keycloak or lacks `uma_protection`; see
+<<troubleshooting>>.
+
+== Step 6: Grant editors access to their publications
+
+Chief editors need no further configuration.
+Publication editors need one policy and one permission per publication; without them, the role alone grants nothing.
+
+=== 6.1 Role policy
+
+. Open *Clients* > `torg-codex-api` > *Authorization* > *Policies* > *Create client policy* > *Role*.
+. Fill in:
+** *Name*: `editor-<codex-id>`
+** *Client roles*: add `ROLE_EDITOR_<codex-id>` of `torg-codex-api` and tick *Required*.
+** *Logic*: `Positive`
+. Select *Save*.
+
+=== 6.2 Permission
+
+For full editing rights (read and write), create a resource-based permission:
+
+. Open *Authorization* > *Permissions* > *Create resource-based permission*.
+. Fill in:
+** *Name*: `publication:<codex-id> editors`
+** *Resources*: `publication:<codex-id>`
+** *Policies*: `editor-<codex-id>`
+** *Decision strategy*: `Unanimous`
+. Select *Save*.
+
+For read-only editors, create a *scope-based permission* on the resource `publication:<codex-id>` with only the
+scope `publication:read` instead.
+
+Repeat Step 6 for every publication that is created later; the resource itself is registered automatically.
+
+TIP: Use *Authorization* > *Evaluate* with a test user, the client `torg-codex-admin` and the resource
+`publication:<codex-id>` to check the result before the editor logs in.
+
+[[environment]]
+== Step 7: Environment variables
+
+This section describes non-Kubernetes deployments. On Kubernetes, `SPRING_PROFILES_ACTIVE=k8s` activates
+`editorial` through a profile group, and the same editorial property names come from mounted Secret files,
+not environment variables. Database properties also come from a mounted Secret.
+The xref:deployment-with-argocd.adoc#configuration-watcher[Helm configuration watcher] can restart the container
+after Secret changes; config-tree imports alone do not watch files.
+
+=== Required for the admin surfaces
+
+[cols="2,3,1"]
+|===
+| Variable | Meaning | Secret
+
+| `SPRING_PROFILES_ACTIVE`
+| Must contain `editorial`, for example `editorial`.
+  Without this profile the admin surfaces stay closed.
+| no
+
+| `EDITORIAL_ISSUER`
+| Realm issuer URL, for example `https://sso.example.org/realms/torg`.
+  Used for login, token validation (JWKS) and the UMA endpoints.
+  Use HTTPS in every non-local environment.
+| no
+
+| `EDITORIAL_BROWSER_CLIENT_ID`
+| Client ID of the browser client, for example `torg-codex-admin`.
+| no
+
+| `EDITORIAL_BROWSER_CLIENT_SECRET`
+| Client secret of the browser client.
+| *yes*
+
+| `EDITORIAL_API_AUDIENCE`
+| Client ID of the API audience client, for example `torg-codex-api`.
+  Required access-token audience and the only client whose roles are trusted.
+| no
+
+| `EDITORIAL_PROTECTION_CLIENT_SECRET`
+| Client secret of the API audience client (service account `uma_protection`).
+| *yes*
+|===
+
+=== Database
+
+{system} uses the standard Spring Boot datasource variables:
+
+[cols="2,3,1"]
+|===
+| Variable | Meaning | Secret
+
+| `SPRING_DATASOURCE_URL` | JDBC URL, for example `jdbc:postgresql://postgres:5432/torg` | no
+| `SPRING_DATASOURCE_USERNAME` | Database user | *yes*
+| `SPRING_DATASOURCE_PASSWORD` | Database password | *yes*
+|===
+
+The editorial audit tables and the account jobs are described in xref:arc42:08_concepts/data-protection.adoc[].
+
+=== Optional tuning
+
+[cols="2,3,1"]
+|===
+| Variable | Meaning | Default
+
+| `DRIVETHRU_LIBRARY_CACHE_TTL` | Cache lifetime of a reader's DriveThruRPG library | `12h`
+| `DRIVETHRU_LIBRARY_CACHE_MAX_SIZE` | Maximum cached libraries | `1000`
+| `DRIVETHRU_LIBRARY_SYNC_THREADS` | Threads for the library synchronization | `4`
+| `DRIVETHRU_LIBRARY_SYNC_QUEUE` | Queue size of the library synchronization | `100`
+| `TORG_CODEX_NOTIFICATION_SSE_TIMEOUT` | Timeout of the notification stream | `30m`
+| `TORG_CODEX_WEB_CORS_ALLOWED_ORIGINS` | Comma-separated CORS origins | empty
+|===
+
+=== Running behind a reverse proxy or ingress
+
+The redirect URI is built from the request (`+{baseUrl}+/admin/login/oauth2/code/editorial`).
+If TLS ends at an ingress or reverse proxy, the proxy must send `X-Forwarded-Proto`, `X-Forwarded-Host` and
+`X-Forwarded-Port`, and {system} must honour them:
+
+[source,bash]
+----
+SERVER_FORWARD_HEADERS_STRATEGY=framework
+----
+
+Otherwise Keycloak rejects the login with `Invalid parameter: redirect_uri`, because {system} sends an `http://`
+redirect URI.
+
+=== Kubernetes example
+
+Never put the secrets into source control, images or Helm values files.
+Create them as a Kubernetes Secret, for example:
+
+[source,bash]
+----
+kubectl create secret generic torg-codex-editorial \
+  --from-literal=EDITORIAL_BROWSER_CLIENT_SECRET='<browser-client-secret>' \
+  --from-literal=EDITORIAL_PROTECTION_CLIENT_SECRET='<api-client-secret>'
+----
+
+[source,yaml]
+----
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: torg-codex-editorial
+data:
+  SPRING_PROFILES_ACTIVE: "editorial"
+  SERVER_FORWARD_HEADERS_STRATEGY: "framework"
+  EDITORIAL_ISSUER: "https://sso.example.org/realms/torg"
+  EDITORIAL_BROWSER_CLIENT_ID: "torg-codex-admin"
+  EDITORIAL_API_AUDIENCE: "torg-codex-api"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: torg-codex
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: torg-codex
+  template:
+    metadata:
+      labels:
+        app: torg-codex
+    spec:
+      containers:
+        - name: torg-codex
+          image: quay.io/klenkes74/torg-codex:<release>
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: torg-codex-editorial
+            - secretRef:
+                name: torg-codex-editorial
+            - secretRef:
+                name: torg-codex-database   # SPRING_DATASOURCE_URL, _USERNAME, _PASSWORD
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 8080
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8080
+----
+
+[[local-keycloak]]
+== Optional: local Keycloak for development
+
+For a local test you can run Keycloak in development mode.
+Do not use this setup in production.
+
+[source,bash]
+----
+podman run -d --name keycloak -p 8180:8080 \
+  -e KC_BOOTSTRAP_ADMIN_USERNAME=admin \
+  -e KC_BOOTSTRAP_ADMIN_PASSWORD='<choose-a-password>' \
+  quay.io/keycloak/keycloak:26.0 start-dev
+----
+
+Open `http://localhost:8180/admin`, sign in and follow Steps 1 to 4 with these differences:
+
+* Issuer: `http://localhost:8180/realms/torg`
+* Root URL and web origin of the browser client: `http://localhost:8080`
+* Valid redirect URI: `http://localhost:8080/admin/login/oauth2/code/editorial`
+
+Then start {system} locally:
+
+[source,bash]
+----
+export SPRING_PROFILES_ACTIVE=dev,editorial
+export EDITORIAL_ISSUER=http://localhost:8180/realms/torg
+export EDITORIAL_BROWSER_CLIENT_ID=torg-codex-admin
+export EDITORIAL_BROWSER_CLIENT_SECRET='<browser-client-secret>'
+export EDITORIAL_API_AUDIENCE=torg-codex-api
+export EDITORIAL_PROTECTION_CLIENT_SECRET='<api-client-secret>'
+export SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/torg
+export SPRING_DATASOURCE_USERNAME=torg
+export SPRING_DATASOURCE_PASSWORD='<db-password>'
+./mvnw -pl torg-codex -am -DskipTests install
+java -jar torg-codex/target/torg-codex-*.jar
+----
+
+Afterwards continue with Steps 5 and 6.
+
+== Step 8: Verify the setup
+
+=== Browser login
+
+. Open `https://codex.example.org/admin`.
+  You are redirected to the Keycloak login page (sign-in starts at `/admin/oauth2/authorization/editorial`).
+. Sign in with a chief editor.
+  The admin interface opens and shows your display name.
+. Sign in with a publication editor in a private window.
+  Only the publications granted in Step 6 are editable.
+. The reader pages (`/`, `/<category>/...`) still use the DriveThruRPG API-key login; the Keycloak session grants no reader
+  access.
+
+=== Admin API
+
+Admin API calls need an access token issued for the user with audience `torg-codex-api`.
+For a quick test in a *non-production* realm you may temporarily enable *Direct access grants* on
+`torg-codex-admin`; disable it again afterwards.
+
+[source,bash]
+----
+ISSUER=https://sso.example.org/realms/torg
+CODEX=https://codex.example.org
+MEDIA='application/vnd.1.3.6.1.4.1.33132.1.v1+json'
+
+# 1. Access token of an editor (direct access grant, test realm only)
+TOKEN=$(curl -s "$ISSUER/protocol/openid-connect/token" \
+  -d grant_type=password -d client_id=torg-codex-admin -d client_secret='<browser-client-secret>' \
+  -d username='<editor>' -d password='<password>' | jq -r .access_token)
+
+# 2. Endpoints without publication scope accept the plain access token
+curl -s -H "Authorization: Bearer $TOKEN" -H "Accept: $MEDIA" "$CODEX/api/admin/editors"
+
+# 3. Catalog endpoints answer 401 with an UMA permission ticket
+curl -si -H "Authorization: Bearer $TOKEN" -H "Accept: $MEDIA" "$CODEX/api/admin/catalog/perks" | grep -i www-authenticate
+#   WWW-Authenticate: UMA as_uri="https://sso.example.org/realms/torg", ticket="<ticket>"
+
+# 4. Exchange the ticket for an RPT and repeat the call
+RPT=$(curl -s "$ISSUER/protocol/openid-connect/token" -H "Authorization: Bearer $TOKEN" \
+  -d grant_type=urn:ietf:params:oauth:grant-type:uma-ticket -d ticket='<ticket>' | jq -r .access_token)
+curl -s -H "Authorization: Bearer $RPT" -H "Accept: $MEDIA" "$CODEX/api/admin/catalog/perks"
+----
+
+A chief editor receives `200` in step 3 without a ticket, because chief editors need no publication permissions.
+
+=== Expected responses
+
+[cols="1,3"]
+|===
+| Status | Meaning
+
+| `200` | Request granted.
+| `401` without ticket | Missing, expired or invalid token (wrong issuer, wrong audience, not a `Bearer` token).
+| `401` with `UMA ... ticket=` | Valid token, but the operation needs an RPT; exchange the ticket.
+| `403` | The token is valid, but no permission covers the requested publication and operation.
+| `404` | The requested area or entry does not exist.
+| `422` | The submitted entry is invalid; the response names the offending fields.
+| `503` | Keycloak's Authorization Services are unreachable; {system} fails closed.
+|===
+
+== Step 9: Operations
+
+* *Removing an editor*: first remove the user's roles or disable the user in Keycloak, then close the editorial
+  account in {system}.
+  Because access tokens are short-lived (Step 1), the removal takes effect within minutes.
+* *Account jobs*: closing, holding, releasing and purging editorial accounts are one-off jobs
+  (`--torg.codex.job=editorial-account-close|hold|release|purge`).
+  The commands, the CronJob for the daily purge and the audit reviewer role are documented in
+  xref:arc42:08_concepts/data-protection.adoc[].
+* *Rotating client secrets*: regenerate the secret on the client's *Credentials* tab in Keycloak, update the
+  Kubernetes Secret and restart {system}.
+
+[[troubleshooting]]
+== Troubleshooting
+
+[cols="2,3"]
+|===
+| Symptom | Cause and fix
+
+| `/admin` and `/api/admin` deny every request, no redirect to Keycloak
+| The editorial configuration is incomplete.
+  Check that `SPRING_PROFILES_ACTIVE` contains `editorial`, that all five `EDITORIAL_*` variables are set and
+  non-empty, and that `EDITORIAL_BROWSER_CLIENT_ID` differs from `EDITORIAL_API_AUDIENCE`.
+
+| Keycloak shows `Invalid parameter: redirect_uri`
+| The valid redirect URI of `torg-codex-admin` does not match exactly, or {system} builds an `http://` URI behind
+  a proxy.
+  Set `SERVER_FORWARD_HEADERS_STRATEGY=framework` and check the proxy headers.
+
+| Login ends with `insufficient_scope`
+| The ID token contains no editorial role.
+  Check the role mapping of the user (Step 4) and the *User Client Role* mapper with *Add to ID token* (Step 3.2).
+
+| Login ends with `invalid_token`
+| The access token lacks the audience `torg-codex-api` (Step 3.3), has a different issuer (Frontend URL, internal vs.
+  external host name), or is already expired (clock skew between the hosts).
+
+| API returns `401` for every token
+| Wrong audience or issuer, or the token is an ID token instead of an access token.
+  Decode the token and check `iss`, `aud`, `typ` (must be `Bearer`) and `resource_access.torg-codex-api.roles`.
+
+| No resources appear under *Authorization* > *Resources*
+| `EDITORIAL_PROTECTION_CLIENT_SECRET` is wrong, *Service accounts roles* is disabled, `uma_protection` is not
+  assigned, or *Remote resource management* is off.
+  Check the {system} log for the publication reconciler.
+
+| Editor can sign in but cannot edit anything (`403`)
+| No policy and permission for the publication (Step 6), or the permission's decision strategy denies.
+  Use *Authorization* > *Evaluate* to test.
+
+| `503` on admin operations
+| {system} cannot reach Keycloak's token or Protection API endpoints.
+  Check network policies and the issuer URL from inside the pod.
+
+| Display name shows `<subject> (<issuer>)`
+| The token contains no `preferred_username`.
+  Assign the `profile` client scope as *Default* (Step 3.4) or change the name in the admin interface.
+|===
+
+NOTE: This guide was written against the configuration and tests of {system}; the Keycloak interaction is covered by
+WireMock-based tests, not by an automated test against a live Keycloak realm.
+Please report deviations you find in your Keycloak version.

@@ -62,6 +62,42 @@ public final class CatalogSlugs {
     }
 
     /**
+     * Returns the text a reader slug base is derived from: the persisted stable seed, or the name without one.
+     *
+     * @param seed the persisted slug seed, or {@code null}
+     * @param name the current display name
+     * @return the seed when present, otherwise the name
+     */
+    public static String seedOrName(final String seed, final String name) {
+        return seed != null ? seed : name;
+    }
+
+    /**
+     * Reserves a collision-free slug seed for a new entry. The normalized name is used unless it is already
+     * claimed by an existing slug base or canonical slug of the area; then the first eight hex digits of the new
+     * UUID are appended, and as a last resort the whole UUID.
+     *
+     * @param name    the new entry's display name
+     * @param id      the new entry's UUID
+     * @param claimed slug bases and canonical slugs already in use in the area
+     * @return the reserved, normalized slug seed
+     */
+    public static String reserveSeed(final String name, final UUID id, final Set<String> claimed) {
+        Objects.requireNonNull(id, "id must not be null");
+        Objects.requireNonNull(claimed, "claimed must not be null");
+        String shortHex = id.toString().substring(0, SHORT_UUID_PREFIX_LENGTH).toLowerCase(Locale.ROOT);
+        String base = normalize(name);
+        if (base.isEmpty()) {
+            base = shortHex;
+        }
+        if (!claimed.contains(base)) {
+            return base;
+        }
+        String candidate = base + "-" + shortHex;
+        return claimed.contains(candidate) ? base + "-" + id.toString().toLowerCase(Locale.ROOT) : candidate;
+    }
+
+    /**
      * Checks whether {@code candidate} is a canonical 36-character UUID string.
      *
      * @param candidate the identifier string

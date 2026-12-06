@@ -60,7 +60,7 @@ class CatalogAccessResponsesTest {
             new CatalogAccessResponses(new EntryTeaserMapperImpl(new TorgMappingSupport(references)));
 
     private final Spell spell = new Spell(UUID.randomUUID(), "Fireball", null,
-            Set.of("unpublished-thing", "sourcebook-aysle"), "magic", null, null, null, null, null, "secret text");
+            Set.of("unpublished-thing", "sourcebook-aysle"), "magic", null, null, null, null, null, "secret text", null);
 
     @Test
     void grantedMapsToTheExistingDetail() {

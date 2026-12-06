@@ -15,10 +15,17 @@ import org.testcontainers.utility.DockerImageName;
 @TestConfiguration(proxyBeanMethods = false)
 public class TestcontainersConfiguration {
   
-  @Bean
+  /**
+   * One telemetry sink per test JVM: every distinct Spring test context would otherwise start its own heavy
+   * LGTM stack, which exhausts rootless container runtimes in combined runs. PostgreSQL stays per context.
+   */
+  private static final LgtmStackContainer SHARED_LGTM =
+      new LgtmStackContainer(DockerImageName.parse("grafana/otel-lgtm:latest"));
+
+  @Bean(destroyMethod = "")
   @ServiceConnection
   LgtmStackContainer grafanaLgtmContainer() {
-    return new LgtmStackContainer(DockerImageName.parse("grafana/otel-lgtm:latest"));
+    return SHARED_LGTM;
   }
   
   @Bean

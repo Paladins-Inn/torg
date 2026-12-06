@@ -15,6 +15,8 @@ import java.util.UUID;
 
 /**
  * Framework-independent domain model for a named collection of miracles.
+ *
+ * <p>{@code slugSeed} is the persisted base of the stable reader slug; {@code null} derives it from the name.
  */
 public record MiracleList(
     @NotNull UUID id,
@@ -26,7 +28,8 @@ public record MiracleList(
     List<UUID> miracles,
     String text,
     String notes,
-    String disableIf
+    String disableIf,
+    String slugSeed
 ) implements ProductBoundEntry, ReferencesEntries<MiracleList> {
 
     @Override
@@ -46,7 +49,7 @@ public record MiracleList(
 
     @Override
     public MiracleList withReferencedEntries(List<UUID> referencedEntries) {
-        return new MiracleList(id, name, clearanceLevel, products, cosms, unlockingPerks, referencedEntries, text, notes, disableIf);
+        return new MiracleList(id, name, clearanceLevel, products, cosms, unlockingPerks, referencedEntries, text, notes, disableIf, slugSeed);
     }
 
     @Override

@@ -1,0 +1,29 @@
+spring:
+  config:
+    import:
+    - "configtree:${torg.codex.k8s.database-path:/etc/torg-codex/database/}"
+    - "configtree:${torg.codex.k8s.editorial-path:/etc/torg-codex/editorial/}"
+  datasource:
+    url: ${jdbc-uri}
+    username: ${username}
+    password: ${password}
+
+server:
+  forward-headers-strategy: framework
+  shutdown: graceful
+
+management:
+  server:
+    port: 8081
+  endpoint:
+    shutdown:
+      access: none
+  endpoints:
+    web:
+      exposure:
+        include:
+        - health
+        - info
+        - metrics
+        - prometheus
+        - shutdown

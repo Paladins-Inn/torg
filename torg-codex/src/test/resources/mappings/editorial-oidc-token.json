@@ -1,0 +1,4 @@
+{
+  "request":{"method":"POST","urlPath":"/token","bodyPatterns":[{"contains":"grant_type=client_credentials"}]},
+  "response":{"headers":{"Content-Type":"application/json"},"jsonBody":{"token_type":"Bearer","access_token":"fixture-protection-token","expires_in":60}}
+}

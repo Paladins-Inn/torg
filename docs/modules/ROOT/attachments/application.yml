@@ -1,0 +1,46 @@
+---
+# noinspection KubernetesUnknownResourcesInspection
+kind: Application
+# noinspection KubernetesUnknownResourcesInspection
+apiVersion: argoproj.io/v1alpha1
+metadata:
+  name: torg-codex-ng
+  namespace: argocd
+  labels:
+    app.kubernetes.io/part-of: torganized-play
+    app.kubernetes.io/component: torg-codex
+    app.kubernetes.io/instance: torganized-play
+    app.kubernetes.io/name: torg-codex-ng
+    app.kubernetes.io/version: "1.0.0-SNAPSHOT"
+spec:
+  project: paladins-inn
+  destination:
+    namespace: pi-rollenspiel-cons
+    server: 'https://kubernetes.default.svc'
+  sources:
+    - chart: microservice
+      path: microservice
+      repoURL: 'quay.io/kaiserpfalzedv/helm'
+      targetRevision: 3.0.0-alpha.6
+      helm:
+        valueFiles:
+          - $config/pandur/rollenspiel-cons/config/torg-codex-ng.yml
+    - ref: config
+      repoURL: 'https://github.com/KaiserpfalzEDV/gitops-paladins-inn.git'
+      targetRevision: main
+  syncPolicy:
+    automated:
+      enabled: true
+      prune: true
+      selfHeal: true
+    retry:
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 3m0s
+      limit: 3
+    syncOptions:
+      - ServerSideApply=true
+      - ApplyOutOfSyncOnly=true
+      - RespectIgnoreDifferences=true
+      - FailOnSharedResource=true

@@ -90,4 +90,145 @@ A judge has access to all data and can block, unblock and delete almost any data
 | Full access. Nothing is hidden or impossible for admin level.
 |===
 
+== Catalog editorial credentials
+
+Editorial access ({adr-007}, {adr-025}) is separate from reader access: editorial
+roles never grant reader ownership, and `ROLE_<codex-id>` reader authorities,
+reader sessions and `Authorization: ApiKey` headers are never accepted on
+`/admin` or `/api/admin`. Without a complete editorial configuration both admin
+surfaces deny every request; reader API-key login needs no OIDC provider.
+
+=== Deployment configuration
+
+The `editorial` Spring profile in `application.yaml` configures two standard
+`spring.security.oauth2.client.registration` entries, one Keycloak provider and
+the JWT resource server. Supply all values from deployment configuration
+(Kubernetes Secrets or equivalent); never put them in source control, images or
+Helm values files:
+
+[cols="1,3"]
+|===
+| Variable | Meaning
+
+| `EDITORIAL_ISSUER`
+| HTTPS realm issuer, for example `https://sso.example.org/realms/torg`. The same
+  value is the OIDC provider `issuer-uri` and the resource server `issuer-uri`;
+  signing keys are fetched from its JWKS endpoint, so no key material is
+  deployed with the application.
+
+| `EDITORIAL_BROWSER_CLIENT_ID`, `EDITORIAL_BROWSER_CLIENT_SECRET`
+| Confidential authorization-code client of the admin browser. Its client ID
+  must differ from the API audience.
+
+| `EDITORIAL_API_AUDIENCE`
+| Client ID of the admin API resource server. It is the required access-token
+  audience (`spring.security.oauth2.resourceserver.jwt.audiences`), the client
+  whose roles are trusted, and the service account of the Protection API.
+
+| `EDITORIAL_PROTECTION_CLIENT_SECRET`
+| Secret of the API audience client, used only for its `uma_protection`
+  service account (resource registration and permission tickets).
+|===
+
+* `editorial` is the browser client. Register its exact callback
+  `{baseUrl}/admin/login/oauth2/code/editorial`. Sign-in starts at
+  `/admin/oauth2/authorization/editorial`; logout is `POST /admin/logout` with
+  the admin CSRF token and clears only the admin security context, request
+  cache, CSRF token and authorized client.
+* `editorial-protection` is the API audience client. Enable Authorization
+  Services, grant its service account `uma_protection`, and define the client
+  scopes `publication:read` and `publication:write`.
+
+=== Trusted claims and exact roles
+
+Only signed tokens of the configured issuer count. Access tokens and RPTs must
+be unexpired (no clock-skew allowance), carry `typ=Bearer`, a subject and the API
+audience; ID tokens, other audiences and reader credentials are rejected. Roles
+are read only from the client-role claim `resource_access.<EDITORIAL_API_AUDIENCE>.roles`;
+realm roles, groups, scopes and request fields are ignored. Map the client roles
+into both the browser client's signed ID token and the access tokens.
+
+[cols="1,3"]
+|===
+| Client role | Editorial scope
+
+| `ROLE_CHIEF_EDITOR`
+| Every catalog record, publication creation, storefront identifiers, articles
+  and tags. Needs no UMA permission.
+
+| `ROLE_EDITOR_<codex-id>`
+| Records whose every assigned and condition-referenced publication is covered.
+  The suffix must equal a registered publication's Codex ID exactly; several
+  publication roles combine. Each role also needs the matching UMA permission.
+|===
+
+Similarly named roles (`ROLE_EDITOR_CHIEF`, `chief_editor`), reader authorities
+such as `ROLE_<codex-id>`, and a publication role without a registered
+publication resource grant nothing. Assign the roles at the identity provider
+only. The catalog stores no role or grant, and no installation may derive a
+role or UMA grant from catalog data or from a publication's registration.
+
+=== Credential lifetime and renewal
+
+Role claims are evaluated per request and may stay effective while the
+credential that carried them is valid. The browser binds its role snapshot to
+the earlier expiry of the ID token and the access token. Afterwards the admin
+context is cleared and every request, including a save of a draft opened
+earlier, is redirected to the sign-in start without echoing the draft. Session
+activity or a token refresh alone cannot extend the snapshot; a new OIDC login
+uses only the roles of the renewed credentials. The API rejects expired
+credentials and uses only the claims of the presented token. Keep access-token
+lifetimes short (for example 5 minutes) so that removed roles end promptly.
+A closed local account is denied on both surfaces regardless of its claims.
+
+=== UMA permissions and RPT exchange
+
+Scoped roles are paired with Keycloak resource permissions per publication:
+
+* The browser exchanges its access token once per catalog operation at the
+  realm token endpoint (`grant_type=urn:ietf:params:oauth:grant-type:uma-ticket`,
+  `audience=<EDITORIAL_API_AUDIENCE>`, `response_mode=permissions`, one
+  `permission=<resource-id>#publication:read|write` per eligible publication).
+  A refused exchange grants nothing; an unreachable token endpoint fails closed
+  with `503`.
+* An API call with a plain scoped access token receives `401` with
+  `WWW-Authenticate: UMA as_uri="<issuer>", ticket="<ticket>"`. The ticket
+  requests only the publications of the caller's roles and the operation scope
+  (`publication:read` for `GET`/`HEAD`, otherwise `publication:write`); it never
+  depends on the requested record, so hidden and missing records produce the
+  same challenge. Exchange the ticket and retry with the RPT:
++
+[source,sh]
+----
+curl -s -X POST "$EDITORIAL_ISSUER/protocol/openid-connect/token" \
+  -H "Authorization: Bearer $ACCESS_TOKEN" \
+  -d grant_type=urn:ietf:params:oauth:grant-type:uma-ticket \
+  -d ticket="$TICKET"
+----
+* With an RPT, only permissions with the operation scope count. Missing and
+  out-of-scope records are indistinguishable (`404`), and searches and choices
+  are filtered before paging.
+
+Admin API outcomes are `application/vnd.1.3.6.1.4.1.33132.1.v1+json` problems
+with `Cache-Control: private, no-store` and never redirect: `unauthorized` (no
+credential) and `invalid-token` (rejected credential) with `401` and a `Bearer`
+challenge, `permission-ticket` (`401` UMA challenge), `denied` (`403` role or
+operation), `not-found` (`404`), `stale`/`precondition-required` (`412`/`428`),
+`invalid` (`422`), `conflict` (`409`), `not-acceptable`, `unsupported-media-type`,
+`method-not-allowed` and `unavailable` (`503`). The admin browser uses the same
+status mapping and shows no draft for missing, out-of-scope or unavailable cases.
+
+=== Publication resource reconciliation
+
+Each publication is a Keycloak resource named `publication:<codex-id>` with the
+scopes `publication:read` and `publication:write`; the catalog stores only the
+resource ID. A chief editor's committed publication creation registers it via
+the Protection API. Registration is idempotent: an existing mapping is reused,
+and an existing resource of the same exact name is adopted. After start-up a
+background reconciliation registers every publication still without a resource.
+A failed registration leaves scoped access to that publication denied until a
+later save or start-up succeeds. Registration only creates the resource; grant
+access by assigning the `ROLE_EDITOR_<codex-id>` client role and a Keycloak
+policy/permission on that resource.
+
 <<<

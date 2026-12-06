@@ -8,6 +8,9 @@ package de.paladinsinn.torg.codex.application.service;
 import de.paladinsinn.torg.codex.application.port.out.CallerProductsPort;
 import de.paladinsinn.torg.codex.application.port.out.CatalogAccessObserver;
 import de.paladinsinn.torg.codex.application.port.out.CatalogPersistencePort;
+import de.paladinsinn.torg.codex.application.port.out.EditorialPermissionsPort;
+import de.paladinsinn.torg.codex.application.port.out.CatalogUsageObserver;
+import de.paladinsinn.torg.codex.domain.access.EditorialScope;
 import de.paladinsinn.torg.codex.domain.access.CatalogAccessPolicy;
 import de.paladinsinn.torg.codex.domain.access.EntryAccess;
 import de.paladinsinn.torg.codex.domain.access.OwnedProducts;
@@ -37,6 +40,35 @@ class RestrictedCatalogQueryServiceTest {
 
     private final RestrictedCatalogQueryService<Spell> service = new RestrictedCatalogQueryService<>(
             EntityType.SPELL, persistence, caller, observer, new CatalogAccessPolicy());
+
+    @Test
+    void editorialSearchScopesBeforeProjectionAndPagingAndDoesNotUseReaderOwnership() {
+        var owned = spell("C granted", Set.of("a"));
+        var visible = spell("B granted", Set.of("a"));
+        var hidden = spell("A hidden", Set.of("a", "b"));
+        var ops = new ArrayList<EditorialPermissionsPort.Operation>();
+        var restricted = new RestrictedCatalogQueryService<>(EntityType.SPELL,
+                new FakeSpellPersistence(List.of(owned, hidden, visible)), caller, observer, new CatalogAccessPolicy(),
+                CatalogUsageObserver.NO_OP, op -> {
+                    ops.add(op);
+                    return new EditorialScope.Grants(false, Set.of("a"));
+                });
+        var page = restricted.editorialSearch("", 0, 1);
+        assertThat(page.items()).extracting("id").containsExactly(visible.id());
+        assertThat(page.nextOffset()).isEqualTo(1);
+        assertThat(restricted.editorialSearch("granted", 1, 25).items()).extracting("id").containsExactly(owned.id());
+        assertThat(restricted.editorialDetail(visible.id()).orElseThrow().source()).isEqualTo(visible);
+        assertThat(restricted.editorialDetail(hidden.id())).isEqualTo(restricted.editorialDetail(UUID.randomUUID()));
+        assertThat(ops).containsExactlyElementsOf(java.util.Collections.nCopies(5, EditorialPermissionsPort.Operation.READ));
+        assertThat(caller.calls).isZero();
+        assertThat(restricted.findById(visible.id())).isInstanceOf(EntryAccess.Teaser.class);
+    }
+
+    @Test
+    void missingEditorialProviderNeverFallsBackToReaderGrants() {
+        assertThat(service.editorialSearch("", 0, 25).items()).isEmpty();
+        assertThat(service.editorialDetail(core.id())).isEmpty();
+    }
 
     @Test
     void anonymousListContainsOnlyFreeTierEntries() {
@@ -204,11 +236,11 @@ class RestrictedCatalogQueryServiceTest {
 
     private static SpellList spellList(String name, Set<String> products, UUID... spells) {
         return new SpellList(UUID.randomUUID(), name, null, products, Set.of(), Set.of(), new ArrayList<>(List.of(spells)),
-                "text", null, null);
+                "text", null, null, null);
     }
 
     private static Spell spell(String name, Set<String> products) {
-        return new Spell(UUID.randomUUID(), name, null, products, null, null, null, null, null, null, "text");
+        return new Spell(UUID.randomUUID(), name, null, products, null, null, null, null, null, null, "text", null);
     }
 
     record Report(EntityType area, UUID id, String name) {

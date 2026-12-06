@@ -1,0 +1,4 @@
+{
+  "request":{"method":"POST","urlPath":"/token","bodyPatterns":[{"contains":"response_mode=permissions"}]},
+  "response":{"headers":{"Content-Type":"application/json"},"bodyFileName":"editorial-uma-permissions.json"}
+}

@@ -7,6 +7,7 @@ package de.paladinsinn.torg.codex.architecture;
 
 import com.tngtech.archunit.library.GeneralCodingRules;
 import de.paladinsinn.drivethru.token.DrivethruToken;
+import de.paladinsinn.torg.codex.application.port.in.RestrictedCatalogQuery;
 import org.junit.jupiter.api.Test;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
@@ -17,6 +18,24 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
  * FR-018, FR-019, ADR-020, ADR-022).
  */
 class WebUiSurfaceSeparationArchitectureTest {
+
+    @Test
+    void editorialValuesAndQueriesDoNotReachReaderRoutes() {
+        noClasses().that().resideInAnyPackage("..web.codex..", "..api.controller..", "..api.dto..", "..api.mapper..")
+                .should().dependOnClassesThat().haveSimpleNameStartingWith("Editorial")
+                .orShould().dependOnClassesThat().resideInAnyPackage("..api.admin..", "..web.admin..")
+                .orShould().callMethod(RestrictedCatalogQuery.class, "editorialDetail", java.util.UUID.class)
+                .orShould().callMethod(RestrictedCatalogQuery.class, "editorialSearch", String.class, int.class, int.class)
+                .check(ArchitectureTestSupport.IMPORTED_CLASSES);
+    }
+
+    @Test
+    void neitherAdminAdapterReadsPersistence() {
+        noClasses().that().resideInAnyPackage("..api.admin..", "..web.admin..")
+                .should().dependOnClassesThat().resideInAnyPackage("..codex.data..",
+                        "..application.port.out..", "jakarta.persistence..", "org.springframework.data..")
+                .check(ArchitectureTestSupport.IMPORTED_CLASSES);
+    }
 
     @Test
     void w2_readerSurfaceDoesNotDependOnAdminSurface() {

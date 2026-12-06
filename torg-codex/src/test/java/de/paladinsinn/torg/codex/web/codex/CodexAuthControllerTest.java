@@ -32,6 +32,7 @@ import org.springframework.security.core.context.SecurityContext;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import de.paladinsinn.torg.codex.security.BrowserSessionCookie;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
@@ -109,7 +110,7 @@ class CodexAuthControllerTest {
         if (libCache != null) {
             libCache.clear();
         }
-        mockMvc = MockMvcBuilders.webAppContextSetup(webApplicationContext)
+        mockMvc = BrowserSessionCookie.presentSessionCookie(MockMvcBuilders.webAppContextSetup(webApplicationContext))
                 .apply(springSecurity())
                 .build();
     }
@@ -256,6 +257,9 @@ class CodexAuthControllerTest {
         Matcher csrfMatcher = CSRF_INPUT_PATTERN.matcher(loginView.getResponse().getContentAsString());
         assertThat(csrfMatcher.find()).isTrue();
         String formCsrf = csrfMatcher.group(1);
+
+        // Warm up home/category queries and JTE templates so cold JVM startup does not skew SC-001 timing.
+        mockMvc.perform(get("/")).andExpect(status().isOk());
 
         long startNanos = System.nanoTime();
         mockMvc.perform(post("/login")

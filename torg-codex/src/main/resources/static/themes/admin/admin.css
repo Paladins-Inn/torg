@@ -28,3 +28,35 @@ body.codex-admin-theme {
 .admin-toast-warning { border-left-color: #eab308 !important; }
 .admin-toast-error { border-left-color: #ef4444 !important; }
 
+
+/* Editorial source editor and simulated-reader preview (ADR-026) */
+.editorial-preview-stale {
+    opacity: 0.55;
+}
+.editorial-preview-stale::before {
+    content: "Preview out of date - use Preview again.";
+    display: block;
+    font-size: 0.875rem;
+    margin-bottom: 0.5rem;
+}
+.editorial-preview-prose {
+    overflow-wrap: anywhere;
+}
+.editorial-relationship-choices {
+    max-height: 14rem;
+    overflow-y: auto;
+}
+.editorial-link-results {
+    max-height: 12rem;
+    overflow-y: auto;
+}
+
+/* Field-level diagnostics (FR-021): the message below a control is Bootstrap's invalid-feedback. */
+.editorial-field-invalid .EasyMDEContainer .CodeMirror,
+.editorial-field-invalid .editor-toolbar {
+    border-color: var(--bs-form-invalid-border-color, #dc3545);
+}
+fieldset.is-invalid {
+    border-left: 3px solid var(--bs-form-invalid-border-color, #dc3545);
+    padding-left: 0.5rem;
+}

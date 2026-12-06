@@ -1,0 +1,335 @@
+databaseChangeLog:
+  - changeSet:
+      id: 2026-11-29-001-expand
+      author: codex
+      changes:
+        - addColumn:
+            tableName: torg_article
+            columns:
+              - column:
+                  name: editorial_revision
+                  type: bigint
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: slug_seed
+                  type: varchar(255)
+        - addColumn:
+            tableName: torg_cosm
+            columns:
+              - column:
+                  name: editorial_revision
+                  type: bigint
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: slug_seed
+                  type: varchar(255)
+        - addColumn:
+            tableName: torg_item
+            columns:
+              - column:
+                  name: editorial_revision
+                  type: bigint
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: slug_seed
+                  type: varchar(255)
+        - addColumn:
+            tableName: torg_miracle
+            columns:
+              - column:
+                  name: editorial_revision
+                  type: bigint
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: slug_seed
+                  type: varchar(255)
+        - addColumn:
+            tableName: torg_miracle_list
+            columns:
+              - column:
+                  name: editorial_revision
+                  type: bigint
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: slug_seed
+                  type: varchar(255)
+        - addColumn:
+            tableName: torg_perk
+            columns:
+              - column:
+                  name: editorial_revision
+                  type: bigint
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: slug_seed
+                  type: varchar(255)
+        - addColumn:
+            tableName: torg_perk_group
+            columns:
+              - column:
+                  name: editorial_revision
+                  type: bigint
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: slug_seed
+                  type: varchar(255)
+        - addColumn:
+            tableName: torg_power
+            columns:
+              - column:
+                  name: editorial_revision
+                  type: bigint
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: slug_seed
+                  type: varchar(255)
+        - addColumn:
+            tableName: torg_power_list
+            columns:
+              - column:
+                  name: editorial_revision
+                  type: bigint
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: slug_seed
+                  type: varchar(255)
+        - addColumn:
+            tableName: torg_publication
+            columns:
+              - column:
+                  name: editorial_revision
+                  type: bigint
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: slug_seed
+                  type: varchar(255)
+        - addColumn:
+            tableName: torg_race
+            columns:
+              - column:
+                  name: editorial_revision
+                  type: bigint
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: slug_seed
+                  type: varchar(255)
+        - addColumn:
+            tableName: torg_shard
+            columns:
+              - column:
+                  name: editorial_revision
+                  type: bigint
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: slug_seed
+                  type: varchar(255)
+        - addColumn:
+            tableName: torg_spell
+            columns:
+              - column:
+                  name: editorial_revision
+                  type: bigint
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: slug_seed
+                  type: varchar(255)
+        - addColumn:
+            tableName: torg_spell_list
+            columns:
+              - column:
+                  name: editorial_revision
+                  type: bigint
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: slug_seed
+                  type: varchar(255)
+        - addColumn:
+            tableName: torg_tag
+            columns:
+              - column:
+                  name: editorial_revision
+                  type: bigint
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: slug_seed
+                  type: varchar(255)
+        - addColumn:
+            tableName: torg_threat
+            columns:
+              - column:
+                  name: editorial_revision
+                  type: bigint
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: slug_seed
+                  type: varchar(255)
+        - addColumn:
+            tableName: torg_vehicle
+            columns:
+              - column:
+                  name: editorial_revision
+                  type: bigint
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: slug_seed
+                  type: varchar(255)
+        - createTable:
+            tableName: torg_editorial_publication_resource
+            columns:
+              - column:
+                  name: publication_id
+                  type: uuid
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: resource_id
+                  type: text
+                  constraints:
+                    nullable: false
+                    unique: true
+        - addForeignKeyConstraint:
+            constraintName: fk_editorial_publication_resource
+            baseTableName: torg_editorial_publication_resource
+            baseColumnNames: publication_id
+            referencedTableName: torg_publication
+            referencedColumnNames: id
+        - createTable:
+            tableName: torg_editorial_identity
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: issuer
+                  type: varchar(512)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: subject
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: display_name
+                  type: varchar(1024)
+                  constraints:
+                    nullable: false
+                    unique: true
+                    uniqueConstraintName: uq_editorial_identity_display_name
+              - column:
+                  name: closed_at
+                  type: timestamptz
+              - column:
+                  name: purge_after
+                  type: timestamptz
+              - column:
+                  name: retention_hold
+                  type: boolean
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+        - addUniqueConstraint:
+            tableName: torg_editorial_identity
+            constraintName: uq_editorial_identity_issuer_subject
+            columnNames: issuer, subject
+        - createIndex:
+            tableName: torg_editorial_identity
+            indexName: torg_editorial_identity_purge_after
+            columns:
+              - column:
+                  name: purge_after
+        - createTable:
+            tableName: torg_editorial_audit
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: actor_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: target_category
+                  type: varchar(32)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: target_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: occurred_at
+                  type: timestamptz
+                  constraints:
+                    nullable: false
+              - column:
+                  name: action
+                  type: varchar(32)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: resulting_revision
+                  type: bigint
+                  constraints:
+                    nullable: false
+        - addForeignKeyConstraint:
+            constraintName: fk_editorial_audit_actor
+            baseTableName: torg_editorial_audit
+            baseColumnNames: actor_id
+            referencedTableName: torg_editorial_identity
+            referencedColumnNames: id
+            onDelete: CASCADE
+        - createIndex:
+            tableName: torg_editorial_audit
+            indexName: torg_editorial_audit_actor
+            columns:
+              - column:
+                  name: actor_id
+        - createView:
+            viewName: torg_editorial_audit_review
+            selectQuery: |
+              SELECT actor_id,target_category,target_id,occurred_at,action,resulting_revision FROM torg_editorial_audit

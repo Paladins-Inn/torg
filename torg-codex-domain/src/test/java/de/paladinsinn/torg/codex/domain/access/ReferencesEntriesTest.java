@@ -28,7 +28,7 @@ class ReferencesEntriesTest {
     @Test
     void spellListReferencesSpells() {
         SpellList list = new SpellList(UUID.randomUUID(), "Spells", ClearanceLevel.ALPHA, Set.of("core-rulebook"),
-                Set.of("aysle"), Set.of("magic"), List.of(first, second, third), "text", "notes", "disable");
+                Set.of("aysle"), Set.of("magic"), List.of(first, second, third), "text", "notes", "disable", null);
 
         assertThat(list).isInstanceOf(ReferencesEntries.class);
         assertThat(list.referencedType()).isEqualTo(EntityType.SPELL);
@@ -43,7 +43,7 @@ class ReferencesEntriesTest {
     @Test
     void miracleListReferencesMiracles() {
         MiracleList list = new MiracleList(UUID.randomUUID(), "Miracles", ClearanceLevel.BETA, Set.of("core-rulebook"),
-                Set.of("orrorsh"), Set.of("faith"), List.of(first, second), "text", "notes", "disable");
+                Set.of("orrorsh"), Set.of("faith"), List.of(first, second), "text", "notes", "disable", null);
 
         assertThat(list.referencedType()).isEqualTo(EntityType.MIRACLE);
         assertThat(list.referencedEntries()).containsExactly(first, second);
@@ -57,7 +57,7 @@ class ReferencesEntriesTest {
     @Test
     void powerListReferencesPowers() {
         PowerList list = new PowerList(UUID.randomUUID(), "Powers", ClearanceLevel.GAMMA, Set.of("core-rulebook"),
-                Set.of("tharkold"), Set.of("psionics"), List.of(first, second), "text", "notes", "disable");
+                Set.of("tharkold"), Set.of("psionics"), List.of(first, second), "text", "notes", "disable", null);
 
         assertThat(list.referencedType()).isEqualTo(EntityType.POWER);
         assertThat(list.referencedEntries()).containsExactly(first, second);
@@ -70,7 +70,7 @@ class ReferencesEntriesTest {
 
     @Test
     void missingReferenceListsAreEmpty() {
-        SpellList list = new SpellList(UUID.randomUUID(), "Spells", null, Set.of(), null, null, null, null, null, null);
+        SpellList list = new SpellList(UUID.randomUUID(), "Spells", null, Set.of(), null, null, null, null, null, null, null);
 
         assertThat(list.referencedEntries()).isEmpty();
     }

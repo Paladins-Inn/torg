@@ -39,6 +39,8 @@ import lombok.extern.slf4j.Slf4j;
  * All other requests require a valid DriveThruRPG API key.
  */
 @Configuration
+@org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication(type =
+        org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication.Type.SERVLET)
 @EnableWebSecurity
 @EnableMethodSecurity
 @EnableCaching

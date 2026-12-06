@@ -14,6 +14,8 @@ import java.util.UUID;
 
 /**
  * Framework-independent domain model for a piece of equipment, weapon, or armour.
+ *
+ * <p>{@code slugSeed} is the persisted base of the stable reader slug; {@code null} derives it from the name.
  */
 public record Item(
     @NotNull UUID id,
@@ -30,7 +32,8 @@ public record Item(
     String range,
     String features,
     String additionalFeatures,
-    String text
+    String text,
+    String slugSeed
 ) implements ProductBoundEntry {
 
     @Override

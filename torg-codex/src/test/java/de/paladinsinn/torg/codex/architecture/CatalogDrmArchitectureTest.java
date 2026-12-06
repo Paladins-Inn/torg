@@ -19,6 +19,9 @@ import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
 import de.paladinsinn.torg.codex.application.port.in.CatalogQuery;
+import de.paladinsinn.torg.codex.api.security.CurrentUserCensorFactory;
+import de.paladinsinn.torg.codex.api.security.ProductOwnershipResolver;
+import de.paladinsinn.torg.codex.application.port.out.EditorialPermissionsPort;
 import de.paladinsinn.torg.codex.application.port.in.RestrictedCatalogQuery;
 import de.paladinsinn.torg.codex.application.port.out.CatalogPersistencePort;
 import de.paladinsinn.torg.codex.application.port.out.CatalogReferencePersistencePort;
@@ -54,6 +57,7 @@ import org.springframework.context.annotation.AnnotationConfigApplicationContext
 import org.springframework.context.annotation.Import;
 import org.springframework.core.ResolvableType;
 import org.springframework.data.repository.Repository;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
@@ -280,10 +284,26 @@ class CatalogDrmArchitectureTest {
     @Nested
     @Import(de.paladinsinn.torg.codex.TestcontainersConfiguration.class)
     @SpringBootTest
+    @lombok.RequiredArgsConstructor(onConstructor_ = @Autowired)
     class ApplicationContextBindings {
 
-        @Autowired
-        private ConfigurableListableBeanFactory beanFactory;
+        private final ConfigurableListableBeanFactory beanFactory;
+
+        @Test
+        void allRestrictedQueriesHaveTheEditorialPortAndKeepTheExistingReaderBindings() {
+            var editorial = beanFactory.getBean(EditorialPermissionsPort.class);
+            var ownership = beanFactory.getBean(ProductOwnershipResolver.class);
+            var censor = beanFactory.getBean(CurrentUserCensorFactory.class);
+            assertThat(ReflectionTestUtils.getField(censor, "ownershipResolver")).isSameAs(ownership);
+            var queries = beanFactory.getBeansOfType(RestrictedCatalogQuery.class);
+            assertThat(queries).hasSize(EntityType.values().length);
+            queries.forEach((name, query) -> {
+                assertThat(ReflectionTestUtils.getField(query, "editorialPermissions"))
+                        .as(name).isSameAs(editorial);
+                assertThat(ReflectionTestUtils.getField(query, "callerProducts"))
+                        .as(name).isSameAs(ownership);
+            });
+        }
 
         @Test
         void a6_exactlyTheProductBoundAreasUseRestrictedQueriesAndOnlyPublicDataIsUnrestricted() {

@@ -9,8 +9,13 @@ class Censor {
 
 
 class ConditionalBlockProcessor {
+	{field} {static} -CLOSE : String
 	{field} {static} -CONTENT_GROUP : int
 	{field} {static} -IF_BLOCK : Pattern
+	{field} {static} -OPEN : String
+	{field} {static} -TOKEN : Pattern
+	{method}  {static} +constructs ( text : String ) : List
+	{method}  {static} +dependencies ( text : String ) : Optional
 	{method} +process ( text : String , ownedProducts : Set ) : String
 }
 
@@ -18,6 +23,7 @@ class ConditionalBlockProcessor {
 class EntityReferenceProcessor {
 	{field} {static} -ENTITY_REF : Pattern
 	{method} +process ( text : String ) : String
+	{method}  {static} +references ( text : String ) : Set
 }
 
 
@@ -67,7 +73,18 @@ class RawHtmlProcessor {
 }
 
 
+class Reference {
+	{field} -identifier : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +identifier () : String
+	{method} +toString () : String
+	{method} +type () : EntityType
+}
+
+
 class TorgMarkupService {
+	{field} {static} -CATALOG_HTML : PolicyFactory
 	{method} +render ( rawText : String , ownedProducts : Set ) : String
 }
 
@@ -75,6 +92,7 @@ class TorgMarkupService {
 
 
 Censor *--  TorgMarkupService : markupService
+Reference *--  EntityType : type
 TorgMarkupService *--  ConditionalBlockProcessor : conditionalProcessor
 TorgMarkupService *--  EntityReferenceProcessor : entityProcessor
 TorgMarkupService *--  GameTokenProcessor : gameTokenProcessor

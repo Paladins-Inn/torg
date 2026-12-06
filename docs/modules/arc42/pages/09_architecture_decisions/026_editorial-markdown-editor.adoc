@@ -1,0 +1,106 @@
+:adr-title: Markdown Editing with Server-Rendered Ownership Previews
+:adr-state: Accepted
+:adr-date: 2026-11-29
+:adr-expires: ./.
+:adr-author: klenkes74
+:adr-body: Torg Codex maintainers
+:adr-seq: 026
+:adr-short: ADR-{adr-seq}
+= {adr-short} -- {adr-title}
+include::partial$config.adoc[]
+
+[cols="<.<8h,<.<12a", frame="topbot", grid="rows"]
+|===
+| ADR | {adr-short}
+| Title | {adr-title}
+| State | {adr-state}
+| Author | {adr-author}
+| Decision Body | {adr-body}
+| Date | {adr-date}
+|===
+
+== Context
+
+An authorized editor must be able to edit all text of a record, including
+alternative passages for readers who own or do not own a given publication.
+The decisive criterion is *whether both ownership scenarios can be previewed
+using the same rules as the real reader*. Direct editing of formatted output is
+not required. Markdown, including Codex-specific syntax, remains the source of
+truth. The admin interface already follows Bootstrap and JTE/htmx
+({adr-020}, {adr-021}); editorial access is separate from reader access
+({adr-019}, {adr-025}).
+
+== Decision
+
+* Use locally packaged EasyMDE to edit the Markdown source and a Bootstrap
+  toolbar for formatting and inserting positive and negated DRM markers.
+  Keep the full source visible to authorized editors in every preview scenario.
+  Disable EasyMDE's built-in rendered preview, fullscreen/side-by-side actions
+  that would enable it, automatic local draft storage, and external asset
+  loading. Use a standard textarea and form submission as a fallback.
+* Render a separate, read-only *Simulated reader* panel on the server. An htmx
+  POST submits the current draft and the selected eligible publication switches.
+  The response replaces only the preview fragment rendered by JTE; it does not
+  replace the editor, normalize its source, or save the draft. Full-page
+  submission uses the same preview operation. Ignore stale preview responses.
+* Start the simulation with normal free-tier access. For an eligible publication
+  A, switching A off or on evaluates the negative or positive branch, respectively,
+  when the simulated reader can open the entry. A paid-only draft without
+  qualifying simulated ownership yields the usual teaser, not its text.
+* Recheck actual editorial permission for the draft and the selected publications
+  before previewing it. Use the existing reader access rules and the same
+  sanitized server rendering ({adr-010}, {adr-016}) against the authorized draft
+  only. Simulation neither issues reader authorities nor enables related catalog
+  lookups. Do not retain draft data in preview URLs, caches, or htmx history.
+
+== Options considered
+
+[cols="1,2,2,2",options="header"]
+|===
+| Option | Authoring and source fidelity | With/without ownership preview | Integration trade-off
+
+| *EasyMDE + Bootstrap + JTE/htmx*
+| Edits Markdown directly. Existing DRM blocks, links, game tokens, and unsupported
+  constructs need no conversion into a visual document model.
+| Both variants come from the same authorized draft and the server's reader
+  rules. Toggling changes only the preview, not the text.
+| Fits the existing Maven/WebJar and admin UI setup. No direct editing of
+  formatted output; each preview refresh requires a server response.
+
+| TOAST UI Editor
+| Native Markdown and WYSIWYG modes. Its documented widgets are inline; they
+  are not a built-in representation of Codex's multi-line DRM blocks.
+| Could use the same server preview, but its built-in preview does not apply
+  Codex ownership. WYSIWYG would also need custom handling to preserve both
+  variants of a block when switching modes.
+| Packaged browser build is convenient, but upstream is archived and no longer
+  publishes fixes.
+
+| Tiptap (ProseMirror)
+| Custom nodes and Markdown tokenizers could represent conditional blocks.
+  Exact Markdown round trips and legacy syntax would need project-specific
+  parsing, serialization, and tests. The Markdown extension is an early release.
+| Can show or edit both alternatives as custom nodes, but that is not reader
+  preview parity. The authoritative preview should still use the server.
+| Useful if direct rich-text editing becomes essential. Requires more editor
+  schema, integration, and upgrade work for the same preview outcome.
+|===
+
+== Consequences and verification
+
+The two rendered alternatives are a server capability rather than a feature of
+an editor library. An authorized editor can preview both without owning the
+publication and without losing access to either passage in the source.
+In a browser check, switch an entry with positive and negated markers between
+the two scenarios, compare both outputs with matching ordinary reader sessions,
+and verify that the draft and published record do not change. Also verify the
+paid-only teaser and rejection of an out-of-scope preview request.
+
+== References
+
+* https://github.com/Ionaru/easy-markdown-editor[EasyMDE documentation] and
+  https://repo.maven.apache.org/maven2/org/webjars/npm/easymde/[Maven WebJar]
+* https://github.com/nhn/tui.editor[TOAST UI Editor and upstream archive notice]
+  and https://github.com/nhn/tui.editor/blob/master/docs/en/widget.md[Widget documentation]
+* https://tiptap.dev/docs/editor/markdown[Tiptap Markdown documentation] and
+  https://tiptap.dev/docs/editor/extensions/custom-extensions/node-views[Custom node views]

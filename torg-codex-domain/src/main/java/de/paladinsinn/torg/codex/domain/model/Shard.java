@@ -14,6 +14,8 @@ import java.util.UUID;
 
 /**
  * Framework-independent domain model for an Eternity Shard.
+ *
+ * <p>{@code slugSeed} is the persisted base of the stable reader slug; {@code null} derives it from the name.
  */
 public record Shard(
     @NotNull UUID id,
@@ -26,7 +28,8 @@ public record Shard(
     String purpose,
     String text,
     String powers,
-    String restrictions
+    String restrictions,
+    String slugSeed
 ) implements ProductBoundEntry {
 
     @Override

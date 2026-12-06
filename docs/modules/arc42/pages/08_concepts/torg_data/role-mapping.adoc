@@ -101,6 +101,14 @@ shards, spells, spell lists, threats and vehicles) are read exclusively through 
 Articles, publications and tags are public reference data read through the unrestricted `CatalogQuery`.
 `CatalogDrmArchitectureTest` guards every production class of all modules against bypassing the restricted port.
 
+The same restricted port exposes separate `editorialSearch` and `editorialDetail` operations (ADR-025).
+They ask `EditorialPermissionsPort` for current read grants before looking up records; reader ownership and
+the reader free tier grant no editorial access. A scoped editor needs every assigned publication and every
+positive or negated condition in the uncensored source, including nested fields. Unassigned records and
+ambiguous legacy conditions are chief-only. Searches filter before sorting and paging, and return no body
+text. An unauthorized detail is indistinguishable from a missing record. Reader routes must not use either
+operation or their editorial results.
+
 The REST contract is documented in the authoritative OpenAPI specification
 `specs/005-domain-drm-enforcement/contracts/catalog-api.openapi.yaml`:
 

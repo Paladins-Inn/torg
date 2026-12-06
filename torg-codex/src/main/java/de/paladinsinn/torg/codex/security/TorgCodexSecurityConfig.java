@@ -71,6 +71,9 @@ import java.util.List;
  * {@code ROLE_} prefix to obtain the product-id set used for markup gating.
  */
 @Configuration
+@org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication(type =
+        org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication.Type.SERVLET)
+@org.springframework.context.annotation.Import(de.paladinsinn.security.editorial.EditorialSecurityConfig.class)
 @EnableMethodSecurity
 @EnableConfigurationProperties(WebCorsProperties.class)
 @RequiredArgsConstructor

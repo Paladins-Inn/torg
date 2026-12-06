@@ -10,6 +10,7 @@ import de.paladinsinn.torg.codex.domain.catalog.CatalogSlugs;
 import de.paladinsinn.torg.codex.domain.model.ProductBoundEntry;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -32,6 +33,36 @@ import java.util.UUID;
  * @param <T> the product-bound entry type
  */
 public interface RestrictedCatalogQuery<T extends ProductBoundEntry> {
+
+    /**
+     * An authorized search hit; no Markdown or related-record projections.
+     * @param id stable record identity
+     * @param name display name
+     */
+    record EditorialSummary(UUID id, String name) { }
+
+    /**
+     * @param items authorized summaries only
+     * @param nextOffset absent (null) at the end of the visible results
+     */
+    record EditorialPage(List<EditorialSummary> items, Integer nextOffset) {
+        public EditorialPage {
+            items = List.copyOf(items);
+        }
+    }
+
+    /**
+     * Internal source for an authorized editorial operation, not a reader or HTTP DTO.
+     * @param <E> catalog record type
+     * @param source uncensored record; independently authorize related records before projecting them
+     */
+    record EditorialDetail<E extends ProductBoundEntry>(E source) { }
+
+    /** Searches by name after current editorial authorization; limit must be between 1 and 100. */
+    EditorialPage editorialSearch(String search, int offset, int limit);
+
+    /** Returns uncensored source only after authorization; missing and out-of-scope are identical. */
+    Optional<EditorialDetail<T>> editorialDetail(UUID id);
 
     /**
      * Lists the entries the caller may read and records a category usage event.

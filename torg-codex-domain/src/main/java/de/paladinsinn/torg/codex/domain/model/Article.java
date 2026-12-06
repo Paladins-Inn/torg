@@ -17,12 +17,15 @@ import java.util.UUID;
  *
  * <p>Carries the raw, un-rendered {@code text}; product-gate censorship/markup
  * rendering remains an adapter concern.
+ *
+ * <p>{@code slugSeed} is the persisted base of the stable reader slug; {@code null} derives it from the name.
  */
 public record Article(
     @NotNull UUID id,
     @NotNull String name,
     ClearanceLevel clearanceLevel,
-    String text
+    String text,
+    String slugSeed
 ) implements CatalogEntry {
 
     @Override

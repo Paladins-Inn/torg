@@ -6,6 +6,7 @@
 package de.paladinsinn.torg.codex.data.model;
 
 import jakarta.persistence.*;
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -45,6 +46,13 @@ public class Publication {
     /** Full title of this publication. */
     @Column(nullable = false)
     private String name;
+
+    /**
+     * Editorial aggregate revision, advanced only by the editorial writer's compare-and-advance update.
+     */
+    @Column(name = "editorial_revision", insertable = false, updatable = false)
+    @Setter(AccessLevel.NONE)
+    private long editorialRevision;
 
     /**
      * The canonical (English) DriveThruRPG product ID used for cover-image URLs.

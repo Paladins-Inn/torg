@@ -1,0 +1,66 @@
+:adr-title: Authorized Editorial Access to the Torg Codex Catalog
+:adr-state: Accepted
+:adr-date: 2026-11-29
+:adr-expires: ./.
+:adr-author: klenkes74
+:adr-body: Torg Codex maintainers
+:adr-seq: 025
+:adr-short: ADR-{adr-seq}
+= {adr-short} -- {adr-title}
+include::partial$config.adoc[]
+
+[cols="<.<8h,<.<12a", frame="topbot", grid="rows"]
+|===
+| ADR | {adr-short}
+| Title | {adr-title}
+| State | {adr-state}
+| Author | {adr-author}
+| Decision Body | {adr-body}
+| Date | {adr-date}
+|===
+
+== Context
+
+Editors must receive original Markdown for records they can edit, including all
+conditional passages. Product ownership grants reader access, not permission to
+maintain the catalog. Reader enforcement from ADR-019 must remain unchanged.
+
+== Decision
+
+* Keep `RestrictedCatalogQuery` as the inbound read boundary for product-bound
+  records. Introduce explicit editorial operations inside it, backed by the same
+  protected application boundary. They produce editorial DTOs only after current
+  editorial authorization and never act as reader queries. No web adapter reads a
+  catalog repository, and no broad architecture-test exemption is granted.
+* Apply ADR-007 to `/admin` (OpenID Connect and isolated browser context) and
+  `/api/admin` (stateless access tokens). Document the Keycloak publication
+  resources and scopes. `ROLE_EDITOR_<codex-id>` names a single publication
+  and backs its Keycloak resource policy. A scoped editor needs all record
+  assignments and all positive and negated conditional publication
+  permissions. All publication assignments are required even when source has
+  no markers. `ROLE_CHIEF_EDITOR` grants catalog-wide editorial access.
+* Scope applies to stored and proposed records and the affected endpoints of
+  relationship writes. Do not expose partial or read-only editorial records when
+  a check fails. The application service enforces shared rules and writes with
+  revision checking and transactional audit.
+* Only the admin browser UI renders reader previews of authorized drafts. It
+  uses the existing reader policy and sanitized render pipeline as described in
+  ADR-026 and Constitution Principle V. The REST API validates without rendering.
+  Keep editorial authorities separate from `ROLE_<codex-id>`. Do not cache
+  editorial content or render uncensored source as HTML.
+
+== Clarification after acceptance
+
+The feature specification replaced the original `ROLE_EDITOR_CHIEF` name with
+`ROLE_CHIEF_EDITOR`, outside the `ROLE_EDITOR_<codex-id>` namespace. The original
+name is not an alias for chief access. Verified OIDC role claims may remain
+effective until their credential expires; renewal must replace them. Publication
+UMA checks still apply to scoped editors, including on marker-free records.
+
+== Consequences
+
+Architecture tests must distinguish the new explicitly authorized path from
+reader calls and reject editor DTO use on reader routes. Document and verify the
+Keycloak resource configuration and role mapping before implementation merge.
+A raw repository read from admin controllers, synthetic product grants
+for administrators, and partial redaction in the editor are rejected.

@@ -186,6 +186,35 @@ caller identity, credentials, or `ROLE_<codex-id>` authorities:
   - `torg.codex.catalog.usage.family.grouping`
   - `torg.codex.catalog.usage.family.detail`
 
+=== Editorial operations ({adr-025}, {adr-026})
+
+Both admin surfaces (`/admin` browser pages and `/api/admin`) call the same decorated use cases
+(`ObservedEditorialCatalog`, `ObservedEditorialDisplayNames`), so every editorial operation is measured once,
+whichever surface triggered it:
+
+[cols="1,3",options="header"]
+|===
+| Meter | Tags (bounded)
+| `torg.codex.editorial.operations` (Timer; Prometheus `torg_codex_editorial_operations_seconds_*`)
+| `operation` (`search`, `fields`, `read`, `create`, `update`, `choices`, `validate`, `preview`), `area` (one of the
+  17 category slugs or `unknown`), `outcome` (`success`, `not-found`, `denied`, `stale`, `invalid`, `conflict`,
+  `unavailable`, `error`)
+| `torg.codex.editorial.editors` (Timer; Prometheus `torg_codex_editorial_editors_seconds_*`)
+| `operation` (`list-editors`, `rename-display-name`), `outcome` (same values)
+|===
+
+Each measurement also emits one `INFO` ECS event (`event.action=editorial-<operation>`, `event.outcome`
+`success`/`failure`, `editorialOperation`, `catalogArea`, `editorialOutcome`). Refused requests are ordinary
+outcomes, not `WARN` or `ERROR` ({adr-022}); an unavailable authorization service is reported as `unavailable` and
+fails closed. The one-shot account jobs (`--torg.codex.job=editorial-account-*`) log only the job name, the number
+of affected accounts and the outcome.
+
+Editorial telemetry never records record UUIDs, names, Markdown source, drafts, rendered previews, simulated
+ownership selections, display names, OIDC issuers or subjects, tokens or role sets, neither as tags nor as log
+fields. Reader metrics and ownership are not touched by editorial operations, and the simulated reader does not
+count as a reader access. The audit trail of successful writes is kept in the database, in the same transaction as
+the write (see xref:arc42:page$08_concepts/data-protection.adoc[Data Protection]), not in the logs.
+
 == 🚨 Alerting
 
 Alerting generates notifications based on defined thresholds in metrics, enabling rapid responses to potential issues.

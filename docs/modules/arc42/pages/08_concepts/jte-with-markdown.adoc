@@ -228,3 +228,70 @@ Be sure to adapt the sanitizer policy if you allow additional HTML constructs (t
 * {jte} - JTE docs
 * {common-mark} - CommonMark spec
 
+== Editorial authoring and the simulated reader ({adr-025}, {adr-026})
+
+The admin catalog editor (`/admin`) edits the stored Markdown source; it never edits or stores rendered HTML.
+
+* *Source of truth*: Editors with editorial scope for a record receive its complete source, including every
+  owner and non-owner passage, Codex references, game tokens and embedded HTML, regardless of what they own as
+  readers. Saving stores exactly the submitted source. Only changed constructs are validated: malformed or nested
+  conditions, unknown condition publications, publications outside the editor's scope and unresolved Codex
+  references are rejected with the field and the line and column of the construct, never with the source itself.
+  The browser shows that message directly below the Markdown editor and in the summary (FR-021).
+* *Editor*: EasyMDE 2.21.0 is served from the local WebJar (`/webjars/easymde/…`) together with
+  `/themes/admin/editorial-editor.js`; no CDN, remote font or spell-check dictionary is loaded. Its toolbar only
+  inserts source text: headings, emphasis, lists, ordinary links, owner and non-owner conditions for publications
+  the editor may write and Codex links to records the editor may read (found through a server-side search).
+  EasyMDE's own preview, side-by-side, fullscreen, image upload and autosave are disabled, so no draft is kept in
+  `localStorage`. Without JavaScript the plain textarea and native form keep working.
+* *Simulated reader*: The only preview is rendered on the server. `EditorialDraftPreview` rechecks the editor's
+  scope for the draft, applies the reader access rule ({adr-019}) and renders through the same domain
+  `TorgMarkupService` ({adr-016}) as reader pages: conditional blocks, entity references, raw HTML, game tokens,
+  CommonMark (flexmark-java) and finally the OWASP policy. The policy allows only formatting, links and images from
+  local `/static/…` paths, so a draft cannot load external resources. The JTE fragment
+  `admin/fragments/editorialPreview.jte` is swapped in by htmx (or rendered with the whole page without
+  JavaScript); it never replaces or normalizes the editor content.
+* *Draft-only ownership*: The simulation starts with the free tier. Switches exist only for publications the draft
+  is assigned to or names in a condition and that lie within the editor's scope; any other selection is refused.
+  The simulated ownership is request-local: it is never stored, never becomes an authority or session state and is
+  applied only to the submitted draft, never to related records. A paid-only draft without simulated ownership
+  shows the reader teaser.
+* *Saving*: Only an explicit save writes. The write, the revision check and the metadata-only audit row (actor
+  UUID, target, time, action, resulting revision) commit in one transaction; a stale revision or a rejected value
+  writes neither the record nor the audit.
+
+What stays separate from reader permissions:
+
+* Editorial roles (`ROLE_CHIEF_EDITOR`, `ROLE_EDITOR_<codex-id>` with their Keycloak publication permissions) grant
+  maintenance only. They never add `ROLE_<codex-id>` ownership, and reader ownership never grants editorial
+  access. Reader pages and the reader API keep their own sign-in and censoring (see
+  xref:arc42:page$08_concepts/rbac.adoc[Role based access control]).
+* Editorial reads go through the explicitly authorized editorial operations, never through reader queries, and
+  editorial DTOs never appear on reader routes. The admin REST API validates drafts but does not render previews.
+
+What is never cached or logged:
+
+* Drafts, source, rendered previews and simulated ownership are not put into any cache, URL or htmx history:
+  admin pages set `hx-history="false"`, admin responses are `Cache-Control: no-store`, previews are `POST`
+  requests and the preview switches are never part of a save.
+* Logs and metrics record only operation, category and outcome ({adr-017}, {adr-022}); never source, drafts,
+  rendered output, identities, subjects, display names, tokens or ownership selections (see
+  xref:arc42:page$08_concepts/observability.adoc[Observability]).
+
+== Homepage publication thumbnails
+
+On the reader landing page (`codex/pages/home.jte`), Available Sourcebooks cards display the publication's 140-pixel DriveThruRPG thumbnail directly in the browser without any server-side image download, probe, or metadata lookup during build, startup, or homepage rendering.
+
+- **Pure link derivation**: `Publication.thumbnailUrl()` and `Publication.thumbnailFallbackUrl()` format `https://www.drivethrurpg.com/images/3444/{primaryProductId}-thumb140.jpg` and `.png` whenever `primaryProductId > 0`; nonpositive IDs omit the `<img>` element and render only the neutral frame.
+- **Browser-only fallback and placeholder**: `/js/publication-thumbnails.js` (loaded on `home.jte` and publication `detail.jte` with `defer`) attaches `load` and `error` listeners before checking `img.complete`, reveals decoded images by adding `.is-loaded` to `.publication-thumbnail` (transitioning `opacity` from `0` to `1` inside a fixed `140x190` CSS-pixel frame), and on the first error consumes `data-fallback-src` once to try the `.png` URL. If both fail, or when JavaScript is disabled, the neutral placeholder remains visible without broken-image indicators or layout shift, and text and links stay usable.
+- **Transport**: Image elements use `loading="lazy"` and `referrerpolicy="no-referrer"` so requests go directly from the browser to the public CDN without Codex credentials or a referrer.
+
+== Publication detail content tiles and filtered lists
+
+Publication detail pages (`codex/pages/detail.jte` for `CatalogArea.PUBLICATION`) reuse the shared thumbnail (`codex/fragments/publicationThumbnail.jte`, decorative `alt=""` in the header) and display a "Content in this publication" grid (`codex/fragments/categoryTile.jte`) for product-bound categories with at least one accessible entry.
+
+- **Access-aware counts and shared membership rule**: `CatalogBrowseService` computes distinct accessible counts from each product-bound area's `peekAll()` using the same `productCodexIds()` membership rule as category-list filtering, without emitting synthetic category visits or bypassing `RestrictedCatalogQuery`. Zero-count categories are omitted, and the entire section is omitted when all counts are zero.
+- **Sign-in-gated navigation**: Signed-out readers see readable, noninteractive cards (no `href`, link role, `tabindex`, or activation handler). Signed-in readers receive named links to `/{category}?publication={uuid}`.
+- **Authoritative GET filtering**: Product-bound category routes (`CodexCatalogController`, `filterPanel.jte`, `categoryResults.jte`) preserve `?publication={uuid}` across search, facets, sorting, and reloads, scope the result denominator to the publication, render `Publication unavailable` with zero matches for unknown or invalid values, and use full-page GETs to clear the publication or reset filters. Publication details and publication-filtered category pages set `hx-history="false"` to keep caller-dependent output out of htmx's client-side history cache.
+
+

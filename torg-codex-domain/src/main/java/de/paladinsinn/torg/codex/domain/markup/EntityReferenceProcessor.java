@@ -6,6 +6,8 @@
 package de.paladinsinn.torg.codex.domain.markup;
 
 
+import java.util.HashSet;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -14,6 +16,31 @@ public class EntityReferenceProcessor {
     private static final Pattern ENTITY_REF = Pattern.compile(
             "<([a-z][-a-z]*):([a-z0-9][-a-z0-9]*)>"
 );
+
+    /**
+     * A Codex reference of a known entity type found in source.
+     *
+     * @param type the referenced entity type
+     * @param identifier the referenced canonical slug or UUID string
+     */
+    public record Reference(EntityType type, String identifier) {
+    }
+
+    /**
+     * Finds the Codex references of known entity types in source without rendering it.
+     *
+     * @param text the uncensored source; may be {@code null}
+     * @return the distinct references
+     */
+    public static Set<Reference> references(String text) {
+        Set<Reference> found = new HashSet<>();
+        Matcher matcher = ENTITY_REF.matcher(text == null ? "" : text);
+        while (matcher.find()) {
+            String identifier = matcher.group(2);
+            EntityType.fromTag(matcher.group(1)).ifPresent(type -> found.add(new Reference(type, identifier)));
+        }
+        return Set.copyOf(found);
+    }
 
     /**
      * Replaces entity references with links to the referenced entities.

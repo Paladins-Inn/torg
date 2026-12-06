@@ -1,0 +1,110 @@
+package de.paladinsinn.torg.codex.api.admin;
+
+import com.fasterxml.jackson.annotation.JsonInclude;
+
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Wire representations of the editorial admin API ({@code specs/010-admin-catalog-editor/contracts/
+ * admin-catalog.openapi.yaml}). They are never used on reader routes.
+ */
+final class EditorialApiDtos {
+    private EditorialApiDtos() {
+    }
+
+    /**
+     * Search hit, choice or record identity.
+     * @param area catalog area
+     * @param id record UUID
+     * @param name display name
+     * @param markupKey server-issued key of an authorized choice, omitted otherwise
+     */
+    record Result(String area, UUID id, String name, @JsonInclude(JsonInclude.Include.NON_NULL) String markupKey) {
+    }
+
+    /**
+     * Authorized search results.
+     * @param items results of the page
+     * @param nextOffset offset of the next page, omitted at the end
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    record Results(List<Result> items, Integer nextOffset) {
+    }
+
+    /**
+     * Authorized record with complete Markdown source.
+     * @param record identity
+     * @param values typed values keyed by field descriptor
+     */
+    record Record(Result record, Map<String, Object> values) {
+    }
+
+    /**
+     * Field descriptor.
+     * @param key value key
+     * @param label label
+     * @param kind value kind
+     * @param required whether required
+     * @param mutable whether the caller may change it
+     * @param repeated whether a list
+     * @param choices enum choices
+     * @param children nested descriptors
+     * @param targetArea referenced area
+     * @param relationship whether the field changes only through relationship deltas
+     */
+    record Field(String key, String label, String kind, boolean required, boolean mutable, boolean repeated,
+                 @JsonInclude(JsonInclude.Include.NON_EMPTY) List<String> choices,
+                 @JsonInclude(JsonInclude.Include.NON_EMPTY) List<Field> children,
+                 @JsonInclude(JsonInclude.Include.NON_NULL) String targetArea, boolean relationship) {
+    }
+
+    /**
+     * Safe field diagnostic.
+     * @param field field key
+     * @param code reason
+     * @param message explanation
+     */
+    record Issue(String field, String code, String message) {
+    }
+
+    /**
+     * Machine-readable error without protected source or credentials.
+     * @param code reason
+     * @param message explanation
+     * @param issues field diagnostics, omitted when empty
+     */
+    record Problem(String code, String message, @JsonInclude(JsonInclude.Include.NON_EMPTY) List<Issue> issues) {
+    }
+
+    /**
+     * Accepted draft.
+     * @param valid always {@code true}
+     */
+    record Valid(boolean valid) {
+    }
+
+    /**
+     * An editor with its display name; never the identity provider's issuer or subject.
+     * @param id local editor UUID
+     * @param displayName unique display name
+     * @param self whether this is the calling editor
+     */
+    record Editor(UUID id, String displayName, boolean self) {
+    }
+
+    /**
+     * Editors whose display name the caller may change.
+     * @param items editors sorted by display name
+     */
+    record Editors(List<Editor> items) {
+    }
+
+    /**
+     * Requested display name.
+     * @param displayName new display name
+     */
+    record DisplayNameChange(String displayName) {
+    }
+}

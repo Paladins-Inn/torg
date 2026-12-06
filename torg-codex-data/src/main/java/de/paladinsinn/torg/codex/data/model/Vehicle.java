@@ -47,7 +47,8 @@ public class Vehicle extends TorgEntity {
     private String axiomTech;
 
     /** Whether this is a unique named vehicle. */
-    @Column(nullable = false)
+    // "unique" is a reserved SQL keyword; quoting keeps editorial inserts valid.
+    @Column(name = "\"unique\"", nullable = false)
     private boolean unique = false;
 
     /** Real-world top speed in km/h (or relevant units). */

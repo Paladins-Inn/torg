@@ -31,8 +31,24 @@ public interface CatalogEntry {
 
     CatalogArea catalogArea();
 
+    /**
+     * Returns the base of the entry's reader slug: the persisted stable slug seed when the entry has one, otherwise
+     * the normalized name. Canonical slugs resolve collisions on top of this base.
+     *
+     * @return the normalized slug base
+     */
     default String slug() {
-        return CatalogSlugs.normalize(name());
+        return CatalogSlugs.normalize(CatalogSlugs.seedOrName(slugSeed(), name()));
+    }
+
+    /**
+     * Returns the persisted stable slug seed. It is pinned to the legacy base on the first rename and reserved
+     * collision-free on creation, so reader URLs and slug-backed references survive renames.
+     *
+     * @return the slug seed, or {@code null} when the slug derives from the current name
+     */
+    default String slugSeed() {
+        return null;
     }
 
     default Optional<ClearanceLevel> clearance() {

@@ -71,6 +71,6 @@ class EntryAccessTest {
     }
 
     private static Spell spell(Set<String> products) {
-        return new Spell(ID, "Fireball", null, products, "magic", null, null, null, null, null, "secret text");
+        return new Spell(ID, "Fireball", null, products, "magic", null, null, null, null, null, "secret text", null);
     }
 }

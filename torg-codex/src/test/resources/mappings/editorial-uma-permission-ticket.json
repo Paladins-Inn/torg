@@ -1,0 +1,4 @@
+{
+  "request":{"method":"POST","urlPath":"/realm/authz/protection/permission","headers":{"Authorization":{"equalTo":"Bearer fixture-protection-token"}}},
+  "response":{"status":201,"headers":{"Content-Type":"application/json"},"jsonBody":{"ticket":"fixture-ticket"}}
+}

@@ -22,6 +22,15 @@ enum AccessDecision {
 }
 
 
+class AccessPorts {
+	{method} +editorial () : EditorialPermissionsPort
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +reader () : CallerProductsPort
+	{method} +toString () : String
+}
+
+
 class AdminNotificationController {
 	{method} +acknowledgeToasts ( ids : List , request : HttpServletRequest , response : HttpServletResponse ) : ResponseEntity
 	{method} +streamToasts ( request : HttpServletRequest , response : HttpServletResponse ) : Object
@@ -57,6 +66,7 @@ class Article {
 class Article {
 	{field} -id : UUID
 	{field} -name : String
+	{field} -slugSeed : String
 	{field} -text : String
 	{method} +catalogArea () : CatalogArea
 	{method} +clearance () : Optional
@@ -65,6 +75,7 @@ class Article {
 	{method} +hashCode () : int
 	{method} +id () : UUID
 	{method} +name () : String
+	{method} +slugSeed () : String
 	{method} +text () : String
 	{method} +toString () : String
 }
@@ -195,6 +206,34 @@ class AuthPageViewModel {
 }
 
 
+class Authoring {
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +links () : List
+	{method} +markers () : List
+	{method} +toString () : String
+}
+
+
+class Builder {
+	{field} -publications : Supplier
+	{method} +articles ( articles : CatalogQuery ) : Builder
+	{method} +build () : EditorialSources
+	{method} -reference ( area : CatalogArea , all : Supplier ) : Builder
+	{method} +restricted ( area : CatalogArea , query : RestrictedCatalogQuery ) : Builder
+	{method} +tags ( tags : CatalogQuery ) : Builder
+}
+
+
+class ByUuid {
+	{field} -publicationId : UUID
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +publicationId () : UUID
+	{method} +toString () : String
+}
+
+
 interface CallerProductsPort {
 	{method}  {abstract} +current () : OwnedProducts
 }
@@ -282,12 +321,14 @@ class CatalogBrowseResult {
 	{method} +entries () : List
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
+	{method} +publicationSelection () : PublicationSelection
 	{method} +toString () : String
 	{method} +totalAccessibleInCategory () : int
 }
 
 
 class CatalogBrowseService {
+	{method}  {static} ~belongsToPublication ( entry : CatalogEntry , assignmentKey : String ) : boolean
 	{method} +browse ( area : CatalogArea , rawCriteria : CatalogFilterCriteria ) : CatalogBrowseResult
 	{method} -buildCosmFacetOptions ( descriptor : CatalogCategoryDescriptor , knownCosms : Map , selectedCosms : Set ) : List
 	{method} -buildDirectFacetContext ( descriptor : CatalogCategoryDescriptor , accessible : List , dim : GroupingDimension , active : Set ) : FacetContext
@@ -297,6 +338,7 @@ class CatalogBrowseService {
 	{method} -buildPerkRaceFacetContext ( active : Set ) : FacetContext
 	{method} -buildReverseListFacetContext ( listArea : CatalogArea , active : Set ) : FacetContext
 	{method}  {static} -compareNatural ( a : String , b : String ) : int
+	{method} -countPublicationContent ( publication : Publication ) : List
 	{method} -createFacetContext ( descriptor : CatalogCategoryDescriptor , accessible : List , dim : GroupingDimension , active : Set ) : FacetContext
 	{method} +findDetail ( area : CatalogArea , slugOrId : String ) : CatalogDetailResult
 	{method} -matchesCriteria ( entry : CatalogEntry , rawDescriptor : CatalogCategoryDescriptor , criteria : CatalogFilterCriteria , facetContexts : Map ) : boolean
@@ -305,6 +347,7 @@ class CatalogBrowseService {
 	{method} -requireSource ( area : CatalogArea ) : AreaSource
 	{method} -resolveEmbeddedReferences ( rawDescriptor : CatalogCategoryDescriptor , entry : CatalogEntry ) : Map
 	{method} -resolvePerkGroupMembers ( group : CatalogEntry ) : List
+	{method} -resolvePublicationFilter ( area : CatalogArea , filter : PublicationFilter ) : ResolvedPublicationFilter
 	{method} -resolvePublications ( codexIds : Set ) : List
 	{method} -resolveSingleCanonicalSlug ( source : AreaSource , entry : CatalogEntry ) : String
 	{method} -sortEntries ( entries : List , rawDescriptor : CatalogCategoryDescriptor , sortKey : String , direction : SortDirection ) : List
@@ -380,6 +423,7 @@ interface CatalogEntry {
 	{method}  {static} +normalizeSlugs ( raw : Collection ) : Set
 	{method} +productCodexIds () : Set
 	{method} +slug () : String
+	{method} +slugSeed () : String
 }
 
 
@@ -409,6 +453,7 @@ class CatalogFilterCriteria {
 	{method} +hasActiveFilters () : boolean
 	{method} +hashCode () : int
 	{method}  {static} -normalizeSet ( values : Collection ) : Set
+	{method} +publication () : PublicationFilter
 	{method} +query () : String
 	{method} +sortKey () : String
 	{method} +toString () : String
@@ -459,9 +504,11 @@ interface CatalogQuery {
 
 
 class CatalogQueryConfiguration {
+	{method} -accessPorts () : AccessPorts
 	{method} ~articleCatalogQuery ( repository : ArticleRepository , mapper : ArticleEntityMapper ) : CatalogQuery
 	{method} ~catalogReferenceQuery ( cosmRepository : CosmRepository , publicationRepository : PublicationRepository , referenceMapper : CatalogReferenceEntityMapper ) : CatalogReferenceQuery
 	{method} ~cosmCatalogQuery ( repository : CosmRepository , mapper : CosmEntityMapper ) : RestrictedCatalogQuery
+	{method} -editorialPermissions () : EditorialPermissionsPort
 	{method} ~itemCatalogQuery ( repository : ItemRepository , mapper : ItemEntityMapper ) : RestrictedCatalogQuery
 	{method} ~miracleCatalogQuery ( repository : MiracleRepository , mapper : MiracleEntityMapper ) : RestrictedCatalogQuery
 	{method} ~miracleListCatalogQuery ( repository : MiracleListRepository , mapper : MiracleListEntityMapper , miracleRepository : MiracleRepository , miracleMapper : MiracleEntityMapper ) : RestrictedCatalogQuery
@@ -546,7 +593,9 @@ class CatalogSlugs {
 	{field} {static} -SHORT_UUID_PREFIX_LENGTH : int
 	{method}  {static} +isUuid ( candidate : String ) : boolean
 	{method}  {static} +normalize ( input : String ) : String
+	{method}  {static} +reserveSeed ( name : String , id : UUID , claimed : Set ) : String
 	{method}  {static} +resolveCanonicalSlugs ( entries : Collection , idExtractor : Function , baseSlugExtractor : Function ) : Map
+	{method}  {static} +seedOrName ( seed : String , name : String ) : String
 	{method}  {static} +tryParseUuid ( candidate : String ) : Optional
 }
 
@@ -627,6 +676,56 @@ class Censor {
 }
 
 
+class Change {
+	{field} -values : Map
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +relationships () : Map
+	{method} +toString () : String
+	{method} +values () : Map
+}
+
+
+class ChoiceQuery {
+	{field} -field : String
+	{field} -limit : int
+	{field} -offset : int
+	{field} -query : String
+	{field} -record : UUID
+	{method} +equals ( o : Object ) : boolean
+	{method} +field () : String
+	{method} +hashCode () : int
+	{method} +limit () : int
+	{method} +offset () : int
+	{method} +purpose () : Purpose
+	{method} +query () : String
+	{method} +record () : UUID
+	{method} +toString () : String
+}
+
+
+class Choices {
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +results () : Results
+	{method} +selected () : List
+	{method} +toString () : String
+}
+
+
+class Chrome {
+	{field} -editor : String
+	{field} -title : String
+	{method} +csrf () : CsrfViewModel
+	{method} +editor () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +title () : String
+	{method} +toString () : String
+	{method} +toasts () : ToastRegionViewModel
+}
+
+
 class Classification {
 	{field} -fallbackCompletionRoute : String
 	{field} -startRoute : String
@@ -683,12 +782,14 @@ class CodexAuthController {
 
 class CodexCatalogController {
 	{field} {static} -CATALOG_RESULTS_TARGET : String
+	{field} {static} -HYPHENATED_UUID_PATTERN : Pattern
 	{field} {static} -log : Logger
 	{method} +browseCategory ( categorySegment : String , queryParams : MultiValueMap , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 	{method}  {static} -firstOrEmpty ( params : MultiValueMap , key : String ) : String
 	{method} -isPartialResultsRequest ( request : HttpServletRequest ) : boolean
 	{method}  {static} -nonBlankValues ( raw : List ) : Set
 	{method} -parseCriteria ( area : CatalogArea , params : MultiValueMap ) : CatalogFilterCriteria
+	{method}  {static} -parsePublicationFilter ( area : CatalogArea , rawValues : List ) : PublicationFilter
 	{method} -renderNotFound ( activeArea : CatalogArea , authentication : Authentication , response : HttpServletResponse , model : Model , message : String ) : String
 	{method} +viewEntryDetail ( categorySegment : String , identifier : String , authentication : Authentication , response : HttpServletResponse , model : Model ) : String
 }
@@ -735,6 +836,7 @@ class CodexOverviewService {
 
 
 class CodexViewMapper {
+	{method} -buildCategoryUrl ( basePath : String , criteria : CatalogFilterCriteria , publicationParam : String , sortKey : String , dir : SortDirection ) : String
 	{method} -buildDetailViewModel ( nav : NavContextViewModel , rawDescriptor : CatalogCategoryDescriptor , entry : CatalogEntry , canonicalSlug : String , cosmLabels : Map , embeddedReferences : Map , publications : List ) : DetailViewModel
 	{method} -buildSortUrl ( basePath : String , criteria : CatalogFilterCriteria , nextSortKey : String , nextDir : SortDirection ) : String
 	{method} +isSignedIn ( authentication : Authentication ) : boolean
@@ -747,9 +849,24 @@ class CodexViewMapper {
 	{method} +toNavContext ( activeArea : CatalogArea , authentication : Authentication ) : NavContextViewModel
 	{method} +toNotFoundViewModel ( activeArea : CatalogArea , title : String , message : String , authentication : Authentication ) : NotFoundViewModel
 	{method} -toPublicationCard ( pub : Publication ) : PublicationCard
+	{method}  {static} -toPublicationParam ( filter : PublicationFilter ) : String
 	{method} -toTableRow ( area : CatalogArea , descriptor : CatalogCategoryDescriptor , resolved : ResolvedEntry , cosmLabels : Map , censor : Censor ) : TableRowViewModel
 	{method} +toTableViewModel ( result : CatalogBrowseResult , authentication : Authentication ) : TableViewModel
 	{method} +toTeaserViewModel ( teaserResult : RestrictedTeaser , authentication : Authentication ) : TeaserViewModel
+	{method}  {static} -toThumbnail ( pub : Publication ) : PublicationThumbnailViewModel
+}
+
+
+class Column {
+	{field} -key : String
+	{field} -label : String
+	{field} -numeric : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +key () : String
+	{method} +label () : String
+	{method} +numeric () : boolean
+	{method} +toString () : String
 }
 
 
@@ -799,10 +916,29 @@ class ColumnHeaderViewModel {
 }
 
 
+class CommandLineJobRunner {
+	{field} {static} -log : Logger
+	{method}  {static} +application () : SpringApplication
+	{method}  {static} +requested ( args : String[] ) : boolean
+	{method}  {static} +run ( application : SpringApplication , args : String[] ) : int
+}
+
+
 class ConditionalBlockProcessor {
+	{field} {static} -CLOSE : String
 	{field} {static} -CONTENT_GROUP : int
 	{field} {static} -IF_BLOCK : Pattern
+	{field} {static} -OPEN : String
+	{field} {static} -TOKEN : Pattern
+	{method}  {static} +constructs ( text : String ) : List
+	{method}  {static} +dependencies ( text : String ) : Optional
 	{method} +process ( text : String , ownedProducts : Set ) : String
+}
+
+
+class ConflictException {
+	{field} -field : String
+	{method} +field () : String
 }
 
 
@@ -1004,6 +1140,7 @@ class DetailViewModel {
 	{field} -embeddedGroups : Map
 	{method} +area () : CatalogArea
 	{method} +attributeGroups () : List
+	{method} +contentTiles () : List
 	{method} +embeddedGroups () : Map
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
@@ -1011,7 +1148,18 @@ class DetailViewModel {
 	{method} +nav () : NavContextViewModel
 	{method} +proseSections () : List
 	{method} +publications () : List
+	{method} +thumbnail () : PublicationThumbnailViewModel
+	{method} +thumbnailFallbackUrl () : String
+	{method} +thumbnailUrl () : String
 	{method} +toString () : String
+	{method} +withContentTiles ( tiles : List ) : DetailViewModel
+	{method} +withThumbnail ( pubThumbnail : PublicationThumbnailViewModel ) : DetailViewModel
+}
+
+
+class DifficultyNumber {
+	{field} +level : String
+	{field} +text : String
 }
 
 
@@ -1023,12 +1171,6 @@ class DifficultyNumber {
 	{method} +level () : String
 	{method} +text () : String
 	{method} +toString () : String
-}
-
-
-class DifficultyNumber {
-	{field} +level : String
-	{field} +text : String
 }
 
 
@@ -1068,8 +1210,657 @@ class DomainModelValidator {
 }
 
 
+class Draft {
+	{field} -record : UUID
+	{method} +change () : Change
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +record () : UUID
+	{method} +toString () : String
+}
+
+
 interface DriveThruRpgProductPort {
 	{method}  {abstract} +findProduct ( productId : String ) : Optional
+}
+
+
+class DuplicateDisplayNameException {
+}
+
+
+class EditPage {
+	{field} -area : String
+	{field} -areaLabel : String
+	{field} -id : UUID
+	{field} -name : String
+	{field} -revision : String
+	{field} -saved : boolean
+	{method} +area () : String
+	{method} +areaLabel () : String
+	{method} +chrome () : Chrome
+	{method} +creating () : boolean
+	{method} +discardPath () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +inputs () : List
+	{method} +messages () : List
+	{method} +name () : String
+	{method} +path () : String
+	{method} +preview () : Preview
+	{method} +previewPath () : String
+	{method} +revision () : String
+	{method} +saved () : boolean
+	{method} +toString () : String
+}
+
+
+class Editor {
+	{field} -displayName : String
+	{field} -id : UUID
+	{field} -self : boolean
+	{method} +displayName () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +self () : boolean
+	{method} +toString () : String
+}
+
+
+class Editor {
+	{field} -displayName : String
+	{field} -id : UUID
+	{method} +displayName () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +toString () : String
+}
+
+
+class EditorRow {
+	{field} -displayName : String
+	{field} -id : UUID
+	{field} -problem : String
+	{field} -self : boolean
+	{field} -value : String
+	{method} +displayName () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +problem () : String
+	{method} +self () : boolean
+	{method} +toString () : String
+	{method} +value () : String
+}
+
+
+interface EditorialAccountLifecyclePort {
+	{method}  {abstract} +close ( account : UUID , now : Instant ) : int
+	{method}  {abstract} +purge ( now : Instant ) : int
+	{method}  {abstract} +setHold ( account : UUID , held : boolean ) : int
+}
+
+
+interface EditorialActorPort {
+	{method}  {abstract} +currentEditor () : Optional
+}
+
+
+class EditorialApiErrors {
+	{field} {static} -ADMIN_API : String
+	{method} ~editorial ( failure : EditorialCatalogException ) : ResponseEntity
+	{method} +getOrder () : int
+	{method} ~mismatch ( failure : MethodArgumentTypeMismatchException ) : ResponseEntity
+	{method} ~missingRevision () : ResponseEntity
+	{method}  {static} -notFound ( response : HttpServletResponse ) : void
+	{method}  {static} ~problem ( status : HttpStatus , code : String , message : String , issues : List ) : ResponseEntity
+	{method} +resolveException ( request : HttpServletRequest , response : HttpServletResponse , handler : Object , failure : Exception ) : ModelAndView
+	{method}  {static} +status ( reason : Reason ) : HttpStatus
+	{method} ~unreadable () : ResponseEntity
+	{method}  {static} -write ( response : HttpServletResponse , status : HttpStatus , code : String , message : String ) : void
+}
+
+
+interface EditorialApiMapper {
+	{field} {static} +CHANGE : String
+	{field} {static} +RECORD : String
+	{field} {static} +RELATIONSHIPS : String
+	{field} {static} +VALUES : String
+	{method} +change ( body : Map ) : Change
+	{method}  {static} -change ( body : Map , prefix : String , issues : List ) : Change
+	{method}  {static} -delta ( field : String , delta : Object , issues : List ) : RelationDelta
+	{method} +draft ( body : Map ) : Draft
+	{method}  {static} -ids ( field : String , values : Object , issues : List ) : Set
+	{method} +kind ( kind : Kind ) : String
+	{method}  {static} -strings ( map : Map ) : Map
+	{method}  {abstract} +toDto ( editor : Editor ) : Editor
+	{method}  {abstract} +toDto ( field : Field ) : Field
+	{method}  {abstract} +toDto ( issue : Issue ) : Issue
+	{method}  {abstract} +toDto ( page : Page ) : Results
+	{method}  {abstract} +toDto ( record : Record ) : Record
+	{method}  {abstract} +toDto ( summary : Summary ) : Result
+	{method}  {abstract} +toEditorDtos ( editors : List ) : List
+	{method}  {abstract} +toFieldDtos ( fields : List ) : List
+	{method}  {abstract} +toIssueDtos ( issues : List ) : List
+	{method}  {static} -unknown ( body : Map , allowed : Set , prefix : String , issues : List ) : void
+}
+
+
+class EditorialApiMapperImpl {
+	{method} #summaryListToResultList ( list : List ) : List
+	{method} +toDto ( editor : Editor ) : Editor
+	{method} +toDto ( field : Field ) : Field
+	{method} +toDto ( issue : Issue ) : Issue
+	{method} +toDto ( page : Page ) : Results
+	{method} +toDto ( record : Record ) : Record
+	{method} +toDto ( summary : Summary ) : Result
+	{method} +toEditorDtos ( editors : List ) : List
+	{method} +toFieldDtos ( fields : List ) : List
+	{method} +toIssueDtos ( issues : List ) : List
+}
+
+
+class EditorialAudit {
+	{field} -action : String
+	{field} -actorId : UUID
+	{field} -id : Long
+	{field} -occurredAt : Instant
+	{field} -resultingRevision : Long
+	{field} -targetCategory : String
+	{field} -targetId : UUID
+}
+
+
+interface EditorialAuditRepository {
+	{method}  {abstract} +countByActorId ( actorId : UUID ) : long
+	{method}  {abstract} +save ( audit : EditorialAudit ) : EditorialAudit
+}
+
+
+interface EditorialCatalog {
+	{field} {static} +DEFAULT_PAGE_SIZE : int
+	{field} {static} +MAX_PAGE_SIZE : int
+	{method}  {abstract} +choices ( area : String , query : ChoiceQuery ) : Page
+	{method}  {abstract} +create ( area : String , change : Change ) : Record
+	{method}  {abstract} +fields ( area : String , record : UUID ) : List
+	{method}  {abstract} +read ( area : String , id : UUID ) : Record
+	{method}  {abstract} +search ( area : String , query : String , offset : int , limit : int ) : Page
+	{method}  {abstract} +update ( area : String , id : UUID , expectedRevision : long , change : Change ) : Record
+	{method}  {abstract} +validate ( area : String , record : UUID , change : Change ) : void
+}
+
+
+class EditorialCatalogApiController {
+	{field} {static} +MEDIA_TYPE : String
+	{field} {static} -NO_STORE : CacheControl
+	{field} {static} -STRONG_ETAG : Pattern
+	{method} +choices ( area : String , purpose : String , record : UUID , field : String , query : String , offset : int , limit : int ) : ResponseEntity
+	{method} +create ( area : String , body : Map ) : ResponseEntity
+	{method} +draft ( area : String , body : Map ) : ResponseEntity
+	{method} +fields ( area : String , record : UUID ) : ResponseEntity
+	{method}  {static} -purpose ( purpose : String ) : Purpose
+	{method} +read ( area : String , id : UUID ) : ResponseEntity
+	{method} -record ( record : Record ) : ResponseEntity
+	{method} +search ( area : String , query : String , offset : int , limit : int ) : ResponseEntity
+	{method} +update ( area : String , id : UUID , ifMatch : String , body : Map ) : ResponseEntity
+}
+
+
+class EditorialCatalogConfiguration {
+	{method} ~editorialCatalog ( sources : EditorialSources , permissions : ObjectProvider , actors : ObjectProvider , writer : EditorialCatalogWritePort , references : EditorialReferenceLookup , registry : ObjectProvider , relationships : EditorialRelationships ) : EditorialCatalogService
+	{method} ~editorialDisplayNames ( actors : ObjectProvider , permissions : ObjectProvider , identities : EditorialIdentityPort , meters : MeterRegistry ) : EditorialDisplayNames
+	{method} ~editorialOperations ( editorialCatalog : EditorialCatalogService , editorialPreview : EditorialDraftPreview , meters : MeterRegistry ) : ObservedEditorialCatalog
+	{method} ~editorialPreview ( editorialCatalog : EditorialCatalogService , markupService : TorgMarkupService ) : EditorialDraftPreview
+	{method} ~editorialRelationships ( sources : EditorialSources , lookup : EditorialRelationshipLookup , writer : EditorialCatalogWritePort ) : EditorialRelationships
+	{method} ~editorialSources ( beans : ListableBeanFactory , publicationCatalogQuery : CatalogQuery , articleCatalogQuery : CatalogQuery , tagCatalogQuery : CatalogQuery , permissions : ObjectProvider ) : EditorialSources
+	{method}  {static} -grants ( permissions : ObjectProvider ) : EditorialPermissionsPort
+	{method}  {static} -restricted () : Map
+}
+
+
+class EditorialCatalogController {
+	{field} {static} -BASE : String
+	{field} {static} -CHOICES : int
+	{field} {static} -DENIED : String
+	{field} {static} -EDIT : String
+	{field} {static} -LINKS_FRAGMENT : String
+	{field} {static} -MODEL : String
+	{field} {static} -NOT_FOUND : String
+	{field} {static} -PREVIEW_FRAGMENT : String
+	{field} {static} -PROBLEM_FRAGMENT : String
+	{field} {static} -RELATIONS : String
+	{field} {static} -RESULTS : int
+	{field} {static} -RESULTS_FRAGMENT : String
+	{field} {static} -REVISION : Pattern
+	{field} {static} -UNAVAILABLE : String
+	{field} -chromes : EditorialChrome
+	{method}  {static} -areas ( current : String ) : List
+	{method} -assignable ( area : String , fields : List , record : UUID ) : List
+	{method} -authoring ( area : String , fields : List ) : Authoring
+	{method} -chrome ( title : String , request : HttpServletRequest ) : Chrome
+	{method} +create ( area : String , form : MultiValueMap , model : Model , request : HttpServletRequest , response : HttpServletResponse ) : String
+	{method} +creation ( area : String , model : Model , request : HttpServletRequest , response : HttpServletResponse ) : String
+	{method} -creationPage ( area : String , draft : MultiValueMap , messages : List , preview : Preview , request : HttpServletRequest ) : EditPage
+	{method} +edit ( area : String , id : UUID , saved : String , model : Model , request : HttpServletRequest , response : HttpServletResponse ) : String
+	{method} -failure ( failure : EditorialCatalogException , model : Model , request : HttpServletRequest , response : HttpServletResponse ) : String
+	{method} +home () : String
+	{method}  {static} -label ( area : String ) : String
+	{method} +linkChoices ( area : String , query : String , model : Model , response : HttpServletResponse ) : String
+	{method} +list ( area : String , query : String , offset : int , model : Model , request : HttpServletRequest , response : HttpServletResponse ) : String
+	{method} -lost ( failure : EditorialCatalogException , model : Model , request : HttpServletRequest , response : HttpServletResponse ) : String
+	{method} -notFound ( model : Model , request : HttpServletRequest , response : HttpServletResponse ) : String
+	{method}  {static} -offset ( submitted : String ) : int
+	{method} -page ( record : Record , revision : String , draft : MultiValueMap , messages : List , saved : boolean , preview : Preview , request : HttpServletRequest ) : EditPage
+	{method} +preview ( area : String , id : UUID , form : MultiValueMap , htmx : String , model : Model , request : HttpServletRequest , response : HttpServletResponse ) : String
+	{method} +previewCreation ( area : String , form : MultiValueMap , htmx : String , model : Model , request : HttpServletRequest , response : HttpServletResponse ) : String
+	{method}  {static} -problems ( failure : EditorialCatalogException ) : List
+	{method} +relationChoices ( area : String , field : String , record : UUID , params : MultiValueMap , model : Model , response : HttpServletResponse ) : String
+	{method} -relations ( area : String , fields : List , record : UUID , draft : MultiValueMap ) : Map
+	{method} -results ( area : String , field : Field , record : UUID , query : String , offset : int , added : Set ) : Results
+	{method} -retry ( area : String , id : UUID , form : MultiValueMap , failure : EditorialCatalogException , exchange : Exchange ) : String
+	{method} +save ( area : String , id : UUID , form : MultiValueMap , model : Model , request : HttpServletRequest , response : HttpServletResponse ) : String
+	{method} +search ( area : String , id : UUID , form : MultiValueMap , model : Model , request : HttpServletRequest , response : HttpServletResponse ) : String
+	{method} +searchCreation ( area : String , form : MultiValueMap , model : Model , request : HttpServletRequest , response : HttpServletResponse ) : String
+	{method} -selection ( field : Field , id : String ) : Optional
+	{method}  {static} -singular ( area : String ) : String
+	{method}  {static} -status ( failure : EditorialCatalogException ) : HttpStatus
+	{method}  {static} -unavailable ( failure : EditorialCatalogException , fields : List ) : Preview
+	{method} -unavailable ( model : Model , request : HttpServletRequest , response : HttpServletResponse ) : String
+}
+
+
+class EditorialCatalogException {
+	{method}  {static} +conflict ( issues : List ) : EditorialCatalogException
+	{method}  {static} +denied ( message : String ) : EditorialCatalogException
+	{method}  {static} +invalid ( issues : List ) : EditorialCatalogException
+	{method} +issues () : List
+	{method}  {static} +notFound () : EditorialCatalogException
+	{method} +reason () : Reason
+	{method}  {static} +stale () : EditorialCatalogException
+	{method}  {static} +unavailable () : EditorialCatalogException
+}
+
+
+class EditorialCatalogService {
+	{field} {static} -OUT_OF_SCOPE : String
+	{method} -actor () : UUID
+	{method}  {static} -area ( area : String ) : CatalogArea
+	{method} +choices ( area : String , query : ChoiceQuery ) : Page
+	{method} +create ( area : String , change : Change ) : Record
+	{method} +fields ( area : String , record : UUID ) : List
+	{method}  {static} -invalid ( field : String , code : String , message : String ) : EditorialCatalogException
+	{method} -key ( target : CatalogArea , id : UUID ) : Optional
+	{method} -links ( target : CatalogArea , query : ChoiceQuery ) : Page
+	{method} -markers ( area : CatalogArea , query : ChoiceQuery ) : Page
+	{method}  {static} -page ( offset : int , limit : int ) : void
+	{method} ~prepare ( area : String , id : UUID , change : Change ) : Draft
+	{method} -publications ( query : ChoiceQuery , grants : Grants , markers : boolean ) : Page
+	{method} +read ( area : String , id : UUID ) : Record
+	{method} -record ( entry : CatalogEntry , members : CatalogEntry , revision : long ) : Record
+	{method} -references ( area : CatalogArea , added : Map , issues : List ) : void
+	{method} -register ( entry : CatalogEntry ) : void
+	{method}  {static} -rejected () : EditorialCatalogException
+	{method}  {static} -relatedConflict () : EditorialCatalogException
+	{method} -relationship ( area : CatalogArea , query : ChoiceQuery ) : Page
+	{method} -requireCreation ( area : CatalogArea , grants : Grants ) : void
+	{method} +search ( area : String , query : String , offset : int , limit : int ) : Page
+	{method} ~simulation ( area : String , record : UUID , change : Change ) : Simulation
+	{method}  {static} -slice ( sorted : List , query : ChoiceQuery , summary : Function ) : Page
+	{method} -source ( area : CatalogArea ) : Source
+	{method} -source ( area : CatalogArea , id : UUID ) : CatalogEntry
+	{method} -stored ( area : CatalogArea , saved : CatalogEntry ) : CatalogEntry
+	{method} +update ( area : String , id : UUID , expectedRevision : long , change : Change ) : Record
+	{method} +validate ( area : String , record : UUID , change : Change ) : void
+}
+
+
+interface EditorialCatalogWritePort {
+	{method}  {abstract} +create ( area : CatalogArea , proposed : CatalogEntry , relations : Relations , actor : UUID ) : UUID
+	{method}  {abstract} +revision ( area : CatalogArea , id : UUID ) : OptionalLong
+	{method}  {abstract} +update ( area : CatalogArea , proposed : CatalogEntry , expectedRevision : long , relations : Relations , actor : UUID ) : long
+}
+
+
+class EditorialDetail {
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +source () : ProductBoundEntry
+	{method} +toString () : String
+}
+
+
+class EditorialDisplayNameApiController {
+	{field} {static} -NO_STORE : CacheControl
+	{method} +editors () : ResponseEntity
+	{method} +rename ( id : UUID , change : DisplayNameChange ) : ResponseEntity
+}
+
+
+class EditorialDisplayNameController {
+	{field} {static} -FIELD : String
+	{field} {static} -MODEL : String
+	{field} {static} -PATH : String
+	{field} {static} -TITLE : String
+	{field} {static} -VIEW : String
+	{field} -chromes : EditorialChrome
+	{method} -chrome ( title : String , view : String , model : Model , request : HttpServletRequest ) : String
+	{method} +editors ( saved : String , model : Model , request : HttpServletRequest , response : HttpServletResponse ) : String
+	{method} -failure ( failure : EditorialCatalogException , model : Model , request : HttpServletRequest , response : HttpServletResponse ) : String
+	{method} -page ( rejected : Rejected , message : Message , request : HttpServletRequest ) : EditorsPage
+	{method} +rename ( id : UUID , displayName : String , model : Model , request : HttpServletRequest , response : HttpServletResponse ) : String
+	{method}  {static} -row ( editor : Editor , rejected : Rejected ) : EditorRow
+}
+
+
+class EditorialDisplayNameService {
+	{method} +current () : Editor
+	{method}  {static} -denied () : EditorialCatalogException
+	{method} +editors () : List
+	{method}  {static} -issue ( code : String , message : String ) : EditorialCatalogException
+	{method} +rename ( editor : UUID , displayName : String ) : Editor
+	{method} -self () : UUID
+	{method}  {static} -validated ( displayName : String ) : String
+}
+
+
+interface EditorialDisplayNames {
+	{field} {static} +FIELD : String
+	{field} {static} +MAX_LENGTH : int
+	{method}  {abstract} +current () : Editor
+	{method}  {abstract} +editors () : List
+	{method}  {abstract} +rename ( editor : UUID , displayName : String ) : Editor
+}
+
+
+class EditorialDraftPreview {
+	{method} +preview ( area : String , record : UUID , change : Change , owned : Set ) : Rendering
+	{method} -sections ( draft : CatalogEntry , owned : Set ) : List
+}
+
+
+interface EditorialEntityMapper {
+	{method} +specialAbilities ( source : Threat , target : Threat ) : void
+	{method}  {abstract} +update ( source : Article , target : Article ) : void
+	{method}  {abstract} +update ( source : Cosm , target : Cosm ) : void
+	{method}  {abstract} +update ( source : Item , target : Item ) : void
+	{method}  {abstract} +update ( source : Miracle , target : Miracle ) : void
+	{method}  {abstract} +update ( source : MiracleList , target : MiracleList ) : void
+	{method}  {abstract} +update ( source : Perk , target : Perk ) : void
+	{method}  {abstract} +update ( source : PerkGroup , target : PerkGroup ) : void
+	{method}  {abstract} +update ( source : Power , target : Power ) : void
+	{method}  {abstract} +update ( source : PowerList , target : PowerList ) : void
+	{method}  {abstract} +update ( source : Publication , target : Publication ) : void
+	{method}  {abstract} +update ( source : Race , target : Race ) : void
+	{method}  {abstract} +update ( source : Shard , target : Shard ) : void
+	{method}  {abstract} +update ( source : Spell , target : Spell ) : void
+	{method}  {abstract} +update ( source : SpellList , target : SpellList ) : void
+	{method}  {abstract} +update ( source : Tag , target : Tag ) : void
+	{method}  {abstract} +update ( source : Threat , target : Threat ) : void
+	{method}  {abstract} +update ( source : Vehicle , target : Vehicle ) : void
+}
+
+
+class EditorialEntityMapperImpl {
+	{method} +update ( source : Article , target : Article ) : void
+	{method} +update ( source : Cosm , target : Cosm ) : void
+	{method} +update ( source : Item , target : Item ) : void
+	{method} +update ( source : Miracle , target : Miracle ) : void
+	{method} +update ( source : MiracleList , target : MiracleList ) : void
+	{method} +update ( source : Perk , target : Perk ) : void
+	{method} +update ( source : PerkGroup , target : PerkGroup ) : void
+	{method} +update ( source : Power , target : Power ) : void
+	{method} +update ( source : PowerList , target : PowerList ) : void
+	{method} +update ( source : Publication , target : Publication ) : void
+	{method} +update ( source : Race , target : Race ) : void
+	{method} +update ( source : Shard , target : Shard ) : void
+	{method} +update ( source : Spell , target : Spell ) : void
+	{method} +update ( source : SpellList , target : SpellList ) : void
+	{method} +update ( source : Tag , target : Tag ) : void
+	{method} +update ( source : Threat , target : Threat ) : void
+	{method} +update ( source : Vehicle , target : Vehicle ) : void
+	{method} #vehicleWeaponListToVehicleWeaponList ( list : List ) : List
+}
+
+
+class EditorialFields {
+	{field} {static} ~CLEARANCE : String
+	{field} {static} ~CODEX_ID : String
+	{field} {static} ~COSMS : String
+	{field} {static} ~GROUP : String
+	{field} {static} -IDENTIFIER : Pattern
+	{field} {static} ~LISTS : String
+	{field} {static} -MAX_IDENTIFIER_LENGTH : int
+	{field} {static} ~NAME : String
+	{field} {static} -NEW_RECORD : UUID
+	{field} {static} ~PERKS : String
+	{field} {static} ~PUBLICATIONS : String
+	{field} {static} ~SLUG : String
+	{field} {static} ~TEXT : String
+	{field} {static} ~UNLOCKING_PERKS : String
+	{method}  {static} -additions ( prop : Prop , parsed : Object , current : Object ) : Set
+	{method}  {static} -article () : Category
+	{method}  {static} -buildThreat ( v : Values ) : Threat
+	{method}  {static} -buildVehicle ( v : Values ) : Vehicle
+	{method}  {static} -casting ( axiom : Function , skills : Function , time : Function , dn : Function , range : Function , duration : Function ) : List
+	{method}  {static} -categories () : Map
+	{method}  {static} -category ( area : CatalogArea ) : Category
+	{method}  {static} -common ( productBound : boolean ) : List
+	{method}  {static} -cosm () : Category
+	{method}  {static} -cosms () : Prop
+	{method}  {static} ~fields ( area : CatalogArea , create : boolean , chief : boolean ) : List
+	{method}  {static} -identifiers ( values : Map , issues : List ) : void
+	{method}  {static} -item () : Category
+	{method}  {static} -list ( members : Prop , unlocking : Function , text : Function , notes : Function , disableIf : Function ) : List
+	{method}  {static} ~location ( area : CatalogArea , textKey : String ) : String
+	{method}  {static} -markdown ( key : String , label : String , getter : Function ) : Prop
+	{method}  {static} ~merge ( area : CatalogArea , saved : CatalogEntry , change : Change , chief : boolean , issues : List ) : Merge
+	{method}  {static} -miracle () : Category
+	{method}  {static} -miracleList () : Category
+	{method}  {static} -perk () : Category
+	{method}  {static} -perkGroup () : Category
+	{method}  {static} -power () : Category
+	{method}  {static} -powerList () : Category
+	{method}  {static} ~previewValues ( entry : CatalogEntry ) : List
+	{method}  {static} -prop ( key : String , label : String , codec : Codec , getter : Function ) : Prop
+	{method}  {static} -props ( head : List , tail : Prop[] ) : List
+	{method}  {static} -publication () : Category
+	{method}  {static} -race () : Category
+	{method}  {static} ~reference ( area : CatalogArea , key : String ) : Optional
+	{method}  {static} -references ( value : Object ) : Set
+	{method}  {static} -relation ( key : String , label : String , target : CatalogArea , getter : Function ) : Prop
+	{method}  {static} ~relationship ( area : CatalogArea , key : String ) : Optional
+	{method}  {static} ~relationships ( area : CatalogArea ) : List
+	{method}  {static} -required ( category : Category , values : Map , issues : List ) : void
+	{method}  {static} -set ( v : Values , key : String ) : Set
+	{method}  {static} -shard () : Category
+	{method}  {static} -skills ( getter : Function ) : Prop
+	{method}  {static} -spell () : Category
+	{method}  {static} -spellList () : Category
+	{method}  {static} -storedCosms ( entry : CatalogEntry ) : Object
+	{method}  {static} ~supported ( area : CatalogArea ) : boolean
+	{method}  {static} -tag () : Category
+	{method}  {static} -text ( key : String , label : String , getter : Function ) : Prop
+	{method}  {static} ~texts ( entry : CatalogEntry ) : Map
+	{method}  {static} -threat () : Category
+	{method}  {static} -unknown ( key : String ) : Issue
+	{method}  {static} -unlockingPerks ( getter : Function ) : Prop
+	{method}  {static} ~values ( entry : CatalogEntry ) : Map
+	{method}  {static} -vehicle () : Category
+	{method}  {static} ~withId ( entry : CatalogEntry , id : UUID ) : CatalogEntry
+}
+
+
+class EditorialIdentity {
+	{field} -closedAt : Instant
+	{field} +displayName : String
+	{field} -id : UUID
+	{field} -issuer : String
+	{field} -purgeAfter : Instant
+	{field} -retentionHold : boolean
+	{field} -subject : String
+}
+
+
+interface EditorialIdentityPort {
+	{method}  {abstract} +active () : List
+	{method}  {abstract} +displayName ( editor : UUID ) : Optional
+	{method}  {abstract} +rename ( actor : UUID , editor : UUID , displayName : String ) : boolean
+	{method}  {abstract} +resolveActive ( verifiedIssuer : String , verifiedSubject : String , preferredUsername : String ) : Optional
+}
+
+
+interface EditorialIdentityRepository {
+	{method}  {abstract} +close ( account : UUID , now : Instant , deadline : Instant ) : int
+	{method}  {abstract} +existsByDisplayName ( displayName : String ) : boolean
+	{method}  {abstract} +existsByDisplayNameAndIdNot ( displayName : String , id : UUID ) : boolean
+	{method}  {abstract} +findAllByClosedAtIsNullOrderByDisplayNameAscIdAsc () : List
+	{method}  {abstract} +findByIssuerAndSubject ( issuer : String , subject : String ) : Optional
+	{method}  {abstract} +purge ( now : Instant ) : int
+	{method}  {abstract} +setHold ( account : UUID , held : boolean ) : int
+}
+
+
+class EditorialJobPersistence {
+}
+
+
+class EditorialMarkupValidator {
+	{field} {static} -CLOSE : String
+	{field} {static} -CONDITION : Pattern
+	{field} {static} +OUT_OF_SCOPE : String
+	{method}  {static} -at ( text : String , offset : int ) : String
+	{method}  {static} -broken ( constructs : List ) : int
+	{method} -conditions ( field : String , before : String , after : String , grants : Grants , issues : List ) : void
+	{method}  {static} -first ( text : String , constructs : List , publications : Set ) : int
+	{method}  {static} -offsets ( text : String , constructs : List ) : List
+	{method}  {static} -publications ( constructs : List ) : Set
+	{method} -references ( field : String , before : String , after : String , issues : List ) : void
+	{method} +validate ( saved : Map , proposed : Map ) : List
+	{method} +validate ( saved : Map , proposed : Map , grants : Grants , location : UnaryOperator ) : List
+}
+
+
+class EditorialPage {
+	{field} -nextOffset : Integer
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +items () : List
+	{method} +nextOffset () : Integer
+	{method} +toString () : String
+}
+
+
+interface EditorialPermissionsPort {
+	{method} +chief () : boolean
+	{method}  {abstract} +current ( operation : Operation ) : Grants
+}
+
+
+interface EditorialPreview {
+	{method}  {abstract} +preview ( area : String , record : UUID , change : Change , owned : Set ) : Rendering
+}
+
+
+interface EditorialPublicationRegistry {
+	{method}  {abstract} +reconcile () : int
+	{method}  {abstract} +register ( publicationId : UUID , codexId : String ) : boolean
+}
+
+
+class EditorialPublicationResource {
+	{field} -publicationId : UUID
+	{field} -resourceId : String
+}
+
+
+interface EditorialPublicationResourceRepository {
+	{method}  {abstract} +registered ( ids : Set ) : List
+	{method}  {abstract} +unregistered () : List
+}
+
+
+interface EditorialPublicationResources {
+	{method}  {abstract} +register ( publicationId : UUID , resourceId : String ) : void
+	{method}  {abstract} +registered ( codexIds : Set ) : Map
+	{method}  {abstract} +resourceOf ( publicationId : UUID ) : Optional
+	{method}  {abstract} +unregistered () : Map
+}
+
+
+interface EditorialReferenceLookup {
+	{method}  {abstract} +existing ( area : CatalogArea , ids : Set ) : Set
+	{method}  {abstract} +knownPublications ( codexIds : Set ) : Set
+	{method}  {abstract} +resolvableReferences ( type : EntityType , identifiers : Set ) : Set
+}
+
+
+interface EditorialRelationshipLookup {
+	{method}  {abstract} +groupMembers ( groupSlug : String ) : Set
+	{method}  {abstract} +groups ( groupValue : String ) : Set
+	{method}  {abstract} +lists ( listArea : CatalogArea , member : UUID ) : Set
+	{method}  {abstract} +perkGroups ( perks : Set ) : Map
+	{method}  {abstract} +unlockingPerks ( values : Set ) : Map
+}
+
+
+class EditorialRelationships {
+	{field} {static} -BY_NAME : Comparator
+	{field} {static} -EDITABLE : String
+	{field} {static} -ID : String
+	{field} {static} -NAME : String
+	{method} -check ( prop : Prop , id : UUID , grants : Grants , problems : Set , guards : Map ) : Optional
+	{method} ~choices ( prop : Prop , saved : CatalogEntry , query : ChoiceQuery , write : Grants , read : Grants ) : Page
+	{method}  {static} -guarded ( prop : Prop ) : boolean
+	{method}  {static} -ordered ( prop : Prop ) : boolean
+	{method} ~prepare ( area : CatalogArea , saved : CatalogEntry , deltas : Map , grants : Grants , issues : List ) : Relations
+	{method} -previous ( prop : Prop , perk : Perk , grants : Grants , problems : Set , guards : Map ) : void
+	{method} -source ( area : CatalogArea ) : Source
+	{method} -stored ( prop : Prop , entry : CatalogEntry ) : List
+	{method}  {static} -target ( prop : Prop ) : CatalogArea
+	{method}  {static} -unavailable ( prop : Prop ) : Issue
+	{method}  {static} -value ( member : CatalogEntry , editable : boolean ) : Map
+	{method} ~values ( entry : CatalogEntry , write : Grants ) : Map
+}
+
+
+class EditorialScope {
+}
+
+
+class EditorialSources {
+	{field} -publications : Supplier
+	{method}  {static} +builder ( publications : CatalogQuery , permissions : EditorialPermissionsPort ) : Builder
+	{method} ~publications () : List
+	{method} ~source ( area : CatalogArea ) : Optional
+}
+
+
+class EditorialSummary {
+	{field} -id : UUID
+	{field} -name : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +name () : String
+	{method} +toString () : String
+}
+
+
+class EditorialViews {
+}
+
+
+class EditorsPage {
+	{method} +chrome () : Chrome
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +message () : Message
+	{method} +others () : List
+	{method} +self () : EditorRow
+	{method} +toString () : String
 }
 
 
@@ -1113,6 +1904,7 @@ class EntityDetailDto {
 class EntityReferenceProcessor {
 	{field} {static} -ENTITY_REF : Pattern
 	{method} +process ( text : String ) : String
+	{method}  {static} +references ( text : String ) : Set
 }
 
 
@@ -1192,6 +1984,42 @@ class FacetOption {
 }
 
 
+class Field {
+	{field} -choices : List
+	{field} -key : String
+	{field} -label : String
+	{field} -mutable : boolean
+	{field} -relationship : boolean
+	{field} -repeated : boolean
+	{field} -required : boolean
+	{field} -targetArea : String
+	{method} +children () : List
+	{method} +choices () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +key () : String
+	{method} +kind () : Kind
+	{method} +label () : String
+	{method} +mutable () : boolean
+	{method} +relationship () : boolean
+	{method} +repeated () : boolean
+	{method} +required () : boolean
+	{method} +targetArea () : String
+	{method} +toString () : String
+}
+
+
+class FieldProblem {
+	{field} -input : String
+	{field} -message : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +input () : String
+	{method} +message () : String
+	{method} +toString () : String
+}
+
+
 class FilterFacetDescriptor {
 	{field} -cosmFacet : boolean
 	{method}  {static} +cosm () : FilterFacetDescriptor
@@ -1208,16 +2036,20 @@ class FilterFacetDescriptor {
 
 class FilterPanelViewModel {
 	{field} -actionPath : String
+	{field} -clearPublicationUrl : String
 	{field} -hasActiveFilters : boolean
+	{field} -publicationParam : String
 	{field} -searchQuery : String
 	{field} -sortDir : String
 	{field} -sortKey : String
 	{method} +actionPath () : String
+	{method} +clearPublicationUrl () : String
 	{method} +cosms () : List
 	{method} +equals ( o : Object ) : boolean
 	{method} +groupingFacets () : List
 	{method} +hasActiveFilters () : boolean
 	{method} +hashCode () : int
+	{method} +publicationParam () : String
 	{method} +searchQuery () : String
 	{method} +sortDir () : String
 	{method} +sortKey () : String
@@ -1272,6 +2104,22 @@ class GrantedProductEntry {
 }
 
 
+class Grants {
+	{field} -chief : boolean
+	{field} -publicationIds : Set
+	{method} +allows ( entry : CatalogEntry ) : boolean
+	{method} +allowsChange ( saved : CatalogEntry , proposed : CatalogEntry ) : boolean
+	{method} -assigned ( id : String ) : boolean
+	{method} +chief () : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} -field ( value : Object ) : boolean
+	{method} -fields ( values : Object[] ) : boolean
+	{method} +hashCode () : int
+	{method} +publicationIds () : Set
+	{method} +toString () : String
+}
+
+
 enum GroupingDimension {
 	{field} +CLEARANCE
 	{field} +ITEM_TYPE
@@ -1294,6 +2142,31 @@ class GroupingFacetGroup {
 	{method} +label () : String
 	{method} +options () : List
 	{method} +queryParam () : String
+	{method} +toString () : String
+}
+
+
+class Guard {
+	{field} -expectedRevision : long
+	{field} -id : UUID
+	{method} +area () : CatalogArea
+	{method} +equals ( o : Object ) : boolean
+	{method} +expectedRevision () : long
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +toString () : String
+}
+
+
+class Hit {
+	{field} -id : UUID
+	{field} -name : String
+	{field} -path : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +name () : String
+	{method} +path () : String
 	{method} +toString () : String
 }
 
@@ -1323,6 +2196,88 @@ class InMemoryUserNotificationStoreAdapter {
 	{method} +enqueue ( channelId : String , notification : UserNotification ) : void
 	{method} +pending ( channelId : String , limit : int ) : List
 	{method} +registerAuthenticatedChannel ( channelId : String ) : void
+}
+
+
+class Input {
+	{field} -choices : List
+	{field} -id : String
+	{field} -kind : String
+	{field} -label : String
+	{field} -name : String
+	{field} -problems : List
+	{field} -value : String
+	{field} -values : List
+	{method}  {static} +builder () : InputBuilder
+	{method} +choices () : List
+	{method} +columns () : List
+	{method} +describedBy ( others : String ) : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : String
+	{method} +invalid () : boolean
+	{method} +kind () : String
+	{method} +label () : String
+	{method} +links () : List
+	{method} +markers () : List
+	{method} +name () : String
+	{method} +options () : List
+	{method} +problemId () : String
+	{method} +problems () : List
+	{method} +relation () : Relation
+	{method} +rows () : List
+	{method} +toBuilder () : InputBuilder
+	{method} +toString () : String
+	{method} +value () : String
+	{method} +values () : List
+}
+
+
+class InputBuilder {
+	{field} -choices : List
+	{field} -id : String
+	{field} -kind : String
+	{field} -label : String
+	{field} -name : String
+	{field} -problems : List
+	{field} -value : String
+	{field} -values : List
+	{method} +build () : Input
+	{method} +choices ( choices : List ) : InputBuilder
+	{method} +columns ( columns : List ) : InputBuilder
+	{method} +id ( id : String ) : InputBuilder
+	{method} +kind ( kind : String ) : InputBuilder
+	{method} +label ( label : String ) : InputBuilder
+	{method} +links ( links : List ) : InputBuilder
+	{method} +markers ( markers : List ) : InputBuilder
+	{method} +name ( name : String ) : InputBuilder
+	{method} +options ( options : List ) : InputBuilder
+	{method} +problems ( problems : List ) : InputBuilder
+	{method} +relation ( relation : Relation ) : InputBuilder
+	{method} +rows ( rows : List ) : InputBuilder
+	{method} +toString () : String
+	{method} +value ( value : String ) : InputBuilder
+	{method} +values ( values : List ) : InputBuilder
+}
+
+
+class Invalid {
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+class Issue {
+	{field} -code : String
+	{field} -field : String
+	{field} -message : String
+	{method} +code () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +field () : String
+	{method} +hashCode () : int
+	{method} +message () : String
+	{method} +toString () : String
 }
 
 
@@ -1357,6 +2312,7 @@ class Item {
 	{field} -price : String
 	{field} -products : Set
 	{field} -range : String
+	{field} -slugSeed : String
 	{field} -text : String
 	{field} -type : String
 	{method} +additionalFeatures () : String
@@ -1376,6 +2332,7 @@ class Item {
 	{method} +price () : String
 	{method} +products () : Set
 	{method} +range () : String
+	{method} +slugSeed () : String
 	{method} +text () : String
 	{method} +toString () : String
 	{method} +type () : String
@@ -1474,6 +2431,11 @@ class ItemSummaryDto {
 }
 
 
+interface Job {
+	{method}  {abstract} +execute ( arguments : ApplicationArguments ) : int
+}
+
+
 class JpaArticlePersistenceAdapter {
 	{method} +findAll () : List
 	{method} +findByCosm ( cosm : String ) : List
@@ -1495,6 +2457,93 @@ class JpaCosmPersistenceAdapter {
 	{method} +findAll () : List
 	{method} +findByCosm ( cosm : String ) : List
 	{method} +findById ( id : UUID ) : Optional
+}
+
+
+class JpaEditorialAuditAdapter {
+	{field} -clock : Clock
+	{method} +append ( actor : UUID , targetCategory : String , target : UUID , action : String , resultingRevision : long ) : void
+}
+
+
+class JpaEditorialCatalogWriter {
+	{field} {static} -CREATE_ACTION : String
+	{field} {static} -LOCK_NAMESPACE : long
+	{field} {static} -LOCK_PREFIX : long
+	{field} {static} -UPDATE_ACTION : String
+	{field} -entities : EntityManager
+	{method} -apply ( proposed : CatalogEntry , entity : Object ) : void
+	{method} -claimed ( area : CatalogArea , created : UUID ) : Set
+	{method} -commit ( step : Runnable ) : void
+	{method} +create ( area : CatalogArea , proposed : CatalogEntry , relations : Relations , actor : UUID ) : UUID
+	{method}  {static} -entities () : Map
+	{method}  {static} ~entity ( area : CatalogArea ) : String
+	{method} -exists ( query : String , key : String ) : boolean
+	{method}  {static} -instantiate ( area : CatalogArea ) : Object
+	{method} -lock ( area : CatalogArea ) : void
+	{method} -relate ( entity : Object , relations : Relations , actor : UUID ) : void
+	{method} +revision ( area : CatalogArea , id : UUID ) : OptionalLong
+	{method}  {static} -type ( area : CatalogArea ) : Class
+	{method} +update ( area : CatalogArea , proposed : CatalogEntry , expectedRevision : long , relations : Relations , actor : UUID ) : long
+}
+
+
+class JpaEditorialIdentityAdapter {
+	{field} {static} -AUDIT_CATEGORY : String
+	{field} {static} -MAX_ATTEMPTS : int
+	{field} {static} -RENAME_ACTION : String
+	{method} +active () : List
+	{method} -create ( issuer : String , subject : String , preferredUsername : String ) : EditorialIdentity
+	{method} +displayName ( editor : UUID ) : Optional
+	{method} -initialDisplayName ( issuer : String , subject : String , preferredUsername : String ) : String
+	{method} +rename ( actor : UUID , editor : UUID , displayName : String ) : boolean
+	{method} +resolveActive ( verifiedIssuer : String , verifiedSubject : String , preferredUsername : String ) : Optional
+}
+
+
+class JpaEditorialPublicationResourceAdapter {
+	{method} +register ( publicationId : UUID , resourceId : String ) : void
+	{method} +registered ( codexIds : Set ) : Map
+	{method} +resourceOf ( publicationId : UUID ) : Optional
+	{method} +unregistered () : Map
+}
+
+
+class JpaEditorialReferenceAdapter {
+	{field} -entities : EntityManager
+	{method}  {static} -entity ( area : CatalogArea ) : String
+	{method} +existing ( area : CatalogArea , ids : Set ) : Set
+	{method} +knownPublications ( codexIds : Set ) : Set
+	{method} +resolvableReferences ( type : EntityType , identifiers : Set ) : Set
+}
+
+
+class JpaEditorialRelationships {
+	{field} {static} -GROUP : String
+	{field} {static} -LISTS : String
+	{field} {static} -PERKS : String
+	{field} {static} -RELATE_ACTION : String
+	{field} {static} -UNLOCKING_PERKS : String
+	{field} -entities : EntityManager
+	{method} +apply ( collection : Object , relations : Relations ) : void
+	{method} -group ( perk : Perk , membership : Membership ) : void
+	{method} +groupMembers ( groupSlug : String ) : Set
+	{method} +groups ( groupValue : String ) : Set
+	{method} +guard ( guards : List , actor : UUID ) : void
+	{method} -list ( type : Class , id : UUID ) : Object
+	{method} +lists ( listArea : CatalogArea , member : UUID ) : Set
+	{method} -lists ( member : Object , membership : Membership ) : void
+	{method}  {static} -members ( members : List , membership : Membership ) : void
+	{method}  {static} -membersOf ( collection : Object ) : List
+	{method} -perk ( id : UUID ) : Perk
+	{method} -perkGroupRows ( perks : Set ) : Map
+	{method} +perkGroups ( perks : Set ) : Map
+	{method} -perkSlugs () : Map
+	{method} -perks ( group : PerkGroup , membership : Membership ) : void
+	{method} -unlocking ( stored : Set , membership : Membership ) : void
+	{method}  {static} -unlockingOf ( collection : Object ) : Set
+	{method} +unlockingPerks ( values : Set ) : Map
+	{method}  {static} -unsupported ( collection : Object ) : UnsupportedOperationException
 }
 
 
@@ -1606,6 +2655,23 @@ class JpaVehiclePersistenceAdapter {
 }
 
 
+class K8sManagementSecurityConfig {
+	{method} +k8sManagementSecurityFilterChain ( http : HttpSecurity , managementPort : int ) : SecurityFilterChain
+}
+
+
+enum Kind {
+	{field} +BOOLEAN
+	{field} +DECIMAL
+	{field} +ENUM
+	{field} +INTEGER
+	{field} +MARKDOWN
+	{field} +RECORD
+	{field} +REFERENCE
+	{field} +TEXT
+}
+
+
 class LinkedEntryRef {
 	{field} -canonicalSlug : String
 	{field} -id : UUID
@@ -1633,11 +2699,46 @@ class LinkedEntryViewModel {
 }
 
 
+class Links {
+	{field} -more : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +more () : boolean
+	{method} +options () : List
+	{method} +toString () : String
+}
+
+
+class ListPage {
+	{field} -area : String
+	{field} -areaLabel : String
+	{field} -nextPath : String
+	{field} -query : String
+	{method} +area () : String
+	{method} +areaLabel () : String
+	{method} +areas () : List
+	{method} +chrome () : Chrome
+	{method} +createPath () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +hits () : List
+	{method} +nextPath () : String
+	{method} +query () : String
+	{method} +toString () : String
+}
+
+
 class LogoutTimingFilter {
 	{field} {static} +PAGE_METER : String
 	{field} -meterRegistry : MeterRegistry
 	{method} #doFilterInternal ( request : HttpServletRequest , response : HttpServletResponse , filterChain : FilterChain ) : void
 	{method}  {static} -isLogoutSubmission ( request : HttpServletRequest ) : boolean
+}
+
+
+interface Mapping {
+	{method}  {abstract} +getCodexId () : String
+	{method}  {abstract} +getResourceId () : String
 }
 
 
@@ -1656,6 +2757,45 @@ class MarkupConfiguration {
 	{method} +markdownProcessor () : MarkdownProcessor
 	{method} +rawHtmlProcessor () : RawHtmlProcessor
 	{method} +torgMarkupService ( conditionalBlockProcessor : ConditionalBlockProcessor , entityReferenceProcessor : EntityReferenceProcessor , rawHtmlProcessor : RawHtmlProcessor , gameTokenProcessor : GameTokenProcessor , markdownProcessor : MarkdownProcessor ) : TorgMarkupService
+}
+
+
+class Member {
+	{field} -editable : boolean
+	{field} -label : String
+	{field} -removed : boolean
+	{field} -value : String
+	{method} +editable () : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +label () : String
+	{method} +removed () : boolean
+	{method} +toString () : String
+	{method} +value () : String
+}
+
+
+class Membership {
+	{field} -add : List
+	{field} -remove : Set
+	{method} +add () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +remove () : Set
+	{method} +toString () : String
+}
+
+
+class Message {
+	{field} -details : List
+	{field} -level : String
+	{field} -text : String
+	{method} +details () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +level () : String
+	{method} +text () : String
+	{method} +toString () : String
 }
 
 
@@ -1680,6 +2820,7 @@ class Miracle {
 	{field} -products : Set
 	{field} -range : String
 	{field} -requiredSkills : Map
+	{field} -slugSeed : String
 	{field} -text : String
 	{method} +axiom () : String
 	{method} +castingTime () : String
@@ -1694,6 +2835,7 @@ class Miracle {
 	{method} +products () : Set
 	{method} +range () : String
 	{method} +requiredSkills () : Map
+	{method} +slugSeed () : String
 	{method} +text () : String
 	{method} +toString () : String
 }
@@ -1764,6 +2906,7 @@ class MiracleList {
 	{field} -name : String
 	{field} -notes : String
 	{field} -products : Set
+	{field} -slugSeed : String
 	{field} -text : String
 	{field} -unlockingPerks : Set
 	{method} +clearanceLevel () : ClearanceLevel
@@ -1780,6 +2923,7 @@ class MiracleList {
 	{method} +products () : Set
 	{method} +referencedEntries () : List
 	{method} +referencedType () : EntityType
+	{method} +slugSeed () : String
 	{method} +text () : String
 	{method} +toString () : String
 	{method} +unlockingPerks () : Set
@@ -1901,6 +3045,10 @@ class MiracleSummaryDto {
 }
 
 
+class MissingRecordException {
+}
+
+
 class NavContextViewModel {
 	{field} -authStatusTag : String
 	{field} -signedIn : boolean
@@ -1934,6 +3082,20 @@ enum NavigationSection {
 	{field} +GEAR_AND_VEHICLES
 	{field} +REFERENCE
 	{field} +STORM_KNIGHTS
+}
+
+
+class None {
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+class None {
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
 }
 
 
@@ -2021,6 +3183,25 @@ interface NotificationTarget {
 }
 
 
+enum Operation {
+	{field} +READ
+	{field} +WRITE
+}
+
+
+class Option {
+	{field} -checked : boolean
+	{field} -label : String
+	{field} -value : String
+	{method} +checked () : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +label () : String
+	{method} +toString () : String
+	{method} +value () : String
+}
+
+
 class OwnedProducts {
 	{field} {static} +FREE_TIER : String
 	{field} -codexIds : Set
@@ -2031,6 +3212,29 @@ class OwnedProducts {
 	{method}  {static} ~normalize ( ids : Set ) : Set
 	{method}  {static} +of ( codexIds : Set ) : OwnedProducts
 	{method} +ownsAnyOf ( products : Set ) : boolean
+	{method} +toString () : String
+}
+
+
+class Ownership {
+	{field} -codexId : String
+	{field} -name : String
+	{field} -owned : boolean
+	{method} +codexId () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +name () : String
+	{method} +owned () : boolean
+	{method} +toString () : String
+}
+
+
+class Page {
+	{field} -nextOffset : Integer
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +items () : List
+	{method} +nextOffset () : Integer
 	{method} +toString () : String
 }
 
@@ -2055,6 +3259,7 @@ class Perk {
 	{field} -name : String
 	{field} -prerequisites : String
 	{field} -products : Set
+	{field} -slugSeed : String
 	{field} -text : String
 	{method} +clearanceLevel () : ClearanceLevel
 	{method} +contradiction () : boolean
@@ -2068,6 +3273,7 @@ class Perk {
 	{method} +name () : String
 	{method} +prerequisites () : String
 	{method} +products () : Set
+	{method} +slugSeed () : String
 	{method} +text () : String
 	{method} +toString () : String
 }
@@ -2127,6 +3333,7 @@ class PerkGroup {
 	{field} -infos : String
 	{field} -name : String
 	{field} -products : Set
+	{field} -slugSeed : String
 	{field} -text : String
 	{method} +clearanceLevel () : ClearanceLevel
 	{method} +entityType () : EntityType
@@ -2136,6 +3343,7 @@ class PerkGroup {
 	{method} +infos () : String
 	{method} +name () : String
 	{method} +products () : Set
+	{method} +slugSeed () : String
 	{method} +text () : String
 	{method} +toString () : String
 }
@@ -2259,6 +3467,7 @@ class Power {
 	{field} -products : Set
 	{field} -range : String
 	{field} -requiredSkills : Map
+	{field} -slugSeed : String
 	{field} -text : String
 	{method} +axiom () : String
 	{method} +castingTime () : String
@@ -2275,6 +3484,7 @@ class Power {
 	{method} +products () : Set
 	{method} +range () : String
 	{method} +requiredSkills () : Map
+	{method} +slugSeed () : String
 	{method} +text () : String
 	{method} +toString () : String
 }
@@ -2365,6 +3575,7 @@ class PowerList {
 	{field} -notes : String
 	{field} -powers : List
 	{field} -products : Set
+	{field} -slugSeed : String
 	{field} -text : String
 	{field} -unlockingPerks : Set
 	{method} +clearanceLevel () : ClearanceLevel
@@ -2381,6 +3592,7 @@ class PowerList {
 	{method} +products () : Set
 	{method} +referencedEntries () : List
 	{method} +referencedType () : EntityType
+	{method} +slugSeed () : String
 	{method} +text () : String
 	{method} +toString () : String
 	{method} +unlockingPerks () : Set
@@ -2502,6 +3714,23 @@ class PowerSummaryDto {
 }
 
 
+class Preview {
+	{field} -problems : List
+	{field} -products : List
+	{field} -visibility : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +fields () : List
+	{method} +hashCode () : int
+	{method} +ownerships () : List
+	{method} +problems () : List
+	{method} +products () : List
+	{method} +sections () : List
+	{method} +toString () : String
+	{method}  {static} +unavailable ( problems : List , fields : List ) : Preview
+	{method} +visibility () : String
+}
+
+
 interface ProductBoundEntry {
 	{method} +catalogArea () : CatalogArea
 	{method} +clearance () : Optional
@@ -2568,24 +3797,13 @@ class PublicReferenceEntry {
 	{field} -embeddedReferences : Map
 	{method} +area () : CatalogArea
 	{method} +canonicalSlug () : String
+	{method} +contentCounts () : List
 	{method} +descriptor () : CatalogCategoryDescriptor
 	{method} +embeddedReferences () : Map
 	{method} +entry () : CatalogEntry
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
 	{method} +toString () : String
-}
-
-
-class Publication {
-	{field} {static} -DRIVETHRURPG_COVER_BASE : String
-	{field} +codexId : String
-	{field} +id : UUID
-	{field} +name : String
-	{field} +primaryProductId : int
-	{field} +productIds : Set
-	{field} +thirdParty : String
-	{method} +getCoverURL () : String
 }
 
 
@@ -2611,7 +3829,28 @@ class Publication {
 	{method} +productUrl () : String
 	{method} +slug () : String
 	{method} +thirdParty () : String
+	{method} +thumbnailFallbackUrl () : String
+	{method} +thumbnailUrl () : String
 	{method} +toString () : String
+}
+
+
+class Publication {
+	{field} {static} -DRIVETHRURPG_COVER_BASE : String
+	{field} +codexId : String
+	{field} -editorialRevision : long
+	{field} +id : UUID
+	{field} +name : String
+	{field} +primaryProductId : int
+	{field} +productIds : Set
+	{field} +thirdParty : String
+	{method} +getCoverURL () : String
+}
+
+
+interface Publication {
+	{method}  {abstract} +getCodexId () : String
+	{method}  {abstract} +getId () : UUID
 }
 
 
@@ -2630,6 +3869,33 @@ class PublicationCard {
 	{method} +name () : String
 	{method} +publisher () : String
 	{method} +storeUrl () : String
+	{method} +thumbnail () : PublicationThumbnailViewModel
+	{method} +thumbnailFallbackUrl () : String
+	{method} +thumbnailUrl () : String
+	{method} +toString () : String
+}
+
+
+class PublicationContentCount {
+	{field} -count : int
+	{method} +area () : CatalogArea
+	{method} +count () : int
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+class PublicationContentTile {
+	{field} -ariaLabel : String
+	{field} -count : int
+	{field} -href : String
+	{method} +area () : CatalogArea
+	{method} +ariaLabel () : String
+	{method} +count () : int
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +href () : String
 	{method} +toString () : String
 }
 
@@ -2670,6 +3936,21 @@ interface PublicationEntityMapper {
 class PublicationEntityMapperImpl {
 	{method} +toDomain ( entity : Publication ) : Publication
 	{method} +toEntity ( model : Publication ) : Publication
+}
+
+
+interface PublicationFilter {
+}
+
+
+class PublicationFilterStatus {
+	{field} -displayName : String
+	{field} -unavailable : boolean
+	{method} +displayName () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+	{method} +unavailable () : boolean
 }
 
 
@@ -2733,6 +4014,10 @@ interface PublicationRepository {
 }
 
 
+interface PublicationSelection {
+}
+
+
 class PublicationSummaryDto {
 	{field} -codexId : String
 	{field} -id : UUID
@@ -2743,6 +4028,25 @@ class PublicationSummaryDto {
 	{method} +id () : UUID
 	{method} +name () : String
 	{method} +toString () : String
+}
+
+
+class PublicationThumbnailViewModel {
+	{field} -fallbackUrl : String
+	{field} -url : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +fallbackUrl () : String
+	{method} +hashCode () : int
+	{method} +toString () : String
+	{method} +url () : String
+}
+
+
+enum Purpose {
+	{field} +ASSIGNMENT
+	{field} +CODEX_LINK
+	{field} +DRM_MARKER
+	{field} +RELATIONSHIP
 }
 
 
@@ -2767,6 +4071,7 @@ class Race {
 	{field} -name : String
 	{field} -perkText : String
 	{field} -products : Set
+	{field} -slugSeed : String
 	{field} -text : String
 	{method} +abilities () : String
 	{method} +attributeLimits () : Map
@@ -2779,6 +4084,7 @@ class Race {
 	{method} +name () : String
 	{method} +perkText () : String
 	{method} +products () : Set
+	{method} +slugSeed () : String
 	{method} +text () : String
 	{method} +toString () : String
 }
@@ -2871,6 +4177,38 @@ interface RawLookupResult {
 }
 
 
+enum Reason {
+	{field} +CONFLICT
+	{field} +DENIED
+	{field} +INVALID
+	{field} +NOT_FOUND
+	{field} +STALE
+	{field} +UNAVAILABLE
+}
+
+
+class Record {
+	{field} -revision : long
+	{field} -values : Map
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +revision () : long
+	{method} +summary () : Summary
+	{method} +toString () : String
+	{method} +values () : Map
+}
+
+
+class Reference {
+	{field} -identifier : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +identifier () : String
+	{method} +toString () : String
+	{method} +type () : EntityType
+}
+
+
 class ReferencedEntryResolver {
 	{method} -accessibleIds ( requested : Set , owned : OwnedProducts ) : Set
 	{method} +filter ( entries : List , owned : OwnedProducts ) : List
@@ -2884,6 +4222,46 @@ interface ReferencesEntries {
 }
 
 
+class RejectedWriteException {
+}
+
+
+class RelatedConflictException {
+}
+
+
+class Relation {
+	{field} -query : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +members () : List
+	{method} +query () : String
+	{method} +results () : Results
+	{method} +selected () : List
+	{method} +toString () : String
+}
+
+
+class RelationDelta {
+	{field} -add : Set
+	{field} -remove : Set
+	{method} +add () : Set
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +remove () : Set
+	{method} +toString () : String
+}
+
+
+class Relations {
+	{method} +equals ( o : Object ) : boolean
+	{method} +guards () : List
+	{method} +hashCode () : int
+	{method} +memberships () : Map
+	{method} +toString () : String
+}
+
+
 class RenderedProseSection {
 	{field} -title : String
 	{method} +content () : SanitizedHtml
@@ -2891,6 +4269,18 @@ class RenderedProseSection {
 	{method} +hashCode () : int
 	{method} +title () : String
 	{method} +toString () : String
+}
+
+
+class Rendering {
+	{field} -simulatedProducts : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +ownerships () : List
+	{method} +sections () : List
+	{method} +simulatedProducts () : List
+	{method} +toString () : String
+	{method} +visibility () : Visibility
 }
 
 
@@ -2950,6 +4340,8 @@ class ResolvedEntry {
 
 
 interface RestrictedCatalogQuery {
+	{method}  {abstract} +editorialDetail ( id : UUID ) : Optional
+	{method}  {abstract} +editorialSearch ( search : String , offset : int , limit : int ) : EditorialPage
 	{method}  {abstract} +findAll () : List
 	{method}  {abstract} +findByCosm ( cosm : String ) : List
 	{method}  {abstract} +findById ( id : UUID ) : EntryAccess
@@ -2959,10 +4351,13 @@ interface RestrictedCatalogQuery {
 
 
 class RestrictedCatalogQueryService {
+	{field} {static} -MAX_EDITORIAL_PAGE_SIZE : int
 	{field} -references : ReferenceFilter
 	{method} -access ( entry : ProductBoundEntry , owned : OwnedProducts , canonicalSlug : String ) : EntryAccess
 	{method} -catalogArea () : CatalogArea
 	{method} -decide ( entry : ProductBoundEntry , owned : OwnedProducts ) : AccessDecision
+	{method} +editorialDetail ( id : UUID ) : Optional
+	{method} +editorialSearch ( search : String , offset : int , limit : int ) : EditorialPage
 	{method} +findAll () : List
 	{method} +findByCosm ( cosm : String ) : List
 	{method} +findById ( id : UUID ) : EntryAccess
@@ -2970,6 +4365,7 @@ class RestrictedCatalogQueryService {
 	{method} -granted ( candidates : List , owned : OwnedProducts ) : List
 	{method} +peekAll () : List
 	{method}  {static} +withReferences ( area : EntityType , persistence : CatalogPersistencePort , callerProducts : CallerProductsPort , observer : CatalogAccessObserver , policy : CatalogAccessPolicy , resolver : ReferencedEntryResolver ) : RestrictedCatalogQueryService
+	{method}  {static} +withReferences ( area : EntityType , persistence : CatalogPersistencePort , access : AccessPorts , observer : CatalogAccessObserver , policy : CatalogAccessPolicy , resolver : ReferencedEntryResolver , usageObserver : CatalogUsageObserver ) : RestrictedCatalogQueryService
 	{method}  {static} +withReferences ( area : EntityType , persistence : CatalogPersistencePort , callerProducts : CallerProductsPort , observer : CatalogAccessObserver , policy : CatalogAccessPolicy , resolver : ReferencedEntryResolver , usageObserver : CatalogUsageObserver ) : RestrictedCatalogQueryService
 }
 
@@ -2984,12 +4380,80 @@ class RestrictedTeaser {
 }
 
 
+class Results {
+	{field} -fallbackPath : String
+	{field} -field : String
+	{field} -nextOffset : Integer
+	{field} -offset : int
+	{field} -searchPath : String
+	{field} -single : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +fallbackPath () : String
+	{method} +field () : String
+	{method} +hashCode () : int
+	{method} +id () : String
+	{method} +name () : String
+	{method} +nextOffset () : Integer
+	{method} +offset () : int
+	{method} +options () : List
+	{method} +searchPath () : String
+	{method} +single () : boolean
+	{method} +toString () : String
+}
+
+
+class Row {
+	{field} -cells : List
+	{method} +cells () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
 class SanitizedHtml {
 	{field} -html : String
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
 	{method} +html () : String
 	{method} +isEmpty () : boolean
+	{method} +toString () : String
+}
+
+
+class Section {
+	{field} -html : String
+	{field} -label : String
+	{field} -text : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +html () : String
+	{method} +label () : String
+	{method} +text () : String
+	{method} +toString () : String
+}
+
+
+class Section {
+	{field} -html : String
+	{field} -label : String
+	{field} -text : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +html () : String
+	{method} +label () : String
+	{method} +text () : String
+	{method} +toString () : String
+}
+
+
+class Selected {
+	{field} -displayName : String
+	{field} -publicationId : UUID
+	{method} +displayName () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +publicationId () : UUID
 	{method} +toString () : String
 }
 
@@ -3012,6 +4476,7 @@ class Shard {
 	{field} -products : Set
 	{field} -purpose : String
 	{field} -restrictions : String
+	{field} -slugSeed : String
 	{field} -tappingDifficulty : String
 	{field} -text : String
 	{method} +clearanceLevel () : ClearanceLevel
@@ -3027,6 +4492,7 @@ class Shard {
 	{method} +products () : Set
 	{method} +purpose () : String
 	{method} +restrictions () : String
+	{method} +slugSeed () : String
 	{method} +tappingDifficulty () : String
 	{method} +text () : String
 	{method} +toString () : String
@@ -3145,6 +4611,7 @@ class Spell {
 	{field} -products : Set
 	{field} -range : String
 	{field} -requiredSkills : Map
+	{field} -slugSeed : String
 	{field} -text : String
 	{method} +axiom () : String
 	{method} +castingTime () : String
@@ -3159,6 +4626,7 @@ class Spell {
 	{method} +products () : Set
 	{method} +range () : String
 	{method} +requiredSkills () : Map
+	{method} +slugSeed () : String
 	{method} +text () : String
 	{method} +toString () : String
 }
@@ -3240,6 +4708,7 @@ class SpellList {
 	{field} -name : String
 	{field} -notes : String
 	{field} -products : Set
+	{field} -slugSeed : String
 	{field} -spells : List
 	{field} -text : String
 	{field} -unlockingPerks : Set
@@ -3256,6 +4725,7 @@ class SpellList {
 	{method} +products () : Set
 	{method} +referencedEntries () : List
 	{method} +referencedType () : EntityType
+	{method} +slugSeed () : String
 	{method} +spells () : List
 	{method} +text () : String
 	{method} +toString () : String
@@ -3391,6 +4861,25 @@ class SseNotificationBroadcaster {
 }
 
 
+class StaleRevisionException {
+}
+
+
+class Summary {
+	{field} -area : String
+	{field} -id : UUID
+	{field} -markupKey : String
+	{field} -name : String
+	{method} +area () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +markupKey () : String
+	{method} +name () : String
+	{method} +toString () : String
+}
+
+
 class TableCellViewModel {
 	{field} -href : String
 	{field} -text : String
@@ -3425,6 +4914,7 @@ class TableViewModel {
 	{method} +headers () : List
 	{method} +matchingCount () : int
 	{method} +nav () : NavContextViewModel
+	{method} +publicationFilter () : PublicationFilterStatus
 	{method} +rows () : List
 	{method} +toString () : String
 	{method} +totalAccessibleCount () : int
@@ -3432,9 +4922,15 @@ class TableViewModel {
 
 
 class Tag {
+	{field} +parent : UUID
+}
+
+
+class Tag {
 	{field} -id : UUID
 	{field} -name : String
 	{field} -parent : UUID
+	{field} -slugSeed : String
 	{method} +catalogArea () : CatalogArea
 	{method} +clearance () : Optional
 	{method} +clearanceLevel () : ClearanceLevel
@@ -3443,12 +4939,8 @@ class Tag {
 	{method} +id () : UUID
 	{method} +name () : String
 	{method} +parent () : UUID
+	{method} +slugSeed () : String
 	{method} +toString () : String
-}
-
-
-class Tag {
-	{field} +parent : UUID
 }
 
 
@@ -3519,14 +5011,6 @@ class TagSummaryDto {
 
 
 class Teaser {
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method} +teaser () : Teaser
-	{method} +toString () : String
-}
-
-
-class Teaser {
 	{field} -id : UUID
 	{field} -name : String
 	{field} -requiredProducts : SortedSet
@@ -3537,6 +5021,14 @@ class Teaser {
 	{method} +requiredProducts () : SortedSet
 	{method} +toString () : String
 	{method} +type () : EntityType
+}
+
+
+class Teaser {
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +teaser () : Teaser
+	{method} +toString () : String
 }
 
 
@@ -3598,6 +5090,7 @@ class Threat {
 	{field} -quote : String
 	{field} -shock : String
 	{field} -skills : Map
+	{field} -slugSeed : String
 	{field} -specialAbilities : Map
 	{field} -spirit : String
 	{field} -strength : String
@@ -3627,6 +5120,7 @@ class Threat {
 	{method} +quote () : String
 	{method} +shock () : String
 	{method} +skills () : Map
+	{method} +slugSeed () : String
 	{method} +specialAbilities () : Map
 	{method} +spirit () : String
 	{method} +strength () : String
@@ -3865,8 +5359,10 @@ class TorgDataConfiguration {
 
 
 abstract class TorgEntity {
+	{field} -editorialRevision : long
 	{field} +id : UUID
 	{field} +name : String
+	{field} +slugSeed : String
 	{method} #render ( rawText : String ) : String
 	{method} +withCensor ( censor : Censor ) : TorgEntity
 }
@@ -3887,7 +5383,19 @@ class TorgMappingSupport {
 
 
 class TorgMarkupService {
+	{field} {static} -CATALOG_HTML : PolicyFactory
 	{method} +render ( rawText : String , ownedProducts : Set ) : String
+}
+
+
+class Unavailable {
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+class UnavailableException {
 }
 
 
@@ -4053,6 +5561,7 @@ class Vehicle {
 	{field} -price : String
 	{field} -products : Set
 	{field} -size : String
+	{field} -slugSeed : String
 	{field} -speed : String
 	{field} -speedMod : String
 	{field} -speedValue : String
@@ -4075,6 +5584,7 @@ class Vehicle {
 	{method} +price () : String
 	{method} +products () : Set
 	{method} +size () : String
+	{method} +slugSeed () : String
 	{method} +speed () : String
 	{method} +speedMod () : String
 	{method} +speedValue () : String
@@ -4225,6 +5735,13 @@ class VehicleWeaponDto {
 }
 
 
+enum Visibility {
+	{field} +HIDDEN
+	{field} +READABLE
+	{field} +TEASER
+}
+
+
 class WebCorsProperties {
 	{field} +allowedOrigins : List
 }
@@ -4259,6 +5776,8 @@ class WebObservabilityConfiguration {
 Absent *--  CatalogArea : area
 Absent ..|>  CatalogDetailResult
 Absent ..|>  EntryAccess
+AccessPorts *--  CallerProductsPort : reader
+AccessPorts *--  EditorialPermissionsPort : editorial
 AdminNotificationController *--  WebNotificationSupport : notificationSupport
 AllAuthenticatedUsers ..|>  NotificationTarget
 Article *--  ClearanceLevel : clearanceLevel
@@ -4281,6 +5800,12 @@ Attributes "1" o-- "0..*"  AttributeField : fields
 Attributes ..|>  DetailSectionDescriptor
 AuthPageViewModel *--  CsrfViewModel : csrf
 AuthPageViewModel *--  NavContextViewModel : nav
+Authoring "1" o-- "0..*"  Option : links
+Authoring "1" o-- "0..*"  Option : markers
+Authoring *--  Authoring : NONE
+Builder "1" o-- "0..*"  CatalogArea : sources
+Builder *--  EditorialPermissionsPort : permissions
+ByUuid ..|>  PublicationFilter
 CatalogAccessObservabilityAdapter "1" o-- "0..*"  EntityType : counters
 CatalogAccessObservabilityAdapter ..|>  CatalogAccessObserver
 CatalogAccessResponses *--  EntryTeaserMapper : teaserMapper
@@ -4290,6 +5815,7 @@ CatalogBrowseResult "1" o-- "0..*"  ResolvedEntry : entries
 CatalogBrowseResult *--  CatalogArea : area
 CatalogBrowseResult *--  CatalogCategoryDescriptor : descriptor
 CatalogBrowseResult *--  CatalogFilterCriteria : appliedCriteria
+CatalogBrowseResult *--  PublicationSelection : publicationSelection
 CatalogBrowseService "1" o-- "0..*"  AreaSource : sources
 CatalogBrowseService "1" o-- "0..*"  CatalogArea : sources
 CatalogBrowseService *--  CatalogUsageObserver : usageObserver
@@ -4302,7 +5828,9 @@ CatalogCategoryRegistry "1" o-- "0..*"  CatalogArea : DESCRIPTORS
 CatalogCategoryRegistry "1" o-- "0..*"  CatalogCategoryDescriptor : DESCRIPTORS
 CatalogEntryReference ..|>  ProductBoundEntry
 CatalogFilterCriteria "1" o-- "0..*"  GroupingDimension : groupings
+CatalogFilterCriteria *--  PublicationFilter : publication
 CatalogFilterCriteria *--  SortDirection : direction
+CatalogQueryConfiguration "1" o-- "0..*"  EditorialPermissionsPort : editorialProvider
 CatalogQueryConfiguration *--  CallerProductsPort : callerProducts
 CatalogQueryConfiguration *--  CatalogAccessObserver : observer
 CatalogQueryConfiguration *--  CatalogAccessPolicy : policy
@@ -4324,6 +5852,12 @@ CatalogUsageObserver *--  CatalogUsageObserver : NO_OP
 CategoryCard *--  CatalogArea : area
 CategorySummary *--  CatalogArea : area
 Censor *--  TorgMarkupService : markupService
+Change "1" o-- "0..*"  RelationDelta : relationships
+ChoiceQuery *--  Purpose : purpose
+Choices "1" o-- "0..*"  Option : selected
+Choices *--  Results : results
+Chrome *--  CsrfViewModel : csrf
+Chrome *--  ToastRegionViewModel : toasts
 Classification *--  RequestTier : tier
 CodexAuthController *--  CodexViewMapper : viewMapper
 CodexAuthController -->  WebNotificationSupport : notificationSupport
@@ -4364,11 +5898,65 @@ CurrentUserCensorFactory *--  ProductOwnershipResolver : ownershipResolver
 CurrentUserCensorFactory *--  TorgMarkupService : markupService
 DetailHeader "1" o-- "0..*"  CosmBadgeViewModel : cosms
 DetailViewModel "1" o-- "0..*"  AttributeGroupViewModel : attributeGroups
+DetailViewModel "1" o-- "0..*"  PublicationContentTile : contentTiles
 DetailViewModel "1" o-- "0..*"  PublicationLinkViewModel : publications
 DetailViewModel "1" o-- "0..*"  RenderedProseSection : proseSections
 DetailViewModel *--  CatalogArea : area
 DetailViewModel *--  DetailHeader : header
 DetailViewModel *--  NavContextViewModel : nav
+DetailViewModel *--  PublicationThumbnailViewModel : thumbnail
+Draft *--  Change : change
+EditPage "1" o-- "0..*"  Input : inputs
+EditPage "1" o-- "0..*"  Message : messages
+EditPage *--  Chrome : chrome
+EditPage *--  Preview : preview
+EditorialApiErrors *--  EditorialApiMapper : mapper
+EditorialApiMapperImpl ..|>  EditorialApiMapper
+EditorialCatalogApiController *--  EditorialApiMapper : mapper
+EditorialCatalogApiController *--  EditorialCatalog : catalog
+EditorialCatalogConfiguration "1" o-- "0..*"  CatalogArea : RESTRICTED
+EditorialCatalogController *--  EditorialCatalog : catalog
+EditorialCatalogController *--  EditorialPreview : previews
+EditorialCatalogException "1" o-- "0..*"  Issue : issues
+EditorialCatalogException *--  Reason : reason
+EditorialCatalogService "1" o-- "0..*"  CatalogArea : BY_ID
+EditorialCatalogService "1" o-- "0..*"  CatalogArea : CHIEF_ONLY
+EditorialCatalogService *--  EditorialActorPort : actors
+EditorialCatalogService *--  EditorialCatalogWritePort : writer
+EditorialCatalogService *--  EditorialPermissionsPort : permissions
+EditorialCatalogService *--  EditorialPublicationRegistry : registry
+EditorialCatalogService *--  EditorialReferenceLookup : references
+EditorialCatalogService *--  EditorialRelationships : relationships
+EditorialCatalogService *--  EditorialSources : sources
+EditorialCatalogService ..|>  EditorialCatalog
+EditorialDetail *--  ProductBoundEntry : source
+EditorialDisplayNameApiController *--  EditorialApiMapper : mapper
+EditorialDisplayNameApiController *--  EditorialDisplayNames : names
+EditorialDisplayNameController *--  EditorialDisplayNames : names
+EditorialDisplayNameService *--  EditorialActorPort : actors
+EditorialDisplayNameService *--  EditorialIdentityPort : identities
+EditorialDisplayNameService *--  EditorialPermissionsPort : permissions
+EditorialDisplayNameService ..|>  EditorialDisplayNames
+EditorialDraftPreview *--  CatalogAccessPolicy : policy
+EditorialDraftPreview *--  ConditionalBlockProcessor : conditions
+EditorialDraftPreview *--  EditorialCatalogService : catalog
+EditorialDraftPreview *--  TorgMarkupService : markup
+EditorialDraftPreview ..|>  EditorialPreview
+EditorialEntityMapperImpl -->  ValueObjectMapper : valueObjectMapper
+EditorialEntityMapperImpl ..|>  EditorialEntityMapper
+EditorialFields "1" o-- "0..*"  CatalogArea : CATEGORIES
+EditorialMarkupValidator *--  EditorialReferenceLookup : lookup
+EditorialPage "1" o-- "0..*"  EditorialSummary : items
+EditorialPublicationRegistry *--  EditorialPublicationRegistry : NONE
+EditorialPublicationResource -->  Publication :  @OneToOne\npublication
+EditorialRelationships *--  EditorialCatalogWritePort : revisions
+EditorialRelationships *--  EditorialRelationshipLookup : lookup
+EditorialRelationships *--  EditorialSources : sources
+EditorialSources "1" o-- "0..*"  CatalogArea : sources
+EditorsPage "1" o-- "0..*"  EditorRow : others
+EditorsPage *--  Chrome : chrome
+EditorsPage *--  EditorRow : self
+EditorsPage *--  Message : message
 EmbeddedReferences *--  CatalogArea : targetArea
 EmbeddedReferences ..|>  DetailSectionDescriptor
 EntityDetailDto "1" o-- "0..*"  PublicationRefDto : publications
@@ -4380,6 +5968,8 @@ EntitySummaryDto *--  CosmRefDto : cosm
 EntryTeaserDto "1" o-- "0..*"  RequiredProductDto : requiredProducts
 EntryTeaserMapperImpl *--  TorgMappingSupport : torgMappingSupport
 EntryTeaserMapperImpl ..|>  EntryTeaserMapper
+Field "1" o-- "0..*"  Field : children
+Field *--  Kind : kind
 FilterFacetDescriptor *--  GroupingDimension : dimension
 FilterPanelViewModel "1" o-- "0..*"  FacetOption : cosms
 FilterPanelViewModel "1" o-- "0..*"  GroupingFacetGroup : groupingFacets
@@ -4392,13 +5982,28 @@ GrantedProductEntry *--  CatalogArea : area
 GrantedProductEntry *--  CatalogCategoryDescriptor : descriptor
 GrantedProductEntry *--  ProductBoundEntry : entry
 GrantedProductEntry ..|>  CatalogDetailResult
+Grants *--  Grants : NONE
 GroupingFacetGroup "1" o-- "0..*"  FacetOption : options
 GroupingFacetGroup *--  GroupingDimension : dimension
+Guard *--  CatalogArea : area
 HomeViewModel "1" o-- "0..*"  CategoryCard : categories
 HomeViewModel "1" o-- "0..*"  PublicationCard : missingPublications
 HomeViewModel "1" o-- "0..*"  PublicationCard : ownedPublications
 HomeViewModel *--  NavContextViewModel : nav
 InMemoryUserNotificationStoreAdapter ..|>  UserNotificationStorePort
+Input "1" o-- "0..*"  Column : columns
+Input "1" o-- "0..*"  Option : links
+Input "1" o-- "0..*"  Option : markers
+Input "1" o-- "0..*"  Option : options
+Input "1" o-- "0..*"  Row : rows
+Input *--  Relation : relation
+InputBuilder "1" o-- "0..*"  Column : columns
+InputBuilder "1" o-- "0..*"  Option : links
+InputBuilder "1" o-- "0..*"  Option : markers
+InputBuilder "1" o-- "0..*"  Option : options
+InputBuilder "1" o-- "0..*"  Row : rows
+InputBuilder -->  Relation : relation
+Invalid ..|>  PublicationFilter
 Item *--  ClearanceLevel : clearanceLevel
 Item --|>  TorgEntity
 Item ..|>  ProductBoundEntry
@@ -4426,6 +6031,21 @@ JpaCatalogReferenceAdapter ..|>  CatalogReferencePersistencePort
 JpaCosmPersistenceAdapter *--  CosmEntityMapper : mapper
 JpaCosmPersistenceAdapter *--  CosmRepository : repository
 JpaCosmPersistenceAdapter ..|>  CatalogPersistencePort
+JpaEditorialAuditAdapter *--  EditorialAuditRepository : audits
+JpaEditorialCatalogWriter "1" o-- "0..*"  CatalogArea : ENTITIES
+JpaEditorialCatalogWriter *--  EditorialEntityMapper : mapper
+JpaEditorialCatalogWriter *--  JpaEditorialAuditAdapter : audit
+JpaEditorialCatalogWriter *--  JpaEditorialRelationships : relationships
+JpaEditorialCatalogWriter ..|>  EditorialCatalogWritePort
+JpaEditorialIdentityAdapter *--  EditorialIdentityRepository : identities
+JpaEditorialIdentityAdapter *--  JpaEditorialAuditAdapter : audit
+JpaEditorialIdentityAdapter ..|>  EditorialIdentityPort
+JpaEditorialPublicationResourceAdapter *--  EditorialPublicationResourceRepository : resources
+JpaEditorialPublicationResourceAdapter *--  PublicationRepository : publications
+JpaEditorialPublicationResourceAdapter ..|>  EditorialPublicationResources
+JpaEditorialReferenceAdapter ..|>  EditorialReferenceLookup
+JpaEditorialRelationships *--  JpaEditorialAuditAdapter : audit
+JpaEditorialRelationships ..|>  EditorialRelationshipLookup
 JpaItemPersistenceAdapter *--  ItemEntityMapper : mapper
 JpaItemPersistenceAdapter *--  ItemRepository : repository
 JpaItemPersistenceAdapter ..|>  CatalogPersistencePort
@@ -4473,6 +6093,10 @@ JpaVehiclePersistenceAdapter *--  VehicleRepository : repository
 JpaVehiclePersistenceAdapter ..|>  CatalogPersistencePort
 LinkedEntryRef *--  CatalogArea : targetArea
 LinkedEntryViewModel *--  CatalogArea : targetArea
+Links "1" o-- "0..*"  Option : options
+ListPage "1" o-- "0..*"  Hit : hits
+ListPage "1" o-- "0..*"  Option : areas
+ListPage *--  Chrome : chrome
 Miracle *--  ClearanceLevel : clearanceLevel
 Miracle *--  DifficultyNumber : dn
 Miracle -->  DifficultyNumber : dn
@@ -4515,6 +6139,8 @@ NavContextViewModel *--  CsrfViewModel : csrf
 NavContextViewModel *--  ToastRegionViewModel : toastRegion
 NavSectionGroup "1" o-- "0..*"  CatalogArea : areas
 NavSectionGroup *--  NavigationSection : section
+None ..|>  PublicationFilter
+None ..|>  PublicationSelection
 NotFound ..|>  RawLookupResult
 NotFoundViewModel *--  NavContextViewModel : nav
 NotificationAction *--  NotificationActionKind : kind
@@ -4523,6 +6149,7 @@ NotificationSessionListener *--  SseNotificationBroadcaster : sseBroadcaster
 NotificationSessionListener *--  UserNotificationStorePort : storePort
 NotificationTarget *--  NotificationTarget : ALL_AUTHENTICATED
 OwnedProducts *--  OwnedProducts : ANONYMOUS
+Page "1" o-- "0..*"  Summary : items
 Perk *--  ClearanceLevel : clearanceLevel
 Perk --|>  TorgEntity
 Perk ..|>  ProductBoundEntry
@@ -4591,17 +6218,24 @@ PowerMapperImpl -->  TorgMappingSupport : torgMappingSupport
 PowerMapperImpl ..|>  PowerMapper
 PowerSummaryDto "1" o-- "0..*"  PublicationRefDto : publications
 PowerSummaryDto *--  ClearanceLevel : clearanceLevel
+Preview "1" o-- "0..*"  FieldProblem : fields
+Preview "1" o-- "0..*"  Option : ownerships
+Preview "1" o-- "0..*"  Section : sections
 ProductBoundEntry ..|>  CatalogEntry
 ProductOwnershipResolver ..|>  CallerProductsPort
 Prose ..|>  DetailSectionDescriptor
 ProseMap ..|>  DetailSectionDescriptor
 PublicEntry *--  CatalogEntry : entry
 PublicEntry ..|>  RawLookupResult
+PublicReferenceEntry "1" o-- "0..*"  PublicationContentCount : contentCounts
 PublicReferenceEntry *--  CatalogArea : area
 PublicReferenceEntry *--  CatalogCategoryDescriptor : descriptor
 PublicReferenceEntry *--  CatalogEntry : entry
 PublicReferenceEntry ..|>  CatalogDetailResult
 Publication ..|>  CatalogEntry
+PublicationCard *--  PublicationThumbnailViewModel : thumbnail
+PublicationContentCount *--  CatalogArea : area
+PublicationContentTile *--  CatalogArea : area
 PublicationController *--  CatalogQuery : catalogQuery
 PublicationController *--  PublicationMapper : mapper
 PublicationEntityMapperImpl ..|>  PublicationEntityMapper
@@ -4621,10 +6255,21 @@ RaceMapperImpl -->  TorgMappingSupport : torgMappingSupport
 RaceMapperImpl ..|>  RaceMapper
 RaceSummaryDto "1" o-- "0..*"  PublicationRefDto : publications
 RaceSummaryDto *--  ClearanceLevel : clearanceLevel
+Record *--  Summary : summary
+Reference *--  EntityType : type
 ReferencedEntryResolver *--  CatalogAccessObserver : observer
 ReferencedEntryResolver *--  CatalogAccessPolicy : policy
 ReferencedEntryResolver *--  CatalogPersistencePort : referenced
+Relation "1" o-- "0..*"  Member : members
+Relation "1" o-- "0..*"  Option : selected
+Relation *--  Results : results
+Relations "1" o-- "0..*"  Guard : guards
+Relations "1" o-- "0..*"  Membership : memberships
+Relations *--  Relations : NONE
 RenderedProseSection *--  SanitizedHtml : content
+Rendering "1" o-- "0..*"  Ownership : ownerships
+Rendering "1" o-- "0..*"  Section : sections
+Rendering *--  Visibility : visibility
 RequiredProductDto *--  PublicationRefDto : publication
 ResolvedEntry *--  CatalogEntry : entry
 RestrictedCatalogQueryService *--  CallerProductsPort : callerProducts
@@ -4632,12 +6277,16 @@ RestrictedCatalogQueryService *--  CatalogAccessObserver : observer
 RestrictedCatalogQueryService *--  CatalogAccessPolicy : policy
 RestrictedCatalogQueryService *--  CatalogPersistencePort : persistence
 RestrictedCatalogQueryService *--  CatalogUsageObserver : usageObserver
+RestrictedCatalogQueryService *--  EditorialPermissionsPort : NO_EDITORIAL_ACCESS
+RestrictedCatalogQueryService *--  EditorialPermissionsPort : editorialPermissions
 RestrictedCatalogQueryService *--  EntityType : area
 RestrictedCatalogQueryService ..|>  RestrictedCatalogQuery
 RestrictedTeaser "1" o-- "0..*"  RequiredProductRef : requiredProducts
 RestrictedTeaser *--  CatalogArea : area
 RestrictedTeaser *--  Teaser : teaser
 RestrictedTeaser ..|>  CatalogDetailResult
+Results "1" o-- "0..*"  Option : options
+Selected ..|>  PublicationSelection
 SessionChannel ..|>  NotificationTarget
 Shard *--  ClearanceLevel : clearanceLevel
 Shard --|>  TorgEntity
@@ -4703,6 +6352,7 @@ TableViewModel "1" o-- "0..*"  TableRowViewModel : rows
 TableViewModel *--  CatalogArea : area
 TableViewModel *--  FilterPanelViewModel : filterPanel
 TableViewModel *--  NavContextViewModel : nav
+TableViewModel *--  PublicationFilterStatus : publicationFilter
 Tag *--  ClearanceLevel : clearanceLevel
 Tag --|>  TorgEntity
 Tag ..|>  CatalogEntry
@@ -4756,6 +6406,7 @@ TorgMarkupService *--  EntityReferenceProcessor : entityProcessor
 TorgMarkupService *--  GameTokenProcessor : gameTokenProcessor
 TorgMarkupService *--  MarkdownProcessor : markdownProcessor
 TorgMarkupService *--  RawHtmlProcessor : rawHtmlProcessor
+Unavailable ..|>  PublicationSelection
 UserNotification *--  NotificationAction : action
 UserNotification *--  NotificationSeverity : severity
 UserNotificationPublished *--  UserNotification : notification

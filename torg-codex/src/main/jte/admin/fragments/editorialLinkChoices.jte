@@ -1,0 +1,13 @@
+@param de.paladinsinn.torg.codex.web.admin.EditorialViews.Links links
+
+@if(links.options().isEmpty())
+    <p class="form-text mb-0">No matching record can be linked with your editorial permissions.</p>
+@endif
+@for(var link : links.options())
+    <button class="list-group-item list-group-item-action py-1 small" type="button" data-codex-link="${link.value()}">
+        ${link.label()} <code class="ms-1">${link.value()}</code>
+    </button>
+@endfor
+@if(links.more())
+    <p class="form-text mb-0">More records match; refine the search.</p>
+@endif

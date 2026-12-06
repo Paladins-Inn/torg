@@ -6,9 +6,28 @@
 package de.paladinsinn.torg.codex.domain.markup;
 
 
+import org.owasp.html.HtmlPolicyBuilder;
+import org.owasp.html.PolicyFactory;
+
 import java.util.Set;
+import java.util.regex.Pattern;
 
 public class TorgMarkupService {
+    private static final PolicyFactory CATALOG_HTML = new HtmlPolicyBuilder()
+            .allowElements("p", "br", "hr", "h1", "h2", "h3", "h4", "h5", "h6",
+                    "ul", "ol", "li", "strong", "b", "em", "i", "u", "s", "del", "sub", "sup",
+                    "pre", "code", "blockquote", "a", "span", "img", "table", "thead", "tbody", "tr", "td", "th")
+            .allowUrlProtocols("https", "http", "mailto")
+            .allowAttributes("href").onElements("a")
+            .allowAttributes("title").onElements("a", "span")
+            .allowAttributes("start").matching(Pattern.compile("[0-9]+")).onElements("ol")
+            .allowAttributes("class").matching(Pattern.compile("entity-ref entity-ref-[a-z-]+")).onElements("a")
+            .allowAttributes("class").matching(Pattern.compile("game-token game-token-[a-z0-9-]+")).onElements("span")
+            // Catalog images are restricted to local static assets so content cannot load external resources.
+            .allowAttributes("src").matching(Pattern.compile("/static/(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+\\.(?:svg|webp|png)")).onElements("img")
+            .allowAttributes("class").matching(Pattern.compile("icon|inline-image-small")).onElements("img")
+            .allowAttributes("alt").onElements("img")
+            .toFactory();
 
     private final ConditionalBlockProcessor conditionalProcessor;
     private final EntityReferenceProcessor entityProcessor;
@@ -56,7 +75,6 @@ public class TorgMarkupService {
         result = entityProcessor.process(result);
         result = rawHtmlProcessor.process(result);
         result = gameTokenProcessor.process(result);
-        result = markdownProcessor.process(result);
-        return result;
+        return CATALOG_HTML.sanitize(markdownProcessor.process(result));
     }
 }

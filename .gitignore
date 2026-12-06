@@ -4,7 +4,7 @@ target/
 !**/src/main/**/target/
 !**/src/test/**/target/
 ### jte ###
-/jte-classes/
+jte-classes/
 ### Proprietary information ###
 /torg-codex-data/src/main/resources/db/load/*.csv
 /torg-codex-data/src/main/resources/db/load/*.yaml
@@ -12,6 +12,10 @@ target/
 !/torg-codex-data/src/main/resources/db/load/torg_publication.csv
 !/torg-codex-data/src/main/resources/db/load/torg_publication_product_ids.csv
 /node_modules/
+*.class
+*.log
+.env
+.env.local
 **/logs/
 /torg-codex-data/orig-data/*
 !/torg-codex-data/orig-data/import-scripts/

@@ -135,6 +135,105 @@ class DifficultyNumber {
 }
 
 
+class EditorialAudit {
+	{field} -action : String
+	{field} -actorId : UUID
+	{field} -id : Long
+	{field} -occurredAt : Instant
+	{field} -resultingRevision : Long
+	{field} -targetCategory : String
+	{field} -targetId : UUID
+}
+
+
+interface EditorialAuditRepository {
+	{method}  {abstract} +countByActorId ( actorId : UUID ) : long
+	{method}  {abstract} +save ( audit : EditorialAudit ) : EditorialAudit
+}
+
+
+interface EditorialEntityMapper {
+	{method} +specialAbilities ( source : Threat , target : Threat ) : void
+	{method}  {abstract} +update ( source : Article , target : Article ) : void
+	{method}  {abstract} +update ( source : Cosm , target : Cosm ) : void
+	{method}  {abstract} +update ( source : Item , target : Item ) : void
+	{method}  {abstract} +update ( source : Miracle , target : Miracle ) : void
+	{method}  {abstract} +update ( source : MiracleList , target : MiracleList ) : void
+	{method}  {abstract} +update ( source : Perk , target : Perk ) : void
+	{method}  {abstract} +update ( source : PerkGroup , target : PerkGroup ) : void
+	{method}  {abstract} +update ( source : Power , target : Power ) : void
+	{method}  {abstract} +update ( source : PowerList , target : PowerList ) : void
+	{method}  {abstract} +update ( source : Publication , target : Publication ) : void
+	{method}  {abstract} +update ( source : Race , target : Race ) : void
+	{method}  {abstract} +update ( source : Shard , target : Shard ) : void
+	{method}  {abstract} +update ( source : Spell , target : Spell ) : void
+	{method}  {abstract} +update ( source : SpellList , target : SpellList ) : void
+	{method}  {abstract} +update ( source : Tag , target : Tag ) : void
+	{method}  {abstract} +update ( source : Threat , target : Threat ) : void
+	{method}  {abstract} +update ( source : Vehicle , target : Vehicle ) : void
+}
+
+
+class EditorialEntityMapperImpl {
+	{method} +update ( source : Article , target : Article ) : void
+	{method} +update ( source : Cosm , target : Cosm ) : void
+	{method} +update ( source : Item , target : Item ) : void
+	{method} +update ( source : Miracle , target : Miracle ) : void
+	{method} +update ( source : MiracleList , target : MiracleList ) : void
+	{method} +update ( source : Perk , target : Perk ) : void
+	{method} +update ( source : PerkGroup , target : PerkGroup ) : void
+	{method} +update ( source : Power , target : Power ) : void
+	{method} +update ( source : PowerList , target : PowerList ) : void
+	{method} +update ( source : Publication , target : Publication ) : void
+	{method} +update ( source : Race , target : Race ) : void
+	{method} +update ( source : Shard , target : Shard ) : void
+	{method} +update ( source : Spell , target : Spell ) : void
+	{method} +update ( source : SpellList , target : SpellList ) : void
+	{method} +update ( source : Tag , target : Tag ) : void
+	{method} +update ( source : Threat , target : Threat ) : void
+	{method} +update ( source : Vehicle , target : Vehicle ) : void
+	{method} #vehicleWeaponListToVehicleWeaponList ( list : List ) : List
+}
+
+
+class EditorialIdentity {
+	{field} -closedAt : Instant
+	{field} +displayName : String
+	{field} -id : UUID
+	{field} -issuer : String
+	{field} -purgeAfter : Instant
+	{field} -retentionHold : boolean
+	{field} -subject : String
+}
+
+
+interface EditorialIdentityRepository {
+	{method}  {abstract} +close ( account : UUID , now : Instant , deadline : Instant ) : int
+	{method}  {abstract} +existsByDisplayName ( displayName : String ) : boolean
+	{method}  {abstract} +existsByDisplayNameAndIdNot ( displayName : String , id : UUID ) : boolean
+	{method}  {abstract} +findAllByClosedAtIsNullOrderByDisplayNameAscIdAsc () : List
+	{method}  {abstract} +findByIssuerAndSubject ( issuer : String , subject : String ) : Optional
+	{method}  {abstract} +purge ( now : Instant ) : int
+	{method}  {abstract} +setHold ( account : UUID , held : boolean ) : int
+}
+
+
+class EditorialJobPersistence {
+}
+
+
+class EditorialPublicationResource {
+	{field} -publicationId : UUID
+	{field} -resourceId : String
+}
+
+
+interface EditorialPublicationResourceRepository {
+	{method}  {abstract} +registered ( ids : Set ) : List
+	{method}  {abstract} +unregistered () : List
+}
+
+
 annotation EnableTorgData
 
 class EncodedListTokenizer {
@@ -207,6 +306,94 @@ class JpaCosmPersistenceAdapter {
 	{method} +findAll () : List
 	{method} +findByCosm ( cosm : String ) : List
 	{method} +findById ( id : UUID ) : Optional
+}
+
+
+class JpaEditorialAuditAdapter {
+	{field} -clock : Clock
+	{method} +append ( actor : UUID , targetCategory : String , target : UUID , action : String , resultingRevision : long ) : void
+}
+
+
+class JpaEditorialCatalogWriter {
+	{field} {static} -CREATE_ACTION : String
+	{field} {static} -ENTITIES : Map
+	{field} {static} -LOCK_NAMESPACE : long
+	{field} {static} -LOCK_PREFIX : long
+	{field} {static} -UPDATE_ACTION : String
+	{field} -entities : EntityManager
+	{method} -apply ( proposed : CatalogEntry , entity : Object ) : void
+	{method} -claimed ( area : CatalogArea , created : UUID ) : Set
+	{method} -commit ( step : Runnable ) : void
+	{method} +create ( area : CatalogArea , proposed : CatalogEntry , relations : Relations , actor : UUID ) : UUID
+	{method}  {static} -entities () : Map
+	{method}  {static} ~entity ( area : CatalogArea ) : String
+	{method} -exists ( query : String , key : String ) : boolean
+	{method}  {static} -instantiate ( area : CatalogArea ) : Object
+	{method} -lock ( area : CatalogArea ) : void
+	{method} -relate ( entity : Object , relations : Relations , actor : UUID ) : void
+	{method} +revision ( area : CatalogArea , id : UUID ) : OptionalLong
+	{method}  {static} -type ( area : CatalogArea ) : Class
+	{method} +update ( area : CatalogArea , proposed : CatalogEntry , expectedRevision : long , relations : Relations , actor : UUID ) : long
+}
+
+
+class JpaEditorialIdentityAdapter {
+	{field} {static} -AUDIT_CATEGORY : String
+	{field} {static} -MAX_ATTEMPTS : int
+	{field} {static} -RENAME_ACTION : String
+	{method} +active () : List
+	{method} -create ( issuer : String , subject : String , preferredUsername : String ) : EditorialIdentity
+	{method} +displayName ( editor : UUID ) : Optional
+	{method} -initialDisplayName ( issuer : String , subject : String , preferredUsername : String ) : String
+	{method} +rename ( actor : UUID , editor : UUID , displayName : String ) : boolean
+	{method} +resolveActive ( verifiedIssuer : String , verifiedSubject : String , preferredUsername : String ) : Optional
+}
+
+
+class JpaEditorialPublicationResourceAdapter {
+	{method} +register ( publicationId : UUID , resourceId : String ) : void
+	{method} +registered ( codexIds : Set ) : Map
+	{method} +resourceOf ( publicationId : UUID ) : Optional
+	{method} +unregistered () : Map
+}
+
+
+class JpaEditorialReferenceAdapter {
+	{field} -entities : EntityManager
+	{method}  {static} -entity ( area : CatalogArea ) : String
+	{method} +existing ( area : CatalogArea , ids : Set ) : Set
+	{method} +knownPublications ( codexIds : Set ) : Set
+	{method} +resolvableReferences ( type : EntityType , identifiers : Set ) : Set
+}
+
+
+class JpaEditorialRelationships {
+	{field} {static} -GROUP : String
+	{field} {static} -LISTS : String
+	{field} {static} -PERKS : String
+	{field} {static} -RELATE_ACTION : String
+	{field} {static} -UNLOCKING_PERKS : String
+	{field} -entities : EntityManager
+	{method} +apply ( collection : Object , relations : Relations ) : void
+	{method} -group ( perk : Perk , membership : Membership ) : void
+	{method} +groupMembers ( groupSlug : String ) : Set
+	{method} +groups ( groupValue : String ) : Set
+	{method} +guard ( guards : List , actor : UUID ) : void
+	{method} -list ( type : Class , id : UUID ) : Object
+	{method} +lists ( listArea : CatalogArea , member : UUID ) : Set
+	{method} -lists ( member : Object , membership : Membership ) : void
+	{method}  {static} -members ( members : List , membership : Membership ) : void
+	{method}  {static} -membersOf ( collection : Object ) : List
+	{method} -perk ( id : UUID ) : Perk
+	{method} -perkGroupRows ( perks : Set ) : Map
+	{method} +perkGroups ( perks : Set ) : Map
+	{method} -perkSlugs () : Map
+	{method} -perks ( group : PerkGroup , membership : Membership ) : void
+	{method} -unlocking ( stored : Set , membership : Membership ) : void
+	{method}  {static} -unlockingOf ( collection : Object ) : Set
+	{method} +unlockingPerks ( values : Set ) : Map
+	{method}  {static} -unsupported ( collection : Object ) : UnsupportedOperationException
 }
 
 
@@ -315,6 +502,12 @@ class JpaVehiclePersistenceAdapter {
 	{method} +findAll () : List
 	{method} +findByCosm ( cosm : String ) : List
 	{method} +findById ( id : UUID ) : Optional
+}
+
+
+interface Mapping {
+	{method}  {abstract} +getCodexId () : String
+	{method}  {abstract} +getResourceId () : String
 }
 
 
@@ -531,12 +724,19 @@ class ProseListToMarkdownChange {
 class Publication {
 	{field} {static} -DRIVETHRURPG_COVER_BASE : String
 	{field} +codexId : String
+	{field} -editorialRevision : long
 	{field} +id : UUID
 	{field} +name : String
 	{field} +primaryProductId : int
 	{field} +productIds : Set
 	{field} +thirdParty : String
 	{method} +getCoverURL () : String
+}
+
+
+interface Publication {
+	{method}  {abstract} +getCodexId () : String
+	{method}  {abstract} +getId () : UUID
 }
 
 
@@ -787,8 +987,10 @@ class TorgDataConfiguration {
 
 abstract class TorgEntity {
 	{field} +censor : Censor
+	{field} -editorialRevision : long
 	{field} +id : UUID
 	{field} +name : String
+	{field} +slugSeed : String
 	{method} #render ( rawText : String ) : String
 	{method} +withCensor ( censor : Censor ) : TorgEntity
 }
@@ -875,6 +1077,9 @@ Cosm --|>  TorgEntity
 CosmEntityMapperImpl -->  ValueObjectMapper : valueObjectMapper
 CosmEntityMapperImpl ..|>  CosmEntityMapper
 DatabaseChangeLog -->  DatabaseChangeLogId : changeLogId
+EditorialEntityMapperImpl -->  ValueObjectMapper : valueObjectMapper
+EditorialEntityMapperImpl ..|>  EditorialEntityMapper
+EditorialPublicationResource -->  Publication :  @OneToOne\npublication
 Item --|>  TorgEntity
 ItemEntityMapperImpl -->  ValueObjectMapper : valueObjectMapper
 ItemEntityMapperImpl ..|>  ItemEntityMapper
@@ -885,6 +1090,15 @@ JpaCatalogReferenceAdapter *--  CosmRepository : cosmRepository
 JpaCatalogReferenceAdapter *--  PublicationRepository : publicationRepository
 JpaCosmPersistenceAdapter *--  CosmEntityMapper : mapper
 JpaCosmPersistenceAdapter *--  CosmRepository : repository
+JpaEditorialAuditAdapter *--  EditorialAuditRepository : audits
+JpaEditorialCatalogWriter *--  EditorialEntityMapper : mapper
+JpaEditorialCatalogWriter *--  JpaEditorialAuditAdapter : audit
+JpaEditorialCatalogWriter *--  JpaEditorialRelationships : relationships
+JpaEditorialIdentityAdapter *--  EditorialIdentityRepository : identities
+JpaEditorialIdentityAdapter *--  JpaEditorialAuditAdapter : audit
+JpaEditorialPublicationResourceAdapter *--  EditorialPublicationResourceRepository : resources
+JpaEditorialPublicationResourceAdapter *--  PublicationRepository : publications
+JpaEditorialRelationships *--  JpaEditorialAuditAdapter : audit
 JpaItemPersistenceAdapter *--  ItemEntityMapper : mapper
 JpaItemPersistenceAdapter *--  ItemRepository : repository
 JpaMiracleListPersistenceAdapter *--  MiracleListEntityMapper : mapper

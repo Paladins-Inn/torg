@@ -15,6 +15,8 @@ import java.util.UUID;
 
 /**
  * Framework-independent domain model for a playable or non-human race.
+ *
+ * <p>{@code slugSeed} is the persisted base of the stable reader slug; {@code null} derives it from the name.
  */
 public record Race(
     @NotNull UUID id,
@@ -25,7 +27,8 @@ public record Race(
     Map<String, Integer> attributeLimits,
     String abilities,
     String text,
-    String perkText
+    String perkText,
+    String slugSeed
 ) implements ProductBoundEntry {
 
     @Override

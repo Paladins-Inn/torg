@@ -61,8 +61,8 @@ class CodexOverviewServiceTest {
             }
         };
 
-        Perk freePerk = new Perk(UUID.randomUUID(), "Ace Pilot", ClearanceLevel.ALPHA, Set.of("core-rulebook"), false, Set.of(), "prowess", "", "");
-        Perk ayslePerk = new Perk(UUID.randomUUID(), "Spellcraft", ClearanceLevel.ALPHA, Set.of("sourcebook-aysle"), false, Set.of(), "spellcraft", "", "");
+        Perk freePerk = new Perk(UUID.randomUUID(), "Ace Pilot", ClearanceLevel.ALPHA, Set.of("core-rulebook"), false, Set.of(), "prowess", "", "", null);
+        Perk ayslePerk = new Perk(UUID.randomUUID(), "Spellcraft", ClearanceLevel.ALPHA, Set.of("sourcebook-aysle"), false, Set.of(), "spellcraft", "", "", null);
 
         Publication corePub = new Publication(UUID.randomUUID(), "core-rulebook", "Core Rules", 216248, null, Set.of(216248));
         Publication ayslePub = new Publication(UUID.randomUUID(), "sourcebook-aysle", "Aysle Sourcebook", 295843, null, Set.of(295843));

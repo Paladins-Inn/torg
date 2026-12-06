@@ -35,7 +35,7 @@ class CatalogCategoryRegistryTest {
     void extractsColumnsAndDirectGroupingsForPerksAndItems() {
         UUID id = UUID.randomUUID();
         Perk perk = new Perk(id, "Ace Pilot", ClearanceLevel.BETA, Set.of("core-rulebook"),
-                false, Set.of("universal"), "prowess", "Air vehicles", "Soak damage");
+                false, Set.of("universal"), "prowess", "Air vehicles", "Soak damage", null);
         var perkDesc = CatalogCategoryRegistry.forArea(CatalogArea.PERK, Perk.class);
 
         assertThat(perkDesc.extractDirectGroupingKeys(perk, GroupingDimension.PERK_GROUP))
@@ -44,7 +44,7 @@ class CatalogCategoryRegistryTest {
                 .containsExactly("beta");
 
         Item item = new Item(id, "Laser Pistol", ClearanceLevel.GAMMA, Set.of("core-rulebook"),
-                "energy-weapons", Set.of("tharkold"), "24", null, "1200", "16", "Cell", "20/40/80", "Beam", null, "Text");
+                "energy-weapons", Set.of("tharkold"), "24", null, "1200", "16", "Cell", "20/40/80", "Beam", null, "Text", null);
         var itemDesc = CatalogCategoryRegistry.forArea(CatalogArea.ITEM, Item.class);
 
         assertThat(itemDesc.extractDirectGroupingKeys(item, GroupingDimension.ITEM_TYPE))

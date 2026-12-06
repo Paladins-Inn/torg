@@ -13,12 +13,15 @@ import java.util.UUID;
 
 /**
  * Framework-independent domain model for a hierarchical categorisation tag.
+ *
+ * <p>{@code slugSeed} is the persisted base of the stable reader slug; {@code null} derives it from the name.
  */
 public record Tag(
     @NotNull UUID id,
     @NotNull String name,
     ClearanceLevel clearanceLevel,
-    UUID parent
+    UUID parent,
+    String slugSeed
 ) implements CatalogEntry {
 
     @Override

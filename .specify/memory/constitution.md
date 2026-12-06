@@ -1,6 +1,28 @@
 <!--
 Sync Impact Report
 ==================
+Version change: 3.1.0 -> 3.2.0 (MINOR: narrowly scoped editorial preview exception
+added; real reader authorization and all other protections are unchanged)
+
+Modified principles:
+- V. Multi-Tier Security, DRM Censorship & Data Protection
+  - Allows hypothetical ownership only for an already authorized draft in the
+    admin browser preview defined by accepted ADR-025 and ADR-026.
+  - Requires the same reader rules and sanitized rendering without altering
+    reader authorities, authorizing catalog queries, or changing saved content.
+
+Added sections: none
+Removed sections: none
+
+Authority: Explicit user approval on 2026-11-29 (analysis finding C1).
+Dependent artifacts: ADR-025 and ADR-026 already document the preview boundary.
+Feature 010's plan, contracts and tasks are not revised by this amendment.
+Follow-up TODOs: none.
+-->
+
+<!--
+Sync Impact Report
+==================
 Version change: 3.0.0 -> 3.1.0 (MINOR: ADR-bound exception procedure added to Principle IV;
 no rule removed, and everything compliant under 3.0.0 stays compliant)
 
@@ -218,9 +240,25 @@ Database schema changes MUST follow the Parallel Change / Expand-and-Contract pa
 Security combines centralized identity, role-based access, fine-grained attribute control, and DRM content censorship (ADR-007, ADR-009, concepts: rbac, abac, data-protection).
 - Identity management uses Keycloak OIDC (JWT); coarse gating is handled via Spring Security RBAC roles (`Player`, `GM`, `Third Party Systems`, `Orga`, `Judge`, `Admin`).
 - Fine-grained object permissions and DRM use ABAC / UMA 2.0 scope-based permissions per resource type.
-- Security integration and content rendering MUST be housed in `torg-codex-application`. Content rendering MUST be censored based on product ownership authorities (`ROLE_<codex-id>`) present as Spring Security `GrantedAuthority` entries in the current `SecurityContext`. Repository queries, entities, controllers, and mappers MUST NOT bypass censoring.
+- Security integration and content rendering MUST be housed in `torg-codex-application`. Except for the editorial draft preview below, content rendering MUST be censored based on product ownership authorities (`ROLE_<codex-id>`) present as Spring Security `GrantedAuthority` entries in the current `SecurityContext`. Repository queries, entities, controllers, and mappers MUST NOT bypass censoring.
 - There MUST be exactly one authorization mechanism that derives product ownership for censoring/gated-content rendering across the entire application. This mechanism MUST resolve ownership from `ROLE_<codex-id>` `GrantedAuthority` entries in the current `SecurityContext`, independent of the authentication method or principal type (API key, OIDC, or any other) used to establish that context. Deriving ownership from a principal-type-specific lookup (e.g., a single authentication-provider's user-details object) instead of, or in addition to, the shared `ROLE_<codex-id>`-authority mechanism is prohibited. Parallel or duplicate censoring/ownership-resolution implementations (e.g., two unrelated services each deciding product ownership differently) MUST NOT coexist; any newly discovered duplicate MUST be consolidated into the single authorized mechanism as a priority fix, not left as parallel dead or partially-wired code.
+- **Editorial draft preview (ADR-025 and ADR-026):** The admin browser UI MAY
+  simulate ownership solely to render the draft the caller is already authorized
+  to edit. Actual editorial permissions MUST be checked before applying any
+  hypothetical input. The scenario starts with the normal reader free tier and
+  MAY vary only relevant, editorially permitted publications assigned to or
+  referenced by markers in that draft.
+  The preview MUST apply the existing reader access and censoring rules and the
+  sanitized server rendering pipeline from Principle VI to that draft alone.
+  Simulated ownership MUST NOT create authorities, modify a security context,
+  authorize catalog or related-record queries, change saved content, or be
+  persisted. Drafts and previews MUST NOT be retained in URLs, caches, or client
+  navigation history.
 - Automated tests verifying censored/gated content MUST assert on an actual difference in rendered output between at least two distinct ownership states (e.g., anonymous vs. an authenticated owner of the relevant product) for content that is known to contain product-gated markup. Tests that only assert byte-for-byte equality between such variants without ever exercising a case where the two states are expected to differ MUST NOT be treated as proof that role-based censoring functions correctly.
+- Editorial preview tests MUST compare both simulated outputs with ordinary
+  reader requests for the corresponding ownership states. They MUST also verify
+  that an unauthorized preview is denied and that simulation changes neither
+  actual access nor saved content.
 - Sensitive fields at rest MUST be encrypted application-side using JPA `AttributeConverter` (ADR-009).
 - Data privacy rules MUST be strictly enforced: external IdP identity tuples map to UUIDs, 3-year account retention post-closure, and audit trails preserved for account lifetimes.
 
@@ -278,4 +316,4 @@ All new features, schema updates, external integrations, and bug fixes MUST incl
 - Amendments require an approved Architecture Decision Record (ADR) and updates to `docs/modules/arc42`.
 - All PRs, code reviews, and AI-generated plans MUST verify compliance with this constitution.
 
-**Version**: 3.1.0 | **Ratified**: 2026-08-15 | **Last Amended**: 2026-11-15
+**Version**: 3.2.0 | **Ratified**: 2026-08-15 | **Last Amended**: 2026-11-29

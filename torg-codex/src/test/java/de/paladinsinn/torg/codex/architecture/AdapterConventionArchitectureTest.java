@@ -30,8 +30,9 @@ class AdapterConventionArchitectureTest {
     void restControllersRemainInApiControllerPackage() {
         ArchitectureTestSupport.assertNoUnfrozenViolations(classes()
                 .that().areAnnotatedWith(RestController.class)
-                .should().resideInAnyPackage("de.paladinsinn.torg.codex.api.controller..")
-                .as("@RestController classes must live under api.controller (W1)"));
+                .should().resideInAnyPackage("de.paladinsinn.torg.codex.api.controller..",
+                        "de.paladinsinn.torg.codex.api.admin..")
+                .as("@RestController classes must live under api.controller or the editorial api.admin (W1)"));
     }
 
     @Test
