@@ -1,0 +1,688 @@
+= Accessibility-Audit – Torg Codex
+include::partial$config.adoc[]
+:status: Vorläufig
+:icons: font
+:source-highlighter: rouge
+
+== 1. Zielsetzung und Umfang
+
+Ziel dieses Audits ist die Bewertung der technischen Barrierefreiheit der Weboberfläche des Torg Codex.
+
+Die Untersuchung basiert auf einer statischen Analyse ausgewählter Quellcodedateien des öffentlichen GitHub-Repositories:
+
+* Repository: https://github.com/Paladins-Inn/torg-codex[https://github.com/Paladins-Inn/torg-codex]
+* Branch: `main`
+* Öffentliche Anwendung: https://codex.torganized-play.org[https://codex.torganized-play.org]
+
+Die Anwendung basiert auf Spring Boot und verwendet folgende Frontend-Technologien:
+
+[cols="1,2"]
+|===
+|Technologie |Version
+
+|Spring Boot
+|4.1.3
+
+|Java
+|25
+
+|Bootstrap
+|5.3.8
+
+|Bootstrap Icons
+|1.13.1
+
+|htmx
+|2.0.8
+
+|JTE
+|3.2.3
+|===
+
+Die Untersuchung konzentriert sich zunächst auf die öffentlich zugängliche Reader-Oberfläche.
+
+Die administrative Oberfläche ist noch nicht vollständig untersucht.
+
+=== 1.1 Bewertungsgrundlage
+
+Als technische Bewertungsgrundlage dienen:
+
+* WCAG 2.1, Konformitätsstufe AA
+* EN 301 549, insbesondere die Anforderungen an Webinhalte
+* EU-Richtlinie 2016/2102, soweit deren Anwendungsbereich einschlägig ist
+
+Die WCAG-Anforderungen werden anhand der vier Grundprinzipien bewertet:
+
+. Wahrnehmbar (Perceivable)
+. Bedienbar (Operable)
+. Verständlich (Understandable)
+. Robust (Robust)
+
+=== 1.2 Einschränkungen
+
+Die vorliegende Untersuchung ist ein statischer Quellcode-Audit.
+
+Folgende Prüfungen sind noch nicht vollständig durchgeführt:
+
+* Browserbasierte Prüfung der gerenderten Seiten
+* Tastaturbedienbarkeit sämtlicher Interaktionen
+* Screenreader-Kompatibilität
+* Prüfung der Darstellung bei 200 % und 400 % Zoom
+* Vollständige Kontrastprüfung
+* Prüfung der administrativen Oberfläche
+* Prüfung dynamischer HTMX-Interaktionen zur Laufzeit
+
+Eine vollständige WCAG- oder EN-301-549-Konformität kann daher noch nicht bestätigt werden.
+
+== 2. Zusammenfassung der Ergebnisse
+
+Die Anwendung besitzt eine gute technische Grundlage für die Umsetzung barrierefreier Webinhalte.
+
+Insbesondere die Verwendung nativer HTML-Elemente, semantischer Tabellenstrukturen und beschrifteter Formulare ist positiv zu bewerten.
+
+Gleichzeitig wurden mehrere Verbesserungspotenziale identifiziert.
+
+[cols="2,1,3"]
+|===
+|Bereich |Bewertung |Bemerkung
+
+|Farbkontraste
+|Verbesserungsbedarf
+|Einzelne Textkombinationen unterschreiten WCAG AA.
+
+|HTMX-Interaktionen
+|Verbesserungsbedarf
+|Dynamische Ergebnisänderungen benötigen explizite Statusmeldungen.
+
+|Tabellen
+|Verbesserungsbedarf
+|Sortierzustände werden nicht ausreichend semantisch kommuniziert.
+
+|Navigation
+|Verbesserungsbedarf
+|Dropdown-Trigger sollten auf native Buttons umgestellt werden.
+
+|Überschriftenhierarchie
+|Verbesserungsbedarf
+|Die Reihenfolge der Überschriften ist teilweise nicht optimal.
+
+|Skip Navigation
+|Verbesserungsbedarf
+|Ein expliziter Skip-Link fehlt.
+
+|Formulare
+|Positiv
+|Beschriftungen sind in den untersuchten Bereichen vorhanden.
+
+|Tabellenstruktur
+|Positiv
+|Native Tabellen und Spaltenüberschriften werden verwendet.
+
+|Semantik
+|Positiv
+|`main`, `footer` und weitere semantische Elemente sind vorhanden.
+|===
+
+== 3. Identifizierte Findings
+
+=== FINDING-001: Unzureichende Farbkontraste
+
+[cols="1,3"]
+|===
+|Attribut |Wert
+
+|Priorität
+|Hoch
+
+|WCAG
+|1.4.3 – Kontrast (Minimum)
+
+|Konformitätsstufe
+|AA
+
+|Betroffene Datei
+|`torg-codex/src/main/resources/static/themes/codex/codex.css`
+
+|Betroffene Bereiche
+|Reader-Oberfläche, insbesondere sekundäre Texte
+|===
+
+==== Beschreibung
+
+Das Reader-Theme definiert folgende Farbvariablen:
+
+=== [source,css]
+
+Bootstrap verwendet für `.text-muted` standardmäßig die Farbe `#6c757d`.
+
+Die Kombination aus `#6c757d` und `#f7f8fa` erreicht lediglich ein Kontrastverhältnis von ungefähr 4,41:1.
+
+Für normalen Text verlangt WCAG 1.4.3 mindestens 4,5:1.
+
+==== Empfehlung
+
+Eine dunklere Textfarbe für sekundäre Texte definieren.
+
+Beispielsweise:
+
+=== [source,css]
+
+:root {
+--codex-text-muted: #68717b;
+}
+
+Die tatsächlichen Farbwerte müssen anschließend für alle relevanten Hintergrundkombinationen überprüft werden.
+
+Insbesondere sind auch Badges, Links, Navigationszustände und interaktive Elemente zu berücksichtigen.
+
+=== FINDING-002: Fehlende Statusmeldungen bei dynamischen Suchergebnissen
+
+[cols="1,3"]
+|===
+|Attribut |Wert
+
+|Priorität
+|Hoch
+
+|WCAG
+|4.1.3 – Statusmeldungen
+
+|Konformitätsstufe
+|AA
+
+|Betroffene Bereiche
+|Filterpanel und Katalogergebnisse
+
+|Betroffene Technologie
+|htmx
+|===
+
+==== Beschreibung
+
+Die Filterung erfolgt dynamisch über htmx.
+
+Beispiel:
+
+=== [source,html]
+
+=== <input id="filter-q" type="search" name="q" hx-get="${filter.actionPath()}" hx-target="#catalog-results" hx-include="#catalog-filter-form" hx-trigger="input changed delay:200ms, search">
+
+Die Ergebnisse werden in einem dynamischen Container aktualisiert:
+
+=== [source,html]
+
+<div id="catalog-results"> @template.codex.fragments.categoryResults(model = model) </div> ----
+
+Eine explizite Statusregion für die Ergebnisänderung ist in der untersuchten Implementierung nicht erkennbar.
+
+Dadurch können Screenreader-Nutzer möglicherweise nicht ausreichend erkennen, dass sich die Suchergebnisse geändert haben.
+
+==== Empfehlung
+
+Eine separate Statusregion ergänzen:
+
+=== [source,html]
+
+<div id="catalog-status" role="status" aria-live="polite" aria-atomic="true"> </div> ----
+
+Nach erfolgreicher Aktualisierung sollte beispielsweise folgende Meldung ausgegeben werden:
+
+=== [source,text]
+
+=== 18 Ergebnisse gefunden.
+
+Die Statusmeldung sollte über die htmx-Ereignisse aktualisiert werden.
+
+Die vollständige Ergebnistabelle sollte nicht als Live-Region ausgezeichnet werden, da dies zu umfangreichen und störenden Screenreader-Ausgaben führen kann.
+
+=== FINDING-003: Fehlende semantische Sortierinformation
+
+[cols="1,3"]
+|===
+|Attribut |Wert
+
+|Priorität
+|Mittel
+
+|WCAG
+|1.3.1 – Informationen und Beziehungen
+
+|Zusätzliche Anforderung
+|4.1.2 – Name, Rolle, Wert
+
+|Betroffene Datei
+|`torg-codex/src/main/jte/codex/fragments/categoryResults.jte`
+|===
+
+==== Beschreibung
+
+Die Tabellenüberschriften enthalten sortierbare Links:
+
+=== [source,html]
+
+<th scope="col"> <a href="${col.sortUrl()}" hx-get="${col.sortUrl()}" hx-target="#catalog-results" hx-push-url="true"> <span>${col.label()}</span> ... </a> </th> ----
+
+Die aktuelle Sortierrichtung wird durch Bootstrap Icons dargestellt.
+
+Die Sortierinformation ist dadurch visuell erkennbar, wird aber nicht explizit über das Tabellenkopf-Element kommuniziert.
+
+==== Empfehlung
+
+Das Attribut `aria-sort` dynamisch setzen:
+
+=== [source,html]
+
+<th scope="col" aria-sort="ascending"> ----
+
+Zulässige Werte:
+
+* `ascending`
+* `descending`
+* `none`
+
+Die Sortierrichtung muss aus dem tatsächlichen Sortierzustand des jeweiligen Tabellenmodells abgeleitet werden.
+
+Das Attribut sollte nur am aktuell sortierten Spaltenkopf gesetzt werden.
+
+=== FINDING-004: Dropdown-Navigation mit Link-Elementen
+
+[cols="1,3"]
+|===
+|Attribut |Wert
+
+|Priorität
+|Mittel
+
+|WCAG
+|4.1.2 – Name, Rolle, Wert
+
+|Betroffene Datei
+|`torg-codex/src/main/jte/codex/layout/navbar.jte`
+|===
+
+==== Beschreibung
+
+Die Navigation verwendet unter anderem folgende Konstruktion:
+
+=== [source,html]
+
+=== <a class="nav-link dropdown-toggle" href="#" id="nav-${group.section().getSlug()}" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+
+Ein Link mit `role="button"` ist nicht grundsätzlich unzugänglich.
+
+Allerdings ist ein natives Button-Element semantisch besser geeignet, wenn keine Navigation, sondern das Öffnen eines Menüs ausgelöst wird.
+
+==== Empfehlung
+
+Den Trigger als nativen Button implementieren:
+
+=== [source,html]
+
+=== <button class="nav-link dropdown-toggle" type="button" id="nav-${group.section().getSlug()}" data-bs-toggle="dropdown" aria-expanded="false">
+
+Anschließend sind die Bootstrap-Dropdown-Interaktionen mit Tastatur und Screenreader zu überprüfen.
+
+=== FINDING-005: Ungeeignete Überschriftenhierarchie
+
+[cols="1,3"]
+|===
+|Attribut |Wert
+
+|Priorität
+|Mittel
+
+|WCAG
+|1.3.1 – Informationen und Beziehungen
+
+|Betroffene Datei
+|`torg-codex/src/main/jte/codex/pages/home.jte`
+|===
+
+==== Beschreibung
+
+In der untersuchten Homepage steht eine Abschnittsüberschrift als `h2` vor der eigentlichen Seitenüberschrift `h1`.
+
+Beispiel:
+
+=== [source,html]
+
+<section> <h2>Codex Categories</h2> </section>
+
+<section> <h1>Torg: Eternity Reference Codex</h1> </section> ----
+
+Dies ist eine semantisch ungünstige Reihenfolge.
+
+==== Empfehlung
+
+Die Hauptüberschrift sollte am Anfang des Hauptinhalts stehen.
+
+Eine geeignete Hierarchie wäre:
+
+=== [source,html]
+
+<main id="main-content"> <h1>Torg: Eternity Reference Codex</h1>
+
+....
+<section>
+    <h2>Codex Categories</h2>
+</section>
+....
+
+</main> ----
+
+Die Überschriftenstruktur sollte auch auf den weiteren Reader-Seiten überprüft werden.
+
+=== FINDING-006: Fehlender Skip-Link
+
+[cols="1,3"]
+|===
+|Attribut |Wert
+
+|Priorität
+|Mittel
+
+|WCAG
+|2.4.1 – Blöcke umgehen
+
+|Betroffene Datei
+|`torg-codex/src/main/jte/codex/layout/page.jte`
+|===
+
+==== Beschreibung
+
+Die Anwendung verwendet ein semantisches `main`-Element.
+
+Ein expliziter Skip-Link zum Überspringen der wiederkehrenden Navigation ist in der untersuchten Implementierung jedoch nicht vorhanden.
+
+==== Empfehlung
+
+Direkt am Anfang des Body-Elements ergänzen:
+
+=== [source,html]
+
+Das Haupt-Element erhält eine passende ID:
+
+=== [source,html]
+
+<main id="main-content" class="codex-main container py-4"> ----
+
+Bootstrap stellt mit `visually-hidden-focusable` bereits eine geeignete Hilfsklasse zur Verfügung.
+
+== 4. Positive Befunde
+
+Folgende Implementierungsentscheidungen sind positiv zu bewerten.
+
+[cols="2,3"]
+|===
+|Bereich |Beobachtung
+
+|Semantisches HTML
+|Verwendung nativer Elemente wie `main` und `footer`.
+
+|Navigation
+|ARIA-Auszeichnung der Navigationsbereiche.
+
+|Breadcrumbs
+|Vorhandene Breadcrumb-Navigation.
+
+|Tabellen
+|Native HTML-Tabellen mit `scope="col"`.
+
+|Formulare
+|Beschriftete Eingabefelder in den untersuchten Bereichen.
+
+|Login
+|Fehlermeldungen mit `role="alert"`.
+
+|Fortschrittsanzeigen
+|Verwendung von ARIA-Werten.
+
+|Benachrichtigungen
+|Toast-Nachrichten mit Live-Regionen.
+
+|Dekorative Bilder
+|Leere Alternativtexte für rein dekorative Bilder.
+|===
+
+Die Verwendung nativer HTML-Elemente sollte konsequent beibehalten werden.
+
+== 5. Weiterführender Prüfbedarf
+
+Die folgenden Prüfungen sind erforderlich, um eine belastbare Aussage zur WCAG-2.1-AA-Konformität treffen zu können.
+
+=== 5.1 Wahrnehmbarkeit
+
+* Vollständige Kontrastprüfung sämtlicher Text- und UI-Farben.
+* Prüfung der Alternativtexte aller inhaltlich relevanten Bilder.
+* Prüfung der Vergrößerbarkeit bis 200 %.
+* Prüfung des Reflows bei 400 % Zoom.
+* Prüfung der Darstellung ohne ausschließliche Farbcodierung.
+* Prüfung von Fokus- und Hover-Zuständen.
+
+=== 5.2 Bedienbarkeit
+
+* Vollständige Tastaturbedienbarkeit.
+* Sichtbare Fokusindikatoren.
+* Korrekte Fokusführung in Dialogen und Modals.
+* Rückgabe des Fokus nach Schließen von Dialogen.
+* Bedienbarkeit der Dropdown-Navigation.
+* Bedienbarkeit dynamischer Filter.
+* Keine unerwarteten Tastaturfallen.
+
+=== 5.3 Verständlichkeit
+
+* Konsistente Beschriftung der Formulare.
+* Verständliche Fehlermeldungen.
+* Eindeutige Bezeichnungen für Links und Buttons.
+* Konsistente Navigation.
+* Eindeutige Kennzeichnung erforderlicher Eingaben.
+
+=== 5.4 Robustheit
+
+* Prüfung der HTML-Semantik.
+* Prüfung der ARIA-Auszeichnungen.
+* Vermeidung ungültiger ARIA-Kombinationen.
+* Prüfung mit NVDA und einem aktuellen Browser.
+* Prüfung dynamisch aktualisierter Inhalte.
+* Prüfung der HTMX-Interaktionen mit assistiven Technologien.
+
+=== 5.5 Administrative Oberfläche
+
+Die administrative Oberfläche benötigt eine eigenständige Prüfung.
+
+Insbesondere sind folgende Komponenten relevant:
+
+* CRUD-Formulare.
+* Tabellen und Suchfunktionen.
+* Markdown-Editor (EasyMDE).
+* Vorschaukomponenten.
+* Dialoge und Modals.
+* Toast-Nachrichten.
+* Validierungs- und Fehlermeldungen.
+
+Der Einsatz eines Markdown-Editors erfordert besondere Aufmerksamkeit, da die Tastatur- und Screenreader-Bedienbarkeit der Editor-Komponente nicht allein durch Bootstrap sichergestellt wird.
+
+== 6. Empfohlene technische Qualitätssicherung
+
+Barrierefreiheit sollte als kontinuierliche Qualitätsanforderung in den Entwicklungsprozess integriert werden.
+
+=== 6.1 Zielarchitektur
+
+=== [source,text]
+
+=== 6.2 Empfohlene Werkzeuge
+
+[cols="2,3"]
+|===
+|Werkzeug |Verwendung
+
+|axe-core
+|Automatisierte Prüfung von WCAG-Regeln.
+
+|Playwright
+|Browserbasierte Integrationstests und Tastaturtests.
+
+|Lighthouse
+|Erste Accessibility-Bewertung.
+
+|WAVE
+|Visuelle und strukturelle Analyse.
+
+|NVDA
+|Manuelle Screenreader-Prüfung unter Windows.
+
+|Colour Contrast Analyser
+|Überprüfung der Farbkontraste.
+|===
+
+=== 6.3 Integration in CI/CD
+
+Empfohlen wird ein automatisierter Accessibility-Testlauf für die wesentlichen Seitentypen:
+
+* Homepage.
+* Kategorieübersicht.
+* Filteransicht.
+* Detailansicht.
+* Publications.
+* Login.
+* Administrative Formulare.
+
+Neue kritische Accessibility-Verstöße sollten den CI-Build fehlschlagen lassen.
+
+Bestehende Findings können zunächst dokumentiert und schrittweise reduziert werden.
+
+Ein automatisierter axe-core-Test ist allerdings kein vollständiger Nachweis der WCAG-Konformität.
+
+== 7. Maßnahmenplan
+
+[cols="1,3,1,1"]
+|===
+|ID |Maßnahme |Priorität |Aufwand
+
+|001
+|Farbkontraste korrigieren
+|Hoch
+|Niedrig
+
+|002
+|ARIA-Statusmeldungen für HTMX ergänzen
+|Hoch
+|Mittel
+
+|003
+|Sortierzustände mit `aria-sort` auszeichnen
+|Mittel
+|Niedrig
+
+|004
+|Dropdown-Trigger auf native Buttons umstellen
+|Mittel
+|Niedrig
+
+|005
+|Überschriftenhierarchie korrigieren
+|Mittel
+|Niedrig
+
+|006
+|Skip-Link implementieren
+|Mittel
+|Niedrig
+
+|007
+|Tastaturbedienbarkeit vollständig testen
+|Hoch
+|Mittel
+
+|008
+|Screenreader-Tests durchführen
+|Hoch
+|Mittel
+
+|009
+|Responsive Darstellung und Zoom prüfen
+|Hoch
+|Mittel
+
+|010
+|axe-core in die CI-Pipeline integrieren
+|Hoch
+|Mittel
+
+|011
+|Administrative Oberfläche auditieren
+|Hoch
+|Hoch
+|===
+
+== 8. Rechtliche Einordnung
+
+Die EU-Richtlinie 2016/2102 über den barrierefreien Zugang zu Websites und mobilen Anwendungen öffentlicher Stellen richtet sich grundsätzlich an öffentliche Stellen.
+
+Für privat betriebene Websites ergibt sich daraus nicht automatisch eine Verpflichtung.
+
+Davon zu unterscheiden ist der European Accessibility Act beziehungsweise die Richtlinie (EU) 2019/882.
+
+Deren Anforderungen gelten seit dem 28. Juni 2025 für bestimmte Produkte und Dienstleistungen. Ob eine konkrete Anwendung darunter fällt, hängt unter anderem von ihrer Funktion und dem jeweiligen Betreiber ab.
+
+Für den Torg Codex sollte die rechtliche Anwendbarkeit daher gesondert beurteilt werden.
+
+Unabhängig von einer gesetzlichen Verpflichtung ist WCAG 2.1 AA ein sinnvolles technisches Qualitätsziel.
+
+== 9. Gesamtbewertung und Empfehlung
+
+Der Torg Codex verfügt über eine gute technische Grundlage für die Umsetzung barrierefreier Webinhalte.
+
+Die Verwendung von Bootstrap 5, nativen HTML-Elementen, semantischen Tabellen und beschrifteten Formularen erleichtert die Umsetzung.
+
+Die identifizierten Probleme betreffen überwiegend konkrete Implementierungsdetails und erscheinen mit überschaubarem Aufwand behebbar.
+
+Die wichtigsten kurzfristigen Maßnahmen sind:
+
+. Farbkontraste korrigieren.
+. Skip-Link ergänzen.
+. Statusmeldungen für dynamische HTMX-Ergebnisse implementieren.
+. Sortierzustände semantisch auszeichnen.
+. Dropdown-Interaktionen überprüfen.
+. Automatisierte Accessibility-Tests integrieren.
+
+Als langfristiges Ziel wird empfohlen, die Konformität mit WCAG 2.1 AA und den einschlägigen Anforderungen der EN 301 549 anzustreben.
+
+Die Konformität muss abschließend durch eine Kombination aus automatisierten und manuellen Prüfungen nachgewiesen werden.
+
+'''''
+
+== 10. Referenzen
+
+* https://www.w3.org/TR/WCAG21/%5BWeb[https://www.w3.org/TR/WCAG21/[Web] Content Accessibility Guidelines 2.1]
+* https://www.w3.org/WAI/WCAG21/quickref/%5BWCAG[https://www.w3.org/WAI/WCAG21/quickref/[WCAG] 2.1 Quick Reference]
+* https://www.etsi.org/deliver/etsi_en/301500_301599/301549/03.02.01_60/en_301549v030201p.pdf%5BETSI[https://www.etsi.org/deliver/etsi_en/301500_301599/301549/03.02.01_60/en_301549v030201p.pdf[ETSI] EN 301 549 V3.2.1]
+* https://digital-strategy.ec.europa.eu/de/policies/web-accessibility-directive-standards-and-harmonisation%5BEU[https://digital-strategy.ec.europa.eu/de/policies/web-accessibility-directive-standards-and-harmonisation[EU] Web Accessibility Directive – Standards and Harmonisation]
+* https://getbootstrap.com/docs/5.3/getting-started/accessibility/%5BBootstrap[https://getbootstrap.com/docs/5.3/getting-started/accessibility/[Bootstrap] Accessibility]
+* https://www.deque.com/axe/core-documentation/%5Baxe-core[https://www.deque.com/axe/core-documentation/[axe-core] Documentation]
+* https://playwright.dev/docs/accessibility-testing%5BPlaywright[https://playwright.dev/docs/accessibility-testing[Playwright] Accessibility Testing]
+
+== 11. Status und Gültigkeit
+
+[cols="1,3"]
+|===
+|Attribut |Wert
+
+|Dokumenttyp
+|Technischer Accessibility-Audit
+
+|Version
+|0.1
+
+|Stand
+|06.12.2026
+
+|Prüfstatus
+|Vorläufige statische Quellcodeanalyse
+
+|Konformitätsnachweis
+|Nicht erbracht
+
+|Nächster Schritt
+|Dynamischer Browser- und Screenreader-Audit
+|===
