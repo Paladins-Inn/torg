@@ -1,7 +1,7 @@
 ---
 name: torg-codex
-version: v2-010
-title: Torg Data Sheet Software
+version: ~
+title: Torg Codex
 nav:
   - modules/ROOT/pages/_nav.adoc
   - modules/arc42/pages/_nav.adoc
