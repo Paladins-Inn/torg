@@ -1,3 +1,8 @@
+:note-caption: Abstract
+[NOTE]
+====
 The software is a rewrite of the original Torg Codex by vilenius.
 I promised to help him to get it modernized and failed for multiple years.
 Now I finally got back to it and started a modernization to spring-boot 4.
+====
+:note-caption: Note

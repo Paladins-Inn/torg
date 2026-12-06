@@ -1,6 +1,13 @@
 include::partial$config.adoc[]
-= Manual {system}
+= Torg Codex -- Online Reference for Torg Eternity
 Roland T. Lichti <klenkes74@paladins-inn.de>
-:page-aliases: ROOT:index.adoc
 
 include::arc42:partial$abstract.adoc[]
+
+torg-codex is a reference guide to the Torg Eternity roleplaying game of Ulisses Spiele.
+
+This manual describes the installation on k8s.
+I hope there is no documentation needed for using the system itself.
+
+* xref:deployment-with-argocd.adoc[]
+* xref:editorial-keycloak-setup.adoc[]

@@ -1,5 +1,5 @@
-include::partial$config.adoc[]
 = Deployment with Argo CD
+include::partial$config.adoc[]
 :description: Step-by-step guide for installing {system} on Kubernetes with Argo CD and the Kaiserpfalz microservice Helm chart.
 
 This guide installs {system} on a Kubernetes cluster with https://argo-cd.readthedocs.io/[Argo CD].

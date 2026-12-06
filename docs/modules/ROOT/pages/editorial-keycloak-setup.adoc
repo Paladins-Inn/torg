@@ -1,5 +1,5 @@
-include::partial$config.adoc[]
 = Setting up Keycloak and the environment for the admin editor
+include::partial$config.adoc[]
 :description: Step-by-step guide to configure Keycloak and the runtime environment for the {system} admin interface and admin API.
 
 The admin interface (`/admin`) and the admin API (`/api/admin`) of {system} are protected by OpenID Connect (OIDC) and
