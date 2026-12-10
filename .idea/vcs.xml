@@ -8,7 +8,10 @@
     </profile>
   </component>
   <component name="VcsDirectoryMappings">
+    <mapping directory="$PROJECT_DIR$/../db-updater" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/../delphi-council" vcs="Git" />
     <mapping directory="$PROJECT_DIR$/../docs" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/../pandurart" vcs="Git" />
     <mapping directory="$PROJECT_DIR$" vcs="Git" />
   </component>
 </project>

@@ -7,6 +7,9 @@
         <option value="$PROJECT_DIR$/pom.xml" />
         <option value="$PROJECT_DIR$/../kp-rpg-drivethru/pom.xml" />
         <option value="$PROJECT_DIR$/../../torg-codex/torg-codex/pom.xml" />
+        <option value="$PROJECT_DIR$/../db-updater/pom.xml" />
+        <option value="$PROJECT_DIR$/../pandurart/pom.xml" />
+        <option value="$PROJECT_DIR$/../delphi-council/pom.xml" />
       </list>
     </option>
     <option name="ignoredFiles">
