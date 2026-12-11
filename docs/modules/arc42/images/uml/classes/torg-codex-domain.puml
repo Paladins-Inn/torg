@@ -134,7 +134,8 @@ class Item {
 	{field} -features : String
 	{field} -id : UUID
 	{field} -name : String
-	{field} -price : String
+	{field} -priceInfluence : Integer
+	{field} -priceMoney : Long
 	{field} -products : Set
 	{field} -range : String
 	{field} -slugSeed : String
@@ -154,7 +155,8 @@ class Item {
 	{method} +hashCode () : int
 	{method} +id () : UUID
 	{method} +name () : String
-	{method} +price () : String
+	{method} +priceInfluence () : Integer
+	{method} +priceMoney () : Long
 	{method} +products () : Set
 	{method} +range () : String
 	{method} +slugSeed () : String
@@ -608,7 +610,8 @@ class Vehicle {
 	{field} -maneuverRating : String
 	{field} -name : String
 	{field} -passengers : String
-	{field} -price : String
+	{field} -priceInfluence : Integer
+	{field} -priceMoney : Long
 	{field} -products : Set
 	{field} -size : String
 	{field} -slugSeed : String
@@ -631,7 +634,8 @@ class Vehicle {
 	{method} +maneuverRating () : String
 	{method} +name () : String
 	{method} +passengers () : String
-	{method} +price () : String
+	{method} +priceInfluence () : Integer
+	{method} +priceMoney () : Long
 	{method} +products () : Set
 	{method} +size () : String
 	{method} +slugSeed () : String

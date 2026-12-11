@@ -17,10 +17,12 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.UUID;
 @RestController
-@RequestMapping("/api/items")
+@RequestMapping(value = "/api/items", produces = ItemController.MEDIA_TYPE)
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class ItemController {
+    public static final String MEDIA_TYPE = "application/vnd.1.3.6.1.4.1.33132.1.v1+json";
+
     private final RestrictedCatalogQuery<Item> catalogQuery;
     private final ItemMapper mapper;
     private final CurrentUserCensorFactory censorFactory;

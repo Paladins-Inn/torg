@@ -44,11 +44,29 @@ class CatalogCategoryRegistryTest {
                 .containsExactly("beta");
 
         Item item = new Item(id, "Laser Pistol", ClearanceLevel.GAMMA, Set.of("core-rulebook"),
-                "energy-weapons", Set.of("tharkold"), "24", null, "1200", "16", "Cell", "20/40/80", "Beam", null, "Text", null);
+                "energy-weapons", Set.of("tharkold"), "24", null, 1200L, 7, "16", "Cell", "20/40/80", "Beam", null, "Text", null);
         var itemDesc = CatalogCategoryRegistry.forArea(CatalogArea.ITEM, Item.class);
 
         assertThat(itemDesc.extractDirectGroupingKeys(item, GroupingDimension.ITEM_TYPE))
                 .containsExactly("energy-weapons");
         assertThat(itemDesc.columns().get(4).textExtractor().apply(item)).isEqualTo("T24");
+        assertThat(itemDesc.columns().get(5).textExtractor().apply(item)).isEqualTo("1200 (7)");
+    }
+
+    @Test
+    void formatsPriceForMoneyOnlyInfluenceOnlyAndBothAbsent() {
+        UUID id = UUID.randomUUID();
+        var itemDesc = CatalogCategoryRegistry.forArea(CatalogArea.ITEM, Item.class);
+
+        Item moneyOnly = new Item(id, "Cheap Knife", ClearanceLevel.GAMMA, Set.of("core-rulebook"),
+                "melee-weapons", Set.of("tharkold"), null, null, 15L, null, null, null, null, null, null, null, null);
+        Item influenceOnly = new Item(id, "Requisition Slip", ClearanceLevel.GAMMA, Set.of("core-rulebook"),
+                "gear", Set.of("tharkold"), null, null, null, 10, null, null, null, null, null, null, null);
+        Item noPrice = new Item(id, "Priceless Relic", ClearanceLevel.GAMMA, Set.of("core-rulebook"),
+                "gear", Set.of("tharkold"), null, null, null, null, null, null, null, null, null, null, null);
+
+        assertThat(itemDesc.columns().get(5).textExtractor().apply(moneyOnly)).isEqualTo("15");
+        assertThat(itemDesc.columns().get(5).textExtractor().apply(influenceOnly)).isEqualTo("(10)");
+        assertThat(itemDesc.columns().get(5).textExtractor().apply(noPrice)).isNullOrEmpty();
     }
 }

@@ -10,7 +10,7 @@
 
   <parent>
     <groupId>de.paladins-inn.torg.codex</groupId>
-    <artifactId>torg-codex-parent</artifactId>
+    <artifactId>torg-codex-root</artifactId>
     <version>1.0.0-SNAPSHOT</version>
     <relativePath>../pom.xml</relativePath>
   </parent>

@@ -3,6 +3,7 @@ package de.paladinsinn.torg.codex.application.service;
 import de.paladinsinn.torg.codex.application.port.in.EditorialCatalog.Field;
 import de.paladinsinn.torg.codex.application.port.in.EditorialCatalog.Issue;
 import de.paladinsinn.torg.codex.application.port.in.EditorialCatalog.Kind;
+import de.paladinsinn.torg.codex.domain.catalog.PriceFormat;
 import de.paladinsinn.torg.codex.domain.model.ClearanceLevel;
 import de.paladinsinn.torg.codex.domain.model.DifficultyNumber;
 import de.paladinsinn.torg.codex.domain.model.VehicleWeapon;
@@ -180,6 +181,24 @@ final class EditorialCodecs {
             }
             if (value instanceof String digits) {
                 return Integer.valueOf(digits.strip());
+            }
+        } catch (NumberFormatException invalid) {
+            // reported below
+        }
+        issues.add(issue(key, "type", "Expected a whole number."));
+        return INVALID;
+    }
+
+    private static Object wholeLong(String key, Object value, List<Issue> issues) {
+        if (value == null || value instanceof String blank && blank.isBlank()) {
+            return null;
+        }
+        try {
+            if (value instanceof Number number && number.doubleValue() == number.longValue()) {
+                return number.longValue();
+            }
+            if (value instanceof String digits) {
+                return Long.valueOf(digits.strip());
             }
         } catch (NumberFormatException invalid) {
             // reported below
@@ -565,6 +584,78 @@ final class EditorialCodecs {
             public String plain(Object value) {
                 DifficultyNumber dn = (DifficultyNumber) value;
                 return dn == null ? "" : Objects.requireNonNullElse(dn.text() != null ? dn.text() : dn.level(), "");
+            }
+        };
+    }
+
+    /**
+     * Carrier of the {@link #price()} codec's two children; used only within the editorial field framework.
+     *
+     * @param money money value of the price.
+     * @param influence wealth-level/influence value of the price.
+     */
+    record PriceValue(Long money, Integer influence) {
+    }
+
+    /** The money and influence (wealth-level) parts of an item's or vehicle's price. */
+    static Codec price() {
+        Field money = leaf("money", "Money", Kind.INTEGER, false);
+        Field influence = leaf("influence", "Influence", Kind.INTEGER, false);
+        return new Codec() {
+            @Override
+            public Kind kind() {
+                return Kind.RECORD;
+            }
+
+            @Override
+            public List<Field> children() {
+                return List.of(money, influence);
+            }
+
+            @Override
+            public Object empty() {
+                return null;
+            }
+
+            @Override
+            public Object render(Object value) {
+                if (value == null) {
+                    return null;
+                }
+                PriceValue price = (PriceValue) value;
+                Map<String, Object> map = new LinkedHashMap<>();
+                map.put(money.key(), price.money());
+                map.put(influence.key(), price.influence());
+                return map;
+            }
+
+            @Override
+            public Object parse(String key, Object value, List<Issue> issues) {
+                if (value == null) {
+                    return null;
+                }
+                if (!(value instanceof Map<?, ?> map) || !Set.of(money.key(), influence.key()).containsAll(map.keySet())) {
+                    issues.add(issue(key, "type", "Expected a price with money and influence."));
+                    return INVALID;
+                }
+                Object parsedMoney = wholeLong(key + "." + money.key(), map.get(money.key()), issues);
+                Object parsedInfluence = wholeNumber(key + "." + influence.key(), map.get(influence.key()), issues);
+                if (parsedMoney == INVALID || parsedInfluence == INVALID) {
+                    return INVALID;
+                }
+                return parsedMoney == null && parsedInfluence == null
+                        ? null
+                        : new PriceValue((Long) parsedMoney, (Integer) parsedInfluence);
+            }
+
+            @Override
+            public String plain(Object value) {
+                if (value == null) {
+                    return "";
+                }
+                PriceValue price = (PriceValue) value;
+                String text = PriceFormat.format(price.money(), price.influence());
+                return text == null ? "" : text;
             }
         };
     }

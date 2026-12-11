@@ -75,7 +75,8 @@ final class CharacterizationFixtureSupport {
             return null;
         }
 
-        if (response.getContentType() != null && response.getContentType().contains(MediaType.APPLICATION_JSON_VALUE)) {
+        if (response.getContentType() != null
+                && (response.getContentType().contains(MediaType.APPLICATION_JSON_VALUE) || response.getContentType().contains("+json"))) {
             return canonicalizeJson(body);
         }
 

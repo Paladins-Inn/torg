@@ -171,7 +171,7 @@ final class EditorialForms {
                 Map<?, ?> record = value instanceof Map<?, ?> map ? map : Map.of();
                 for (Field child : field.children()) {
                     String childName = name + "." + child.key();
-                    inputs.add(EditorialViews.Input.builder().kind("text").name(childName).id(id + "-" + child.key())
+                    inputs.add(EditorialViews.Input.builder().kind(kind(child)).name(childName).id(id + "-" + child.key())
                             .label(field.label() + " " + child.label().toLowerCase(Locale.ROOT))
                             .value(retained(draft, childName, record.get(child.key()))).build());
                 }

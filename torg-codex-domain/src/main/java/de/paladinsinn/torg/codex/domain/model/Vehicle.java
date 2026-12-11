@@ -35,7 +35,8 @@ public record Vehicle(
     String maneuverRating,
     String wounds,
     String tough,
-    String price,
+    Long priceMoney,
+    Integer priceInfluence,
     List<VehicleWeapon> weaponry,
     String text,
     String slugSeed

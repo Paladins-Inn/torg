@@ -8,3 +8,5 @@ databaseChangeLog:
       file: classpath:db/changelog/data-fix-lists.yaml
   - include:
       file: classpath:db/changelog/2026-11-29-001-expand.yaml
+  - include:
+      file: classpath:db/changelog/2026-12-11-001-expand.yaml

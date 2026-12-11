@@ -2289,7 +2289,8 @@ class Item {
 	{field} +bonus : String
 	{field} +cosms : Set
 	{field} +features : String
-	{field} +price : String
+	{field} +priceInfluence : Integer
+	{field} +priceMoney : Long
 	{field} +products : Set
 	{field} +range : String
 	{field} +text : String
@@ -2309,7 +2310,8 @@ class Item {
 	{field} -features : String
 	{field} -id : UUID
 	{field} -name : String
-	{field} -price : String
+	{field} -priceInfluence : Integer
+	{field} -priceMoney : Long
 	{field} -products : Set
 	{field} -range : String
 	{field} -slugSeed : String
@@ -2329,7 +2331,8 @@ class Item {
 	{method} +hashCode () : int
 	{method} +id () : UUID
 	{method} +name () : String
-	{method} +price () : String
+	{method} +priceInfluence () : Integer
+	{method} +priceMoney () : Long
 	{method} +products () : Set
 	{method} +range () : String
 	{method} +slugSeed () : String
@@ -2340,6 +2343,7 @@ class Item {
 
 
 class ItemController {
+	{field} {static} +MEDIA_TYPE : String
 	{method} +getById ( id : UUID ) : ResponseEntity
 	{method} +list ( cosm : String ) : List
 }
@@ -2354,7 +2358,8 @@ class ItemDetailDto {
 	{field} -features : String
 	{field} -id : UUID
 	{field} -name : String
-	{field} -price : String
+	{field} -priceInfluence : Integer
+	{field} -priceMoney : Long
 	{field} -range : String
 	{field} -text : String
 	{field} -type : String
@@ -2370,7 +2375,8 @@ class ItemDetailDto {
 	{method} +hashCode () : int
 	{method} +id () : UUID
 	{method} +name () : String
-	{method} +price () : String
+	{method} +priceInfluence () : Integer
+	{method} +priceMoney () : Long
 	{method} +publications () : List
 	{method} +range () : String
 	{method} +text () : String
@@ -3728,6 +3734,11 @@ class Preview {
 	{method} +toString () : String
 	{method}  {static} +unavailable ( problems : List , fields : List ) : Preview
 	{method} +visibility () : String
+}
+
+
+class PriceFormat {
+	{method}  {static} +format ( money : Long , influence : Integer ) : String
 }
 
 
@@ -5536,7 +5547,8 @@ class Vehicle {
 	{field} +cosms : Set
 	{field} +maneuverRating : String
 	{field} +passengers : String
-	{field} +price : String
+	{field} +priceInfluence : Integer
+	{field} +priceMoney : Long
 	{field} +products : Set
 	{field} +size : String
 	{field} +speed : String
@@ -5558,7 +5570,8 @@ class Vehicle {
 	{field} -maneuverRating : String
 	{field} -name : String
 	{field} -passengers : String
-	{field} -price : String
+	{field} -priceInfluence : Integer
+	{field} -priceMoney : Long
 	{field} -products : Set
 	{field} -size : String
 	{field} -slugSeed : String
@@ -5581,7 +5594,8 @@ class Vehicle {
 	{method} +maneuverRating () : String
 	{method} +name () : String
 	{method} +passengers () : String
-	{method} +price () : String
+	{method} +priceInfluence () : Integer
+	{method} +priceMoney () : Long
 	{method} +products () : Set
 	{method} +size () : String
 	{method} +slugSeed () : String
@@ -5599,6 +5613,7 @@ class Vehicle {
 
 
 class VehicleController {
+	{field} {static} +MEDIA_TYPE : String
 	{method} +getById ( id : UUID ) : ResponseEntity
 	{method} +list ( cosm : String ) : List
 }
@@ -5610,7 +5625,8 @@ class VehicleDetailDto {
 	{field} -maneuverRating : String
 	{field} -name : String
 	{field} -passengers : String
-	{field} -price : String
+	{field} -priceInfluence : Integer
+	{field} -priceMoney : Long
 	{field} -size : String
 	{field} -speed : String
 	{field} -speedMod : String
@@ -5629,7 +5645,8 @@ class VehicleDetailDto {
 	{method} +maneuverRating () : String
 	{method} +name () : String
 	{method} +passengers () : String
-	{method} +price () : String
+	{method} +priceInfluence () : Integer
+	{method} +priceMoney () : Long
 	{method} +publications () : List
 	{method} +size () : String
 	{method} +speed () : String

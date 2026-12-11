@@ -1,0 +1,26 @@
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-11-001-expand
+      author: codex
+      comment: >-
+        Expand phase (ADR-011, ADR-028): adds nullable price_money/price_influence columns to
+        torg_item and torg_vehicle, split out of the legacy text price column.
+      changes:
+        - addColumn:
+            tableName: torg_item
+            columns:
+              - column:
+                  name: price_money
+                  type: bigint
+              - column:
+                  name: price_influence
+                  type: integer
+        - addColumn:
+            tableName: torg_vehicle
+            columns:
+              - column:
+                  name: price_money
+                  type: bigint
+              - column:
+                  name: price_influence
+                  type: integer

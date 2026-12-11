@@ -43,8 +43,11 @@ public class Item extends TorgEntity {
     @Column(name = "axiom_magic", length = 8)
     private String axiomMagic;
 
-    @Column(length = 32)
-    private String price;
+    @Column(name = "price_money")
+    private Long priceMoney;
+
+    @Column(name = "price_influence")
+    private Integer priceInfluence;
 
     @Column(length = 16)
     private String bonus;

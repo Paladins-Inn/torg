@@ -571,14 +571,20 @@ public final class EditorialFields {
         return new Category(props(common(true), text("type", "Type", e -> ((Item) e).type()), cosms(),
                 text("axiomTech", "Tech axiom", e -> ((Item) e).axiomTech()),
                 text("axiomMagic", "Magic axiom", e -> ((Item) e).axiomMagic()),
-                text("price", "Price", e -> ((Item) e).price()), text("bonus", "Bonus / damage", e -> ((Item) e).bonus()),
+                prop("price", "Price", EditorialCodecs.price(),
+                        e -> new EditorialCodecs.PriceValue(((Item) e).priceMoney(), ((Item) e).priceInfluence())),
+                text("bonus", "Bonus / damage", e -> ((Item) e).bonus()),
                 text("ammo", "Ammo", e -> ((Item) e).ammo()), text("range", "Range", e -> ((Item) e).range()),
                 markdown("features", "Features", e -> ((Item) e).features()),
                 markdown("additionalFeatures", "Additional features", e -> ((Item) e).additionalFeatures()),
                 markdown(TEXT, "Text", e -> ((Item) e).text())),
-                v -> new Item(v.id(), v.text(NAME), v.clearance(), set(v, PUBLICATIONS), v.text("type"), set(v, COSMS),
-                        v.text("axiomTech"), v.text("axiomMagic"), v.text("price"), v.text("bonus"), v.text("ammo"),
-                        v.text("range"), v.text("features"), v.text("additionalFeatures"), v.text(TEXT), v.slugSeed()));
+                v -> {
+                    var price = v.<EditorialCodecs.PriceValue>get("price");
+                    return new Item(v.id(), v.text(NAME), v.clearance(), set(v, PUBLICATIONS), v.text("type"), set(v, COSMS),
+                            v.text("axiomTech"), v.text("axiomMagic"), price == null ? null : price.money(),
+                            price == null ? null : price.influence(), v.text("bonus"), v.text("ammo"),
+                            v.text("range"), v.text("features"), v.text("additionalFeatures"), v.text(TEXT), v.slugSeed());
+                });
     }
 
     private static Category vehicle() {
@@ -592,7 +598,8 @@ public final class EditorialFields {
                 text("passengers", "Passengers", e -> ((Vehicle) e).passengers()),
                 text("maneuverRating", "Maneuver rating", e -> ((Vehicle) e).maneuverRating()),
                 text("wounds", "Wounds", e -> ((Vehicle) e).wounds()), text("tough", "Toughness", e -> ((Vehicle) e).tough()),
-                text("price", "Price", e -> ((Vehicle) e).price()),
+                prop("price", "Price", EditorialCodecs.price(),
+                        e -> new EditorialCodecs.PriceValue(((Vehicle) e).priceMoney(), ((Vehicle) e).priceInfluence())),
                 new Prop("weaponry", "Weaponry", EditorialCodecs.weapons(), false, Access.ALWAYS, CatalogArea.ITEM.slug(),
                         e -> ((Vehicle) e).weaponry()),
                 markdown(TEXT, "Text", e -> ((Vehicle) e).text())),
@@ -600,10 +607,12 @@ public final class EditorialFields {
     }
 
     private static Vehicle buildVehicle(Values v) {
+        var price = v.<EditorialCodecs.PriceValue>get("price");
         return new Vehicle(v.id(), v.text(NAME), v.clearance(), set(v, PUBLICATIONS), v.text("type"), set(v, COSMS),
                 v.text("axiomTech"), v.flag("unique"), v.text("speed"), v.text("speedValue"), v.text("speedMod"),
                 v.text("size"), v.text("passengers"), v.text("maneuverRating"), v.text("wounds"), v.text("tough"),
-                v.text("price"), v.<List<VehicleWeapon>>get("weaponry"), v.text(TEXT), v.slugSeed());
+                price == null ? null : price.money(), price == null ? null : price.influence(),
+                v.<List<VehicleWeapon>>get("weaponry"), v.text(TEXT), v.slugSeed());
     }
 
     private static Category shard() {

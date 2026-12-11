@@ -64,7 +64,8 @@ public final class EditorialScope {
             return switch (bound) {
                 case Cosm e -> fields(e.slug(), e.name(), e.axioms(), e.text(), e.worldLaws());
                 case Item e -> fields(e.name(), e.type(), e.cosms(), e.axiomTech(), e.axiomMagic(),
-                        e.price(), e.bonus(), e.ammo(), e.range(), e.features(), e.additionalFeatures(), e.text());
+                        e.priceMoney(), e.priceInfluence(), e.bonus(), e.ammo(), e.range(), e.features(),
+                        e.additionalFeatures(), e.text());
                 case Miracle e -> fields(e.name(), e.axiom(), e.requiredSkills(), e.castingTime(), e.dn(),
                         e.range(), e.duration(), e.text());
                 case MiracleList e -> fields(e.name(), e.cosms(), e.unlockingPerks(), e.text(), e.notes(), e.disableIf());
@@ -85,7 +86,7 @@ public final class EditorialScope {
                         e.specialAbilities());
                 case Vehicle e -> fields(e.name(), e.type(), e.cosms(), e.axiomTech(), e.speed(), e.speedValue(),
                         e.speedMod(), e.size(), e.passengers(), e.maneuverRating(), e.wounds(), e.tough(),
-                        e.price(), e.weaponry(), e.text());
+                        e.priceMoney(), e.priceInfluence(), e.weaponry(), e.text());
                 default -> false;
             };
         }

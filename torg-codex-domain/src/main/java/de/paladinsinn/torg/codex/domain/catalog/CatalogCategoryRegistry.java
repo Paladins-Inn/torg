@@ -338,7 +338,7 @@ public final class CatalogCategoryRegistry {
                         ColumnDescriptor.cosms(),
                         ColumnDescriptor.clearance(),
                         ColumnDescriptor.text("axiom", "Axiom", true, CatalogCategoryRegistry::formatItemAxioms),
-                        ColumnDescriptor.text("price", "Price", true, Item::price),
+                        ColumnDescriptor.text("price", "Price", true, i -> PriceFormat.format(i.priceMoney(), i.priceInfluence())),
                         ColumnDescriptor.text("bonus", "Bonus / Damage", false, Item::bonus)),
                 List.of(
                         FilterFacetDescriptor.grouping(GroupingDimension.ITEM_TYPE),
@@ -349,7 +349,7 @@ public final class CatalogCategoryRegistry {
                                 AttributeField.plain("Type", i -> displaySlug(i.type())),
                                 AttributeField.plain("Tech Axiom", Item::axiomTech),
                                 AttributeField.plain("Magic Axiom", Item::axiomMagic),
-                                AttributeField.plain("Price", Item::price),
+                                AttributeField.plain("Price", i -> PriceFormat.format(i.priceMoney(), i.priceInfluence())),
                                 AttributeField.plain("Damage / Bonus", Item::bonus),
                                 AttributeField.plain("Ammo", Item::ammo),
                                 AttributeField.plain("Range", Item::range),
@@ -373,7 +373,7 @@ public final class CatalogCategoryRegistry {
                         ColumnDescriptor.text("axiomTech", "Tech Axiom", true, Vehicle::axiomTech),
                         ColumnDescriptor.text("speed", "Top Speed", false, Vehicle::speed),
                         ColumnDescriptor.text("tough", "Toughness", true, Vehicle::tough),
-                        ColumnDescriptor.text("price", "Price", true, Vehicle::price)),
+                        ColumnDescriptor.text("price", "Price", true, v -> PriceFormat.format(v.priceMoney(), v.priceInfluence()))),
                 List.of(
                         FilterFacetDescriptor.grouping(GroupingDimension.VEHICLE_TYPE),
                         FilterFacetDescriptor.cosm(),
@@ -390,7 +390,7 @@ public final class CatalogCategoryRegistry {
                                 AttributeField.plain("Maneuver Rating", Vehicle::maneuverRating),
                                 AttributeField.plain("Toughness", Vehicle::tough),
                                 AttributeField.plain("Wounds", Vehicle::wounds),
-                                AttributeField.plain("Price", Vehicle::price))),
+                                AttributeField.plain("Price", v -> PriceFormat.format(v.priceMoney(), v.priceInfluence())))),
                         new Prose<>("", Vehicle::text),
                         new EmbeddedReferences<>("Mounted Weaponry", CatalogArea.ITEM, CatalogCategoryRegistry::extractVehicleWeaponIds)),
                 (vehicle, dim) -> dim == GroupingDimension.VEHICLE_TYPE

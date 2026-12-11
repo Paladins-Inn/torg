@@ -562,10 +562,12 @@ class EditorialCatalogIT extends EditorialTestSupport {
                 "values.notes", "Notes."), expected("notes", "Notes."),
                 form("values.text", "Power list."), expected("text", "Power list.")));
         cases.add(new AreaCase("items", form("values.name", p + "item", "values.publications", A,
-                "values.type", "melee", "values.cosms", cosm, "values.axiomTech", "7", "values.price", "100",
-                "values.bonus", "+2", "values.features", "Sharp.", "values.text", "Item."),
-                expected("type", "melee", "cosms", List.of(cosm), "bonus", "+2", "features", "Sharp."),
-                form("values.price", "200"), expected("price", "200")));
+                "values.type", "melee", "values.cosms", cosm, "values.axiomTech", "7", "values.price.money", "100",
+                "values.price.influence", "12", "values.bonus", "+2", "values.features", "Sharp.", "values.text", "Item."),
+                expected("type", "melee", "cosms", List.of(cosm), "bonus", "+2", "features", "Sharp.",
+                        "price", Map.of("money", 100, "influence", 12)),
+                form("values.price.money", "200", "values.price.influence", "12"),
+                expected("price", Map.of("money", 200, "influence", 12))));
         cases.add(new AreaCase("tags", form("values.name", p + "tag parent", "values.clearanceLevel", "beta"),
                 expected("clearanceLevel", "beta", "parent", null),
                 form("values.name", p + "tag parent renamed"), expected("name", p + "tag parent renamed")));

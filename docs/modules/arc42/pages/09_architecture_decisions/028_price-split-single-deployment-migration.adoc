@@ -1,0 +1,56 @@
+:adr-title: Item/Vehicle Price Split: Single-Deployment Expand and Migrate
+:adr-state: Accepted
+:adr-date: 2026-12-11
+:adr-author: klenkes74
+:adr-body: Torg Codex maintainers
+:adr-seq: 028
+:adr-short: ADR-{adr-seq}
+= {adr-short} -- {adr-title}
+include::partial$config.adoc[]
+
+== Context
+
+`Item` and `Vehicle` store a single free-text `price` column (e.g. `"300 (12)"`, `"2"`, `"(20)"`)
+that conflates a money value with an "influence"/wealth-level value shown in parentheses. These are
+split into two real columns, `price_money` (`BIGINT`) and `price_influence` (`INTEGER`), backfilled
+from the existing `price` text by a single regex-based SQL migration.
+
+{adr-011} requires breaking schema changes to ship as three separate deployments (`expand` ->
+`migrate` -> `contract`), with `migrate` deploying a new application version that reads from and
+writes to both the old and new structures simultaneously, so that an old application instance still
+running mid-rollout stays consistent.
+
+For this change, the application stops reading and writing the legacy `price` column entirely as
+soon as the new columns are populated; there is no dual-write. Splitting `expand` and `migrate` into
+two separate deployments would only be needed to protect a rolling update, and would otherwise add a
+temporary dual-write path for a attribute that is rarely edited (an admin price field), for no
+durable benefit once this deployment completes.
+
+== Decision
+
+Invoke the Single-Deployment Exception ({adr-011}, precedent {adr-018}) for this change, narrowed to
+two of the three phases:
+
+* `expand` (nullable `price_money`/`price_influence` columns) and `migrate` (the backfill SQL) ship
+  together in one deployment.
+* This specific deployment does not require a rolling update; a brief service interruption is
+  accepted so no old and new application instance ever run concurrently against the mismatched
+  columns, removing the need for a dual-write.
+* `contract` (dropping the legacy `price` column) is explicitly **not** part of this exception -- it
+  remains a separate, later deployment under the normal three-phase rule, once the new columns have
+  proven correct in production.
+
+This is narrower than the {adr-018} precedent, which bundled all three phases; here only two of the
+three ship together, and the normal rule still governs the eventual `contract` step.
+
+== Consequences
+
+* No dual-write code path is needed for `price_money`/`price_influence`; the application reads and
+  writes only the new columns from this deployment onward.
+* This specific deployment is not zero-downtime; it requires accepting a brief interruption instead
+  of a rolling update.
+* The legacy `price` column remains in the schema, unused by the application, until a future
+  `contract` deployment drops it under the normal three-phase rule.
+* This ADR documents a one-time, change-specific deviation; it is not a standing precedent for
+  skipping the dual-write requirement on future breaking schema changes without an equivalent,
+  explicitly accepted ADR.

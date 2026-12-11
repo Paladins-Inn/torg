@@ -266,7 +266,7 @@ class CatalogOpenApiContractTest {
             assertThat(responses.get("400").getContent()).as("400 of %s has no body", collection).isNullOrEmpty();
             if (productBound) {
                 assertThat(responses).containsKey("403");
-                assertThat(responses.get("403").getContent().get("application/json").getSchema().get$ref())
+                assertThat(responses.get("403").getContent().get(mediaType(COLLECTION_CONTROLLERS.get(collection))).getSchema().get$ref())
                         .isEqualTo("#/components/schemas/EntryTeaser");
             } else {
                 assertThat(responses).as("public %s has no teaser", collection).doesNotContainKey("403");
@@ -317,6 +317,11 @@ class CatalogOpenApiContractTest {
         Schema<?> schema = openApi.getComponents().getSchemas().get(name);
         assertThat(schema).as("schema %s", name).isNotNull();
         return schema;
+    }
+
+    private static String mediaType(Class<?> controller) {
+        String[] produces = controller.getAnnotation(RequestMapping.class).produces();
+        return produces.length > 0 ? produces[0] : "application/json";
     }
 
     private static Method listMethod(Class<?> controller) {

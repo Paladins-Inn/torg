@@ -251,7 +251,8 @@ class Item {
 	{field} +bonus : String
 	{field} +cosms : Set
 	{field} +features : String
-	{field} +price : String
+	{field} +priceInfluence : Integer
+	{field} +priceMoney : Long
 	{field} +products : Set
 	{field} +range : String
 	{field} +text : String
@@ -1019,7 +1020,8 @@ class Vehicle {
 	{field} +cosms : Set
 	{field} +maneuverRating : String
 	{field} +passengers : String
-	{field} +price : String
+	{field} +priceInfluence : Integer
+	{field} +priceMoney : Long
 	{field} +products : Set
 	{field} +size : String
 	{field} +speed : String

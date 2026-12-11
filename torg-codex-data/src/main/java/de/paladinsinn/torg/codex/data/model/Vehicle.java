@@ -92,11 +92,13 @@ public class Vehicle extends TorgEntity {
     @Column(length = 32)
     private String tough;
 
-    /**
-     * Price with wealth level in parentheses, e.g. {@code "12000000 (35)"}.
-     */
-    @Column(length = 32)
-    private String price;
+    /** Money value of the vehicle's price. */
+    @Column(name = "price_money")
+    private Long priceMoney;
+
+    /** Wealth-level/influence value of the vehicle's price. */
+    @Column(name = "price_influence")
+    private Integer priceInfluence;
 
     /**
      * Weapon mounts on this vehicle.

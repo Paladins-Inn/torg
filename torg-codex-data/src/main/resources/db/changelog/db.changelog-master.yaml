@@ -19,3 +19,9 @@ databaseChangeLog:
   - include:
       file: 2026-11-29-001-expand.yaml
       relativeToChangelogFile: true
+  - include:
+      file: 2026-12-11-001-expand.yaml
+      relativeToChangelogFile: true
+  - include:
+      file: 2026-12-11-002-migrate.yaml
+      relativeToChangelogFile: true

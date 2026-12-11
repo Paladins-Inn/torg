@@ -1,0 +1,14 @@
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-11-002-migrate
+      author: codex
+      comment: >-
+        Migrate phase (ADR-011, ADR-028): backfills torg_item/torg_vehicle price_money and
+        price_influence from the legacy text price column. Idempotent: always re-derives both
+        columns from the still-present price column.
+      changes:
+        - sqlFile:
+            path: 2026-12-11-002-migrate.sql
+            relativeToChangelogFile: true
+            splitStatements: true
+            stripComments: true

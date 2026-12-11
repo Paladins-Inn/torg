@@ -11,3 +11,5 @@ changelog/data-fix-lists.yaml|2026-09-13-003-migrate-prose|klenkes74 (with codex
 changelog/data-fix-lists.yaml|2026-09-13-004-contract|klenkes74 (with codex)
 changelog/2026-11-14-001-migrate.yaml|2026-11-14-001-migrate|klenkes74 (with copilot)
 changelog/2026-11-29-001-expand.yaml|2026-11-29-001-expand|codex
+changelog/2026-12-11-001-expand.yaml|2026-12-11-001-expand|codex
+changelog/2026-12-11-002-migrate.yaml|2026-12-11-002-migrate|codex

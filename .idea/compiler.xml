@@ -7,17 +7,12 @@
         <sourceOutputDir name="target/generated-sources/annotations" />
         <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
         <outputRelativeToContentRoot value="true" />
-        <module name="delphi-council-client" />
-        <module name="delphi-council-service" />
-        <module name="delphi-council-core" />
-        <module name="delphi-council-webui" />
       </profile>
       <profile name="Annotation profile for torg-codex-domain" enabled="true">
         <sourceOutputDir name="target/generated-sources/annotations" />
         <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
         <outputRelativeToContentRoot value="true" />
         <processorPath useClasspath="false">
-          <entry name="$MAVEN_REPOSITORY$/org/projectlombok/lombok/1.18.48/lombok-1.18.48.jar" />
           <entry name="$MAVEN_REPOSITORY$/org/projectlombok/lombok/1.18.48/lombok-1.18.48.jar" />
         </processorPath>
         <module name="torg-codex-domain" />
@@ -28,7 +23,6 @@
         <outputRelativeToContentRoot value="true" />
         <processorPath useClasspath="false">
           <entry name="$MAVEN_REPOSITORY$/org/projectlombok/lombok/1.18.48/lombok-1.18.48.jar" />
-          <entry name="$MAVEN_REPOSITORY$/org/projectlombok/lombok/1.18.48/lombok-1.18.48.jar" />
         </processorPath>
         <module name="torg-codex-application" />
       </profile>
@@ -37,10 +31,6 @@
         <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
         <outputRelativeToContentRoot value="true" />
         <processorPath useClasspath="false">
-          <entry name="$MAVEN_REPOSITORY$/org/projectlombok/lombok-mapstruct-binding/0.2.0/lombok-mapstruct-binding-0.2.0.jar" />
-          <entry name="$MAVEN_REPOSITORY$/org/springframework/boot/spring-boot-configuration-processor/4.1.3/spring-boot-configuration-processor-4.1.3.jar" />
-          <entry name="$MAVEN_REPOSITORY$/org/projectlombok/lombok/1.18.48/lombok-1.18.48.jar" />
-          <entry name="$MAVEN_REPOSITORY$/org/mapstruct/mapstruct-processor/1.6.3/mapstruct-processor-1.6.3.jar" />
           <entry name="$MAVEN_REPOSITORY$/org/projectlombok/lombok-mapstruct-binding/0.2.0/lombok-mapstruct-binding-0.2.0.jar" />
           <entry name="$MAVEN_REPOSITORY$/org/springframework/boot/spring-boot-configuration-processor/4.1.3/spring-boot-configuration-processor-4.1.3.jar" />
           <entry name="$MAVEN_REPOSITORY$/org/projectlombok/lombok/1.18.48/lombok-1.18.48.jar" />
@@ -70,9 +60,14 @@
       </profile>
     </annotationProcessing>
     <bytecodeTargetLevel>
+      <module name="delphi-council-client" target="17" />
+      <module name="delphi-council-core" target="17" />
+      <module name="delphi-council-service" target="17" />
+      <module name="delphi-council-webui" target="17" />
       <module name="kp-rpg-drivethru" target="21" />
       <module name="parent" target="1.5" />
       <module name="postprocessor" target="16" />
+      <module name="torganized-play" target="17" />
       <module name="web" target="16" />
     </bytecodeTargetLevel>
   </component>
@@ -89,7 +84,7 @@
       <module name="torg-codex-application" options="-parameters" />
       <module name="torg-codex-data" options="-parameters" />
       <module name="torg-codex-domain" options="-parameters" />
-      <module name="torg-codex-parent" options="" />
+      <module name="torg-codex-root" options="" />
       <module name="torganized-play" options="-parameters" />
     </option>
   </component>
