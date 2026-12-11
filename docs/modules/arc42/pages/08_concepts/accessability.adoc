@@ -1,711 +1,606 @@
-= Accessibility-Audit – Torg Codex
+= Accessibility Assessment: Torg Codex
 include::partial$config.adoc[]
 :status: Vorläufig
 :icons: font
 :source-highlighter: rouge
 
-== 1. Zielsetzung und Umfang
-
-Ziel dieses Audits ist die Bewertung der technischen Barrierefreiheit der Weboberfläche des Torg Codex.
-
-Die Untersuchung basiert auf einer statischen Analyse ausgewählter Quellcodedateien des öffentlichen GitHub-Repositories:
-
-* Repository: https://github.com/Paladins-Inn/torg-codex[https://github.com/Paladins-Inn/torg-codex]
-* Branch: `main`
-* Öffentliche Anwendung: https://codex.torganized-play.org[https://codex.torganized-play.org]
-
-Die Anwendung basiert auf Spring Boot und verwendet folgende Frontend-Technologien:
-
-[cols="1,2"]
-|===
-|Technologie |Version
-
-|Spring Boot
-|4.1.3
-
-|Java
-|25
-
-|Bootstrap
-|5.3.8
-
-|Bootstrap Icons
-|1.13.1
-
-|htmx
-|2.0.8
-
-|JTE
-|3.2.3
-|===
-
-Die Untersuchung konzentriert sich zunächst auf die öffentlich zugängliche Reader-Oberfläche.
-
-Die administrative Oberfläche ist noch nicht vollständig untersucht.
-
-=== 1.1 Bewertungsgrundlage
-
-Als technische Bewertungsgrundlage dienen:
-
-* WCAG 2.1, Konformitätsstufe AA
-* EN 301 549, insbesondere die Anforderungen an Webinhalte
-* EU-Richtlinie 2016/2102, soweit deren Anwendungsbereich einschlägig ist
-
-Die WCAG-Anforderungen werden anhand der vier Grundprinzipien bewertet:
-
-. Wahrnehmbar (Perceivable)
-. Bedienbar (Operable)
-. Verständlich (Understandable)
-. Robust (Robust)
-
-=== 1.2 Einschränkungen
-
-Die vorliegende Untersuchung ist ein statischer Quellcode-Audit.
-
-Folgende Prüfungen sind noch nicht vollständig durchgeführt:
-
-* Browserbasierte Prüfung der gerenderten Seiten
-* Tastaturbedienbarkeit sämtlicher Interaktionen
-* Screenreader-Kompatibilität
-* Prüfung der Darstellung bei 200 % und 400 % Zoom
-* Vollständige Kontrastprüfung
-* Prüfung der administrativen Oberfläche
-* Prüfung dynamischer HTMX-Interaktionen zur Laufzeit
-
-Eine vollständige WCAG- oder EN-301-549-Konformität kann daher noch nicht bestätigt werden.
-
-== 2. Zusammenfassung der Ergebnisse
-
-Die Anwendung besitzt eine gute technische Grundlage für die Umsetzung barrierefreier Webinhalte.
-
-Insbesondere die Verwendung nativer HTML-Elemente, semantischer Tabellenstrukturen und beschrifteter Formulare ist positiv zu bewerten.
-
-Gleichzeitig wurden mehrere Verbesserungspotenziale identifiziert.
-
-[cols="2,1,3"]
-|===
-|Bereich |Bewertung |Bemerkung
-
-|Farbkontraste
-|Verbesserungsbedarf
-|Einzelne Textkombinationen unterschreiten WCAG AA.
-
-|HTMX-Interaktionen
-|Verbesserungsbedarf
-|Dynamische Ergebnisänderungen benötigen explizite Statusmeldungen.
-
-|Tabellen
-|Verbesserungsbedarf
-|Sortierzustände werden nicht ausreichend semantisch kommuniziert.
-
-|Navigation
-|Verbesserungsbedarf
-|Dropdown-Trigger sollten auf native Buttons umgestellt werden.
-
-|Überschriftenhierarchie
-|Verbesserungsbedarf
-|Die Reihenfolge der Überschriften ist teilweise nicht optimal.
-
-|Skip Navigation
-|Verbesserungsbedarf
-|Ein expliziter Skip-Link fehlt.
-
-|Formulare
-|Positiv
-|Beschriftungen sind in den untersuchten Bereichen vorhanden.
-
-|Tabellenstruktur
-|Positiv
-|Native Tabellen und Spaltenüberschriften werden verwendet.
-
-|Semantik
-|Positiv
-|`main`, `footer` und weitere semantische Elemente sind vorhanden.
-|===
-
-== 3. Identifizierte Findings
-
-=== FINDING-001: Unzureichende Farbkontraste
+[.lead]
+Preliminary technical assessment of the public reader interface against WCAG 2.1 Level AA and the web-content requirements of EN 301 549 V3.2.1, with a conditional legal assessment of Directive (EU) 2016/2102.
 
 [cols="1,3"]
 |===
-|Attribut |Wert
-
-|Priorität
-|Hoch
-
-|WCAG
-|1.4.3 – Kontrast (Minimum)
-
-|Konformitätsstufe
-|AA
-
-|Betroffene Datei
-|`torg-codex/src/main/resources/static/themes/codex/codex.css`
-
-|Betroffene Bereiche
-|Reader-Oberfläche, insbesondere sekundäre Texte
+|Assessment date |11 December 2026
+|Application |https://codex.torganized-play.org[https://codex.torganized-play.org]
+|Source repository |https://github.com/Paladins-Inn/torg-codex[Paladins-Inn/torg-codex]
+|Source revision inspected |`6f2afb4b2a99fbfb0cce006e2346f7bc34418432` (repository search result revision)
+|Scope |Public reader UI: home, category/filter/table, detail and sign-in templates; shared reader layout, navigation, notifications and reader CSS
+|Out of scope |Full administrative workflow, authenticated states requiring owner credentials, complete content corpus, third-party DriveThruRPG pages, full assistive-technology test campaign
+|Remediation status |A11Y-03, A11Y-04 and A11Y-05 were addressed after the inspected revision by {adr-029} (11 December 2026). A11Y-01, A11Y-02 and A11Y-08 were addressed in a follow-up change on the same date. The findings below are retained as the original audit record, each with a dated resolution note.
+|Overall conclusion |AA conformance is **not demonstrated**. Several concrete remediation items are identified; several important criteria remain unverified.
 |===
 
-==== Beschreibung
+== 1. Executive conclusion
 
-Das Reader-Theme definiert folgende Farbvariablen:
+The Torg Codex has a sound semantic foundation: the inspected templates use native HTML landmarks, headings, links, forms, labels, lists and data tables. The shared reader layout declares `lang="en"`, uses a `main` landmark, and includes a responsive viewport. The sign-in field has an explicit label; the category filter uses associated labels; the result table uses native table markup and column header scopes. Notifications expose ARIA live-region attributes.
 
-=== [source,css]
+This is not, however, sufficient to claim WCAG 2.1 AA conformance. The source inspection identifies at least two high-value, directly actionable issues: dynamically replaced catalog results do not have a dedicated, reliably updated status announcement, and sortable table headers do not expose their current sort state through `aria-sort`. A contrast shortfall is also reproducible for Bootstrap's muted text on the reader theme's page background, subject to confirming the computed style in the deployed browser.
 
-Bootstrap verwendet für `.text-muted` standardmäßig die Farbe `#6c757d`.
+Keyboard operation, visible focus, screen-reader output, 200%/400% zoom and reflow, touch/pointer interaction, all contrast combinations, and the behavior of the deployed HTMX flows have not been tested end-to-end. Therefore this assessment is a preliminary source-and-public-page review, not a certification, legal opinion, or formal conformance evaluation.
 
-Die Kombination aus `#6c757d` und `#f7f8fa` erreicht lediglich ein Kontrastverhältnis von ungefähr 4,41:1.
+== 2. Applicable requirements and legal scope
 
-Für normalen Text verlangt WCAG 1.4.3 mindestens 4,5:1.
+=== 2.1 Directive (EU) 2016/2102
 
-==== Empfehlung
+Directive (EU) 2016/2102 concerns websites and mobile applications of *public sector bodies*. Its definition covers the State, regional and local authorities, bodies governed by public law, and certain associations formed by such bodies. It does not impose a general accessibility obligation on every privately operated website.
 
-Eine dunklere Textfarbe für sekundäre Texte definieren.
+The available information does not establish that the Torg Codex operator is a public-sector body, is acting on behalf of one, or operates the service as part of a public-sector service. Consequently, the Directive's legal applicability cannot be concluded from the website and repository alone. The operator's legal identity, governance, funding and service relationship would need to be established first.
 
-Beispielsweise:
+If the operator is in scope, the Directive requires the website to be perceivable, operable, understandable and robust, subject to the Directive's provisions and applicable national implementation. The Directive also contains defined exclusions and a narrowly framed disproportionate-burden mechanism; these are not blanket exemptions and require a case-specific assessment.
 
-=== [source,css]
+=== 2.2 EN 301 549 and WCAG 2.1 AA
 
-:root {
---codex-text-muted: #68717b;
+For web pages, EN 301 549 V3.2.1 (2021-03), Clause 9, incorporates WCAG 2.1 Level A and AA success criteria through its web-content requirements. WCAG 2.1 AA means satisfying *all* applicable Level A and Level AA success criteria, not merely passing an automated scan or a selected subset.
+
+EN 301 549 also contains requirements outside the narrow WCAG web-content subset in other clauses and contexts. This report concentrates on Clause 9 / web content as requested. It does not claim full EN 301 549 conformity for all ICT functionality.
+
+=== 2.3 Assessment method
+
+The assessment combines:
+
+* inspection of the deployed site's publicly discoverable page content;
+* static inspection of JTE templates and the reader theme stylesheet in the repository revision stated above;
+* targeted source searches for ARIA, forms, status regions, focus styling and dynamic interactions;
+* a manual mapping of observations to relevant WCAG 2.1 success criteria.
+
+No browser automation, DOM accessibility-tree capture, colour-sampling session, keyboard-only walkthrough, or screen-reader session was performed for this report. Source patterns are not treated as proof of the final rendered behavior where browser behavior or runtime state is material.
+
+== 3. Findings summary
+
+[cols="1,3,1,1,2",options="header"]
+|===
+|ID |Finding |Priority |Status |WCAG reference
+|A11Y-01 |Announce asynchronous catalog result updates |High |*Addressed* (11 December 2026) |4.1.3 Status Messages (AA); 1.3.1 as applicable
+|A11Y-02 |Expose the active sort state on the table header |Medium |*Addressed* (11 December 2026) |1.3.1 Info and Relationships; 4.1.2 Name, Role, Value
+|A11Y-03 |Correct muted-text contrast on the reader page background |High |*Addressed* ({adr-029}) |1.4.3 Contrast (Minimum) (AA)
+|A11Y-04 |Verify keyboard and assistive-technology behavior of dropdown navigation |Medium |*Partly addressed* ({adr-029}); AT validation open |2.1.1 Keyboard; 4.1.2 Name, Role, Value; 2.4.3 Focus Order
+|A11Y-05 |Provide a visible-on-focus bypass mechanism and validate landmark navigation |Medium |*Addressed* ({adr-029}) |2.4.1 Bypass Blocks (A)
+|A11Y-06 |Correct the homepage heading sequence |Low |Semantic quality issue; not by itself a proven WCAG failure |1.3.1 Info and Relationships
+|A11Y-07 |Establish responsive reflow, zoom and orientation behavior |High |Partly checked ({adr-029}); 200%/400% open |1.4.4 Resize Text; 1.4.10 Reflow; 1.3.4 Orientation
+|A11Y-08 |Verify focus visibility and non-text contrast across all controls |High |*Largely addressed* (11 December 2026); forced-colors mode untested |2.4.7 Focus Visible (AA); 1.4.11 Non-text Contrast (AA)
+|A11Y-09 |Audit generated and editorial rich text for semantic accessibility |High |Not tested / content-dependent |1.1.1; 1.3.1; 2.4.4; 3.1.2
+|A11Y-10 |Add repeatable automated and manual accessibility checks to CI/release |High |Process gap in inspected evidence |All applicable criteria
+|===
+
+== 4. Detailed findings
+
+=== A11Y-01: Announce asynchronous catalog result updates
+
+[cols="1,3"]
+|===
+|Priority |High
+|WCAG |4.1.3 Status Messages (AA); 1.3.1 where information/relationships are affected
+|Affected source |`torg-codex/src/main/jte/codex/fragments/filterPanel.jte`; `codex/pages/category.jte`; `codex/fragments/categoryResults.jte`
+|Status |*Addressed* -- 11 December 2026
+|===
+
+The filter form issues HTMX requests for search, checkbox and select changes and replaces `#catalog-results`. The category template renders the result region as a normal `div`. The filter panel contains a loading spinner with `role="status"` and an accessible name, but the inspected templates do not show a dedicated status message updated with the new result count or request outcome.
+
+A screen-reader user may therefore not be told that the result set has changed, how many results are now shown, or whether the search returned no matches. A loading indicator alone does not communicate the completed result state.
+
+*Recommendation:* Add a persistent, initially empty `role="status"` / `aria-live="polite"` region outside the replaced results container. On successful HTMX completion, update it with a concise message such as “18 results found” or “No matching entries found”. Announce errors separately and avoid making the entire table a live region.
+
+*Acceptance criteria:*
+
+* The status region exists before an asynchronous request begins and remains mounted after result swaps.
+* Successful search, filter and sort requests announce the updated result count once.
+* Empty results and failed requests produce understandable, non-duplicated feedback.
+* The full results table is not announced wholesale on every update.
+* The behavior is verified with at least NVDA + Firefox or Chrome and VoiceOver + Safari where supported.
+
+[NOTE]
+.Resolution (11 December 2026)
+====
+`category.jte` now renders a persistent region outside `#catalog-results`:
+
+[source,html]
+----
+<div id="catalog-status" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></div>
+----
+
+`categoryResults.jte` computes a single announcement string server-side and exposes it as a
+`data-announce` attribute on the result card, reusing the exact empty-state wording already shown
+visually ("No matching entries found for the selected criteria.") so there is one source of truth
+for the message, not two independently maintained copies:
+
+[source,java]
+----
+model.matchingCount() == 0
+        ? "No matching entries found for the selected criteria."
+        : "Showing " + model.matchingCount() + " of " + model.totalAccessibleCount()
+                + " accessible " + model.area().displayName().toLowerCase() + "."
+----
+
+The shared reader shell (`page.jte`) reads this attribute on `htmx:afterSwap` and copies it into
+`#catalog-status`, updating the live region once per completed request. It also listens for
+`htmx:responseError` and `htmx:sendError` and announces a generic failure message, addressing the
+"announce errors separately" part of the recommendation. The full results table itself is never
+marked as a live region, so results are not re-announced wholesale.
+
+This was exercised in a real browser: triggering a sort request against a server that returned a
+non-2xx response produced "Could not update results. Please try again." in `#catalog-status`, and a
+simulated successful swap produced "Showing 31 of 31 accessible spells." -- confirming both the
+success and failure wiring actually fire, not just that the markup is present.
+
+`CatalogAccessibilityTest` asserts the region exists before `#catalog-results` in the DOM and that
+both the populated and empty states carry the correct `data-announce` value.
+
+*Still open from the acceptance criteria:* no NVDA/VoiceOver session was run to confirm the
+announcement is actually spoken and not dropped or doubled by a given screen reader.
+====
+
+=== A11Y-02: Expose the active sort state on the table header
+
+[cols="1,3"]
+|===
+|Priority |Medium
+|WCAG |1.3.1 Info and Relationships; 4.1.2 Name, Role, Value
+|Affected source |`torg-codex/src/main/jte/codex/fragments/categoryResults.jte`
+|Status |*Addressed* -- 11 December 2026
+|===
+
+The result table uses native `<table>`, `<thead>`, `<th scope="col">` and sort links. The active sort direction is represented visually by an icon, but the inspected header markup does not set `aria-sort` on the currently sorted column.
+
+*Recommendation:* Set `aria-sort="ascending"` or `aria-sort="descending"` on the one active `<th scope="col">`; omit it or use `none` on other headers. Derive the value from the actual sort model, not from the icon or link text. Ensure the link's accessible name remains the column name and does not rely on an icon alone.
+
+*Acceptance criteria:*
+
+* Exactly one column header exposes the active sort direction when sorting is active.
+* The state changes correctly after ascending/descending toggles and after HTMX replacement.
+* Screen readers announce the column and its sort direction.
+* Unsortable columns do not expose a misleading sort control.
+
+[NOTE]
+.Resolution (11 December 2026)
+====
+Each sortable `<th scope="col">` now carries `aria-sort`, derived directly from the existing
+`ColumnHeaderViewModel.activeSort()`/`.ascending()` sort model (no new state was introduced):
+`"ascending"` or `"descending"` on the active column, `"none"` on every other sortable column.
+Non-sortable columns are unaffected and carry no `aria-sort` attribute, since they expose no sort
+control to describe.
+
+`CatalogAccessibilityTest` asserts exactly one header exposes the active direction, that toggling
+`dir=desc` flips it to `"descending"` on the htmx fragment response, and that the accessible name
+of the sort link remains the column name (unchanged -- this finding only added an attribute, the
+existing link text and icon markup were left as-is).
+====
+
+=== A11Y-03: Correct muted-text contrast on the reader page background
+
+[cols="1,3"]
+|===
+|Priority |High
+|WCAG |1.4.3 Contrast (Minimum) (AA)
+|Affected source |`torg-codex/src/main/resources/static/themes/codex/codex.css`; Bootstrap 5.3 theme defaults
+|Status |*Addressed* -- {adr-029}, 11 December 2026
+|===
+
+The reader theme sets the page background to `#f7f8fa`. Bootstrap's standard `.text-muted` colour in the relevant Bootstrap 5 theme is `#6c757d`. The calculated contrast ratio for `#6c757d` against `#f7f8fa` is approximately **4.41:1**, below the **4.5:1** requirement for normal-sized text. The same muted colour against pure white is approximately 4.69:1, so the failure is background-dependent and should not be generalized to every card or surface.
+
+The templates use `text-muted` in several reader contexts, including descriptive text, metadata and result counts. The deployed computed styles and exact rendered backgrounds must be checked before treating every instance as a confirmed failure.
+
+*Recommendation:* Define an explicit darker reader muted-text token and apply it consistently to text on `#f7f8fa` and any other non-white surfaces. Do not solve this by reducing font size or relying on boldness. Check all badge, link, hover, active, disabled and focus colour combinations independently.
+
+*Acceptance criteria:*
+
+* Normal text meets at least 4.5:1 and large text at least 3:1 for every actual foreground/background pair.
+* UI component boundaries and meaningful graphical states meet 1.4.11 where applicable.
+* Contrast is measured from computed browser colours, including hover, focus, active and disabled states where the criterion applies.
+* The selected palette is covered by a repeatable contrast test or documented token matrix.
+
+[NOTE]
+.Resolution (ADR-029, 11 December 2026)
+====
+The premise of this finding no longer describes the shipped theme. The reader page background is no
+longer the flat `#f7f8fa`; it is now a scrimmed `marble.png` texture, and content surfaces are a
+lightened `paper.png` texture. `#f7f8fa` survives only as `--codex-surface-subtle`, the publication
+thumbnail placeholder fill.
+
+`codex.css` now overrides the Bootstrap colour variables inside `body.codex-reader-theme`, including
+`--bs-secondary-color` -- the variable `.text-muted` actually resolves to in Bootstrap 5.3 -- and
+re-asserts the dark palette inside `.card` / `.list-group-item` / `.toast` / `.codex-site-footer`,
+because text on the dark marble and text on the light parchment need opposite palettes.
+
+Ratios were computed from the sampled pixel luminance of the shipped textures (worst case taken over
+the darkest and lightest sampled pixel of `paper.png` after the wash, and the lightest pixel of
+`marble.png` / `thunder.png` after the scrim):
+
+[cols="3,2,2",options="header"]
+|===
+|Pair |Worst case |Required
+
+|Body ink `#231c10` on parchment |8.9:1 |4.5:1
+|Muted `#463c2d` on parchment |5.4:1 |4.5:1
+|Link `#6e2d0c` on parchment |5.4:1 |4.5:1
+|Reader text `#f2ead8` on scrimmed marble |9.5:1 |4.5:1
+|Sidebar text `#f2ead8` on scrimmed storm |10.4:1 |4.5:1
+|Accent `#e8c06a` as non-text marker (1.4.11) |6.6:1 |3:1
+|===
+
+Outline buttons were a genuine defect found during this work: `.btn-outline-secondary` and
+`.btn-outline-primary` carry their own hard-coded `--bs-btn-color` and sit transparently on the
+texture, measuring 2.5:1 and 2.4:1 against the darkest sampled parchment. They now get an opaque
+light pill background, which removes the dependency on the texture crop.
+
+*Still open from the acceptance criteria:* ratios are computed from sampled asset luminance, not read
+back from computed browser styles; hover/active/disabled states and 1.4.11 non-text contrast are not
+yet systematically covered; there is no repeatable automated contrast test (see A11Y-08 and A11Y-10).
+====
+
+=== A11Y-04: Verify keyboard and assistive-technology behavior of dropdown navigation
+
+[cols="1,3"]
+|===
+|Priority |Medium
+|WCAG |2.1.1 Keyboard; 2.4.3 Focus Order; 4.1.2 Name, Role, Value
+|Affected source |`torg-codex/src/main/jte/codex/layout/sidebar.jte` (was `codex/layout/navbar.jte` at the inspected revision)
+|Status |*Partly addressed* -- {adr-029}, 11 December 2026; assistive-technology validation still open
+|===
+
+The navigation dropdown trigger is rendered as an anchor with `href="#"`, `role="button"` and Bootstrap dropdown data attributes. This pattern is not automatically a WCAG failure: Bootstrap supports dropdown triggers implemented with links as well as buttons. However, the custom role and anchor behavior make runtime verification important, particularly for Space/Enter activation, focus movement, Escape dismissal, expanded-state updates and prevention of unwanted fragment navigation.
+
+*Recommendation:* Prefer a native `<button type="button">` for a trigger whose purpose is to open a menu rather than navigate. Retain the visible label, `aria-expanded` and the relationship to the menu. If the anchor is retained, demonstrate equivalent keyboard and screen-reader behavior.
+
+*Acceptance criteria:*
+
+* Every menu can be opened, navigated and closed without a pointer.
+* Focus order is logical; Escape closes the menu and returns focus to its trigger.
+* `aria-expanded` reflects the actual open/closed state.
+* No activation unexpectedly jumps to the top of the page or changes the URL fragment.
+* The menu's links remain reachable at narrow viewport widths.
+
+[NOTE]
+.Resolution (ADR-029, 11 December 2026)
+====
+`codex/layout/navbar.jte` no longer exists. The top navigation bar was replaced by a left sidebar,
+`codex/layout/sidebar.jte`, and the anchor-with-`role="button"` pattern this finding describes is
+gone.
+
+Section groups are now native disclosure buttons -- `<button type="button" data-bs-toggle="collapse"
+aria-expanded="..." aria-controls="...">` -- which implements the recommendation directly. Because
+this is a disclosure pattern rather than a menu, Enter/Space activation and `aria-expanded` come from
+the native button and Bootstrap's collapse plugin, and there is no menu to dismiss with Escape. The
+`href="#"` fragment-navigation risk is also removed.
+
+Below the `lg` breakpoint the sidebar renders as a Bootstrap `offcanvas`, which supplies Escape
+dismissal and focus handling. Opening and closing it was exercised in a real browser at a 390 px
+viewport.
+
+*Still open from the acceptance criteria:* no screen-reader session has been run; focus order, focus
+return after closing the offcanvas and announcement of the expanded/collapsed state are not verified
+with assistive technology.
+====
+
+=== A11Y-05: Provide a bypass mechanism and validate landmark navigation
+
+[cols="1,3"]
+|===
+|Priority |Medium
+|WCAG |2.4.1 Bypass Blocks (A)
+|Affected source |`torg-codex/src/main/jte/codex/layout/page.jte`
+|Status |*Addressed* -- {adr-029}, 11 December 2026
+|===
+
+The shared reader layout contains a semantic `<main>` landmark, which is a positive feature and may provide a bypass route for users of assistive technology. The inspected layout does not contain an explicit skip link. Absence of a skip link alone is not sufficient to conclude a 2.4.1 failure where another mechanism, such as landmark navigation, provides the required bypass.
+
+*Recommendation:* Add a “Skip to main content” link as the first focusable item in the body and give the main element a stable target ID. This is a low-cost improvement for keyboard users, especially when the navigation is expanded or repeated across pages.
+
+*Acceptance criteria:*
+
+* The first Tab stop exposes a visible skip link.
+* Activating it moves focus to the main content target, not merely the visual scroll position.
+* The link works on all reader page types and after navigation.
+* Landmark navigation remains available and landmarks have meaningful names where multiple navigation regions exist.
+
+[NOTE]
+.Resolution (ADR-029, 11 December 2026)
+====
+`codex/layout/page.jte` now renders, as the first child of `<body>`:
+
+[source,html]
+----
+<a class="codex-skip-link visually-hidden-focusable" href="#codex-main">Skip to main content</a>
+----
+
+The target is `<main id="codex-main" class="codex-main container py-4" tabindex="-1">`. The
+`tabindex="-1"` makes the link move keyboard focus to the main content rather than only scrolling to
+it. `.codex-skip-link` is positioned off-screen and slides into view on `:focus`. The navigation
+landmark (`<nav aria-label="Main navigation">`) is retained inside the sidebar.
+
+`CodexReaderThemeTest` asserts the skip link and the `#codex-main` target are present in the rendered
+shell.
+
+*Still open from the acceptance criteria:* that focus actually lands on the main content has been
+verified structurally, not in a keyboard-only or screen-reader session.
+====
+
+=== A11Y-06: Correct the homepage heading sequence
+
+[cols="1,3"]
+|===
+|Priority |Low
+|WCAG |1.3.1 Info and Relationships (semantic review)
+|Affected source |`torg-codex/src/main/jte/codex/pages/home.jte`
+|===
+
+The homepage renders the “Codex Categories” section as an `h2` before rendering the page's main `h1` (“Torg: Eternity Reference Codex”). The order is semantically awkward and may produce a confusing heading outline. A numeric heading-level sequence is not, by itself, an automatic WCAG failure; the question is whether the structure and relationships are programmatically determinable and meaningful.
+
+*Recommendation:* Put the page's `h1` at the beginning of the main content, then use `h2` for peer sections such as “Codex Categories” and “Available Sourcebooks”. Review all page templates and conditional sections for a coherent outline.
+
+*Acceptance criteria:*
+
+* Each page has one clear primary page heading.
+* Section headings represent the actual content hierarchy and are not chosen only for visual size.
+* The heading outline remains logical when optional sections are absent.
+
+=== A11Y-07: Establish responsive reflow, zoom and orientation behavior
+
+[cols="1,3"]
+|===
+|Priority |High
+|WCAG |1.4.4 Resize Text (AA); 1.4.10 Reflow (AA); 1.3.4 Orientation (AA)
+|Affected areas |Reader pages, dense catalog tables, filters, navigation, detail pages
+|===
+
+Bootstrap's responsive grid and the table's `.table-responsive` wrapper are positive implementation choices, but they do not prove that the complete page works at 200% text resize or at a 320 CSS-pixel viewport / 400% zoom. Horizontal scrolling may be acceptable for a genuinely two-dimensional data table, but surrounding page content should reflow without two-dimensional scrolling.
+
+*Recommendation:* Test the home, category, detail and sign-in pages at 200% text resize and at 400% browser zoom (equivalent to 320 CSS pixels for a 1280 CSS-pixel viewport). Test portrait and landscape orientations. Identify any content loss, overlap, clipped controls, or page-level horizontal scrolling. For dense tables, preserve access to all data and ensure the table's scroll region is keyboard reachable and discoverable.
+
+[NOTE]
+.Partial check (ADR-029, 11 December 2026)
+====
+The reader shell was rebuilt around a left sidebar and re-checked in a real browser at 1440 px and
+390 px. At 390 px the sidebar collapses into an `offcanvas` behind a top bar, cards stack to a single
+column, and the publication detail header stacks the cover above the metadata card. No page-level
+horizontal scrolling was observed at either width.
+
+This covers viewport width only. *Still open:* 200% text resize, 400% zoom / 320 CSS px, orientation
+changes, and the dense catalog table's scroll region.
+====
+
+=== A11Y-08: Verify focus visibility and non-text contrast
+
+[cols="1,3"]
+|===
+|Priority |High
+|WCAG |2.4.7 Focus Visible (AA); 1.4.11 Non-text Contrast (AA)
+|Affected areas |All links, buttons, form controls, dropdowns, sort links and custom badges
+|Status |*Largely addressed* -- 11 December 2026
+|===
+
+The inspected reader stylesheet does not define an explicit reader-wide focus treatment. Browser defaults and Bootstrap may provide visible focus styles, but their visibility and contrast in the deployed theme have not been verified. A source search did not establish a project-specific `:focus-visible` rule.
+
+*Recommendation:* Define a clearly visible focus indicator that is not clipped by card or table containers and remains distinguishable against both light and dark surfaces. Test Bootstrap's focus ring variables and custom theme overrides. Check that meaningful graphical states and control boundaries have sufficient non-text contrast.
+
+*Acceptance criteria:*
+
+* Every interactive element has a visible keyboard focus indicator.
+* Focus is not obscured by sticky or overlay content.
+* Focus indicators and required component-state visuals meet applicable contrast thresholds.
+* The indicator remains visible in Windows High Contrast / forced-colors mode where supported.
+
+[NOTE]
+.Resolution (11 December 2026)
+====
+`codex.css` now defines a single project-wide rule:
+
+[source,css]
+----
+.codex-reader-theme :focus-visible {
+    outline: 3px solid #ffffff !important;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 5px rgba(0, 0, 0, 0.85) !important;
+    border-radius: 0.2rem;
 }
+----
 
-Die tatsächlichen Farbwerte müssen anschließend für alle relevanten Hintergrundkombinationen überprüft werden.
+This deliberately overrides Bootstrap's per-component tinted focus ring (`!important`) because the
+reader theme (ADR-029) now places controls on both dark surfaces (scrimmed marble backdrop, storm
+sidebar) and light surfaces (parchment cards/tables/forms), and no single ring color clears 3:1 on
+both. The white inner ring and near-black outer halo were checked against sampled pixel luminance of
+the actual shipped textures: the white ring measures >= 11:1 on the darkest sampled marble/storm
+pixels, the dark halo measures >= 11:1 on the lightest sampled parchment pixels, so at least one ring
+clears 1.4.11's 3:1 threshold regardless of which surface a control sits on.
 
-Insbesondere sind auch Badges, Links, Navigationszustände und interaktive Elemente zu berücksichtigen.
+This was verified with real keyboard (Tab-key, not scripted `.focus()`) navigation in a browser,
+screenshotted on both surfaces: the ring is clearly visible around the sidebar brand link on the dark
+storm background, and around a filter checkbox on the light parchment background.
 
-==== Umsetzung (ADR-029, 2026-12-11)
+*Still open from the acceptance criteria:* non-text contrast was audited for the focus ring itself,
+not exhaustively for every other meaningful graphical state (badge boundaries, disabled controls);
+clipping by `overflow` containers (e.g. the scrolling sidebar, `.table-responsive`) was not
+exhaustively audited; Windows High Contrast / forced-colors mode was not tested.
+====
 
-`codex.css` überschreibt seitdem `--bs-secondary-color` (die von `.text-muted` konsumierte Variable)
-zusammen mit `--bs-body-color` und `--bs-link-color` innerhalb von `body.codex-reader-theme` auf
-`#463c2d` beziehungsweise `#231c10` und `#6e2d0c`. Gegen die tatsächlich ausgelieferten Hintergründe
-(`paper.png`, lokal verrechnet mit `--codex-paper-wash`) wurden die Kontrastverhältnisse anhand der
-Pixel-Luminanz der Assets nachgerechnet: mindestens 5,4:1 für `--codex-ink-muted`/Links und
-mindestens 8,9:1 für den Haupttext -- oberhalb der hier geforderten 4,5:1. Badges und Navigationszustände
-wurden dabei nicht pauschal mitgeändert; siehe ADR-029 für die vollständige Begründung.
-
-=== FINDING-002: Fehlende Statusmeldungen bei dynamischen Suchergebnissen
-
-[cols="1,3"]
-|===
-|Attribut |Wert
-
-|Priorität
-|Hoch
-
-|WCAG
-|4.1.3 – Statusmeldungen
-
-|Konformitätsstufe
-|AA
-
-|Betroffene Bereiche
-|Filterpanel und Katalogergebnisse
-
-|Betroffene Technologie
-|htmx
-|===
-
-==== Beschreibung
-
-Die Filterung erfolgt dynamisch über htmx.
-
-Beispiel:
-
-=== [source,html]
-
-=== <input id="filter-q" type="search" name="q" hx-get="${filter.actionPath()}" hx-target="#catalog-results" hx-include="#catalog-filter-form" hx-trigger="input changed delay:200ms, search">
-
-Die Ergebnisse werden in einem dynamischen Container aktualisiert:
-
-=== [source,html]
-
-<div id="catalog-results"> @template.codex.fragments.categoryResults(model = model) </div> ----
-
-Eine explizite Statusregion für die Ergebnisänderung ist in der untersuchten Implementierung nicht erkennbar.
-
-Dadurch können Screenreader-Nutzer möglicherweise nicht ausreichend erkennen, dass sich die Suchergebnisse geändert haben.
-
-==== Empfehlung
-
-Eine separate Statusregion ergänzen:
-
-=== [source,html]
-
-<div id="catalog-status" role="status" aria-live="polite" aria-atomic="true"> </div> ----
-
-Nach erfolgreicher Aktualisierung sollte beispielsweise folgende Meldung ausgegeben werden:
-
-=== [source,text]
-
-=== 18 Ergebnisse gefunden.
-
-Die Statusmeldung sollte über die htmx-Ereignisse aktualisiert werden.
-
-Die vollständige Ergebnistabelle sollte nicht als Live-Region ausgezeichnet werden, da dies zu umfangreichen und störenden Screenreader-Ausgaben führen kann.
-
-=== FINDING-003: Fehlende semantische Sortierinformation
+=== A11Y-09: Audit rich text and editorial content
 
 [cols="1,3"]
 |===
-|Attribut |Wert
-
-|Priorität
-|Mittel
-
-|WCAG
-|1.3.1 – Informationen und Beziehungen
-
-|Zusätzliche Anforderung
-|4.1.2 – Name, Rolle, Wert
-
-|Betroffene Datei
-|`torg-codex/src/main/jte/codex/fragments/categoryResults.jte`
+|Priority |High
+|WCAG |1.1.1 Non-text Content; 1.3.1 Info and Relationships; 2.4.4 Link Purpose; 3.1.2 Language of Parts
+|Affected source |`codex/fragments/richText.jte`, content parser/rendering pipeline, editorial input and stored catalog content
 |===
 
-==== Beschreibung
+The reader detail template delegates prose and markup rendering to a shared rich-text fragment. The home template supplies publication names as thumbnail alternative text, while publication detail thumbnails are deliberately decorative (`alt=""`) because the page heading already names the publication. Those are sensible patterns when the image is respectively informative or redundant.
 
-Die Tabellenüberschriften enthalten sortierbare Links:
+The parser, sanitization and content corpus were not exhaustively audited. Therefore the report cannot confirm that every meaningful image has an equivalent text alternative, every link has a meaningful purpose, heading/list/table markup is preserved, and language changes within content are identified.
 
-=== [source,html]
+*Recommendation:* Audit the generated HTML for every supported markup construct and representative real entries. Provide editorial guidance and validation for alternative text, descriptive link text, headings, lists, tables and language changes. Treat decorative images as empty-alt only when they genuinely add no information.
 
-<th scope="col"> <a href="${col.sortUrl()}" hx-get="${col.sortUrl()}" hx-target="#catalog-results" hx-push-url="true"> <span>${col.label()}</span> ... </a> </th> ----
-
-Die aktuelle Sortierrichtung wird durch Bootstrap Icons dargestellt.
-
-Die Sortierinformation ist dadurch visuell erkennbar, wird aber nicht explizit über das Tabellenkopf-Element kommuniziert.
-
-==== Empfehlung
-
-Das Attribut `aria-sort` dynamisch setzen:
-
-=== [source,html]
-
-<th scope="col" aria-sort="ascending"> ----
-
-Zulässige Werte:
-
-* `ascending`
-* `descending`
-* `none`
-
-Die Sortierrichtung muss aus dem tatsächlichen Sortierzustand des jeweiligen Tabellenmodells abgeleitet werden.
-
-Das Attribut sollte nur am aktuell sortierten Spaltenkopf gesetzt werden.
-
-=== FINDING-004: Dropdown-Navigation mit Link-Elementen
+=== A11Y-10: Add repeatable accessibility checks to the delivery pipeline
 
 [cols="1,3"]
 |===
-|Attribut |Wert
-
-|Priorität
-|Mittel
-
-|WCAG
-|4.1.2 – Name, Rolle, Wert
-
-|Betroffene Datei
-|`torg-codex/src/main/jte/codex/layout/navbar.jte`
+|Priority |High
+|WCAG |All applicable criteria; this is a quality-assurance measure, not a standalone success criterion
+|Affected areas |Build, browser tests and release process
 |===
 
-==== Beschreibung
+The repository contains browser tests for selected UI behaviors and an existing accessibility audit document, but the evidence inspected for this assessment does not establish a maintained axe-core or equivalent accessibility gate across the main reader page types. Automated tools can detect only a subset of WCAG failures and must be complemented by manual testing.
 
-Die Navigation verwendet unter anderem folgende Konstruktion:
+*Recommendation:* Add Playwright-based axe-core scans for the home page, representative category page, filtered and empty result states, detail page, sign-in page and relevant notification states. Add keyboard regression tests and maintain a manual screen-reader/zoom checklist. Include authenticated and unauthenticated states where the output differs.
 
-=== [source,html]
+*Acceptance criteria:*
 
-=== <a class="nav-link dropdown-toggle" href="#" id="nav-${group.section().getSlug()}" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+* CI scans representative full-page states and fails on newly introduced serious/critical violations, with a documented baseline for existing findings.
+* Tests cover full-page and HTMX fragment updates.
+* Keyboard tests cover navigation, filters, sort links, forms, notifications and responsive navigation.
+* A human test record covers screen-reader announcements, focus order, zoom/reflow and contrast.
+* Release notes identify known exceptions and do not claim AA conformance solely from an automated score.
 
-Ein Link mit `role="button"` ist nicht grundsätzlich unzugänglich.
+== 5. Positive implementation evidence
 
-Allerdings ist ein natives Button-Element semantisch besser geeignet, wenn keine Navigation, sondern das Öffnen eines Menüs ausgelöst wird.
+The following practices should be retained and extended:
 
-==== Empfehlung
+* Shared reader layout declares `<html lang="en">` and uses a semantic `<main>` landmark.
+* The viewport meta element is present and the layout uses responsive Bootstrap assets.
+* Navigation is exposed as a labelled navigation landmark (`aria-label="Main navigation"`).
+* Homepage category content is grouped in labelled sections.
+* The sign-in API-key field has an explicit `<label>` and a required state.
+* Filter search and select controls have associated labels; checkbox controls are associated with labels.
+* The result grid uses native table semantics and `<th scope="col">`.
+* Breadcrumb navigation has an accessible name and the current page is identified with `aria-current="page"`.
+* Login errors use `role="alert"`; sign-out and other notifications use configured live-region roles/attributes.
+* Publication thumbnail images carry an `alt` value; publication-detail thumbnails use an empty alternative when decorative.
+* External links that open a new tab use `rel="noopener noreferrer"`.
 
-Den Trigger als nativen Button implementieren:
+These are positive source-level observations, not proof that all instances or runtime states conform.
 
-=== [source,html]
+== 6. Explicit feature requests
 
-=== <button class="nav-link dropdown-toggle" type="button" id="nav-${group.section().getSlug()}" data-bs-toggle="dropdown" aria-expanded="false">
+The following requests are phrased as implementation-ready backlog items. They are recommendations from this assessment; no GitHub issues have been created.
 
-Anschließend sind die Bootstrap-Dropdown-Interaktionen mit Tastatur und Screenreader zu überprüfen.
+=== FR-A11Y-001: Announce catalog result updates to assistive technology
 
-==== Umsetzung (ADR-029, 2026-12-11)
+*Type:* Accessibility / Reader UX
+*Priority:* High
+*Status:* *Implemented* -- 11 December 2026; see the resolution note under A11Y-01 for the wiring and the remaining gap (no screen-reader session)
+*Targets:* `filterPanel.jte`, `category.jte`, HTMX result-update handling
 
-Die Top-Navbar (`navbar.jte`) wurde durch eine linke Sidebar (`codex/layout/sidebar.jte`) ersetzt.
-Die Abschnittsgruppen verwenden jetzt native `<button type="button" data-bs-toggle="collapse"
-aria-expanded="..." aria-controls="...">`-Elemente statt `<a role="button"
-data-bs-toggle="dropdown">`.
+Add a persistent polite status region for catalog searches, filters and sorting. Announce the final matching-result count, empty-result state and recoverable request errors without reading the whole table. Verify that announcements are emitted once per completed request and are not lost when `#catalog-results` is swapped.
 
-=== FINDING-005: Ungeeignete Überschriftenhierarchie
+=== FR-A11Y-002: Add semantic sort state to sortable table headers
 
-[cols="1,3"]
-|===
-|Attribut |Wert
+*Type:* Accessibility / Reader UX
+*Priority:* Medium
+*Status:* *Implemented* -- 11 December 2026; see the resolution note under A11Y-02
+*Targets:* `categoryResults.jte`, table view model
 
-|Priorität
-|Mittel
+Expose the active column's direction with `aria-sort`. Keep the attribute synchronized with the server-rendered sort model after full-page navigation and HTMX updates. Add rendered-HTML tests for ascending, descending and unsorted columns.
 
-|WCAG
-|1.3.1 – Informationen und Beziehungen
+=== FR-A11Y-003: Meet WCAG contrast thresholds in the reader theme
 
-|Betroffene Datei
-|`torg-codex/src/main/jte/codex/pages/home.jte`
-|===
+*Type:* Accessibility / Design system
+*Priority:* High
+*Status:* *Largely implemented* -- {adr-029}, 11 December 2026; see the resolution note under A11Y-03 for the measured ratios and the remaining gaps
+*Targets:* `themes/codex/codex.css`, Bootstrap theme tokens
 
-==== Beschreibung
+Introduce audited text and UI colour tokens. Correct the muted-text-on-page-background contrast shortfall (approximately 4.41:1 for `#6c757d` on `#f7f8fa`) and audit all actual foreground/background pairs, including badges, links, focus rings, borders and state changes. Record the measured ratios and test cases.
 
-In der untersuchten Homepage steht eine Abschnittsüberschrift als `h2` vor der eigentlichen Seitenüberschrift `h1`.
+=== FR-A11Y-004: Make dropdown navigation fully keyboard-operable
 
-Beispiel:
+*Type:* Accessibility / Navigation
+*Priority:* Medium
+*Status:* *Partly implemented* -- {adr-029}, 11 December 2026; native button triggers are in place, assistive-technology validation is still open
+*Targets:* `codex/layout/sidebar.jte` (replaced `codex/layout/navbar.jte`)
 
-=== [source,html]
+Validate the current Bootstrap dropdown pattern with keyboard and screen readers. Prefer a native button trigger where the control opens a menu. Ensure Enter/Space activation, Escape dismissal, focus return, logical focus order and correct `aria-expanded` state.
 
-<section> <h2>Codex Categories</h2> </section>
+=== FR-A11Y-005: Add a skip-to-main-content link
 
-<section> <h1>Torg: Eternity Reference Codex</h1> </section> ----
+*Type:* Accessibility / Navigation
+*Priority:* Medium
+*Status:* *Implemented* -- {adr-029}, 11 December 2026
+*Targets:* `codex/layout/page.jte`
 
-Dies ist eine semantisch ungünstige Reihenfolge.
+Add a first-focusable “Skip to main content” link and a stable `id` on the main landmark. Make the link visible on focus and ensure activation moves keyboard focus to the main content. Keep the existing landmark structure.
 
-==== Empfehlung
+=== FR-A11Y-006: Normalize page heading hierarchy
 
-Die Hauptüberschrift sollte am Anfang des Hauptinhalts stehen.
+*Type:* Accessibility / Content structure
+*Priority:* Low
+*Targets:* `codex/pages/home.jte` and all reader page templates
 
-Eine geeignete Hierarchie wäre:
+Ensure the page's primary `h1` precedes its peer `h2` sections and that optional sections do not create a confusing heading outline. Preserve heading levels for semantic hierarchy rather than visual styling.
 
-=== [source,html]
+=== FR-A11Y-007: Establish a responsive reflow and text-resize test suite
 
-<main id="main-content"> <h1>Torg: Eternity Reference Codex</h1>
+*Type:* Accessibility / Responsive UI
+*Priority:* High
+*Targets:* Reader page templates, tables, filters and navigation
 
-....
-<section>
-    <h2>Codex Categories</h2>
-</section>
-....
+Add browser tests at 200% text resize and 400% zoom / 320 CSS-pixel viewport, in both orientations. Prevent page-level horizontal scrolling except where a two-dimensional data table requires it; ensure all table content remains reachable and keyboard operable.
 
-</main> ----
+=== FR-A11Y-008: Standardize visible focus and non-text contrast
 
-Die Überschriftenstruktur sollte auch auf den weiteren Reader-Seiten überprüft werden.
+*Type:* Accessibility / Design system
+*Priority:* High
+*Status:* *Largely implemented* -- 11 December 2026; see the resolution note under A11Y-08 for the measured contrast and the remaining gaps (clipping audit, forced-colors mode)
+*Targets:* `themes/codex/codex.css` and interactive components
 
-=== FINDING-006: Fehlender Skip-Link
+Provide a high-contrast focus indicator for all keyboard-operable controls. Verify focus visibility, clipping, obscuration, component boundaries and graphical state contrast on every theme surface, including forced-colors mode.
 
-[cols="1,3"]
-|===
-|Attribut |Wert
+=== FR-A11Y-009: Validate rich-text output and editorial accessibility
 
-|Priorität
-|Mittel
+*Type:* Accessibility / Content platform
+*Priority:* High
+*Targets:* Rich-text parser, `richText.jte`, editorial workflow and content validation
 
-|WCAG
-|2.4.1 – Blöcke umgehen
+Create a supported-markup accessibility contract. Test generated headings, lists, tables, links, images and language spans. Add editorial guidance and validation for meaningful alternative text and descriptive link purpose; retain empty alternatives only for decorative images.
 
-|Betroffene Datei
-|`torg-codex/src/main/jte/codex/layout/page.jte`
-|===
+=== FR-A11Y-010: Integrate automated accessibility checks into CI
 
-==== Beschreibung
+*Type:* Quality Engineering / Accessibility
+*Priority:* High
+*Targets:* Playwright browser tests and CI workflow
 
-Die Anwendung verwendet ein semantisches `main`-Element.
+Add axe-core checks for representative reader states and HTMX-updated content. Add keyboard regression tests and a documented manual checklist for NVDA/VoiceOver, zoom/reflow and contrast. Fail CI on new serious/critical violations while tracking the baseline transparently.
 
-Ein expliziter Skip-Link zum Überspringen der wiederkehrenden Navigation ist in der untersuchten Implementierung jedoch nicht vorhanden.
+=== FR-A11Y-011: Complete a separate audit of the administrative interface
 
-==== Empfehlung
+*Type:* Accessibility / Admin UX
+*Priority:* High
+*Targets:* `/admin/**`, editor forms, Markdown editor, preview, notifications and dialogs
 
-Direkt am Anfang des Body-Elements ergänzen:
+Perform a separate WCAG 2.1 AA review of administrative pages, including field error associations, validation summary, relationship pickers, Markdown editor keyboard behavior, live preview announcements, dialogs, tables and notification controls. Do not infer admin conformance from the reader UI assessment.
 
-=== [source,html]
+== 7. Recommended verification plan
 
-Das Haupt-Element erhält eine passende ID:
+. Fix A11Y-01 through A11Y-03 and implement the corresponding feature requests.
+. Run automated axe-core checks against representative page states; triage every result rather than treating the tool output as a conformance verdict.
+. Perform keyboard-only testing from page load through navigation, filters, sorting, sign-in, notifications and responsive menu use.
+. Test with at least one Windows screen reader/browser combination (NVDA with Firefox or Chrome) and, where practical, VoiceOver with Safari.
+. Test text resizing to 200%, browser zoom to 400%, 320 CSS-pixel reflow, portrait/landscape orientation and high-contrast/forced-colors mode.
+. Measure contrast from actual computed styles, not CSS tokens alone.
+. Audit rich-text output and a representative sample of real content, including images and external links.
+. Repeat the test campaign for authenticated and unauthenticated views and separately for the administrative interface.
+. Record test environment, browser/AT versions, URLs, steps, results, evidence and any justified exceptions.
 
-=== [source,html]
+== 8. Conformance statement
 
-<main id="main-content" class="codex-main container py-4"> ----
+Based on the evidence available for this preliminary assessment, the Torg Codex **cannot currently be declared conformant with WCAG 2.1 Level AA or EN 301 549 Clause 9**. This is an absence-of-evidence and identified-remediation conclusion, not a claim that every criterion fails.
 
-Bootstrap stellt mit `visually-hidden-focusable` bereits eine geeignete Hilfsklasse zur Verfügung.
+A final conformance statement requires a complete evaluation of all relevant pages and states, including manually testable criteria, representative content, responsive variants and dynamic interactions. If the operator is within the scope of Directive (EU) 2016/2102, the applicable national requirements, accessibility statement and feedback/enforcement arrangements must also be assessed separately.
 
-==== Umsetzung (ADR-029, 2026-12-11)
+== 9. Sources
 
-`page.jte` enthält jetzt als erstes Body-Kind-Element
-`<a class="codex-skip-link visually-hidden-focusable" href="#codex-main">Skip to main
-content</a>`, und `<main id="codex-main" ... tabindex="-1">` ist das Sprungziel.
+* European Parliament and Council, Directive (EU) 2016/2102: https://eur-lex.europa.eu/eli/dir/2016/2102[EUR-Lex consolidated legal text].
+* ETSI, EN 301 549 V3.2.1 (2021-03), Accessibility requirements for ICT products and services: https://www.etsi.org/deliver/etsi_en/301500_301599/301549/03.02.01_60/en_301549v030201p.pdf[official ETSI PDF].
+* W3C, Web Content Accessibility Guidelines (WCAG) 2.1: https://www.w3.org/TR/WCAG21/[W3C Recommendation].
+* W3C, WCAG 2.1 conformance requirements: https://www.w3.org/TR/WCAG21/#conformance[Conformance].
+* European Commission, Accessibility of websites and mobile applications: https://single-market-economy.ec.europa.eu/single-market/goods/european-standards/harmonised-standards/accessibility-websites-and-mobile-applications_en[overview of harmonised standards].
+* Torg Codex live site: https://codex.torganized-play.org/.
+* Torg Codex source repository: https://github.com/Paladins-Inn/torg-codex/.
 
-== 4. Positive Befunde
+== 10. Limitations and reliance
 
-Folgende Implementierungsentscheidungen sind positiv zu bewerten.
-
-[cols="2,3"]
-|===
-|Bereich |Beobachtung
-
-|Semantisches HTML
-|Verwendung nativer Elemente wie `main` und `footer`.
-
-|Navigation
-|ARIA-Auszeichnung der Navigationsbereiche.
-
-|Breadcrumbs
-|Vorhandene Breadcrumb-Navigation.
-
-|Tabellen
-|Native HTML-Tabellen mit `scope="col"`.
-
-|Formulare
-|Beschriftete Eingabefelder in den untersuchten Bereichen.
-
-|Login
-|Fehlermeldungen mit `role="alert"`.
-
-|Fortschrittsanzeigen
-|Verwendung von ARIA-Werten.
-
-|Benachrichtigungen
-|Toast-Nachrichten mit Live-Regionen.
-
-|Dekorative Bilder
-|Leere Alternativtexte für rein dekorative Bilder.
-|===
-
-Die Verwendung nativer HTML-Elemente sollte konsequent beibehalten werden.
-
-== 5. Weiterführender Prüfbedarf
-
-Die folgenden Prüfungen sind erforderlich, um eine belastbare Aussage zur WCAG-2.1-AA-Konformität treffen zu können.
-
-=== 5.1 Wahrnehmbarkeit
-
-* Vollständige Kontrastprüfung sämtlicher Text- und UI-Farben.
-* Prüfung der Alternativtexte aller inhaltlich relevanten Bilder.
-* Prüfung der Vergrößerbarkeit bis 200 %.
-* Prüfung des Reflows bei 400 % Zoom.
-* Prüfung der Darstellung ohne ausschließliche Farbcodierung.
-* Prüfung von Fokus- und Hover-Zuständen.
-
-=== 5.2 Bedienbarkeit
-
-* Vollständige Tastaturbedienbarkeit.
-* Sichtbare Fokusindikatoren.
-* Korrekte Fokusführung in Dialogen und Modals.
-* Rückgabe des Fokus nach Schließen von Dialogen.
-* Bedienbarkeit der Dropdown-Navigation.
-* Bedienbarkeit dynamischer Filter.
-* Keine unerwarteten Tastaturfallen.
-
-=== 5.3 Verständlichkeit
-
-* Konsistente Beschriftung der Formulare.
-* Verständliche Fehlermeldungen.
-* Eindeutige Bezeichnungen für Links und Buttons.
-* Konsistente Navigation.
-* Eindeutige Kennzeichnung erforderlicher Eingaben.
-
-=== 5.4 Robustheit
-
-* Prüfung der HTML-Semantik.
-* Prüfung der ARIA-Auszeichnungen.
-* Vermeidung ungültiger ARIA-Kombinationen.
-* Prüfung mit NVDA und einem aktuellen Browser.
-* Prüfung dynamisch aktualisierter Inhalte.
-* Prüfung der HTMX-Interaktionen mit assistiven Technologien.
-
-=== 5.5 Administrative Oberfläche
-
-Die administrative Oberfläche benötigt eine eigenständige Prüfung.
-
-Insbesondere sind folgende Komponenten relevant:
-
-* CRUD-Formulare.
-* Tabellen und Suchfunktionen.
-* Markdown-Editor (EasyMDE).
-* Vorschaukomponenten.
-* Dialoge und Modals.
-* Toast-Nachrichten.
-* Validierungs- und Fehlermeldungen.
-
-Der Einsatz eines Markdown-Editors erfordert besondere Aufmerksamkeit, da die Tastatur- und Screenreader-Bedienbarkeit der Editor-Komponente nicht allein durch Bootstrap sichergestellt wird.
-
-== 6. Empfohlene technische Qualitätssicherung
-
-Barrierefreiheit sollte als kontinuierliche Qualitätsanforderung in den Entwicklungsprozess integriert werden.
-
-=== 6.1 Zielarchitektur
-
-=== [source,text]
-
-=== 6.2 Empfohlene Werkzeuge
-
-[cols="2,3"]
-|===
-|Werkzeug |Verwendung
-
-|axe-core
-|Automatisierte Prüfung von WCAG-Regeln.
-
-|Playwright
-|Browserbasierte Integrationstests und Tastaturtests.
-
-|Lighthouse
-|Erste Accessibility-Bewertung.
-
-|WAVE
-|Visuelle und strukturelle Analyse.
-
-|NVDA
-|Manuelle Screenreader-Prüfung unter Windows.
-
-|Colour Contrast Analyser
-|Überprüfung der Farbkontraste.
-|===
-
-=== 6.3 Integration in CI/CD
-
-Empfohlen wird ein automatisierter Accessibility-Testlauf für die wesentlichen Seitentypen:
-
-* Homepage.
-* Kategorieübersicht.
-* Filteransicht.
-* Detailansicht.
-* Publications.
-* Login.
-* Administrative Formulare.
-
-Neue kritische Accessibility-Verstöße sollten den CI-Build fehlschlagen lassen.
-
-Bestehende Findings können zunächst dokumentiert und schrittweise reduziert werden.
-
-Ein automatisierter axe-core-Test ist allerdings kein vollständiger Nachweis der WCAG-Konformität.
-
-== 7. Maßnahmenplan
-
-[cols="1,3,1,1"]
-|===
-|ID |Maßnahme |Priorität |Aufwand
-
-|001
-|Farbkontraste korrigieren
-|Hoch
-|Niedrig
-
-|002
-|ARIA-Statusmeldungen für HTMX ergänzen
-|Hoch
-|Mittel
-
-|003
-|Sortierzustände mit `aria-sort` auszeichnen
-|Mittel
-|Niedrig
-
-|004
-|Dropdown-Trigger auf native Buttons umstellen
-|Mittel
-|Niedrig
-
-|005
-|Überschriftenhierarchie korrigieren
-|Mittel
-|Niedrig
-
-|006
-|Skip-Link implementieren
-|Mittel
-|Niedrig
-
-|007
-|Tastaturbedienbarkeit vollständig testen
-|Hoch
-|Mittel
-
-|008
-|Screenreader-Tests durchführen
-|Hoch
-|Mittel
-
-|009
-|Responsive Darstellung und Zoom prüfen
-|Hoch
-|Mittel
-
-|010
-|axe-core in die CI-Pipeline integrieren
-|Hoch
-|Mittel
-
-|011
-|Administrative Oberfläche auditieren
-|Hoch
-|Hoch
-|===
-
-== 8. Rechtliche Einordnung
-
-Die EU-Richtlinie 2016/2102 über den barrierefreien Zugang zu Websites und mobilen Anwendungen öffentlicher Stellen richtet sich grundsätzlich an öffentliche Stellen.
-
-Für privat betriebene Websites ergibt sich daraus nicht automatisch eine Verpflichtung.
-
-Davon zu unterscheiden ist der European Accessibility Act beziehungsweise die Richtlinie (EU) 2019/882.
-
-Deren Anforderungen gelten seit dem 28. Juni 2025 für bestimmte Produkte und Dienstleistungen. Ob eine konkrete Anwendung darunter fällt, hängt unter anderem von ihrer Funktion und dem jeweiligen Betreiber ab.
-
-Für den Torg Codex sollte die rechtliche Anwendbarkeit daher gesondert beurteilt werden.
-
-Unabhängig von einer gesetzlichen Verpflichtung ist WCAG 2.1 AA ein sinnvolles technisches Qualitätsziel.
-
-== 9. Gesamtbewertung und Empfehlung
-
-Der Torg Codex verfügt über eine gute technische Grundlage für die Umsetzung barrierefreier Webinhalte.
-
-Die Verwendung von Bootstrap 5, nativen HTML-Elementen, semantischen Tabellen und beschrifteten Formularen erleichtert die Umsetzung.
-
-Die identifizierten Probleme betreffen überwiegend konkrete Implementierungsdetails und erscheinen mit überschaubarem Aufwand behebbar.
-
-Die wichtigsten kurzfristigen Maßnahmen sind:
-
-. Farbkontraste korrigieren.
-. Skip-Link ergänzen.
-. Statusmeldungen für dynamische HTMX-Ergebnisse implementieren.
-. Sortierzustände semantisch auszeichnen.
-. Dropdown-Interaktionen überprüfen.
-. Automatisierte Accessibility-Tests integrieren.
-
-Als langfristiges Ziel wird empfohlen, die Konformität mit WCAG 2.1 AA und den einschlägigen Anforderungen der EN 301 549 anzustreben.
-
-Die Konformität muss abschließend durch eine Kombination aus automatisierten und manuellen Prüfungen nachgewiesen werden.
-
-'''''
-
-== 10. Referenzen
-
-* https://www.w3.org/TR/WCAG21/%5BWeb[https://www.w3.org/TR/WCAG21/[Web] Content Accessibility Guidelines 2.1]
-* https://www.w3.org/WAI/WCAG21/quickref/%5BWCAG[https://www.w3.org/WAI/WCAG21/quickref/[WCAG] 2.1 Quick Reference]
-* https://www.etsi.org/deliver/etsi_en/301500_301599/301549/03.02.01_60/en_301549v030201p.pdf%5BETSI[https://www.etsi.org/deliver/etsi_en/301500_301599/301549/03.02.01_60/en_301549v030201p.pdf[ETSI] EN 301 549 V3.2.1]
-* https://digital-strategy.ec.europa.eu/de/policies/web-accessibility-directive-standards-and-harmonisation%5BEU[https://digital-strategy.ec.europa.eu/de/policies/web-accessibility-directive-standards-and-harmonisation[EU] Web Accessibility Directive – Standards and Harmonisation]
-* https://getbootstrap.com/docs/5.3/getting-started/accessibility/%5BBootstrap[https://getbootstrap.com/docs/5.3/getting-started/accessibility/[Bootstrap] Accessibility]
-* https://www.deque.com/axe/core-documentation/%5Baxe-core[https://www.deque.com/axe/core-documentation/[axe-core] Documentation]
-* https://playwright.dev/docs/accessibility-testing%5BPlaywright[https://playwright.dev/docs/accessibility-testing[Playwright] Accessibility Testing]
-
-== 11. Status und Gültigkeit
-
-[cols="1,3"]
-|===
-|Attribut |Wert
-
-|Dokumenttyp
-|Technischer Accessibility-Audit
-
-|Version
-|0.1
-
-|Stand
-|06.12.2026
-
-|Prüfstatus
-|Vorläufige statische Quellcodeanalyse
-
-|Konformitätsnachweis
-|Nicht erbracht
-
-|Nächster Schritt
-|Dynamischer Browser- und Screenreader-Audit
-|===
+This document is a technical preliminary assessment based on the stated website and source revision. It is not legal advice, an accredited certification, an exhaustive audit of every route/content item, or a guarantee of accessibility for every user. The live deployment may differ from the inspected source revision. Findings that depend on computed styles, browser behavior or assistive technology must be verified against the deployed build before being treated as final defects.

@@ -63,8 +63,28 @@
             window.bootstrap.Tooltip.getOrCreateInstance(el);
         });
     }
+    function announceCatalogStatus(target, message) {
+        var statusRegion = document.getElementById('catalog-status');
+        if (!statusRegion || !target || target.id !== 'catalog-results') {
+            return;
+        }
+        statusRegion.textContent = message;
+    }
+    function announceCatalogResults(target) {
+        var source = target ? target.querySelector('[data-announce]') : null;
+        announceCatalogStatus(target, source ? source.getAttribute('data-announce') : '');
+    }
     document.addEventListener('DOMContentLoaded', function () { initCodexTooltips(document); });
-    document.body.addEventListener('htmx:afterSwap', function (evt) { initCodexTooltips(evt.detail.elt); });
+    document.body.addEventListener('htmx:afterSwap', function (evt) {
+        initCodexTooltips(evt.detail.elt);
+        announceCatalogResults(evt.detail.target);
+    });
+    document.body.addEventListener('htmx:responseError', function (evt) {
+        announceCatalogStatus(evt.detail.target, 'Could not update results. Please try again.');
+    });
+    document.body.addEventListener('htmx:sendError', function (evt) {
+        announceCatalogStatus(evt.detail.target, 'Could not update results. Please try again.');
+    });
 </script>
 </body>
 </html>

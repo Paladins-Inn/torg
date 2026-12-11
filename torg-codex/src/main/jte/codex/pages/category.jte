@@ -13,6 +13,8 @@
 
     @template.codex.fragments.filterPanel(filter = model.filterPanel())
 
+    <div id="catalog-status" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></div>
+
     <div id="catalog-results">
         @template.codex.fragments.categoryResults(model = model)
     </div>

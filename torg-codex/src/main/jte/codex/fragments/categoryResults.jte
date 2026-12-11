@@ -1,7 +1,12 @@
 @import de.paladinsinn.torg.codex.domain.catalog.ColumnDescriptor.CellKind
 @param de.paladinsinn.torg.codex.web.codex.model.TableViewModel model
 
-<div class="card shadow-sm">
+!{var resultAnnouncement = model.matchingCount() == 0
+        ? "No matching entries found for the selected criteria."
+        : "Showing " + model.matchingCount() + " of " + model.totalAccessibleCount()
+                + " accessible " + model.area().displayName().toLowerCase() + ".";}
+
+<div class="card shadow-sm" data-announce="${resultAnnouncement}">
     <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2 py-2">
         <div class="d-flex flex-wrap align-items-center gap-2 small text-muted">
             <span>
@@ -36,8 +41,8 @@
             <thead>
             <tr>
                 @for(var col : model.headers())
-                    <th scope="col">
-                        @if(col.sortable())
+                    @if(col.sortable())
+                        <th scope="col" aria-sort="${col.activeSort() ? (col.ascending() ? "ascending" : "descending") : "none"}">
                             <a href="${col.sortUrl()}"
                                hx-get="${col.sortUrl()}"
                                hx-target="#catalog-results"
@@ -50,10 +55,12 @@
                                     <i class="bi bi-arrow-down-up text-muted opacity-50 small"></i>
                                 @endif
                             </a>
-                        @else
+                        </th>
+                    @else
+                        <th scope="col">
                             <span>${col.label()}</span>
-                        @endif
-                    </th>
+                        </th>
+                    @endif
                 @endfor
             </tr>
             </thead>
