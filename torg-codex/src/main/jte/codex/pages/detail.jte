@@ -1,7 +1,8 @@
 @param de.paladinsinn.torg.codex.web.codex.model.DetailViewModel model
 
 @template.codex.layout.page(title = model.header().name(), nav = model.nav(), content = @`
-    @if(model.area() == de.paladinsinn.torg.codex.domain.catalog.CatalogArea.PUBLICATION)
+    !{var isPublication = model.area() == de.paladinsinn.torg.codex.domain.catalog.CatalogArea.PUBLICATION;}
+    @if(isPublication)
         <div hx-history="false">
     @endif
     <nav aria-label="breadcrumb" class="mb-3">
@@ -12,29 +13,38 @@
         </ol>
     </nav>
 
-    <header class="d-flex flex-wrap justify-content-between align-items-center gap-3 pb-3 mb-4 border-bottom">
-        <div class="d-flex align-items-center gap-3">
-            @if(model.area() == de.paladinsinn.torg.codex.domain.catalog.CatalogArea.PUBLICATION)
+    <header class="pb-3 mb-4 border-bottom">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+            <h1 class="h2 mb-0">${model.header().name()}</h1>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                @template.codex.fragments.badges(
+                    cosms = model.header().cosms(),
+                    clearanceSymbol = model.header().clearanceSymbol(),
+                    clearanceName = model.header().clearanceName()
+                )
+            </div>
+        </div>
+        @if(isPublication)
+            <div class="d-flex flex-column flex-lg-row justify-content-lg-between align-items-start gap-3">
                 @template.codex.fragments.publicationThumbnail(
                     url = model.thumbnailUrl(),
                     fallbackUrl = model.thumbnailFallbackUrl(),
                     alt = "",
                     extraClass = "flex-shrink-0"
                 )
-            @endif
-            <h1 class="h2 mb-0">${model.header().name()}</h1>
-        </div>
-        <div class="d-flex flex-wrap align-items-center gap-2">
-            @template.codex.fragments.badges(
-                cosms = model.header().cosms(),
-                clearanceSymbol = model.header().clearanceSymbol(),
-                clearanceName = model.header().clearanceName()
-            )
-        </div>
+                @if(!model.attributeGroups().isEmpty())
+                    <div class="d-flex flex-wrap justify-content-lg-end gap-3 flex-grow-1">
+                        @for(var group : model.attributeGroups())
+                            @template.codex.fragments.attributeGroupCard(group = group, extraClass = "flex-grow-1")
+                        @endfor
+                    </div>
+                @endif
+            </div>
+        @endif
     </header>
 
     <div class="row g-4">
-        <div class="${model.attributeGroups().isEmpty() ? "col-12" : "col-12 col-lg-8"}">
+        <div class="${(!isPublication && !model.attributeGroups().isEmpty()) ? "col-12 col-lg-8" : "col-12"}">
             @for(var prose : model.proseSections())
                 <section class="card border-0 shadow-sm mb-3">
                     <div class="card-body">
@@ -48,7 +58,7 @@
 
             @for(var embedded : model.embeddedGroups().entrySet())
                 <section class="card border-0 shadow-sm mb-3">
-                    <div class="card-header bg-white fw-semibold">${embedded.getKey()}</div>
+                    <div class="card-header fw-semibold">${embedded.getKey()}</div>
                     <ul class="list-group list-group-flush">
                         @for(var ref : embedded.getValue())
                             <li class="list-group-item d-flex justify-content-between align-items-center">
@@ -61,24 +71,10 @@
             @endfor
         </div>
 
-        @if(!model.attributeGroups().isEmpty())
+        @if(!isPublication && !model.attributeGroups().isEmpty())
             <aside class="col-12 col-lg-4">
                 @for(var group : model.attributeGroups())
-                    <div class="card shadow-sm mb-3">
-                        <div class="card-header bg-light fw-semibold">${group.title()}</div>
-                        <dl class="card-body mb-0 row g-2 small">
-                            @for(var item : group.items())
-                                <dt class="col-5 text-muted">${item.label()}</dt>
-                                <dd class="col-7 mb-0">
-                                    @if(item.markupValue() != null)
-                                        @template.codex.fragments.richText(content = item.markupValue())
-                                    @else
-                                        ${item.plainValue()}
-                                    @endif
-                                </dd>
-                            @endfor
-                        </dl>
-                    </div>
+                    @template.codex.fragments.attributeGroupCard(group = group, extraClass = "mb-3")
                 @endfor
             </aside>
         @endif
@@ -119,7 +115,7 @@
             @endfor
         </footer>
     @endif
-    @if(model.area() == de.paladinsinn.torg.codex.domain.catalog.CatalogArea.PUBLICATION)
+    @if(isPublication)
         </div>
         <script src="/js/publication-thumbnails.js" defer></script>
     @endif

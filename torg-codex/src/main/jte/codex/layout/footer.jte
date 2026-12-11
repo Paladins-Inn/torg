@@ -1,4 +1,4 @@
-<footer class="border-top bg-white py-3 mt-5 text-muted small">
+<footer class="codex-site-footer border-top py-3 mt-5 text-muted small">
     <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
         <div>
             <a class="link-secondary text-decoration-none me-3" href="/publications">

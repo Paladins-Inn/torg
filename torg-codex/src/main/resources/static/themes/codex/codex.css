@@ -1,26 +1,296 @@
 /*
- * Torg Codex Reader Theme (ADR-020, feature 006-codex-web-ui)
+ * Torg Codex Reader Theme (ADR-020, ADR-029, feature 006-codex-web-ui)
  * Scoped exclusively to the reader-facing codex UI (codex/layout/page.jte).
  */
 :root {
     --codex-brand-bg: #1b2432;
     --codex-brand-accent: #c99a3e;
     --codex-surface-subtle: #f7f8fa;
+
+    --codex-ink: #231c10;
+    --codex-ink-muted: #463c2d;
+    --codex-heading: #1b1409;
+    --codex-link: #6e2d0c;
+    --codex-link-hover: #4d1f08;
+    --codex-parchment: #efe7d4;
+    --codex-paper-wash: rgba(250, 245, 232, 0.40);
+    --codex-marble-scrim: rgba(12, 18, 26, 0.78);
+    --codex-storm-scrim: rgba(9, 13, 20, 0.82);
+    --codex-on-dark: #f2ead8;
+    --codex-accent-bright: #e8c06a;
+    --codex-rule: rgba(60, 45, 25, 0.32);
+    --codex-sidebar-width: 17rem;
 }
 
+/* Root surfaces: marble backdrop behind a sticky storm-lit sidebar */
 body.codex-reader-theme {
     min-height: 100vh;
     display: flex;
     flex-direction: column;
+    background-color: #141d24;
+    background-image: linear-gradient(var(--codex-marble-scrim), var(--codex-marble-scrim)),
+        url("img/marble.png");
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed;
+    background-repeat: no-repeat;
+
+    /* Text directly on the marble (headings, breadcrumbs, descriptions outside any
+       card) needs the light palette; parchment surfaces re-assert the dark one below. */
+    --bs-body-color: var(--codex-on-dark);
+    --bs-body-color-rgb: 242, 234, 216;
+    --bs-secondary-color: rgba(242, 234, 216, 0.75);
+    --bs-emphasis-color: #ffffff;
+    --bs-heading-color: var(--codex-on-dark);
+    --bs-link-color: var(--codex-accent-bright);
+    --bs-link-color-rgb: 232, 192, 106;
+    --bs-link-hover-color: #fff3d6;
+    --bs-link-hover-color-rgb: 255, 243, 214;
+    --bs-border-color: rgba(242, 234, 216, 0.25);
+    --bs-secondary-rgb: 70, 60, 45;
+    --bs-dark-rgb: 27, 20, 9;
 }
 
-.codex-navbar {
+/*
+ * Outline buttons and colored links rely on their own hard-coded --bs-btn-* / --bs-*-rgb
+ * values rather than the body-level overrides above, and sit directly on the textured
+ * paper.png surface (background-size: cover per element, so the visible crop under a
+ * small control varies in luminance). A near-opaque light pill (checked against the
+ * darkest sampled paper pixel: still >= 7.7:1 for both colors below) keeps text contrast
+ * independent of which part of the texture happens to render behind the control.
+ */
+.codex-reader-theme .btn-outline-secondary {
+    --bs-btn-color: var(--codex-ink-muted);
+    --bs-btn-bg: rgba(250, 245, 232, 0.85);
+    --bs-btn-border-color: var(--codex-rule);
+    --bs-btn-hover-color: var(--codex-on-dark);
+    --bs-btn-hover-bg: var(--codex-ink-muted);
+    --bs-btn-hover-border-color: var(--codex-ink-muted);
+    --bs-btn-active-color: var(--codex-on-dark);
+    --bs-btn-active-bg: var(--codex-ink-muted);
+    --bs-btn-active-border-color: var(--codex-ink-muted);
+}
+.codex-reader-theme .btn-outline-primary {
+    --bs-btn-color: var(--codex-link);
+    --bs-btn-bg: rgba(250, 245, 232, 0.85);
+    --bs-btn-border-color: var(--codex-link);
+    --bs-btn-hover-color: var(--codex-on-dark);
+    --bs-btn-hover-bg: var(--codex-link);
+    --bs-btn-hover-border-color: var(--codex-link);
+    --bs-btn-active-color: var(--codex-on-dark);
+    --bs-btn-active-bg: var(--codex-link);
+    --bs-btn-active-border-color: var(--codex-link);
+}
+
+@media (max-width: 991.98px) {
+    body.codex-reader-theme {
+        background-attachment: scroll;
+    }
+}
+
+.codex-skip-link {
+    position: absolute;
+    top: -3rem;
+    left: 0.5rem;
+    z-index: 1090;
+    padding: 0.5rem 1rem;
     background-color: var(--codex-brand-bg);
-    border-bottom: 3px solid var(--codex-brand-accent);
+    color: var(--codex-on-dark);
+    border-radius: 0.25rem;
+    transition: top 100ms ease-in;
+}
+.codex-skip-link:focus {
+    top: 0.5rem;
+    color: var(--codex-on-dark);
+}
+
+.codex-body-row {
+    flex: 1 0 auto;
+    align-items: stretch;
 }
 
 .codex-main {
-    flex: 1 0 auto;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+/* Parchment surface used for cards, tables, panels and prose */
+.codex-paper {
+    background-color: var(--codex-parchment);
+    background-image: linear-gradient(var(--codex-paper-wash), var(--codex-paper-wash)),
+        url("img/paper.png");
+    background-size: cover;
+    background-position: center;
+    color: var(--codex-ink);
+    border: 1px solid var(--codex-rule);
+    box-shadow: 0 0.5rem 1.25rem rgba(10, 8, 4, 0.35);
+}
+
+.codex-reader-theme .card,
+.codex-reader-theme .list-group-item,
+.codex-reader-theme .toast,
+.codex-reader-theme .codex-site-footer {
+    background-color: var(--codex-parchment);
+    background-image: linear-gradient(var(--codex-paper-wash), var(--codex-paper-wash)),
+        url("img/paper.png");
+    background-size: cover;
+    background-position: center;
+    color: var(--codex-ink);
+    --bs-card-bg: transparent;
+    --bs-list-group-bg: transparent;
+    --bs-list-group-color: var(--codex-ink);
+
+    /* Re-assert the dark palette for plain <a>/.text-muted descendants: the body-level
+       vars above are tuned for text directly on the marble, not on this parchment. */
+    --bs-body-color: var(--codex-ink);
+    --bs-body-color-rgb: 35, 28, 16;
+    --bs-secondary-color: var(--codex-ink-muted);
+    --bs-emphasis-color: var(--codex-heading);
+    --bs-heading-color: var(--codex-heading);
+    --bs-link-color: var(--codex-link);
+    --bs-link-color-rgb: 110, 45, 12;
+    --bs-link-hover-color: var(--codex-link-hover);
+    --bs-link-hover-color-rgb: 77, 31, 8;
+    --bs-border-color: var(--codex-rule);
+}
+
+.codex-reader-theme .card-header,
+.codex-reader-theme .card-footer {
+    background-color: rgba(60, 45, 25, 0.10);
+    border-color: var(--codex-rule);
+}
+
+.codex-reader-theme .codex-banner {
+    background-color: var(--codex-brand-bg);
+    background-image: none;
+    color: var(--codex-on-dark);
+    border-color: var(--codex-brand-bg);
+}
+
+.codex-reader-theme .form-control,
+.codex-reader-theme .form-select {
+    background-color: rgba(255, 253, 246, 0.65);
+    border-color: var(--codex-rule);
+    color: var(--codex-ink);
+}
+.codex-reader-theme .form-control:focus,
+.codex-reader-theme .form-select:focus {
+    background-color: rgba(255, 253, 246, 0.85);
+    color: var(--codex-ink);
+}
+
+.codex-reader-theme .table {
+    --bs-table-bg: transparent;
+    --bs-table-striped-bg: rgba(90, 65, 30, 0.07);
+    --bs-table-hover-bg: rgba(90, 65, 30, 0.12);
+    color: var(--codex-ink);
+}
+.codex-reader-theme .codex-table thead {
+    background-color: rgba(60, 45, 25, 0.12);
+    color: var(--codex-heading);
+}
+
+/* Prose typography for sanitized Markdown output */
+.codex-prose {
+    font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+    max-width: 72ch;
+    line-height: 1.7;
+    color: var(--codex-ink);
+}
+.codex-prose h1, .codex-prose h2, .codex-prose h3, .codex-prose h4 {
+    color: var(--codex-heading);
+    font-weight: 700;
+}
+.codex-prose a {
+    color: var(--codex-link);
+}
+.codex-prose a:hover {
+    color: var(--codex-link-hover);
+}
+.codex-prose blockquote {
+    border-left: 3px solid var(--codex-rule);
+    padding-left: 1rem;
+    color: var(--codex-ink-muted);
+    font-style: italic;
+}
+.codex-prose table {
+    width: 100%;
+    border-collapse: collapse;
+}
+.codex-prose th, .codex-prose td {
+    border: 1px solid var(--codex-rule);
+    padding: 0.4rem 0.6rem;
+}
+.codex-prose code {
+    background-color: rgba(60, 45, 25, 0.10);
+    border-radius: 0.2rem;
+    padding: 0.1rem 0.3rem;
+}
+
+/* Left sidebar navigation, lit by the storm texture */
+.codex-sidebar {
+    width: 100%;
+    background-color: #0a0d12;
+    background-image: linear-gradient(var(--codex-storm-scrim), var(--codex-storm-scrim)),
+        url("img/thunder.png");
+    background-size: cover;
+    background-position: center;
+    color: var(--codex-on-dark);
+    border-right: 3px solid var(--codex-brand-accent);
+}
+@media (min-width: 992px) {
+    .codex-sidebar {
+        width: var(--codex-sidebar-width);
+        flex: 0 0 var(--codex-sidebar-width);
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        overflow-y: auto;
+    }
+}
+
+.codex-sidebar-brand img {
+    max-width: 100%;
+    height: auto;
+}
+
+.codex-sidebar-section-toggle {
+    background: none;
+    border: none;
+    width: 100%;
+    text-align: left;
+    color: var(--codex-on-dark);
+}
+.codex-sidebar-section-toggle:hover,
+.codex-sidebar-section-toggle:focus {
+    color: var(--codex-accent-bright);
+}
+
+.codex-sidebar .nav-link {
+    color: var(--codex-on-dark);
+    border-left: 3px solid transparent;
+}
+.codex-sidebar .nav-link:hover,
+.codex-sidebar .nav-link:focus {
+    background-color: rgba(255, 255, 255, 0.08);
+}
+.codex-sidebar .nav-link.active {
+    background-color: rgba(0, 0, 0, 0.25);
+    border-left-color: var(--codex-accent-bright);
+    font-weight: 600;
+}
+
+.codex-top-bar {
+    background-color: #0a0d12;
+    background-image: linear-gradient(var(--codex-storm-scrim), var(--codex-storm-scrim)),
+        url("img/thunder.png");
+    background-size: cover;
+    background-position: center;
+    border-bottom: 3px solid var(--codex-brand-accent);
+}
+.codex-top-bar .codex-sidebar-brand img {
+    height: 2.25rem;
+    width: auto;
 }
 
 /* Clearance level Greek symbol badge */
@@ -117,4 +387,3 @@ a.entity-ref {
 .publication-thumbnail.is-loaded .publication-thumbnail-img {
     opacity: 1;
 }
-

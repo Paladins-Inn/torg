@@ -175,6 +175,16 @@ Die tatsächlichen Farbwerte müssen anschließend für alle relevanten Hintergr
 
 Insbesondere sind auch Badges, Links, Navigationszustände und interaktive Elemente zu berücksichtigen.
 
+==== Umsetzung (ADR-029, 2026-12-11)
+
+`codex.css` überschreibt seitdem `--bs-secondary-color` (die von `.text-muted` konsumierte Variable)
+zusammen mit `--bs-body-color` und `--bs-link-color` innerhalb von `body.codex-reader-theme` auf
+`#463c2d` beziehungsweise `#231c10` und `#6e2d0c`. Gegen die tatsächlich ausgelieferten Hintergründe
+(`paper.png`, lokal verrechnet mit `--codex-paper-wash`) wurden die Kontrastverhältnisse anhand der
+Pixel-Luminanz der Assets nachgerechnet: mindestens 5,4:1 für `--codex-ink-muted`/Links und
+mindestens 8,9:1 für den Haupttext -- oberhalb der hier geforderten 4,5:1. Badges und Navigationszustände
+wurden dabei nicht pauschal mitgeändert; siehe ADR-029 für die vollständige Begründung.
+
 === FINDING-002: Fehlende Statusmeldungen bei dynamischen Suchergebnissen
 
 [cols="1,3"]
@@ -322,6 +332,13 @@ Den Trigger als nativen Button implementieren:
 
 Anschließend sind die Bootstrap-Dropdown-Interaktionen mit Tastatur und Screenreader zu überprüfen.
 
+==== Umsetzung (ADR-029, 2026-12-11)
+
+Die Top-Navbar (`navbar.jte`) wurde durch eine linke Sidebar (`codex/layout/sidebar.jte`) ersetzt.
+Die Abschnittsgruppen verwenden jetzt native `<button type="button" data-bs-toggle="collapse"
+aria-expanded="..." aria-controls="...">`-Elemente statt `<a role="button"
+data-bs-toggle="dropdown">`.
+
 === FINDING-005: Ungeeignete Überschriftenhierarchie
 
 [cols="1,3"]
@@ -407,6 +424,12 @@ Das Haupt-Element erhält eine passende ID:
 <main id="main-content" class="codex-main container py-4"> ----
 
 Bootstrap stellt mit `visually-hidden-focusable` bereits eine geeignete Hilfsklasse zur Verfügung.
+
+==== Umsetzung (ADR-029, 2026-12-11)
+
+`page.jte` enthält jetzt als erstes Body-Kind-Element
+`<a class="codex-skip-link visually-hidden-focusable" href="#codex-main">Skip to main
+content</a>`, und `<main id="codex-main" ... tabindex="-1">` ist das Sprungziel.
 
 == 4. Positive Befunde
 

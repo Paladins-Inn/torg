@@ -18,7 +18,7 @@
             @endif
 
             <div class="card border-0 shadow-sm">
-                <div class="card-header bg-dark text-white py-3">
+                <div class="card-header codex-banner py-3">
                     <h1 class="h5 mb-0">
                         <i class="bi bi-key-fill me-2 text-warning"></i>DriveThruRPG Library Sign In
                     </h1>
@@ -49,7 +49,7 @@
                         </div>
                     </form>
                 </div>
-                <div class="card-footer bg-light small text-muted py-3">
+                <div class="card-footer small text-muted py-3">
                     <i class="bi bi-question-circle me-1"></i>Where do I find my key? Open your
                     <a href="https://www.drivethrurpg.com/account_edit.php" target="_blank" rel="noopener noreferrer">
                         DriveThruRPG Account Settings

@@ -17,24 +17,39 @@
         <meta name="_csrf_parameter" content="${effectiveCsrf.parameterName()}">
     @endif
     <title>${title} - Torg Codex</title>
+    <link rel="icon" href="/themes/codex/img/favicon.ico" sizes="48x48 32x32">
     <link rel="stylesheet" href="/webjars/bootstrap/dist/css/bootstrap.min.css">
     <link rel="stylesheet" href="/webjars/bootstrap-icons/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="/themes/codex/codex.css">
 </head>
 <body class="codex-reader-theme">
-@template.codex.layout.navbar(nav = nav)
-<div id="codex-toast-container"
-     class="toast-container position-fixed top-0 end-0 p-3 codex-toast-region"
-     data-stream-url="${effectiveRegion.streamEndpoint()}"
-     data-ack-url="${effectiveRegion.ackEndpoint()}">
-    @if(!effectiveRegion.initialToasts().isEmpty())
-        @template.codex.fragments.toasts(toasts = effectiveRegion.initialToasts())
-    @endif
+<a class="codex-skip-link visually-hidden-focusable" href="#codex-main">Skip to main content</a>
+<div class="codex-top-bar d-flex d-lg-none align-items-center justify-content-between px-3 py-2">
+    <a class="codex-sidebar-brand" href="/">
+        <img src="/themes/codex/img/torg_logo.webp" alt="Torg Codex" width="1080" height="305">
+    </a>
+    <button class="btn btn-outline-light btn-sm" type="button" data-bs-toggle="offcanvas"
+            data-bs-target="#codexSidebar" aria-controls="codexSidebar" aria-label="Toggle navigation">
+        <i class="bi bi-list fs-4"></i>
+    </button>
 </div>
-<main class="codex-main container py-4">
-    ${content}
-</main>
-@template.codex.layout.footer()
+<div class="d-flex flex-column flex-lg-row codex-body-row">
+    @template.codex.layout.sidebar(nav = nav)
+    <div class="d-flex flex-column flex-grow-1" style="min-width: 0;">
+        <div id="codex-toast-container"
+             class="toast-container position-fixed top-0 end-0 p-3 codex-toast-region"
+             data-stream-url="${effectiveRegion.streamEndpoint()}"
+             data-ack-url="${effectiveRegion.ackEndpoint()}">
+            @if(!effectiveRegion.initialToasts().isEmpty())
+                @template.codex.fragments.toasts(toasts = effectiveRegion.initialToasts())
+            @endif
+        </div>
+        <main id="codex-main" class="codex-main container py-4" tabindex="-1">
+            ${content}
+        </main>
+        @template.codex.layout.footer()
+    </div>
+</div>
 <script src="/webjars/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
 <script src="/webjars/htmx.org/dist/htmx.min.js"></script>
 <script src="/js/csrf.js"></script>

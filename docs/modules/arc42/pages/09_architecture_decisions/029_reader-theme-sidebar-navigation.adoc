@@ -1,0 +1,81 @@
+:adr-title: Reader Theme: Textured Parchment/Marble Surfaces and Left Sidebar Navigation
+:adr-state: Accepted
+:adr-date: 2026-12-11
+:adr-author: klenkes74
+:adr-body: Torg Codex maintainers
+:adr-seq: 029
+:adr-short: ADR-{adr-seq}
+= {adr-short} -- {adr-title}
+include::partial$config.adoc[]
+
+== Context
+
+{adr-020} adopted Bootstrap 5 for the reader UI but left its own "Recognizable Default Styling"
+consequence unaddressed: `themes/codex/codex.css` defined only badge colors and a thumbnail frame,
+so the rendered UI was uncustomized Bootstrap light mode with no background, card, or typography
+treatment. {adr-020}'s Context also specifies "grouped dropdown menus and mobile-collapsible
+navigation" as the top-bar navigation pattern.
+
+Several Torg-themed raster textures (`marble.png`, `paper.png`, `thunder.png`) and a vector brand
+mark (`torg_logo.webp`) were added to `static/themes/codex/img/` to give the reader a parchment-
+and-storm visual identity distinct from the generic default. Using them as literal backgrounds
+behind body text, rather than as decorative accents, is a readability risk: both `marble.png` and
+`thunder.png` contain pale cloud/lightning regions bright enough that light text drops to roughly
+1.5:1 contrast, and the accessibility audit (`08_concepts/accessability.adoc`, FINDING-001) already
+flags this exact stylesheet for `--bs-secondary-color`/`.text-muted` contrast below WCAG 2.1 AA.
+
+Separately, the existing top navbar does not scale to the number of catalog categories once a
+textured brand mark replaces the plain wordmark; a vertical panel accommodates the full category
+list without a second row of dropdowns, and gives the mobile fallback an obvious `offcanvas` affordance.
+
+== Decision
+
+* **Scrim-then-paint, not plain `url()` backgrounds.** Every dark texture (`marble.png` behind the
+  page body, `thunder.png` behind the sidebar) is rendered through a solid-color linear-gradient
+  scrim (`rgba(12,18,26,0.78)` / `rgba(9,13,20,0.82)`) stacked under the image via CSS
+  `background-image: linear-gradient(...), url(...)`. `paper.png` is lightened with a
+  `rgba(250,245,232,0.40)` wash for the same reason in the opposite direction. Token values were
+  checked against sampled pixel luminance from the actual assets (worst case ~8.9:1 for body ink on
+  paper, ~9.5:1 for sidebar text on the storm scrim) -- comfortably above the WCAG AA 4.5:1 floor
+  this ADR is partly written to satisfy, not just a stylistic choice.
+* **Raster textures over CSS gradients/patterns.** The textures are specific, already-produced art
+  assets with the intended Torg mood (nebula marble, storm-lit sidebar, aged parchment); approximating
+  them with CSS-only gradients would be a worse visual match for no build-complexity benefit, since
+  {adr-020} already commits to serving plain static image assets with no Node/Sass pipeline.
+* **Left sidebar (`codex/layout/sidebar.jte`) replaces the top navbar**, built from Bootstrap's
+  `offcanvas-lg` utility so one markup block renders as a permanent `position: sticky` column at
+  `>= lg` and as a slide-over panel (triggered from a slim mobile top bar) below it -- no new JS
+  dependency beyond the already-bundled Bootstrap JS. Section groups use native `<button
+  data-bs-toggle="collapse">` elements instead of `dropdown-toggle` anchors, which also resolves
+  accessibility FINDING-004's request for native buttons over anchor-triggered dropdowns.
+* **`torg_logo.webp` replaces the icon-font wordmark** in the sidebar brand slot and the mobile top
+  bar, with `alt="Torg Codex"` preserving the accessible name the text link previously had.
+* The admin theme (`themes/admin/admin.css`, `/admin/**`) is explicitly out of scope and keeps its
+  separate dark utility styling per {adr-020} Decision point 3.
+
+== Consequences
+
+* `codex/layout/navbar.jte` is deleted; `NavContextViewModel` and its `NavSectionGroup`/
+  `isSectionActive`/`activeArea` contract are unchanged, so controllers and existing navigation
+  tests needed no changes beyond the template this data is rendered into.
+* `codex.css` grows from 3 to 12 custom properties and gains body-level `--bs-*` overrides
+  (`--bs-body-color`, `--bs-secondary-color`, `--bs-link-color`, etc.) scoped to
+  `body.codex-reader-theme`, which is the "Easy Domain Theming via CSS Variables" customization path
+  {adr-020} already names -- no Sass recompilation is introduced.
+* `marble.png`, `paper.png`, and `thunder.png` are recompressed in place (palette quantization,
+  alpha flattened onto an opaque fill) to keep the added per-page payload reasonable; pixel
+  dimensions are unchanged since all three are used as `background-size: cover` textures, not
+  foreground images.
+* Bootstrap surface utilities that would otherwise paint a flat rectangle over the textured
+  surfaces (`bg-white`, `table-light` on `<thead>`) are removed from the reader templates that used
+  them; semantic/status utilities (`alert-info`/`alert-danger`/`alert-warning`, `bg-warning-subtle`,
+  `text-bg-*` badges) are deliberately left on Bootstrap's own accessible color system rather than
+  flattened to parchment, since repainting them would destroy the color-coded meaning they carry.
+* A new `CodexReaderThemeTest` asserts the favicon link, logo `alt` text, skip link, and
+  `<nav aria-label="Main navigation">` are present, and that rendered reader HTML contains none of
+  `bg-white`, `table-light`, `text-bg-light` as a regression guard against this cleanup being undone.
+
+== Further Reading
+
+* {adr-020}
+* `08_concepts/accessability.adoc` (FINDING-001, FINDING-004)

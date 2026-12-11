@@ -4,7 +4,7 @@
     <div class="row justify-content-center my-5">
         <div class="col-12 col-md-8 col-lg-5">
             <div class="card border-0 shadow-sm">
-                <div class="card-header bg-dark text-white py-3">
+                <div class="card-header codex-banner py-3">
                     <h1 class="h5 mb-0">
                         <i class="bi bi-box-arrow-right me-2 text-warning"></i>Sign Out of Torg Codex
                     </h1>

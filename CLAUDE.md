@@ -114,6 +114,7 @@ The project is a four-module Maven Reactor with strict Hexagonal Architecture bo
 | 026 | `026_editorial-markdown-editor.adoc` |
 | 027 | `027_kubernetes-mounted-secret-configuration.adoc` |
 | 028 | `028_price-split-single-deployment-migration.adoc` |
+| 029 | `029_reader-theme-sidebar-navigation.adoc` |
 
 > This index MUST be kept in sync whenever an ADR is added, renamed, or superseded.
 

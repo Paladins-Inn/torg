@@ -14,7 +14,7 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * Shared global navigation context rendered in {@code codex/layout/navbar.jte} and
+ * Shared global navigation context rendered in {@code codex/layout/sidebar.jte} and
  * {@code codex/layout/page.jte} (FR-002, FR-005, FR-014, FR-019).
  *
  * @param activeArea    currently active catalog area, or {@code null} on home/auth pages

@@ -1,0 +1,18 @@
+@param de.paladinsinn.torg.codex.web.codex.model.AttributeGroupViewModel group
+@param String extraClass = ""
+
+<div class="card shadow-sm${extraClass.isEmpty() ? "" : " " + extraClass}">
+    <div class="card-header fw-semibold">${group.title()}</div>
+    <dl class="card-body mb-0 row g-2 small">
+        @for(var item : group.items())
+            <dt class="col-5 text-muted">${item.label()}</dt>
+            <dd class="col-7 mb-0">
+                @if(item.markupValue() != null)
+                    @template.codex.fragments.richText(content = item.markupValue())
+                @else
+                    ${item.plainValue()}
+                @endif
+            </dd>
+        @endfor
+    </dl>
+</div>

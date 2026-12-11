@@ -1,0 +1,67 @@
+@param de.paladinsinn.torg.codex.web.codex.model.NavContextViewModel nav
+
+<aside class="codex-sidebar offcanvas-lg offcanvas-start d-flex flex-column" tabindex="-1"
+       id="codexSidebar" aria-labelledby="codexSidebarLabel">
+    <div class="offcanvas-header d-lg-none">
+        <h2 class="offcanvas-title h6 mb-0" id="codexSidebarLabel">Navigation</h2>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body d-flex flex-column flex-grow-1 p-3">
+        <a class="codex-sidebar-brand d-none d-lg-block mb-3" href="/">
+            <img src="/themes/codex/img/torg_logo.webp" alt="Torg Codex" width="1080" height="305">
+        </a>
+
+        <nav aria-label="Main navigation" class="flex-grow-1 overflow-y-auto">
+            @for(var group : nav.sections())
+                !{var sectionId = "nav-section-" + group.section().getSlug();}
+                <div class="mb-2">
+                    <button class="codex-sidebar-section-toggle btn d-flex align-items-center justify-content-between py-2 fw-semibold"
+                            type="button" data-bs-toggle="collapse" data-bs-target="#${sectionId}"
+                            aria-expanded="${nav.isSectionActive(group.section())}" aria-controls="${sectionId}">
+                        <span><i class="bi ${group.section().getIcon()} me-2"></i>${group.section().getDisplayName()}</span>
+                        <i class="bi bi-chevron-down small"></i>
+                    </button>
+                    <div class="collapse${nav.isSectionActive(group.section()) ? " show" : ""}" id="${sectionId}">
+                        <ul class="nav flex-column ms-3">
+                            @for(var area : group.areas())
+                                <li class="nav-item">
+                                    <a class="nav-link py-1${nav.activeArea() == area ? " active" : ""}"
+                                       href="${area.canonicalPath()}">
+                                        <i class="bi ${area.icon()} me-2"></i>${area.displayName()}
+                                    </a>
+                                </li>
+                            @endfor
+                        </ul>
+                    </div>
+                </div>
+            @endfor
+        </nav>
+
+        <div class="mt-auto pt-3 border-top border-light-subtle d-flex flex-column gap-2">
+            <span class="badge rounded-pill text-bg-secondary align-self-start">
+                <i class="bi ${nav.signedIn() ? "bi-unlock-fill" : "bi-book"} me-1"></i>${nav.authStatusTag()}
+            </span>
+            @if(nav.signedIn())
+                <form method="post"
+                      action="/library/reload"
+                      hx-post="/library/reload"
+                      hx-target="#codex-toast-container"
+                      hx-swap="beforeend">
+                    @if(nav.csrf() != null)
+                        <input type="hidden" name="${nav.csrf().parameterName()}" value="${nav.csrf().token()}">
+                    @endif
+                    <button type="submit" class="btn btn-sm btn-outline-warning w-100">
+                        <i class="bi bi-arrow-clockwise me-1"></i>Reload Library
+                    </button>
+                </form>
+                <a class="btn btn-sm btn-outline-light w-100" href="/logout">
+                    <i class="bi bi-box-arrow-right me-1"></i>Sign Out
+                </a>
+            @else
+                <a class="btn btn-sm btn-warning w-100" href="/login">
+                    <i class="bi bi-key-fill me-1"></i>Sign In
+                </a>
+            @endif
+        </div>
+    </div>
+</aside>

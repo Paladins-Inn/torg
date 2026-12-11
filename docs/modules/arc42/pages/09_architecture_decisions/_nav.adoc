@@ -1,4 +1,5 @@
 *** xref:09_architecture_decisions/index.adoc[]
+**** xref:09_architecture_decisions/029_reader-theme-sidebar-navigation.adoc[]
 **** xref:09_architecture_decisions/028_price-split-single-deployment-migration.adoc[]
 **** xref:09_architecture_decisions/027_kubernetes-mounted-secret-configuration.adoc[]
 **** xref:09_architecture_decisions/026_editorial-markdown-editor.adoc[]

@@ -2,7 +2,7 @@
 @param de.paladinsinn.torg.codex.web.codex.model.TableViewModel model
 
 <div class="card shadow-sm">
-    <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2 py-2">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2 py-2">
         <div class="d-flex flex-wrap align-items-center gap-2 small text-muted">
             <span>
                 Showing <strong>${model.matchingCount()}</strong> of <strong>${model.totalAccessibleCount()}</strong>
@@ -33,7 +33,7 @@
 
     <div class="table-responsive">
         <table class="table table-striped table-hover align-middle codex-table mb-0">
-            <thead class="table-light">
+            <thead>
             <tr>
                 @for(var col : model.headers())
                     <th scope="col">
