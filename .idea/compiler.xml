@@ -7,6 +7,8 @@
         <sourceOutputDir name="target/generated-sources/annotations" />
         <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
         <outputRelativeToContentRoot value="true" />
+        <module name="web" />
+        <module name="postprocessor" />
       </profile>
       <profile name="Annotation profile for torg-codex-domain" enabled="true">
         <sourceOutputDir name="target/generated-sources/annotations" />
@@ -65,10 +67,7 @@
       <module name="delphi-council-service" target="17" />
       <module name="delphi-council-webui" target="17" />
       <module name="kp-rpg-drivethru" target="21" />
-      <module name="parent" target="1.5" />
-      <module name="postprocessor" target="16" />
       <module name="torganized-play" target="17" />
-      <module name="web" target="16" />
     </bytecodeTargetLevel>
   </component>
   <component name="JavacSettings">

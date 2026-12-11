@@ -323,23 +323,64 @@ body.codex-reader-theme {
 .badge-cosm {
     font-weight: 600;
     letter-spacing: 0.01em;
+    background-repeat: no-repeat;
+    background-position: 6px center;
+    background-size: 14px 14px;
+    padding-left: 26px;
 }
-.badge-cosm-aysle { background-color: #2b5b84; color: #ffffff; }
-.badge-cosm-core-earth { background-color: #2e6f40; color: #ffffff; }
-.badge-cosm-cyberpapacy { background-color: #6f2da8; color: #ffffff; }
-.badge-cosm-living-land { background-color: #4f772d; color: #ffffff; }
-.badge-cosm-nile-empire { background-color: #b5830e; color: #111111; }
-.badge-cosm-orrorsh { background-color: #6b1d1d; color: #ffffff; }
-.badge-cosm-pan-pacifica { background-color: #0d7377; color: #ffffff; }
-.badge-cosm-tharkold { background-color: #3d3d3d; color: #f5b700; }
-.badge-cosm-universal { background-color: #495057; color: #ffffff; }
-.badge-cosm-unknown { background-color: #6c757d; color: #ffffff; }
+.badge-cosm-aysle { background-color: #2b5b84; color: #ffffff; background-image: url("/icons/cosm_aysle.webp"); }
+.badge-cosm-core-earth { background-color: #2e6f40; color: #ffffff; background-image: url("/icons/cosm_core_earth.webp"); }
+.badge-cosm-cyberpapacy { background-color: #6f2da8; color: #ffffff; background-image: url("/icons/cosm_cyberpapacy.webp"); }
+.badge-cosm-living-land { background-color: #4f772d; color: #ffffff; background-image: url("/icons/cosm_living_land.webp"); }
+.badge-cosm-nile-empire { background-color: #b5830e; color: #111111; background-image: url("/icons/cosm_nile_empire.webp"); }
+.badge-cosm-orrorsh { background-color: #6b1d1d; color: #ffffff; background-image: url("/icons/cosm_orrorsh.webp"); }
+.badge-cosm-pan-pacifica { background-color: #0d7377; color: #ffffff; background-image: url("/icons/cosm_pan_pacifica.webp"); }
+.badge-cosm-tharkold { background-color: #3d3d3d; color: #f5b700; background-image: url("/icons/cosm_tharkold.webp"); }
+/* "Universal" and "unknown" are not in-fiction cosms, so they deliberately have no icon file. */
+.badge-cosm-universal { background-color: #495057; color: #ffffff; padding-left: 0.65em; background-image: none; }
+.badge-cosm-unknown { background-color: #6c757d; color: #ffffff; padding-left: 0.65em; background-image: none; }
 
 /* In-text entity cross-reference links */
 a.entity-ref {
     font-weight: 500;
     text-decoration: underline dotted;
     text-underline-offset: 0.18em;
+}
+
+/*
+ * Game-mechanic token icons ([shock], [possibilities], ... -- GameTokenProcessor/GameTokenRegistry).
+ * Each <span class="game-token game-token-<name>"> is an empty inline box; the icon is purely a
+ * background-image, so a new token only needs an entry here, never a template or Java change.
+ */
+.game-token {
+    display: inline-block;
+    width: 1.1em;
+    height: 1.1em;
+    vertical-align: -0.15em;
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: contain;
+}
+.game-token-shock { background-image: url("/icons/shock.webp"); }
+.game-token-wound { background-image: url("/icons/wound.webp"); }
+.game-token-stymied { background-image: url("/icons/stymied.webp"); }
+.game-token-stymied2 { background-image: url("/icons/very_stymied.webp"); }
+.game-token-vulnerable { background-image: url("/icons/vulnerable.webp"); }
+.game-token-vulnerable2 { background-image: url("/icons/very_vulnerable.webp"); }
+.game-token-restrained { background-image: url("/icons/restrained.webp"); }
+.game-token-disconnect { background-image: url("/icons/disconnect.webp"); }
+.game-token-waiting { background-image: url("/icons/waiting.webp"); }
+.game-token-possibilities { background-image: url("/icons/possibility.webp"); }
+.game-token-bd { background-image: url("/icons/bd.svg"); }
+.game-token-aim { background-image: url("/icons/aim.webp"); }
+.game-token-malfunction { background-image: url("/icons/malfunction.webp"); }
+.game-token-concentration { background-image: url("/icons/concentration.webp"); }
+/* No icon file yet for: reload, shotgun, small, dazing, fatigues, head. Add
+   /icons/<name>.webp (or .svg) and a ".game-token-<name> { background-image: ... }"
+   rule here -- the markup side already renders these classes, nothing else to change. */
+.game-token-unknown {
+    border: 1px dashed var(--codex-rule);
+    border-radius: 0.2rem;
 }
 
 /* htmx loading indicator */

@@ -8,6 +8,7 @@ package de.paladinsinn.torg.codex.api.security;
 import de.paladinsinn.torg.codex.domain.access.OwnedProducts;
 import de.paladinsinn.torg.codex.domain.markup.Censor;
 import de.paladinsinn.torg.codex.domain.markup.ConditionalBlockProcessor;
+import de.paladinsinn.torg.codex.domain.markup.EntityBlockProcessor;
 import de.paladinsinn.torg.codex.domain.markup.EntityReferenceProcessor;
 import de.paladinsinn.torg.codex.domain.markup.GameTokenProcessor;
 import de.paladinsinn.torg.codex.domain.markup.MarkdownProcessor;
@@ -99,8 +100,15 @@ class CurrentUserCensorFactoryTest {
     void ownerWithoutExplicitCoreAuthorityGetsCoreGatedOutputInPipelineOrder() {
         SecurityContextHolder.getContext().setAuthentication(UsernamePasswordAuthenticationToken.authenticated(
                 "owner", null, List.of(new SimpleGrantedAuthority("ROLE_sourcebook-aysle"))));
-        TorgMarkupService pipeline = new TorgMarkupService(new ConditionalBlockProcessor(), new EntityReferenceProcessor(),
-                new RawHtmlProcessor(), new GameTokenProcessor(), new MarkdownProcessor());
+        var conditionalProcessor = new ConditionalBlockProcessor();
+        var entityProcessor = new EntityReferenceProcessor();
+        var rawHtmlProcessor = new RawHtmlProcessor();
+        var gameTokenProcessor = new GameTokenProcessor();
+        var markdownProcessor = new MarkdownProcessor();
+        TorgMarkupService pipeline = new TorgMarkupService(conditionalProcessor, entityProcessor, rawHtmlProcessor,
+                new EntityBlockProcessor((area, slug) -> java.util.Optional.empty(), conditionalProcessor,
+                        entityProcessor, rawHtmlProcessor, gameTokenProcessor, markdownProcessor),
+                gameTokenProcessor, markdownProcessor);
         try {
             String rendered = new CurrentUserCensorFactory(new ProductOwnershipResolver(), pipeline).create()
                     .apply("<IF:core-rulebook>**Core** passage</IF><IF:!core-rulebook>Upsell</IF>");

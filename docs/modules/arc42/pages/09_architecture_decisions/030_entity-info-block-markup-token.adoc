@@ -1,0 +1,114 @@
+:adr-title: [BLOCK:area:slug] Inline Entity Info Card Markup Token
+:adr-state: Accepted
+:adr-date: 2026-12-11
+:adr-author: klenkes74
+:adr-body: Torg Codex maintainers
+:adr-seq: 030
+:adr-short: ADR-{adr-seq}
+= {adr-short} -- {adr-title}
+include::partial$config.adoc[]
+
+== Context
+
+Authors wanted a way to embed a small info card for another catalog entry directly inside a
+prose field -- e.g. `[BLOCK:threat:ape]` inside a Threat's special-ability text, showing the
+referenced Ape's key stats (or, for an entry with no stat block, its descriptive text) without the
+reader leaving the page. This is a new capability, not a styling variant of an existing one: unlike
+every current markup stage, it needs to look up a *different* catalog entry and decide whether the
+current reader may see it -- i.e. it needs data access and a DRM decision, neither of which any
+existing markup processor has.
+
+The markup pipeline is pure, framework-free domain logic (ADR-016); introducing data access into it
+naively would either break that purity or force a duplicate, ad-hoc ownership check, which
+constitution Section V explicitly prohibits ("Resolving product ownership via principal-type-specific
+lookups ... or maintaining parallel ownership services is strictly prohibited").
+
+== Decision
+
+=== Syntax and pipeline position
+
+`[BLOCK:area:slug]` joins the existing bracket-token family (`[HTML:...]`, `[token]`), with the
+`BLOCK` keyword matched case-insensitively and `area`/`slug` matched case-sensitively, exactly like
+entity references. It is implemented as a sixth pipeline stage, inserted between Raw HTML and Game
+Tokens:
+
+`1. Conditional product blocks -> 2. Entity references -> 3. Raw HTML -> 3b. Entity info blocks
+([BLOCK:area:slug]) -> 4. Game tokens -> 5. CommonMark -> 6. OWASP sanitizer`
+
+The constitution's Section VI pipeline description and `08_concepts/torg_data/markup-syntax.adoc`
+are amended to document this stage, the token's syntax, and the rendered `<table class="entity-block
+entity-block-<area>">` shape.
+
+=== No new authorization mechanism
+
+`EntityBlockProcessor` (new domain class, `torg-codex-domain`) never decides whether the referenced
+entry is visible. It depends on a new domain port, `BlockContentResolver`, and renders exactly what
+it is given: a field-based card, a prose card, or (`BlockContent.locked(...)`) a purchase-teaser
+card -- never a mix.
+
+`CatalogBlockContentResolver` (new class, `torg-codex-application`, wired in `MarkupConfiguration`
+alongside the other processor beans per the ADR-016 pattern) is the sole implementation. It resolves
+the area tag against `CatalogArea.singularTag()` across all 17 areas (not just the 14 entity-
+reference-eligible ones -- Publication/Article/Tag carry no DRM and are just as embeddable), then
+calls `CatalogBrowseQuery.findDetail(area, slug)` -- the exact same method, with the exact same
+caller-ownership resolution, that the referenced entry's own detail page already uses. A
+`GrantedProductEntry`/`PublicReferenceEntry` result renders fields/prose; a `RestrictedTeaser`
+renders the locked card; `Absent` (or an unrecognized area tag) resolves to empty, which
+`EntityBlockProcessor` renders as a small visible "Unknown area: slug" marker -- authoring mistakes
+stay discoverable, the same philosophy `GameTokenProcessor` already applies to unknown tokens.
+
+=== Field selection
+
+Per catalog area: the descriptor's first `Attributes` section if it has any non-blank fields (e.g.
+"Attributes & Defenses" for a Threat), otherwise its primary `Prose` section (empty title),
+falling back to the first non-blank titled `Prose` section found (e.g. an Item with no stat fields
+falls back to its descriptive text). This mirrors `CodexViewMapper`'s existing detail-page section
+walk exactly -- no new "what to show" rules were invented.
+
+=== Recursion safety
+
+Field and prose values are rendered through a *second*, private sub-pipeline
+(conditional blocks, entity references, raw HTML, game tokens, Markdown) built from the same
+processor beans but explicitly excluding `EntityBlockProcessor` itself. A referenced entry's own
+text can therefore never trigger a nested `[BLOCK:]` expansion -- not bounded by a depth counter,
+excluded by construction.
+
+=== Sanitizer policy
+
+`TorgMarkupService`'s OWASP allow-list gains exactly two additions: a `class` pattern on `table`
+matching `entity-block(?: entity-block-<area>)?(?: entity-block-locked)?`, and a numeric `colspan`
+pattern on `td`/`th`. No new elements were added -- the card reuses the already-allowed
+`table`/`thead`/`tbody`/`tr`/`th`/`td`/`a`. A second `class` pattern was deliberately *not* added to
+`a` or `span`: the OWASP sanitizer joins multiple attribute policies for the same (element,
+attribute) pair with AND, not OR (verified by reading
+`org.owasp.html.AttributePolicy.Util.join`/`JoinedAttributePolicy` from the library sources), so a
+second pattern there would have required every existing `entity-ref`/`game-token` class value to
+also match the new pattern, silently breaking them.
+
+== Consequences
+
+* `TorgMarkupService`'s constructor gains a sixth parameter (`EntityBlockProcessor`); the three
+  existing test call sites that constructed it directly were updated to pass a no-op or stub
+  resolver.
+* `CatalogBlockContentResolver` calls `CatalogBrowseQuery.findDetail` once per `[BLOCK:]` token
+  encountered during rendering, independent of the embedding page's own detail-page call. This also
+  means each embedded reference records the same `detailAccessed`/`detailNotFound` usage-observer
+  events the referenced entry's own detail page would. Rendered+sanitized HTML is cached the same
+  way as all other markup output (ADR-010), so this cost is paid on cache miss only, not per
+  request.
+* `CatalogBlockContentResolverTest` proves the Section-VIII censoring requirement directly: the
+  same Threat slug, rendered with two different owned-product sets through the real
+  `CatalogBrowseService`/`CatalogAccessPolicy` (no stand-in authorization), yields full attribute
+  fields for an owner and a locked teaser -- with zero attribute leakage -- for a non-owner.
+* A small number of branches have no reachable path through the real `CatalogCategoryRegistry` data
+  (a `Prose` section with a `null` title; two non-blank secondary `Prose` sections on one
+  descriptor) but are retained as defensive code consistent with existing precedent elsewhere in the
+  codebase (`detail.jte` already null-checks `prose.title()`). They are pinned directly with a
+  hand-built `CatalogCategoryDescriptor` and a stub `CatalogBrowseQuery`, rather than left untested
+  or stripped, per the project's 100%-branch-coverage requirement (constitution Section VIII).
+
+== Further Reading
+
+* {adr-010}
+* {adr-016}
+* xref:08_concepts/torg_data/markup-syntax.adoc[]

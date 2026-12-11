@@ -78,4 +78,4 @@ list without a second row of dropdowns, and gives the mobile fallback an obvious
 == Further Reading
 
 * {adr-020}
-* `08_concepts/accessability.adoc` (FINDING-001, FINDING-004)
+* xref:08_concepts/accessability.adoc[] (FINDING-001, FINDING-004)

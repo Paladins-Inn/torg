@@ -106,7 +106,8 @@ public enum CatalogArea {
 
     /** Path prefixes explicitly reserved for non-catalog routes (FR-019, web-ui-routes.md). */
     public static final Set<String> RESERVED_PATH_PREFIXES = Set.of(
-            "admin", "api", "login", "logout", "webjars", "themes", "actuator", "static", "error");
+            "admin", "api", "login", "logout", "webjars", "themes", "actuator", "static", "error",
+            "icons", "img", "covers", "favicon");
 
     private static final Map<String, CatalogArea> BY_PATH;
     private static final Map<EntityType, CatalogArea> BY_ENTITY_TYPE;

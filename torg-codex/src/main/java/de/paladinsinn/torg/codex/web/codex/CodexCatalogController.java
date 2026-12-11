@@ -61,7 +61,7 @@ public class CodexCatalogController {
     private final CodexViewMapper viewMapper;
 
     @Timed(value = "torg.codex.web.page", extraTags = {"page", "category"})
-    @GetMapping("/{category:^(?!api$|admin$|login$|logout$|library$|notifications$|js$|webjars$|themes$|actuator$|static$|error$)[a-zA-Z0-9-]+$}")
+    @GetMapping("/{category:^(?!api$|admin$|login$|logout$|library$|notifications$|js$|webjars$|themes$|actuator$|static$|error$|icons$|img$|covers$|favicon$)[a-zA-Z0-9-]+$}")
     public String browseCategory(
             @PathVariable("category") final String categorySegment,
             @RequestParam final MultiValueMap<String, String> queryParams,
@@ -108,7 +108,7 @@ public class CodexCatalogController {
     }
 
     @Timed(value = "torg.codex.web.page", extraTags = {"page", "detail"})
-    @GetMapping("/{category:^(?!api$|admin$|login$|logout$|library$|notifications$|js$|webjars$|themes$|actuator$|static$|error$)[a-zA-Z0-9-]+$}/{identifier}")
+    @GetMapping("/{category:^(?!api$|admin$|login$|logout$|library$|notifications$|js$|webjars$|themes$|actuator$|static$|error$|icons$|img$|covers$|favicon$)[a-zA-Z0-9-]+$}/{identifier}")
     public String viewEntryDetail(
             @PathVariable("category") final String categorySegment,
             @PathVariable("identifier") final String identifier,

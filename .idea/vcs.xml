@@ -12,5 +12,6 @@
     <mapping directory="$PROJECT_DIR$/../docs" vcs="Git" />
     <mapping directory="$PROJECT_DIR$/../pandurart" vcs="Git" />
     <mapping directory="$PROJECT_DIR$" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/../../torg-codex/torg-codex" vcs="Git" />
   </component>
 </project>

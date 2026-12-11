@@ -27,3 +27,4 @@
 :adr-027: xref:arc42:page$09_architecture_decisions/027_kubernetes-mounted-secret-configuration.adoc[&uparrow;ADR-027]
 :adr-028: xref:arc42:page$09_architecture_decisions/028_price-split-single-deployment-migration.adoc[&uparrow;ADR-028]
 :adr-029: xref:arc42:page$09_architecture_decisions/029_reader-theme-sidebar-navigation.adoc[&uparrow;ADR-029]
+:adr-030: xref:arc42:page$09_architecture_decisions/030_entity-info-block-markup-token.adoc[&uparrow;ADR-030]

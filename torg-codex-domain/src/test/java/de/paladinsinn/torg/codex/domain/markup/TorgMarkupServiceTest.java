@@ -13,14 +13,47 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class TorgMarkupServiceTest {
 
+    private final ConditionalBlockProcessor conditionalProcessor = new ConditionalBlockProcessor();
+    private final EntityReferenceProcessor entityProcessor = new EntityReferenceProcessor();
+    private final RawHtmlProcessor rawHtmlProcessor = new RawHtmlProcessor();
+    private final GameTokenProcessor gameTokenProcessor = new GameTokenProcessor();
+    private final MarkdownProcessor markdownProcessor = new MarkdownProcessor();
+
     private final de.paladinsinn.torg.codex.domain.markup.TorgMarkupService
         service = new de.paladinsinn.torg.codex.domain.markup.TorgMarkupService(
-            new ConditionalBlockProcessor(),
-            new de.paladinsinn.torg.codex.domain.markup.EntityReferenceProcessor(),
-            new RawHtmlProcessor(),
-            new GameTokenProcessor(),
-            new MarkdownProcessor()
+            conditionalProcessor,
+            entityProcessor,
+            rawHtmlProcessor,
+            new EntityBlockProcessor(
+                    (area, slug) -> "threat".equals(area) && "ape".equals(slug)
+                            ? java.util.Optional.of(BlockContentResolver.BlockContent.withFields(
+                                    "Ape", "/threats/ape",
+                                    java.util.List.of(new BlockContentResolver.Field("Toughness", "9", false))))
+                            : java.util.Optional.empty(),
+                    conditionalProcessor,
+                    entityProcessor,
+                    rawHtmlProcessor,
+                    gameTokenProcessor,
+                    markdownProcessor),
+            gameTokenProcessor,
+            markdownProcessor
 );
+
+    @Test
+    void fullPipeline_withEntityBlockCard() {
+        String result = service.render("See its stats: [BLOCK:threat:ape]", Set.of());
+        assertTrue(result.contains("entity-block entity-block-threat"));
+        assertTrue(result.contains("<a href=\"/threats/ape\">Ape</a>"));
+        assertTrue(result.contains("Toughness"));
+        assertTrue(result.contains("9"));
+    }
+
+    @Test
+    void fullPipeline_unresolvedEntityBlockIsVisiblyMarkedUnknown() {
+        String result = service.render("[BLOCK:threat:nonexistent]", Set.of());
+        assertTrue(result.contains("entity-block-unknown"));
+        assertTrue(result.contains("nonexistent"));
+    }
 
     @Test
     void fullPipeline_withConditionalAndTokens() {

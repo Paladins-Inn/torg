@@ -180,6 +180,13 @@ class CodexCategoryBrowseControllerTest {
     }
 
     @Test
+    void iconsStaticAssetsAreServedAsStaticResourcesNotSwallowedByCatalogRouting() throws Exception {
+        mockMvc.perform(get("/icons/shock.webp"))
+                .andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.CONTENT_TYPE, "image/webp"));
+    }
+
+    @Test
     @SqlMergeMode(SqlMergeMode.MergeMode.MERGE)
     @Sql(scripts = "/sql/publication-content-tiles-seed.sql", executionPhase = BEFORE_TEST_METHOD)
     @Sql(scripts = "/sql/publication-content-tiles-cleanup.sql", executionPhase = AFTER_TEST_METHOD)

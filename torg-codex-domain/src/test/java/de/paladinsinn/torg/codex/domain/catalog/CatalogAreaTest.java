@@ -41,7 +41,8 @@ class CatalogAreaTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"admin", "ADMIN", "api", "login", "logout", "webjars", "themes", "actuator", "", "   ", "decks"})
+    @ValueSource(strings = {"admin", "ADMIN", "api", "login", "logout", "webjars", "themes", "actuator",
+            "icons", "img", "covers", "favicon", "", "   ", "decks"})
     void rejectsReservedAndUnknownPathSegments(String segment) {
         assertThat(CatalogArea.fromPathSegment(segment)).isEmpty();
         assertThat(CatalogArea.fromPathSegment(null)).isEmpty();

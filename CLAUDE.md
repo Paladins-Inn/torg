@@ -56,7 +56,7 @@ The project is a four-module Maven Reactor with strict Hexagonal Architecture bo
 
 ### VI. Deterministic Markdown Pipeline & Template Safety
 - **Pipeline Location & Order:** Owned by `torg-codex-domain` (framework-free) and wired via `MarkupConfiguration` (`de.paladinsinn.torg.codex.markup.spring`) in `torg-codex-application` (ADR-010, ADR-016).
-- **Strict Execution Sequence:** `1. Conditional product blocks (<IF:...>)` -> `2. Entity references` -> `3. Raw HTML` -> `4. Game tokens` -> `5. CommonMark (flexmark-java)` -> `6. OWASP Java HTML Sanitizer` (prior to caching).
+- **Strict Execution Sequence:** `1. Conditional product blocks (<IF:...>)` -> `2. Entity references` -> `3. Raw HTML` -> `3b. Entity info blocks ([BLOCK:area:slug], ADR-030)` -> `4. Game tokens` -> `5. CommonMark (flexmark-java)` -> `6. OWASP Java HTML Sanitizer` (prior to caching).
 - **XSS Prevention:** JTE templates MUST only receive pre-sanitized safe HTML. Raw user HTML MUST NEVER be rendered unescaped.
 
 ### VII. Production Observability
@@ -69,6 +69,7 @@ The project is a four-module Maven Reactor with strict Hexagonal Architecture bo
 - **Editorial Preview Tests:** MUST verify parity between simulated preview and real reader output for matching roles, denial of unauthorized preview requests, and zero side effects on saved data or security context.
 - **External HTTP Mocking:** External services (e.g., DriveThruRPG) MUST be tested using WireMock (`@WireMockTest` / `@AutoConfigureWireMock` plus declarative JSON mappings in `src/test/resources/mappings` and fixtures in `src/test/resources/__files`) (ADR-012).
 - **Fixtures & Git:** Tests MUST run against public free-tier CSV fixtures (proprietary game CSVs are git-ignored). All commits require Git sign-off (`CONTRIBUTING.md`).
+- **Full Code Coverage with Tests:** All code must be tested. 100% branch, line and method coverage is required. All tests must pass before merging. Old tests must not be changed without explicit approval. New tests must be added for new code. All tests must be deterministic and not rely on external services or state.
 
 ---
 
@@ -115,6 +116,7 @@ The project is a four-module Maven Reactor with strict Hexagonal Architecture bo
 | 027 | `027_kubernetes-mounted-secret-configuration.adoc` |
 | 028 | `028_price-split-single-deployment-migration.adoc` |
 | 029 | `029_reader-theme-sidebar-navigation.adoc` |
+| 030 | `030_entity-info-block-markup-token.adoc` |
 
 > This index MUST be kept in sync whenever an ADR is added, renamed, or superseded.
 
@@ -145,4 +147,4 @@ The project is a four-module Maven Reactor with strict Hexagonal Architecture bo
 > This index MUST be kept in sync whenever a concept page is added, renamed, or superseded.
 > Per Rule 3.5: these concepts are binding. Deviation requires overriding reasons presented to, and explicitly confirmed by, the user before implementation.
 
-**Version**: 3.3.0-ai | **Base Ratified**: 2026-08-15 | **Last Amended**: 2026-12-11
+**Version**: 3.5.0 | **Base Ratified**: 2026-08-15 | **Last Amended**: 2026-12-11

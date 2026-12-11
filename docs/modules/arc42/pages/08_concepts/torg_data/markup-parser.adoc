@@ -4,7 +4,7 @@ include::partial$config.adoc[]
 == Purpose
 
 The markup parser converts the custom markup in YAML `text` and `worldLaws` fields into rendered HTML for the web UI.
-It is implemented as a five-stage string-transformation pipeline in the `de.paladinsinn.torg.codex.data.markup` package.
+It is implemented as a six-stage string-transformation pipeline in the `de.paladinsinn.torg.codex.domain.markup` package (ADR-016 relocated these classes here, framework-free, from the original `torg-codex-data` package named below; ADR-030 added the sixth stage).
 
 
 == Architecture
@@ -33,10 +33,13 @@ raw text + Set<String> ownedProducts
 3. RawHtmlProcessor            -- [HTML:...] -> raw HTML
     |
     v
-4. GameTokenProcessor          -- [token] -> <span class="...">
+4. EntityBlockProcessor        -- [BLOCK:area:slug] -> <table class="entity-block ..."> (ADR-030)
     |
     v
-5. MarkdownProcessor           -- Markdown -> HTML
+5. GameTokenProcessor          -- [token] -> <span class="...">
+    |
+    v
+6. MarkdownProcessor           -- Markdown -> HTML
     |
     v
 rendered HTML string
@@ -52,24 +55,25 @@ They must be resolved before inner content is processed.
 They cannot conflict with `[HTML:...]` since they use different delimiters.
 3. *Raw HTML before game tokens* -- `[HTML:...]` uses square brackets.
 If tokens ran first, `[HTML:<strong>...]` would match `HTML` as a token name.
-4. *Game tokens before Markdown* -- Tokens use `[brackets]` which Markdown interprets as link references.
+4. *Entity info blocks before game tokens* (ADR-030) -- `[BLOCK:area:slug]` also uses square brackets with a colon-separated payload, so it must resolve before the plain `[token]` stage; none of the three bracket-token regexes overlap (`HTML:`, `BLOCK:`, and bare word), so ordering among them is for documentation clarity, not correctness. Rendered field/prose values are produced by a *second*, private instance of stages 1-3 and 5-6 that deliberately omits stage 4 itself, so a referenced entry's own text can never trigger a nested expansion.
+5. *Game tokens before Markdown* -- Tokens use `[brackets]` which Markdown interprets as link references.
 Converting them to `<span>` HTML first prevents Markdown interference.
-5. *Markdown last* -- Converts remaining text to HTML, passing through all previously injected HTML unchanged.
+6. *Markdown last* -- Converts remaining text to HTML, passing through all previously injected HTML unchanged.
 
 
 == Class Descriptions
 
-All classes are in package `de.paladinsinn.torg.codex.data.markup`.
+All classes are in package `de.paladinsinn.torg.codex.domain.markup`.
 
 === TorgMarkupService
 
 _File:_ `src/main/java/.../markup/TorgMarkupService.java`
 
-The coordinating `@Service` that composes the five stages.
+The coordinating, framework-free class (wired as a Spring bean by `MarkupConfiguration` in
+`torg-codex-application`, per ADR-016) that composes the six stages.
 
 [source,java]
 ----
-@Service
 public class TorgMarkupService {
 
     public String render(String rawText, Set<String> ownedProducts) {
@@ -77,8 +81,9 @@ public class TorgMarkupService {
         // Stage 1: conditionalProcessor.process(text, ownedProducts)
         // Stage 2: entityProcessor.process(text)
         // Stage 3: rawHtmlProcessor.process(text)
-        // Stage 4: gameTokenProcessor.process(text)
-        // Stage 5: markdownProcessor.process(text)
+        // Stage 4: entityBlockProcessor.process(text, ownedProducts) -- ADR-030
+        // Stage 5: gameTokenProcessor.process(text)
+        // Stage 6: markdownProcessor.process(text), then OWASP-sanitized
     }
 }
 ----
@@ -113,6 +118,19 @@ _File:_ `src/main/java/.../markup/RawHtmlProcessor.java`
 
 Extracts `[HTML:content]` blocks and replaces them with the raw HTML content.
 The data is trusted (authored by the project owner), so no sanitisation is applied.
+
+=== EntityBlockProcessor (ADR-030)
+
+_File:_ `src/main/java/.../markup/EntityBlockProcessor.java`
+
+Converts `[BLOCK:area:slug]` tokens into an inline `<table class="entity-block entity-block-<area>">`
+info card for another catalog entry, via the `BlockContentResolver` port
+(`CatalogBlockContentResolver` in `torg-codex-application` is the only implementation, backed by
+`CatalogBrowseQuery#findDetail` -- the same DRM decision the referenced entry's own detail page
+uses). Never decides authorization itself; renders field rows, descriptive text, or a locked
+purchase teaser depending on what the resolver returns. Field/prose values run through a private
+sub-pipeline built from the other four processors, deliberately excluding itself, so nesting is
+impossible by construction rather than by a depth guard.
 
 === GameTokenProcessor
 
@@ -156,6 +174,10 @@ HTML passthrough is enabled by default in commonmark-java.
 | `\[HTML:(.*?)\]`
 | --
 
+| EntityBlockProcessor (ADR-030)
+| `\[(?i:BLOCK):([a-z][-a-z]*):([a-z0-9][-a-z0-9]*)\]`
+| `CASE_INSENSITIVE` on the `BLOCK` keyword only
+
 | GameTokenProcessor
 | `\[([a-zA-Z][a-zA-Z0-9]*)\]`
 | --
@@ -174,6 +196,10 @@ An unclosed `<IF:...>` without a matching `</IF>` passes through unchanged.
 Unknown entity types:: `EntityType.fromTag()` returns `Optional.empty()` and the original text is preserved.
 
 Unknown game tokens:: Rendered with the generic `game-token-unknown` CSS class so they remain visible in the UI for data error detection.
+
+Unknown entity info blocks (ADR-030):: An unrecognized area tag, or a slug that does not resolve to any entry, renders a small visible `entity-block-unknown` marker ("Unknown area: slug") rather than being silently dropped or passed through -- the same data-error-visibility philosophy as unknown game tokens.
+
+Nested entity info blocks:: A `[BLOCK:]` token inside a referenced entry's own field value is never expanded; the sub-pipeline that renders field/prose values omits `EntityBlockProcessor` itself, so the literal token text survives unchanged.
 
 Null or blank input:: Short-circuited at the `TorgMarkupService` level -- returns an empty string.
 
@@ -252,6 +278,12 @@ Each processor has its own unit test class (no Spring context required):
 | `RawHtmlProcessorTest`
 | `<br>`, `<strong>`, `<a>`, `<img>` tags, plain text, multiple blocks
 
+| `EntityBlockProcessorTest` (ADR-030)
+| Field/prose/locked rendering, unknown area/slug, no-content edge case, nested-block non-expansion, markup vs. plain field escaping, conditional blocks inside field values
+
+| `BlockContentResolverTest` (ADR-030)
+| `BlockContent` factory methods and the canonical constructor's null-to-empty-list normalization
+
 | `GameTokenProcessorTest`
 | Known tokens, case insensitivity, tokens with digits, unknown tokens
 
@@ -259,9 +291,14 @@ Each processor has its own unit test class (no Spring context required):
 | Bold, italic, headings, unicode bullets, HTML passthrough
 
 | `TorgMarkupServiceTest`
-| Full pipeline with real YAML excerpts, null/blank input, conditional + tokens combined
+| Full pipeline with real YAML excerpts, null/blank input, conditional + tokens combined, entity info block rendering and unknown-reference marker (ADR-030)
 |===
 
-All tests are located in `src/test/java/.../markup/`.
+`CatalogBlockContentResolverTest` (ADR-030, `torg-codex-application`) separately proves the
+constitution Section VIII censoring requirement: the same Threat slug, resolved through the real
+`CatalogBrowseService`/`CatalogAccessPolicy` with two different owned-product sets, yields full
+attribute fields for an owner and a locked teaser for a non-owner.
+
+All domain-level tests are located in `src/test/java/.../domain/markup/`.
 
 <<<

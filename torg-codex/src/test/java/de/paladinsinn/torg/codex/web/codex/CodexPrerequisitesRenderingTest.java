@@ -8,6 +8,7 @@ import de.paladinsinn.torg.codex.domain.catalog.CatalogArea;
 import de.paladinsinn.torg.codex.domain.catalog.CatalogCategoryRegistry;
 import de.paladinsinn.torg.codex.domain.markup.Censor;
 import de.paladinsinn.torg.codex.domain.markup.ConditionalBlockProcessor;
+import de.paladinsinn.torg.codex.domain.markup.EntityBlockProcessor;
 import de.paladinsinn.torg.codex.domain.markup.EntityReferenceProcessor;
 import de.paladinsinn.torg.codex.domain.markup.GameTokenProcessor;
 import de.paladinsinn.torg.codex.domain.markup.MarkdownProcessor;
@@ -82,9 +83,15 @@ class CodexPrerequisitesRenderingTest {
     }
 
     private TableViewModel table(final String prerequisites, final Set<String> products) {
-        TorgMarkupService markup = new TorgMarkupService(new ConditionalBlockProcessor(),
-                new EntityReferenceProcessor(), new RawHtmlProcessor(),
-                new GameTokenProcessor(), new MarkdownProcessor());
+        var conditionalProcessor = new ConditionalBlockProcessor();
+        var entityProcessor = new EntityReferenceProcessor();
+        var rawHtmlProcessor = new RawHtmlProcessor();
+        var gameTokenProcessor = new GameTokenProcessor();
+        var markdownProcessor = new MarkdownProcessor();
+        TorgMarkupService markup = new TorgMarkupService(conditionalProcessor, entityProcessor, rawHtmlProcessor,
+                new EntityBlockProcessor((area, slug) -> java.util.Optional.empty(), conditionalProcessor,
+                        entityProcessor, rawHtmlProcessor, gameTokenProcessor, markdownProcessor),
+                gameTokenProcessor, markdownProcessor);
         CurrentUserCensorFactory factory = mock(CurrentUserCensorFactory.class);
         when(factory.create()).thenReturn(Censor.of(markup, products));
         Perk perk = new Perk(UUID.randomUUID(), "Test Perk", ClearanceLevel.ALPHA,
