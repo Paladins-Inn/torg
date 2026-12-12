@@ -250,7 +250,7 @@ public class CodexViewMapper {
                                 req.codexId(),
                                 pub.name(),
                                 CatalogArea.PUBLICATION.detailPath(pub.slug()),
-                                pub.primaryProductId() > 0 ? pub.coverURL() : null,
+                                pub.coverURL(),
                                 pub.productUrl()))
                         .orElseGet(() -> new RequiredProductViewModel(
                                 req.codexId(),
@@ -408,22 +408,19 @@ public class CodexViewMapper {
         String publisher = pub.thirdParty() == null || pub.thirdParty().isBlank()
                 ? "Ulisses Spiele"
                 : pub.thirdParty();
-        String cover = pub.primaryProductId() > 0 ? pub.coverURL() : null;
         return new PublicationCard(
                 pub.codexId(),
                 pub.name(),
                 CatalogArea.PUBLICATION.detailPath(pub.slug()),
                 publisher,
-                cover,
+                pub.coverURL(),
                 pub.productUrl(),
                 toThumbnail(pub));
     }
 
     private static PublicationThumbnailViewModel toThumbnail(final Publication pub) {
-        String thumbUrl = pub.thumbnailUrl();
-        return thumbUrl != null
-                ? new PublicationThumbnailViewModel(thumbUrl, pub.thumbnailFallbackUrl())
-                : null;
+        String coverUrl = pub.coverURL();
+        return coverUrl != null ? new PublicationThumbnailViewModel(coverUrl, null) : null;
     }
 
     private ColumnHeaderViewModel toColumnHeader(

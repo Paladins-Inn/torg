@@ -15,8 +15,9 @@ import java.util.UUID;
 /**
  * Framework-independent domain model for a published Torg Eternity product.
  *
- * <p>The cover-image URL is derived exactly as in persistence, from the
- * {@code primaryProductId}.
+ * <p>The cover image is served locally from {@code static/covers/<primaryProductId>.webp}
+ * rather than fetched from DriveThruRPG, so it renders correctly even for callers who are
+ * offline from, or blocked by, that third party.
  */
 public record Publication(
     @NotNull UUID id,
@@ -27,7 +28,7 @@ public record Publication(
     Set<Integer> productIds
 ) implements CatalogEntry {
 
-    private static final String DRIVETHRURPG_COVER_BASE = "https://www.drivethrurpg.com/images/3444/";
+    private static final String LOCAL_COVERS_BASE = "/covers/";
     private static final String DRIVETHRURPG_PRODUCT_BASE = "https://www.drivethrurpg.com/product/";
 
     @Override
@@ -47,31 +48,13 @@ public record Publication(
     }
 
     /**
-     * Returns the DriveThruRPG cover-image URL for this publication, based on the
-     * {@code primaryProductId}.
+     * Returns the local cover-image URL for this publication, based on the
+     * {@code primaryProductId}. Used as both the full cover and the card/detail thumbnail.
      *
-     * @return the cover-image URL
+     * @return the cover-image URL, or {@code null} when no DriveThruRPG product id is assigned
      */
     public String coverURL() {
-        return DRIVETHRURPG_COVER_BASE + primaryProductId + ".jpg";
-    }
-
-    /**
-     * Returns the DriveThruRPG 140-pixel JPEG thumbnail URL when {@code primaryProductId > 0}.
-     *
-     * @return primary thumbnail URL, or {@code null} when no DriveThruRPG product id is assigned
-     */
-    public String thumbnailUrl() {
-        return primaryProductId > 0 ? DRIVETHRURPG_COVER_BASE + primaryProductId + "-thumb140.jpg" : null;
-    }
-
-    /**
-     * Returns the DriveThruRPG 140-pixel PNG fallback thumbnail URL when {@code primaryProductId > 0}.
-     *
-     * @return fallback thumbnail URL, or {@code null} when no DriveThruRPG product id is assigned
-     */
-    public String thumbnailFallbackUrl() {
-        return primaryProductId > 0 ? DRIVETHRURPG_COVER_BASE + primaryProductId + "-thumb140.png" : null;
+        return primaryProductId > 0 ? LOCAL_COVERS_BASE + primaryProductId + ".webp" : null;
     }
 
     /**

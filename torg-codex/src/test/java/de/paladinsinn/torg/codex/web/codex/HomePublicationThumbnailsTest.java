@@ -38,8 +38,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Verifies rendered homepage publication thumbnails, fallback attributes, unchanged list order
- * and membership, and zero outbound provider requests during {@code GET /} (T004, US1).
+ * Verifies rendered homepage publication thumbnails (local {@code /covers/<id>.webp}, no
+ * fallback attribute), unchanged list order and membership, and zero outbound provider requests
+ * during {@code GET /} (T004, US1).
  */
 @Import(de.paladinsinn.torg.codex.TestcontainersConfiguration.class)
 @SpringBootTest
@@ -83,7 +84,7 @@ class HomePublicationThumbnailsTest {
 
     @Test
     @Transactional(readOnly = true)
-    void rendersExactThumbnailAndFallbackAttributesForAnonymousAndSignedInVisitors() throws Exception {
+    void rendersExactThumbnailAttributesForAnonymousAndSignedInVisitorsWithNoFallbackAttribute() throws Exception {
         MvcResult anonResult = mockMvc.perform(get("/"))
                 .andExpect(status().isOk())
                 .andReturn();
@@ -219,11 +220,11 @@ class HomePublicationThumbnailsTest {
         String imgTag = imgMatcher.group();
         assertThat(imgTag)
                 .contains("class=\"publication-thumbnail-img\"")
-                .contains("src=\"https://www.drivethrurpg.com/images/3444/" + productId + "-thumb140.jpg\"")
-                .contains("data-fallback-src=\"https://www.drivethrurpg.com/images/3444/" + productId + "-thumb140.png\"")
+                .contains("src=\"/covers/" + productId + ".webp\"")
                 .contains("alt=\"" + expectedAlt + "\"")
                 .contains("loading=\"lazy\"")
                 .contains("referrerpolicy=\"no-referrer\"")
+                .doesNotContain("data-fallback-src=")
                 .doesNotContain("srcset=");
     }
 

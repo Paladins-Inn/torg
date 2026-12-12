@@ -2129,6 +2129,14 @@ class GameTokenRegistry {
 }
 
 
+class GatedResourceController {
+	{field} {static} -BASE_PATH : String
+	{field} {static} -RELATIVE_PATH_PATTERN : Pattern
+	{field} {static} -SLUG_PATTERN : Pattern
+	{method} +serveGatedAsset ( slug : String , relativePath : String ) : ResponseEntity
+}
+
+
 class Granted {
 	{method} +entry () : ProductBoundEntry
 	{method} +equals ( o : Object ) : boolean
@@ -3879,8 +3887,8 @@ class PublicReferenceEntry {
 
 
 class Publication {
-	{field} {static} -DRIVETHRURPG_COVER_BASE : String
 	{field} {static} -DRIVETHRURPG_PRODUCT_BASE : String
+	{field} {static} -LOCAL_COVERS_BASE : String
 	{field} -codexId : String
 	{field} -id : UUID
 	{field} -name : String
@@ -3900,8 +3908,6 @@ class Publication {
 	{method} +productUrl () : String
 	{method} +slug () : String
 	{method} +thirdParty () : String
-	{method} +thumbnailFallbackUrl () : String
-	{method} +thumbnailUrl () : String
 	{method} +toString () : String
 }
 
@@ -6059,6 +6065,7 @@ Field *--  Kind : kind
 FilterFacetDescriptor *--  GroupingDimension : dimension
 FilterPanelViewModel "1" o-- "0..*"  FacetOption : cosms
 FilterPanelViewModel "1" o-- "0..*"  GroupingFacetGroup : groupingFacets
+GatedResourceController *--  CallerProductsPort : callerProductsPort
 Granted *--  ProductBoundEntry : entry
 Granted ..|>  EntryAccess
 GrantedProduct *--  ProductBoundEntry : entry

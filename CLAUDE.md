@@ -117,6 +117,7 @@ The project is a four-module Maven Reactor with strict Hexagonal Architecture bo
 | 028 | `028_price-split-single-deployment-migration.adoc` |
 | 029 | `029_reader-theme-sidebar-navigation.adoc` |
 | 030 | `030_entity-info-block-markup-token.adoc` |
+| 031 | `031_gated-publication-asset-endpoint.adoc` |
 
 > This index MUST be kept in sync whenever an ADR is added, renamed, or superseded.
 
@@ -147,4 +148,4 @@ The project is a four-module Maven Reactor with strict Hexagonal Architecture bo
 > This index MUST be kept in sync whenever a concept page is added, renamed, or superseded.
 > Per Rule 3.5: these concepts are binding. Deviation requires overriding reasons presented to, and explicitly confirmed by, the user before implementation.
 
-**Version**: 3.5.0 | **Base Ratified**: 2026-08-15 | **Last Amended**: 2026-12-11
+**Version**: 3.6.0 | **Base Ratified**: 2026-08-15 | **Last Amended**: 2026-12-12

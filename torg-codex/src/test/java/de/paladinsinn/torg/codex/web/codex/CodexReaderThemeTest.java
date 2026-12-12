@@ -61,6 +61,26 @@ class CodexReaderThemeTest {
     }
 
     @Test
+    void offcanvasSidebarCloseButtonTargetsTheSidebarSoBootstrapCanDismissIt() throws Exception {
+        String html = mockMvc.perform(get("/"))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        assertThat(html).contains("id=\"codexSidebar\"");
+
+        // The sidebar is styled with the responsive "offcanvas-lg" class, not the plain
+        // "offcanvas" class Bootstrap's dismiss handler falls back to via closest(".offcanvas")
+        // when no data-bs-target is given, so the close button must name its target explicitly.
+        int closeButtonStart = html.indexOf("btn-close");
+        assertThat(closeButtonStart).isGreaterThanOrEqualTo(0);
+        int closeButtonEnd = html.indexOf("</button>", closeButtonStart);
+        String closeButtonTag = html.substring(closeButtonStart, closeButtonEnd);
+        assertThat(closeButtonTag).contains("data-bs-dismiss=\"offcanvas\"", "data-bs-target=\"#codexSidebar\"");
+    }
+
+    @Test
     void homePageDoesNotUseFlatBootstrapSurfaceUtilitiesOverTexturedPanels() throws Exception {
         String html = mockMvc.perform(get("/"))
                 .andExpect(status().isOk())

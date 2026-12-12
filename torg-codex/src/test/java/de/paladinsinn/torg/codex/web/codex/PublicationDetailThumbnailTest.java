@@ -28,8 +28,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Verifies publication detail thumbnail markup, fallback attributes, decorative alt text,
- * independence from sign-in/tiles, and exclusion from non-publication detail pages (T024, US3).
+ * Verifies publication detail thumbnail markup (local {@code /covers/<id>.webp}, no fallback
+ * attribute), decorative alt text, independence from sign-in/tiles, and exclusion from
+ * non-publication detail pages (T024, US3).
  */
 @Import(de.paladinsinn.torg.codex.TestcontainersConfiguration.class)
 @SpringBootTest
@@ -58,8 +59,7 @@ class PublicationDetailThumbnailTest {
 
     @Test
     void publicationWithProductIdShowsDecorativeThumbnailAndScriptWhileSignedInAndOut() throws Exception {
-        String expectedJpg = "https://www.drivethrurpg.com/images/3444/287803-thumb140.jpg";
-        String expectedPng = "https://www.drivethrurpg.com/images/3444/287803-thumb140.png";
+        String expectedCover = "/covers/287803.webp";
 
         for (RequestPostProcessor auth : new RequestPostProcessor[] {null, PAID_A_OWNER}) {
             var req = auth == null ? get(PAID_A_PATH) : get(PAID_A_PATH).with(auth);
@@ -69,8 +69,8 @@ class PublicationDetailThumbnailTest {
 
             assertThat(html)
                     .contains("<div class=\"publication-thumbnail")
-                    .contains("src=\"" + expectedJpg + "\"")
-                    .contains("data-fallback-src=\"" + expectedPng + "\"")
+                    .contains("src=\"" + expectedCover + "\"")
+                    .doesNotContain("data-fallback-src=")
                     .contains("alt=\"\"")
                     .contains("<script src=\"/js/publication-thumbnails.js\" defer></script>");
 

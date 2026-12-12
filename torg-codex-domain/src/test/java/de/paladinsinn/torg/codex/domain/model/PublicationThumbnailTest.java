@@ -21,40 +21,28 @@ class PublicationThumbnailTest {
     private static final int ALTERNATE_ID = 333333;
 
     @Test
-    void derivesPrimaryJpgAndFallbackPngThumbnailsForCoreRulebook() {
+    void derivesLocalCoverUrlForCoreRulebook() {
         Publication pub = publication(CORE_RULEBOOK_ID, Set.of(CORE_RULEBOOK_ID, ALTERNATE_ID));
 
-        String jpg = pub.thumbnailUrl();
-        String png = pub.thumbnailFallbackUrl();
-
-        assertThat(jpg).isEqualTo("https://www.drivethrurpg.com/images/3444/216248-thumb140.jpg");
-        assertThat(png).isEqualTo("https://www.drivethrurpg.com/images/3444/216248-thumb140.png");
-        assertThat(png).isEqualTo(jpg.substring(0, jpg.length() - 3) + "png");
+        assertThat(pub.coverURL()).isEqualTo("/covers/216248.webp");
     }
 
     @Test
-    void derivesThumbnailsForArbitraryPositiveIdUsingPrimaryIdOnly() {
+    void derivesLocalCoverUrlForArbitraryPositiveIdUsingPrimaryIdOnly() {
         Publication pub = publication(ARBITRARY_UNREGISTERED_ID, Set.of(ALTERNATE_ID, ARBITRARY_UNREGISTERED_ID));
 
-        assertThat(pub.thumbnailUrl())
-                .isEqualTo("https://www.drivethrurpg.com/images/3444/99999991-thumb140.jpg");
-        assertThat(pub.thumbnailFallbackUrl())
-                .isEqualTo("https://www.drivethrurpg.com/images/3444/99999991-thumb140.png");
-        assertThat(pub.coverURL())
-                .isEqualTo("https://www.drivethrurpg.com/images/3444/99999991.jpg");
+        assertThat(pub.coverURL()).isEqualTo("/covers/99999991.webp");
         assertThat(pub.productUrl())
                 .isEqualTo("https://www.drivethrurpg.com/product/99999991");
     }
 
     @ParameterizedTest
     @ValueSource(ints = {0, -1, -42})
-    void returnsNullThumbnailsForNonpositivePrimaryId(final int primaryId) {
+    void returnsNullCoverAndProductUrlForNonpositivePrimaryId(final int primaryId) {
         Publication pub = publication(primaryId, Set.of(ALTERNATE_ID));
 
-        assertThat(pub.thumbnailUrl()).isNull();
-        assertThat(pub.thumbnailFallbackUrl()).isNull();
+        assertThat(pub.coverURL()).isNull();
         assertThat(pub.productUrl()).isNull();
-        assertThat(pub.coverURL()).isEqualTo("https://www.drivethrurpg.com/images/3444/" + primaryId + ".jpg");
     }
 
     private static Publication publication(final int primaryProductId, final Set<Integer> productIds) {

@@ -4,7 +4,8 @@
        id="codexSidebar" aria-labelledby="codexSidebarLabel">
     <div class="offcanvas-header d-lg-none">
         <h2 class="offcanvas-title h6 mb-0" id="codexSidebarLabel">Navigation</h2>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas"
+                data-bs-target="#codexSidebar" aria-label="Close"></button>
     </div>
     <div class="offcanvas-body d-flex flex-column flex-grow-1 p-3">
         <a class="codex-sidebar-brand d-none d-lg-block mb-3" href="/">

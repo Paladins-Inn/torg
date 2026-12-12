@@ -1,0 +1,104 @@
+:adr-title: Gated Publication Asset Endpoint (/gated/{slug}/**)
+:adr-state: Accepted
+:adr-date: 2026-12-12
+:adr-author: klenkes74
+:adr-body: Torg Codex maintainers
+:adr-seq: 031
+:adr-short: ADR-{adr-seq}
+= {adr-short} -- {adr-title}
+include::partial$config.adoc[]
+
+[cols="<.<8h,<.<12a", frame="topbot", grid="rows"]
+|===
+| ADR | {adr-short}
+| Title | {adr-title}
+| State | {adr-state}
+| Author | {adr-author}
+| Decision Body | {adr-body}
+| Valid from | {adr-date}
+| Expires | {adr-expires}
+|===
+
+== Context
+
+Editors need to embed per-entry artwork (item cards, deck art, sourcebook plates) that is only
+licensed for readers who own the corresponding publication -- unlike `static/covers/**` and
+`static/icons/**`, which are public by design (ADR of record for those is none; they were always
+unauthenticated static assets). These binary files were added under
+`src/main/resources/gated/<codexId>/...`, deliberately *not* under `static/`, so Spring Boot's
+default static-resource handler never serves them unauthenticated.
+
+Constitution Principle V requires a single censoring mechanism: ownership is decided exclusively
+from `ROLE_<codex-id>` `GrantedAuthority` entries on the `SecurityContext`
+(`de.paladinsinn.torg.codex.api.security.ProductOwnershipResolver`), independent of authentication
+method. A new binary-serving endpoint must reuse that exact mechanism rather than inventing a
+second ownership check, which the constitution explicitly prohibits.
+
+== Decision
+
+=== One controller, no new authorization mechanism
+
+`GatedResourceController` (`torg-codex`, `web.codex` package) maps
+`GET /gated/{slug}/{*relativePath}` using the Spring 7 `{*varName}` tail-capturing path variable,
+because assets live at varying depth under their publication directory (e.g.
+`gated/deck-magic-items/items/darksight-lenses.webp`). `slug` is the publication's `codexId`,
+identical to the directory name under `gated/`.
+
+The handler:
+
+. Validates `slug` against `^[a-z0-9-]+$` and `relativePath` against
+  `^(/[a-z0-9][a-z0-9_-]*)+\.webp$` -- an allow-list, not a deny-list, so no `..`/encoded-slash
+  traversal variant needs to be enumerated. (Spring Security's `StrictHttpFirewall` already
+  rejects literal `..` URI segments with `400` before dispatch; this regex is the defense for
+  anything the firewall does not catch, and is what actually executes in tests.)
+. Checks `CallerProductsPort.current().codexIds().contains(slug)` -- the same `OwnedProducts`
+  value every other access decision in the system uses (ADR-019), injected as the port interface
+  rather than the concrete `ProductOwnershipResolver`, because `CensoringSingleMechanismArchitectureTest`
+  and `WebUiSurfaceSeparationArchitectureTest` (rule W3) only let `CurrentUserCensorFactory` depend
+  on `ProductOwnershipResolver` directly; every other adapter, including this one, goes through the
+  `CallerProductsPort` abstraction it implements. No session or an unowned slug both fail this
+  check identically and return `403 Forbidden`. The free tier (`core-rulebook`) is always included,
+  so its assets remain readable without a session, consistent with how every other free-tier
+  catalog entry already behaves.
+. Loads `ClassPathResource("gated/" + slug + relativePath)` and returns `404` when it does not
+  exist, `200` with `Content-Type: image/webp` and `Cache-Control: no-store` otherwise.
+
+No new repository lookup or database round trip is introduced: ownership is authority-based only,
+resolved through the same port `CurrentUserCensorFactory` uses. `TorgCodexSecurityConfig` already
+documents that "all HTTP endpoints are publicly accessible -- content protection happens at the
+markup/application level"; this endpoint follows that same pattern instead of adding a
+`SecurityFilterChain` rule, so the security filter chain requires no change. The controller is a
+plain `@Controller` (not `@RestController`) returning `ResponseEntity<Resource>` directly, because
+`AdapterConventionArchitectureTest` (rule W1) confines `@RestController` to `api.controller`/
+`api.admin`; `@Controller` with an `HttpEntity` return type is handled identically by Spring MVC
+without that annotation.
+
+=== Reserved path prefix
+
+`gated` was added to `CatalogArea.RESERVED_PATH_PREFIXES` and to the negative-lookahead regex in
+both `CodexCatalogController` mappings, mirroring the fix already applied for `icons`, `img`,
+`covers`, and `favicon`: without it, the generic `/{category}/{identifier}` catalog route would
+have matched `/gated/<slug>/<file>` first and returned a false "not found" page instead of ever
+reaching the new controller, since `RequestMappingHandlerMapping` ranks a literal path segment
+(`/gated/...`) as more specific than a single-variable one (`/{category}/...`) only when both
+mappings exist in the *same* handler mapping and Spring's specificity comparator is given the
+chance to choose -- reserving the prefix removes any doubt and documents the collision explicitly.
+
+== Consequences
+
+* `GatedResourceControllerTest` proves: anonymous access to a free-tier (`core-rulebook`) asset
+  succeeds; anonymous and non-owning authenticated access to a gated publication's asset is
+  `403`; an owner (via `ROLE_<codexId>`) receives `200` with the correct content type, including
+  through a nested sub-directory; an unknown filename under an owned slug is `404`; a malformed
+  slug or relative path is rejected by the controller's own allow-list as `404`; and a literal
+  `..` traversal attempt is independently rejected by Spring Security's firewall as `400`.
+* `CatalogAreaTest` and the `CodexCatalogController` route regexes were extended with `gated`
+  alongside the already-reserved `icons`/`img`/`covers`/`favicon` prefixes.
+* No OpenAPI contract changes: this is a browser/reader-UI binary endpoint, not a JSON API, and is
+  therefore outside the `catalog-api.openapi.yaml` contract (constitution Principle III governs
+  JSON REST APIs).
+
+== Further Reading
+
+* {adr-019}
+* {adr-007}
