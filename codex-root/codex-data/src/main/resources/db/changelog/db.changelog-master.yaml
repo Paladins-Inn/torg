@@ -40,3 +40,9 @@ databaseChangeLog:
       # Proprietary per-publication data load (ADR-037); absent in public checkouts.
       # noinspection YAMLSchemaValidation
       errorIfMissing: false
+  - include:
+      file: ../load/alternative-home-rules/alternative-home-rules-002.yaml
+      relativeToChangelogFile: true
+      # Proprietary per-publication data fix (ADR-037); absent in public checkouts.
+      # noinspection YAMLSchemaValidation
+      errorIfMissing: false

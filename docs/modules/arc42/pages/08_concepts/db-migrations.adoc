@@ -200,7 +200,8 @@ The proprietary catalog data of a newly added publication is never appended to t
 data load (changeset `2`), because that would change its checksum. Instead, {adr-037} applies:
 
 * The data lives in its own git-ignored directory `db/load/<name>/`, for example `db/load/alternative-home-rules/`.
-* The directory's changelog `<name>.yaml` holds changesets `<name>-NNN` and is included at the end of
+* The directory's changelog `<name>.yaml` holds the initial load `<name>-001`; later corrections are separate
+  changelogs `<name>-NNN.yaml` in the same directory. Each is included at the end of
   `db.changelog-master.yaml` with `errorIfMissing: false`.
 * Its CSV files match the current schema, one file per table, and are loaded in foreign-key order without
   staging tables.

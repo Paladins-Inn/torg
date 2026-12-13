@@ -448,7 +448,7 @@ class CatalogCategoryRegistry {
 	{method}  {static} -formatSlugs ( slugs : Set ) : String
 	{method}  {static} -formatStringMap ( values : Map ) : String
 	{method}  {static} -itemDescriptor () : CatalogCategoryDescriptor
-	{method}  {static} -joinLabeled ( l1 : String , v1 : String , l2 : String , v2 : String , l3 : String , v3 : String ) : String
+	{method}  {static} -joinLabeled ( v1 : String , v2 : String , v3 : String ) : String
 	{method}  {static} -joinList ( items : List ) : String
 	{method}  {static} -joinNonBlank ( delimiter : String , first : String , second : String ) : String
 	{method}  {static} -miracleDescriptor () : CatalogCategoryDescriptor

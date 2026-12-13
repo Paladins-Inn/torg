@@ -7,6 +7,8 @@
   <suppress checks="JavadocVariable|VisibilityModifier" files=".*\.java$"/>
   <!-- Final parameters and constructor parameter names add no value to immutable Java records and Lombok classes. -->
   <suppress checks="FinalParameters|HiddenField" files=".*\.java$"/>
+  <!-- Asterisk imports are allowed project-wide. -->
+  <suppress checks="AvoidStarImport" files=".*\.java$"/>
   <!-- Package and framework wiring types do not expose application-facing API contracts. -->
   <suppress checks="JavadocPackage" files=".*\.java$"/>
   <suppress checks="MissingJavadocMethod|JavadocMethod" files=".*\.java$"/>

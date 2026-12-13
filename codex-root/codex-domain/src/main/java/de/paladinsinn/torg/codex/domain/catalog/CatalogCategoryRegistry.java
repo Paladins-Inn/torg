@@ -420,7 +420,7 @@ public final class CatalogCategoryRegistry {
                                         dashIfBlank(t.charisma()), dashIfBlank(t.dexterity()),
                                         dashIfBlank(t.mind()), dashIfBlank(t.spirit()), dashIfBlank(t.strength()))),
                                 AttributeField.plain("Movement", t -> joinLabeled(
-                                        "Walk", t.moveWalk(), "Fly", t.moveFly(), "Swim", t.moveSwim())),
+                                        t.moveWalk(), t.moveFly(), t.moveSwim())),
                                 AttributeField.plain("Toughness", Threat::tough),
                                 AttributeField.plain("Shock", Threat::shock),
                                 AttributeField.plain("Wounds", Threat::wounds),
@@ -600,14 +600,11 @@ public final class CatalogCategoryRegistry {
         return hasFirst ? first.trim() : (hasSecond ? second.trim() : "");
     }
 
-    private static String joinLabeled(
-            final String l1, final String v1,
-            final String l2, final String v2,
-            final String l3, final String v3) {
+    private static String joinLabeled(final String v1, final String v2, final String v3) {
         StringBuilder sb = new StringBuilder();
-        appendLabeled(sb, l1, v1);
-        appendLabeled(sb, l2, v2);
-        appendLabeled(sb, l3, v3);
+        appendLabeled(sb, "Walk", v1);
+        appendLabeled(sb, "Fly", v2);
+        appendLabeled(sb, "Swim", v3);
         return sb.toString();
     }
 

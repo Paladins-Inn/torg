@@ -297,13 +297,16 @@ class LiquibaseImportIT {
     // -----------------------------------------------------------------------
 
     @Test
-    @DisplayName("Changeset alternative-home-rules-001 was executed and loaded the publication")
+    @DisplayName("Changesets alternative-home-rules-001/-002 were executed and loaded the publication")
     void alternativeHomeRules_publicationWasLoaded() {
         assumeProprietaryData();
 
-        assertThat(changeLogRepository.findByChangesetId("alternative-home-rules-001"))
-                .isNotEmpty()
-                .allSatisfy(log -> assertThat(log.getExecType()).isIn("EXECUTED", "RERAN", "MARK_RAN"));
+        for (String changeset : List.of("alternative-home-rules-001", "alternative-home-rules-002")) {
+            assertThat(changeLogRepository.findByChangesetId(changeset))
+                    .as(changeset)
+                    .isNotEmpty()
+                    .allSatisfy(log -> assertThat(log.getExecType()).isIn("EXECUTED", "RERAN", "MARK_RAN"));
+        }
         assertThat(jdbcTemplate.queryForList(
                 "SELECT p.name, p.primary_product_id, p.third_party, i.product_id FROM torg_publication p "
                         + "JOIN torg_publication_product_ids i ON i.publication_id = p.id WHERE p.codex_id = ?",
@@ -311,8 +314,8 @@ class LiquibaseImportIT {
                 .singleElement()
                 .satisfies(row -> {
                     assertThat(row.get("name")).isEqualTo("Torg Alternatives");
-                    assertThat(((Number) row.get("primary_product_id")).longValue()).isEqualTo(179303L);
-                    assertThat(((Number) row.get("product_id")).longValue()).isEqualTo(179303L);
+                    assertThat(((Number) row.get("primary_product_id")).longValue()).isEqualTo(547967L);
+                    assertThat(((Number) row.get("product_id")).longValue()).isEqualTo(547967L);
                     assertThat(row.get("third_party")).isEqualTo("Talon Dunning");
                 });
     }

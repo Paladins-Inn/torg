@@ -38,9 +38,12 @@ New publications, such as Infiniverse titles, still need to be added to the cata
 . **One directory per publication.** The data of a newly added publication lives in its own directory
   `db/load/<name>/`, for example `db/load/alternative-home-rules/`. The directory is git-ignored like the other
   proprietary data.
-. **One changelog per directory.** The directory contains a changelog `<name>.yaml` with changesets
-  `<name>-NNN` (for example `alternative-home-rules-001`). `db.changelog-master.yaml` includes it after all
-  other changelogs with `errorIfMissing: false`, so a public checkout without the directory still migrates.
+. **Changelogs in the directory.** The initial load is the changelog `<name>.yaml` with the changeset
+  `<name>-001` (for example `alternative-home-rules-001`). Later corrections are separate changelogs
+  `<name>-NNN.yaml` with the changeset `<name>-NNN` in the same directory (for example
+  `alternative-home-rules-002.yaml`); applied changelogs are never edited. `db.changelog-master.yaml` includes
+  each of them, in order and after all other changelogs, with `errorIfMissing: false`, so a public checkout
+  without the directory still migrates.
 . **Current schema format.** The CSV files of such a directory match the *current* schema: one CSV per table,
   including the collection tables (`torg_perk_cosms`, `torg_threat_cosms`, `torg_entry_tag`, …). No staging or
   temporary tables are used. The changeset loads the files in foreign-key order with `loadData`.
