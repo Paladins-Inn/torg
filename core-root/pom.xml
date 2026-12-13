@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  ~ Copyright (c) 2026 Roland T. Lichti
+  ~ SPDX-License-Identifier: AGPL-3.0-or-later
+  -->
+
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>de.paladins-inn.torg.codex</groupId>
+    <artifactId>torg-root</artifactId>
+    <version>1.0.0-SNAPSHOT</version>
+    <relativePath>../pom.xml</relativePath>
+  </parent>
+
+  <groupId>de.paladins-inn.torg.core</groupId>
+  <artifactId>core-root</artifactId>
+  <packaging>pom</packaging>
+  <name>core-root</name>
+  <description>Shared Torg core modules: framework-free building blocks and generic use cases (ADR-033)</description>
+
+  <modules>
+    <module>torg-domain</module>
+    <module>torg-application</module>
+  </modules>
+</project>

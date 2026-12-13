@@ -1,0 +1,13 @@
+# Local development: PostgreSQL on localhost; add the profile "sso" (and SSO_* variables) for the Keycloak login.
+spring:
+  datasource:
+    url: ${DCIS_DATASOURCE_URL:jdbc:postgresql://localhost:5432/dcis}
+    username: ${DCIS_DATASOURCE_USERNAME:dcis}
+    password: ${DCIS_DATASOURCE_PASSWORD:dcis}
+
+logging:
+  structured:
+    format:
+      console: ""
+  level:
+    de.paladinsinn: debug

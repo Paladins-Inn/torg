@@ -1,0 +1,14 @@
+{
+  "request": {
+    "method": "GET",
+    "urlPath": "/api/vBeta/products/910001",
+    "headers": {
+      "Accept": { "contains": "application/vnd.api+json" }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": { "Content-Type": "application/vnd.api+json" },
+    "bodyFileName": "drivethru-application/product-910001.json"
+  }
+}

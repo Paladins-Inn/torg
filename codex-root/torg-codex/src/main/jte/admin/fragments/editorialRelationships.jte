@@ -1,0 +1,34 @@
+@param de.paladinsinn.torg.codex.web.admin.EditorialViews.Input input
+!{var relation = input.relation();}
+
+<div class="mb-3 editorial-relationship" data-relationship>
+    <label class="form-label" for="${input.id()}">${input.label()}</label>
+    <input type="hidden" name="${input.name()}.present" value="">
+    @template.admin.fragments.selectControl(input = input, name = input.name() + ".selected",
+            describedBy = input.describedBy(input.id() + "-help"))
+    <div class="editorial-nojs mt-2" data-relationship-fallback>
+        <label class="form-text d-block" for="${input.id()}-q">Find more records by name</label>
+        <div class="input-group input-group-sm">
+            <input class="form-control" type="search" id="${input.id()}-q" name="${input.name()}.q"
+                   value="${relation.query()}" autocomplete="off">
+            <button class="btn btn-outline-secondary" type="submit" id="${input.id()}-search"
+                    formaction="${relation.fallbackPath()}" formnovalidate name="${input.name()}.offset" value="0">
+                <i class="bi bi-search me-1"></i>Search
+            </button>
+            @if(relation.nextOffset() != null)
+                <button class="btn btn-outline-secondary" type="submit" formaction="${relation.fallbackPath()}"
+                        formnovalidate name="${input.name()}.offset" value="${relation.nextOffset()}"
+                        id="${input.id()}-more">More results</button>
+            @endif
+        </div>
+    </div>
+    @template.admin.fragments.fieldProblem(input = input)
+    <div class="form-text" id="${input.id()}-help">
+        Only records you may edit can be added or removed. Members you may read but not edit are locked; members
+        outside your editorial scope are not shown. Both stay unchanged, and removing a member does not delete it.
+        @if(relation.single())
+            Choosing another group moves the entry; its current group must be editable as well. Leaving the choice
+            empty keeps the current group.
+        @endif
+    </div>
+</div>

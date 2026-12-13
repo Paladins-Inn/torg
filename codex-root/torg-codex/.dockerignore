@@ -1,0 +1,8 @@
+.git
+.idea
+**/target
+!target/app.jar
+**/node_modules
+**/*.log
+**/coverage
+.dockerignore

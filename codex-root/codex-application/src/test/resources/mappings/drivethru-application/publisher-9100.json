@@ -1,0 +1,14 @@
+{
+  "request": {
+    "method": "GET",
+    "urlPath": "/api/vBeta/publishers/9100",
+    "headers": {
+      "Accept": { "contains": "application/vnd.api+json" }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": { "Content-Type": "application/vnd.api+json" },
+    "bodyFileName": "drivethru-application/publisher-9100.json"
+  }
+}

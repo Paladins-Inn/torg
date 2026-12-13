@@ -1,0 +1,16 @@
+{
+  "request": {
+    "method": "POST",
+    "urlPath": "/api/vBeta/auth/refresh",
+    "headers": {
+      "Cookie": { "equalTo": "refreshToken=app-wiremock-refresh-token" },
+      "Content-Type": { "contains": "application/json" }
+    },
+    "bodyPatterns": [ { "equalToJson": "{}" } ]
+  },
+  "response": {
+    "status": 200,
+    "headers": { "Content-Type": "application/json" },
+    "bodyFileName": "drivethru-application/token-refreshed.json"
+  }
+}

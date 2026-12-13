@@ -1,0 +1,57 @@
+/*
+ * Copyright (c) 2026 Roland T. Lichti
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+package de.paladinsinn.torg.core.domain.dice;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.random.RandomGenerator;
+
+/**
+ * The Torg bonus die: a d6 that rolls again on 6, where every 6 only counts as 5.
+ *
+ * @author klenkes74
+ * @since 1.0.0
+ */
+public class BD implements Die {
+    private static final int SIDES = 6;
+
+    private final RandomGenerator random;
+
+    /** Creates the die with the default random generator. */
+    public BD() {
+        this(RandomGenerator.getDefault());
+    }
+
+    /**
+     * @param random the source of randomness.
+     */
+    public BD(final RandomGenerator random) {
+        this.random = Objects.requireNonNull(random, "random");
+    }
+
+    @Override
+    public boolean isNumericDie() {
+        return true;
+    }
+
+    @Override
+    public DieResult roll() {
+        int total = 0;
+        List<String> rolls = new ArrayList<>(5);
+        int roll;
+        do {
+            roll = random.nextInt(1, SIDES + 1);
+            if (roll == SIDES) {
+                total--; // only add 5 to the total instead of 6.
+            }
+            total += roll;
+            rolls.add(Integer.toString(roll, 10));
+        } while (roll == SIDES);
+
+        return new DieResult(getDieType(), Integer.toString(total, 10), rolls);
+    }
+}

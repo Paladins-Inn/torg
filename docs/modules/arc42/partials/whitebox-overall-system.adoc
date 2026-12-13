@@ -24,7 +24,7 @@ rectangle "torg-codex" <<SCS, Spring Boot>> {
     interface "REST API" <<JSON>>      as restapi
   }
 
-  component "torg-codex-application" as app {
+  component "codex-application" as app {
     interface "Application" as port
 
     component "Security &\nUserService" as security
@@ -34,7 +34,7 @@ rectangle "torg-codex" <<SCS, Spring Boot>> {
     port --> markup
   }
 
-  component "torg-codex-data" as data {
+  component "codex-data" as data {
     component "Data Model\n& Repository" as model
   }
 

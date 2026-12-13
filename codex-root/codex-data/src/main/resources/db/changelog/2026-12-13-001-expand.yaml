@@ -1,0 +1,52 @@
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-13-001-expand
+      author: codex
+      comment: >-
+        Expand phase (ADR-035): creates torg_entry_tag, the tag assignments of catalog entries.
+        Net-new, additive table with no existing data to migrate; the contract phase is unneeded
+        and no rolling-update concern applies (ADR-011).
+      changes:
+        - createTable:
+            tableName: torg_entry_tag
+            columns:
+              - column:
+                  name: entry_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: entry_area
+                  type: varchar(32)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: tag_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+        - addPrimaryKey:
+            constraintName: pk_torg_entry_tag
+            tableName: torg_entry_tag
+            columnNames: entry_id, tag_id
+        - addForeignKeyConstraint:
+            constraintName: fk_torg_entry_tag_tag
+            baseTableName: torg_entry_tag
+            baseColumnNames: tag_id
+            referencedTableName: torg_tag
+            referencedColumnNames: id
+            onDelete: CASCADE
+        - createIndex:
+            indexName: idx_torg_entry_tag_tag
+            tableName: torg_entry_tag
+            columns:
+              - column:
+                  name: tag_id
+        - createIndex:
+            indexName: idx_torg_entry_tag_area_tag
+            tableName: torg_entry_tag
+            columns:
+              - column:
+                  name: entry_area
+              - column:
+                  name: tag_id

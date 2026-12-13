@@ -1,0 +1,18 @@
+# Kubernetes: credentials come from mounted Secrets (ADR-027). The database tree provides jdbc-uri, username and
+# password; the sso tree provides SSO_ISSUER, SSO_CLIENT_ID and SSO_CLIENT_SECRET.
+spring:
+  config:
+    import:
+      - "configtree:${dcis.k8s.database-path:/etc/dcis/database/}"
+      - "configtree:${dcis.k8s.sso-path:/etc/dcis/sso/}"
+  datasource:
+    url: ${jdbc-uri}
+    username: ${username}
+    password: ${password}
+
+server:
+  shutdown: graceful
+
+management:
+  server:
+    port: 8081

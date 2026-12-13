@@ -1,0 +1,5 @@
+{
+  "token": "app-wiremock-access-token",
+  "refreshToken": "app-wiremock-rotated-refresh-token",
+  "refreshTokenTTL": 4102448400
+}

@@ -1,0 +1,98 @@
+/*
+ * Copyright (c) 2026 Roland T. Lichti
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+package de.paladinsinn.torg.dcis.data.adapter.out.persistence;
+
+import de.paladinsinn.torg.dcis.application.port.Page;
+import de.paladinsinn.torg.dcis.application.port.PageRequest;
+import de.paladinsinn.torg.dcis.application.port.out.OperativePersistencePort;
+import de.paladinsinn.torg.dcis.data.mapper.OperativeEntityMapper;
+import de.paladinsinn.torg.dcis.data.repository.OperativeRepository;
+import de.paladinsinn.torg.dcis.domain.model.Operative;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Pageable;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * JPA implementation of the {@link OperativePersistencePort}.
+ *
+ * <p>Not final: it has to be proxied for {@link Transactional}, so it must be registered as Spring bean.</p>
+ */
+@Slf4j
+public class JpaOperativePersistenceAdapter implements OperativePersistencePort {
+    private final OperativeRepository repository;
+    private final OperativeEntityMapper mapper;
+
+    /**
+     * @param repository the Spring Data repository.
+     * @param mapper     the entity mapper.
+     */
+    public JpaOperativePersistenceAdapter(final OperativeRepository repository, final OperativeEntityMapper mapper) {
+        this.repository = Objects.requireNonNull(repository, "repository");
+        this.mapper = Objects.requireNonNull(mapper, "mapper");
+    }
+
+    @Override
+    public Optional<Operative> findById(final UUID id) {
+        return repository.findById(id).map(mapper::toDomain);
+    }
+
+    @Override
+    public List<Operative> findByNameSpace(final String nameSpace) {
+        return repository.findByNameSpace(nameSpace).stream().map(mapper::toDomain).toList();
+    }
+
+    @Override
+    public Page<Operative> findByNameSpace(final String nameSpace, final PageRequest request) {
+        return toPage(repository.findByNameSpace(nameSpace, toPageable(request)), request);
+    }
+
+    @Override
+    public Page<Operative> findAll(final PageRequest request) {
+        return toPage(repository.findAll(toPageable(request)), request);
+    }
+
+    @Override
+    @Transactional
+    public Operative save(final Operative operative) {
+        Optional<de.paladinsinn.torg.dcis.data.model.Operative> existing =
+                Optional.ofNullable(operative.getId()).flatMap(repository::findById);
+
+        de.paladinsinn.torg.dcis.data.model.Operative entity;
+        if (existing.isPresent()) {
+            entity = existing.get();
+            mapper.update(operative, entity);
+            log.debug("Updating operative. id={}", entity.getId());
+        } else {
+            entity = mapper.toEntity(operative);
+            log.debug("Creating operative. id={}", entity.getId());
+        }
+
+        return mapper.toDomain(repository.saveAndFlush(entity));
+    }
+
+    @Override
+    @Transactional
+    public void deleteById(final UUID id) {
+        repository.deleteById(id);
+    }
+
+    private static Pageable toPageable(final PageRequest request) {
+        return org.springframework.data.domain.PageRequest.of(request.page(), request.size());
+    }
+
+    private Page<Operative> toPage(
+            final org.springframework.data.domain.Page<de.paladinsinn.torg.dcis.data.model.Operative> page,
+            final PageRequest request
+    ) {
+        return new Page<>(page.getContent().stream().map(mapper::toDomain).toList(),
+                request.page(), request.size(), page.getTotalElements());
+    }
+}

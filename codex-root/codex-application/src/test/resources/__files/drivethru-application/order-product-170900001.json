@@ -1,0 +1,13 @@
+{
+  "data": {
+    "id": "/api/vBeta/order_products/170900001",
+    "type": "OrderProduct",
+    "attributes": {
+      "orderId": 59000001,
+      "orderProductId": 170900001,
+      "productId": 910001,
+      "name": "Application Fixture - Core Rules",
+      "customerId": 777001
+    }
+  }
+}

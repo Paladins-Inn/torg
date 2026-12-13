@@ -1,0 +1,101 @@
+/*
+ * Copyright (c) 2026 Roland T. Lichti
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+package de.paladinsinn.torg.dcis.api.security;
+
+import de.paladinsinn.torg.dcis.TestcontainersConfiguration;
+import de.paladinsinn.torg.dcis.security.KeycloakGroupAuthoritiesMapper;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.oauth2.client.registration.ClientRegistration;
+import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
+import org.springframework.security.oauth2.client.registration.InMemoryClientRegistrationRepository;
+import org.springframework.security.oauth2.core.AuthorizationGrantType;
+import org.springframework.security.oauth2.core.user.OAuth2UserAuthority;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
+
+import java.util.List;
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oidcLogin;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/**
+ * Starts the DCIS with an OIDC client registration: anonymous users are sent to the Keycloak login, logged-in
+ * users pass the security chain.
+ */
+@SpringBootTest(properties = "dcis.security.group-claim=dcis-groups")
+@Import({TestcontainersConfiguration.class, DcisSsoSecurityIT.SsoRegistration.class})
+class DcisSsoSecurityIT {
+    @Autowired
+    private WebApplicationContext context;
+
+    @Autowired
+    private KeycloakGroupAuthoritiesMapper mapper;
+
+    private MockMvc mvc;
+
+    @BeforeEach
+    void setUp() {
+        mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
+    }
+
+    @Test
+    void anonymousUsersAreRedirectedToTheLogin() throws Exception {
+        mvc.perform(get("/")).andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/oauth2/authorization/sso"));
+    }
+
+    @Test
+    void loggedInUsersPassTheSecurityChain() throws Exception {
+        // There is no UI yet, so an authenticated request ends in "not found".
+        mvc.perform(get("/").with(oidcLogin())).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void healthIsPublic() throws Exception {
+        mvc.perform(get("/actuator/health")).andExpect(status().isOk());
+    }
+
+    @Test
+    void groupClaimIsConfigurable() {
+        OAuth2UserAuthority authority = new OAuth2UserAuthority(Map.of("sub", "orga", "dcis-groups", List.of("orga")));
+
+        assertThat(mapper.mapAuthorities(List.of(authority)))
+                .extracting(GrantedAuthority::getAuthority)
+                .contains("ROLE_ORGA");
+    }
+
+    @TestConfiguration(proxyBeanMethods = false)
+    static class SsoRegistration {
+        @Bean
+        ClientRegistrationRepository clientRegistrationRepository() {
+            return new InMemoryClientRegistrationRepository(ClientRegistration.withRegistrationId("sso")
+                    .clientId("dcis")
+                    .clientSecret("secret")
+                    .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
+                    .redirectUri("{baseUrl}/login/oauth2/code/{registrationId}")
+                    .scope("openid")
+                    .authorizationUri("https://sso.example.invalid/auth")
+                    .tokenUri("https://sso.example.invalid/token")
+                    .jwkSetUri("https://sso.example.invalid/certs")
+                    .userInfoUri("https://sso.example.invalid/userinfo")
+                    .userNameAttributeName("preferred_username")
+                    .build());
+        }
+    }
+}

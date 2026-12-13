@@ -6,16 +6,21 @@ target/
 ### jte ###
 jte-classes/
 ### Proprietary information ###
-/torg-codex-data/src/main/resources/db/load/*.csv
-/torg-codex-data/src/main/resources/db/load/*.yaml
-!/torg-codex-data/src/main/resources/db/load/torg-free-load.yaml
-!/torg-codex-data/src/main/resources/db/load/torg_publication.csv
-!/torg-codex-data/src/main/resources/db/load/torg_publication_product_ids.csv
+/codex-root/codex-data/src/main/resources/db/load/*.csv
+/codex-root/codex-data/src/main/resources/db/load/*.yaml
+!/codex-root/codex-data/src/main/resources/db/load/torg-free-load.yaml
+!/codex-root/codex-data/src/main/resources/db/load/torg_publication.csv
+!/codex-root/codex-data/src/main/resources/db/load/torg_publication_product_ids.csv
 /node_modules/
 *.class
 *.log
 .env
 .env.local
 **/logs/
-/torg-codex-data/orig-data/*
-!/torg-codex-data/orig-data/import-scripts/
+/codex-root/codex-data/orig-data/*
+!/codex-root/codex-data/orig-data/import-scripts/
+### Proprietary gated artwork -- never pushed (ADR-032) ###
+/codex-root/torg-codex/src/main/resources/gated/
+### Committed deck metadata (no artwork, no licensed text) ###
+!/codex-root/codex-data/src/main/resources/db/load/torg_deck.csv
+!/codex-root/codex-data/src/main/resources/db/load/torg_deck_card.csv

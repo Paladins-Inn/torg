@@ -41,14 +41,14 @@ all perk groups were assigned only to a non-existent product.
 === Central enforcement in the core
 
 The access rule is a pure domain policy (`CatalogAccessPolicy` with the value object
-`OwnedProducts` in `torg-codex-domain`). It is evaluated in this order:
+`OwnedProducts` in `codex-domain`). It is evaluated in this order:
 
 . an entry without products is `UNASSIGNED` (fail-closed);
 . an entry with at least one owned product is `GRANTED`;
 . otherwise the decision is `TEASER`.
 
 The framework-free driving port `RestrictedCatalogQuery<T extends ProductBoundEntry>`
-and its implementation `RestrictedCatalogQueryService` in `torg-codex-application` are
+and its implementation `RestrictedCatalogQueryService` in `codex-application` are
 the only way inbound adapters read the 14 product-bound areas. The unrestricted
 `CatalogQuery` remains only for the public reference data (articles, publications and
 tags). Architecture tests guard all production modules, not only the current

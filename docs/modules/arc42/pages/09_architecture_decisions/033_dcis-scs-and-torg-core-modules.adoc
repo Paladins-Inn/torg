@@ -1,0 +1,95 @@
+:adr-title: DCIS as Self-Contained System in the Reactor and Shared Torg Core Modules
+:adr-state: Accepted
+:adr-date: 2026-12-12
+:adr-expires: ./.
+:adr-author: klenkes74
+:adr-body: klenkes74
+:adr-seq: 033
+:adr-short: ADR-{adr-seq}
+= {adr-short} -- {adr-title}
+include::partial$config.adoc[]
+
+[cols="<.<8h,<.<12a", frame="topbot", grid="rows"]
+|===
+| ADR | {adr-short}
+| Title | {adr-title}
+| State | {adr-state}
+| Author | {adr-author}
+| Decision Body | {adr-body}
+| Valid from | {adr-date}
+| Expires | {adr-expires}
+|===
+
+== Context
+
+The Delphi Council Information System (DCIS) manages the operatives (Storm Knights) of the
+Torganized Play. Its legacy implementation (`dcis-operatives`, package
+`de.paladinsinn.tp.dcis.operatives`) was copied into the reactor as a single module `dcis-domain`.
+That module mixed a Spring Boot application, JPA entities, Thymeleaf controllers, MapStruct converters,
+a service and Liquibase changesets, and depended on external libraries (`kp-rpg-torg`, `kp-commons`,
+`dcis-commons`) that carry Jackson, MicroProfile OpenAPI and CDI annotations. This violates the module
+matrix and the hexagonal rules of the constitution ({adr-005}, {adr-013}, {adr-014}).
+
+The generic Torg Eternity building blocks of `kp-rpg-torg` that are not already modelled by the Torg
+Codex (dice and bonus chart) also need a framework-free home that both self-contained systems may use.
+
+The legacy Liquibase changesets were never applied to a productive database. The legacy UI is going to
+be rebuilt with the reader UI stack ({adr-020}, {adr-021}).
+
+== Decision
+
+. **DCIS modules.** DCIS is split into four modules mirroring the Torg Codex ({adr-005}, {adr-015}):
++
+[cols="<.<3h,<.<9a", frame="topbot", grid="rows"]
+|===
+| `dcis-domain` | Framework-free domain model (`Operative`, `OperativeHistoryEntry`) and DCIS rules
+  (`OperativeClearance`, `OperativeNamingPolicy`). Package `de.paladinsinn.torg.dcis.domain`.
+| `dcis-application` | Framework-free driving ports (`OperativeQuery`, `OperativeCommand`), driven port
+  (`OperativePersistencePort`), paging types and the use-case service `OperativeService`
+  (`de.paladinsinn.torg.dcis.application`); the Keycloak integration (`KeycloakGroupAuthoritiesMapper`,
+  `OperativeCallerFactory`) lives in the integration package `de.paladinsinn.torg.dcis.security`.
+| `dcis-data` | JPA entities, Spring Data repository, MapStruct mapper, `JpaOperativePersistenceAdapter`,
+  `@EnableDcisData` and the DCIS Liquibase changelog (`db/changelog/dcis.changelog-master.yaml`).
+| `dcis` | Spring Boot application (`DcisApplication`), wiring of use cases and adapters, security filter
+  chain. The UI is intentionally empty and follows in a later change.
+|===
+. **Self-contained system.** DCIS owns its own database (tables `dcis_operative`,
+  `dcis_operative_history`) and shares no database or synchronous API with the Torg Codex (SCS concept).
+. **Shared Torg vocabulary.** `dcis-domain` depends on `codex-domain` only. It reuses
+  `ClearanceLevel` (the XP thresholds 0/50/200/500/1000 remain a DCIS rule; XP below 50 maps to ALPHA),
+  `CosmReference` (operatives reference the cosm of the Torg Codex catalog by id and name, default Core
+  Earth) and the new enum `SuccessState`. No other Torg Codex module may be used by DCIS.
+. **Torg core modules.** `torg-domain` (package `de.paladinsinn.torg.core.domain`) contains the
+  framework-free dice (`T20`, `T20M`, `BD`) and the `BonusChart` ported from `kp-rpg-torg`, with an
+  injectable `RandomGenerator` and corrected value ranges (1-20, 1-6). `torg-application`
+  (`de.paladinsinn.torg.core.application`) is an intentionally empty skeleton for generic Torg use cases
+  and framework adapters. Neither may depend on DCIS or the Torg Codex.
+. **Module naming.** Each self-contained system uses its own module prefix: the Torg Codex modules are
+  `codex`, `codex-domain`, `codex-application` and `codex-data` (formerly `torg-codex*`), the DCIS
+  modules `dcis*`. The prefix `torg-` is reserved for the shared Torg core modules. Java packages
+  (`de.paladinsinn.torg.codex..`) and the product/deployment name `torg-codex` are unchanged.
+. **New Liquibase baseline.** The legacy changesets are dropped. The single expand changeset
+  `2026-12-12-001-expand` creates the current schema; it is guarded by `LiquibaseChangelogGuardTest`
+  in `dcis-data` ({adr-011}).
+. **Legacy UI removed.** The Thymeleaf controllers and templates are removed. Their use cases (listing,
+  creating, editing with field protection, retiring, deleting) are available as driving ports.
+. **Security.** The DCIS uses the Keycloak OIDC login (profile `sso`, realm `delphi-council`); the
+  Keycloak `groups` claim is mapped to `ROLE_<GROUP>` ({adr-007}). Without a client registration the
+  application fails closed (401). Kubernetes credentials come from mounted config trees ({adr-027}).
+
+== Consequences
+
+* The new modules are verified by ArchUnit (`DcisArchitectureTest`, `DcisDomainPurityArchitectureTest`,
+  `TorgDomainPurityArchitectureTest`) and by a JaCoCo gate of 100 % line, branch and method coverage.
+* Legacy bugs are fixed while moving the code: retiring persists the retirement, the "retired" check is
+  no longer inverted, and players can create operatives (with forced namespace and without XP, money,
+  history and notes). Ownership is checked against the stored operative as well (the legacy code only checked
+  the submitted namespace, allowing a player to rename a foreign operative by its id), and retiring and
+  deleting require the owner or a privileged caller.
+* The DCIS changelog is not yet registered in the external `db-updater`; until then the application
+  applies it on start-up like the Torg Codex.
+* The UI, a REST API, the container image and the mapping of IdP identities to internal UUIDs
+  (data protection concept) are follow-up work.
+* Consolidating the Torg Codex onto `torg-domain` is out of scope.
+
+<<<

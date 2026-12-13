@@ -35,7 +35,7 @@ Both modes must work across the isolated public reader (`codex/...`) and adminis
 
 We introduce a generic, event-driven asynchronous user notification subsystem built on **Spring Events** in-process messaging and **Server-Sent Events (`SseEmitter`)** browser push:
 
-1. **Framework-Free Application Model and Target Addressing (`torg-codex-application`)**:
+1. **Framework-Free Application Model and Target Addressing (`codex-application`)**:
    * Notification types (`NotificationSeverity`, `NotificationActionKind`, `NotificationAction`, `UserNotification`, `NotificationTarget`, `UserNotificationRequested`, `UserNotificationCommand`, `UserNotificationQuery`, `UserNotificationStorePort`, `UserNotificationService`) reside in `de.paladinsinn.torg.codex.application` with zero Spring, Servlet, or UI dependencies ({adr-005}).
    * `NotificationTarget` is a sealed hierarchy supporting two explicit targets:
      ** `NotificationTarget.SessionChannel(channelId)` — delivers to one specific session notification channel.
@@ -43,7 +43,7 @@ We introduce a generic, event-driven asynchronous user notification subsystem bu
    * Producers emit `UserNotificationRequested(target, severity, title, message, action)` via Spring's `ApplicationEventPublisher` (Constitution Principle II) or invoke `UserNotificationCommand` directly.
 
 2. **Spring Events Bridge and Immediate `SseEmitter` Push (Zero Browser Polling)**:
-   * An integration `@EventListener` in `torg-codex` consumes `UserNotificationRequested` and dispatches it through `UserNotificationCommand#dispatch(...)`.
+   * An integration `@EventListener` in `codex` consumes `UserNotificationRequested` and dispatches it through `UserNotificationCommand#dispatch(...)`.
    * Enqueuing a notification in `InMemoryUserNotificationStoreAdapter` publishes a `UserNotificationPublished(channelId, notification)` Spring event.
    * `SseNotificationBroadcaster` (`@EventListener`) renders the surface-appropriate JTE toast fragment (`codex/fragments/toasts.jte` or `admin/fragments/toasts.jte`, auto-escaped via `${...}`) and pushes it immediately as an `event: toast` frame over active Spring MVC `SseEmitter` streams (`GET /notifications/stream` and `GET /admin/notifications/stream`, `text/event-stream`, configurable timeout `torg.codex.notifications.sse-timeout`, default `30m`).
    * No periodic HTTP polling is used on any UI surface. Anonymous catalog pages without a notification channel neither allocate an `HttpSession` nor open an `EventSource`.

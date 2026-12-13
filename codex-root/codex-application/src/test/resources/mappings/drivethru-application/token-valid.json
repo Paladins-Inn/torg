@@ -1,0 +1,19 @@
+{
+  "request": {
+    "method": "POST",
+    "urlPath": "/api/vBeta/auth_key",
+    "headers": {
+      "Accept": { "contains": "application/json" },
+      "Content-Type": { "contains": "application/json" }
+    },
+    "queryParameters": {
+      "applicationKey": { "equalTo": "0a1b2c3d4e5f60718293a4b5c6d7e8f901234567" }
+    },
+    "bodyPatterns": [ { "equalToJson": "{}" } ]
+  },
+  "response": {
+    "status": 200,
+    "headers": { "Content-Type": "application/json" },
+    "bodyFileName": "drivethru-application/token-valid.json"
+  }
+}

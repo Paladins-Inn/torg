@@ -122,19 +122,27 @@ raw text + ownedProducts
 rendered HTML
 ----
 
-The pipeline is coordinated by `TorgMarkupService`, a Spring `@Service` in the `de.paladinsinn.torg.codex.data.markup` package of the `torg-codex-data` library module.
+The pipeline is coordinated by `TorgMarkupService`, a Spring `@Service` in the `de.paladinsinn.torg.codex.data.markup` package of the `codex-data` library module.
 
 == Security Layer
 
-The `torg-codex-data` module has no Spring Security dependency.
+The `codex-data` module has no Spring Security dependency.
 It accepts a plain `Set<String>` of product IDs and does not know how those IDs were obtained.
 
-The `torg-codex` web module provides `ProductOwnershipResolver` and
+The `codex` web module provides `ProductOwnershipResolver` and
 `CurrentUserCensorFactory`, which read the current user's Spring Security authorities,
 map every `ROLE_<product-id>` authority to the product-id `<product-id>`, and delegate
 to `TorgMarkupService`. DriveThruRPG authentication and its security principals live in
-the `torg-codex-application` module; the data module remains unaware of Spring Security.
+the `codex-application` module; the data module remains unaware of Spring Security.
 
 See xref:08_concepts/torg_data/role-mapping.adoc[] for details.
+
+== Card Decks
+
+Physical card decks (cosm decks, drama decks, the destiny deck, and the other printed decks)
+are a separate, image-centric data set with its own ownership policy, since a single deck's
+cards can come from several different publications. See
+xref:08_concepts/torg_data/card-decks.adoc[] for the source layout, import process, and runtime
+model.
 
 <<<

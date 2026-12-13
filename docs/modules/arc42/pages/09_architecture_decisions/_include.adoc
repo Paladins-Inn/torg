@@ -29,3 +29,8 @@
 :adr-029: xref:arc42:page$09_architecture_decisions/029_reader-theme-sidebar-navigation.adoc[&uparrow;ADR-029]
 :adr-030: xref:arc42:page$09_architecture_decisions/030_entity-info-block-markup-token.adoc[&uparrow;ADR-030]
 :adr-031: xref:arc42:page$09_architecture_decisions/031_gated-publication-asset-endpoint.adoc[&uparrow;ADR-031]
+:adr-032: xref:arc42:page$09_architecture_decisions/032_ownership-filtered-deck-archives.adoc[&uparrow;ADR-032]
+:adr-033: xref:arc42:page$09_architecture_decisions/033_dcis-scs-and-torg-core-modules.adoc[&uparrow;ADR-033]
+:adr-034: xref:arc42:page$09_architecture_decisions/034_editorial-select-controls-and-preview-tabs.adoc[&uparrow;ADR-034]
+:adr-035: xref:arc42:page$09_architecture_decisions/035_catalog-entry-tags.adoc[&uparrow;ADR-035]
+:adr-036: xref:arc42:page$09_architecture_decisions/036_reactor-aggregators-and-torg-codex-module.adoc[&uparrow;ADR-036]

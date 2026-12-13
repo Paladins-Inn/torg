@@ -8,10 +8,10 @@
     </profile>
   </component>
   <component name="VcsDirectoryMappings">
+    <mapping directory="$PROJECT_DIR$/../../kaiserpfalz-edv/gitops-paladins-inn" vcs="Git" />
     <mapping directory="$PROJECT_DIR$/../db-updater" vcs="Git" />
     <mapping directory="$PROJECT_DIR$/../docs" vcs="Git" />
     <mapping directory="$PROJECT_DIR$/../pandurart" vcs="Git" />
     <mapping directory="$PROJECT_DIR$" vcs="Git" />
-    <mapping directory="$PROJECT_DIR$/../../torg-codex/torg-codex" vcs="Git" />
   </component>
 </project>

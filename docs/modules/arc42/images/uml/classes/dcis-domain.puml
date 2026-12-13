@@ -1,0 +1,144 @@
+@startuml
+
+class Operative {
+	{field} {static} +CORE_EARTH : CosmReference
+	{field} -cosm : CosmReference
+	{field} -created : OffsetDateTime
+	{field} -deleted : OffsetDateTime
+	{field} -description : String
+	{field} -id : UUID
+	{field} -modified : OffsetDateTime
+	{field} -money : long
+	{field} -name : String
+	{field} -nameSpace : String
+	{field} -notes : String
+	{field} -xp : long
+	{method}  {static} -$default$cosm () : CosmReference
+	{method}  {static} +builder () : OperativeBuilder
+	{method} +equals ( o : Object ) : boolean
+	{method} +getClearance () : ClearanceLevel
+	{method} +getNoOfMissions () : int
+	{method} +hashCode () : int
+	{method} +isRetired () : boolean
+	{method} +lastMissionDate () : Optional
+	{method}  {static} +newFor ( nameSpace : String , clock : Clock ) : Operative
+	{method} +retire ( clock : Clock ) : Operative
+	{method} +toBuilder () : OperativeBuilder
+	{method} +toString () : String
+}
+
+
+class OperativeBuilder {
+	{field} -cosm$set : boolean
+	{field} -cosm$value : CosmReference
+	{field} -created : OffsetDateTime
+	{field} -deleted : OffsetDateTime
+	{field} -description : String
+	{field} -id : UUID
+	{field} -modified : OffsetDateTime
+	{field} -money : long
+	{field} -name : String
+	{field} -nameSpace : String
+	{field} -notes : String
+	{field} -xp : long
+	{method} +build () : Operative
+	{method} +clearHistory () : OperativeBuilder
+	{method} +cosm ( cosm : CosmReference ) : OperativeBuilder
+	{method} +created ( created : OffsetDateTime ) : OperativeBuilder
+	{method} +deleted ( deleted : OffsetDateTime ) : OperativeBuilder
+	{method} +description ( description : String ) : OperativeBuilder
+	{method} +history ( history : Collection ) : OperativeBuilder
+	{method} +historyEntry ( historyEntry : OperativeHistoryEntry ) : OperativeBuilder
+	{method} +id ( id : UUID ) : OperativeBuilder
+	{method} +modified ( modified : OffsetDateTime ) : OperativeBuilder
+	{method} +money ( money : long ) : OperativeBuilder
+	{method} +name ( name : String ) : OperativeBuilder
+	{method} +nameSpace ( nameSpace : String ) : OperativeBuilder
+	{method} +notes ( notes : String ) : OperativeBuilder
+	{method} +toString () : String
+	{method} +xp ( xp : long ) : OperativeBuilder
+}
+
+
+class OperativeClearance {
+	{field} {static} +BETA_XP : long
+	{field} {static} +DELTA_XP : long
+	{field} {static} +GAMMA_XP : long
+	{field} {static} +OMEGA_XP : long
+	{method}  {static} +forXp ( xp : long ) : ClearanceLevel
+}
+
+
+class OperativeHistoryEntry {
+	{field} {static} +DEFAULT_PAYMENT : long
+	{field} {static} +DEFAULT_XP : long
+	{field} -created : OffsetDateTime
+	{field} -deleted : OffsetDateTime
+	{field} -missionDate : OffsetDateTime
+	{field} -missionName : String
+	{field} -missionUid : UUID
+	{field} -modified : OffsetDateTime
+	{field} -payment : long
+	{field} -report : String
+	{field} -success : SuccessState
+	{field} -xp : long
+	{method}  {static} -$default$missionUid () : UUID
+	{method}  {static} -$default$payment () : long
+	{method}  {static} -$default$success () : SuccessState
+	{method}  {static} -$default$xp () : long
+	{method}  {static} +builder () : OperativeHistoryEntryBuilder
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toBuilder () : OperativeHistoryEntryBuilder
+	{method} +toString () : String
+}
+
+
+class OperativeHistoryEntryBuilder {
+	{field} -created : OffsetDateTime
+	{field} -deleted : OffsetDateTime
+	{field} -missionDate : OffsetDateTime
+	{field} -missionName : String
+	{field} -missionUid$set : boolean
+	{field} -missionUid$value : UUID
+	{field} -modified : OffsetDateTime
+	{field} -payment$set : boolean
+	{field} -payment$value : long
+	{field} -report : String
+	{field} -success$set : boolean
+	{field} -success$value : SuccessState
+	{field} -xp$set : boolean
+	{field} -xp$value : long
+	{method} +build () : OperativeHistoryEntry
+	{method} +created ( created : OffsetDateTime ) : OperativeHistoryEntryBuilder
+	{method} +deleted ( deleted : OffsetDateTime ) : OperativeHistoryEntryBuilder
+	{method} +missionDate ( missionDate : OffsetDateTime ) : OperativeHistoryEntryBuilder
+	{method} +missionName ( missionName : String ) : OperativeHistoryEntryBuilder
+	{method} +missionUid ( missionUid : UUID ) : OperativeHistoryEntryBuilder
+	{method} +modified ( modified : OffsetDateTime ) : OperativeHistoryEntryBuilder
+	{method} +payment ( payment : long ) : OperativeHistoryEntryBuilder
+	{method} +report ( report : String ) : OperativeHistoryEntryBuilder
+	{method} +success ( success : SuccessState ) : OperativeHistoryEntryBuilder
+	{method} +toString () : String
+	{method} +xp ( xp : long ) : OperativeHistoryEntryBuilder
+}
+
+
+class OperativeNamingPolicy {
+	{field} {static} +MAX_LENGTH : int
+	{field} {static} +MIN_LENGTH : int
+	{field} {static} +NAME_PATTERN : String
+	{field} {static} -PATTERN : Pattern
+	{method}  {static} -check ( field : String , value : String , result : List ) : void
+	{method} +violations ( operative : Operative ) : List
+}
+
+
+
+
+Operative "1" o-- "0..*"  OperativeHistoryEntry : history
+OperativeBuilder "1" o-- "0..*"  OperativeHistoryEntry : history
+
+hide methods
+
+@enduml

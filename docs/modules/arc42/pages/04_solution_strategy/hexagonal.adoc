@@ -10,13 +10,13 @@ include::partial$config.adoc[]
 skinparam componentStyle rectangle
 skinparam defaultFontSize 12
 
-package "torg-codex\n(inbound adapters + composition root)" as torgcodex {
+package "codex\n(inbound adapters + composition root)" as torgcodex {
   [REST Controllers\napi.controller..] as controllers
   [DTO Mappers\napi.mapper.. (MapStruct)] as dtomappers
   [CatalogQueryConfiguration\n(composition root)] as compRoot
 }
 
-package "torg-codex-data\n(outbound adapters)" as torgdata {
+package "codex-data\n(outbound adapters)" as torgdata {
   [Jpa<Area>PersistenceAdapter\ndata.adapter.out.persistence] as jpaAdapters
   [Entity Mappers\ndata.mapper.. (MapStruct)] as entityMappers
   [DriveThruRpgProductAdapter\ndata.adapter.out.http] as dtAdapter
@@ -24,7 +24,7 @@ package "torg-codex-data\n(outbound adapters)" as torgdata {
   [JPA Entities & Repositories] as jpaEntities
 }
 
-package "torg-codex-application\n(ports, use cases + integration)" as torgapp {
+package "codex-application\n(ports, use cases + integration)" as torgapp {
   interface "CatalogQuery<T>" as catalogQuery
   interface "CatalogPersistencePort<T>" as persistencePort
   [CatalogQueryService<T>] as queryService
@@ -32,7 +32,7 @@ package "torg-codex-application\n(ports, use cases + integration)" as torgapp {
   [API-key security\n de.paladinsinn.security] as apiSecurity
 }
 
-package "torg-codex-domain\n(framework-independent)" as torgdomain {
+package "codex-domain\n(framework-independent)" as torgdomain {
   [Domain Models\nItem, Spell, Race, ...] as domainModels
   [Domain Events] as domainEvents
   [DomainModelValidator] as validator
@@ -81,17 +81,17 @@ end note
 
 == Dependency direction
 
-`torg-codex` and `torg-codex-data` both depend on `torg-codex-application`, which depends on
-`torg-codex-domain`. `torg-codex-domain` depends on nothing else in the reactor. This is the
+`codex` and `codex-data` both depend on `codex-application`, which depends on
+`codex-domain`. `codex-domain` depends on nothing else in the reactor. This is the
 one direction in which compilation dependencies are allowed to flow; the reverse direction
-(e.g. `torg-codex-domain` depending on `torg-codex-data`) is impossible because
-`torg-codex-domain`'s own `pom.xml` declares no such dependency, and is additionally checked
+(e.g. `codex-domain` depending on `codex-data`) is impossible because
+`codex-domain`'s own `pom.xml` declares no such dependency, and is additionally checked
 by `ModuleBoundaryArchitectureTest`.
 
 == Continuous enforcement
 
 An ArchUnit-based test suite under
-`torg-codex/src/test/java/de/paladinsinn/torg/codex/architecture/` runs as part of the
+`codex-root/torg-codex/src/test/java/de/paladinsinn/torg/codex/architecture/` runs as part of the
 standard `mvn test`/`mvn verify` lifecycle (it cannot be skipped or excluded to pass a task)
 and enforces:
 
@@ -100,24 +100,24 @@ and enforces:
 | Test | Enforces
 
 | `DomainPurityArchitectureTest`
-| `torg-codex-domain` imports no `org.springframework..`, `jakarta.persistence..`, or
+| `codex-domain` imports no `org.springframework..`, `jakarta.persistence..`, or
   `org.hibernate..` class.
 
 | `ApplicationPurityArchitectureTest`
-| Framework-free use-case services under `torg-codex-application`'s
+| Framework-free use-case services under `codex-application`'s
   `de.paladinsinn.torg.codex.application..` package remain inward-facing; the module's
   `de.paladinsinn.drivethru` and `de.paladinsinn.security` packages form the explicit
   framework-dependent integration boundary.
 
 | `TransactionBoundaryArchitectureTest`
-| Neither `torg-codex-application` nor `torg-codex-domain` declares `@Transactional` at the
+| Neither `codex-application` nor `codex-domain` declares `@Transactional` at the
   class or method level; the annotation lives only at the inbound-adapter boundary
-  (`torg-codex`'s REST controllers).
+  (`codex`'s REST controllers).
 
 | `AdapterConventionArchitectureTest`
 | REST controllers live under `api.controller..`; classes named `*Adapter` in
-  `torg-codex-data` live under `data.adapter.out..`; DriveThruRPG client/security
-  integration lives in `torg-codex-application`; the domain-event bridge adapter and
+  `codex-data` live under `data.adapter.out..`; DriveThruRPG client/security
+  integration lives in `codex-application`; the domain-event bridge adapter and
   all 17 catalog-area controllers are present at their expected locations.
 
 | `ModuleBoundaryArchitectureTest`
@@ -125,7 +125,7 @@ and enforces:
 
 | `FreezeListEnforcementArchitectureTest` / `FreezeListFormatTest`
 | The version-controlled freeze list
-  (`specs/architecture-migration/freeze-list.md`) that backs every rule above tolerates only
+  (`codex-root/torg-codex/src/test/resources/contracts/freeze-list.md`) that backs every rule above tolerates only
   its explicitly listed, fully-documented, rationale-backed exceptions — never an unlisted
   violation — and is itself well-formed.
 |===

@@ -99,7 +99,7 @@ public class JpaUserRepository implements UserRepository {
 
 == Torg Codex Package Boundaries
 
-Read use cases are implemented in `torg-codex-data` using these dependency
+Read use cases are implemented in `codex-data` using these dependency
 directions:
 
 * `application.port.in` contains the interfaces used by HTTP and security adapters.

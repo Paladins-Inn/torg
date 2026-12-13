@@ -244,7 +244,14 @@ The admin catalog editor (`/admin`) edits the stored Markdown source; it never e
   the editor may write and Codex links to records the editor may read (found through a server-side search).
   EasyMDE's own preview, side-by-side, fullscreen, image upload and autosave are disabled, so no draft is kept in
   `localStorage`. Without JavaScript the plain textarea and native form keep working.
-* *Simulated reader*: The only preview is rendered on the server. `EditorialDraftPreview` rechecks the editor's
+* *Form controls* ({adr-034}): References to other records are searchable Tom Select selects served from the local
+  WebJar. Small permitted sets (assignable publications, cosms) are rendered into the page; larger ones load
+  server-rendered `<option>` pages from `GET /admin/catalog/{area}/options/{field}`. Relationships post their complete
+  selection, which the web adapter turns into the explicit membership delta; read-only members are locked. The tag
+  field ({adr-035}) suggests existing tags by path while typing and accepts new names. Booleans are switches.
+  Without JavaScript the native selects and the relationship search fallback keep working.
+* *Simulated reader*: The only preview is rendered on the server and shown in its own _Preview_ tab or, through
+  _Open preview in window_, in a separate browser window that receives the same form POST ({adr-034}). `EditorialDraftPreview` rechecks the editor's
   scope for the draft, applies the reader access rule ({adr-019}) and renders through the same domain
   `TorgMarkupService` ({adr-016}) as reader pages: conditional blocks, entity references, raw HTML, game tokens,
   CommonMark (flexmark-java) and finally the OWASP policy. The policy allows only formatting, links and images from

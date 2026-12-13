@@ -1,0 +1,12 @@
+{
+  "data": {
+    "id": "/api/vBeta/publishers/9100",
+    "type": "Publisher",
+    "attributes": {
+      "publisherId": 9100,
+      "name": "Fixture Publishing",
+      "slug": "fixture-publishing",
+      "thumbnail": "9100/logo.png"
+    }
+  }
+}

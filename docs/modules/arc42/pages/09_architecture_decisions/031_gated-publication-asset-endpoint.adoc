@@ -38,7 +38,7 @@ second ownership check, which the constitution explicitly prohibits.
 
 === One controller, no new authorization mechanism
 
-`GatedResourceController` (`torg-codex`, `web.codex` package) maps
+`GatedResourceController` (`codex`, `web.codex` package) maps
 `GET /gated/{slug}/{*relativePath}` using the Spring 7 `{*varName}` tail-capturing path variable,
 because assets live at varying depth under their publication directory (e.g.
 `gated/deck-magic-items/items/darksight-lenses.webp`). `slug` is the publication's `codexId`,

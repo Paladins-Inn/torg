@@ -1,0 +1,52 @@
+spring:
+  application:
+    name: dcis
+  main:
+    banner-mode: off
+  profiles:
+    group:
+      k8s:
+        - sso
+
+  datasource:
+    hikari:
+      connection-timeout: 20000
+      maximum-pool-size: 5
+      minimum-idle: 1
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+
+  # Schema changes are owned by the DCIS Liquibase changelog in dcis-data (ADR-011, ADR-033).
+  liquibase:
+    enabled: true
+    change-log: classpath:db/changelog/dcis.changelog-master.yaml
+
+server:
+  port: ${HTTP_PORT:8080}
+  servlet:
+    context-path: /operatives
+  error:
+    whitelabel:
+      enabled: false
+  forward-headers-strategy: framework
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include:
+          - health
+          - info
+          - prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+logging:
+  structured:
+    format:
+      console: ecs

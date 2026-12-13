@@ -14,6 +14,10 @@
   <suppress checks="MissingJavadocMethod" files=".*/MarkupConfiguration\.java$"/>
   <!-- Persistence mappings encode schema values and derive boilerplate accessors. -->
   <suppress checks="MagicNumber|AvoidStarImport" files=".*/(data/model|data/repository|data/mapper|de/kaiserpfalz/liquibase)/.*\.java$"/>
+  <!-- Dice and bonus chart encode the published Torg Eternity rule tables (ADR-033). -->
+  <suppress checks="MagicNumber" files=".*/torg/core/domain/dice/.*\.java$"/>
+  <!-- Result records keep their former canonical constructors for existing callers after gaining tags (ADR-035). -->
+  <suppress checks="ParameterNumber" files=".*/application/port/in/Catalog(Browse|Detail)Result\.java$"/>
   <!-- Spring Boot configuration classes must retain a constructor visible to CGLIB. -->
-  <suppress checks="HideUtilityClassConstructor" files=".*/TorgCodexDataApplication\.java$"/>
+  <suppress checks="HideUtilityClassConstructor" files=".*/(TorgCodexDataApplication|DcisApplication)\.java$"/>
 </suppressions>

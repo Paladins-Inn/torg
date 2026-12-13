@@ -1,0 +1,125 @@
+@startuml
+
+class InvalidOperativeException {
+	{field} {static} -serialVersionUID : long
+	{field} -violations : List
+}
+
+
+class KeycloakGroupAuthoritiesMapper {
+	{field} {static} +DEFAULT_GROUP_CLAIM : String
+	{field} {static} +ROLE_PREFIX : String
+	{field} -groupClaim : String
+	{field} {static} -log : Logger
+	{method}  {static} -groups ( claim : Object ) : List
+	{method} +mapAuthorities ( authorities : Collection ) : Collection
+	{method}  {static} -toRole ( group : String ) : String
+}
+
+
+class OperativeAccessDeniedException {
+	{field} {static} -serialVersionUID : long
+}
+
+
+class OperativeCaller {
+	{field} {static} +PRIVILEGED_ROLES : Set
+	{field} -name : String
+	{field} -roles : Set
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +isPrivileged () : boolean
+	{method} +name () : String
+	{method} +owns ( nameSpace : String ) : boolean
+	{method} +roles () : Set
+	{method} +toString () : String
+}
+
+
+class OperativeCallerFactory {
+	{method} +from ( authentication : Authentication ) : OperativeCaller
+}
+
+
+interface OperativeCommand {
+	{method}  {abstract} +delete ( operative : Operative , caller : OperativeCaller ) : void
+	{method}  {abstract} +retire ( operative : Operative , caller : OperativeCaller ) : Operative
+	{method}  {abstract} +save ( operative : Operative , caller : OperativeCaller ) : Operative
+}
+
+
+interface OperativePersistencePort {
+	{method}  {abstract} +deleteById ( id : UUID ) : void
+	{method}  {abstract} +findAll ( request : PageRequest ) : Page
+	{method}  {abstract} +findById ( id : UUID ) : Optional
+	{method}  {abstract} +findByNameSpace ( nameSpace : String ) : List
+	{method}  {abstract} +findByNameSpace ( nameSpace : String , request : PageRequest ) : Page
+	{method}  {abstract} +save ( operative : Operative ) : Operative
+}
+
+
+interface OperativeQuery {
+	{method}  {abstract} +findActiveById ( id : UUID ) : Optional
+	{method}  {abstract} +findAll ( request : PageRequest ) : Page
+	{method}  {abstract} +findById ( id : UUID ) : Optional
+	{method}  {abstract} +findByOwner ( owner : String ) : List
+	{method}  {abstract} +findByOwner ( owner : String , request : PageRequest ) : Page
+	{method}  {abstract} +newOperative ( owner : String ) : Operative
+}
+
+
+class OperativeService {
+	{field} -clock : Clock
+	{field} {static} -log : Logger
+	{field} -namingPolicy : OperativeNamingPolicy
+	{method}  {static} -authorize ( operative : Operative , caller : OperativeCaller ) : void
+	{method} +delete ( operative : Operative , caller : OperativeCaller ) : void
+	{method} +findActiveById ( id : UUID ) : Optional
+	{method} +findAll ( request : PageRequest ) : Page
+	{method} +findById ( id : UUID ) : Optional
+	{method} +findByOwner ( owner : String ) : List
+	{method} +findByOwner ( owner : String , request : PageRequest ) : Page
+	{method} +newOperative ( owner : String ) : Operative
+	{method} -protectKnightData ( operative : Operative , stored : Optional , caller : OperativeCaller ) : Operative
+	{method} +retire ( operative : Operative , caller : OperativeCaller ) : Operative
+	{method} +save ( operative : Operative , caller : OperativeCaller ) : Operative
+}
+
+
+class Page {
+	{field} -content : List
+	{field} -page : int
+	{field} -size : int
+	{field} -totalElements : long
+	{method} +content () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +map ( mapper : Function ) : Page
+	{method} +page () : int
+	{method} +size () : int
+	{method} +toString () : String
+	{method} +totalElements () : long
+	{method} +totalPages () : int
+}
+
+
+class PageRequest {
+	{field} -page : int
+	{field} -size : int
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +page () : int
+	{method} +size () : int
+	{method} +toString () : String
+}
+
+
+
+
+OperativeService *--  OperativePersistencePort : persistence
+OperativeService ..|>  OperativeCommand
+OperativeService ..|>  OperativeQuery
+
+hide methods
+
+@enduml

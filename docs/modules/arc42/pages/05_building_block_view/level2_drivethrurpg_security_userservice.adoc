@@ -1,4 +1,4 @@
-= Level 2: DriveThruRPG Security & UserService (torg-codex-application)
+= Level 2: DriveThruRPG Security & UserService (codex-application)
 include::partial$config.adoc[]
 
 Detailansicht der Bausteine in `de.paladinsinn.security` und
@@ -181,17 +181,17 @@ auf INFO; diese DEBUG-Logger nur fuer die Diagnose aktivieren.
 .Ports
 [plantuml,diagram-classes-ports]
 ----
-include::image$uml/classes/torg-codex-application-ports.puml[]
+include::image$uml/classes/codex-application-ports.puml[]
 ----
 
 .Security Classes
 [plantuml,diagram-classes-security]
 ----
-include::image$uml/classes/torg-codex-application-security.puml[]
+include::image$uml/classes/codex-application-security.puml[]
 ----
 
 .DriveThru Classes
 [plantuml,diagram-classes-drivethru]
 ----
-include::image$uml/classes/torg-codex-application-drivethru.puml[]
+include::image$uml/classes/codex-application-drivethru.puml[]
 ----

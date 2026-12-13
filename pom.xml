@@ -10,16 +10,15 @@
   <packaging>pom</packaging>
 
   <groupId>de.paladins-inn.torg.codex</groupId>
-  <artifactId>torg-codex-root</artifactId>
+  <artifactId>torg-root</artifactId>
   <version>1.0.0-SNAPSHOT</version>
-  <name>torg-codex-parent</name>
-  <description>torg-codex</description>
+  <name>torg-root</name>
+  <description>torg-codex and dcis</description>
 
   <modules>
-    <module>torg-codex-domain</module>
-    <module>torg-codex-application</module>
-    <module>torg-codex</module>
-    <module>torg-codex-data</module>
+    <module>codex-root</module>
+    <module>core-root</module>
+    <module>dcis-root</module>
   </modules>
 
   <url/>
@@ -41,18 +40,44 @@
     <spring-cloud.version>2025.1.1</spring-cloud.version>
     <spring-modulith.version>2.0.6</spring-modulith.version>
     <archunit.version>1.4.1</archunit.version>
+    <jacoco.version>0.8.14</jacoco.version>
   </properties>
 
   <dependencyManagement>
     <dependencies>
       <dependency>
         <groupId>de.paladins-inn.torg.codex</groupId>
-        <artifactId>torg-codex-domain</artifactId>
+        <artifactId>codex-domain</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>
         <groupId>de.paladins-inn.torg.codex</groupId>
-        <artifactId>torg-codex-application</artifactId>
+        <artifactId>codex-application</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>de.paladins-inn.torg.core</groupId>
+        <artifactId>torg-domain</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>de.paladins-inn.torg.core</groupId>
+        <artifactId>torg-application</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>de.paladins-inn.torg.dcis</groupId>
+        <artifactId>dcis-domain</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>de.paladins-inn.torg.dcis</groupId>
+        <artifactId>dcis-application</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>de.paladins-inn.torg.dcis</groupId>
+        <artifactId>dcis-data</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>
@@ -85,6 +110,73 @@
     </dependencies>
   </dependencyManagement>
 
+  <build>
+    <pluginManagement>
+      <plugins>
+        <!-- Coverage gate for the modules that opt in (constitution Principle VIII: 100 % line, branch
+             and method coverage). Surefire/Failsafe must reference the agent via @{argLine}. -->
+        <plugin>
+          <groupId>org.jacoco</groupId>
+          <artifactId>jacoco-maven-plugin</artifactId>
+          <version>${jacoco.version}</version>
+          <configuration>
+            <excludes>
+              <!-- MapStruct implementations are generated code (ADR-014). -->
+              <exclude>**/*MapperImpl.class</exclude>
+            </excludes>
+          </configuration>
+          <executions>
+            <execution>
+              <id>jacoco-prepare-agent</id>
+              <goals>
+                <goal>prepare-agent</goal>
+              </goals>
+            </execution>
+            <execution>
+              <id>jacoco-report</id>
+              <phase>verify</phase>
+              <goals>
+                <goal>report</goal>
+              </goals>
+            </execution>
+            <execution>
+              <id>jacoco-check</id>
+              <phase>verify</phase>
+              <goals>
+                <goal>check</goal>
+              </goals>
+              <configuration>
+                <haltOnFailure>true</haltOnFailure>
+                <rules>
+                  <rule>
+                    <element>BUNDLE</element>
+                    <limits>
+                      <limit>
+                        <counter>LINE</counter>
+                        <value>COVEREDRATIO</value>
+                        <minimum>1.00</minimum>
+                      </limit>
+                      <limit>
+                        <counter>BRANCH</counter>
+                        <value>COVEREDRATIO</value>
+                        <minimum>1.00</minimum>
+                      </limit>
+                      <limit>
+                        <counter>METHOD</counter>
+                        <value>COVEREDRATIO</value>
+                        <minimum>1.00</minimum>
+                      </limit>
+                    </limits>
+                  </rule>
+                </rules>
+              </configuration>
+            </execution>
+          </executions>
+        </plugin>
+      </plugins>
+    </pluginManagement>
+  </build>
+
   <profiles>
     <profile>
       <id>java</id>
@@ -105,6 +197,10 @@
             <groupId>org.apache.maven.plugins</groupId>
             <artifactId>maven-surefire-plugin</artifactId>
             <version>3.5.6</version>
+          </plugin>
+          <plugin>
+            <groupId>org.jacoco</groupId>
+            <artifactId>jacoco-maven-plugin</artifactId>
           </plugin>
           <plugin>
             <groupId>org.apache.maven.plugins</groupId>

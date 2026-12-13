@@ -5,10 +5,10 @@
 - Use JDK 25 and the Maven wrapper from the repository root.
 - Build the complete reactor (including integration tests): `./mvnw clean verify`
 - Run the unit-test phase: `./mvnw test`
-- Run one data-module unit test: `./mvnw -pl torg-codex-data -Dtest=TorgMarkupServiceTest test`
-- Run one application-module unit test (building its data-module dependency): `./mvnw -pl torg-codex -am -Dtest=ProductOwnershipResolverTest -Dsurefire.failIfNoSpecifiedTests=false test`
-- Run the Testcontainers-backed Liquibase integration test: `./mvnw -pl torg-codex-data -Dit.test=LiquibaseImportIT verify` (requires a running Docker daemon).
-- Run the DRM behavior and contract tests: `./mvnw -pl torg-codex -am -Dtest='CatalogDrmDifferentialTest,CatalogOpenApiContractTest,CatalogDrmArchitectureTest*' -Dsurefire.failIfNoSpecifiedTests=false test` (requires Docker).
+- Run one data-module unit test: `./mvnw -pl :codex-data -Dtest=TorgMarkupServiceTest test`
+- Run one application-module unit test (building its data-module dependency): `./mvnw -pl :torg-codex -am -Dtest=ProductOwnershipResolverTest -Dsurefire.failIfNoSpecifiedTests=false test`
+- Run the Testcontainers-backed Liquibase integration test: `./mvnw -pl :codex-data -Dit.test=LiquibaseImportIT verify` (requires a running Docker daemon).
+- Run the DRM behavior and contract tests: `./mvnw -pl :torg-codex -am -Dtest='CatalogDrmDifferentialTest,CatalogOpenApiContractTest,CatalogDrmArchitectureTest*' -Dsurefire.failIfNoSpecifiedTests=false test` (requires Docker).
 - There is no repository lint command. Maven compilation includes Lombok, MapStruct, JTE generation, and Hibernate enhancement.
 
 ## Architecture & Architectural Decision Records (ADRs)
@@ -27,11 +27,11 @@
 - **ADR-012 (WireMock HTTP Testing):** Testing of external HTTP services (e.g. DriveThruRPG API) must use WireMock with both annotation-based (`@AutoConfigureWireMock`, `@WireMockTest`) and file-based (`src/test/resources/mappings` and `src/test/resources/__files`) configurations.
 - **ADR-013 (Lombok for Boilerplate Reduction):** Use Lombok across all layers: constructor annotations (`@NoArgsConstructor`, `@AllArgsConstructor`, `@RequiredArgsConstructor`) instead of hand-written constructors; `@Slf4j` instead of manual logger fields; `@EqualsAndHashCode`/`@ToString` for value semantics (JPA entities restrict `@EqualsAndHashCode` to the identity field only); `@Getter`/`@Setter` instead of hand-written accessors; `@Builder` for objects with several optional fields.
 - **ADR-014 (MapStruct for Layer Conversion):** Use MapStruct for all Domain <-> JPA entity and Domain <-> DTO conversions. Mappers are Spring components (`componentModel = "spring"`), placed in the adapter package that uses them (never inside domain modules), and share common rules via `TorgMappingSupport`.
-- **ADR-015 (Application Integration Boundaries):** `de.paladinsinn.drivethru` and `de.paladinsinn.security`, including all subpackages, belong to `torg-codex-application`. Preserve their fully qualified names and public APIs. `torg-codex-data` owns persistence, Liquibase, markup processing, and data adapters, not the DriveThruRPG client or API-key security implementation.
-- **ADR-016 (Markup Domain Service):** The framework-free markup pipeline belongs to `torg-codex-domain`; its Spring bean wiring remains in `torg-codex-application`. This supersedes older markup-placement descriptions.
+- **ADR-015 (Application Integration Boundaries):** `de.paladinsinn.drivethru` and `de.paladinsinn.security`, including all subpackages, belong to `codex-application`. Preserve their fully qualified names and public APIs. `codex-data` owns persistence, Liquibase, markup processing, and data adapters, not the DriveThruRPG client or API-key security implementation.
+- **ADR-016 (Markup Domain Service):** The framework-free markup pipeline belongs to `codex-domain`; its Spring bean wiring remains in `codex-application`. This supersedes older markup-placement descriptions.
 - **ADR-017 (Native Structured Logging):** Use Spring Boot native ECS structured JSON logging, preserving SLF4J key-value fields in emitted output. Do not add or retain Logstash-specific encoder dependencies or configuration.
 - **ADR-018 (Multi-Valued References and Encoded-List Repair):** Cosm and unlocking-perk references are slug sets (`@ElementCollection` in `torg_<entity>_cosms` / `_unlocking_perks`, queried with `MEMBER OF`); the REST fields `cosm` and `unlockingPerk` keep their shape and fold several values into one sorted, comma-separated value. Encoded prose lists are repaired by the Liquibase custom change `ProseListToMarkdownChange`.
-- **ADR-019 (Domain-Level Product-Ownership DRM):** The access rule (`CatalogAccessPolicy`, `OwnedProducts`) lives in `torg-codex-domain`; the 14 product-bound catalog areas are read only through the restricted driving port `RestrictedCatalogQuery`. Lists contain granted entries only, unowned single entries return a `403` purchase teaser, and entries without products behave like missing ones (`404`).
+- **ADR-019 (Domain-Level Product-Ownership DRM):** The access rule (`CatalogAccessPolicy`, `OwnedProducts`) lives in `codex-domain`; the 14 product-bound catalog areas are read only through the restricted driving port `RestrictedCatalogQuery`. Lists contain granted entries only, unowned single entries return a `403` purchase teaser, and entries without products behave like missing ones (`404`).
 
 ## Cross-Cutting Concepts (arc42 08_concepts)
 
@@ -48,16 +48,16 @@
 ## Project Structure & Conventions
 
 - **Four-Module Reactor:**
-  - `torg-codex-domain`: Framework-independent domain models and events.
-  - `torg-codex-application`: Driving/driven ports and use-case services plus the `de.paladinsinn.drivethru` client and `de.paladinsinn.security` API-key integration.
-  - `torg-codex-data`: JPA entities/repositories, Liquibase migrations, persistence/event adapters, and the Torg markup pipeline. Enabled via `@EnableTorgData`.
+  - `codex-domain`: Framework-independent domain models and events.
+  - `codex-application`: Driving/driven ports and use-case services plus the `de.paladinsinn.drivethru` client and `de.paladinsinn.security` API-key integration.
+  - `codex-data`: JPA entities/repositories, Liquibase migrations, persistence/event adapters, and the Torg markup pipeline. Enabled via `@EnableTorgData`.
   - `torg-codex`: Spring Boot application exposing REST controllers/JTE pages, DTO mappers, and role-based censoring.
 - **Security & Censoring:** Requests may authenticate with `Authorization: ApiKey <key>` or OIDC tokens. `ROLE_<codex-id>` authorities control product ownership and content visibility. `ProductOwnershipResolver` is the single ownership source; it implements `CallerProductsPort` (`current()` = owned products plus the free tier `OwnedProducts.FREE_TIER` = `core-rulebook`, for every caller). `CurrentUserCensorFactory` is the single censoring path and uses the same effective ownership; do not bypass censoring.
 - **Domain-Level DRM (ADR-019):** Inbound adapters in any package read the 14 product-bound areas only through `RestrictedCatalogQuery<T extends ProductBoundEntry>` (`RestrictedCatalogQueryService`); the unrestricted `CatalogQuery` is limited to Article, Publication and Tag. Never read catalog repositories, entities, persistence adapters or persistence ports from inbound code; `CatalogDrmArchitectureTest` enforces this production-wide (A1-A6) including actual Spring bean bindings. Wire new restricted queries in `CatalogQueryConfiguration` through `CallerProductsPort`/`CatalogAccessObserver` interface types. Entries without products are reported through `CatalogAccessObserver` (WARN + counter `torg.codex.catalog.entries.without.products{area}`, no caller data).
-- **REST Contract:** The catalog API source of truth is `specs/005-domain-drm-enforcement/contracts/catalog-api.openapi.yaml`; keep it in sync with DTOs and controllers (`CatalogOpenApiContractTest` validates the specification and live responses).
+- **REST Contract:** The catalog API source of truth is `codex-root/torg-codex/src/test/resources/contracts/catalog-api.openapi.yaml`; keep it in sync with DTOs and controllers (`CatalogOpenApiContractTest` validates the specification and live responses).
 - **Markup Pipeline:** Rendering order must be strictly preserved: conditional product blocks -> entity references -> raw HTML -> game tokens -> CommonMark (`TorgMarkupService` / `Censor`).
 - **Web & DTO Mapping:** Keep web adapters thin. Controllers return summary DTOs for lists and detail DTOs for item endpoints. MapStruct mappers must be Spring components (`componentModel = "spring"`) sharing rules via `TorgMappingSupport`.
 - **Data Entities:** Value types/records where appropriate; JPA entities extend `TorgEntity` with generated UUID IDs and concrete product collections.
-- **Database Migrations:** Liquibase changesets under `torg-codex-data/src/main/resources/db`. Never alter applied changesets. Follow the expand/migrate/contract phases for breaking changes.
+- **Database Migrations:** Liquibase changesets under `codex-root/codex-data/src/main/resources/db`. Never alter applied changesets. Follow the expand/migrate/contract phases for breaking changes.
 - **Testing & Mocking:** JUnit 5, AssertJ, and Mockito for unit tests. Integration tests (`*IT`) use Testcontainers PostgreSQL under Failsafe (`./mvnw verify`). External HTTP integrations (e.g., DriveThruRPG API client) MUST use **WireMock** configured via both **annotation-based configuration** (`@AutoConfigureWireMock`, `@WireMockTest`) and **file-based configuration** (JSON stub mappings in `src/test/resources/mappings` and payload bodies in `src/test/resources/__files`).
 - **Documentation & Contributions:** Keep architectural changes aligned with `docs/modules/arc42` (especially ADRs and concepts). Contributions require git sign-off under `CONTRIBUTING.md`.

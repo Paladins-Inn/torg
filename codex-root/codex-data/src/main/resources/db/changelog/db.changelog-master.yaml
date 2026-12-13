@@ -1,0 +1,36 @@
+databaseChangeLog:
+  - include:
+      file: torg-data-entity.yaml
+      relativeToChangelogFile: true
+  - include:
+      file: ../load/torg-data-load.yaml
+      relativeToChangelogFile: true
+      # noinspection YAMLSchemaValidation
+      errorIfMissing: false
+  - include:
+      file: ../load/torg-free-load.yaml
+      relativeToChangelogFile: true
+  - include:
+      file: data-fix-lists.yaml
+      relativeToChangelogFile: true
+  - include:
+      file: 2026-11-14-001-migrate.yaml
+      relativeToChangelogFile: true
+  - include:
+      file: 2026-11-29-001-expand.yaml
+      relativeToChangelogFile: true
+  - include:
+      file: 2026-12-11-001-expand.yaml
+      relativeToChangelogFile: true
+  - include:
+      file: 2026-12-11-002-migrate.yaml
+      relativeToChangelogFile: true
+  - include:
+      file: 2026-12-12-001-expand.yaml
+      relativeToChangelogFile: true
+  - include:
+      file: 2026-12-12-002-migrate.yaml
+      relativeToChangelogFile: true
+  - include:
+      file: 2026-12-13-001-expand.yaml
+      relativeToChangelogFile: true

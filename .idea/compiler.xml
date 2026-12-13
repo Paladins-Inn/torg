@@ -7,28 +7,26 @@
         <sourceOutputDir name="target/generated-sources/annotations" />
         <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
         <outputRelativeToContentRoot value="true" />
-        <module name="web" />
-        <module name="postprocessor" />
       </profile>
-      <profile name="Annotation profile for torg-codex-domain" enabled="true">
+      <profile name="Annotation profile for codex-domain" enabled="true">
         <sourceOutputDir name="target/generated-sources/annotations" />
         <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
         <outputRelativeToContentRoot value="true" />
         <processorPath useClasspath="false">
           <entry name="$MAVEN_REPOSITORY$/org/projectlombok/lombok/1.18.48/lombok-1.18.48.jar" />
         </processorPath>
-        <module name="torg-codex-domain" />
+        <module name="codex-domain" />
       </profile>
-      <profile name="Annotation profile for torg-codex-application" enabled="true">
+      <profile name="Annotation profile for codex-application" enabled="true">
         <sourceOutputDir name="target/generated-sources/annotations" />
         <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
         <outputRelativeToContentRoot value="true" />
         <processorPath useClasspath="false">
           <entry name="$MAVEN_REPOSITORY$/org/projectlombok/lombok/1.18.48/lombok-1.18.48.jar" />
         </processorPath>
-        <module name="torg-codex-application" />
+        <module name="codex-application" />
       </profile>
-      <profile name="Annotation profile for torg-codex-parent" enabled="true">
+      <profile name="Annotation profile for torg-root" enabled="true">
         <sourceOutputDir name="target/generated-sources/annotations" />
         <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
         <outputRelativeToContentRoot value="true" />
@@ -38,8 +36,64 @@
           <entry name="$MAVEN_REPOSITORY$/org/projectlombok/lombok/1.18.48/lombok-1.18.48.jar" />
           <entry name="$MAVEN_REPOSITORY$/org/mapstruct/mapstruct-processor/1.6.3/mapstruct-processor-1.6.3.jar" />
         </processorPath>
-        <module name="torg-codex-data" />
-        <module name="torg-codex" />
+        <module name="codex" />
+      </profile>
+      <profile name="Annotation profile for dcis-application" enabled="true">
+        <sourceOutputDir name="target/generated-sources/annotations" />
+        <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
+        <outputRelativeToContentRoot value="true" />
+        <processorPath useClasspath="false">
+          <entry name="$MAVEN_REPOSITORY$/org/projectlombok/lombok/1.18.48/lombok-1.18.48.jar" />
+        </processorPath>
+        <module name="dcis-application" />
+      </profile>
+      <profile name="Annotation profile for dcis-data" enabled="true">
+        <sourceOutputDir name="target/generated-sources/annotations" />
+        <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
+        <outputRelativeToContentRoot value="true" />
+        <option name="mapstruct.defaultComponentModel" value="spring" />
+        <processorPath useClasspath="false">
+          <entry name="$MAVEN_REPOSITORY$/org/projectlombok/lombok-mapstruct-binding/0.2.0/lombok-mapstruct-binding-0.2.0.jar" />
+          <entry name="$MAVEN_REPOSITORY$/org/projectlombok/lombok/1.18.48/lombok-1.18.48.jar" />
+          <entry name="$MAVEN_REPOSITORY$/org/mapstruct/mapstruct-processor/1.6.3/mapstruct-processor-1.6.3.jar" />
+        </processorPath>
+        <module name="dcis-data" />
+      </profile>
+      <profile name="Annotation profile for dcis-domain" enabled="true">
+        <sourceOutputDir name="target/generated-sources/annotations" />
+        <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
+        <outputRelativeToContentRoot value="true" />
+        <processorPath useClasspath="false">
+          <entry name="$MAVEN_REPOSITORY$/org/projectlombok/lombok/1.18.48/lombok-1.18.48.jar" />
+        </processorPath>
+        <module name="dcis-domain" />
+      </profile>
+      <profile name="Annotation profile for torg-application" enabled="true">
+        <sourceOutputDir name="target/generated-sources/annotations" />
+        <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
+        <outputRelativeToContentRoot value="true" />
+        <processorPath useClasspath="false">
+          <entry name="$MAVEN_REPOSITORY$/org/projectlombok/lombok/1.18.48/lombok-1.18.48.jar" />
+        </processorPath>
+        <module name="torg-application" />
+      </profile>
+      <profile name="Annotation profile for torg-domain" enabled="true">
+        <sourceOutputDir name="target/generated-sources/annotations" />
+        <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
+        <outputRelativeToContentRoot value="true" />
+        <processorPath useClasspath="false">
+          <entry name="$MAVEN_REPOSITORY$/org/projectlombok/lombok/1.18.48/lombok-1.18.48.jar" />
+        </processorPath>
+        <module name="torg-domain" />
+      </profile>
+      <profile name="Annotation profile for dcis" enabled="true">
+        <sourceOutputDir name="target/generated-sources/annotations" />
+        <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
+        <outputRelativeToContentRoot value="true" />
+        <processorPath useClasspath="false">
+          <entry name="$MAVEN_REPOSITORY$/org/projectlombok/lombok/1.18.48/lombok-1.18.48.jar" />
+        </processorPath>
+        <module name="dcis" />
       </profile>
       <profile name="Annotation profile for de.paladins-inn:db-updater" enabled="true">
         <sourceOutputDir name="target/generated-sources/annotations" />
@@ -60,30 +114,70 @@
         </processorPath>
         <module name="pandurart" />
       </profile>
+      <profile name="Annotation profile for codex-data" enabled="true">
+        <sourceOutputDir name="target/generated-sources/annotations" />
+        <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
+        <outputRelativeToContentRoot value="true" />
+        <processorPath useClasspath="false">
+          <entry name="$MAVEN_REPOSITORY$/org/projectlombok/lombok-mapstruct-binding/0.2.0/lombok-mapstruct-binding-0.2.0.jar" />
+          <entry name="$MAVEN_REPOSITORY$/org/springframework/boot/spring-boot-configuration-processor/4.2.0/spring-boot-configuration-processor-4.2.0.jar" />
+          <entry name="$MAVEN_REPOSITORY$/org/projectlombok/lombok/1.18.48/lombok-1.18.48.jar" />
+          <entry name="$MAVEN_REPOSITORY$/org/mapstruct/mapstruct-processor/1.6.3/mapstruct-processor-1.6.3.jar" />
+        </processorPath>
+        <module name="codex-data" />
+      </profile>
+      <profile name="Annotation profile for torg-codex" enabled="true">
+        <sourceOutputDir name="target/generated-sources/annotations" />
+        <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
+        <outputRelativeToContentRoot value="true" />
+        <processorPath useClasspath="false">
+          <entry name="$MAVEN_REPOSITORY$/org/projectlombok/lombok-mapstruct-binding/0.2.0/lombok-mapstruct-binding-0.2.0.jar" />
+          <entry name="$MAVEN_REPOSITORY$/org/springframework/boot/spring-boot-configuration-processor/4.2.0/spring-boot-configuration-processor-4.2.0.jar" />
+          <entry name="$MAVEN_REPOSITORY$/org/projectlombok/lombok/1.18.48/lombok-1.18.48.jar" />
+          <entry name="$MAVEN_REPOSITORY$/org/mapstruct/mapstruct-processor/1.6.3/mapstruct-processor-1.6.3.jar" />
+        </processorPath>
+        <module name="torg-codex" />
+      </profile>
     </annotationProcessing>
     <bytecodeTargetLevel>
+      <module name="dcis (1)" target="25" />
       <module name="delphi-council-client" target="17" />
       <module name="delphi-council-core" target="17" />
       <module name="delphi-council-service" target="17" />
       <module name="delphi-council-webui" target="17" />
       <module name="kp-rpg-drivethru" target="21" />
+      <module name="parent" target="1.5" />
+      <module name="postprocessor" target="16" />
+      <module name="torg-codex-application" target="25" />
+      <module name="torg-codex-data" target="25" />
+      <module name="torg-codex-domain" target="25" />
+      <module name="torg-codex-parent" target="1.5" />
       <module name="torganized-play" target="17" />
+      <module name="web" target="16" />
     </bytecodeTargetLevel>
   </component>
   <component name="JavacSettings">
     <option name="ADDITIONAL_OPTIONS_OVERRIDE">
+      <module name="codex" options="-parameters" />
+      <module name="codex-application" options="-parameters" />
+      <module name="codex-data" options="-parameters" />
+      <module name="codex-domain" options="-parameters" />
       <module name="db-updater" options="-parameters" />
+      <module name="dcis" options="-parameters" />
+      <module name="dcis (1)" options="-parameters" />
+      <module name="dcis-application" options="-parameters" />
+      <module name="dcis-data" options="-parameters -Amapstruct.defaultComponentModel=spring" />
+      <module name="dcis-domain" options="-parameters" />
       <module name="delphi-council-client" options="-parameters" />
       <module name="delphi-council-core" options="-parameters" />
       <module name="delphi-council-service" options="-parameters" />
       <module name="delphi-council-webui" options="-parameters" />
       <module name="kp-rpg-drivethru" options="-parameters -parameters" />
       <module name="pandurart" options="-parameters" />
+      <module name="torg-application" options="-parameters" />
       <module name="torg-codex" options="-parameters" />
-      <module name="torg-codex-application" options="-parameters" />
-      <module name="torg-codex-data" options="-parameters" />
-      <module name="torg-codex-domain" options="-parameters" />
-      <module name="torg-codex-root" options="" />
+      <module name="torg-domain" options="-parameters" />
+      <module name="torg-root" options="" />
       <module name="torganized-play" options="-parameters" />
     </option>
   </component>

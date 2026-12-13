@@ -1,0 +1,77 @@
+@startuml
+
+class BD {
+	{field} {static} -SIDES : int
+	{field} -random : RandomGenerator
+	{method} +isNumericDie () : boolean
+	{method} +roll () : DieResult
+}
+
+
+class BonusChart {
+	{field} {static} -BONUS_CHART_STEP : int
+	{method} +lookup ( roll : int ) : int
+	{method}  {static} -lookupOpenEnded ( roll : int ) : int
+}
+
+
+interface Die {
+	{method} +getDieType () : String
+	{method} +getLookupTable () : Optional
+	{method}  {abstract} +isNumericDie () : boolean
+	{method}  {abstract} +roll () : DieResult
+	{method} +roll ( number : int ) : List
+}
+
+
+class DieResult {
+	{field} -dieType : String
+	{field} -rolls : List
+	{field} -total : String
+	{method} +dieType () : String
+	{method} +display () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +rolls () : List
+	{method} +shortDisplay () : String
+	{method} +toString () : String
+	{method} +total () : String
+}
+
+
+interface LookupTable {
+	{method}  {abstract} +lookup ( total : int ) : int
+}
+
+
+class T20 {
+	{method} +roll () : DieResult
+}
+
+
+class T20M {
+	{method} +roll () : DieResult
+}
+
+
+abstract class TorgD20Base {
+	{field} {static} -SIDES : int
+	{field} -random : RandomGenerator
+	{method}  {static} #explodes ( roll : int ) : boolean
+	{method} +getLookupTable () : Optional
+	{method} +isNumericDie () : boolean
+	{method} #rollSingle () : int
+}
+
+
+
+
+BD ..|>  Die
+BonusChart ..|>  LookupTable
+T20 --|>  TorgD20Base
+T20M --|>  TorgD20Base
+TorgD20Base ..|>  Die
+
+hide methods
+
+@enduml

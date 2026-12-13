@@ -41,12 +41,12 @@ entity-block-<area>">` shape.
 
 === No new authorization mechanism
 
-`EntityBlockProcessor` (new domain class, `torg-codex-domain`) never decides whether the referenced
+`EntityBlockProcessor` (new domain class, `codex-domain`) never decides whether the referenced
 entry is visible. It depends on a new domain port, `BlockContentResolver`, and renders exactly what
 it is given: a field-based card, a prose card, or (`BlockContent.locked(...)`) a purchase-teaser
 card -- never a mix.
 
-`CatalogBlockContentResolver` (new class, `torg-codex-application`, wired in `MarkupConfiguration`
+`CatalogBlockContentResolver` (new class, `codex-application`, wired in `MarkupConfiguration`
 alongside the other processor beans per the ADR-016 pattern) is the sole implementation. It resolves
 the area tag against `CatalogArea.singularTag()` across all 17 areas (not just the 14 entity-
 reference-eligible ones -- Publication/Article/Tag carry no DRM and are just as embeddable), then

@@ -4,7 +4,7 @@ include::partial$config.adoc[]
 == Purpose
 
 The markup parser converts the custom markup in YAML `text` and `worldLaws` fields into rendered HTML for the web UI.
-It is implemented as a six-stage string-transformation pipeline in the `de.paladinsinn.torg.codex.domain.markup` package (ADR-016 relocated these classes here, framework-free, from the original `torg-codex-data` package named below; ADR-030 added the sixth stage).
+It is implemented as a six-stage string-transformation pipeline in the `de.paladinsinn.torg.codex.domain.markup` package (ADR-016 relocated these classes here, framework-free, from the original `codex-data` package named below; ADR-030 added the sixth stage).
 
 
 == Architecture
@@ -70,7 +70,7 @@ All classes are in package `de.paladinsinn.torg.codex.domain.markup`.
 _File:_ `src/main/java/.../markup/TorgMarkupService.java`
 
 The coordinating, framework-free class (wired as a Spring bean by `MarkupConfiguration` in
-`torg-codex-application`, per ADR-016) that composes the six stages.
+`codex-application`, per ADR-016) that composes the six stages.
 
 [source,java]
 ----
@@ -125,7 +125,7 @@ _File:_ `src/main/java/.../markup/EntityBlockProcessor.java`
 
 Converts `[BLOCK:area:slug]` tokens into an inline `<table class="entity-block entity-block-<area>">`
 info card for another catalog entry, via the `BlockContentResolver` port
-(`CatalogBlockContentResolver` in `torg-codex-application` is the only implementation, backed by
+(`CatalogBlockContentResolver` in `codex-application` is the only implementation, backed by
 `CatalogBrowseQuery#findDetail` -- the same DRM decision the referenced entry's own detail page
 uses). Never decides authorization itself; renders field rows, descriptive text, or a locked
 purchase teaser depending on what the resolver returns. Field/prose values run through a private
@@ -226,10 +226,10 @@ The `commonmark-java` library is required for Markdown processing:
 
 == Usage Example
 
-Web controllers in the `torg-codex` web module use `CurrentUserCensorFactory`, which
+Web controllers in the `codex` web module use `CurrentUserCensorFactory`, which
 resolves the current user's product IDs from Spring Security automatically. The
 DriveThruRPG authentication integration used to establish those authorities lives in
-`torg-codex-application`.
+`codex-application`.
 See xref:08_concepts/torg_data/role-mapping.adoc[] for the full mapping concept.
 
 [source,java]
@@ -255,7 +255,7 @@ public class CosmController {
     }
 }
 ----
-<1> `CurrentUserCensorFactory` is in the `torg-codex` module
+<1> `CurrentUserCensorFactory` is in the `codex` module
 (`de.paladinsinn.torg.codex.api.security`).
 <2> No explicit `Set<String>` needed — product IDs are resolved from the authenticated user's `ROLE_*` authorities.
 
@@ -294,7 +294,7 @@ Each processor has its own unit test class (no Spring context required):
 | Full pipeline with real YAML excerpts, null/blank input, conditional + tokens combined, entity info block rendering and unknown-reference marker (ADR-030)
 |===
 
-`CatalogBlockContentResolverTest` (ADR-030, `torg-codex-application`) separately proves the
+`CatalogBlockContentResolverTest` (ADR-030, `codex-application`) separately proves the
 constitution Section VIII censoring requirement: the same Threat slug, resolved through the real
 `CatalogBrowseService`/`CatalogAccessPolicy` with two different owned-product sets, yields full
 attribute fields for an owner and a locked teaser for a non-owner.

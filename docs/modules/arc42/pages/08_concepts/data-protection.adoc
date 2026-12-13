@@ -48,7 +48,7 @@ Editorial logs, the `torg.codex.editorial.operations` timer and the `torg.codex.
 Successful editorial writes append a metadata-only audit row (actor UUID, target category and UUID, time, action and resulting revision) in the same transaction.
 A display-name change is audited the same way with target category `editor`, the renamed editor's UUID, action `rename` and resulting revision `0`; neither the old nor the new name is recorded.
 After running `db-updater`, the database owner provisions the audit view role
-with `operations/postgresql/provision-audit-reviewer.sql` from `torg-codex-data`.
+with `operations/postgresql/provision-audit-reviewer.sql` from `codex-data`.
 Grant `torg_editorial_audit_reviewer` only to authorized operational reviewers
 with no other catalog privileges. It permits `SELECT` on
 `torg_editorial_audit_review`, not on the identity or audit tables, so reviewers

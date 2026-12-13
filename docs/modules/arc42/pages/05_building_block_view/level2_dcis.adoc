@@ -1,0 +1,103 @@
+= Level 2: Bausteine des DCIS
+include::partial$config.adoc[]
+
+Das Delphi Council Information System (DCIS) verwaltet die Operatives (Storm Knights) des
+Torganized Play. Es ist ein eigenständiges Self-Contained System mit eigener Datenbank und folgt
+derselben hexagonalen Aufteilung wie der Torg Codex ({adr-005}, {adr-033}).
+
+== Übersichtsdiagramm
+
+[plantuml, dcis-level2]
+----
+@startuml dcis-level2
+skinparam componentStyle rectangle
+skinparam defaultFontSize 12
+
+database "PostgreSQL (DCIS)" <<external>> as db
+node "Keycloak\n(realm delphi-council)" <<external>> as sso
+
+rectangle "codex-domain" as codexdomain {
+  [ClearanceLevel]
+  [CosmReference]
+  [SuccessState]
+}
+
+rectangle "dcis-domain" as domain {
+  [Operative]
+  [OperativeHistoryEntry]
+  [OperativeClearance]
+  [OperativeNamingPolicy]
+}
+
+rectangle "dcis-application" as application {
+  [OperativeQuery] <<port in>>
+  [OperativeCommand] <<port in>>
+  [OperativePersistencePort] <<port out>> as port
+  [OperativeService] as service
+  [KeycloakGroupAuthoritiesMapper] as mapper
+  [OperativeCallerFactory]
+}
+
+rectangle "dcis-data" as data {
+  [JpaOperativePersistenceAdapter] as adapter
+  [OperativeEntityMapper]
+  [OperativeRepository]
+  [Liquibase changelog] as liquibase
+}
+
+rectangle "dcis (Spring Boot)" as app {
+  [DcisApplication]
+  [OperativeConfiguration]
+  [DcisSecurityConfig] as security
+}
+
+service ..|> [OperativeQuery]
+service ..|> [OperativeCommand]
+service --> port
+adapter ..|> port
+adapter --> [OperativeEntityMapper]
+adapter --> [OperativeRepository]
+[OperativeRepository] --> db
+liquibase --> db
+domain --> codexdomain
+application --> domain
+[OperativeConfiguration] --> service
+[OperativeConfiguration] --> adapter
+security --> mapper
+security --> sso
+@enduml
+----
+
+== Bausteine
+
+[cols="<.<4h,<.<8a,<.<4a",options="header",frame="topbot",grid="rows"]
+|===
+| Name | Beschreibung | Technologie
+
+| **dcis-domain**
+| Framework-unabhängiges Domänenmodell: `Operative` (unveränderlich, `retire(Clock)` liefert eine
+  Kopie), `OperativeHistoryEntry` (Personalakte), die DCIS-Regeln `OperativeClearance`
+  (XP → `ClearanceLevel`) und `OperativeNamingPolicy` (Namensregeln). Nutzt aus dem Torg Codex
+  ausschließlich `codex-domain` (`ClearanceLevel`, `CosmReference`, `SuccessState`).
+| Java 25, Lombok
+
+| **dcis-application**
+| Treibende Ports `OperativeQuery` und `OperativeCommand`, getriebener Port
+  `OperativePersistencePort`, framework-freie Paging-Typen (`Page`, `PageRequest`) und der
+  Use-Case-Service `OperativeService` (Eigentümerprüfung, Schutz der Spielerdaten, Namensregeln).
+  Das Integrationspaket `de.paladinsinn.torg.dcis.security` bildet die Keycloak-Gruppen auf
+  `ROLE_<GRUPPE>` ab und übersetzt die Authentifizierung in einen `OperativeCaller`.
+| Java 25, Spring Security
+
+| **dcis-data**
+| JPA-Entitäten (`dcis_operative`, `dcis_operative_history`), Spring-Data-Repository,
+  MapStruct-Mapper, `JpaOperativePersistenceAdapter` (Transaktionsgrenze für Schreibzugriffe) und
+  der Liquibase-Changelog `db/changelog/dcis.changelog-master.yaml` ({adr-011}).
+| Java 25, Spring Data JPA, MapStruct, Liquibase, PostgreSQL
+
+| **dcis**
+| Spring-Boot-Anwendung: verdrahtet Use Cases und Adapter (`OperativeConfiguration`) und sichert
+  die Anwendung ab (`DcisSecurityConfig`: OIDC-Login über das Profil `sso`, ohne IdP 401).
+  Die Oberfläche ist noch leer.
+| Java 25, Spring Boot 4, Spring Security
+|===

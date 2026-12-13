@@ -7,7 +7,7 @@ include::partial$config.adoc[]
 
 3+h| Level 1: Bausteine des Systems
 
-| [[bb-torg-codex-domain,torg-codex-domain]] **torg-codex-domain**
+| [[bb-codex-domain,codex-domain]] **codex-domain**
 | Framework-unabhängige Domänenschicht. Enthält die reinen Domänenmodelle (`Item`, `Spell`,
   `Race`, `Publication`, …), das gemeinsame Kernmodell (`CatalogEntry`, `CatalogArea`,
   `CatalogSlugs`, `CatalogCategoryRegistry`), die DRM-Zugriffspolitik (`CatalogAccessPolicy`,
@@ -15,7 +15,7 @@ include::partial$config.adoc[]
   JPA- oder Hibernate-Abhängigkeit — durchgesetzt durch `DomainPurityArchitectureTest`.
 | Java 25, Lombok
 
-| [[bb-torg-codex-application,torg-codex-application]] **torg-codex-application**
+| [[bb-codex-application,codex-application]] **codex-application**
 | Anwendungsschicht mit treibenden Ports (`RestrictedCatalogQuery`, `CatalogQuery`,
   `CatalogBrowseQuery`, `CodexOverviewQuery`, `CatalogReferenceQuery`) und getriebenen Ports
   (`CatalogPersistencePort`, `CallerProductsPort`, `CatalogAccessObserver`,
@@ -25,13 +25,13 @@ include::partial$config.adoc[]
   `ApplicationPurityArchitectureTest` und `TransactionBoundaryArchitectureTest`.
 | Java 25, Spring Boot 4, Spring Security 6
 
-| [[bb-torg-codex-data,torg-codex-data]] **torg-codex-data**
+| [[bb-codex-data,codex-data]] **codex-data**
 | Ausgehende (getriebene) Adapter-Schicht. Stellt ausschließlich Persistenz-Bausteine bereit:
   JPA-Persistenz-Adapter (`Jpa<Area>PersistenceAdapter` mit MapStruct-Entity-Domain-Mappern),
   Entitäten, Repositories und Liquibase-Migrationen unterhalb von `data..`.
 | Java 25, Spring Boot 4, JPA, MapStruct, Liquibase, PostgreSQL
 
-| [[bb-torg-codex,torg-codex]] **torg-codex**
+| [[bb-codex,torg-codex]] **torg-codex**
 | Eingehende (treibende) Adapter-Schicht und Composition Root. Stellt REST-Controller
   (`api.controller..`), die generische Reader-Web-UI (`web.codex..` mit JTE, Bootstrap 5,
   Bootstrap Icons und htmx gemäß {adr-020} und {adr-021}), die isolierte reservierte
@@ -39,6 +39,19 @@ include::partial$config.adoc[]
   `CatalogQueryConfiguration` und `CatalogBrowseConfiguration` bereit. Die Transaktionsgrenze
   (`@Transactional(readOnly = true)`) für Lesezugriffe liegt an dieser eingehenden Grenze.
 | Java 25, Spring Boot 4, JTE, Bootstrap 5, htmx, MapStruct
+
+
+3+h| Level 1: Weitere Bausteine im Reactor ({adr-033}, {adr-036})
+
+| [[bb-torg-core,torg-domain / torg-application]] **core-root: torg-domain / torg-application**
+| Gemeinsame, framework-freie Torg-Bausteine (Würfel, Bonus Chart) und ein leeres Anwendungsgerüst;
+  siehe xref:05_building_block_view/level2_torg-core.adoc[].
+| Java 25
+
+| [[bb-dcis,DCIS]] **dcis-root: dcis-domain / dcis-application / dcis-data / dcis**
+| Eigenständiges Self-Contained System für die Operatives des Torganized Play mit eigener Datenbank;
+  nutzt aus dem Torg Codex nur `codex-domain`. Siehe xref:05_building_block_view/level2_dcis.adoc[].
+| Java 25, Spring Boot 4, JPA, Liquibase
 
 
 3+h| Level 2: Weitere Integrations- und Datenbausteine

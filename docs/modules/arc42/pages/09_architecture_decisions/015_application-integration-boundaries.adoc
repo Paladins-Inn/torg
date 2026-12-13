@@ -23,7 +23,7 @@ include::partial$config.adoc[]
 == Context
 
 The DriveThruRPG client and API-key security packages were located in
-`torg-codex-data`, although they are application integration concerns and are
+`codex-data`, although they are application integration concerns and are
 consumed by the web application's authentication and outbound HTTP flow. This
 made the reusable data module appear to own security and external-service
 integration in addition to persistence and markup processing.
@@ -37,22 +37,22 @@ does not introduce a dependency cycle.
 
 Move the packages `de.paladinsinn.drivethru` and `de.paladinsinn.security`,
 including all subpackages and their Spring configuration, from
-`torg-codex-data` to `torg-codex-application`. Preserve their fully qualified
+`codex-data` to `codex-application`. Preserve their fully qualified
 class names and public APIs.
 
-The `torg-codex-application` module owns the required Spring Web, Spring
-Security, and Spring Cache dependencies. `torg-codex-data` remains responsible
+The `codex-application` module owns the required Spring Web, Spring
+Security, and Spring Cache dependencies. `codex-data` remains responsible
 for JPA persistence, Liquibase, markup processing, and persistence/event
 adapters, and keeps no production dependency on Spring Security for these
 packages.
 
 == Consequences
 
-* `torg-codex-data` remains reusable without the DriveThruRPG authentication
+* `codex-data` remains reusable without the DriveThruRPG authentication
   implementation.
 * Existing imports and runtime configuration remain source-compatible because
   fully qualified class names do not change.
-* `torg-codex-application` is no longer limited to framework-free use-case
+* `codex-application` is no longer limited to framework-free use-case
   services; framework-dependent integration adapters are explicitly allowed in
   its outer application boundary.
 * The application module's class diagram includes the moved integration packages,

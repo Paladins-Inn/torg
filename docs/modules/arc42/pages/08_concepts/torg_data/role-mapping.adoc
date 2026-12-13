@@ -89,7 +89,7 @@ NOTE: In production, the configured anonymous principal (`NotLoggedInUserDetails
 [#entry-access]
 == Entry Access (Domain-Level DRM)
 
-The access rule is the pure domain policy `CatalogAccessPolicy` in `torg-codex-domain`, evaluated in this order:
+The access rule is the pure domain policy `CatalogAccessPolicy` in `codex-domain`, evaluated in this order:
 
 . an entry without products is `UNASSIGNED` and hidden from every caller (fail-closed);
 . an entry with at least one effectively owned product is `GRANTED`;
@@ -97,7 +97,7 @@ The access rule is the pure domain policy `CatalogAccessPolicy` in `torg-codex-d
 
 The 14 product-bound areas (cosms, items, miracles, miracle lists, perks, perk groups, powers, power lists, races,
 shards, spells, spell lists, threats and vehicles) are read exclusively through the framework-free driving port
-`RestrictedCatalogQuery<T extends ProductBoundEntry>` (`RestrictedCatalogQueryService` in `torg-codex-application`).
+`RestrictedCatalogQuery<T extends ProductBoundEntry>` (`RestrictedCatalogQueryService` in `codex-application`).
 Articles, publications and tags are public reference data read through the unrestricted `CatalogQuery`.
 `CatalogDrmArchitectureTest` guards every production class of all modules against bypassing the restricted port.
 
@@ -110,7 +110,7 @@ text. An unauthorized detail is indistinguishable from a missing record. Reader 
 operation or their editorial results.
 
 The REST contract is documented in the authoritative OpenAPI specification
-`specs/005-domain-drm-enforcement/contracts/catalog-api.openapi.yaml`:
+`codex-root/torg-codex/src/test/resources/contracts/catalog-api.openapi.yaml`:
 
 [cols="<.<5,<.<7",options="header",frame="topbot",grid="rows"]
 |===
@@ -137,9 +137,9 @@ xref:08_concepts/observability.adoc[]).
 
 == Architecture
 
-The DriveThruRPG authentication integration lives in the `torg-codex-application`
-module. Product-ownership resolution lives in the `torg-codex` web module. The markup pipeline and the access
-policy live in the framework-free `torg-codex-domain` module; they accept plain product IDs and do not know how
+The DriveThruRPG authentication integration lives in the `codex-application`
+module. Product-ownership resolution lives in the `codex` web module. The markup pipeline and the access
+policy live in the framework-free `codex-domain` module; they accept plain product IDs and do not know how
 they were obtained.
 
 There is exactly *one* production mechanism that derives product ownership (constitution Principle V):
@@ -149,11 +149,11 @@ application port `CallerProductsPort`, through which the composition root wires 
 
 [source]
 ----
-torg-codex-application (DriveThruRPG HTTP and API-key security)
+codex-application (DriveThruRPG HTTP and API-key security)
 └── de.paladinsinn.drivethru / de.paladinsinn.security
         Provides authentication and ROLE_* authority producers
 
-torg-codex-domain (framework-free)
+codex-domain (framework-free)
 └── access.OwnedProducts / access.CatalogAccessPolicy
         decide(ProductBoundEntry, OwnedProducts) : UNASSIGNED | GRANTED | TEASER
 └── TorgMarkupService
@@ -165,13 +165,13 @@ torg-codex-domain (framework-free)
         of(TorgMarkupService, Set<String> ownedProducts)
         apply(String rawText) -> render(rawText, ownedProducts)
 
-torg-codex-application (framework-free core)
+codex-application (framework-free core)
 └── port.in.RestrictedCatalogQuery / service.RestrictedCatalogQueryService
         findAll() / findByCosm(slug) / findById(id) : EntryAccess
 └── port.out.CallerProductsPort
         current() : OwnedProducts
 
-torg-codex (Spring Security on classpath)
+codex (Spring Security on classpath)
 └── api.security.ProductOwnershipResolver implements CallerProductsPort
         resolve() : Set<String>                          <1>
         current() : OwnedProducts                        <2>
@@ -197,7 +197,7 @@ is computed by the resolver. `TorgMarkupService.render(rawText, ownedProducts)` 
 
 == ProductOwnershipResolver
 
-`ProductOwnershipResolver` is a Spring `@Component` in the `de.paladinsinn.torg.codex.api.security` package of the `torg-codex` module.
+`ProductOwnershipResolver` is a Spring `@Component` in the `de.paladinsinn.torg.codex.api.security` package of the `codex` module.
 It is the sole component that reads product ownership from the security context.
 
 Internally it extracts the owned product IDs from the current authentication:
@@ -253,19 +253,19 @@ The controller does not handle roles or access decisions itself.
 |===
 | Module | Responsibility
 
-| `torg-codex-domain`
+| `codex-domain`
 | Markup parsing pipeline (`TorgMarkupService`, `ConditionalBlockProcessor`, `Censor`, …) and the access policy
 (`CatalogAccessPolicy`, `OwnedProducts`, `EntryAccess`).
 No knowledge of Spring Security or HTTP sessions.
 
-| `torg-codex-application`
+| `codex-application`
 | Restricted driving port `RestrictedCatalogQuery` and its framework-free use case; driven ports
 `CallerProductsPort` and `CatalogAccessObserver`.
 
-| `torg-codex-data`
+| `codex-data`
 | Persistence only; no knowledge of ownership.
 
-| `torg-codex`
+| `codex`
 | Spring Security integration (`ProductOwnershipResolver`, `CurrentUserCensorFactory`), REST controllers, the teaser
 mapping and the observability adapter.
 Extracts product IDs from the authenticated user's `ROLE_*` authorities.

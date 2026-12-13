@@ -1,0 +1,24 @@
+@startuml
+
+class DcisSecurityConfig {
+	{field} {static} ~PUBLIC_PATHS : String[]
+	{field} {static} -log : Logger
+	{method} +dcisSecurityFilterChain ( http : HttpSecurity , registrations : ObjectProvider , mapper : KeycloakGroupAuthoritiesMapper ) : SecurityFilterChain
+	{method} +keycloakGroupAuthoritiesMapper ( groupClaim : String ) : KeycloakGroupAuthoritiesMapper
+	{method} +operativeCallerFactory () : OperativeCallerFactory
+}
+
+
+class OperativeConfiguration {
+	{method} +dcisClock () : Clock
+	{method} +operativePersistenceAdapter ( repository : OperativeRepository , mapper : OperativeEntityMapper ) : JpaOperativePersistenceAdapter
+	{method} +operativeService ( persistence : OperativePersistencePort , dcisClock : Clock ) : OperativeService
+}
+
+
+
+
+
+hide methods
+
+@enduml

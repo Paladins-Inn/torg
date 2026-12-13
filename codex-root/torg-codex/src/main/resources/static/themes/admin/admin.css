@@ -1,0 +1,111 @@
+/*
+ * Torg Codex Reserved Admin Theme (ADR-020, FR-019)
+ * Separate visual identity and layout variables for /admin/** maintenance screens.
+ */
+:root {
+    --admin-header-bg: #102a43;
+    --admin-header-border: #38bdf8;
+}
+
+body.codex-admin-theme {
+    min-height: 100vh;
+}
+
+.codex-admin-navbar {
+    background-color: var(--admin-header-bg);
+    border-bottom: 3px solid var(--admin-header-border);
+}
+
+/* Isolated administrative toast region (ADR-020, ADR-024) */
+.admin-toast-region {
+    z-index: 1085;
+}
+.admin-toast {
+    border-left: 4px solid var(--admin-header-border) !important;
+}
+.admin-toast-info { border-left-color: #38bdf8 !important; }
+.admin-toast-success { border-left-color: #22c55e !important; }
+.admin-toast-warning { border-left-color: #eab308 !important; }
+.admin-toast-error { border-left-color: #ef4444 !important; }
+
+
+/* Editorial source editor and simulated-reader preview (ADR-026) */
+.editorial-preview-stale {
+    opacity: 0.55;
+}
+.editorial-preview-stale::before {
+    content: "Preview out of date - use Preview again.";
+    display: block;
+    font-size: 0.875rem;
+    margin-bottom: 0.5rem;
+}
+.editorial-preview-prose {
+    overflow-wrap: anywhere;
+}
+.editorial-link-results {
+    max-height: 12rem;
+    overflow-y: auto;
+}
+
+/* Field-level diagnostics (FR-021): the message below a control is Bootstrap's invalid-feedback. */
+.editorial-field-invalid .EasyMDEContainer .CodeMirror,
+.editorial-field-invalid .editor-toolbar {
+    border-color: var(--bs-form-invalid-border-color, #dc3545);
+}
+fieldset.is-invalid {
+    border-left: 3px solid var(--bs-form-invalid-border-color, #dc3545);
+    padding-left: 0.5rem;
+}
+
+/* Editorial action bar stays reachable in both tabs (ADR-034). */
+.editorial-actions {
+  position: sticky;
+  top: 0;
+  z-index: 1020;
+  padding: 0.5rem 0;
+  background-color: var(--bs-body-bg);
+  border-bottom: 1px solid var(--bs-border-color);
+}
+
+/* Tom Select in the dark admin theme (ADR-034). */
+.codex-admin-theme .ts-wrapper .ts-control,
+.codex-admin-theme .ts-wrapper.single .ts-control,
+.codex-admin-theme .ts-dropdown {
+  background-color: var(--bs-body-bg);
+  color: var(--bs-body-color);
+  border-color: var(--bs-border-color);
+}
+
+.codex-admin-theme .ts-wrapper .ts-control input {
+  color: var(--bs-body-color);
+}
+
+.codex-admin-theme .ts-dropdown .active {
+  background-color: var(--bs-primary-bg-subtle);
+  color: var(--bs-emphasis-color);
+}
+
+.codex-admin-theme .ts-wrapper.multi .ts-control > .item {
+  background-color: var(--bs-secondary-bg);
+  color: var(--bs-emphasis-color);
+  border-color: var(--bs-border-color);
+}
+
+.codex-admin-theme .ts-wrapper.focus .ts-control {
+  outline: 2px solid var(--admin-header-border);
+  outline-offset: 1px;
+}
+
+.codex-admin-theme .ts-wrapper.is-invalid .ts-control {
+  border-color: var(--bs-form-invalid-border-color);
+}
+
+/* Members the editor may read but not edit cannot be removed. */
+.codex-admin-theme .ts-wrapper .item.locked .remove {
+  display: none;
+}
+
+.codex-admin-theme .ts-wrapper .item.locked {
+  opacity: 0.75;
+  font-style: italic;
+}

@@ -442,8 +442,8 @@ export EDITORIAL_PROTECTION_CLIENT_SECRET='<api-client-secret>'
 export SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/torg
 export SPRING_DATASOURCE_USERNAME=torg
 export SPRING_DATASOURCE_PASSWORD='<db-password>'
-./mvnw -pl torg-codex -am -DskipTests install
-java -jar torg-codex/target/torg-codex-*.jar
+./mvnw -pl :torg-codex -am -DskipTests install
+java -jar codex-root/torg-codex/target/app.jar
 ----
 
 Afterwards continue with Steps 5 and 6.

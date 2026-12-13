@@ -6,14 +6,20 @@
 
 ## 1. Module Architecture & Dependency Matrix
 
-The project is a four-module Maven Reactor with strict Hexagonal Architecture boundaries enforced by automated architecture tests (e.g., ArchUnit) (ADR-005). Dependencies MUST point strictly inward.
+The project is a Maven Reactor with strict Hexagonal Architecture boundaries enforced by automated architecture tests (e.g., ArchUnit) (ADR-005). It hosts the Torg Codex (`torg-codex`, `codex-*`, aggregated in `codex-root/`), the self-contained Delphi Council Information System (`dcis-*`, aggregated in `dcis-root/`) and the shared Torg core modules (`torg-domain`, `torg-application`, aggregated in `core-root/`) (ADR-033, ADR-036). Dependencies MUST point strictly inward.
 
 | Module | Responsibility | Allowed Dependencies | Strictly Forbidden |
 | :--- | :--- | :--- | :--- |
-| **`torg-codex-domain`** | Pure domain models, domain events, domain services, deterministic markup pipeline (ADR-016). | Java SE, Lombok (`@Getter`, `@Builder`, `@AllArgsConstructor`, `@Slf4j`), `commonmark` / `flexmark-java`, OWASP HTML Sanitizer. | `org.springframework.*`, `jakarta.persistence.*`, JPA annotations, MapStruct mappers, AOP aspects. |
-| **`torg-codex-application`** | Driving/driven port interfaces, use-case services, `MarkupConfiguration`, Keycloak/API-Key security integration, DriveThruRPG client, AOP aspects (ADR-015, ADR-016). | `torg-codex-domain`, Spring Core/Context/Security/AOP, OpenAPI interfaces, MapStruct (`componentModel = "spring"`). | Direct JPA repository calls (must go through driven ports), `jakarta.persistence.*` entities. |
-| **`torg-codex-data`** | Persistence only: JPA entities, Spring Data repositories, Liquibase migrations, persistence adapters (`@EnableTorgData`). | `torg-codex-domain`, `torg-codex-application` (port interfaces), Spring Data JPA, Liquibase, MapStruct. | Markup processing, security logic, DriveThruRPG integration, REST controllers. |
-| **`torg-codex`** | Spring Boot entry point, inbound REST controllers, JTE templates, DTO mappers, censoring composition. | `torg-codex-domain`, `torg-codex-application`, `torg-codex-data`, Spring Web/Security, JTE, MapStruct. | Direct database queries bypassing application services/ports. |
+| **`codex-domain`** | Pure domain models, domain events, domain services, deterministic markup pipeline (ADR-016). | Java SE, Lombok (`@Getter`, `@Builder`, `@AllArgsConstructor`, `@Slf4j`), `commonmark` / `flexmark-java`, OWASP HTML Sanitizer. | `org.springframework.*`, `jakarta.persistence.*`, JPA annotations, MapStruct mappers, AOP aspects. |
+| **`codex-application`** | Driving/driven port interfaces, use-case services, `MarkupConfiguration`, Keycloak/API-Key security integration, DriveThruRPG client, AOP aspects (ADR-015, ADR-016). | `codex-domain`, Spring Core/Context/Security/AOP, OpenAPI interfaces, MapStruct (`componentModel = "spring"`). | Direct JPA repository calls (must go through driven ports), `jakarta.persistence.*` entities. |
+| **`codex-data`** | Persistence only: JPA entities, Spring Data repositories, Liquibase migrations, persistence adapters (`@EnableTorgData`). | `codex-domain`, `codex-application` (port interfaces), Spring Data JPA, Liquibase, MapStruct. | Markup processing, security logic, DriveThruRPG integration, REST controllers. |
+| **`torg-codex`** | Spring Boot entry point, inbound REST controllers, JTE templates, DTO mappers, censoring composition. | `codex-domain`, `codex-application`, `codex-data`, Spring Web/Security, JTE, MapStruct. | Direct database queries bypassing application services/ports. |
+| **`torg-domain`** | Generic, framework-free Torg Eternity building blocks (dice, bonus chart) (ADR-033). | Java SE, Lombok. | Spring, JPA, Jackson, any `codex*`/`torg-codex` or `dcis-*` module. |
+| **`torg-application`** | Generic Torg use cases and framework adapters; intentionally empty skeleton (ADR-033). | `torg-domain`, Spring Core/Context. | Any `codex*`/`torg-codex` or `dcis-*` module, persistence. |
+| **`dcis-domain`** | DCIS domain model (operatives, personnel file) and DCIS rules (ADR-033). | `codex-domain` (shared Torg vocabulary only), Java SE, Lombok. | `org.springframework.*`, `jakarta.persistence.*`, all other `codex*` modules. |
+| **`dcis-application`** | DCIS driving/driven ports, framework-free use-case services, Keycloak integration (`de.paladinsinn.torg.dcis.security`). | `dcis-domain`, Spring Security (integration package only). | JPA, `@Transactional`, framework types in `application.port`/`application.service`. |
+| **`dcis-data`** | DCIS persistence: JPA entities, repositories, MapStruct mappers, persistence adapters, DCIS Liquibase changelog (`@EnableDcisData`). | `dcis-domain`, `dcis-application` (ports), Spring Data JPA, Liquibase, MapStruct. | Security logic, web/UI, Torg Codex persistence. |
+| **`dcis`** | DCIS Spring Boot entry point, wiring, security filter chain, (future) UI. | `dcis-domain`, `dcis-application`, `dcis-data`, Spring Web/Security. | Direct database queries bypassing application services/ports, any `codex*`/`torg-codex` module except `codex-domain`. |
 
 ---
 
@@ -23,8 +29,8 @@ The project is a four-module Maven Reactor with strict Hexagonal Architecture bo
 - **Separate Models:** Domain models and JPA entities MUST be separate classes.
 - **Lombok & Equality:** Domain objects SHOULD use Lombok (`@Getter`, `@Builder`, `@AllArgsConstructor`, `@EqualsAndHashCode`, `@ToString`, `@Slf4j`) (ADR-013). JPA entities MUST restrict `@EqualsAndHashCode` to the ID field (`onlyExplicitlyIncluded = true`).
 - **Validation:** Bean Validation (`jakarta.validation`) MUST NOT be placed on domain constructors; validate in use cases, domain services, or factory methods.
-- **Mapping:** All layer conversions (DTO <-> Domain <-> JPA Entity) MUST use MapStruct with `componentModel = "spring"`, located inside the performing adapter package, never in `torg-codex-domain` (ADR-014).
-- **AOP Boundaries:** Cross-cutting concerns (logging, metrics, tenant/security checks) implemented via Spring AOP MUST reside in `torg-codex-application` or `torg-codex` and target port/adapter boundaries. Domain classes MUST remain free of AOP annotations.
+- **Mapping:** All layer conversions (DTO <-> Domain <-> JPA Entity) MUST use MapStruct with `componentModel = "spring"`, located inside the performing adapter package, never in `codex-domain` (ADR-014).
+- **AOP Boundaries:** Cross-cutting concerns (logging, metrics, tenant/security checks) implemented via Spring AOP MUST reside in `codex-application` or `torg-codex` and target port/adapter boundaries. Domain classes MUST remain free of AOP annotations.
 
 ### II. Self-Contained Systems, Multi-Tenancy & Asynchronous Communication
 - **Decoupled Services:** Services operate as autonomous vertical slices with no shared databases or synchronous runtime coupling (ADR-003).
@@ -40,11 +46,11 @@ The project is a four-module Maven Reactor with strict Hexagonal Architecture bo
 ### IV. Zero-Downtime Evolutionary Database Migrations
 - **Expand-and-Contract:** Breaking schema changes MUST follow 3 separate deployments: `expand` (nullable/default columns) -> `migrate` (backfill) -> `contract` (drop legacy structures) (ADR-004, ADR-011).
 - **Single-Deployment Exception:** All 3 phases MAY ship together ONLY if an accepted ADR explicitly confirms no rolling-update requirement, accepts downtime, and orders `contract` changesets strictly after `migrate` changesets in the same changelog (ADR-018).
-- **Liquibase Rules:** Changesets live in `torg-codex-data/src/main/resources/db` named `<YYYY-MM-DD>-<seq>-<phase>` (e.g., `2024-06-01-001-expand`). Applied changesets (file, `id`, `author`) are immutable and MUST NEVER be modified.
+- **Liquibase Rules:** Changesets live in `codex-root/codex-data/src/main/resources/db` (Torg Codex) and `dcis-root/dcis-data/src/main/resources/db` (DCIS, own database) named `<YYYY-MM-DD>-<seq>-<phase>` (e.g., `2024-06-01-001-expand`). Applied changesets (file, `id`, `author`) are immutable and MUST NEVER be modified.
 - **Runtime Validation:** Application runs with `spring.jpa.hibernate.ddl-auto=validate`; schema changes are applied solely by `db-updater` prior to rollout.
 
 ### V. Multi-Tier Security, DRM Censorship & Data Protection
-- **Authentication & Authorization:** Identity uses Keycloak OIDC (JWT) alongside external API-key authentication (`torg-codex-application`). Coarse access uses Spring Security RBAC (`Player`, `GM`, `Third Party Systems`, `Orga`, `Judge`, `Admin`); fine-grained resource access uses ABAC / UMA 2.0 scopes (ADR-007, ADR-009).
+- **Authentication & Authorization:** Identity uses Keycloak OIDC (JWT) alongside external API-key authentication (`codex-application`). Coarse access uses Spring Security RBAC (`Player`, `GM`, `Third Party Systems`, `Orga`, `Judge`, `Admin`); fine-grained resource access uses ABAC / UMA 2.0 scopes (ADR-007, ADR-009).
 - **Single Censoring Mechanism (CRITICAL):**
   - Content rendering MUST censor gated blocks based exclusively on `ROLE_<codex-id>` `GrantedAuthority` entries in the active Spring Security `SecurityContext`, regardless of authentication method (OIDC, API key, or anonymous).
   - Resolving product ownership via principal-type-specific lookups (e.g., checking a custom API-key user object directly) or maintaining parallel ownership services is strictly prohibited.
@@ -55,7 +61,7 @@ The project is a four-module Maven Reactor with strict Hexagonal Architecture bo
 - **Data Protection:** Sensitive fields at rest MUST use JPA `AttributeConverter` encryption (ADR-009). External IdP identities map to internal UUIDs; closed accounts retain data for 3 years; audit logs persist for account lifetimes.
 
 ### VI. Deterministic Markdown Pipeline & Template Safety
-- **Pipeline Location & Order:** Owned by `torg-codex-domain` (framework-free) and wired via `MarkupConfiguration` (`de.paladinsinn.torg.codex.markup.spring`) in `torg-codex-application` (ADR-010, ADR-016).
+- **Pipeline Location & Order:** Owned by `codex-domain` (framework-free) and wired via `MarkupConfiguration` (`de.paladinsinn.torg.codex.markup.spring`) in `codex-application` (ADR-010, ADR-016).
 - **Strict Execution Sequence:** `1. Conditional product blocks (<IF:...>)` -> `2. Entity references` -> `3. Raw HTML` -> `3b. Entity info blocks ([BLOCK:area:slug], ADR-030)` -> `4. Game tokens` -> `5. CommonMark (flexmark-java)` -> `6. OWASP Java HTML Sanitizer` (prior to caching).
 - **XSS Prevention:** JTE templates MUST only receive pre-sanitized safe HTML. Raw user HTML MUST NEVER be rendered unescaped.
 
@@ -70,6 +76,7 @@ The project is a four-module Maven Reactor with strict Hexagonal Architecture bo
 - **External HTTP Mocking:** External services (e.g., DriveThruRPG) MUST be tested using WireMock (`@WireMockTest` / `@AutoConfigureWireMock` plus declarative JSON mappings in `src/test/resources/mappings` and fixtures in `src/test/resources/__files`) (ADR-012).
 - **Fixtures & Git:** Tests MUST run against public free-tier CSV fixtures (proprietary game CSVs are git-ignored). All commits require Git sign-off (`CONTRIBUTING.md`).
 - **Full Code Coverage with Tests:** All code must be tested. 100% branch, line and method coverage is required. All tests must pass before merging. Old tests must not be changed without explicit approval. New tests must be added for new code. All tests must be deterministic and not rely on external services or state.
+- only run the full build with tests at the end to verify the implementation. during runtime concentrate on the respective aggregator module and its dependencies. the full build is only required to verify that the implementation does not break any other module.
 
 ---
 
@@ -118,6 +125,11 @@ The project is a four-module Maven Reactor with strict Hexagonal Architecture bo
 | 029 | `029_reader-theme-sidebar-navigation.adoc` |
 | 030 | `030_entity-info-block-markup-token.adoc` |
 | 031 | `031_gated-publication-asset-endpoint.adoc` |
+| 032 | `032_ownership-filtered-deck-archives.adoc` |
+| 033 | `033_dcis-scs-and-torg-core-modules.adoc` |
+| 034 | `034_editorial-select-controls-and-preview-tabs.adoc` |
+| 035 | `035_catalog-entry-tags.adoc` |
+| 036 | `036_reactor-aggregators-and-torg-codex-module.adoc` |
 
 > This index MUST be kept in sync whenever an ADR is added, renamed, or superseded.
 
@@ -144,8 +156,9 @@ The project is a four-module Maven Reactor with strict Hexagonal Architecture bo
 | Markup parser | `torg_data/markup-parser.adoc` |
 | Markup syntax | `torg_data/markup-syntax.adoc` |
 | Role mapping | `torg_data/role-mapping.adoc` |
+| Card decks | `torg_data/card-decks.adoc` |
 
 > This index MUST be kept in sync whenever a concept page is added, renamed, or superseded.
 > Per Rule 3.5: these concepts are binding. Deviation requires overriding reasons presented to, and explicitly confirmed by, the user before implementation.
 
-**Version**: 3.6.0 | **Base Ratified**: 2026-08-15 | **Last Amended**: 2026-12-12
+**Version**: 3.7.0 | **Base Ratified**: 2026-08-15 | **Last Amended**: 2026-12-12

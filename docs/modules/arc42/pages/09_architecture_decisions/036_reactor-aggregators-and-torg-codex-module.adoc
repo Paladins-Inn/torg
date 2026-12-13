@@ -1,0 +1,71 @@
+:adr-title: Reactor Aggregator Modules and the torg-codex Application Module
+:adr-state: Proposed
+:adr-date: ./.
+:adr-expires: ./.
+:adr-author: klenkes74
+:adr-body: klenkes74
+:adr-seq: 036
+:adr-short: ADR-{adr-seq}
+= {adr-short} -- {adr-title}
+include::partial$config.adoc[]
+
+[cols="<.<8h,<.<12a", frame="topbot", grid="rows"]
+|===
+| ADR | {adr-short}
+| Title | {adr-title}
+| State | {adr-state}
+| Author | {adr-author}
+| Decision Body | {adr-body}
+| Valid from | {adr-date}
+| Expires | {adr-expires}
+|===
+
+== Context
+
+{adr-033} added the DCIS modules (`dcis-domain`, `dcis-application`, `dcis-data`, `dcis`) and the shared
+Torg core modules (`torg-domain`, `torg-application`) to the reactor. All ten modules sat flat next to each
+other in the repository root, so the grouping into self-contained systems was not visible in the build.
+
+All ten modules sat flat in the repository root; the Torg Codex modules are grouped like the others.
+
+{adr-033} also named the Torg Codex application module `codex` and reserved the prefix `torg-` for the
+shared Torg core modules. The product and deployment name of the application, however, is `torg-codex`.
+
+== Decision
+
+. **DCIS aggregator.** The four DCIS modules live in the directory `dcis-root/`. Its `pom.xml`
+  (`de.paladins-inn.torg.dcis:dcis-root`, packaging `pom`, parent `torg-root`) lists them as
+  modules and is their parent POM. The module names, artifactIds and packages are unchanged.
+. **Torg core aggregator.** `torg-domain` and `torg-application` live in the directory `core-root/`. Its
+  `pom.xml` (`de.paladins-inn.torg.core:core-root`, packaging `pom`, parent `torg-root`) lists them
+  as modules and is their parent POM.
+. **Torg Codex aggregator.** `codex-domain`, `codex-application`, `codex-data` and `torg-codex` live in the
+  directory `codex-root/`. Its `pom.xml` (`de.paladins-inn.torg.codex:codex-root`, packaging `pom`, parent
+  `torg-root`) lists them as modules and is the parent POM of the three `codex-*` modules. `torg-codex`
+  keeps `spring-boot-starter-parent` as its parent and is only aggregated.
+. **Root POM.** The root POM lists only the aggregators `codex-root`, `core-root` and `dcis-root`. It keeps the managed dependency versions and the shared build
+  configuration (Java profile, JaCoCo gate, Checkstyle), which the aggregators pass on to their modules.
+. **torg-codex application module.** The Spring Boot application module of the Torg Codex is renamed
+  from `codex` to `torg-codex` (directory and artifactId), matching the product and deployment name.
+  `codex-domain`, `codex-application` and `codex-data` keep their names.
+. **Reactor root.** The root POM is `de.paladins-inn.torg.codex:torg-root` (formerly `torg-codex-root`).
+. **Module naming (amends {adr-033}).** The prefix `torg-` is reserved for the shared Torg core modules
+  (`torg-domain`, `torg-application`), the reactor root `torg-root` and the Torg Codex application module
+  `torg-codex`. Aggregators are named `<system>-root`: `codex-root`, `core-root` and `dcis-root`. Java
+  packages are unchanged.
+
+== Consequences
+
+* Paths change: the application jar is `codex-root/torg-codex/target/app.jar` (Dockerfile, `.dockerignore`,
+  CI workflow), the local environment file is `codex-root/torg-codex/.env`, the git-ignored gated artwork is
+  `codex-root/torg-codex/src/main/resources/gated/` ({adr-032}), the Torg Codex Liquibase changesets are in
+  `codex-root/codex-data/src/main/resources/db` and the DCIS Liquibase changesets are in
+  `dcis-root/dcis-data/src/main/resources/db` ({adr-011}).
+* Module-scoped Maven calls use the new names or paths, e.g. `./mvnw -pl :torg-codex -am ...` or
+  `./mvnw -pl :dcis-data ...`.
+* The PlantUML class diagrams of the nested modules are written to `${project.basedir}/../../docs`.
+* Dependency rules, ArchUnit tests and the JaCoCo gate are unaffected; they check packages and run per
+  module.
+* IDE projects have to be re-imported from Maven.
+
+<<<

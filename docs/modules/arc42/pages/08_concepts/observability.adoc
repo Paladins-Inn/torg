@@ -14,7 +14,7 @@ standard Boot logging starter. A separate Logstash encoder dependency or custom
 encoder configuration must not be used. This replaces the former LogstashEncoder
 prescription; see xref:09_architecture_decisions/017_spring-boot-structured-logging.adoc[ADR-017].
 
-Production console configuration in `application.yaml` of the `torg-codex` module:
+Production console configuration in `application.yaml` of the `codex` module:
 
 [source,yaml]
 ----

@@ -1,0 +1,4 @@
+databaseChangeLog:
+  - include:
+      file: 2026-12-12-001-expand.yaml
+      relativeToChangelogFile: true

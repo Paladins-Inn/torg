@@ -27,7 +27,7 @@ Users expect immediate, fluid interactions when searching by name, toggling mult
 
 At the same time, {system} operates under strict architectural invariants:
 
-1. **Domain-Level DRM & Markup Censoring ({adr-010}, {adr-016}, {adr-019})**: Product ownership (`ROLE_<codex-id>`) and `<IF:…>` passage censoring are enforced on the server in `torg-codex-domain` / `torg-codex-application`. Unowned entries and gated prose must never reach unauthorized browsers—not even hidden in DOM `data-*` attributes or client-side JSON stores.
+1. **Domain-Level DRM & Markup Censoring ({adr-010}, {adr-016}, {adr-019})**: Product ownership (`ROLE_<codex-id>`) and `<IF:…>` passage censoring are enforced on the server in `codex-domain` / `codex-application`. Unowned entries and gated prose must never reach unauthorized browsers—not even hidden in DOM `data-*` attributes or client-side JSON stores.
 2. **Server-Side Markdown & Game Token Pipeline ({adr-010}, {adr-016})**: Entry prose is converted through conditional product blocks, entity references, raw HTML handling, Torg game tokens, CommonMark (`flexmark-java`), and HTML sanitization on the server before injection into **JTE** templates.
 3. **Self-Contained System & Hexagonal Boundaries ({scs}, {adr-005})**: The UI belongs inside the `torg-codex` deployable as a thin inbound adapter alongside the REST controllers, consuming `RestrictedCatalogQuery` and `CatalogQuery` directly in-process rather than maintaining a separate frontend service making synchronous cross-service calls.
 
@@ -47,7 +47,7 @@ We adopt **htmx** as the hypermedia-driven interactivity library for the {system
 
 * **Guaranteed DRM Compliance on Every Interaction**: Because every search, filter, sort, and detail view is rendered on the server through `RestrictedCatalogQuery` and `Censor`, unowned entries and censored `<IF:…>` passages never leave the server—eliminating accidental leaks via client-side JSON payloads or hidden DOM attributes.
 * **Single Rendering Pipeline with JTE ({adr-010}, {adr-016})**: Server-side JTE templates are written once and reused for both initial full-page SSR and dynamic htmx fragment updates. Torg markup, game tokens, and sanitized CommonMark HTML render identically on first load and after interactive filtering.
-* **True Self-Contained System Simplicity ({scs}, {adr-005})**: Keeps the entire UI inside the `torg-codex` Maven module as thin Spring `@Controller` inbound adapters over existing driving ports—no separate SPA repository, no CORS/BFF plumbing, and no duplicate TypeScript DTOs/mappers mirroring Java domain models.
+* **True Self-Contained System Simplicity ({scs}, {adr-005})**: Keeps the entire UI inside the `codex` Maven module as thin Spring `@Controller` inbound adapters over existing driving ports—no separate SPA repository, no CORS/BFF plumbing, and no duplicate TypeScript DTOs/mappers mirroring Java domain models.
 * **Zero JavaScript Build Pipeline**: htmx is a single, dependency-free ~14 KB (gzipped) script served via WebJars or static resources alongside Bootstrap 5 ({adr-020}). The complete application builds and tests via `./mvnw clean verify` with MockMvc / HTML integration tests.
 * **Progressive Enhancement & Bookmarkability**: Clean URLs (`/perks?cosm=aysle&clearance=beta`, `/perks/...`) work identically whether clicked dynamically via htmx or opened directly from a shared link at the gaming table.
 

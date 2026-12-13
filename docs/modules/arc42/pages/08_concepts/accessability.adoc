@@ -79,7 +79,7 @@ No browser automation, DOM accessibility-tree capture, colour-sampling session, 
 |===
 |Priority |High
 |WCAG |4.1.3 Status Messages (AA); 1.3.1 where information/relationships are affected
-|Affected source |`torg-codex/src/main/jte/codex/fragments/filterPanel.jte`; `codex/pages/category.jte`; `codex/fragments/categoryResults.jte`
+|Affected source |`codex-root/torg-codex/src/main/jte/codex/fragments/filterPanel.jte`; `codex/pages/category.jte`; `codex/fragments/categoryResults.jte`
 |Status |*Addressed* -- 11 December 2026
 |===
 
@@ -144,7 +144,7 @@ announcement is actually spoken and not dropped or doubled by a given screen rea
 |===
 |Priority |Medium
 |WCAG |1.3.1 Info and Relationships; 4.1.2 Name, Role, Value
-|Affected source |`torg-codex/src/main/jte/codex/fragments/categoryResults.jte`
+|Affected source |`codex-root/torg-codex/src/main/jte/codex/fragments/categoryResults.jte`
 |Status |*Addressed* -- 11 December 2026
 |===
 
@@ -180,7 +180,7 @@ existing link text and icon markup were left as-is).
 |===
 |Priority |High
 |WCAG |1.4.3 Contrast (Minimum) (AA)
-|Affected source |`torg-codex/src/main/resources/static/themes/codex/codex.css`; Bootstrap 5.3 theme defaults
+|Affected source |`codex-root/torg-codex/src/main/resources/static/themes/codex/codex.css`; Bootstrap 5.3 theme defaults
 |Status |*Addressed* -- {adr-029}, 11 December 2026
 |===
 
@@ -242,7 +242,7 @@ yet systematically covered; there is no repeatable automated contrast test (see 
 |===
 |Priority |Medium
 |WCAG |2.1.1 Keyboard; 2.4.3 Focus Order; 4.1.2 Name, Role, Value
-|Affected source |`torg-codex/src/main/jte/codex/layout/sidebar.jte` (was `codex/layout/navbar.jte` at the inspected revision)
+|Affected source |`codex-root/torg-codex/src/main/jte/codex/layout/sidebar.jte` (was `codex/layout/navbar.jte` at the inspected revision)
 |Status |*Partly addressed* -- {adr-029}, 11 December 2026; assistive-technology validation still open
 |===
 
@@ -286,7 +286,7 @@ with assistive technology.
 |===
 |Priority |Medium
 |WCAG |2.4.1 Bypass Blocks (A)
-|Affected source |`torg-codex/src/main/jte/codex/layout/page.jte`
+|Affected source |`codex-root/torg-codex/src/main/jte/codex/layout/page.jte`
 |Status |*Addressed* -- {adr-029}, 11 December 2026
 |===
 
@@ -329,7 +329,7 @@ verified structurally, not in a keyboard-only or screen-reader session.
 |===
 |Priority |Low
 |WCAG |1.3.1 Info and Relationships (semantic review)
-|Affected source |`torg-codex/src/main/jte/codex/pages/home.jte`
+|Affected source |`codex-root/torg-codex/src/main/jte/codex/pages/home.jte`
 |===
 
 The homepage renders the “Codex Categories” section as an `h2` before rendering the page's main `h1` (“Torg: Eternity Reference Codex”). The order is semantically awkward and may produce a confusing heading outline. A numeric heading-level sequence is not, by itself, an automatic WCAG failure; the question is whether the structure and relationships are programmatically determinable and meaningful.

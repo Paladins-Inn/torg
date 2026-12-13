@@ -1,0 +1,218 @@
+@param de.paladinsinn.torg.codex.web.admin.EditorialViews.EditPage page
+
+@template.admin.layout.page(title = page.chrome().title(), csrf = page.chrome().csrf(), toastRegion = page.chrome().toasts(), editor = page.chrome().editor(),
+head = @`
+    <link rel="stylesheet" href="/webjars/easymde/dist/easymde.min.css">
+    <link rel="stylesheet" href="/webjars/tom-select/dist/css/tom-select.bootstrap5.min.css">
+`, scripts = @`
+    <script src="/webjars/easymde/dist/easymde.min.js"></script>
+    <script src="/webjars/tom-select/dist/js/tom-select.complete.min.js"></script>
+    <script src="/themes/admin/editorial-editor.js"></script>
+`, content = @`
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="/admin/catalog/${page.area()}">${page.areaLabel()}</a></li>
+            <li class="breadcrumb-item active" aria-current="page">${page.name()}</li>
+        </ol>
+    </nav>
+    <h1 class="h3 mb-3">${page.name()}</h1>
+    <div id="editorial-messages">
+        @for(var message : page.messages())
+            <div class="alert alert-${message.level()}" role="${"danger".equals(message.level()) ? "alert" : "status"}"
+                 id="${page.saved() ? "editorial-saved" : null}">
+                ${message.text()}
+                @if(!message.details().isEmpty())
+                    <ul class="mb-0">
+                        @for(var detail : message.details())
+                            <li>${detail}</li>
+                        @endfor
+                    </ul>
+                @endif
+                @if("danger".equals(message.level()))
+                    <div class="mt-2"><a class="alert-link" href="${page.discardPath()}">${page.creating()
+                            ? "Start over" : "Load the saved version"}</a>
+                        (unsaved changes on this page are discarded).</div>
+                @endif
+            </div>
+        @endfor
+    </div>
+    <div class="editorial-actions d-flex flex-wrap align-items-center gap-2 mb-3">
+        <button id="editorial-save" class="btn btn-primary" type="submit" form="editorial-form">
+            <i class="bi bi-save me-1"></i>${page.creating() ? "Create" : "Save"}
+        </button>
+        <button id="editorial-preview-button" class="btn btn-outline-info" type="submit" form="editorial-form"
+                formaction="${page.previewPath()}" hx-post="${page.previewPath()}" hx-include="#editorial-form"
+                hx-target="#editorial-preview" hx-swap="innerHTML" hx-sync="#editorial-form:replace">
+            <i class="bi bi-eye me-1"></i>Preview
+        </button>
+        <button id="editorial-preview-window" class="btn btn-outline-info" type="submit" form="editorial-form"
+                formaction="${page.previewWindowPath()}" formtarget="editorial-preview-window" data-preview-window>
+            <i class="bi bi-box-arrow-up-right me-1"></i>Open preview in window
+        </button>
+        <a id="editorial-discard" class="btn btn-outline-secondary" href="${page.discardPath()}" data-editorial-discard>
+            Discard changes
+        </a>
+    </div>
+    <ul class="nav nav-tabs mb-3" id="editorial-tabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link${page.previewActive() ? "" : " active"}" id="editorial-tab-edit" type="button"
+                    role="tab" data-bs-toggle="tab" data-bs-target="#editorial-edit-pane"
+                    aria-controls="editorial-edit-pane" aria-selected="${!page.previewActive()}">
+                <i class="bi bi-pencil me-1"></i>Edit
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link${page.previewActive() ? " active" : ""}" id="editorial-tab-preview" type="button"
+                    role="tab" data-bs-toggle="tab" data-bs-target="#editorial-preview-pane"
+                    aria-controls="editorial-preview-pane" aria-selected="${page.previewActive()}">
+                <i class="bi bi-eye me-1"></i>Preview
+            </button>
+        </li>
+    </ul>
+    <div class="tab-content">
+        <div class="tab-pane fade${page.previewActive() ? "" : " show active"}" id="editorial-edit-pane" role="tabpanel"
+             aria-labelledby="editorial-tab-edit" tabindex="0">
+            <form id="editorial-form" method="post" action="${page.path()}" data-editorial-form>
+                @if(page.chrome().csrf() != null)
+                    <input type="hidden" name="${page.chrome().csrf().parameterName()}" value="${page.chrome().csrf().token()}">
+                @endif
+                @if(!page.creating())
+                    <input type="hidden" name="revision" value="${page.revision()}">
+                @endif
+                @for(var input : page.inputs())
+                    @if("readonly".equals(input.kind()))
+                        <div class="mb-3">
+                            <span class="form-label d-block">${input.label()}</span>
+                            <div class="form-control-plaintext" id="${input.id()}">${input.value()}</div>
+                        </div>
+                    @elseif("markdown".equals(input.kind()))
+                        @template.admin.fragments.markdownEditor(input = input)
+                    @elseif("relationship".equals(input.kind()))
+                        @template.admin.fragments.editorialRelationships(input = input)
+                    @elseif("select".equals(input.kind()))
+                        <div class="mb-3">
+                            <label class="form-label" for="${input.id()}">${input.label()}</label>
+                            @if(input.multiple())
+                                <input type="hidden" name="${input.name()}" value="">
+                            @endif
+                            @template.admin.fragments.selectControl(input = input, name = input.name(),
+                                    describedBy = input.describedBy(null))
+                            @if(input.options().isEmpty() && input.remote() == null)
+                                <p class="form-text">No record can be chosen with your editorial permissions.</p>
+                            @endif
+                            @template.admin.fragments.fieldProblem(input = input)
+                        </div>
+                    @elseif("enum".equals(input.kind()))
+                        <div class="mb-3">
+                            <label class="form-label" for="${input.id()}">${input.label()}</label>
+                            <select class="form-select${input.invalid() ? " is-invalid" : ""}" id="${input.id()}"
+                                    name="${input.name()}" aria-describedby="${input.describedBy(null)}">
+                                <option value="" selected="${input.value().isEmpty()}">—</option>
+                                @for(var choice : input.choices())
+                                    <option value="${choice}" selected="${choice.equals(input.value())}">${choice}</option>
+                                @endfor
+                            </select>
+                            @template.admin.fragments.fieldProblem(input = input)
+                        </div>
+                    @elseif("rows".equals(input.kind()))
+                        <fieldset class="mb-3${input.invalid() ? " is-invalid" : ""}" id="${input.id()}"
+                                  aria-describedby="${input.describedBy(null)}" data-rows>
+                            <legend class="form-label fs-6">${input.label()}</legend>
+                            <input type="hidden" name="${input.name()}" value="">
+                            @for(var row : input.rows())
+                                <div class="row g-2 mb-2">
+                                    @for(int i = 0; i < input.columns().size(); i++)
+                                        !{var column = input.columns().get(i);}
+                                        !{var cell = row.cells().get(i);}
+                                        <div class="col">
+                                            @if(column.reference())
+                                                <select class="form-select" name="${input.name()}.${column.key()}"
+                                                        aria-label="${column.label()}" data-tom-select
+                                                        data-options-url="${column.remote()}">
+                                                    <option value="">—</option>
+                                                    @if(!cell.isEmpty())
+                                                        <option value="${cell}" selected>${column.label(cell)}</option>
+                                                    @endif
+                                                </select>
+                                            @else
+                                                <input class="form-control" name="${input.name()}.${column.key()}"
+                                                       value="${cell}" aria-label="${column.label()}"
+                                                       inputmode="${column.numeric() ? "numeric" : null}">
+                                            @endif
+                                        </div>
+                                    @endfor
+                                </div>
+                            @endfor
+                            <div class="row g-2 mb-2">
+                                @for(var column : input.columns())
+                                    <div class="col">
+                                        @if(column.reference())
+                                            <select class="form-select" name="${input.name()}.${column.key()}"
+                                                    aria-label="New ${column.label().toLowerCase()}" data-tom-select
+                                                    data-options-url="${column.remote()}">
+                                                <option value="">—</option>
+                                            </select>
+                                        @else
+                                            <input class="form-control" name="${input.name()}.${column.key()}" value=""
+                                                   placeholder="Add ${column.label().toLowerCase()}"
+                                                   aria-label="New ${column.label().toLowerCase()}"
+                                                   inputmode="${column.numeric() ? "numeric" : null}">
+                                        @endif
+                                    </div>
+                                @endfor
+                            </div>
+                            @template.admin.fragments.fieldProblem(input = input)
+                        </fieldset>
+                    @elseif("list".equals(input.kind()))
+                        <fieldset class="mb-3${input.invalid() ? " is-invalid" : ""}" id="${input.id()}"
+                                  aria-describedby="${input.describedBy(null)}">
+                            <legend class="form-label fs-6">${input.label()}</legend>
+                            <input type="hidden" name="${input.name()}" value="">
+                            @for(var item : input.values())
+                                <input class="form-control mb-2" name="${input.name()}" value="${item}" aria-label="${input.label()}">
+                            @endfor
+                            <input class="form-control mb-2" name="${input.name()}" value="" placeholder="Add value"
+                                   aria-label="New ${input.label().toLowerCase()}">
+                            @template.admin.fragments.fieldProblem(input = input)
+                        </fieldset>
+                    @elseif("boolean".equals(input.kind()))
+                        <div class="mb-3 form-check form-switch">
+                            <input type="hidden" name="${input.name()}" value="false">
+                            <input class="form-check-input${input.invalid() ? " is-invalid" : ""}" type="checkbox"
+                                   role="switch" id="${input.id()}" name="${input.name()}" value="true"
+                                   checked="${"true".equals(input.value())}" aria-describedby="${input.describedBy(null)}">
+                            <label class="form-check-label" for="${input.id()}">${input.label()}</label>
+                            @template.admin.fragments.fieldProblem(input = input)
+                        </div>
+                    @elseif("integer".equals(input.kind()))
+                        <div class="mb-3">
+                            <label class="form-label" for="${input.id()}">${input.label()}</label>
+                            <input class="form-control${input.invalid() ? " is-invalid" : ""}" id="${input.id()}"
+                                   name="${input.name()}" value="${input.value()}" inputmode="numeric"
+                                   aria-describedby="${input.describedBy(null)}">
+                            @template.admin.fragments.fieldProblem(input = input)
+                        </div>
+                    @else
+                        <div class="mb-3">
+                            <label class="form-label" for="${input.id()}">${input.label()}</label>
+                            <input class="form-control${input.invalid() ? " is-invalid" : ""}" id="${input.id()}"
+                                   name="${input.name()}" value="${input.value()}"
+                                   aria-describedby="${input.describedBy(null)}">
+                            @template.admin.fragments.fieldProblem(input = input)
+                        </div>
+                    @endif
+                @endfor
+            </form>
+        </div>
+        <div class="tab-pane fade${page.previewActive() ? " show active" : ""}" id="editorial-preview-pane"
+             role="tabpanel" aria-labelledby="editorial-tab-preview" tabindex="0">
+            <div id="editorial-preview" aria-live="polite">
+                @if(page.preview() != null)
+                    @template.admin.fragments.editorialPreview(preview = page.preview())
+                @else
+                    <p class="text-muted">Use Preview to see the unsaved draft as a simulated reader.</p>
+                @endif
+            </div>
+        </div>
+    </div>
+`)

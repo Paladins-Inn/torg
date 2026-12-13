@@ -1,13 +1,26 @@
 services:
   torg-codex:
-    image: quay.io/paladins-inn/torg-codex:v1.0.0
+    image: quay.io/klenkes74/torg-codex-ng:v1.0.0-SNAPSHOT
     container_name: torg-codex
     env_file:
-      - torg-codex/.env
+      - .env
     # SPRING_DATASOURCE_URL in .env points to localhost; host networking lets the
     # container reach the PostgreSQL instance on the host.
     # Port 8080 is exposed directly on the host (http://localhost:8080). A `ports:`
     # mapping is not allowed with host networking; to use one, switch to bridge
     # networking and point the datasource host in .env to a reachable address.
-    network_mode: host
+    network_mode: bridge
+    ports:
+      - "8080:8080"
+      - "8081:8081"
+    restart: unless-stopped
+  dcis:
+    image: quay.io/klenkes74/dcis:v1.0.0-SNAPSHOT
+    container_name: dcis
+    env_file:
+      - .env
+    network_mode: bridge
+    ports:
+      - "9088:8080"
+      - "9081:8081"
     restart: unless-stopped

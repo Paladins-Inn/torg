@@ -1,0 +1,27 @@
+{
+  "data": {
+    "id": "/api/vBeta/products/910001",
+    "type": "Product",
+    "attributes": {
+      "productId": 910001,
+      "publisherId": 9100,
+      "image": "9100/910001.jpg",
+      "thumbnail": "9100/910001-thumb140.jpg",
+      "description": {
+        "name": "Application Fixture - Core Rules",
+        "slug": "application-fixture-core-rules"
+      }
+    }
+  },
+  "included": [
+    {
+      "id": "/api/vBeta/publishers/9100",
+      "type": "Publisher",
+      "attributes": {
+        "publisherId": 9100,
+        "name": "Fixture Publishing",
+        "slug": "fixture-publishing"
+      }
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  ~ Copyright (c) 2026 Roland T. Lichti
+  ~ SPDX-License-Identifier: AGPL-3.0-or-later
+  -->
+
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>de.paladins-inn.torg.codex</groupId>
+    <artifactId>torg-root</artifactId>
+    <version>1.0.0-SNAPSHOT</version>
+    <relativePath>../pom.xml</relativePath>
+  </parent>
+
+  <artifactId>codex-root</artifactId>
+  <packaging>pom</packaging>
+  <name>codex-root</name>
+  <description>Torg Codex - self-contained system: hexagonal domain, application and data modules plus the Spring Boot
+    application torg-codex (ADR-005, ADR-033)</description>
+
+  <modules>
+    <module>codex-domain</module>
+    <module>codex-application</module>
+    <module>codex-data</module>
+    <module>torg-codex</module>
+  </modules>
+</project>

@@ -1,0 +1,91 @@
+= Card Decks
+include::partial$config.adoc[]
+
+== Overview
+
+The physical Torg Eternity card decks (cosm decks, drama decks, the destiny deck, the Aysle
+magic item deck, the Cyberpapacy cyberware deck, the Cyberdeck program deck, and the injury
+deck) are stored as scanned card artwork plus a derived metadata table, following ADR-032.
+
+Unlike every other catalog area, decks are not {adr-019} product-bound entries: a single
+deck's cards come from one or more different publications, and a reader may own some of those
+publications but not others. ADR-032 therefore adds a deck-local ownership policy
+(`de.paladinsinn.torg.codex.domain.deck.DeckAccessPolicy`) alongside the existing
+`CatalogAccessPolicy`, while still presenting decks as the 18th `CatalogArea` so the reader gets
+the same category table, filtering, sorting, and purchase-teaser page every other area has.
+
+== Source Layout
+
+Proprietary scanned artwork lives under
+`codex-root/codex-data/orig-data/decks/deck_images/<deck-slug>__<publication-codex-id>/`, one
+directory per (deck, contributing publication) pair, each holding one `.webp` and one `.jpg`
+file per printed card plus a single `back.{webp,jpg}` pair:
+
+[source]
+----
+codex-root/codex-data/orig-data/decks/deck_images/
++-- aysle-cosm__deck-core/              <1>
+|   +-- 01.webp / 01.jpg ... 10.webp / 10.jpg
+|   +-- back.webp / back.jpg
++-- aysle-cosm__deck-aysle/              <2>
+|   +-- 11.webp / 11.jpg ... 20.webp / 20.jpg
++-- aysle-cosm__infiniverse-jay-rutley-booster-aysle/  <3>
+    +-- IE-AY01.webp / IE-AY01.jpg ... IE-AY10.webp / IE-AY10.jpg
+----
+<1> Same deck slug, first contributing publication
+<2> Same deck slug, second contributing publication (card codes continue, not restart)
+<3> Infiniverse booster cards use an `IE-<cosm>NN` code instead of a plain number
+
+This source tree is proprietary and git-ignored, exactly like the rest of
+`codex-root/codex-data/orig-data/`.
+
+== Import
+
+`codex-root/codex-data/orig-data/import-scripts/decks_import.py` is run by hand, mirroring
+`migrate.py`'s role for the other entity types. For every source directory it:
+
+. validates the webp/jpg pairing and the one required `back` pair;
+. copies every file to
+  `codex-root/torg-codex/src/main/resources/gated/<publication-codex-id>/decks/<deck-slug>/<lowercased-name>`
+  -- lowercasing is mandatory, since `GatedResourceController`'s path allow-list rejects
+  uppercase segments;
+. writes the committed `torg_deck.csv` and `torg_deck_card.csv` load files, using deterministic
+  `uuid5` ids so re-running the script against unchanged source data is a no-op.
+
+The deck's type, cosm, display name, and sort order are looked up from a hard-coded table in
+the script, keyed by deck slug -- prefix-stripping the slug would mis-handle the compound slugs
+(`aysle-magic-items`, `cyberpapacy-cyberware`), the two Core Earth special cases (`core-drama`,
+`destiny`, both grouped under Core Earth), and the two cosm-independent decks
+(`cyberdeck-programs`, grouped under Cyberpapacy; `injury`, grouped under the `universal` cosm).
+
+.Deck slug derivation
+[cols="<.<4,<.<3,<.<3,<.<6",options="header",frame="topbot",grid="rows"]
+|===
+| Slug pattern | Type | Cosm | Example
+
+| `<cosm>-cosm` | Cosm | `<cosm>` | `aysle-cosm` -> Aysle - Cosm Deck
+| `<cosm>-drama`, `core-drama` | Drama | `<cosm>` / core-earth | `tharkold-drama` -> Tharkold - Drama Deck
+| `destiny` | Destiny | core-earth | Core Earth - Destiny Deck
+| `aysle-magic-items` | Magic Item | aysle | Aysle - Magic Item Deck
+| `cyberpapacy-cyberware` | Cyberware | cyberpapacy | Cyberpapacy - Cyberware Deck
+| `cyberdeck-programs` | Program | cyberpapacy | Cyberpapacy - Cyberdeck Program Deck
+| `injury` | Injury | universal | Injury Deck
+|===
+
+The two committed CSVs carry no artwork and no licensed card text, so (unlike
+`torg-data-load.yaml`) they are loaded through a regular dated Liquibase `migrate` changeset
+rather than the git-ignored proprietary load changelog.
+
+== Runtime Model
+
+`de.paladinsinn.torg.codex.domain.deck.Deck` implements `CatalogEntry` directly (not
+`ProductBoundEntry`): its `cosmSlugs()` and `productCodexIds()` are derived from its cards'
+source publications rather than a single product assignment. `DeckAccessPolicy.decide` mirrors
+`CatalogAccessPolicy`'s three-way outcome shape but resolves per-card, producing a `Deck` copy
+filtered to only the reader's owned source publications when at least one is owned.
+
+Deck cards, the on-the-fly archive downloads (WebP ZIP, JPEG ZIP, Foundry Standard Deck Format
+ZIP), and the publication-detail "Card Decks" section are documented in detail in
+{adr-032}.
+
+<<<

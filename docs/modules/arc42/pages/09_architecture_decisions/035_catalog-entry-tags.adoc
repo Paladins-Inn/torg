@@ -1,0 +1,64 @@
+:adr-title: Tagging Catalog Entries
+:adr-state: Accepted
+:adr-date: 2026-12-12
+:adr-expires: ./.
+:adr-author: klenkes74
+:adr-body: klenkes74
+:adr-seq: 035
+:adr-short: ADR-{adr-seq}
+= {adr-short} -- {adr-title}
+include::partial$config.adoc[]
+
+[cols="<.<8h,<.<12a", frame="topbot", grid="rows"]
+|===
+| ADR | {adr-short}
+| Title | {adr-title}
+| State | {adr-state}
+| Author | {adr-author}
+| Decision Body | {adr-body}
+| Valid from | {adr-date}
+| Expires | {adr-expires}
+|===
+
+== Context
+
+Tags already exist as a public reference category (`torg_tag`, hierarchical through `parent`). No catalog entry
+can carry tags, so they cannot be used to group entries across categories. Editors want a multi-tag field that
+suggests matching existing tags while typing and creates missing ones. Readers should see the tags of an entry and
+filter category lists by tag.
+
+== Decision
+
+. **Assignments outside the domain records.** A generic link table `torg_entry_tag(entry_id, entry_area, tag_id)`
+  stores the assignments. `entry_area` is the catalog area of the entry, because entry UUIDs live in one table per
+  category. `tag_id` references `torg_tag` with `ON DELETE CASCADE`. The domain records stay unchanged. The driven
+  port `EntryTagPort` reads and replaces assignments, and the readers and the editor use it. The table is created in
+  one expand-only changeset ({adr-011}); there is no existing data to migrate and nothing to contract.
+. **Taggable categories.** Every editorial category except tags themselves and publications.
+. **Editing.** The editorial field `tags` (repeated reference to `tags`) is changed through the record's change
+  like any other value. Its values are tag UUIDs; `new:<name>` proposes a new tag. Assigning or removing a tag
+  requires write access to the *entry*, not to the tag, and does not change the tag's revision. Assignments are
+  written in the same transaction as the entry, with the entry's audit entry.
+. **Inline tag creation by any editor.** An editor who may save the entry may also create a missing tag through it.
+  The new tag is a root tag with only a name and no clearance (public like every tag). The name is trimmed,
+  limited to 64 characters, and reused case-insensitively if a tag with that name already exists. The tag gets its
+  own audit entry (`create`). This is a deliberate, narrow exception to the editors-in-chief-only creation of tags
+  ({adr-025}): it creates nothing but a name and grants no access. Renaming, re-parenting and deleting tags stay
+  reserved for editors-in-chief.
+. **Labels.** Suggestions, chips and badges show the path `Parent › Child`. It is computed by the framework-free
+  `TagPaths` in `codex-domain` with a cycle guard and a depth limit.
+. **Readers and DRM ({adr-019}).** Tags are metadata like cosms. Badges appear only on detail pages of entries the
+  reader may read; the closed purchase teaser does not show them. The tag facet of a category list is built from,
+  and filters, the list the reader already receives. Lists never contain teasers, so the facet discloses no tag of
+  an entry the reader does not own. The filter uses `?tag=<tag-slug>` like the cosm facet. Unknown tags yield an
+  empty result and are not counted in usage metrics.
+
+== Consequences
+
+* A new table, entity, repository and persistence adapter in `codex-data`, and a new driven port in
+  `codex-application`.
+* Deleting a tag removes its assignments through the foreign key. The editor does not delete entries. If it ever
+  does, the persistence adapter must remove their assignments, because `entry_id` is polymorphic and has no
+  foreign key.
+* Inline creation can produce near-duplicates that differ in spelling. Editors-in-chief can clean them up in the
+  tag category.

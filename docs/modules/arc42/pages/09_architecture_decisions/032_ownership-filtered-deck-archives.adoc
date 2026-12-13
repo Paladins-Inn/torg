@@ -1,0 +1,219 @@
+:adr-title: Card Decks as a Catalog Area with On-the-Fly Ownership-Filtered Archives
+:adr-state: Accepted
+:adr-date: 2026-12-12
+:adr-author: klenkes74
+:adr-body: Torg Codex maintainers
+:adr-seq: 032
+:adr-short: ADR-{adr-seq}
+= {adr-short} -- {adr-title}
+include::partial$config.adoc[]
+
+[cols="<.<8h,<.<12a", frame="topbot", grid="rows"]
+|===
+| ADR | {adr-short}
+| Title | {adr-title}
+| State | {adr-state}
+| Author | {adr-author}
+| Decision Body | {adr-body}
+| Valid from | {adr-date}
+| Expires | {adr-expires}
+|===
+
+== Context
+
+The physical card decks of Torg Eternity (cosm decks, drama decks, the destiny deck, magic item and
+cyberware decks, the Infiniverse boosters) exist as 759 scanned card images plus one back image per
+deck/publication pair, organised on disk as
+`<deck-slug>__<publication-codex-id>/<card-code>.{webp,jpg}`. None of this is reachable from the
+application: there is no deck table, no `/decks` route, no deck template. The predecessor site
+(torg-codex.com/decks) exposed this material as a download hub -- a table grouped by cosm offering a
+ZIP of the cards (WebP and JPEG), a Foundry VTT "Standard Deck Format" (SDF) archive, and the card
+back image, per deck. The Codex needs the same capability under its own DRM: a caller may only ever
+receive the cards of publications they actually own, so a deck archive must be assembled per request
+rather than pre-built, and the ownership decision must be final before the first byte of a binary
+response leaves the server (the pattern {adr-031} established for single gated images).
+
+Three design questions had to be settled before any code could be written:
+
+. Does a deck become an 18th value of `CatalogArea`, or a bespoke reserved-path surface? The 14
+  product-bound areas are pinned at exactly `EntityType.values().length` by DRM invariant A3, and the
+  reader UI has a single `@EnumSource(CatalogArea.class)` contract test
+  (`CodexCategoryBrowseControllerTest`) that every value must satisfy.
+. How is per-deck ownership decided, given a deck is not a `ProductBoundEntry` and therefore cannot
+  use `EntityType`-typed `EntryAccess`/`CatalogAccessPolicy`?
+. How does an archive get assembled without violating the hexagonal module boundaries, the DRM
+  persistence-boundary architecture tests, or the connection pool?
+
+== Decision
+
+=== Decks are the 18th `CatalogArea`, not a bespoke surface
+
+`CatalogArea.DECK` is added with no backing `EntityType` (`isProductBound()` returns `false`), the
+same shape as `PUBLICATION`, `ARTICLE` and `TAG`. This was verified against every constraint that
+could have forced a bespoke surface instead, and none did:
+
+* `CodexCategoryBrowseControllerTest`'s `@EnumSource(CatalogArea.class)` test asserts, for a
+  non-product-bound area, only `200`, `Vary: HX-Request`, `Cache-Control: private, no-store`, the
+  presence of `<table id="catalog-results">`, and the two usage counters -- all of which a deck table
+  satisfies unchanged.
+* `CatalogUsageObservabilityAdapter` pre-registers one counter per `CatalogArea.values()`, so an 18th
+  value is instrumented automatically.
+* `CatalogDetailResult.PublicReferenceEntry.entry` is typed as a plain `CatalogEntry`, so a granted
+  deck detail needs no change to that sealed result.
+
+Routing through `CatalogArea` is materially *less* code than a bespoke `/decks` surface: the category
+table, cosm filtering, sorting, HTMX partials, breadcrumbs, sidebar entry, home category card, and
+slug-or-UUID detail lookup all come from the existing generic machinery, and the per-deck downloads
+then render exactly where a reader expects them -- as columns in the deck table and as links on the
+deck detail page.
+
+The one accepted inconsistency: `isProductBound()` is `false` for `DECK` even though deck content
+*is* ownership-gated. The flag's actual contract is "served through `RestrictedCatalogQuery` over one
+of the 14 `EntityType`s", which is correctly `false` here, but it reads as "not gated" to anyone
+skimming the enum. `CatalogDrmArchitectureTest` gains an explicit assertion that `CatalogArea.DECK`
+is never wired through the unrestricted `CatalogQuery`, and that its `AreaSource` filters exclusively
+through `CallerProductsPort`, so the inconsistency cannot silently regress into an unfiltered area.
+
+Two approved edits to existing tests follow directly from adding the 18th value:
+
+* `CatalogAreaTest`'s reject-list `@ValueSource` for `CatalogArea.fromPathSegment` contained a
+  pre-staged `"decks"` entry asserting it resolved to nothing. That entry is removed -- it was only
+  ever asserting "unknown segment", and the other 15 reserved segments remain asserted. `decks` is
+  **not** added to `RESERVED_PATH_PREFIXES`: as a real `CatalogArea` slug it must resolve through
+  `BY_PATH`, not be rejected ahead of it.
+* `GatedResourceControllerTest`'s three `200`-path assertions pointed at production assets under
+  `codex-root/torg-codex/src/main/resources/gated/`. Since that directory is now git-ignored (see below), the
+  test is repointed at tiny synthetic fixtures committed under
+  `codex-root/torg-codex/src/test/resources/gated/**`, so the suite is deterministic in any checkout.
+
+=== A deck-local access policy, not a reuse of `CatalogAccessPolicy`
+
+`ProductBoundEntry.entityType()` is non-nullable and `EntryAccess.Teaser`'s canonical constructor
+requires a non-null `EntityType`; both are load-bearing for DRM invariant A3 and must not be relaxed
+to accommodate a type that was deliberately kept outside the 14 product-bound areas. Instead,
+`de.paladinsinn.torg.codex.domain.deck` gets its own pure, stateless `DeckAccessPolicy` that mirrors
+`CatalogAccessPolicy`'s shape without touching it, and reuses `OwnedProducts.ownsAnyOf(...)`
+unchanged:
+
+* no source publication on any card -> `Absent` (fail-closed, as `UNASSIGNED`);
+* the caller owns none of the deck's source publications -> `Teaser` carrying the sorted required
+  products;
+* the caller owns at least one -> `Granted`, carrying a deck view whose cards are filtered to
+  *only* the owned source publications, plus the sorted set of still-locked publications (so a
+  partially-owned deck's gallery and archives never include a card from a publication the caller
+  does not own).
+
+A fifth `CatalogDetailResult` variant, `ReferenceTeaser`, carries an unowned deck's required products
+without an `EntityType`, feeding the existing `TeaserViewModel` (which already only needs a
+`CatalogArea`) unchanged.
+
+=== On-the-fly, ownership-filtered archive generation
+
+Three download routes, served by a dedicated `@Controller` (`DeckDownloadController`, not
+`@RestController` -- rule W1 confines those to `api.controller`) that depends only on
+`DeckDownloadQuery`: `/decks/{slug}/cards-webp.zip`, `/decks/{slug}/cards-jpg.zip`, and
+`/decks/{slug}/foundry-sdf.zip`. The back-image download is **not** a new route: because the back
+scan is byte-identical across every publication of a given deck, the view model links directly to
+`/gated/{anyOwnedPublication}/decks/{slug}/back.webp`, reusing {adr-031}'s endpoint and its `.webp`
+-only path regex verbatim -- no second authorization mechanism is introduced for it.
+
+The ownership decision is fully resolved, and every referenced asset is verified to exist, *before*
+any byte of the response is written:
+
+. an unknown slug resolves to `404`;
+. `DeckAccessPolicy.decide(...)` yielding `Teaser` or `Absent` resolves to `403` with an empty body
+  (a binary endpoint, matching {adr-031}'s choice over a teaser page);
+. for `Granted`, the archive plan is built from only the owned cards, and every planned entry is
+  read once by `DeckAssetPort` before the response is constructed -- a missing asset fails `500`
+  before any streaming starts, which is the only way to signal that failure at all, since a ZIP
+  truncated mid-stream cannot carry an HTTP status;
+. only then is `ResponseEntity<StreamingResponseBody>` returned.
+
+`StreamingResponseBody`, not a direct write inside the handler, is required because
+`spring.datasource.hikari.maximum-pool-size` is `4`: the handler runs inside
+`@Transactional(readOnly = true)`, which binds a pooled connection for the method's duration.
+`StreamingResponseBody` executes its callback on the async dispatch *after* the handler returns, so
+the connection is released before the (up to ~26 MiB) transfer begins; writing synchronously would
+hold a connection for the whole transfer, and four concurrent slow downloads would exhaust the pool.
+
+ZIP entries for card images use `ZipEntry.STORED` with precomputed size/CRC -- WebP and JPEG are
+already entropy-coded, so `DEFLATED` would spend CPU for no size benefit -- while the plain-text
+`README.txt` (ZIP) and `deck.yaml` (SDF) use `DEFLATED`. Every entry carries
+`setLastModifiedTime(FileTime.fromMillis(0))`, so the archive produced for a given
+(deck, format, ownership set) is byte-identical across runs, which is what makes a byte-level
+censoring proof possible in tests. The SDF archive follows the published Standard Deck Format:
+`deck.yaml` at the archive root (one `---`-separated document per owned card, `sdfv: 0.6`, `img`/
+`back` paths relative to the sibling `images/` folder) plus that `images/` folder -- generated by a
+framework-free `FoundryDeckDescriptor` in `codex-application`, since `java.util.zip`/`java.io`
+are Java SE and therefore permitted there under `ApplicationPurityArchitectureTest`.
+
+=== Deck beans are wired inside the existing `CatalogQueryConfiguration`
+
+`CatalogDrmArchitectureTest` rule A1 enforces a hard-coded `APPROVED_PERSISTENCE_CONSUMERS` set that
+names `CatalogQueryConfiguration` as the sole `@Configuration` permitted to construct a catalog
+persistence adapter. Introducing a separate `DeckQueryConfiguration` that constructs
+`JpaDeckPersistenceAdapter` would violate A1 and force a third old-test edit beyond the two already
+approved. All deck beans (`DeckCatalogQuery`, `DeckDownloadQuery`, and the `AreaSource` for `DECK`)
+are therefore declared inside `CatalogQueryConfiguration`, alongside the 14 `RestrictedCatalogQuery`
+beans it already owns. This keeps A1, A2, A3 and A6 green with zero widening of the approved-consumer
+set.
+
+=== Gated artwork moves out of git entirely
+
+`codex-root/torg-codex/src/main/resources/gated/` becomes git-ignored in full (it previously held 470 tracked
+files, ~52 MiB). Card artwork added by this feature would otherwise add roughly 418 MiB across 1,600
+files to the repository; rather than accept that growth, the whole directory follows the same model
+as `codex-root/codex-data/orig-data/` -- proprietary binary content that exists only in a full local
+checkout and is reconstructed by a committed import script
+(`codex-root/codex-data/orig-data/import-scripts/decks_import.py`), never pushed to GitHub. The two CSVs
+the script emits (`torg_deck.csv`, `torg_deck_card.csv`) are deck *metadata* only -- no artwork, no
+licensed card text -- and are committed, mirroring the existing `torg_publication.csv` exception in
+`.gitignore`. A consequence for operations: the deployable artifact must be built from a full working
+copy that has run the import script, since the gated assets are no longer reconstructable from the
+git history alone.
+
+== Consequences
+
+* `DeckAccessPolicyTest`, `DeckArchiveLayoutTest` and `DeckCensoringDifferentialTest` together prove:
+  the four access outcomes (`Absent`/`Teaser`/partial `Granted`/full `Granted`); that the generated
+  gated URL matches `GatedResourceController`'s literal path regex; that two different ownership
+  states produce galleries and archives whose card sets differ and whose ZIP byte streams are
+  pairwise different (not merely differently labelled) -- satisfying constitution Principle VIII's
+  requirement that byte-identical outputs across ownership states do not count as proof of
+  censoring.
+* `CatalogAreaTest` and `GatedResourceControllerTest` are each modified in one narrow, approved way;
+  no other existing test changes.
+* `codex-root/torg-codex/src/test/resources/contracts/freeze-list.md` gains no new entries: every deck-adjacent class
+  reaches ownership exclusively through `CallerProductsPort`/`DeckAccessPolicy`, so
+  `CensoringSingleMechanismArchitectureTest` and `WebUiSurfaceSeparationArchitectureTest` (rule W3)
+  pass without exception.
+* No OpenAPI contract changes: the deck download routes are reader-UI binary endpoints, outside
+  `catalog-api.openapi.yaml` (constitution Principle III governs JSON REST APIs), exactly as {adr-031}
+  reasoned for the single-image endpoint.
+* Publication detail pages gain an additive "Card Decks" section grouped by deck type (names, types
+  and per-publication card counts only -- no card art, no card codes), rather than a
+  `PublicationContentCount` tile, because that record's compact constructor rejects non-product-bound
+  areas by design and that invariant is not relaxed for this feature.
+
+== Rejected alternatives
+
+* *A bespoke reserved `/decks` surface with its own controller and templates*: rejected as strictly
+  more code than the 18th-area approach, for no benefit once the `@EnumSource` contract was verified
+  to already accommodate a non-product-bound area.
+* *Reusing/relaxing `EntryAccess`/`CatalogAccessPolicy`/`ProductBoundEntry` to admit a null
+  `EntityType`*: rejected because it would weaken DRM invariant A3 for every one of the 14 existing
+  product-bound areas to accommodate one new, structurally different area.
+* *A second `@Configuration` class for deck persistence wiring*: rejected because it collides with
+  `CatalogDrmArchitectureTest` rule A1's closed approved-consumer set.
+* *Synchronous in-handler ZIP writing*: rejected because it would hold a pooled database connection
+  for the whole multi-second transfer against a 4-connection pool.
+* *Keeping gated artwork tracked in git*: rejected once this feature's artwork made the directory's
+  growth (52 MiB -> ~470 MiB) disproportionate to a game-content-hosting application; the proprietary
+  `orig-data/` precedent was extended to cover it instead.
+
+== Further Reading
+
+* {adr-019}
+* {adr-031}
+* {adr-011}
+* {adr-018}
