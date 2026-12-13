@@ -5,8 +5,12 @@
 
 package de.paladinsinn.torg.codex.architecture;
 
+import com.tngtech.archunit.core.domain.JavaModifier;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.event.EventListener;
 
+import static com.tngtech.archunit.core.domain.properties.CanBeAnnotated.Predicates.metaAnnotatedWith;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
 /**
@@ -43,5 +47,16 @@ class DiscordAdapterArchitectureTest {
                 .orShould().dependOnClassesThat().haveSimpleName("ProductOwnershipResolver")
                 .as("The Discord adapter reads the catalog only through driving ports and the censor factory "
                         + "(ADR-019, ADR-038)"));
+    }
+
+    @Test
+    void eventListenersCanBeProxiedBySpringModulithObservability() {
+        ArchitectureTestSupport.assertNoUnfrozenViolations(classes()
+                .that().resideInAnyPackage("de.paladinsinn..")
+                .and().containAnyMethodsThat(metaAnnotatedWith(EventListener.class))
+                .should().notHaveModifier(JavaModifier.FINAL)
+                .as("Spring Modulith observability wraps event listeners in CGLIB proxies, so listener beans must "
+                        + "not be final")
+                .allowEmptyShould(true));
     }
 }

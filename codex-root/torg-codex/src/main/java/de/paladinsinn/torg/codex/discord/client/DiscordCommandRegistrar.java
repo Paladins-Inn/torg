@@ -20,7 +20,7 @@ import java.util.Map;
  * Registers the {@code /codex} slash command with Discord once the application is ready (ADR-038).
  */
 @Slf4j
-public final class DiscordCommandRegistrar {
+public class DiscordCommandRegistrar {
 
     /** Name of the slash command. */
     public static final String COMMAND = "codex";

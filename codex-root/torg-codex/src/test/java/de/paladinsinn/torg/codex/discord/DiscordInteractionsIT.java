@@ -12,6 +12,7 @@ import de.paladinsinn.drivethru.token.DrivethruToken;
 import de.paladinsinn.security.ApiKeyAuthenticationToken;
 import de.paladinsinn.security.DriveThruUserDetails;
 import de.paladinsinn.torg.codex.TestcontainersConfiguration;
+import de.paladinsinn.torg.codex.discord.client.DiscordCommandRegistrar;
 import de.paladinsinn.torg.codex.discord.client.DiscordMessagingPort;
 import de.paladinsinn.torg.codex.discord.interaction.DiscordMessages.Embed;
 import de.paladinsinn.torg.codex.discord.interaction.DiscordMessages.Message;
@@ -65,7 +66,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "torg.codex.discord.enabled=true",
         "torg.codex.discord.application-id=app-it",
         "torg.codex.discord.bot-token=bot-token-it",
-        "torg.codex.discord.register-commands=false",
+        "torg.codex.discord.register-commands=true",
         "torg.codex.discord.public-base-url=https://codex.example"})
 @WireMockTest
 @ExtendWith(OutputCaptureExtension.class)
@@ -117,6 +118,16 @@ class DiscordInteractionsIT {
     @AfterEach
     void tearDown() {
         driveThruProperties.setBaseUrl(originalBaseUrl);
+    }
+
+    @Test
+    void commandRegistrarStartsInsideTheObservedApplicationAndRegistersTheCommands() {
+        DiscordCommandRegistrar registrar = webApplicationContext.getBean(DiscordCommandRegistrar.class);
+
+        registrar.registerOnStartup();
+
+        verify(messaging).registerCommands(org.mockito.ArgumentMatchers.argThat(commands ->
+                commands.size() == 1 && "codex".equals(commands.getFirst().get("name"))));
     }
 
     @Test
