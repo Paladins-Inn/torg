@@ -17,7 +17,7 @@
 
   <groupId>de.paladins-inn.torg.codex</groupId>
   <artifactId>torg-codex</artifactId>
-  <version>1.0.0-SNAPSHOT</version>
+  <version>1.1.0-SNAPSHOT</version>
   <name>torg-codex</name>
   <description>torg-codex web application</description>
 
@@ -83,12 +83,12 @@
     <dependency>
       <groupId>de.paladins-inn.torg.codex</groupId>
       <artifactId>codex-domain</artifactId>
-      <version>1.0.0-SNAPSHOT</version>
+      <version>1.1.0-SNAPSHOT</version>
     </dependency>
     <dependency>
       <groupId>de.paladins-inn.torg.codex</groupId>
       <artifactId>codex-application</artifactId>
-      <version>1.0.0-SNAPSHOT</version>
+      <version>1.1.0-SNAPSHOT</version>
     </dependency>
 
     <!-- Architecture-conformance testing (T004): codex is the aggregator module that can see
@@ -114,7 +114,7 @@
     <dependency>
       <groupId>de.paladins-inn.torg.codex</groupId>
       <artifactId>codex-data</artifactId>
-      <version>1.0.0-SNAPSHOT</version>
+      <version>1.1.0-SNAPSHOT</version>
     </dependency>
 
     <dependency>

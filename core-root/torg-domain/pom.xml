@@ -10,7 +10,6 @@
     <relativePath>../pom.xml</relativePath>
   </parent>
 
-  <groupId>de.paladins-inn.torg.core</groupId>
   <artifactId>torg-domain</artifactId>
   <name>torg-domain</name>
   <description>Generic, framework-free Torg Eternity building blocks (dice, bonus chart). MUST NOT depend on Spring, JPA/Jakarta Persistence, or Hibernate (ADR-005, ADR-033).</description>

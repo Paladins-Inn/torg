@@ -10,7 +10,6 @@
     <relativePath>../pom.xml</relativePath>
   </parent>
 
-  <groupId>de.paladins-inn.torg.core</groupId>
   <artifactId>torg-application</artifactId>
   <name>torg-application</name>
   <description>Generic Torg Eternity use cases and framework adapters on top of torg-domain. Intentionally empty skeleton (ADR-033).</description>

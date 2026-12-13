@@ -1,6 +1,6 @@
 @param de.paladinsinn.torg.codex.web.admin.EditorialViews.PreviewWindow page
 
-@template.admin.layout.page(title = page.chrome().title(), csrf = page.chrome().csrf(), editor = page.chrome().editor(),
+@template.admin.layout.page(title = page.chrome().title(), csrf = page.chrome().csrf(), editor = page.chrome().editor(), navigation = false,
 scripts = @`
     <script src="/themes/admin/editorial-preview-window.js"></script>
 `, content = @`

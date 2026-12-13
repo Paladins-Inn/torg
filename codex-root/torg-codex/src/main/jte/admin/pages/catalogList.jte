@@ -1,16 +1,6 @@
 @param de.paladinsinn.torg.codex.web.admin.EditorialViews.ListPage page
 
-@template.admin.layout.page(title = page.chrome().title(), csrf = page.chrome().csrf(), toastRegion = page.chrome().toasts(), editor = page.chrome().editor(), content = @`
-    <nav class="mb-3" aria-label="Catalog categories">
-        <ul class="nav nav-pills flex-wrap gap-1" id="editorial-areas">
-            @for(var area : page.areas())
-                <li class="nav-item">
-                    <a class="nav-link py-1 px-2 ${area.checked() ? "active" : ""}" href="${area.value()}"
-                       aria-current="${area.checked() ? "page" : null}">${area.label()}</a>
-                </li>
-            @endfor
-        </ul>
-    </nav>
+@template.admin.layout.page(title = page.chrome().title(), csrf = page.chrome().csrf(), toastRegion = page.chrome().toasts(), editor = page.chrome().editor(), areas = page.chrome().areas(), content = @`
     <div class="d-flex align-items-center justify-content-between mb-3">
         <h1 class="h3 mb-0"><i class="bi bi-pencil-square me-2"></i>${page.areaLabel()}</h1>
         <a class="btn btn-outline-primary" id="editorial-create" href="${page.createPath()}">

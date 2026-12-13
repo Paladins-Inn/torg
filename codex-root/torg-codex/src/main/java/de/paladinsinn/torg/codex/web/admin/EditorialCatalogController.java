@@ -13,22 +13,12 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.util.MultiValueMap;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestHeader;
-import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.View;
 import org.springframework.web.util.UriUtils;
 
 import java.nio.charset.StandardCharsets;
-import java.util.Arrays;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Optional;
-import java.util.UUID;
+import java.util.*;
 import java.util.regex.Pattern;
 
 /**
@@ -89,9 +79,9 @@ public class EditorialCatalogController {
             String q = query == null ? "" : query;
             String next = page.nextOffset() == null ? null : BASE + area + "?q="
                     + UriUtils.encodeQueryParam(q, StandardCharsets.UTF_8) + "&offset=" + page.nextOffset();
-            model.addAttribute(MODEL, new EditorialViews.ListPage(chrome(label(area), request), area, label(area), q,
-                    page.items().stream().map(hit -> new EditorialViews.Hit(hit.id(), hit.name(), BASE + area + "/" + hit.id()))
-                            .toList(), next, areas(area)));
+            model.addAttribute(MODEL, new EditorialViews.ListPage(chrome(label(area), area, request), area, label(area),
+                    q, page.items().stream().map(hit -> new EditorialViews.Hit(hit.id(), hit.name(), BASE + area + "/"
+                            + hit.id())).toList(), next));
             return "admin/pages/catalogList";
         } catch (EditorialCatalogException failure) {
             return lost(failure, model, request, response);
@@ -396,7 +386,7 @@ public class EditorialCatalogController {
         String area = record.summary().area();
         UUID id = record.summary().id();
         var fields = catalog.fields(area, id);
-        return new EditorialViews.EditPage(chrome(record.summary().name(), request), area, label(area), id,
+        return new EditorialViews.EditPage(chrome(record.summary().name(), area, request), area, label(area), id,
                 record.summary().name(), revision, EditorialForms.inputs(fields, record.values(), draft,
                 sources(area, fields, id), searches(area, fields, id, draft), this::label, authoring(area, fields)),
                 messages, saved, preview);
@@ -407,7 +397,7 @@ public class EditorialCatalogController {
                                                  HttpServletRequest request) {
         var fields = catalog.fields(area, null);
         String title = "New " + singular(area);
-        return new EditorialViews.EditPage(chrome(title, request), area, label(area), null, title, null,
+        return new EditorialViews.EditPage(chrome(title, area, request), area, label(area), null, title, null,
                 EditorialForms.inputs(fields, Map.of(), draft, sources(area, fields, null),
                         searches(area, fields, null, draft), this::label, authoring(area, fields)),
                 messages, false, preview);
@@ -572,11 +562,8 @@ public class EditorialCatalogController {
         return chromes.of(title, request);
     }
 
-    /** Navigation to every editable category; card decks have no editor. */
-    private static List<EditorialViews.Option> areas(String current) {
-        return Arrays.stream(CatalogArea.values()).filter(area -> area != CatalogArea.DECK)
-                .map(area -> new EditorialViews.Option(BASE + area.slug(), area.displayName(),
-                        area.slug().equals(current))).toList();
+    private EditorialViews.Chrome chrome(String title, String area, HttpServletRequest request) {
+        return chromes.of(title, area, request);
     }
 
     /** A refused preview with its safe reasons, those tied to a form control also for marking the control. */

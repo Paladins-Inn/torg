@@ -4,6 +4,22 @@ class DcisDataConfiguration {
 }
 
 
+abstract class DcisEntity {
+	{field} +created : OffsetDateTime
+	{field} +deleted : OffsetDateTime
+	{field} +id : UUID
+	{field} +modified : OffsetDateTime
+	{field} +version : Integer
+	{method} #canEqual ( other : Object ) : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} #prePersist () : void
+	{method} #preUpdate () : void
+	{method} +toString () : String
+	{method} #touched ( now : OffsetDateTime ) : void
+}
+
+
 annotation EnableDcisData
 
 class JpaOperativePersistenceAdapter {
@@ -22,23 +38,17 @@ class JpaOperativePersistenceAdapter {
 class Operative {
 	{field} +cosmId : UUID
 	{field} +cosmName : String
-	{field} +created : OffsetDateTime
-	{field} +deleted : OffsetDateTime
 	{field} +description : String
-	{field} +id : UUID
-	{field} +modified : OffsetDateTime
 	{field} +money : long
 	{field} +name : String
 	{field} +nameSpace : String
 	{field} +notes : String
-	{field} +version : Integer
 	{field} +xp : long
 	{method} #canEqual ( other : Object ) : boolean
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
-	{method} ~prePersist () : void
-	{method} ~preUpdate () : void
 	{method} +toString () : String
+	{method} #touched ( now : OffsetDateTime ) : void
 }
 
 
@@ -94,6 +104,7 @@ interface OperativeRepository {
 JpaOperativePersistenceAdapter *--  OperativeEntityMapper : mapper
 JpaOperativePersistenceAdapter *--  OperativeRepository : repository
 Operative "1" o-- "0..*"  OperativeHistoryEntry : history
+Operative --|>  DcisEntity
 OperativeEntityMapperImpl ..|>  OperativeEntityMapper
 
 hide methods

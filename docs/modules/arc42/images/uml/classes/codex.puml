@@ -768,6 +768,7 @@ class ChoiceQuery {
 class Chrome {
 	{field} -editor : String
 	{field} -title : String
+	{method} +areas () : List
 	{method} +csrf () : CsrfViewModel
 	{method} +editor () : String
 	{method} +equals ( o : Object ) : boolean
@@ -1730,10 +1731,10 @@ class EditorialCatalogController {
 	{field} {static} -REVISION : Pattern
 	{field} {static} -UNAVAILABLE : String
 	{field} -chromes : EditorialChrome
-	{method}  {static} -areas ( current : String ) : List
 	{method} -assignable ( area : String , record : UUID ) : List
 	{method} -authoring ( area : String , fields : List ) : Authoring
 	{method} -chrome ( title : String , request : HttpServletRequest ) : Chrome
+	{method} -chrome ( title : String , area : String , request : HttpServletRequest ) : Chrome
 	{method} +create ( area : String , form : MultiValueMap , model : Model , request : HttpServletRequest , response : HttpServletResponse ) : String
 	{method} +creation ( area : String , model : Model , request : HttpServletRequest , response : HttpServletResponse ) : String
 	{method} -creationPage ( area : String , draft : MultiValueMap , messages : List , preview : Preview , request : HttpServletRequest ) : EditPage
@@ -3197,7 +3198,6 @@ class ListPage {
 	{field} -query : String
 	{method} +area () : String
 	{method} +areaLabel () : String
-	{method} +areas () : List
 	{method} +chrome () : Chrome
 	{method} +createPath () : String
 	{method} +equals ( o : Object ) : boolean
@@ -6514,6 +6514,7 @@ CategorySummary *--  CatalogArea : area
 Censor *--  TorgMarkupService : markupService
 Change "1" o-- "0..*"  RelationDelta : relationships
 ChoiceQuery *--  Purpose : purpose
+Chrome "1" o-- "0..*"  Option : areas
 Chrome *--  CsrfViewModel : csrf
 Chrome *--  ToastRegionViewModel : toasts
 ClassPathDeckAssetAdapter ..|>  DeckAssetPort
@@ -6803,7 +6804,6 @@ LinkedEntryRef *--  CatalogArea : targetArea
 LinkedEntryViewModel *--  CatalogArea : targetArea
 Links "1" o-- "0..*"  Option : options
 ListPage "1" o-- "0..*"  Hit : hits
-ListPage "1" o-- "0..*"  Option : areas
 ListPage *--  Chrome : chrome
 Miracle *--  ClearanceLevel : clearanceLevel
 Miracle *--  DifficultyNumber : dn

@@ -17,8 +17,18 @@ public final class EditorialViews {
      * @param csrf anti-forgery token metadata
      * @param toasts admin toast region
      * @param editor display name of the signed-in editor, or {@code null} when unknown
+     * @param areas sidebar navigation to every editable category, the current one checked
      */
-    public record Chrome(String title, CsrfViewModel csrf, ToastRegionViewModel toasts, String editor) {
+    public record Chrome(String title, CsrfViewModel csrf, ToastRegionViewModel toasts, String editor,
+                         List<Option> areas) {
+        public Chrome {
+            areas = areas == null ? List.of() : List.copyOf(areas);
+        }
+
+        /** Chrome without category navigation. */
+        public Chrome(String title, CsrfViewModel csrf, ToastRegionViewModel toasts, String editor) {
+            this(title, csrf, toasts, editor, List.of());
+        }
     }
 
     /**
@@ -38,10 +48,9 @@ public final class EditorialViews {
      * @param query current search text
      * @param hits authorized hits
      * @param nextPath path of the next page, or {@code null}
-     * @param areas navigation to every editable category
      */
-    public record ListPage(Chrome chrome, String area, String areaLabel, String query, List<Hit> hits, String nextPath,
-                           List<Option> areas) {
+    public record ListPage(Chrome chrome, String area, String areaLabel, String query, List<Hit> hits,
+                           String nextPath) {
         public String createPath() {
             return "/admin/catalog/" + area + "/new";
         }

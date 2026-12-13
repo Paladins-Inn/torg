@@ -9,7 +9,7 @@
   <modelVersion>4.0.0</modelVersion>
 
   <parent>
-    <groupId>de.paladins-inn.torg.codex</groupId>
+    <groupId>de.paladins-inn.torg</groupId>
     <artifactId>torg-root</artifactId>
     <version>1.0.0-SNAPSHOT</version>
     <relativePath>../pom.xml</relativePath>
@@ -17,6 +17,7 @@
 
   <groupId>de.paladins-inn.torg.dcis</groupId>
   <artifactId>dcis-root</artifactId>
+  <version>2.0.0-SNAPSHOT</version>
   <packaging>pom</packaging>
   <name>dcis-root</name>
   <description>Delphi Council Information System (DCIS) - self-contained system (ADR-033)</description>

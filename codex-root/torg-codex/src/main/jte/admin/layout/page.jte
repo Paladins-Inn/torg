@@ -2,13 +2,15 @@
 @param de.paladinsinn.torg.codex.web.notification.CsrfViewModel csrf = null
 @param de.paladinsinn.torg.codex.web.notification.ToastRegionViewModel toastRegion = null
 @param String editor = null
+@param java.util.List<de.paladinsinn.torg.codex.web.admin.EditorialViews.Option> areas = java.util.List.of()
+@param boolean navigation = true
 @param gg.jte.Content content
 @param gg.jte.Content head = null
 @param gg.jte.Content scripts = null
 
 !{var effectiveRegion = toastRegion != null ? toastRegion : de.paladinsinn.torg.codex.web.notification.ToastRegionViewModel.empty();}
 <!DOCTYPE html>
-<html lang="en" data-bs-theme="dark">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -19,32 +21,50 @@
     @endif
     <title>${title}</title>
     <meta name="htmx-config" content='{"historyCacheSize":0,"refreshOnHistoryMiss":true}'>
+    <link rel="icon" href="/themes/codex/img/favicon.ico" sizes="48x48 32x32">
     <link rel="stylesheet" href="/webjars/bootstrap/dist/css/bootstrap.min.css">
     <link rel="stylesheet" href="/webjars/bootstrap-icons/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="/themes/codex/codex.css">
     <link rel="stylesheet" href="/themes/admin/admin.css">
     @if(head != null)
         ${head}
     @endif
 </head>
-<body class="codex-admin-theme" hx-history="false">
-<header class="navbar navbar-dark codex-admin-navbar px-3">
-    <span class="navbar-brand mb-0 h1"><i class="bi bi-sliders me-2"></i>Torg Codex Admin</span>
-    @if(editor != null)
-        <a class="navbar-text ms-auto text-decoration-none" id="admin-editor" href="/admin/editors"
-           title="Change your display name"><i class="bi bi-person-circle me-1"></i>${editor}</a>
+<body class="codex-reader-theme codex-admin-theme" hx-history="false">
+<a class="codex-skip-link visually-hidden-focusable" href="#admin-main">Skip to main content</a>
+@if(navigation)
+    <div class="codex-top-bar d-flex d-lg-none align-items-center justify-content-between px-3 py-2">
+        <a class="codex-sidebar-brand" href="/admin">
+            <img src="/themes/codex/img/torg_logo.webp" alt="Torg Codex Administration" width="1080" height="305">
+        </a>
+        <button class="btn btn-outline-light btn-sm" type="button" data-bs-toggle="offcanvas"
+                data-bs-target="#adminSidebar" aria-controls="adminSidebar" aria-label="Toggle navigation">
+            <i class="bi bi-list fs-4"></i>
+        </button>
+    </div>
+@endif
+<div class="d-flex flex-column flex-lg-row codex-body-row">
+    @if(navigation)
+        @template.admin.layout.sidebar(areas = areas, editor = editor)
     @endif
-</header>
-<div id="admin-toast-container"
-     class="toast-container position-fixed top-0 end-0 p-3 admin-toast-region"
-     data-stream-url="${effectiveRegion.streamEndpoint()}"
-     data-ack-url="${effectiveRegion.ackEndpoint()}">
-    @if(!effectiveRegion.initialToasts().isEmpty())
-        @template.admin.fragments.toasts(toasts = effectiveRegion.initialToasts())
-    @endif
+    <div class="d-flex flex-column flex-grow-1" style="min-width: 0;">
+        <div id="admin-toast-container"
+             class="toast-container position-fixed top-0 end-0 p-3 admin-toast-region"
+             data-stream-url="${effectiveRegion.streamEndpoint()}"
+             data-ack-url="${effectiveRegion.ackEndpoint()}">
+            @if(!effectiveRegion.initialToasts().isEmpty())
+                @template.admin.fragments.toasts(toasts = effectiveRegion.initialToasts())
+            @endif
+        </div>
+        <main id="admin-main" class="codex-main container-fluid py-4" tabindex="-1">
+            <div class="card codex-admin-surface">
+                <div class="card-body p-3 p-lg-4">
+                    ${content}
+                </div>
+            </div>
+        </main>
+    </div>
 </div>
-<main class="container-fluid py-4">
-    ${content}
-</main>
 <script src="/webjars/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
 <script src="/webjars/htmx.org/dist/htmx.min.js"></script>
 <script src="/js/csrf.js"></script>

@@ -5,28 +5,9 @@
 
 package de.paladinsinn.torg.dcis.data.model;
 
-import jakarta.persistence.Access;
-import jakarta.persistence.AccessType;
-import jakarta.persistence.CollectionTable;
-import jakarta.persistence.Column;
-import jakarta.persistence.ElementCollection;
-import jakarta.persistence.Entity;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.OrderBy;
-import jakarta.persistence.PrePersist;
-import jakarta.persistence.PreUpdate;
-import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
-import jakarta.persistence.Version;
-import lombok.EqualsAndHashCode;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
-import lombok.ToString;
+import jakarta.persistence.*;
+import lombok.*;
 
-import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -44,28 +25,9 @@ import java.util.UUID;
 @Getter
 @Setter
 @NoArgsConstructor
-@EqualsAndHashCode(onlyExplicitlyIncluded = true)
-@ToString(onlyExplicitlyIncluded = true)
-public class Operative {
-    @Id
-    @Column(name = "id", nullable = false, updatable = false)
-    @EqualsAndHashCode.Include
-    @ToString.Include
-    private UUID id;
-
-    @Version
-    @Column(name = "version", nullable = false)
-    private Integer version;
-
-    @Column(name = "created", nullable = false, updatable = false)
-    private OffsetDateTime created;
-
-    @Column(name = "modified")
-    private OffsetDateTime modified;
-
-    @Column(name = "deleted")
-    private OffsetDateTime deleted;
-
+@EqualsAndHashCode(callSuper = true, onlyExplicitlyIncluded = true)
+@ToString(callSuper = true, onlyExplicitlyIncluded = true)
+public class Operative extends DcisEntity {
     @Column(name = "namespace", length = 100, nullable = false)
     @ToString.Include
     private String nameSpace;
@@ -97,23 +59,8 @@ public class Operative {
     @OrderBy("missionDate ASC")
     private List<OperativeHistoryEntry> history = new ArrayList<>();
 
-    @PrePersist
-    void prePersist() {
-        OffsetDateTime now = OffsetDateTime.now(Clock.systemUTC());
-        if (id == null) {
-            id = UUID.randomUUID();
-        }
-        if (created == null) {
-            created = now;
-        }
-        modified = now;
-        history.forEach(entry -> entry.touch(now));
-    }
-
-    @PreUpdate
-    void preUpdate() {
-        OffsetDateTime now = OffsetDateTime.now(Clock.systemUTC());
-        modified = now;
+    @Override
+    protected void touched(final OffsetDateTime now) {
         history.forEach(entry -> entry.touch(now));
     }
 }

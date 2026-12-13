@@ -9,14 +9,15 @@
   <modelVersion>4.0.0</modelVersion>
 
   <parent>
-    <groupId>de.paladins-inn.torg.dcis</groupId>
-    <artifactId>dcis-root</artifactId>
-    <version>1.0.0-SNAPSHOT</version>
-    <relativePath>../pom.xml</relativePath>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-parent</artifactId>
+    <version>4.2.0</version>
+    <relativePath/> <!-- lookup parent from repository -->
   </parent>
 
   <groupId>de.paladins-inn.torg.dcis</groupId>
   <artifactId>dcis</artifactId>
+  <version>2.0.0-SNAPSHOT</version>
   <name>dcis</name>
   <description>DCIS (Delphi Council Information System) Spring Boot application: wiring, security and (later) the UI of the self-contained system (ADR-033).</description>
 
@@ -24,15 +25,14 @@
     <maven.compiler.release>25</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
-    <spring-boot.version>4.2.0</spring-boot.version>
   </properties>
 
   <dependencyManagement>
     <dependencies>
       <dependency>
-        <groupId>org.springframework.boot</groupId>
-        <artifactId>spring-boot-dependencies</artifactId>
-        <version>${spring-boot.version}</version>
+        <groupId>de.paladins-inn.torg</groupId>
+        <artifactId>torg-root</artifactId>
+        <version>1.0.0-SNAPSHOT</version>
         <type>pom</type>
         <scope>import</scope>
       </dependency>
@@ -57,10 +57,6 @@
          repository types referenced by the wiring configuration. -->
     <dependency>
       <groupId>org.springframework.boot</groupId>
-      <artifactId>spring-boot-starter-data-jpa</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-web</artifactId>
     </dependency>
     <dependency>
@@ -78,11 +74,6 @@
     <dependency>
       <groupId>io.micrometer</groupId>
       <artifactId>micrometer-registry-prometheus</artifactId>
-      <scope>runtime</scope>
-    </dependency>
-    <dependency>
-      <groupId>org.postgresql</groupId>
-      <artifactId>postgresql</artifactId>
       <scope>runtime</scope>
     </dependency>
     <dependency>
@@ -120,18 +111,20 @@
     <dependency>
       <groupId>com.tngtech.archunit</groupId>
       <artifactId>archunit-junit5</artifactId>
+      <version>1.4.1</version>
       <scope>test</scope>
     </dependency>
     <!-- ArchUnit rules also check the shared Torg core modules. -->
     <dependency>
       <groupId>de.paladins-inn.torg.core</groupId>
       <artifactId>torg-domain</artifactId>
+      <version>1.0.0-SNAPSHOT</version>
       <scope>test</scope>
     </dependency>
   </dependencies>
 
   <build>
-    <finalName>dcis</finalName>
+    <finalName>app</finalName>
     <plugins>
       <!-- Resolves artifact paths as Maven properties (e.g. org.mockito:mockito-core:jar) -->
       <plugin>
@@ -194,7 +187,6 @@
       <plugin>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-maven-plugin</artifactId>
-        <version>${spring-boot.version}</version>
         <configuration>
           <excludes>
             <exclude>
@@ -226,7 +218,7 @@
               <outputDirectory>${project.basedir}/../../docs/modules/arc42/images/uml/classes</outputDirectory>
               <outputFilename>dcis.puml</outputFilename>
               <scanPackages>
-                <scanPackage>de.paladinsinn.torg.dcis.api</scanPackage>
+                <scanPackage>de.paladinsinn.torg.dcis</scanPackage>
               </scanPackages>
               <hideMethods>true</hideMethods>
               <useShortClassNames>true</useShortClassNames>

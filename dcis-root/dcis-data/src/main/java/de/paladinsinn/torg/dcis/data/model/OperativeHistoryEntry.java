@@ -6,17 +6,8 @@
 package de.paladinsinn.torg.dcis.data.model;
 
 import de.paladinsinn.torg.codex.domain.model.SuccessState;
-import jakarta.persistence.Access;
-import jakarta.persistence.AccessType;
-import jakarta.persistence.Column;
-import jakarta.persistence.Embeddable;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import lombok.EqualsAndHashCode;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
-import lombok.ToString;
+import jakarta.persistence.*;
+import lombok.*;
 
 import java.time.OffsetDateTime;
 import java.util.UUID;
@@ -75,6 +66,5 @@ public class OperativeHistoryEntry {
         if (created == null) {
             created = now;
         }
-        modified = now;
     }
 }

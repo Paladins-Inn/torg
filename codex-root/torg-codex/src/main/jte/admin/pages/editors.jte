@@ -1,6 +1,6 @@
 @param de.paladinsinn.torg.codex.web.admin.EditorialViews.EditorsPage page
 
-@template.admin.layout.page(title = page.chrome().title(), csrf = page.chrome().csrf(), toastRegion = page.chrome().toasts(), editor = page.chrome().editor(), content = @`
+@template.admin.layout.page(title = page.chrome().title(), csrf = page.chrome().csrf(), toastRegion = page.chrome().toasts(), editor = page.chrome().editor(), areas = page.chrome().areas(), content = @`
     <div class="d-flex align-items-center justify-content-between mb-3">
         <h1 class="h3 mb-0"><i class="bi bi-person-badge me-2"></i>Display names</h1>
         <a class="btn btn-outline-secondary" href="/admin">Back to the catalog</a>

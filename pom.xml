@@ -9,7 +9,7 @@
   <modelVersion>4.0.0</modelVersion>
   <packaging>pom</packaging>
 
-  <groupId>de.paladins-inn.torg.codex</groupId>
+  <groupId>de.paladins-inn.torg</groupId>
   <artifactId>torg-root</artifactId>
   <version>1.0.0-SNAPSHOT</version>
   <name>torg-root</name>
@@ -41,6 +41,9 @@
     <spring-modulith.version>2.0.6</spring-modulith.version>
     <archunit.version>1.4.1</archunit.version>
     <jacoco.version>0.8.14</jacoco.version>
+    <core.version>1.0.0-SNAPSHOT</core.version>
+    <torg-codex.version>1.1.0-SNAPSHOT</torg-codex.version>
+    <dcis.version>2.0.0-SNAPSHOT</dcis.version>
   </properties>
 
   <dependencyManagement>
@@ -48,37 +51,46 @@
       <dependency>
         <groupId>de.paladins-inn.torg.codex</groupId>
         <artifactId>codex-domain</artifactId>
-        <version>${project.version}</version>
+        <version>${torg-codex.version}</version>
       </dependency>
       <dependency>
         <groupId>de.paladins-inn.torg.codex</groupId>
         <artifactId>codex-application</artifactId>
-        <version>${project.version}</version>
+        <version>${torg-codex.version}</version>
       </dependency>
       <dependency>
         <groupId>de.paladins-inn.torg.core</groupId>
         <artifactId>torg-domain</artifactId>
-        <version>${project.version}</version>
+        <version>${core.version}</version>
       </dependency>
       <dependency>
         <groupId>de.paladins-inn.torg.core</groupId>
         <artifactId>torg-application</artifactId>
-        <version>${project.version}</version>
+        <version>${core.version}</version>
       </dependency>
       <dependency>
         <groupId>de.paladins-inn.torg.dcis</groupId>
         <artifactId>dcis-domain</artifactId>
-        <version>${project.version}</version>
+        <version>${dcis.version}</version>
       </dependency>
       <dependency>
         <groupId>de.paladins-inn.torg.dcis</groupId>
         <artifactId>dcis-application</artifactId>
-        <version>${project.version}</version>
+        <version>${dcis.version}</version>
       </dependency>
       <dependency>
         <groupId>de.paladins-inn.torg.dcis</groupId>
         <artifactId>dcis-data</artifactId>
-        <version>${project.version}</version>
+        <version>${dcis.version}</version>
+      </dependency>
+
+
+      <dependency>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-dependencies</artifactId>
+        <version>4.2.0</version>
+        <type>pom</type>
+        <scope>import</scope>
       </dependency>
       <dependency>
         <groupId>org.springframework.cloud</groupId>

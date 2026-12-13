@@ -1,19 +1,60 @@
 /*
- * Torg Codex Reserved Admin Theme (ADR-020, FR-019)
- * Separate visual identity and layout variables for /admin/** maintenance screens.
+ * Torg Codex Admin Supplement (ADR-020, ADR-029, FR-019)
+ * The admin pages (/admin/**) use the codex reader theme (themes/codex/codex.css) and its left
+ * sidebar; this file only adds what the editorial screens need on top of it. Every rule is scoped
+ * to body.codex-admin-theme so nothing here leaks into the reader.
  */
 :root {
-    --admin-header-bg: #102a43;
-    --admin-header-border: #38bdf8;
+    --admin-accent: var(--codex-brand-accent, #c99a3e);
 }
 
-body.codex-admin-theme {
-    min-height: 100vh;
+/*
+ * The admin content sits on one parchment card. Bootstrap components that paint with
+ * --bs-body-bg (active nav tab, sticky action bar) or the tinted --bs-*-bg surfaces would
+ * otherwise show white rectangles on the parchment.
+ */
+.codex-admin-theme .codex-admin-surface {
+    --bs-body-bg: var(--codex-parchment);
+    --bs-body-bg-rgb: 239, 231, 212;
+    --bs-secondary-bg: rgba(60, 45, 25, 0.10);
+    --bs-tertiary-bg: rgba(60, 45, 25, 0.06);
 }
 
-.codex-admin-navbar {
-    background-color: var(--admin-header-bg);
-    border-bottom: 3px solid var(--admin-header-border);
+.codex-admin-theme .codex-admin-sidebar-tag {
+    color: var(--codex-accent-bright);
+    letter-spacing: 0.08em;
+}
+.codex-admin-theme .codex-admin-sidebar-heading {
+    color: var(--codex-on-dark);
+}
+
+/* Outline info buttons (Preview) need the same opaque pill as the reader's outline buttons. */
+.codex-admin-theme .btn-outline-info {
+    --bs-btn-color: #0b4f63;
+    --bs-btn-bg: rgba(250, 245, 232, 0.85);
+    --bs-btn-border-color: #0b4f63;
+    --bs-btn-hover-color: var(--codex-on-dark);
+    --bs-btn-hover-bg: #0b4f63;
+    --bs-btn-hover-border-color: #0b4f63;
+    --bs-btn-active-color: var(--codex-on-dark);
+    --bs-btn-active-bg: #0b4f63;
+    --bs-btn-active-border-color: #0b4f63;
+}
+
+/* Markdown source editor (EasyMDE) on parchment, matching the reader's form controls. */
+.codex-admin-theme .EasyMDEContainer .CodeMirror,
+.codex-admin-theme .editor-toolbar {
+    background-color: rgba(255, 253, 246, 0.65);
+    border-color: var(--codex-rule);
+    color: var(--codex-ink);
+}
+.codex-admin-theme .editor-toolbar button {
+    color: var(--codex-ink);
+}
+.codex-admin-theme .editor-toolbar button:hover,
+.codex-admin-theme .editor-toolbar button.active {
+    background-color: rgba(60, 45, 25, 0.12);
+    border-color: var(--codex-rule);
 }
 
 /* Isolated administrative toast region (ADR-020, ADR-024) */
@@ -21,12 +62,12 @@ body.codex-admin-theme {
     z-index: 1085;
 }
 .admin-toast {
-    border-left: 4px solid var(--admin-header-border) !important;
+    border-left: 4px solid var(--admin-accent) !important;
 }
-.admin-toast-info { border-left-color: #38bdf8 !important; }
-.admin-toast-success { border-left-color: #22c55e !important; }
-.admin-toast-warning { border-left-color: #eab308 !important; }
-.admin-toast-error { border-left-color: #ef4444 !important; }
+.admin-toast-info { border-left-color: #0dcaf0 !important; }
+.admin-toast-success { border-left-color: #198754 !important; }
+.admin-toast-warning { border-left-color: #ffc107 !important; }
+.admin-toast-error { border-left-color: #dc3545 !important; }
 
 
 /* Editorial source editor and simulated-reader preview (ADR-026) */
@@ -67,32 +108,37 @@ fieldset.is-invalid {
   border-bottom: 1px solid var(--bs-border-color);
 }
 
-/* Tom Select in the dark admin theme (ADR-034). */
+/* Tom Select on the parchment admin surface (ADR-034), matching the reader's form controls. */
 .codex-admin-theme .ts-wrapper .ts-control,
-.codex-admin-theme .ts-wrapper.single .ts-control,
+.codex-admin-theme .ts-wrapper.single .ts-control {
+  background-color: rgba(255, 253, 246, 0.65);
+  color: var(--codex-ink);
+  border-color: var(--codex-rule);
+}
+
 .codex-admin-theme .ts-dropdown {
-  background-color: var(--bs-body-bg);
-  color: var(--bs-body-color);
-  border-color: var(--bs-border-color);
+  background-color: var(--codex-parchment);
+  color: var(--codex-ink);
+  border-color: var(--codex-rule);
 }
 
 .codex-admin-theme .ts-wrapper .ts-control input {
-  color: var(--bs-body-color);
+  color: var(--codex-ink);
 }
 
 .codex-admin-theme .ts-dropdown .active {
-  background-color: var(--bs-primary-bg-subtle);
-  color: var(--bs-emphasis-color);
+  background-color: rgba(60, 45, 25, 0.14);
+  color: var(--codex-heading);
 }
 
 .codex-admin-theme .ts-wrapper.multi .ts-control > .item {
-  background-color: var(--bs-secondary-bg);
-  color: var(--bs-emphasis-color);
-  border-color: var(--bs-border-color);
+  background-color: rgba(60, 45, 25, 0.10);
+  color: var(--codex-heading);
+  border-color: var(--codex-rule);
 }
 
 .codex-admin-theme .ts-wrapper.focus .ts-control {
-  outline: 2px solid var(--admin-header-border);
+  outline: 2px solid var(--codex-link);
   outline-offset: 1px;
 }
 

@@ -1,6 +1,6 @@
 @param de.paladinsinn.torg.codex.web.admin.EditorialViews.EditPage page
 
-@template.admin.layout.page(title = page.chrome().title(), csrf = page.chrome().csrf(), toastRegion = page.chrome().toasts(), editor = page.chrome().editor(),
+@template.admin.layout.page(title = page.chrome().title(), csrf = page.chrome().csrf(), toastRegion = page.chrome().toasts(), editor = page.chrome().editor(), areas = page.chrome().areas(),
 head = @`
     <link rel="stylesheet" href="/webjars/easymde/dist/easymde.min.css">
     <link rel="stylesheet" href="/webjars/tom-select/dist/css/tom-select.bootstrap5.min.css">

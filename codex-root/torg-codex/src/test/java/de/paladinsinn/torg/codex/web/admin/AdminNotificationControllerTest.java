@@ -5,19 +5,13 @@
 
 package de.paladinsinn.torg.codex.web.admin;
 
-import de.paladinsinn.torg.codex.application.port.in.NotificationAction;
-import de.paladinsinn.torg.codex.application.port.in.NotificationSeverity;
-import de.paladinsinn.torg.codex.application.port.in.UserNotification;
-import de.paladinsinn.torg.codex.application.port.in.UserNotificationCommand;
-import de.paladinsinn.torg.codex.application.port.in.UserNotificationQuery;
-import de.paladinsinn.torg.codex.application.port.in.UserNotificationRequested;
+import de.paladinsinn.torg.codex.application.port.in.*;
 import de.paladinsinn.torg.codex.web.notification.CsrfViewModel;
 import de.paladinsinn.torg.codex.web.notification.ToastRegionViewModel;
 import de.paladinsinn.torg.codex.web.notification.WebNotificationSupport;
 import gg.jte.Content;
 import gg.jte.TemplateEngine;
 import gg.jte.output.StringOutput;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -100,15 +94,16 @@ class AdminNotificationsFixture {
         String renderedAdminHtml = output.toString();
 
         assertThat(renderedAdminHtml)
-                .contains("codex-admin-theme",
-                        "data-bs-theme=\"dark\"",
+                .contains("codex-reader-theme codex-admin-theme",
+                        "<link rel=\"stylesheet\" href=\"/themes/codex/codex.css\">",
+                        "<nav aria-label=\"Administration navigation\"",
                         "id=\"admin-toast-container\"",
                         "data-stream-url=\"/admin/notifications/stream\"",
                         "data-ack-url=\"/admin/notifications/ack\"",
                         "&lt;img src=x onerror=alert(1)&gt;",
                         "href=\"/admin\"",
                         "data-toast-action=\"reload\"")
-                .doesNotContain("codex-reader-theme", "<img src=x onerror=alert(1)>");
+                .doesNotContain("data-bs-theme=\"dark\"", "<img src=x onerror=alert(1)>");
 
         // Verify SSE endpoint flushes pending items and pushes live Spring Events in admin theme
         MvcResult streamResult = mockMvc.perform(get("/admin/notifications/stream")

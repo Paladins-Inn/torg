@@ -1,4 +1,4 @@
-:adr-title: Reader Theme: Textured Parchment/Marble Surfaces and Left Sidebar Navigation
+:adr-title: Codex Theme: Textured Parchment/Marble Surfaces and Left Sidebar Navigation
 :adr-state: Accepted
 :adr-date: 2026-12-11
 :adr-author: klenkes74
@@ -50,8 +50,14 @@ list without a second row of dropdowns, and gives the mobile fallback an obvious
   accessibility FINDING-004's request for native buttons over anchor-triggered dropdowns.
 * **`torg_logo.webp` replaces the icon-font wordmark** in the sidebar brand slot and the mobile top
   bar, with `alt="Torg Codex"` preserving the accessible name the text link previously had.
-* The admin theme (`themes/admin/admin.css`, `/admin/**`) is explicitly out of scope and keeps its
-  separate dark utility styling per {adr-020} Decision point 3.
+* **The admin interface (`/admin/**`) uses the same theme and the same left sidebar pattern.**
+  `admin/layout/page.jte` loads `codex.css`, renders `<body class="codex-reader-theme codex-admin-theme">`
+  without Bootstrap's dark color mode, and leads through `admin/layout/sidebar.jte` (same `offcanvas-lg`
+  markup and `codex-sidebar` styling) listing every editable catalog category, the editor's display name
+  and a link back to the reader. The admin content sits on one parchment card (`codex-admin-surface`) so
+  the dense editor forms keep the dark-ink palette. `themes/admin/admin.css` is reduced to an
+  admin-only supplement (EasyMDE, Tom Select, preview and action-bar styling) on top of `codex.css`.
+  The detached preview window keeps the themed shell without the sidebar.
 
 == Consequences
 
@@ -71,6 +77,10 @@ list without a second row of dropdowns, and gives the mobile fallback an obvious
   them; semantic/status utilities (`alert-info`/`alert-danger`/`alert-warning`, `bg-warning-subtle`,
   `text-bg-*` badges) are deliberately left on Bootstrap's own accessible color system rather than
   flattened to parchment, since repainting them would destroy the color-coded meaning they carry.
+* The admin category menu moves from the nav pills above the catalog list into the sidebar, so it is
+  available on every admin page (`EditorialViews.Chrome.areas()`), not only on the list page.
+  `AdminLayoutThemeTest` asserts the shared theme, the sidebar navigation with the current category, and
+  the navigation-free preview window.
 * A new `CodexReaderThemeTest` asserts the favicon link, logo `alt` text, skip link, and
   `<nav aria-label="Main navigation">` are present, and that rendered reader HTML contains none of
   `bg-white`, `table-light`, `text-bg-light` as a regression guard against this cleanup being undone.
