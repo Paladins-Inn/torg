@@ -1,11 +1,185 @@
 @startuml
 
+class DcisApplication {
+	{method}  {static} +main ( args : String[] ) : void
+}
+
+
+class DcisDataConfiguration {
+}
+
+
+abstract class DcisEntity {
+	{field} +created : OffsetDateTime
+	{field} +deleted : OffsetDateTime
+	{field} +id : UUID
+	{field} +modified : OffsetDateTime
+	{field} +version : Integer
+	{method} #canEqual ( other : Object ) : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} #prePersist () : void
+	{method} #preUpdate () : void
+	{method} +toString () : String
+	{method} #touched ( now : OffsetDateTime ) : void
+}
+
+
 class DcisSecurityConfig {
 	{field} {static} ~PUBLIC_PATHS : String[]
 	{field} {static} -log : Logger
 	{method} +dcisSecurityFilterChain ( http : HttpSecurity , registrations : ObjectProvider , mapper : KeycloakGroupAuthoritiesMapper ) : SecurityFilterChain
 	{method} +keycloakGroupAuthoritiesMapper ( groupClaim : String ) : KeycloakGroupAuthoritiesMapper
 	{method} +operativeCallerFactory () : OperativeCallerFactory
+}
+
+
+annotation EnableDcisData
+
+class InvalidOperativeException {
+	{field} {static} -serialVersionUID : long
+	{field} -violations : List
+}
+
+
+class JpaOperativePersistenceAdapter {
+	{field} {static} -log : Logger
+	{method} +deleteById ( id : UUID ) : void
+	{method} +findAll ( request : PageRequest ) : Page
+	{method} +findById ( id : UUID ) : Optional
+	{method} +findByNameSpace ( nameSpace : String ) : List
+	{method} +findByNameSpace ( nameSpace : String , request : PageRequest ) : Page
+	{method} +save ( operative : Operative ) : Operative
+	{method} -toPage ( page : Page , request : PageRequest ) : Page
+	{method}  {static} -toPageable ( request : PageRequest ) : Pageable
+}
+
+
+class KeycloakGroupAuthoritiesMapper {
+	{field} {static} +DEFAULT_GROUP_CLAIM : String
+	{field} {static} +ROLE_PREFIX : String
+	{field} -groupClaim : String
+	{field} {static} -log : Logger
+	{method}  {static} -groups ( claim : Object ) : List
+	{method} +mapAuthorities ( authorities : Collection ) : Collection
+	{method}  {static} -toRole ( group : String ) : String
+}
+
+
+class Operative {
+	{field} +cosmId : UUID
+	{field} +cosmName : String
+	{field} +description : String
+	{field} +money : long
+	{field} +name : String
+	{field} +nameSpace : String
+	{field} +notes : String
+	{field} +xp : long
+	{method} #canEqual ( other : Object ) : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+	{method} #touched ( now : OffsetDateTime ) : void
+}
+
+
+class Operative {
+	{field} {static} +CORE_EARTH : CosmReference
+	{field} -cosm : CosmReference
+	{field} -created : OffsetDateTime
+	{field} -deleted : OffsetDateTime
+	{field} -description : String
+	{field} -id : UUID
+	{field} -modified : OffsetDateTime
+	{field} -money : long
+	{field} -name : String
+	{field} -nameSpace : String
+	{field} -notes : String
+	{field} -xp : long
+	{method}  {static} -$default$cosm () : CosmReference
+	{method}  {static} +builder () : OperativeBuilder
+	{method} +equals ( o : Object ) : boolean
+	{method} +getClearance () : ClearanceLevel
+	{method} +getNoOfMissions () : int
+	{method} +hashCode () : int
+	{method} +isRetired () : boolean
+	{method} +lastMissionDate () : Optional
+	{method}  {static} +newFor ( nameSpace : String , clock : Clock ) : Operative
+	{method} +retire ( clock : Clock ) : Operative
+	{method} +toBuilder () : OperativeBuilder
+	{method} +toString () : String
+}
+
+
+class OperativeAccessDeniedException {
+	{field} {static} -serialVersionUID : long
+}
+
+
+class OperativeBuilder {
+	{field} -cosm$set : boolean
+	{field} -cosm$value : CosmReference
+	{field} -created : OffsetDateTime
+	{field} -deleted : OffsetDateTime
+	{field} -description : String
+	{field} -id : UUID
+	{field} -modified : OffsetDateTime
+	{field} -money : long
+	{field} -name : String
+	{field} -nameSpace : String
+	{field} -notes : String
+	{field} -xp : long
+	{method} +build () : Operative
+	{method} +clearHistory () : OperativeBuilder
+	{method} +cosm ( cosm : CosmReference ) : OperativeBuilder
+	{method} +created ( created : OffsetDateTime ) : OperativeBuilder
+	{method} +deleted ( deleted : OffsetDateTime ) : OperativeBuilder
+	{method} +description ( description : String ) : OperativeBuilder
+	{method} +history ( history : Collection ) : OperativeBuilder
+	{method} +historyEntry ( historyEntry : OperativeHistoryEntry ) : OperativeBuilder
+	{method} +id ( id : UUID ) : OperativeBuilder
+	{method} +modified ( modified : OffsetDateTime ) : OperativeBuilder
+	{method} +money ( money : long ) : OperativeBuilder
+	{method} +name ( name : String ) : OperativeBuilder
+	{method} +nameSpace ( nameSpace : String ) : OperativeBuilder
+	{method} +notes ( notes : String ) : OperativeBuilder
+	{method} +toString () : String
+	{method} +xp ( xp : long ) : OperativeBuilder
+}
+
+
+class OperativeCaller {
+	{field} {static} +PRIVILEGED_ROLES : Set
+	{field} -name : String
+	{field} -roles : Set
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +isPrivileged () : boolean
+	{method} +name () : String
+	{method} +owns ( nameSpace : String ) : boolean
+	{method} +roles () : Set
+	{method} +toString () : String
+}
+
+
+class OperativeCallerFactory {
+	{method} +from ( authentication : Authentication ) : OperativeCaller
+}
+
+
+class OperativeClearance {
+	{field} {static} +BETA_XP : long
+	{field} {static} +DELTA_XP : long
+	{field} {static} +GAMMA_XP : long
+	{field} {static} +OMEGA_XP : long
+	{method}  {static} +forXp ( xp : long ) : ClearanceLevel
+}
+
+
+interface OperativeCommand {
+	{method}  {abstract} +delete ( operative : Operative , caller : OperativeCaller ) : void
+	{method}  {abstract} +retire ( operative : Operative , caller : OperativeCaller ) : Operative
+	{method}  {abstract} +save ( operative : Operative , caller : OperativeCaller ) : Operative
 }
 
 
@@ -16,8 +190,198 @@ class OperativeConfiguration {
 }
 
 
+interface OperativeEntityMapper {
+	{method}  {abstract} +toDomain ( entity : Operative ) : Operative
+	{method}  {abstract} +toDomain ( entity : OperativeHistoryEntry ) : OperativeHistoryEntry
+	{method}  {abstract} +toEntity ( model : Operative ) : Operative
+	{method}  {abstract} +toEntity ( model : OperativeHistoryEntry ) : OperativeHistoryEntry
+	{method}  {abstract} +update ( model : Operative , entity : Operative ) : void
+}
 
 
+class OperativeEntityMapperImpl {
+	{method} -modelCosmId ( operative : Operative ) : UUID
+	{method} -modelCosmName ( operative : Operative ) : String
+	{method} #operativeHistoryEntryListToOperativeHistoryEntryCollection ( list : List ) : Collection
+	{method} #operativeHistoryEntryListToOperativeHistoryEntryList ( list : List ) : List
+	{method} +toDomain ( entity : Operative ) : Operative
+	{method} +toDomain ( entity : OperativeHistoryEntry ) : OperativeHistoryEntry
+	{method} +toEntity ( model : Operative ) : Operative
+	{method} +toEntity ( model : OperativeHistoryEntry ) : OperativeHistoryEntry
+	{method} +update ( model : Operative , entity : Operative ) : void
+}
+
+
+class OperativeHistoryEntry {
+	{field} +created : OffsetDateTime
+	{field} +deleted : OffsetDateTime
+	{field} +missionDate : OffsetDateTime
+	{field} +missionName : String
+	{field} +missionUid : UUID
+	{field} +modified : OffsetDateTime
+	{field} +payment : long
+	{field} +report : String
+	{field} +success : SuccessState
+	{field} +xp : long
+	{method} #canEqual ( other : Object ) : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+	{method} ~touch ( now : OffsetDateTime ) : void
+}
+
+
+class OperativeHistoryEntry {
+	{field} {static} +DEFAULT_PAYMENT : long
+	{field} {static} +DEFAULT_XP : long
+	{field} -created : OffsetDateTime
+	{field} -deleted : OffsetDateTime
+	{field} -missionDate : OffsetDateTime
+	{field} -missionName : String
+	{field} -missionUid : UUID
+	{field} -modified : OffsetDateTime
+	{field} -payment : long
+	{field} -report : String
+	{field} -success : SuccessState
+	{field} -xp : long
+	{method}  {static} -$default$missionUid () : UUID
+	{method}  {static} -$default$payment () : long
+	{method}  {static} -$default$success () : SuccessState
+	{method}  {static} -$default$xp () : long
+	{method}  {static} +builder () : OperativeHistoryEntryBuilder
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toBuilder () : OperativeHistoryEntryBuilder
+	{method} +toString () : String
+}
+
+
+class OperativeHistoryEntryBuilder {
+	{field} -created : OffsetDateTime
+	{field} -deleted : OffsetDateTime
+	{field} -missionDate : OffsetDateTime
+	{field} -missionName : String
+	{field} -missionUid$set : boolean
+	{field} -missionUid$value : UUID
+	{field} -modified : OffsetDateTime
+	{field} -payment$set : boolean
+	{field} -payment$value : long
+	{field} -report : String
+	{field} -success$set : boolean
+	{field} -success$value : SuccessState
+	{field} -xp$set : boolean
+	{field} -xp$value : long
+	{method} +build () : OperativeHistoryEntry
+	{method} +created ( created : OffsetDateTime ) : OperativeHistoryEntryBuilder
+	{method} +deleted ( deleted : OffsetDateTime ) : OperativeHistoryEntryBuilder
+	{method} +missionDate ( missionDate : OffsetDateTime ) : OperativeHistoryEntryBuilder
+	{method} +missionName ( missionName : String ) : OperativeHistoryEntryBuilder
+	{method} +missionUid ( missionUid : UUID ) : OperativeHistoryEntryBuilder
+	{method} +modified ( modified : OffsetDateTime ) : OperativeHistoryEntryBuilder
+	{method} +payment ( payment : long ) : OperativeHistoryEntryBuilder
+	{method} +report ( report : String ) : OperativeHistoryEntryBuilder
+	{method} +success ( success : SuccessState ) : OperativeHistoryEntryBuilder
+	{method} +toString () : String
+	{method} +xp ( xp : long ) : OperativeHistoryEntryBuilder
+}
+
+
+class OperativeNamingPolicy {
+	{field} {static} +MAX_LENGTH : int
+	{field} {static} +MIN_LENGTH : int
+	{field} {static} +NAME_PATTERN : String
+	{field} {static} -PATTERN : Pattern
+	{method}  {static} -check ( field : String , value : String , result : List ) : void
+	{method} +violations ( operative : Operative ) : List
+}
+
+
+interface OperativePersistencePort {
+	{method}  {abstract} +deleteById ( id : UUID ) : void
+	{method}  {abstract} +findAll ( request : PageRequest ) : Page
+	{method}  {abstract} +findById ( id : UUID ) : Optional
+	{method}  {abstract} +findByNameSpace ( nameSpace : String ) : List
+	{method}  {abstract} +findByNameSpace ( nameSpace : String , request : PageRequest ) : Page
+	{method}  {abstract} +save ( operative : Operative ) : Operative
+}
+
+
+interface OperativeQuery {
+	{method}  {abstract} +findActiveById ( id : UUID ) : Optional
+	{method}  {abstract} +findAll ( request : PageRequest ) : Page
+	{method}  {abstract} +findById ( id : UUID ) : Optional
+	{method}  {abstract} +findByOwner ( owner : String ) : List
+	{method}  {abstract} +findByOwner ( owner : String , request : PageRequest ) : Page
+	{method}  {abstract} +newOperative ( owner : String ) : Operative
+}
+
+
+interface OperativeRepository {
+	{method}  {abstract} +findByNameSpace ( nameSpace : String ) : List
+	{method}  {abstract} +findByNameSpace ( nameSpace : String , pageable : Pageable ) : Page
+}
+
+
+class OperativeService {
+	{field} -clock : Clock
+	{field} {static} -log : Logger
+	{method}  {static} -authorize ( operative : Operative , caller : OperativeCaller ) : void
+	{method} +delete ( operative : Operative , caller : OperativeCaller ) : void
+	{method} +findActiveById ( id : UUID ) : Optional
+	{method} +findAll ( request : PageRequest ) : Page
+	{method} +findById ( id : UUID ) : Optional
+	{method} +findByOwner ( owner : String ) : List
+	{method} +findByOwner ( owner : String , request : PageRequest ) : Page
+	{method} +newOperative ( owner : String ) : Operative
+	{method} -protectKnightData ( operative : Operative , stored : Optional , caller : OperativeCaller ) : Operative
+	{method} +retire ( operative : Operative , caller : OperativeCaller ) : Operative
+	{method} +save ( operative : Operative , caller : OperativeCaller ) : Operative
+}
+
+
+class Page {
+	{field} -content : List
+	{field} -page : int
+	{field} -size : int
+	{field} -totalElements : long
+	{method} +content () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +map ( mapper : Function ) : Page
+	{method} +page () : int
+	{method} +size () : int
+	{method} +toString () : String
+	{method} +totalElements () : long
+	{method} +totalPages () : int
+}
+
+
+class PageRequest {
+	{field} -page : int
+	{field} -size : int
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +page () : int
+	{method} +size () : int
+	{method} +toString () : String
+}
+
+
+
+
+DcisApplication --  EnableDcisData
+JpaOperativePersistenceAdapter *--  OperativeEntityMapper : mapper
+JpaOperativePersistenceAdapter *--  OperativeRepository : repository
+JpaOperativePersistenceAdapter ..|>  OperativePersistencePort
+Operative "1" o-- "0..*"  OperativeHistoryEntry : history
+Operative "1" o-- "0..*"  OperativeHistoryEntry : history
+Operative --|>  DcisEntity
+OperativeBuilder "1" o-- "0..*"  OperativeHistoryEntry : history
+OperativeEntityMapperImpl ..|>  OperativeEntityMapper
+OperativeService *--  OperativeNamingPolicy : namingPolicy
+OperativeService *--  OperativePersistencePort : persistence
+OperativeService ..|>  OperativeCommand
+OperativeService ..|>  OperativeQuery
 
 hide methods
 

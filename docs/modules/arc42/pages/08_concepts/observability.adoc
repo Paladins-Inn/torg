@@ -137,10 +137,12 @@ It contains no principal, API key, token or owned-product list.
   - **Excluded** (`/actuator/**`, `/webjars/**`, `/themes/**`, `/js/**`, `/css/**`, `/images/**`, `/favicon.ico`): zero boundary logs.
   - Raw request URIs, slugs, UUIDs, query parameters, form fields, headers, session IDs, tokens, API-key digests, and `ROLE_<codex-id>` sets are never logged. Domain outcomes (`401`, `403` teaser/CSRF, `404`) complete at `INFO`, never `WARN` or `ERROR` ({adr-022}).
 
-Library reads initially request 200 products per page instead of 50. The API specification documents
-`pageSize`, but does not state a maximum; the client honours `meta.itemsPerPage` if the server applies
-a smaller size, including when pagination links are absent. Requests still omit checksums/filters and
-stop at the final page. Authentication submits distinct product ids in one bulk publication query;
+Library reads request 50 products per page: DriveThruRPG caps every page at 50 items regardless of the
+requested `pageSize` (measured 2026-12-13); the client still honours `meta.itemsPerPage` if the server
+applies a different size, including when pagination links are absent. After page 1, up to
+`drivethru.library.load.parallel-requests` (default 5) pages are fetched concurrently and consumed in
+page order ({adr-023}); each request still records one `drivethru.http.client.*` sample
+(`operation=library-page`). Requests still omit checksums/filters and stop at the final page. Authentication submits distinct product ids in one bulk publication query;
 the query projects only publication references and avoids eager product-id collection loads.
 Empty libraries require no ownership database query. Localised product ids continue to unlock the
 same publication. Session reuse, renewal limits, and fail-closed behaviour on partial library failure

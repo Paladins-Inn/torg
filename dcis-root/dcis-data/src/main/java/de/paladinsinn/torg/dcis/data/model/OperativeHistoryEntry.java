@@ -66,5 +66,6 @@ public class OperativeHistoryEntry {
         if (created == null) {
             created = now;
         }
+        modified = now;
     }
 }

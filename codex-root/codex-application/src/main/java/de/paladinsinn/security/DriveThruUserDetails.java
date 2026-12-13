@@ -111,10 +111,10 @@ public record DriveThruUserDetails(@ToString.Include DrivethruToken token,
     }
 
     /**
-     * Returns the {@code "Bearer <accessToken>"} string ready for the
-     * {@code Authorization} header of subsequent DriveThruRPG API calls.
+     * Returns the value for the {@code Authorization} header of subsequent DriveThruRPG API calls:
+     * the bare JWT access token without a {@code "Bearer "} prefix.
      *
-     * @return bearer token header value
+     * @return access token header value
      */
     public String getBearerToken() {
         return token.getBearerToken();

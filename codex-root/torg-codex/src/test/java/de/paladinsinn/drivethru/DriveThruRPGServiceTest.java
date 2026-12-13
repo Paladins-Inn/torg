@@ -8,16 +8,16 @@ import com.github.tomakehurst.wiremock.junit5.WireMockRuntimeInfo;
 import com.github.tomakehurst.wiremock.junit5.WireMockTest;
 import de.paladinsinn.drivethru.adapter.out.http.DriveThruRpgProductAdapter;
 import de.paladinsinn.drivethru.client.DriveThruProperties;
-import de.paladinsinn.drivethru.client.DriveThruRPGClientConfig;
 import de.paladinsinn.drivethru.client.DriveThruRPGClient;
+import de.paladinsinn.drivethru.client.DriveThruRPGClientConfig;
 import de.paladinsinn.drivethru.products.OwnedProduct;
 import de.paladinsinn.drivethru.products.Product;
 import de.paladinsinn.drivethru.publishers.Publisher;
 import de.paladinsinn.drivethru.token.DrivethruToken;
 import de.paladinsinn.drivethru.token.NoValidTokenException;
-import de.paladinsinn.security.DriveThruUserDetails;
 import de.paladinsinn.security.ApiKeyAuthenticationToken;
 import de.paladinsinn.security.DriveThruAuthenticationProvider;
+import de.paladinsinn.security.DriveThruUserDetails;
 import de.paladinsinn.torg.codex.application.port.in.CatalogReferenceQuery;
 import de.paladinsinn.torg.codex.domain.model.CatalogProduct;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -30,28 +30,15 @@ import org.slf4j.LoggerFactory;
 import org.springframework.security.authentication.AuthenticationServiceException;
 import org.springframework.security.authentication.BadCredentialsException;
 
-import java.util.Optional;
 import java.time.Duration;
+import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
-import java.util.List;
 
-import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
-import static com.github.tomakehurst.wiremock.client.WireMock.absent;
-import static com.github.tomakehurst.wiremock.client.WireMock.containing;
-import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
-import static com.github.tomakehurst.wiremock.client.WireMock.equalToJson;
-import static com.github.tomakehurst.wiremock.client.WireMock.get;
-import static com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor;
-import static com.github.tomakehurst.wiremock.client.WireMock.post;
-import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
-import static com.github.tomakehurst.wiremock.client.WireMock.stubFor;
-import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
-import static com.github.tomakehurst.wiremock.client.WireMock.verify;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.assertj.core.api.Assertions.tuple;
+import static com.github.tomakehurst.wiremock.client.WireMock.*;
+import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 
 /**
@@ -128,7 +115,7 @@ class DriveThruRPGServiceTest {
                 .withHeader("Authorization", equalTo(ACCESS_TOKEN))
                 .withHeader("Accept", containing(JSON_API))
                 .withQueryParam("page", equalTo("1"))
-                .withQueryParam("pageSize", equalTo("200"))
+                .withQueryParam("pageSize", equalTo("50"))
                 .withQueryParam("archived", equalTo("0"))
                 .withQueryParam("library", equalTo("true"))
                 .withQueryParam("getChecksum", equalTo("0"))
@@ -142,7 +129,7 @@ class DriveThruRPGServiceTest {
     void readsMultiplePagesFollowingJsonApiNextLinksAndStopsWhenNextIsNull() throws Exception {
         String firstPage = orderProductCollectionJson(
                 IntStream.rangeClosed(1, PAGE_SIZE).boxed().toList(),
-                "/api/vBeta/order_products?page=2&pageSize=200");
+                "/api/vBeta/order_products?page=2&pageSize=50");
         String secondPage = orderProductCollectionJson(List.of(999001), null);
         stubFor(get(urlPathEqualTo("/api/vBeta/order_products")).atPriority(1)
                 .withQueryParam("page", equalTo("1"))
@@ -283,7 +270,7 @@ class DriveThruRPGServiceTest {
     void fallsBackToApplicationKeyExchangeWhenRefreshTokenIsRejectedOnLaterPage() throws Exception {
         String firstPage = orderProductCollectionJson(
                 IntStream.rangeClosed(1, PAGE_SIZE).boxed().toList(),
-                "/api/vBeta/order_products?page=2&pageSize=200");
+                "/api/vBeta/order_products?page=2&pageSize=50");
         stubFor(post(urlPathEqualTo("/api/vBeta/auth_key")).atPriority(1)
                 .inScenario("fallback-renewal").whenScenarioStateIs("Started")
                 .willReturn(aResponse().withHeader("Content-Type", "application/json")
@@ -603,7 +590,7 @@ class DriveThruRPGServiceTest {
                 .withQueryParam("page", equalTo("1"))
                 .willReturn(aResponse().withHeader("Content-Type", JSON_API)
                         .withBody(orderProductCollectionJson(
-                                List.of(216248), "/api/vBeta/order_products?page=2&pageSize=200"))));
+                                List.of(216248), "/api/vBeta/order_products?page=2&pageSize=50"))));
         stubFor(get(urlPathEqualTo("/api/vBeta/order_products")).atPriority(1)
                 .withHeader("Authorization", equalTo("partial-fail-bearer"))
                 .withQueryParam("page", equalTo("2"))

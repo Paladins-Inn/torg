@@ -83,6 +83,24 @@ class DriveThruLibraryCacheConfigTest {
     }
 
     @Test
+    void libraryCacheRecordsStatisticsForCacheMetrics() {
+        CaffeineCacheManager customized = new CaffeineCacheManager();
+        config.driveThruLibraryCacheCustomizer(properties(CUSTOM_TTL, CUSTOM_MAX_SIZE), tickerProvider(null))
+                .customize(customized);
+        CaffeineCacheManager fallback = config.fallbackCaffeineCacheManager(
+                properties(CUSTOM_TTL, CUSTOM_MAX_SIZE), tickerProvider(null));
+
+        for (CaffeineCacheManager manager : List.of(customized, fallback)) {
+            com.github.benmanes.caffeine.cache.Cache<Object, Object> library =
+                    nativeCache(manager, DriveThruLibraryCacheConfig.LIBRARY_CACHE);
+            assertThat(library.policy().isRecordingStats()).isTrue();
+
+            library.getIfPresent("missing");
+            assertThat(library.stats().missCount()).isEqualTo(1L);
+        }
+    }
+
+    @Test
     void fallbackManagerAcceptsAZeroTtl() {
         CaffeineCacheManager manager = config.fallbackCaffeineCacheManager(
                 properties(Duration.ZERO, CUSTOM_MAX_SIZE), tickerProvider(new FakeTicker()));

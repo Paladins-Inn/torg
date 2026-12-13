@@ -36,27 +36,8 @@ import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
-import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
-import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
-import static com.github.tomakehurst.wiremock.client.WireMock.get;
-import static com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor;
-import static com.github.tomakehurst.wiremock.client.WireMock.post;
-import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
-import static com.github.tomakehurst.wiremock.client.WireMock.stubFor;
-import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
-import static com.github.tomakehurst.wiremock.client.WireMock.verify;
-import static de.paladinsinn.drivethru.DriveThruWireMockFixtures.ACCESS_TOKEN;
-import static de.paladinsinn.drivethru.DriveThruWireMockFixtures.ADVENTURE_ID;
-import static de.paladinsinn.drivethru.DriveThruWireMockFixtures.APPLICATION_KEY;
-import static de.paladinsinn.drivethru.DriveThruWireMockFixtures.CORE_RULES_ID;
-import static de.paladinsinn.drivethru.DriveThruWireMockFixtures.CUSTOMER_ID;
-import static de.paladinsinn.drivethru.DriveThruWireMockFixtures.JSON_API;
-import static de.paladinsinn.drivethru.DriveThruWireMockFixtures.PUBLISHER_ID;
-import static de.paladinsinn.drivethru.DriveThruWireMockFixtures.REFRESH_TOKEN;
-import static de.paladinsinn.drivethru.DriveThruWireMockFixtures.REFRESH_TOKEN_TTL;
-import static de.paladinsinn.drivethru.DriveThruWireMockFixtures.ROTATED_REFRESH_TOKEN;
-import static de.paladinsinn.drivethru.DriveThruWireMockFixtures.ROTATED_REFRESH_TOKEN_TTL;
-import static de.paladinsinn.drivethru.DriveThruWireMockFixtures.SOURCEBOOK_ID;
+import static com.github.tomakehurst.wiremock.client.WireMock.*;
+import static de.paladinsinn.drivethru.DriveThruWireMockFixtures.*;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -80,7 +61,7 @@ class DriveThruRPGServiceTest {
     private static final int FORBIDDEN = 403;
     private static final int NOT_FOUND = 404;
     private static final int UNAVAILABLE = 503;
-    private static final int DEFAULT_PAGE_SIZE = 200;
+    private static final int DEFAULT_PAGE_SIZE = 50;
     private static final int SMALL_PAGE_SIZE = 2;
     private static final int THIRD_PAGE = 3;
     private static final long EXPIRED_TTL = 1L;
@@ -435,7 +416,7 @@ class DriveThruRPGServiceTest {
         assertThat(token.getCustomerId()).isEqualTo(CUSTOMER_ID);
         verify(getRequestedFor(urlPathEqualTo(LIBRARY_PATH))
                 .withQueryParam("page", equalTo("1"))
-                .withQueryParam("pageSize", equalTo("200"))
+                .withQueryParam("pageSize", equalTo("50"))
                 .withQueryParam("archived", equalTo("0")));
         verify(getRequestedFor(urlPathEqualTo(LIBRARY_PATH))
                 .withQueryParam("page", equalTo("2"))
@@ -525,7 +506,7 @@ class DriveThruRPGServiceTest {
         assertThat(snapshot.productIds()).hasSize(DEFAULT_PAGE_SIZE).startsWith(FIRST_GENERATED_ID);
         verify(getRequestedFor(urlPathEqualTo(LIBRARY_PATH))
                 .withQueryParam("page", equalTo("2"))
-                .withQueryParam("pageSize", equalTo("200")));
+                .withQueryParam("pageSize", equalTo("50")));
         verify(0, getRequestedFor(urlPathEqualTo(LIBRARY_PATH)).withQueryParam("page", equalTo(String.valueOf(THIRD_PAGE))));
     }
 

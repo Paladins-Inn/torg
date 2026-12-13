@@ -20,6 +20,9 @@ spring:
     hibernate:
       ddl-auto: validate
     show-sql: false
+    # Database access happens only inside the application services/ports and their transactions,
+    # never during view rendering.
+    open-in-view: false
   mvc:
     async:
       # Deck archive downloads stream on the async dispatch so the @Transactional connection used to
@@ -45,6 +48,13 @@ drivethru:
       executor:
         core-size: ${DRIVETHRU_LIBRARY_SYNC_THREADS:4}
         queue-capacity: ${DRIVETHRU_LIBRARY_SYNC_QUEUE:100}
+    # Parallel library page loading (ADR-023): page 1 alone, then a sliding window of concurrent requests.
+    load:
+      parallel-requests: ${DRIVETHRU_LIBRARY_PARALLEL_REQUESTS:5}
+      max-concurrent-requests: ${DRIVETHRU_LIBRARY_MAX_CONCURRENT_REQUESTS:20}
+      # Optional royaltyPublisherId filter as comma-separated list, e.g. 3444 for Ulisses Spiele
+      # (Torg Eternity incl. Infiniverse). Empty (default) keeps the whole library.
+      publisher-ids: ${DRIVETHRU_LIBRARY_PUBLISHER_IDS:}
 
 torg:
   codex:

@@ -115,6 +115,7 @@ public class DriveThruLibraryCacheConfig {
                         .expireAfterWrite(effectiveTtl)
                         .maximumSize(effectiveMaxSize)
                         .ticker(ticker)
+                        .recordStats()
                         .build());
     }
 }

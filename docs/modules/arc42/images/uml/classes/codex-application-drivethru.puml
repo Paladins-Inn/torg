@@ -51,6 +51,21 @@ class DriveThruLibraryCacheService {
 }
 
 
+class DriveThruLibraryLoadConfig {
+	{field} {static} ~DEFAULT_MAX_CONCURRENT_REQUESTS : int
+	{field} {static} ~DEFAULT_PARALLEL_REQUESTS : int
+	{field} {static} +PAGE_EXECUTOR : String
+	{method} +drivethruPageExecutor ( properties : DriveThruLibraryLoadProperties ) : ThreadPoolTaskExecutor
+}
+
+
+class DriveThruLibraryLoadProperties {
+	{field} +maxConcurrentRequests : int
+	{field} +parallelRequests : int
+	{field} +publisherIds : List
+}
+
+
 class DriveThruLibrarySnapshot {
 	{field} -customerId : String
 	{field} -loadedAt : Instant
@@ -135,8 +150,14 @@ class DriveThruRPGService {
 	{field} {static} -EXCLUDE_ARCHIVED : int
 	{field} {static} -NO_CHECKSUMS : int
 	{field} {static} -NO_FILTERS : int
+	{field} {static} -SEQUENTIAL : int
+	{field} {static} -TOKEN_REFRESH_MARGIN : Duration
 	{field} {static} -log : Logger
+	{field} -pageExecutor : Executor
+	{field} -parallelRequests : int
+	{field} -publisherIds : Set
 	{method} -fetchOrderProductPage ( token : DrivethruToken , page : int , pageSize : int , archived : int ) : OrderProductPage
+	{method} -fetchOutcome ( token : DrivethruToken , page : int , pageSize : int ) : PageOutcome
 	{method} +getIdsOfOwnedProducts ( token : DrivethruToken ) : List
 	{method} +getOwnedProducts ( token : DrivethruToken , page : int , pageSize : int , archived : int ) : List
 	{method} +getOwnedProducts ( apiKey : String , page : int , pageSize : int , archived : int ) : List
@@ -146,6 +167,8 @@ class DriveThruRPGService {
 	{method} -logRenewalExhausted ( page : int ) : void
 	{method} -logServiceWarning ( message : String , failure : RestClientException ) : void
 	{method} -logUpstreamFailure ( operation : String , endpoint : String , page : Integer , failure : RestClientException ) : void
+	{method} -matchesPublisherFilter ( product : OwnedProduct ) : boolean
+	{method} -refreshIfExpiringSoon ( token : DrivethruToken ) : void
 	{method} -renewToken ( token : DrivethruToken ) : void
 	{method} -requestToken ( apiKey : String , operation : String ) : DrivethruToken
 	{method} +streamOwnedProductBatches ( token : DrivethruToken , batchListener : LibraryBatchListener ) : DriveThruLibrarySnapshot
@@ -165,6 +188,8 @@ class DriveThruRpgProductAdapter {
 
 
 class DrivethruToken {
+	{field} {static} -JWT_EXP : Pattern
+	{field} {static} -JWT_PARTS : int
 	{field} +accessToken : String
 	{field} +applicationKey : String
 	{field} +customerId : String
@@ -175,6 +200,7 @@ class DrivethruToken {
 	{field} +refreshTokenTTL : Long
 	{field} +serverTime : LocalDateTime
 	{field} -subject : String
+	{method} +accessTokenExpiry () : Optional
 	{method} +getBearerToken () : String
 	{method} +isRefreshTokenExpiredAt ( instant : Instant ) : boolean
 	{method} +sessionCopy () : DrivethruToken

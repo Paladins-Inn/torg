@@ -5,10 +5,14 @@
 
 package de.paladinsinn.drivethru.client;
 
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-
+import de.paladinsinn.drivethru.products.OwnedProduct;
+import de.paladinsinn.drivethru.products.Product;
+import de.paladinsinn.drivethru.publishers.Publisher;
+import de.paladinsinn.drivethru.resource.DriveThruMessage;
+import de.paladinsinn.drivethru.resource.DriveThruMultiMessage;
+import de.paladinsinn.drivethru.resource.JsonApiCollectionDocument;
+import de.paladinsinn.drivethru.resource.JsonApiDocument;
+import de.paladinsinn.drivethru.token.DrivethruToken;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -19,14 +23,9 @@ import org.springframework.web.service.annotation.GetExchange;
 import org.springframework.web.service.annotation.HttpExchange;
 import org.springframework.web.service.annotation.PostExchange;
 
-import de.paladinsinn.drivethru.products.OwnedProduct;
-import de.paladinsinn.drivethru.products.Product;
-import de.paladinsinn.drivethru.publishers.Publisher;
-import de.paladinsinn.drivethru.resource.DriveThruMessage;
-import de.paladinsinn.drivethru.resource.DriveThruMultiMessage;
-import de.paladinsinn.drivethru.resource.JsonApiCollectionDocument;
-import de.paladinsinn.drivethru.resource.JsonApiDocument;
-import de.paladinsinn.drivethru.token.DrivethruToken;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
  * Declarative HTTP interface for the DriveThruRPG vBeta REST and JSON:API endpoints.
@@ -43,7 +42,7 @@ public interface DriveThruRPGClient {
     /**
      * Compatibility adapter for callers expecting the former token envelope.
      *
-     * @param authorization {@code "Bearer <apiKey>"}
+     * @param authorization DriveThruRPG application key, optionally prefixed with {@code "Bearer "}
      * @return token response with {@code access_token}; vBeta supplies no customer id or expiry timestamps
      */
     default DriveThruMessage<LinkedHashMap<String, String>> getToken(final String authorization) {
@@ -109,7 +108,7 @@ public interface DriveThruRPGClient {
     /**
      * Compatibility adapter for callers expecting the former product envelope.
      *
-     * @param bearerToken  {@code "Bearer <accessToken>"}
+     * @param bearerToken  bare JWT access token as sent in the {@code Authorization} header (no prefix)
      * @param customerId   unused legacy customer id; vBeta identifies the library by token
      * @param page         1-based page number
      * @param pageSize     number of items per page

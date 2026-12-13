@@ -10,11 +10,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 
 /**
  * A named collection of spells unlocked by a specific perk (e.g. Mage, Cyberwitch).
@@ -42,7 +38,7 @@ public class SpellList extends TorgEntity {
     @Column(name = "perk_slug", length = 128)
     private Set<String> unlockingPerks = new HashSet<>();
 
-    @ElementCollection
+    @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "torg_spell_list_entries", joinColumns = @JoinColumn(name = "list_id"))
     @OrderColumn(name = "entry_order")
     @Column(name = "spell_id")

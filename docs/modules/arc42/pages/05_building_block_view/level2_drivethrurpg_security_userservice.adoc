@@ -72,18 +72,29 @@ und erhält `AuthTokenResponse` (`token`, `refreshToken`, `refreshTokenTTL` als
 Unix-Zeitstempel in Sekunden).
 Die Bibliotheksabfrage fordert mit `Accept: application/vnd.api+json` das
 JSON:API-Dokument `OrderProductListResponse` (`links`, `meta`, `data`) über
-`GET /order_products?library=true&page=<n>&pageSize=200&archived=0&getChecksum=0&getFilters=0`
-an. Das JWT wird unverändert im `Authorization`-Header gesendet.
-Eine serverseitig reduzierte Seitengroesse aus `meta.itemsPerPage` wird bei
-Folgeabfragen beruecksichtigt; die API-Spezifikation nennt keine maximale Groesse.
-Die Seitennavigation folgt `links.next` und endet, sobald `data` leer ist oder
-`links.next` fehlt (`null`). Fehlt das gesamte `links`-Objekt, wird anhand der
-effektiven Seitengroesse weitergeblaettert.
-Bei HTTP 401 wird einmalig versucht, die Sitzung über `POST /auth/refresh`
+`GET /order_products?library=true&page=<n>&pageSize=50&archived=0&getChecksum=0&getFilters=0`
+an. Das JWT wird unverändert und ohne `Bearer `-Präfix im `Authorization`-Header gesendet.
+DriveThruRPG liefert höchstens 50 Einträge pro Seite, auch wenn eine größere `pageSize`
+angefordert wird; eine serverseitig abweichende Seitengröße aus `meta.itemsPerPage` wird bei
+Folgeabfragen berücksichtigt. Die Antwort nennt keine Seitenanzahl (kein `last`-Link,
+keine Gesamtzahl in `meta`).
+Seite 1 wird allein abgefragt; danach lädt der Dienst bis zu
+`drivethru.library.load.parallel-requests` (Standard 5) Folgeseiten gleichzeitig auf dem
+gemeinsamen `drivethruPageExecutor` (insgesamt höchstens
+`drivethru.library.load.max-concurrent-requests`, Standard 20) und verarbeitet die Ergebnisse
+strikt in Seitenreihenfolge ({adr-023}). Die Seitennavigation endet bei der ersten Seite, deren
+`data` leer ist oder deren `links.next` fehlt (`null`); Ergebnisse spekulativ geladener Seiten
+dahinter werden verworfen. Fehlt das gesamte `links`-Objekt, wird anhand der effektiven
+Seitengröße weitergeblättert.
+Optional filtert `drivethru.library.load.publisher-ids` (Liste von `royaltyPublisherId`-Werten,
+leer = aus, Standard) die Bibliothekseinträge vor der Besitzauflösung auf diese Verlage.
+Läuft das Access-Token laut `exp`-Claim des JWT in weniger als 10 Minuten ab, wird es vor
+Seite 1 erneuert. Bei HTTP 401 wartet der Dienst auf alle laufenden Seitenabfragen und
+versucht dann einmalig, die Sitzung über `POST /auth/refresh`
 (`Cookie: refreshToken=<refreshToken>`) zu erneuern, sofern ein noch gültiges
 Refresh-Token vorliegt; schlägt dies fehl oder ist das Refresh-Token abgelaufen,
-erfolgt einmalig ein neuer Austausch über `/auth_key`, bevor dieselbe Seite
-wiederholt wird. Weitere Ablehnungen brechen die Anmeldung ab; unvollständige
+erfolgt einmalig ein neuer Austausch über `/auth_key`, bevor die betroffenen Seiten
+wiederholt werden. Weitere Ablehnungen brechen die Anmeldung ab; unvollständige
 Besitzlisten werden niemals als erfolgreiche Anmeldung behandelt.
 Katalogabfragen auf `/products/{productId}` und `/publishers/{publisherId}` nutzen
 ebenfalls `Accept: application/vnd.api+json` und entpacken die JSON:API-Dokumente

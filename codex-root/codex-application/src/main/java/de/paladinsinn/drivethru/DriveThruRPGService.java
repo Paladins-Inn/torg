@@ -13,9 +13,10 @@ import de.paladinsinn.drivethru.resource.JsonApiCollectionDocument;
 import de.paladinsinn.drivethru.resource.JsonApiDocument;
 import de.paladinsinn.drivethru.token.DrivethruToken;
 import de.paladinsinn.drivethru.token.NoValidTokenException;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.spi.LoggingEventBuilder;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.security.authentication.AuthenticationServiceException;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -24,32 +25,89 @@ import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 
+import java.time.Duration;
 import java.time.Instant;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Objects;
-import java.util.Optional;
+import java.util.*;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
+import java.util.stream.Collectors;
 
 /**
  * Service layer for the DriveThruRPG vBeta REST and JSON:API endpoints.
  *
  * <p>Wraps the low-level {@link DriveThruRPGClient} and adds caching,
- * session refresh / re-authentication, and JSON:API pagination.</p>
+ * session refresh / re-authentication, and JSON:API pagination. Library pages after the first one
+ * are fetched in a bounded sliding window and consumed in page order (ADR-023).</p>
  */
 @Service
-@RequiredArgsConstructor
 @Slf4j
 public class DriveThruRPGService {
 
-    private static final int DEFAULT_PAGE_SIZE = 200;
+    /** DriveThruRPG returns at most 50 library items per page, whatever {@code pageSize} requests. */
+    private static final int DEFAULT_PAGE_SIZE = 50;
     private static final int EXCLUDE_ARCHIVED = 0;
     private static final int NO_CHECKSUMS = 0;
     private static final int NO_FILTERS = 0;
+    private static final int SEQUENTIAL = 1;
+    private static final Duration TOKEN_REFRESH_MARGIN = Duration.ofMinutes(10);
 
     private record OrderProductPage(List<OwnedProduct> products, boolean hasNext, int pageSize) {
     }
 
+    /**
+     * Result of one library page request; exactly one of the three outcomes is set.
+     *
+     * @param page         successfully fetched page, or {@code null}
+     * @param unauthorized {@code true} when DriveThruRPG answered {@code 401}
+     * @param failure      any other failure, or {@code null}
+     */
+    private record PageOutcome(
+            OrderProductPage page,
+            boolean unauthorized,
+            RuntimeException failure) {
+    }
+
     private final DriveThruRPGClient client;
+    private final int parallelRequests;
+    private final Set<Integer> publisherIds;
+    private final Executor pageExecutor;
+
+    /**
+     * Creates a service that loads library pages sequentially without a publisher filter.
+     *
+     * @param client DriveThruRPG REST client
+     */
+    public DriveThruRPGService(final DriveThruRPGClient client) {
+        this(client, SEQUENTIAL, List.of(), Runnable::run);
+    }
+
+    /**
+     * Creates the application service with the configured parallel page loading and publisher filter.
+     *
+     * @param client       DriveThruRPG REST client
+     * @param properties   library loading properties ({@code drivethru.library.load})
+     * @param pageExecutor shared executor performing the page requests
+     */
+    @Autowired
+    public DriveThruRPGService(
+            final DriveThruRPGClient client,
+            final DriveThruLibraryLoadConfig.DriveThruLibraryLoadProperties properties,
+            @Qualifier(DriveThruLibraryLoadConfig.PAGE_EXECUTOR) final Executor pageExecutor) {
+        this(client, properties.getParallelRequests(), properties.getPublisherIds(), pageExecutor);
+    }
+
+    DriveThruRPGService(
+            final DriveThruRPGClient client,
+            final int parallelRequests,
+            final Collection<Integer> publisherIds,
+            final Executor pageExecutor) {
+        this.client = Objects.requireNonNull(client, "client");
+        this.parallelRequests = Math.max(SEQUENTIAL, parallelRequests);
+        this.publisherIds = publisherIds == null ? Set.of() : publisherIds.stream()
+                .filter(Objects::nonNull)
+                .collect(Collectors.toUnmodifiableSet());
+        this.pageExecutor = Objects.requireNonNull(pageExecutor, "pageExecutor");
+    }
 
     // -------------------------------------------------------------------------
     // Token
@@ -269,11 +327,17 @@ public class DriveThruRPGService {
     }
 
     /**
-     * Streams sequential JSON:API library pages, invoking {@code batchListener} immediately after each
-     * non-empty page arrives and returning a complete, immutable, deduplicated snapshot on completion.
+     * Streams the JSON:API library pages, invoking {@code batchListener} for each non-empty page in
+     * ascending page order and returning a complete, immutable, deduplicated snapshot on completion.
+     *
+     * <p>Page 1 is fetched alone; further pages are requested speculatively in a sliding window of at
+     * most {@code parallelRequests} concurrent requests. Only the calling thread consumes results,
+     * invokes the listener and renews the token, so batch order and snapshot equal sequential loading.
+     * The first page that is empty or has no {@code next} link ends the run; outcomes of pages behind
+     * it are discarded (ADR-023).</p>
      *
      * @param token         valid DriveThruRPG session token (may be a key-free session copy)
-     * @param batchListener callback receiving each sequential page batch before the next page is fetched
+     * @param batchListener callback receiving each page batch in ascending page order
      * @return complete, deduplicated library snapshot
      * @throws NoValidTokenException if the token expires and cannot be renewed
      */
@@ -283,26 +347,43 @@ public class DriveThruRPGService {
             throws NoValidTokenException {
         Objects.requireNonNull(token, "token");
         Objects.requireNonNull(batchListener, "batchListener");
+        refreshIfExpiringSoon(token);
         final LinkedHashSet<Integer> collectedIds = new LinkedHashSet<>(DEFAULT_PAGE_SIZE);
         String resolvedCustomerId = token.getCustomerId();
 
-        int page = 1;
+        final TreeMap<Integer, CompletableFuture<PageOutcome>> inFlight = new TreeMap<>();
+        int nextToLaunch = 1;
+        int nextToProcess = 1;
         int pageSize = DEFAULT_PAGE_SIZE;
         boolean renewed = false;
         while (true) {
-            final OrderProductPage currentPage;
-            try {
-                currentPage = fetchOrderProductPage(token, page, pageSize, EXCLUDE_ARCHIVED);
-            } catch (final HttpClientErrorException.Unauthorized e) {
+            // Until page 1 told us the effective page size and whether more pages exist, nothing is speculative.
+            int window = nextToProcess == 1 ? SEQUENTIAL : parallelRequests;
+            while (inFlight.size() < window) {
+                final int page = nextToLaunch++;
+                final int size = pageSize;
+                inFlight.put(page, CompletableFuture.supplyAsync(() -> fetchOutcome(token, page, size), pageExecutor));
+            }
+            PageOutcome outcome = inFlight.remove(nextToProcess).join();
+            if (outcome.unauthorized()) {
+                // Workers read the token; renew only after every in-flight request has finished.
+                inFlight.values().forEach(CompletableFuture::join);
+                inFlight.clear();
                 if (renewed) {
-                    logRenewalExhausted(page);
+                    logRenewalExhausted(nextToProcess);
                     throw new NoValidTokenException();
                 }
                 renewToken(token);
                 renewed = true;
+                nextToLaunch = nextToProcess;
                 continue;
             }
+            if (outcome.failure() != null) {
+                throw outcome.failure();
+            }
+            OrderProductPage currentPage = outcome.page();
             List<Integer> pageIds = currentPage.products().stream()
+                    .filter(this::matchesPublisherFilter)
                     .map(OwnedProduct::getId)
                     .filter(id -> id > 0)
                     .distinct()
@@ -318,13 +399,15 @@ public class DriveThruRPGService {
             }
             if (!pageIds.isEmpty()) {
                 collectedIds.addAll(pageIds);
-                batchListener.onBatch(new DriveThruLibraryBatch(page, pageIds, pageCustomerId));
+                batchListener.onBatch(new DriveThruLibraryBatch(nextToProcess, pageIds, pageCustomerId));
             }
             if (!currentPage.hasNext()) {
                 break;
             }
-            pageSize = currentPage.pageSize();
-            page++;
+            if (nextToProcess == 1) {
+                pageSize = currentPage.pageSize();
+            }
+            nextToProcess++;
         }
         log.debug("Collected all owned product ids. total={}", collectedIds.size());
         return DriveThruLibrarySnapshot.of(collectedIds, resolvedCustomerId, Instant.now());
@@ -333,6 +416,43 @@ public class DriveThruRPGService {
     // -------------------------------------------------------------------------
     // Helpers
     // -------------------------------------------------------------------------
+
+    private PageOutcome fetchOutcome(final DrivethruToken token, final int page, final int pageSize) {
+        try {
+            return new PageOutcome(fetchOrderProductPage(token, page, pageSize, EXCLUDE_ARCHIVED), false, null);
+        } catch (final HttpClientErrorException.Unauthorized e) {
+            return new PageOutcome(null, true, null);
+        } catch (final RuntimeException e) {
+            return new PageOutcome(null, false, e);
+        }
+    }
+
+    private boolean matchesPublisherFilter(final OwnedProduct product) {
+        if (publisherIds.isEmpty()) {
+            return true;
+        }
+        Integer publisherId = product.getRoyaltyPublisherId();
+        return publisherId != null && publisherIds.contains(publisherId);
+    }
+
+    private void refreshIfExpiringSoon(final DrivethruToken token) {
+        Optional<Instant> expiry = token.accessTokenExpiry();
+        if (expiry.isEmpty() || expiry.get().isAfter(Instant.now().plus(TOKEN_REFRESH_MARGIN))) {
+            return;
+        }
+        log.atDebug()
+                .addKeyValue("operation", "token-renewal")
+                .addKeyValue("reason", "access-token-expiring")
+                .log("DriveThruRPG access token expires soon; renewing before the library load.");
+        try {
+            renewToken(token);
+        } catch (final NoValidTokenException e) {
+            log.atDebug()
+                    .addKeyValue("operation", "token-renewal")
+                    .addKeyValue("reason", "early-renewal-rejected")
+                    .log("DriveThruRPG early token renewal failed; continuing with the current token.");
+        }
+    }
 
     private OrderProductPage fetchOrderProductPage(
             final DrivethruToken token, final int page, final int pageSize, final int archived) {

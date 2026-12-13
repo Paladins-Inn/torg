@@ -10,11 +10,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 
 /**
  * A named collection of psionic / pulp powers for a specific tradition.
@@ -42,7 +38,7 @@ public class PowerList extends TorgEntity {
     @Column(name = "perk_slug", length = 128)
     private Set<String> unlockingPerks = new HashSet<>();
 
-    @ElementCollection
+    @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "torg_power_list_entries", joinColumns = @JoinColumn(name = "list_id"))
     @OrderColumn(name = "entry_order")
     @Column(name = "power_id")

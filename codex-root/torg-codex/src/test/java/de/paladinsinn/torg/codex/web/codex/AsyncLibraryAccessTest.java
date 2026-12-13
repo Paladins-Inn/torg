@@ -115,7 +115,7 @@ class AsyncLibraryAccessTest {
                     pageOneRequested.countDown();
                     releasePageOne.await(LATCH_TIMEOUT_SECONDS, TimeUnit.SECONDS);
                     writeJson(exchange, "application/vnd.api+json",
-                            "{\"links\":{\"next\":\"/api/vBeta/order_products?page=2&pageSize=200\"},"
+                            "{\"links\":{\"next\":\"/api/vBeta/order_products?page=2&pageSize=50\"},"
                                     + "\"meta\":{\"itemsPerPage\":200,\"currentPage\":1},"
                                     + "\"data\":[{\"id\":\"1\",\"type\":\"OrderProduct\","
                                     + "\"attributes\":{\"productId\":284210,\"customerId\":424242,\"files\":[]}}]}");
