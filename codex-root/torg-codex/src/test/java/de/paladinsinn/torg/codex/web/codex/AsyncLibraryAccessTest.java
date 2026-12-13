@@ -221,8 +221,12 @@ class AsyncLibraryAccessTest {
                     .andReturn().getResponse().getContentAsString();
             assertThat(finalHome)
                     .isNotEqualTo(initialHome)
-                    .contains("<strong>3</strong> unlocked publication(s) active.")
+                    .contains("<strong>3</strong> unlocked publication(s) active.");
+            // Owned publications move from "Available Sourcebooks" into "Your Publications".
+            assertThat(homeSection(finalHome, "missing-books-heading"))
                     .doesNotContain("Aysle Sourcebook", "Living Land Sourcebook");
+            assertThat(homeSection(finalHome, "owned-books-heading"))
+                    .contains("Your Publications", "Aysle Sourcebook", "Living Land Sourcebook");
             mockMvc.perform(get("/spells/drm-spell-aysle").session(session))
                     .andExpect(status().isOk());
         } finally {
@@ -265,6 +269,12 @@ class AsyncLibraryAccessTest {
             LockSupport.parkNanos(PARK_NANOS);
         }
         throw new AssertionError("Timed out waiting for SyncStatus.COMPLETED");
+    }
+
+    /** Returns the home page section labelled by the given heading id, or an empty string when it is absent. */
+    private static String homeSection(final String html, final String headingId) {
+        int start = html.indexOf("id=\"" + headingId + "\"");
+        return start < 0 ? "" : html.substring(start, html.indexOf("</section>", start));
     }
 
     private static DriveThruSessionSyncState currentSyncState(final MockHttpSession session) {

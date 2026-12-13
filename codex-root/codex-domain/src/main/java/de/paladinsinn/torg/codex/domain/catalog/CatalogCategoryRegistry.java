@@ -381,14 +381,15 @@ public final class CatalogCategoryRegistry {
                         ColumnDescriptor.primaryName(),
                         ColumnDescriptor.cosms(),
                         ColumnDescriptor.clearance(),
-                        ColumnDescriptor.text("possibilities", "Possibilities", false, Shard::possibilities),
+                        // Values like "3 [possibilities]" carry the possibility game token, so they render as markup.
+                        ColumnDescriptor.markup("possibilities", "Possibilities", Shard::possibilities),
                         ColumnDescriptor.text("tappingDifficulty", "Tapping DN", false, Shard::tappingDifficulty)),
                 List.of(
                         FilterFacetDescriptor.cosm(),
                         FilterFacetDescriptor.grouping(GroupingDimension.CLEARANCE)),
                 List.of(
                         new Attributes<>("Shard Attributes", List.of(
-                                AttributeField.plain("Possibilities", Shard::possibilities),
+                                AttributeField.markup("Possibilities", Shard::possibilities),
                                 AttributeField.plain("Tapping Difficulty", Shard::tappingDifficulty),
                                 AttributeField.markup("Purpose", Shard::purpose))),
                         new Prose<>("", Shard::text),

@@ -22,30 +22,9 @@
                 Full rules and statistics for this ${model.area().singularName().toLowerCase()} are available when you own at least one of the following Torg: Eternity publication(s):
             </p>
 
-            <div class="row row-cols-1 row-cols-md-2 g-3 mb-4">
-                @for(var prod : model.requiredProducts())
-                    <div class="col">
-                        <div class="card h-100 border">
-                            <div class="card-body d-flex flex-column">
-                                <h2 class="h6 card-title mb-1">
-                                    @if(prod.publicationPath() != null)
-                                        <a href="${prod.publicationPath()}" class="text-decoration-none">${prod.displayName()}</a>
-                                    @else
-                                        <span>${prod.displayName()}</span>
-                                    @endif
-                                </h2>
-                                <div class="small text-muted font-monospace mb-3">${prod.codexId()}</div>
-                                @if(prod.storeUrl() != null)
-                                    <div class="mt-auto">
-                                        <a href="${prod.storeUrl()}" target="_blank" rel="noopener noreferrer"
-                                           class="btn btn-sm btn-primary">
-                                            <i class="bi bi-cart3 me-1"></i>Get on DriveThruRPG
-                                        </a>
-                                    </div>
-                                @endif
-                            </div>
-                        </div>
-                    </div>
+            <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-xl-4 g-3 mb-4">
+                @for(var pub : model.requiredProducts())
+                    @template.codex.fragments.publicationTile(pub = pub)
                 @endfor
             </div>
 
@@ -59,4 +38,5 @@
             @endif
         </div>
     </section>
+    <script src="/js/publication-thumbnails.js" defer></script>
 `)

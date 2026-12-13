@@ -69,5 +69,22 @@
             </div>
         </section>
     @endif
+
+    @if(!model.ownedPublications().isEmpty())
+        <section class="mt-5" aria-labelledby="owned-books-heading">
+            <h2 id="owned-books-heading" class="h4 mb-3">
+                @if(model.nav().signedIn())
+                    <i class="bi bi-bookmark-check me-2"></i>Your Publications
+                @else
+                    <i class="bi bi-unlock me-2"></i>Free Publications
+                @endif
+            </h2>
+            <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-xl-4 g-3">
+                @for(var pub : model.ownedPublications())
+                    @template.codex.fragments.publicationTile(pub = pub)
+                @endfor
+            </div>
+        </section>
+    @endif
     <script src="/js/publication-thumbnails.js" defer></script>
 `)

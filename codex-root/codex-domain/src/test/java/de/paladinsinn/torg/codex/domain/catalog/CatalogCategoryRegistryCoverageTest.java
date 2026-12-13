@@ -5,50 +5,16 @@
 
 package de.paladinsinn.torg.codex.domain.catalog;
 
-import de.paladinsinn.torg.codex.domain.catalog.DetailSectionDescriptor.Attributes;
-import de.paladinsinn.torg.codex.domain.catalog.DetailSectionDescriptor.EmbeddedReferences;
-import de.paladinsinn.torg.codex.domain.catalog.DetailSectionDescriptor.GalleryImage;
-import de.paladinsinn.torg.codex.domain.catalog.DetailSectionDescriptor.ImageGallery;
-import de.paladinsinn.torg.codex.domain.catalog.DetailSectionDescriptor.Prose;
-import de.paladinsinn.torg.codex.domain.catalog.DetailSectionDescriptor.ProseMap;
+import de.paladinsinn.torg.codex.domain.catalog.DetailSectionDescriptor.*;
 import de.paladinsinn.torg.codex.domain.deck.Deck;
 import de.paladinsinn.torg.codex.domain.deck.DeckCard;
 import de.paladinsinn.torg.codex.domain.deck.DeckType;
-import de.paladinsinn.torg.codex.domain.model.Article;
-import de.paladinsinn.torg.codex.domain.model.CatalogEntry;
-import de.paladinsinn.torg.codex.domain.model.ClearanceLevel;
-import de.paladinsinn.torg.codex.domain.model.Cosm;
-import de.paladinsinn.torg.codex.domain.model.DifficultyNumber;
-import de.paladinsinn.torg.codex.domain.model.Item;
-import de.paladinsinn.torg.codex.domain.model.Miracle;
-import de.paladinsinn.torg.codex.domain.model.MiracleList;
-import de.paladinsinn.torg.codex.domain.model.Perk;
-import de.paladinsinn.torg.codex.domain.model.PerkGroup;
-import de.paladinsinn.torg.codex.domain.model.Power;
-import de.paladinsinn.torg.codex.domain.model.PowerList;
-import de.paladinsinn.torg.codex.domain.model.Publication;
-import de.paladinsinn.torg.codex.domain.model.Race;
-import de.paladinsinn.torg.codex.domain.model.Shard;
-import de.paladinsinn.torg.codex.domain.model.Spell;
-import de.paladinsinn.torg.codex.domain.model.SpellList;
-import de.paladinsinn.torg.codex.domain.model.Tag;
-import de.paladinsinn.torg.codex.domain.model.Threat;
-import de.paladinsinn.torg.codex.domain.model.Vehicle;
-import de.paladinsinn.torg.codex.domain.model.VehicleWeapon;
+import de.paladinsinn.torg.codex.domain.model.*;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.assertj.core.api.Assertions.entry;
+import static org.assertj.core.api.Assertions.*;
 
 /**
  * Exercises every column, attribute and detail-section extractor of every registered catalog descriptor
@@ -397,7 +363,7 @@ class CatalogCategoryRegistryCoverageTest {
         Rendered r = render(descriptor, shard);
         assertThat(r.columns()).containsEntry("possibilities", "10").containsEntry("tappingDifficulty", "15")
                 .containsEntry("cosms", "aysle");
-        assertThat(r.sections()).containsEntry("attr:Possibilities", "10")
+        assertThat(r.sections()).containsEntry("attr:Possibilities:markup", "10")
                 .containsEntry("attr:Tapping Difficulty", "15")
                 .containsEntry("attr:Purpose:markup", "Guard")
                 .containsEntry("prose:", "Text")

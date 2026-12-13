@@ -136,6 +136,10 @@ any byte of the response is written:
 the connection is released before the (up to ~26 MiB) transfer begins; writing synchronously would
 hold a connection for the whole transfer, and four concurrent slow downloads would exhaust the pool.
 
+NOTE: Since 2026-12-13 the pool holds `10` connections with a `5 s` connection timeout, after crawler
+bursts on reader detail pages exhausted the 4-connection pool. The reasoning is unchanged: a few
+concurrent slow downloads would still exhaust it, so archive streaming stays on the async dispatch.
+
 ZIP entries for card images use `ZipEntry.STORED` with precomputed size/CRC -- WebP and JPEG are
 already entropy-coded, so `DEFLATED` would spend CPU for no size benefit -- while the plain-text
 `README.txt` (ZIP) and `deck.yaml` (SDF) use `DEFLATED`. Every entry carries

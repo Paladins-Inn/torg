@@ -12,14 +12,21 @@ spring:
   datasource:
     hikari:
       minimum-idle: 1
-      maximum-pool-size: 4
-      validation-timeout: 30000
+      # Sized for concurrent reader detail pages under crawler bursts; a waiting request fails after 5 s
+      # instead of blocking a Tomcat thread for 30 s. validation-timeout must stay below connection-timeout.
+      maximum-pool-size: 10
+      validation-timeout: 3000
       connection-test-query: "SELECT 1"
-      connection-timeout: 30000
+      connection-timeout: 5000
   jpa:
     hibernate:
       ddl-auto: validate
     show-sql: false
+    properties:
+      hibernate:
+        # Loads EAGER element collections of up to 100 entities per IN query instead of one query per
+        # entity and collection (catalog findAll() would otherwise issue 1 + N * collections statements).
+        default_batch_fetch_size: 100
     # Database access happens only inside the application services/ports and their transactions,
     # never during view rendering.
     open-in-view: false

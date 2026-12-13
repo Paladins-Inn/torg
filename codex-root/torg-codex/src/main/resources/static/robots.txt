@@ -1,0 +1,12 @@
+# Torg Codex – crawlers may index the public catalog, slowly.
+# Crawl-delay is honoured by e.g. Bing and Yandex; Googlebot ignores it.
+User-agent: *
+Crawl-delay: 10
+Disallow: /api/
+Disallow: /admin/
+Disallow: /gated/
+Disallow: /library
+Disallow: /login
+Disallow: /logout
+Disallow: /notifications/
+Disallow: /actuator/

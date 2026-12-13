@@ -12,6 +12,7 @@ import de.paladinsinn.torg.codex.application.port.in.CatalogBrowseResult.FacetOp
 import de.paladinsinn.torg.codex.application.port.in.CatalogBrowseResult.PublicationSelection;
 import de.paladinsinn.torg.codex.application.port.in.CatalogBrowseResult.ResolvedEntry;
 import de.paladinsinn.torg.codex.application.port.in.CatalogDetailResult.LinkedEntryRef;
+import de.paladinsinn.torg.codex.application.port.in.CatalogDetailResult.RequiredProductRef;
 import de.paladinsinn.torg.codex.application.port.in.CatalogFilterCriteria.PublicationFilter;
 import de.paladinsinn.torg.codex.application.port.in.CatalogFilterCriteria.SortDirection;
 import de.paladinsinn.torg.codex.application.port.out.CallerProductsPort;
@@ -99,8 +100,10 @@ public class CodexViewMapper {
         List<CategoryCard> cards = overview.categories().stream()
                 .map(c -> new CategoryCard(c.area(), c.accessibleCount()))
                 .toList();
+        // The "owned" marker needs a signed-in caller; anonymous visitors only get the free tier.
+        boolean signedIn = isSignedIn(authentication);
         List<PublicationCard> owned = overview.ownedPublications().stream()
-                .map(pub -> toPublicationCard(pub, CatalogArea.PUBLICATION.detailPath(pub.slug()), true))
+                .map(pub -> toPublicationCard(pub, CatalogArea.PUBLICATION.detailPath(pub.slug()), signedIn))
                 .toList();
         List<PublicationCard> missing = overview.missingPublications().stream()
                 .map(pub -> toPublicationCard(pub, CatalogArea.PUBLICATION.detailPath(pub.slug()), false))
@@ -236,21 +239,7 @@ public class CodexViewMapper {
     public TeaserViewModel toTeaserViewModel(
             final CatalogDetailResult.RestrictedTeaser teaserResult,
             final Authentication authentication) {
-        List<RequiredProductViewModel> products = teaserResult.requiredProducts().stream()
-                .map(req -> req.publication()
-                        .map(pub -> new RequiredProductViewModel(
-                                req.codexId(),
-                                pub.name(),
-                                CatalogArea.PUBLICATION.detailPath(pub.slug()),
-                                pub.coverURL(),
-                                pub.productUrl()))
-                        .orElseGet(() -> new RequiredProductViewModel(
-                                req.codexId(),
-                                EntityType.toDisplayName(req.codexId()),
-                                null,
-                                null,
-                                null)))
-                .toList();
+        List<PublicationCard> products = toRequiredProductTiles(teaserResult.requiredProducts());
         return new TeaserViewModel(
                 toNavContext(teaserResult.area(), authentication),
                 teaserResult.area(),
@@ -261,21 +250,7 @@ public class CodexViewMapper {
     public TeaserViewModel toTeaserViewModel(
             final CatalogDetailResult.ReferenceTeaser teaserResult,
             final Authentication authentication) {
-        List<RequiredProductViewModel> products = teaserResult.requiredProducts().stream()
-                .map(req -> req.publication()
-                        .map(pub -> new RequiredProductViewModel(
-                                req.codexId(),
-                                pub.name(),
-                                CatalogArea.PUBLICATION.detailPath(pub.slug()),
-                                pub.coverURL(),
-                                pub.productUrl()))
-                        .orElseGet(() -> new RequiredProductViewModel(
-                                req.codexId(),
-                                EntityType.toDisplayName(req.codexId()),
-                                null,
-                                null,
-                                null)))
-                .toList();
+        List<PublicationCard> products = toRequiredProductTiles(teaserResult.requiredProducts());
         return new TeaserViewModel(
                 toNavContext(teaserResult.area(), authentication),
                 teaserResult.area(),
@@ -457,6 +432,27 @@ public class CodexViewMapper {
                             area.detailPath(resolved.canonicalSlug()),
                             owned != null && owned.codexIds().contains(pub.codexId()));
                 })
+                .toList();
+    }
+
+    /**
+     * Builds the publication tiles of a purchase teaser; required products without a catalog publication get a tile
+     * without link, publisher and store button.
+     */
+    private List<PublicationCard> toRequiredProductTiles(final List<RequiredProductRef> requiredProducts) {
+        return requiredProducts.stream()
+                .map(req -> req.publication()
+                        .map(pub -> toPublicationCard(pub, CatalogArea.PUBLICATION.detailPath(pub.slug()), false))
+                        .orElseGet(() -> new PublicationCard(
+                                req.codexId(),
+                                EntityType.toDisplayName(req.codexId()),
+                                null,
+                                null,
+                                null,
+                                null,
+                                null,
+                                false,
+                                false)))
                 .toList();
     }
 

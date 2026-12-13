@@ -295,10 +295,13 @@ On the reader landing page (`codex/pages/home.jte`), Available Sourcebooks cards
 
 == Publication tiles
 
-The homepage's Available Sourcebooks section and the publication overview (`/publications`) render the same tile (`codex/fragments/publicationTile.jte`, view model `HomeViewModel.PublicationCard`); the overview shows the tiles instead of the category table, while search and filters keep working via htmx.
+The homepage, the publication overview (`/publications`) and the purchase teaser render the same tile (`codex/fragments/publicationTile.jte`, view model `HomeViewModel.PublicationCard`); the overview shows the tiles instead of the category table, while search and filters keep working via htmx.
+
+- **Homepage sections**: first "Available Sourcebooks" (publications the caller does not own), then the caller's publications: "Your Publications" for signed-in callers, "Free Publications" (the free tier) for anonymous visitors. Each section is omitted when empty.
+- **Purchase teaser**: the publications that unlock a locked entry (`codex/pages/teaser.jte`) are shown as tiles, never with the "Owned" marker. A required product without a catalog publication gets a tile without link, publisher logo, publisher name and store button. The teaser still exposes only the entry name, its category and the unlocking publications ({adr-019}).
 
 - **Publisher logo**: Ulisses Spiele content shows `/icons/torg_logo.webp`, Infiniverse (third-party) content `/icons/third_party.webp`, as a CSS background with `role="img"` and an `aria-label` naming the publisher.
-- **"Owned" marker**: shown only to signed-in callers for publications in their effective ownership, which `CodexViewMapper` obtains exclusively through `CallerProductsPort` (the single ownership mechanism, constitution Principle V). Anonymous callers never see the marker.
+- **"Owned" marker**: shown only to signed-in callers for publications in their effective ownership, which `CodexViewMapper` obtains exclusively through `CallerProductsPort` (overview) or the owned list of the `CodexHomeOverview` (homepage), both derived from the single ownership mechanism (constitution Principle V). Anonymous callers never see the marker, not even on free-tier publications.
 - **No codex id**: the codex id only appears in element ids, never as visible text.
 - **Store link on the detail page**: attribute fields declared with `AttributeField.link(...)` render their value as an external link (`target="_blank"`, `rel="noopener noreferrer"`), and only when the value is an absolute `http(s)` URL; the publication's "DriveThruRPG Store" attribute uses it.
 

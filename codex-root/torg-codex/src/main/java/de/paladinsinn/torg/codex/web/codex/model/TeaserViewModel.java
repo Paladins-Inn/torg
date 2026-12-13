@@ -24,5 +24,5 @@ public record TeaserViewModel(
         NavContextViewModel nav,
         CatalogArea area,
         String entryName,
-        List<RequiredProductViewModel> requiredProducts) {
+        List<HomeViewModel.PublicationCard> requiredProducts) {
 }

@@ -918,6 +918,7 @@ class CodexViewMapper {
 	{method} -toPublicationCards ( area : CatalogArea , entries : List , authentication : Authentication ) : List
 	{method}  {static} -toPublicationDeckGroups ( contributions : List ) : List
 	{method}  {static} -toPublicationParam ( filter : PublicationFilter ) : String
+	{method} -toRequiredProductTiles ( requiredProducts : List ) : List
 	{method} -toTableRow ( area : CatalogArea , descriptor : CatalogCategoryDescriptor , resolved : ResolvedEntry , cosmLabels : Map , censor : Censor ) : TableRowViewModel
 	{method} +toTableViewModel ( result : CatalogBrowseResult , authentication : Authentication ) : TableViewModel
 	{method} +toTeaserViewModel ( teaserResult : ReferenceTeaser , authentication : Authentication ) : TeaserViewModel
@@ -4908,23 +4909,6 @@ class RequiredProductRef {
 }
 
 
-class RequiredProductViewModel {
-	{field} -codexId : String
-	{field} -coverUrl : String
-	{field} -displayName : String
-	{field} -publicationPath : String
-	{field} -storeUrl : String
-	{method} +codexId () : String
-	{method} +coverUrl () : String
-	{method} +displayName () : String
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method} +publicationPath () : String
-	{method} +storeUrl () : String
-	{method} +toString () : String
-}
-
-
 class ResolvedEntry {
 	{field} -canonicalSlug : String
 	{method} +canonicalSlug () : String
@@ -7107,7 +7091,7 @@ Teaser *--  Teaser : teaser
 Teaser ..|>  DeckAccess
 Teaser ..|>  EntryAccess
 Teaser ..|>  RawLookupResult
-TeaserViewModel "1" o-- "0..*"  RequiredProductViewModel : requiredProducts
+TeaserViewModel "1" o-- "0..*"  PublicationCard : requiredProducts
 TeaserViewModel *--  CatalogArea : area
 TeaserViewModel *--  NavContextViewModel : nav
 Threat *--  ClearanceLevel : clearanceLevel
