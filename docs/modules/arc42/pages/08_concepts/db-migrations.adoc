@@ -194,6 +194,19 @@ NOTE: The first changeset of the file, `data-fix-lists`, does not follow the
 It is applied and therefore immutable; {adr-018} records the deviation. New changesets follow the
 convention.
 
+== Proprietary Data of New Publications
+
+The proprietary catalog data of a newly added publication is never appended to the CSV files of the applied
+data load (changeset `2`), because that would change its checksum. Instead, {adr-037} applies:
+
+* The data lives in its own git-ignored directory `db/load/<name>/`, for example `db/load/alternative-home-rules/`.
+* The directory's changelog `<name>.yaml` holds changesets `<name>-NNN` and is included at the end of
+  `db.changelog-master.yaml` with `errorIfMissing: false`.
+* Its CSV files match the current schema, one file per table, and are loaded in foreign-key order without
+  staging tables.
+
+These changesets only insert new rows; they make no schema change and need no expand or contract phase.
+
 == 📚 Further Reading and References
 
 * {parallel-change} — Martin Fowler: *ParallelChange* — the canonical description of the pattern.

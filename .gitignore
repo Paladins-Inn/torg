@@ -11,6 +11,8 @@ jte-classes/
 !/codex-root/codex-data/src/main/resources/db/load/torg-free-load.yaml
 !/codex-root/codex-data/src/main/resources/db/load/torg_publication.csv
 !/codex-root/codex-data/src/main/resources/db/load/torg_publication_product_ids.csv
+# Per-publication proprietary data loads (ADR-037)
+/codex-root/codex-data/src/main/resources/db/load/alternative-home-rules/
 /node_modules/
 *.class
 *.log
@@ -25,3 +27,4 @@ jte-classes/
 !/codex-root/codex-data/src/main/resources/db/load/torg_deck.csv
 !/codex-root/codex-data/src/main/resources/db/load/torg_deck_card.csv
 /docs-dcis-old/
+/codex-root/data-import/

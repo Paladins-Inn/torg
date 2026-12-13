@@ -13,11 +13,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.TreeSet;
+import java.util.*;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -33,15 +29,32 @@ class LiquibaseChangelogGuardTest {
      */
     private static final String OPTIONAL_PROPRIETARY_FILE = "load/torg-data-load.yaml";
 
+    /**
+     * Per-publication proprietary data loads (ADR-037) live in git-ignored subdirectories of
+     * {@code load/}, e.g. {@code load/alternative-home-rules/alternative-home-rules.yaml}. Like
+     * {@link #OPTIONAL_PROPRIETARY_FILE} they are absent from the public repository checkout.
+     */
+    private static final String OPTIONAL_PROPRIETARY_DIRECTORY_PATTERN = "load/[^/]+/.+";
+
     @Test
     void liquibaseYamlFilesMatchTheCapturedBaseline() throws Exception {
         Map<String, String> current = currentManifest();
         Map<String, String> expected = expectedManifest();
-        if (!current.containsKey(OPTIONAL_PROPRIETARY_FILE)) {
-            expected.remove(OPTIONAL_PROPRIETARY_FILE);
-        }
+        expected.keySet().removeIf(file -> isOptionalProprietary(file) && !current.containsKey(file));
 
         assertThat(current).isEqualTo(expected);
+    }
+
+    @Test
+    void proprietaryDataLoadsAreOptional() {
+        assertThat(isOptionalProprietary(OPTIONAL_PROPRIETARY_FILE)).isTrue();
+        assertThat(isOptionalProprietary("load/alternative-home-rules/alternative-home-rules.yaml")).isTrue();
+        assertThat(isOptionalProprietary("load/torg-free-load.yaml")).isFalse();
+        assertThat(isOptionalProprietary("changelog/db.changelog-master.yaml")).isFalse();
+    }
+
+    private static boolean isOptionalProprietary(String file) {
+        return OPTIONAL_PROPRIETARY_FILE.equals(file) || file.matches(OPTIONAL_PROPRIETARY_DIRECTORY_PATTERN);
     }
 
     /**
@@ -58,8 +71,9 @@ class LiquibaseChangelogGuardTest {
             if (identity.isEmpty() || identity.startsWith("#")) {
                 continue;
             }
-            boolean optionalAndAbsent = identity.startsWith(OPTIONAL_PROPRIETARY_FILE + "|")
-                    && !Files.exists(CHANGELOG_ROOT.resolve(OPTIONAL_PROPRIETARY_FILE));
+            String file = identity.substring(0, identity.indexOf('|'));
+            boolean optionalAndAbsent = isOptionalProprietary(file)
+                    && !Files.exists(CHANGELOG_ROOT.resolve(file));
             if (!optionalAndAbsent && !current.contains(identity)) {
                 missing.add(identity);
             }

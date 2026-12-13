@@ -1,4 +1,5 @@
 *** xref:09_architecture_decisions/index.adoc[]
+**** xref:09_architecture_decisions/037_per-publication-proprietary-data-loads.adoc[]
 **** xref:09_architecture_decisions/036_reactor-aggregators-and-torg-codex-module.adoc[]
 **** xref:09_architecture_decisions/035_catalog-entry-tags.adoc[]
 **** xref:09_architecture_decisions/034_editorial-select-controls-and-preview-tabs.adoc[]

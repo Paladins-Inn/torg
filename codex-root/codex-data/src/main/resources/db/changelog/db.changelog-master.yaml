@@ -34,3 +34,9 @@ databaseChangeLog:
   - include:
       file: 2026-12-13-001-expand.yaml
       relativeToChangelogFile: true
+  - include:
+      file: ../load/alternative-home-rules/alternative-home-rules.yaml
+      relativeToChangelogFile: true
+      # Proprietary per-publication data load (ADR-037); absent in public checkouts.
+      # noinspection YAMLSchemaValidation
+      errorIfMissing: false

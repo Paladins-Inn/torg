@@ -130,6 +130,7 @@ The project is a Maven Reactor with strict Hexagonal Architecture boundaries enf
 | 034 | `034_editorial-select-controls-and-preview-tabs.adoc` |
 | 035 | `035_catalog-entry-tags.adoc` |
 | 036 | `036_reactor-aggregators-and-torg-codex-module.adoc` |
+| 037 | `037_per-publication-proprietary-data-loads.adoc` |
 
 > This index MUST be kept in sync whenever an ADR is added, renamed, or superseded.
 

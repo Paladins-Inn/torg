@@ -1,0 +1,69 @@
+:adr-title: Per-Publication Proprietary Data Loads
+:adr-state: Proposed
+:adr-date: ./.
+:adr-expires: ./.
+:adr-author: klenkes74
+:adr-body: klenkes74
+:adr-seq: 037
+:adr-short: ADR-{adr-seq}
+= {adr-short} -- {adr-title}
+include::partial$config.adoc[]
+
+[cols="<.<8h,<.<12a", frame="topbot", grid="rows"]
+|===
+| ADR | {adr-short}
+| Title | {adr-title}
+| State | {adr-state}
+| Author | {adr-author}
+| Decision Body | {adr-body}
+| Valid from | {adr-date}
+| Expires | {adr-expires}
+|===
+
+== Context
+
+The proprietary catalog data is loaded by the single changeset `2` in `db/load/torg-data-load.yaml`. It reads
+the CSV files in `db/load/` with `loadData`. The changeset and the CSV files are git-ignored and exist only in
+fully checked-out local working copies.
+
+The CSV files have the format of the schema at the time of changeset `2`. Later changesets changed that schema
+(for example, the cosm columns moved to the `torg_*_cosms` tables, {adr-018}). The checksum of a `loadData`
+changeset covers its CSV content, so adding rows to these files changes the checksum of an applied changeset.
+Existing databases then fail Liquibase validation, which contradicts the immutability rule of {adr-011}.
+
+New publications, such as Infiniverse titles, still need to be added to the catalog.
+
+== Decision
+
+. **One directory per publication.** The data of a newly added publication lives in its own directory
+  `db/load/<name>/`, for example `db/load/alternative-home-rules/`. The directory is git-ignored like the other
+  proprietary data.
+. **One changelog per directory.** The directory contains a changelog `<name>.yaml` with changesets
+  `<name>-NNN` (for example `alternative-home-rules-001`). `db.changelog-master.yaml` includes it after all
+  other changelogs with `errorIfMissing: false`, so a public checkout without the directory still migrates.
+. **Current schema format.** The CSV files of such a directory match the *current* schema: one CSV per table,
+  including the collection tables (`torg_perk_cosms`, `torg_threat_cosms`, `torg_entry_tag`, …). No staging or
+  temporary tables are used. The changeset loads the files in foreign-key order with `loadData`.
+. **Self-contained.** The directory also carries the publication itself (`torg_publication`,
+  `torg_publication_product_ids`), the product assignments of new and extended perk groups, and the tags of
+  its entries ({adr-035}). Existing CSV files and the changesets `2` and `free-1` are never modified.
+. **Guard tests.** `LiquibaseChangelogGuardTest` treats every changelog below such a directory like
+  `load/torg-data-load.yaml`: its manifest entry and its changeset identities are checked only when the file
+  is present.
+
+== Consequences
+
+*Positive:*
+
+* New publications can be added without touching applied changesets; existing databases keep validating.
+* The data of a publication stays together and can be reviewed, replaced, or removed as one unit.
+* A later changeset of the same publication (`<name>-002`) can correct its data without affecting others.
+
+*Negative / Trade-offs:*
+
+* The changeset IDs of these directories do not follow the `<YYYY-MM-DD>-<seq>-<phase>` naming scheme.
+* The CSV files must be kept in sync with the current schema when they are written. Later schema changes
+  migrate the already-loaded rows like all other data.
+* The proprietary data is spread over several changelogs instead of one.
+
+<<<

@@ -8,9 +8,9 @@ import de.kaiserpfalz.liquibase.DatabaseChangeLog;
 import de.kaiserpfalz.liquibase.DatabaseChangeLogLock;
 import de.kaiserpfalz.liquibase.DatabaseChangeLogLockRepository;
 import de.kaiserpfalz.liquibase.DatabaseChangeLogRepository;
-import de.paladinsinn.torg.codex.data.repository.ThreatRepository;
-import de.paladinsinn.torg.codex.data.repository.SpellRepository;
 import de.paladinsinn.torg.codex.data.repository.PerkRepository;
+import de.paladinsinn.torg.codex.data.repository.SpellRepository;
+import de.paladinsinn.torg.codex.data.repository.ThreatRepository;
 import liquibase.integration.spring.SpringLiquibase;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -90,6 +90,8 @@ class LiquibaseImportIT {
     private static void assumeProprietaryData() {
         assumeTrue(Files.exists(PROPRIETARY_LOAD), "proprietary catalog data is not available");
     }
+
+    private static final String ALTERNATIVE_HOME_RULES = "infiniverse-alternatives-home-rules";
 
     // -----------------------------------------------------------------------
     // Tests: Liquibase metadata
@@ -245,8 +247,8 @@ class LiquibaseImportIT {
         assumeProprietaryData();
 
         assertThat(multiValued("torg_perk_cosms", "perk_id"))
-                .as("54 of the 58 encoded perk rows named several cosms; 4 named a single cosm in list form")
-                .isEqualTo(54);
+                .as("58 perks name several cosms")
+                .isEqualTo(58);
         assertThat(multiValued("torg_miracle_list_cosms", "list_id")).isEqualTo(3);
         assertThat(multiValued("torg_power_list_cosms", "list_id")).isEqualTo(1);
         assertThat(multiValued("torg_miracle_list_unlocking_perks", "list_id")).isEqualTo(5);
@@ -288,5 +290,105 @@ class LiquibaseImportIT {
                 Integer.class);
 
         assertThat(remaining).isZero();
+    }
+
+    // -----------------------------------------------------------------------
+    // Tests: per-publication data load "Torg Alternatives" (ADR-037)
+    // -----------------------------------------------------------------------
+
+    @Test
+    @DisplayName("Changeset alternative-home-rules-001 was executed and loaded the publication")
+    void alternativeHomeRules_publicationWasLoaded() {
+        assumeProprietaryData();
+
+        assertThat(changeLogRepository.findByChangesetId("alternative-home-rules-001"))
+                .isNotEmpty()
+                .allSatisfy(log -> assertThat(log.getExecType()).isIn("EXECUTED", "RERAN", "MARK_RAN"));
+        assertThat(jdbcTemplate.queryForList(
+                "SELECT p.name, p.primary_product_id, p.third_party, i.product_id FROM torg_publication p "
+                        + "JOIN torg_publication_product_ids i ON i.publication_id = p.id WHERE p.codex_id = ?",
+                ALTERNATIVE_HOME_RULES))
+                .singleElement()
+                .satisfies(row -> {
+                    assertThat(row.get("name")).isEqualTo("Torg Alternatives");
+                    assertThat(((Number) row.get("primary_product_id")).longValue()).isEqualTo(179303L);
+                    assertThat(((Number) row.get("product_id")).longValue()).isEqualTo(179303L);
+                    assertThat(row.get("third_party")).isEqualTo("Talon Dunning");
+                });
+    }
+
+    @Test
+    @DisplayName("Torg Alternatives perks, perk groups and threats are loaded with cosms and products")
+    void alternativeHomeRules_entriesWereLoaded() {
+        assumeProprietaryData();
+
+        assertThat(countByProduct("torg_perk_products", "perk_id")).isEqualTo(ALTERNATIVE_HOME_RULES_PERKS);
+        assertThat(countByProduct("torg_threat_products", "threat_id")).isEqualTo(10);
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT count(*) FROM torg_perk_products pp WHERE pp.product = ? "
+                        + "AND NOT EXISTS (SELECT 1 FROM torg_perk_cosms c WHERE c.perk_id = pp.perk_id)",
+                Integer.class, ALTERNATIVE_HOME_RULES)).isZero();
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT count(*) FROM torg_threat_products tp WHERE tp.product = ? "
+                        + "AND NOT EXISTS (SELECT 1 FROM torg_threat_cosms c WHERE c.threat_id = tp.threat_id)",
+                Integer.class, ALTERNATIVE_HOME_RULES)).isZero();
+        assertThat(jdbcTemplate.queryForList(
+                "SELECT c.cosm FROM torg_perk_cosms c JOIN torg_perk p ON p.id = c.perk_id "
+                        + "JOIN torg_perk_products pp ON pp.perk_id = p.id AND pp.product = ? "
+                        + "WHERE p.name = 'Edeinos Tribe' ORDER BY c.cosm", String.class, ALTERNATIVE_HOME_RULES))
+                .containsExactly("core-earth", "living-land");
+        assertThat(jdbcTemplate.queryForList(
+                "SELECT lower(g.name) FROM torg_perk_group g JOIN torg_perk_group_products gp ON gp.group_id = g.id "
+                        + "WHERE gp.product = ?", String.class, ALTERNATIVE_HOME_RULES))
+                .contains("general", "skill", "faction");
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT count(*) FROM torg_perk p JOIN torg_perk_products pp ON pp.perk_id = p.id AND pp.product = ? "
+                        + "WHERE NOT EXISTS (SELECT 1 FROM torg_perk_group g "
+                        + "JOIN torg_perk_group_products gp ON gp.group_id = g.id AND gp.product = pp.product "
+                        + "WHERE p.perk_group = lower(replace(g.name, ' ', '-')))",
+                Integer.class, ALTERNATIVE_HOME_RULES))
+                .as("every perk group of a Torg Alternatives perk is assigned to the publication")
+                .isZero();
+        assertThat(jdbcTemplate.queryForList(
+                "SELECT s.skill FROM torg_threat t JOIN torg_threat_skills s ON s.threat_id = t.id "
+                        + "JOIN torg_threat_products tp ON tp.threat_id = t.id AND tp.product = ? "
+                        + "WHERE t.name = 'Core Earth Spartan'", String.class, ALTERNATIVE_HOME_RULES))
+                .contains("DODGE", "FIRE_COMBAT");
+    }
+
+    @Test
+    @DisplayName("Every new Torg Alternatives entry is tagged Homebrew > Alternative Home Rules")
+    void alternativeHomeRules_entriesAreTagged() {
+        assumeProprietaryData();
+
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT parent.name FROM torg_tag t JOIN torg_tag parent ON parent.id = t.parent_id "
+                        + "WHERE t.name = 'Alternative Home Rules'", String.class)).isEqualTo("Homebrew");
+        assertThat(untagged("torg_perk_products", "perk_id", "PERK")).isZero();
+        assertThat(untagged("torg_threat_products", "threat_id", "THREAT")).isZero();
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT count(*) FROM torg_entry_tag e JOIN torg_tag t ON t.id = e.tag_id "
+                        + "WHERE t.name = 'Alternative Home Rules' AND e.entry_area = 'PERK_GROUP'",
+                Integer.class)).isEqualTo(3);
+    }
+
+    /** Number of Torg Alternatives perks: General, Faction and Cursed Perks plus Touch of Darkness. */
+    private static final int ALTERNATIVE_HOME_RULES_PERKS = 40;
+
+    private int countByProduct(String table, String owner) {
+        Integer count = jdbcTemplate.queryForObject(
+                "SELECT count(DISTINCT " + owner + ") FROM " + table + " WHERE product = ?",
+                Integer.class, ALTERNATIVE_HOME_RULES);
+        return count == null ? 0 : count;
+    }
+
+    private int untagged(String productTable, String owner, String area) {
+        Integer count = jdbcTemplate.queryForObject(
+                "SELECT count(*) FROM " + productTable + " p WHERE p.product = ? AND NOT EXISTS ("
+                        + "SELECT 1 FROM torg_entry_tag e JOIN torg_tag t ON t.id = e.tag_id "
+                        + "WHERE e.entry_id = p." + owner + " AND e.entry_area = ? "
+                        + "AND t.name = 'Alternative Home Rules')",
+                Integer.class, ALTERNATIVE_HOME_RULES, area);
+        return count == null ? 0 : count;
     }
 }

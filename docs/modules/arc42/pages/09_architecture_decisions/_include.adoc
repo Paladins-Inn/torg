@@ -34,3 +34,4 @@
 :adr-034: xref:arc42:page$09_architecture_decisions/034_editorial-select-controls-and-preview-tabs.adoc[&uparrow;ADR-034]
 :adr-035: xref:arc42:page$09_architecture_decisions/035_catalog-entry-tags.adoc[&uparrow;ADR-035]
 :adr-036: xref:arc42:page$09_architecture_decisions/036_reactor-aggregators-and-torg-codex-module.adoc[&uparrow;ADR-036]
+:adr-037: xref:arc42:page$09_architecture_decisions/037_per-publication-proprietary-data-loads.adoc[&uparrow;ADR-037]

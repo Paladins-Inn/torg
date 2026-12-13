@@ -16,3 +16,4 @@ changelog/2026-12-11-002-migrate.yaml|2026-12-11-002-migrate|codex
 changelog/2026-12-12-001-expand.yaml|2026-12-12-001-expand|codex
 changelog/2026-12-12-002-migrate.yaml|2026-12-12-002-migrate|codex
 changelog/2026-12-13-001-expand.yaml|2026-12-13-001-expand|codex
+load/alternative-home-rules/alternative-home-rules.yaml|alternative-home-rules-001|codex
