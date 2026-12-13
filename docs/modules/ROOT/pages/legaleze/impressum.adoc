@@ -1,0 +1,83 @@
+= Legal Notice (Impressum)
+include::partial$config.adoc[]
+:description: Legal notice (Impressum) of the Torg Codex according to German law (§ 5 DDG, § 18 MStV).
+:lang: en
+:toc-title: Contents
+:sectnums!:
+:operator-name: Kaiserpfalz EDV-Service
+:operator-owner: Roland T. Lichti
+:operator-street: Darmstädter Str. 12
+:operator-city: 64625 Bensheim
+:operator-country: Germany
+:operator-email: rlichti@kaiserpfalz-edv.de
+:operator-phone: [enter phone number]
+:operator-vat-id: [enter VAT identification number according to § 27a UStG, or delete this line if none exists]
+:notice-date: 13 December 2026
+
+// Maintenance note: German law (§ 5 Digitale-Dienste-Gesetz, DDG) requires this information to be easily
+// recognisable, directly accessible and permanently available. It covers the whole Torg Codex: the web reader,
+// the REST API and the Discord bot. This text does not replace legal advice; fill in the placeholders above and
+// have it reviewed before publication.
+
+As of: {notice-date}
+
+This legal notice applies to the Torg Codex, including its web reader, its REST API and its Discord bot.
+
+== Information according to § 5 DDG
+
+{operator-name} +
+Owner: {operator-owner} +
+{operator-street} +
+{operator-city} +
+{operator-country}
+
+The business is run by a sole proprietor and is not entered in the commercial register (Handelsregister).
+
+== Contact
+
+Email: {operator-email} +
+Phone: {operator-phone}
+
+== VAT identification number
+
+VAT identification number according to § 27a of the German VAT Act (Umsatzsteuergesetz): {operator-vat-id}
+
+== Responsible for the content according to § 18 (2) MStV
+
+{operator-owner} +
+{operator-street} +
+{operator-city} +
+{operator-country}
+
+== Consumer dispute resolution
+
+We are neither willing nor obliged to take part in dispute resolution proceedings before a consumer arbitration
+board (§ 36 of the German Consumer Dispute Resolution Act, VSBG).
+
+== Liability for content
+
+We create the content of the Torg Codex with care.
+We cannot guarantee that it is correct, complete and up to date; the published rulebooks are authoritative.
+As a service provider we are responsible for our own content according to the general laws (§ 7 (1) DDG).
+We are not obliged to monitor transmitted or stored third-party information (§§ 8 to 10 DDG).
+If we become aware of an infringement of the law, we remove the content concerned without delay.
+
+== Liability for links
+
+The Torg Codex contains links to external websites of third parties, for example to DriveThruRPG.
+We have no influence on their content; the respective provider is responsible for it.
+At the time of linking we found no infringements of the law.
+If we become aware of an infringement, we remove the link without delay.
+
+== Copyright and trademarks
+
+The game content of _Torg Eternity_ is protected by copyright and used with permission of Ulisses Spiele.
+_Torg_ and _Torg: Eternity_ are trademarks of Ulisses Medien und Spiele Distributions GmbH.
+
+The software of the Torg Codex is licensed under the GNU Affero General Public License, version 3 or later.
+
+== Privacy
+
+How the Discord bot processes personal data is described in the
+xref:legaleze/data-protection.adoc[Datenschutzerklärung] (German, legally binding) and its
+xref:legaleze/data-protection.en.adoc[English translation].
