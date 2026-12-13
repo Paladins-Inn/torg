@@ -9,6 +9,10 @@
             <dd class="col-7 mb-0">
                 @if(item.markupValue() != null)
                     @template.codex.fragments.richText(content = item.markupValue())
+                @elseif(item.href() != null)
+                    <a href="${item.href()}" target="_blank" rel="noopener noreferrer" class="text-break">
+                        <i class="bi bi-box-arrow-up-right me-1" aria-hidden="true"></i>${item.plainValue()}
+                    </a>
                 @else
                     ${item.plainValue()}
                 @endif

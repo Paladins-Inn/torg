@@ -185,8 +185,9 @@ class HomePublicationThumbnailsTest {
         MvcResult catalogResult = mockMvc.perform(get("/publications"))
                 .andExpect(status().isOk())
                 .andReturn();
+        // The publication overview shows the same tiles as the homepage and therefore needs the script too.
         assertThat(catalogResult.getResponse().getContentAsString())
-                .doesNotContain("publication-thumbnails.js");
+                .contains("<script src=\"/js/publication-thumbnails.js\" defer></script>");
     }
 
     private static String extractMissingSection(final String html) {

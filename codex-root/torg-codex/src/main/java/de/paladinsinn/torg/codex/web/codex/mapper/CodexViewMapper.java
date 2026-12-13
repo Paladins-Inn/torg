@@ -7,64 +7,38 @@ package de.paladinsinn.torg.codex.web.codex.mapper;
 
 import de.paladinsinn.security.NotLoggedInUserDetails;
 import de.paladinsinn.torg.codex.api.security.CurrentUserCensorFactory;
-import de.paladinsinn.torg.codex.application.port.in.CatalogBrowseResult;
+import de.paladinsinn.torg.codex.application.port.in.*;
 import de.paladinsinn.torg.codex.application.port.in.CatalogBrowseResult.FacetOption;
 import de.paladinsinn.torg.codex.application.port.in.CatalogBrowseResult.PublicationSelection;
 import de.paladinsinn.torg.codex.application.port.in.CatalogBrowseResult.ResolvedEntry;
-import de.paladinsinn.torg.codex.application.port.in.CatalogDetailResult;
 import de.paladinsinn.torg.codex.application.port.in.CatalogDetailResult.LinkedEntryRef;
-import de.paladinsinn.torg.codex.application.port.in.CatalogFilterCriteria;
 import de.paladinsinn.torg.codex.application.port.in.CatalogFilterCriteria.PublicationFilter;
 import de.paladinsinn.torg.codex.application.port.in.CatalogFilterCriteria.SortDirection;
-import de.paladinsinn.torg.codex.application.port.in.CodexHomeOverview;
-import de.paladinsinn.torg.codex.application.port.in.PublicationDeckContribution;
-import de.paladinsinn.torg.codex.domain.deck.DeckType;
-import de.paladinsinn.torg.codex.domain.catalog.CatalogArea;
-import de.paladinsinn.torg.codex.domain.catalog.CatalogCategoryDescriptor;
-import de.paladinsinn.torg.codex.domain.catalog.ColumnDescriptor;
+import de.paladinsinn.torg.codex.application.port.out.CallerProductsPort;
+import de.paladinsinn.torg.codex.domain.access.OwnedProducts;
+import de.paladinsinn.torg.codex.domain.catalog.*;
 import de.paladinsinn.torg.codex.domain.catalog.ColumnDescriptor.CellKind;
-import de.paladinsinn.torg.codex.domain.catalog.DetailSectionDescriptor;
 import de.paladinsinn.torg.codex.domain.catalog.DetailSectionDescriptor.AttributeField;
 import de.paladinsinn.torg.codex.domain.catalog.DetailSectionDescriptor.Attributes;
 import de.paladinsinn.torg.codex.domain.catalog.DetailSectionDescriptor.Prose;
 import de.paladinsinn.torg.codex.domain.catalog.DetailSectionDescriptor.ProseMap;
-import de.paladinsinn.torg.codex.domain.catalog.FilterFacetDescriptor;
-import de.paladinsinn.torg.codex.domain.catalog.GroupingDimension;
+import de.paladinsinn.torg.codex.domain.deck.DeckType;
 import de.paladinsinn.torg.codex.domain.markup.Censor;
 import de.paladinsinn.torg.codex.domain.markup.EntityType;
 import de.paladinsinn.torg.codex.domain.model.CatalogEntry;
 import de.paladinsinn.torg.codex.domain.model.ClearanceLevel;
 import de.paladinsinn.torg.codex.domain.model.Publication;
-import de.paladinsinn.torg.codex.web.codex.model.AttributeGroupViewModel;
+import de.paladinsinn.torg.codex.web.codex.model.*;
 import de.paladinsinn.torg.codex.web.codex.model.AttributeGroupViewModel.AttributeItem;
-import de.paladinsinn.torg.codex.web.codex.model.CosmBadgeViewModel;
-import de.paladinsinn.torg.codex.web.codex.model.TagBadgeViewModel;
-import de.paladinsinn.torg.codex.web.codex.model.DetailViewModel;
 import de.paladinsinn.torg.codex.web.codex.model.DetailViewModel.DetailHeader;
-import de.paladinsinn.torg.codex.web.codex.model.GalleryImageViewModel;
-import de.paladinsinn.torg.codex.web.codex.model.GallerySectionViewModel;
 import de.paladinsinn.torg.codex.web.codex.model.DetailViewModel.PublicationContentTile;
-import de.paladinsinn.torg.codex.web.codex.model.FilterPanelViewModel;
 import de.paladinsinn.torg.codex.web.codex.model.FilterPanelViewModel.GroupingFacetGroup;
-import de.paladinsinn.torg.codex.web.codex.model.HomeViewModel;
 import de.paladinsinn.torg.codex.web.codex.model.HomeViewModel.CategoryCard;
 import de.paladinsinn.torg.codex.web.codex.model.HomeViewModel.PublicationCard;
-import de.paladinsinn.torg.codex.web.codex.model.PublicationThumbnailViewModel;
-import de.paladinsinn.torg.codex.web.codex.model.LinkedEntryViewModel;
-import de.paladinsinn.torg.codex.web.codex.model.NavContextViewModel;
-import de.paladinsinn.torg.codex.web.codex.model.NotFoundViewModel;
-import de.paladinsinn.torg.codex.web.codex.model.PublicationDeckGroupViewModel;
-import de.paladinsinn.torg.codex.web.codex.model.PublicationDeckLinkViewModel;
-import de.paladinsinn.torg.codex.web.codex.model.PublicationLinkViewModel;
-import de.paladinsinn.torg.codex.web.codex.model.RenderedProseSection;
-import de.paladinsinn.torg.codex.web.codex.model.RequiredProductViewModel;
-import de.paladinsinn.torg.codex.web.codex.model.SanitizedHtml;
-import de.paladinsinn.torg.codex.web.codex.model.TableCellViewModel;
-import de.paladinsinn.torg.codex.web.codex.model.TableRowViewModel;
-import de.paladinsinn.torg.codex.web.codex.model.TableViewModel;
 import de.paladinsinn.torg.codex.web.codex.model.TableViewModel.ColumnHeaderViewModel;
 import de.paladinsinn.torg.codex.web.codex.model.TableViewModel.PublicationFilterStatus;
-import de.paladinsinn.torg.codex.web.codex.model.TeaserViewModel;
+import de.paladinsinn.torg.codex.web.notification.CsrfViewModel;
+import de.paladinsinn.torg.codex.web.notification.WebNotificationSupport;
 import lombok.RequiredArgsConstructor;
 import lombok.Setter;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -74,21 +48,16 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import org.springframework.web.util.UriComponentsBuilder;
-import de.paladinsinn.torg.codex.web.notification.CsrfViewModel;
-import de.paladinsinn.torg.codex.web.notification.WebNotificationSupport;
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
 /**
  * Maps generic application browse/overview/detail results and category metadata descriptors into
  * reader UI view models (FR-016, W3).
  *
  * <p>Never accesses {@code ProductOwnershipResolver} or {@code GrantedAuthority} directly;
- * prose censoring is obtained exclusively through {@link CurrentUserCensorFactory}.
+ * prose censoring is obtained exclusively through {@link CurrentUserCensorFactory}, the "owned" marker of
+ * publication tiles exclusively through {@link CallerProductsPort}.
  */
 @Component
 @RequiredArgsConstructor
@@ -98,6 +67,10 @@ public class CodexViewMapper {
 
     @Setter(onMethod_ = @Autowired(required = false))
     private WebNotificationSupport notificationSupport;
+
+    /** Ownership of the caller for the "owned" marker of publication tiles; without it no tile is marked. */
+    @Setter(onMethod_ = @Autowired(required = false))
+    private CallerProductsPort callerProducts;
 
     public boolean isSignedIn(final Authentication authentication) {
         return authentication != null
@@ -127,10 +100,10 @@ public class CodexViewMapper {
                 .map(c -> new CategoryCard(c.area(), c.accessibleCount()))
                 .toList();
         List<PublicationCard> owned = overview.ownedPublications().stream()
-                .map(this::toPublicationCard)
+                .map(pub -> toPublicationCard(pub, CatalogArea.PUBLICATION.detailPath(pub.slug()), true))
                 .toList();
         List<PublicationCard> missing = overview.missingPublications().stream()
-                .map(this::toPublicationCard)
+                .map(pub -> toPublicationCard(pub, CatalogArea.PUBLICATION.detailPath(pub.slug()), false))
                 .toList();
         int roundedPercent = (int) Math.round(overview.unlockedPercentage());
         return new HomeViewModel(nav, cards, owned, missing, roundedPercent);
@@ -199,7 +172,8 @@ public class CodexViewMapper {
                 rows,
                 rows.size(),
                 result.totalAccessibleInCategory(),
-                pubStatus);
+                pubStatus,
+                toPublicationCards(area, result.entries(), authentication));
     }
 
     public DetailViewModel toDetailViewModel(
@@ -363,6 +337,8 @@ public class CodexViewMapper {
                                 if (!rendered.isEmpty()) {
                                     items.add(new AttributeItem(field.label(), "", rendered));
                                 }
+                            } else if (field.renderAsLink() && isExternalUrl(raw.trim())) {
+                                items.add(new AttributeItem(field.label(), raw.trim(), null, raw.trim()));
                             } else {
                                 items.add(new AttributeItem(field.label(), raw.trim(), null));
                             }
@@ -458,18 +434,50 @@ public class CodexViewMapper {
                 .toList();
     }
 
-    private PublicationCard toPublicationCard(final Publication pub) {
-        String publisher = pub.thirdParty() == null || pub.thirdParty().isBlank()
-                ? "Ulisses Spiele"
-                : pub.thirdParty();
+    /**
+     * Builds the tiles of the publication overview; the "owned" marker is only set for signed-in callers, based on
+     * their effective ownership from {@link CallerProductsPort}.
+     */
+    private List<PublicationCard> toPublicationCards(
+            final CatalogArea area,
+            final List<ResolvedEntry> entries,
+            final Authentication authentication) {
+        if (area != CatalogArea.PUBLICATION) {
+            return List.of();
+        }
+        OwnedProducts owned = isSignedIn(authentication) && callerProducts != null
+                ? callerProducts.current()
+                : null;
+        return entries.stream()
+                .filter(resolved -> resolved.entry() instanceof Publication)
+                .map(resolved -> {
+                    Publication pub = (Publication) resolved.entry();
+                    return toPublicationCard(
+                            pub,
+                            area.detailPath(resolved.canonicalSlug()),
+                            owned != null && owned.codexIds().contains(pub.codexId()));
+                })
+                .toList();
+    }
+
+    private PublicationCard toPublicationCard(final Publication pub, final String detailPath, final boolean owned) {
+        boolean thirdParty = pub.thirdParty() != null && !pub.thirdParty().isBlank();
         return new PublicationCard(
                 pub.codexId(),
                 pub.name(),
-                CatalogArea.PUBLICATION.detailPath(pub.slug()),
-                publisher,
+                detailPath,
+                thirdParty ? pub.thirdParty() : "Ulisses Spiele",
                 pub.coverURL(),
                 pub.productUrl(),
-                toThumbnail(pub));
+                toThumbnail(pub),
+                thirdParty,
+                owned);
+    }
+
+    /** Only absolute http(s) URLs become links, so no {@code javascript:} or relative target can be injected. */
+    private static boolean isExternalUrl(final String value) {
+        String lower = value.toLowerCase(Locale.ROOT);
+        return lower.startsWith("https://") || lower.startsWith("http://");
     }
 
     private static PublicationThumbnailViewModel toThumbnail(final Publication pub) {

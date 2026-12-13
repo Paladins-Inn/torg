@@ -32,14 +32,9 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
-import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_CLASS;
-import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_METHOD;
-import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.BEFORE_TEST_CLASS;
-import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.BEFORE_TEST_METHOD;
+import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 /**
  * End-to-end MockMvc tests for User Story 1 (landing overview, generic 17-category tabular views,
@@ -109,7 +104,9 @@ class CodexCategoryBrowseControllerTest {
                 .getResponse();
 
         String html = response.getContentAsString();
-        assertThat(html).contains("<!DOCTYPE html>", "<table", "id=\"catalog-results\"");
+        assertThat(html).contains("<!DOCTYPE html>", "id=\"catalog-results\"");
+        // The publication overview renders tiles like the homepage instead of a table.
+        assertThat(html).contains(area == CatalogArea.PUBLICATION ? "publication-tile" : "<table");
 
         if (area.isProductBound()) {
             String seedPrefix = "DRM-" + area.productBoundType().orElseThrow().tag() + "-";

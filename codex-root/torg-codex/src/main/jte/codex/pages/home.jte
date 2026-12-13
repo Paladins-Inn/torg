@@ -64,32 +64,7 @@
             </div>
             <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-xl-4 g-3">
                 @for(var pub : model.missingPublications())
-                    <div class="col">
-                        <div class="card h-100 shadow-sm">
-                            <div class="card-body d-flex flex-column">
-                                <a href="${pub.detailPath()}"
-                                   aria-labelledby="pub-title-${pub.codexId()}"
-                                   class="text-decoration-none d-block publication-card-link">
-                                    @template.codex.fragments.publicationThumbnail(
-                                        url = pub.thumbnailUrl(),
-                                        fallbackUrl = pub.thumbnailFallbackUrl(),
-                                        alt = pub.name(),
-                                        extraClass = "mb-3 mx-auto"
-                                    )
-                                    <h3 id="pub-title-${pub.codexId()}" class="h6 card-title mb-1">${pub.name()}</h3>
-                                </a>
-                                <div class="small text-muted mb-3">${pub.publisher()}</div>
-                                @if(pub.storeUrl() != null)
-                                    <div class="mt-auto">
-                                        <a href="${pub.storeUrl()}" target="_blank" rel="noopener noreferrer"
-                                           class="btn btn-sm btn-outline-primary w-100">
-                                            <i class="bi bi-box-arrow-up-right me-1"></i>DriveThruRPG
-                                        </a>
-                                    </div>
-                                @endif
-                            </div>
-                        </div>
-                    </div>
+                    @template.codex.fragments.publicationTile(pub = pub)
                 @endfor
             </div>
         </section>

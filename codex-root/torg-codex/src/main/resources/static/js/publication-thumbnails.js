@@ -40,16 +40,24 @@
         }
     }
 
-    function initAll() {
-        var images = document.querySelectorAll(".publication-thumbnail .publication-thumbnail-img");
+    function initAll(root) {
+        var scope = root && root.querySelectorAll ? root : document;
+        var images = scope.querySelectorAll(".publication-thumbnail .publication-thumbnail-img");
         for (var i = 0; i < images.length; i++) {
             initThumbnail(images[i]);
         }
     }
 
     if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", initAll);
+        document.addEventListener("DOMContentLoaded", function () {
+            initAll(document);
+        });
     } else {
-        initAll();
+        initAll(document);
     }
+
+    // htmx replaces the publication overview tiles on search and filter changes.
+    document.addEventListener("htmx:afterSwap", function (event) {
+        initAll(event.target);
+    });
 })();

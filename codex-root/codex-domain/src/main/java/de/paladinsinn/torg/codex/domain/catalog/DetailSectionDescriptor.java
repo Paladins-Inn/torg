@@ -33,21 +33,36 @@ public sealed interface DetailSectionDescriptor<E extends CatalogEntry>
      * @param label           display label
      * @param valueExtractor  raw or formatted string extractor (empty/null values are skipped)
      * @param renderAsMarkup  when {@code true}, value passes through {@code Censor} before rendering
+     * @param renderAsLink    when {@code true}, the plain value is an absolute external URL rendered as a link
      * @param <E>             the catalog entry type
      */
     record AttributeField<E extends CatalogEntry>(
             String label,
             Function<E, String> valueExtractor,
-            boolean renderAsMarkup) {
+            boolean renderAsMarkup,
+            boolean renderAsLink) {
 
         public static <E extends CatalogEntry> AttributeField<E> plain(
                 final String label, final Function<E, String> extractor) {
-            return new AttributeField<>(label, extractor, false);
+            return new AttributeField<>(label, extractor, false, false);
         }
 
         public static <E extends CatalogEntry> AttributeField<E> markup(
                 final String label, final Function<E, String> extractor) {
-            return new AttributeField<>(label, extractor, true);
+            return new AttributeField<>(label, extractor, true, false);
+        }
+
+        /**
+         * Creates a field whose plain value is an absolute external URL, rendered as a link on detail pages.
+         *
+         * @param label     display label
+         * @param extractor extractor of the URL (empty/null values are skipped)
+         * @param <E>       the catalog entry type
+         * @return the link field
+         */
+        public static <E extends CatalogEntry> AttributeField<E> link(
+                final String label, final Function<E, String> extractor) {
+            return new AttributeField<>(label, extractor, false, true);
         }
     }
 

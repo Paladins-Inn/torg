@@ -5,44 +5,13 @@
 
 package de.paladinsinn.torg.codex.domain.catalog;
 
-import de.paladinsinn.torg.codex.domain.catalog.DetailSectionDescriptor.AttributeField;
-import de.paladinsinn.torg.codex.domain.catalog.DetailSectionDescriptor.Attributes;
-import de.paladinsinn.torg.codex.domain.catalog.DetailSectionDescriptor.EmbeddedReferences;
-import de.paladinsinn.torg.codex.domain.catalog.DetailSectionDescriptor.GalleryImage;
-import de.paladinsinn.torg.codex.domain.catalog.DetailSectionDescriptor.ImageGallery;
-import de.paladinsinn.torg.codex.domain.catalog.DetailSectionDescriptor.Prose;
-import de.paladinsinn.torg.codex.domain.catalog.DetailSectionDescriptor.ProseMap;
+import de.paladinsinn.torg.codex.domain.catalog.DetailSectionDescriptor.*;
 import de.paladinsinn.torg.codex.domain.deck.Deck;
 import de.paladinsinn.torg.codex.domain.deck.DeckArchiveLayout;
 import de.paladinsinn.torg.codex.domain.markup.EntityType;
-import de.paladinsinn.torg.codex.domain.model.Article;
-import de.paladinsinn.torg.codex.domain.model.CatalogEntry;
-import de.paladinsinn.torg.codex.domain.model.Cosm;
-import de.paladinsinn.torg.codex.domain.model.DifficultyNumber;
-import de.paladinsinn.torg.codex.domain.model.Item;
-import de.paladinsinn.torg.codex.domain.model.Miracle;
-import de.paladinsinn.torg.codex.domain.model.MiracleList;
-import de.paladinsinn.torg.codex.domain.model.Perk;
-import de.paladinsinn.torg.codex.domain.model.PerkGroup;
-import de.paladinsinn.torg.codex.domain.model.Power;
-import de.paladinsinn.torg.codex.domain.model.PowerList;
-import de.paladinsinn.torg.codex.domain.model.Publication;
-import de.paladinsinn.torg.codex.domain.model.Race;
-import de.paladinsinn.torg.codex.domain.model.Shard;
-import de.paladinsinn.torg.codex.domain.model.Spell;
-import de.paladinsinn.torg.codex.domain.model.SpellList;
-import de.paladinsinn.torg.codex.domain.model.Tag;
-import de.paladinsinn.torg.codex.domain.model.Threat;
-import de.paladinsinn.torg.codex.domain.model.Vehicle;
-import de.paladinsinn.torg.codex.domain.model.VehicleWeapon;
+import de.paladinsinn.torg.codex.domain.model.*;
 
-import java.util.Collection;
-import java.util.Collections;
-import java.util.EnumMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -483,7 +452,7 @@ public final class CatalogCategoryRegistry {
                                         p -> p.thirdParty() == null || p.thirdParty().isBlank() ? "Ulisses Spiele" : p.thirdParty()),
                                 AttributeField.plain("Primary Product ID",
                                         p -> p.primaryProductId() > 0 ? String.valueOf(p.primaryProductId()) : ""),
-                                AttributeField.plain("DriveThruRPG Store", Publication::productUrl)))),
+                                AttributeField.link("DriveThruRPG Store", Publication::productUrl)))),
                 null);
     }
 

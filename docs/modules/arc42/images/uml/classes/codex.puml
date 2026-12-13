@@ -163,13 +163,16 @@ class ArticleSummaryDto {
 
 class AttributeField {
 	{field} -label : String
+	{field} -renderAsLink : boolean
 	{field} -renderAsMarkup : boolean
 	{field} -valueExtractor : Function
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
 	{method} +label () : String
+	{method}  {static} +link ( label : String , extractor : Function ) : AttributeField
 	{method}  {static} +markup ( label : String , extractor : Function ) : AttributeField
 	{method}  {static} +plain ( label : String , extractor : Function ) : AttributeField
+	{method} +renderAsLink () : boolean
 	{method} +renderAsMarkup () : boolean
 	{method} +toString () : String
 	{method} +valueExtractor () : Function
@@ -187,10 +190,12 @@ class AttributeGroupViewModel {
 
 
 class AttributeItem {
+	{field} -href : String
 	{field} -label : String
 	{field} -plainValue : String
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
+	{method} +href () : String
 	{method} +label () : String
 	{method} +markupValue () : SanitizedHtml
 	{method} +plainValue () : String
@@ -898,6 +903,7 @@ class CodexViewMapper {
 	{method} -buildCategoryUrl ( basePath : String , criteria : CatalogFilterCriteria , publicationParam : String , sortKey : String , dir : SortDirection ) : String
 	{method} -buildDetailViewModel ( nav : NavContextViewModel , rawDescriptor : CatalogCategoryDescriptor , entry : CatalogEntry , canonicalSlug : String , cosmLabels : Map , embeddedReferences : Map , publications : List ) : DetailViewModel
 	{method} -buildSortUrl ( basePath : String , criteria : CatalogFilterCriteria , nextSortKey : String , nextDir : SortDirection ) : String
+	{method}  {static} -isExternalUrl ( value : String ) : boolean
 	{method} +isSignedIn ( authentication : Authentication ) : boolean
 	{method} -mapPublications ( codexIds : Set , resolvedPublications : List ) : List
 	{method}  {static} -tagBadges ( area : CatalogArea , tags : List ) : List
@@ -908,7 +914,8 @@ class CodexViewMapper {
 	{method} +toHomeViewModel ( overview : CodexHomeOverview , authentication : Authentication ) : HomeViewModel
 	{method} +toNavContext ( activeArea : CatalogArea , authentication : Authentication ) : NavContextViewModel
 	{method} +toNotFoundViewModel ( activeArea : CatalogArea , title : String , message : String , authentication : Authentication ) : NotFoundViewModel
-	{method} -toPublicationCard ( pub : Publication ) : PublicationCard
+	{method} -toPublicationCard ( pub : Publication , detailPath : String , owned : boolean ) : PublicationCard
+	{method} -toPublicationCards ( area : CatalogArea , entries : List , authentication : Authentication ) : List
 	{method}  {static} -toPublicationDeckGroups ( contributions : List ) : List
 	{method}  {static} -toPublicationParam ( filter : PublicationFilter ) : String
 	{method} -toTableRow ( area : CatalogArea , descriptor : CatalogCategoryDescriptor , resolved : ResolvedEntry , cosmLabels : Map , censor : Censor ) : TableRowViewModel
@@ -4364,16 +4371,22 @@ class PublicationCard {
 	{field} -coverUrl : String
 	{field} -detailPath : String
 	{field} -name : String
+	{field} -owned : boolean
 	{field} -publisher : String
 	{field} -storeUrl : String
+	{field} -thirdParty : boolean
 	{method} +codexId () : String
 	{method} +coverUrl () : String
 	{method} +detailPath () : String
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
+	{method} +logoAlt () : String
+	{method} +logoClass () : String
 	{method} +name () : String
+	{method} +owned () : boolean
 	{method} +publisher () : String
 	{method} +storeUrl () : String
+	{method} +thirdParty () : boolean
 	{method} +thumbnail () : PublicationThumbnailViewModel
 	{method} +thumbnailFallbackUrl () : String
 	{method} +thumbnailUrl () : String
@@ -5508,6 +5521,7 @@ class TableViewModel {
 	{method} +headers () : List
 	{method} +matchingCount () : int
 	{method} +nav () : NavContextViewModel
+	{method} +publicationCards () : List
 	{method} +publicationFilter () : PublicationFilterStatus
 	{method} +rows () : List
 	{method} +toString () : String
@@ -6535,6 +6549,7 @@ CodexOverviewService "1" o-- "0..*"  CatalogArea : sources
 CodexOverviewService *--  CallerProductsPort : callerProducts
 CodexOverviewService ..|>  CodexOverviewQuery
 CodexViewMapper *--  CurrentUserCensorFactory : censorFactory
+CodexViewMapper -->  CallerProductsPort : callerProducts
 CodexViewMapper -->  WebNotificationSupport : notificationSupport
 Column "1" o-- "0..*"  Option : options
 ColumnDescriptor *--  CellKind : kind
@@ -7068,6 +7083,7 @@ TableCellViewModel *--  CellKind : kind
 TableCellViewModel *--  SanitizedHtml : markupValue
 TableRowViewModel "1" o-- "0..*"  TableCellViewModel : cells
 TableViewModel "1" o-- "0..*"  ColumnHeaderViewModel : headers
+TableViewModel "1" o-- "0..*"  PublicationCard : publicationCards
 TableViewModel "1" o-- "0..*"  TableRowViewModel : rows
 TableViewModel *--  CatalogArea : area
 TableViewModel *--  FilterPanelViewModel : filterPanel

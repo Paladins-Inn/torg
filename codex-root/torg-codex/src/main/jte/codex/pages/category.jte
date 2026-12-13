@@ -21,4 +21,7 @@
     @if(model.filterPanel().publicationParam() != null)
         </div>
     @endif
+    @if(model.area() == de.paladinsinn.torg.codex.domain.catalog.CatalogArea.PUBLICATION)
+        <script src="/js/publication-thumbnails.js" defer></script>
+    @endif
 `)

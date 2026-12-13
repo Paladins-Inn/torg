@@ -78,7 +78,9 @@ class PublicationDetailThumbnailTest {
             int headerEnd = html.indexOf("</header>");
             assertThat(thumbIdx).isGreaterThan(0).isLessThan(headerEnd);
             String headerHtml = html.substring(html.indexOf("<header"), headerEnd);
-            assertThat(headerHtml).doesNotContain("<a ");
+            // The thumbnail stays unlinked; the only link in the header is the DriveThruRPG store link.
+            assertThat(headerHtml.split("<a ", -1)).hasSize(2);
+            assertThat(headerHtml).contains("<a href=\"https://www.drivethrurpg.com/product/287803\"");
         }
     }
 

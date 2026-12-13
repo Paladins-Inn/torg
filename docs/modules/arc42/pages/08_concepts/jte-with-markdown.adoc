@@ -290,8 +290,17 @@ What is never cached or logged:
 On the reader landing page (`codex/pages/home.jte`), Available Sourcebooks cards display the publication's 140-pixel DriveThruRPG thumbnail directly in the browser without any server-side image download, probe, or metadata lookup during build, startup, or homepage rendering.
 
 - **Pure link derivation**: `Publication.thumbnailUrl()` and `Publication.thumbnailFallbackUrl()` format `https://www.drivethrurpg.com/images/3444/{primaryProductId}-thumb140.jpg` and `.png` whenever `primaryProductId > 0`; nonpositive IDs omit the `<img>` element and render only the neutral frame.
-- **Browser-only fallback and placeholder**: `/js/publication-thumbnails.js` (loaded on `home.jte` and publication `detail.jte` with `defer`) attaches `load` and `error` listeners before checking `img.complete`, reveals decoded images by adding `.is-loaded` to `.publication-thumbnail` (transitioning `opacity` from `0` to `1` inside a fixed `140x190` CSS-pixel frame), and on the first error consumes `data-fallback-src` once to try the `.png` URL. If both fail, or when JavaScript is disabled, the neutral placeholder remains visible without broken-image indicators or layout shift, and text and links stay usable.
+- **Browser-only fallback and placeholder**: `/js/publication-thumbnails.js` (loaded on `home.jte`, the publication overview `category.jte` and publication `detail.jte` with `defer`; it re-initializes images swapped in by htmx) attaches `load` and `error` listeners before checking `img.complete`, reveals decoded images by adding `.is-loaded` to `.publication-thumbnail` (transitioning `opacity` from `0` to `1` inside a fixed `140x190` CSS-pixel frame), and on the first error consumes `data-fallback-src` once to try the `.png` URL. If both fail, or when JavaScript is disabled, the neutral placeholder remains visible without broken-image indicators or layout shift, and text and links stay usable.
 - **Transport**: Image elements use `loading="lazy"` and `referrerpolicy="no-referrer"` so requests go directly from the browser to the public CDN without Codex credentials or a referrer.
+
+== Publication tiles
+
+The homepage's Available Sourcebooks section and the publication overview (`/publications`) render the same tile (`codex/fragments/publicationTile.jte`, view model `HomeViewModel.PublicationCard`); the overview shows the tiles instead of the category table, while search and filters keep working via htmx.
+
+- **Publisher logo**: Ulisses Spiele content shows `/icons/torg_logo.webp`, Infiniverse (third-party) content `/icons/third_party.webp`, as a CSS background with `role="img"` and an `aria-label` naming the publisher.
+- **"Owned" marker**: shown only to signed-in callers for publications in their effective ownership, which `CodexViewMapper` obtains exclusively through `CallerProductsPort` (the single ownership mechanism, constitution Principle V). Anonymous callers never see the marker.
+- **No codex id**: the codex id only appears in element ids, never as visible text.
+- **Store link on the detail page**: attribute fields declared with `AttributeField.link(...)` render their value as an external link (`target="_blank"`, `rel="noopener noreferrer"`), and only when the value is an absolute `http(s)` URL; the publication's "DriveThruRPG Store" attribute uses it.
 
 == Publication detail content tiles and filtered lists
 

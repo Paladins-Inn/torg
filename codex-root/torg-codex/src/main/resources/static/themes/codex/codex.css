@@ -447,6 +447,26 @@ a.entity-ref {
     opacity: 1;
 }
 
+/* Publication tiles: publisher logo (Ulisses Spiele / Infiniverse) and DriveThruRPG ownership marker */
+.publication-tile-logo {
+    display: inline-block;
+    height: 1.75rem;
+    max-width: 60%;
+    background-repeat: no-repeat;
+    background-position: left center;
+    background-size: contain;
+}
+
+.publication-tile-logo-ulisses {
+    width: 6.25rem; /* torg_logo.webp is 1080 x 305 */
+    background-image: url("/icons/torg_logo.webp");
+}
+
+.publication-tile-logo-infiniverse {
+    width: 4.6rem; /* third_party.webp is 596 x 228 */
+    background-image: url("/icons/third_party.webp");
+}
+
 /* Image gallery (card decks, ADR-032) */
 .image-gallery-thumb {
     aspect-ratio: 3 / 4;

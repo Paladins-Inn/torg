@@ -35,15 +35,17 @@ public record HomeViewModel(
     }
 
     /**
-     * Summary card for an owned or missing publication on the landing page.
+     * Publication tile on the landing page and in the publication overview.
      *
-     * @param codexId    publication codex id
+     * @param codexId    publication codex id (used for element ids only, never displayed)
      * @param name       publication title
      * @param detailPath codex publication detail URL
      * @param publisher  publisher or Infiniverse author label
      * @param coverUrl   DriveThruRPG cover image URL (nullable)
      * @param storeUrl   DriveThruRPG product page URL (nullable)
      * @param thumbnail  DriveThruRPG 140px thumbnail URLs (nullable)
+     * @param thirdParty {@code true} for Infiniverse (third-party) content, {@code false} for Ulisses Spiele content
+     * @param owned      {@code true} when the signed-in caller owns the publication on DriveThruRPG
      */
     public record PublicationCard(
             String codexId,
@@ -52,7 +54,50 @@ public record HomeViewModel(
             String publisher,
             String coverUrl,
             String storeUrl,
-            PublicationThumbnailViewModel thumbnail) {
+            PublicationThumbnailViewModel thumbnail,
+            boolean thirdParty,
+            boolean owned) {
+
+        /**
+         * Creates an Ulisses Spiele tile that is not marked as owned.
+         *
+         * @param codexId    publication codex id
+         * @param name       publication title
+         * @param detailPath codex publication detail URL
+         * @param publisher  publisher label
+         * @param coverUrl   cover image URL (nullable)
+         * @param storeUrl   DriveThruRPG product page URL (nullable)
+         * @param thumbnail  thumbnail URLs (nullable)
+         */
+        public PublicationCard(
+                final String codexId,
+                final String name,
+                final String detailPath,
+                final String publisher,
+                final String coverUrl,
+                final String storeUrl,
+                final PublicationThumbnailViewModel thumbnail) {
+            this(codexId, name, detailPath, publisher, coverUrl, storeUrl, thumbnail, false, false);
+        }
+
+        /**
+         * Returns the CSS class of the publisher logo ({@code /icons/third_party.webp} for Infiniverse content,
+         * {@code /icons/torg_logo.webp} for Ulisses Spiele content).
+         *
+         * @return the logo CSS class
+         */
+        public String logoClass() {
+            return thirdParty ? "publication-tile-logo-infiniverse" : "publication-tile-logo-ulisses";
+        }
+
+        /**
+         * Returns the alternative text of the publisher logo.
+         *
+         * @return {@code "Infiniverse"} for third-party content, otherwise {@code "Ulisses Spiele"}
+         */
+        public String logoAlt() {
+            return thirdParty ? "Infiniverse" : "Ulisses Spiele";
+        }
 
         /**
          * Returns the primary thumbnail URL, or {@code null} when unavailable.

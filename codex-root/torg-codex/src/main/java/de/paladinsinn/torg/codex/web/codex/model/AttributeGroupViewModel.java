@@ -16,12 +16,24 @@ import java.util.List;
 public record AttributeGroupViewModel(String title, List<AttributeItem> items) {
 
     /**
-     * Single labeled attribute value (either plain escaped text or pre-sanitized markup).
+     * Single labeled attribute value (either plain escaped text, an external link or pre-sanitized markup).
      *
      * @param label       field label
      * @param plainValue  plain text value when {@code markupValue == null}
      * @param markupValue censored and sanitized HTML when rendered as markup
+     * @param href        absolute http(s) URL the plain value links to (nullable)
      */
-    public record AttributeItem(String label, String plainValue, SanitizedHtml markupValue) {
+    public record AttributeItem(String label, String plainValue, SanitizedHtml markupValue, String href) {
+
+        /**
+         * Creates an attribute without a link.
+         *
+         * @param label       field label
+         * @param plainValue  plain text value when {@code markupValue == null}
+         * @param markupValue censored and sanitized HTML when rendered as markup
+         */
+        public AttributeItem(final String label, final String plainValue, final SanitizedHtml markupValue) {
+            this(label, plainValue, markupValue, null);
+        }
     }
 }
