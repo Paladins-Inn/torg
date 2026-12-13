@@ -75,9 +75,9 @@ The resulting data flow at startup:
 ** A CNI that enforces Kubernetes NetworkPolicies.
    The management port must be reachable only from watcher pods; no other policy may grant broader access.
 * A container image of {system} in a registry the cluster can pull from (see <<step-image>>).
-* A configured Keycloak realm with the editorial clients, as described in xref:editorial-keycloak-setup.adoc[].
+* A configured Keycloak realm with the editorial clients, as described in xref:for-administrators/editorial-keycloak-setup.adoc[].
   You need the values for the five `EDITORIAL_*` variables from
-  xref:editorial-keycloak-setup.adoc#environment[Step 7: Environment variables].
+  xref:for-administrators/editorial-keycloak-setup.adoc#environment[Step 7: Environment variables].
 * The `argocd` CLI and `kubectl` for the verification steps.
 * CloudNativePG metadata inheritance configured as described in <<watcher-metadata>>.
 
@@ -133,7 +133,7 @@ they are not container environment variables.
 | `PROTECTION_CLIENT_SECRET` | `EDITORIAL_PROTECTION_CLIENT_SECRET` | *yes*
 |===
 
-The meaning of each value is explained in xref:editorial-keycloak-setup.adoc#environment[the Keycloak guide].
+The meaning of each value is explained in xref:for-administrators/editorial-keycloak-setup.adoc#environment[the Keycloak guide].
 
 === 2.1 Create the secrets
 
@@ -489,7 +489,7 @@ curl -s http://localhost:8081/actuator/health
 Expected: `"status":"UP"`.
 
 . Open `https://codex.torganized-play.org/` in a browser.
-  Verify the admin login with an editorial account as described in xref:editorial-keycloak-setup.adoc[].
+  Verify the admin login with an editorial account as described in xref:for-administrators/editorial-keycloak-setup.adoc[].
 
 . Verify watcher metadata and API access without printing Secret data:
 +
@@ -560,7 +560,7 @@ Verify that the application container's restart count increases and that the adm
 
 | Admin surfaces deny every request
 | `SPRING_PROFILES_ACTIVE` is not `k8s` (which groups in `editorial`), or mounted editorial files are incomplete.
-  Further causes in the xref:editorial-keycloak-setup.adoc#troubleshooting[Keycloak troubleshooting].
+  Further causes in the xref:for-administrators/editorial-keycloak-setup.adoc#troubleshooting[Keycloak troubleshooting].
 
 | Keycloak shows `Invalid parameter: redirect_uri`
 | The `k8s` profile is inactive or the configured forwarded-header handling has been overridden (Step 3.1).

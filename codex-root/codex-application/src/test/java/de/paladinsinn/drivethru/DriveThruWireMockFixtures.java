@@ -10,6 +10,7 @@ import de.paladinsinn.drivethru.client.DriveThruProperties;
 import de.paladinsinn.drivethru.client.DriveThruRPGClient;
 import de.paladinsinn.drivethru.client.DriveThruRPGClientConfig;
 import io.micrometer.core.instrument.MeterRegistry;
+import org.springframework.web.client.RestClient;
 
 /**
  * Shared identifiers of the declarative WireMock stubs under
@@ -58,7 +59,7 @@ public final class DriveThruWireMockFixtures {
      * @return client proxy
      */
     public static DriveThruRPGClient client(final WireMockRuntimeInfo wireMock, final MeterRegistry registry) {
-        return new DriveThruRPGClientConfig().driveThruRPGClient(properties(wireMock), registry);
+        return new DriveThruRPGClientConfig().driveThruRPGClient(properties(wireMock), registry, RestClient.builder());
     }
 
     /**

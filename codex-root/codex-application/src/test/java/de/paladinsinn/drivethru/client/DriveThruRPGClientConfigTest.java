@@ -21,27 +21,13 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.client.HttpServerErrorException;
+import org.springframework.web.client.RestClient;
 
 import java.time.Duration;
 import java.util.Map;
 
-import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
-import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
-import static com.github.tomakehurst.wiremock.client.WireMock.equalToJson;
-import static com.github.tomakehurst.wiremock.client.WireMock.get;
-import static com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor;
-import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
-import static com.github.tomakehurst.wiremock.client.WireMock.stubFor;
-import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
-import static com.github.tomakehurst.wiremock.client.WireMock.verify;
-import static de.paladinsinn.drivethru.DriveThruWireMockFixtures.ACCESS_TOKEN;
-import static de.paladinsinn.drivethru.DriveThruWireMockFixtures.APPLICATION_KEY;
-import static de.paladinsinn.drivethru.DriveThruWireMockFixtures.CORE_RULES_ID;
-import static de.paladinsinn.drivethru.DriveThruWireMockFixtures.ORDER_PRODUCT_ID;
-import static de.paladinsinn.drivethru.DriveThruWireMockFixtures.PUBLISHER_ID;
-import static de.paladinsinn.drivethru.DriveThruWireMockFixtures.REFRESH_TOKEN;
-import static de.paladinsinn.drivethru.DriveThruWireMockFixtures.ROTATED_REFRESH_TOKEN;
-import static de.paladinsinn.drivethru.DriveThruWireMockFixtures.SOURCEBOOK_ID;
+import static com.github.tomakehurst.wiremock.client.WireMock.*;
+import static de.paladinsinn.drivethru.DriveThruWireMockFixtures.*;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -67,7 +53,7 @@ class DriveThruRPGClientConfigTest {
     void setUp(final WireMockRuntimeInfo wireMock) {
         registry = new SimpleMeterRegistry();
         properties = DriveThruWireMockFixtures.properties(wireMock);
-        client = new DriveThruRPGClientConfig().driveThruRPGClient(properties, registry);
+        client = new DriveThruRPGClientConfig().driveThruRPGClient(properties, registry, RestClient.builder());
     }
 
     @AfterEach
@@ -143,7 +129,7 @@ class DriveThruRPGClientConfigTest {
         Metrics.addRegistry(global);
         try {
             DriveThruRPGClient standalone = new DriveThruRPGClientConfig()
-                    .driveThruRPGClient(DriveThruWireMockFixtures.properties(wireMock));
+                    .driveThruRPGClient(DriveThruWireMockFixtures.properties(wireMock), RestClient.builder());
 
             assertThat(standalone.authenticate(APPLICATION_KEY).getAccessToken()).isEqualTo(ACCESS_TOKEN);
 

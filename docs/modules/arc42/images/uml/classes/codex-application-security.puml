@@ -187,11 +187,12 @@ class EditorialSecurityConfig {
 	{method}  {static} -disabled ( http : HttpSecurity , status : int ) : SecurityFilterChain
 	{method} ~editorialApi ( http : HttpSecurity , permissions : KeycloakEditorialPermissions ) : SecurityFilterChain
 	{method} ~editorialBrowser ( http : HttpSecurity , permissions : KeycloakEditorialPermissions , uiCors : CorsConfigurationSource ) : SecurityFilterChain
-	{method} ~editorialPermissions ( identities : EditorialIdentityPort , mappings : EditorialPublicationResources ) : KeycloakEditorialPermissions
+	{method} ~editorialPermissions ( identities : EditorialIdentityPort , mappings : EditorialPublicationResources , restClientBuilder : Builder ) : KeycloakEditorialPermissions
 	{method}  {static} ~editorialProvider ( clients : ObjectProvider , decoders : ObjectProvider , resources : OAuth2ResourceServerProperties ) : EditorialProvider
 	{method} ~editorialPublicationReconciler ( registry : EditorialPublicationRegistry ) : EditorialPublicationReconciler
-	{method} ~editorialPublicationRegistry ( mappings : EditorialPublicationResources ) : EditorialPublicationRegistry
+	{method} ~editorialPublicationRegistry ( mappings : EditorialPublicationResources , restClientBuilder : Builder ) : EditorialPublicationRegistry
 	{method}  {static} -editorsPath ( req : HttpServletRequest ) : boolean
+	{method}  {static} -keycloakClient ( restClientBuilder : Builder ) : RestClient
 	{method}  {static} -problem ( res : HttpServletResponse , status : int , code : String ) : void
 	{method}  {static} -unavailable ( failure : Throwable ) : boolean
 }

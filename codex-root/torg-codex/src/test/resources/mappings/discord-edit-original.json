@@ -1,0 +1,8 @@
+{
+  "request": {
+    "method": "PATCH",
+    "urlPath": "/webhooks/app-1/token-1/messages/@original",
+    "headers": { "Content-Type": { "contains": "application/json" } }
+  },
+  "response": { "status": 200, "headers": { "Content-Type": "application/json" }, "body": "{}" }
+}

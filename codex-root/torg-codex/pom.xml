@@ -17,7 +17,7 @@
 
   <groupId>de.paladins-inn.torg.codex</groupId>
   <artifactId>torg-codex</artifactId>
-  <version>1.2.0-SNAPSHOT</version>
+  <version>1.3.0-SNAPSHOT</version>
   <name>torg-codex</name>
   <description>torg-codex web application</description>
 
@@ -108,12 +108,26 @@
     <dependency>
       <groupId>de.paladins-inn.torg.codex</groupId>
       <artifactId>codex-domain</artifactId>
-      <version>1.2.0-SNAPSHOT</version>
+      <version>1.3.0-SNAPSHOT</version>
     </dependency>
     <dependency>
       <groupId>de.paladins-inn.torg.codex</groupId>
       <artifactId>codex-application</artifactId>
-      <version>1.2.0-SNAPSHOT</version>
+      <version>1.3.0-SNAPSHOT</version>
+    </dependency>
+
+    <!-- Spring Boot 4 ships the RestClient.Builder auto-configuration (observation, HTTP client settings) in its own
+         module; all outbound REST clients (DriveThruRPG, Keycloak, Discord) are built from the injected builder. -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-restclient</artifactId>
+    </dependency>
+
+    <!-- Discord interactions adapter (ADR-038): converts the sanitized card HTML into Discord Markdown. -->
+    <dependency>
+      <groupId>com.vladsch.flexmark</groupId>
+      <artifactId>flexmark-html2md-converter</artifactId>
+      <version>0.64.8</version>
     </dependency>
 
     <!-- Architecture-conformance testing (T004): codex is the aggregator module that can see
@@ -139,7 +153,7 @@
     <dependency>
       <groupId>de.paladins-inn.torg.codex</groupId>
       <artifactId>codex-data</artifactId>
-      <version>1.2.0-SNAPSHOT</version>
+      <version>1.3.0-SNAPSHOT</version>
     </dependency>
 
     <dependency>

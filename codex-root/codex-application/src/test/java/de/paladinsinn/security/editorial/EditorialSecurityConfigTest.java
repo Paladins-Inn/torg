@@ -13,11 +13,7 @@ import de.paladinsinn.torg.codex.application.port.out.EditorialPermissionsPort.U
 import de.paladinsinn.torg.codex.application.port.out.EditorialPublicationRegistry;
 import de.paladinsinn.torg.codex.application.port.out.EditorialPublicationResources;
 import jakarta.servlet.Filter;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.*;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.ObjectProvider;
@@ -41,67 +37,33 @@ import org.springframework.security.oauth2.client.web.HttpSessionOAuth2Authoriza
 import org.springframework.security.oauth2.client.web.HttpSessionOAuth2AuthorizedClientRepository;
 import org.springframework.security.oauth2.core.OAuth2AccessToken;
 import org.springframework.security.oauth2.core.endpoint.OAuth2AccessTokenResponse;
-import org.springframework.security.oauth2.jwt.BadJwtException;
-import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.security.oauth2.jwt.JwtClaimNames;
-import org.springframework.security.oauth2.jwt.JwtDecoder;
-import org.springframework.security.oauth2.jwt.JwtDecoderFactory;
+import org.springframework.security.oauth2.jwt.*;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.client.RestClient;
 import org.springframework.web.context.support.AnnotationConfigWebApplicationContext;
 import org.springframework.web.util.UriComponentsBuilder;
 import org.springframework.web.util.UriUtils;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
-import static de.paladinsinn.security.editorial.EditorialSecurityFixtures.AUDIENCE;
-import static de.paladinsinn.security.editorial.EditorialSecurityFixtures.AUTHORIZATION_URI;
-import static de.paladinsinn.security.editorial.EditorialSecurityFixtures.BROWSER_CLIENT;
-import static de.paladinsinn.security.editorial.EditorialSecurityFixtures.ISSUER;
-import static de.paladinsinn.security.editorial.EditorialSecurityFixtures.LIFETIME;
-import static de.paladinsinn.security.editorial.EditorialSecurityFixtures.MINUTE;
-import static de.paladinsinn.security.editorial.EditorialSecurityFixtures.longAgo;
-import static de.paladinsinn.security.editorial.EditorialSecurityFixtures.soon;
-import static de.paladinsinn.security.editorial.EditorialSecurityFixtures.SUBJECT;
-import static de.paladinsinn.security.editorial.EditorialSecurityFixtures.accessToken;
-import static de.paladinsinn.security.editorial.EditorialSecurityFixtures.browser;
-import static de.paladinsinn.security.editorial.EditorialSecurityFixtures.browserLogin;
-import static de.paladinsinn.security.editorial.EditorialSecurityFixtures.protection;
-import static de.paladinsinn.security.editorial.EditorialSecurityFixtures.roles;
+import static de.paladinsinn.security.editorial.EditorialSecurityFixtures.*;
 import static de.paladinsinn.security.editorial.EditorialSecurityWebFixtures.FAIL;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.startsWith;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.reset;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.mockito.Mockito.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.*;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.head;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 /**
  * Verifies the editorial security configuration (ADR-007, ADR-025, ADR-026): the stateless admin API chain with
@@ -196,7 +158,7 @@ class EditorialSecurityConfigTest {
         var config = new EditorialSecurityConfig(EditorialSecurityFixtures.provider(mock(JwtDecoder.class)));
 
         var bean = config.editorialPermissions(mock(EditorialIdentityPort.class),
-                mock(EditorialPublicationResources.class));
+                mock(EditorialPublicationResources.class), RestClient.builder());
 
         assertThat(bean.roles(Map.of("resource_access", Map.of(AUDIENCE, Map.of("roles", List.of(CHIEF))))))
                 .extracting(Object::toString).containsExactly(CHIEF);
@@ -207,7 +169,7 @@ class EditorialSecurityConfigTest {
         var config = new EditorialSecurityConfig(new EditorialProvider(null, null,
                 EditorialSecurityFixtures.jwtProperties(), null));
 
-        assertThat(config.editorialPublicationRegistry(mock(EditorialPublicationResources.class)))
+        assertThat(config.editorialPublicationRegistry(mock(EditorialPublicationResources.class), RestClient.builder()))
                 .isSameAs(EditorialPublicationRegistry.NONE);
     }
 
@@ -218,7 +180,7 @@ class EditorialSecurityConfigTest {
         UUID publication = UUID.randomUUID();
         when(mappings.resourceOf(publication)).thenReturn(Optional.of("res-core"));
 
-        var registry = config.editorialPublicationRegistry(mappings);
+        var registry = config.editorialPublicationRegistry(mappings, RestClient.builder());
 
         assertThat(registry).isInstanceOf(KeycloakEditorialPublicationRegistry.class);
         assertThat(registry.register(publication, "core-rulebook")).isTrue();

@@ -51,6 +51,19 @@ RBAC provides a structured and efficient way to manage access control in IT syst
 This approach enhances security, simplifies administration, and supports organizational policy enforcement.
 
 
+== Discord users ({adr-038})
+
+Users of the Discord bot are not a new role.
+A Discord user who registered a DriveThruRPG API key acts as a `Player`: the registration yields the same `ROLE_<codex-id>` authorities for the owned publications as a web login and is kept in memory for 12 hours.
+A user who is not registered acts as an anonymous reader with the free tier (`ROLE_core-rulebook`).
+For every interaction the adapter sets exactly this authentication into the `SecurityContext` of the worker thread and clears it afterwards; censoring and access decisions therefore come from the core like for the web reader ({adr-019}).
+The Discord users do not get the editorial roles.
+
+Deliberate exception: in a guild channel the bot publishes the *front side* of a card (header and attribute values, never prose) for all channel members, while access is decided against the requester's ownership.
+The full card goes only to the requester as an ephemeral message.
+The switch `torg.codex.discord.public-channel-cards=false` turns the public post off.
+See {adr-038} and the risk {tr003}.
+
 == Roles within DCIS
 
 The following roles are defined:

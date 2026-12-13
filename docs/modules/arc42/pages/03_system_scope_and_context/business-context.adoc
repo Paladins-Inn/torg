@@ -2,6 +2,14 @@
 include::partial$config.adoc[]
 
 == Torg Codex
+
+Players can read the Torg Codex in the web reader, through the REST API and in Discord.
+The Discord bot is not a separate system: it is an inbound adapter inside the Torg Codex ({adr-038}).
+Discord calls the signed HTTPS endpoint `/discord/interactions` of the Torg Codex for every slash command, and the
+Torg Codex calls the Discord REST API to register its commands and to send follow-up messages.
+Players register their DriveThruRPG API key with the bot (`/codex register`); ownership is then resolved by the
+same DriveThruRPG integration as for the web reader.
+
 .The business context of {system}.
 [plantuml,business-context]
 ----
@@ -22,11 +30,15 @@ together {
 rectangle <<External>> {
   [DriveThruRPG] as drivetrhu << External Service >>
   [Torganized Play SSO] <<SSO>> as sso
+  [Discord] as discord << External Service >>
 }
 
 [torg-codex] as codex <<Service>>
 
 player --> codex : read\nDriveThruRPG API-Key
+player --> discord : /codex commands
+discord --> codex : interactions (HTTPS, signed)
+codex --> discord : command registration,\nfollow-up messages
 
 editor --> sso : registers with
 editor --> codex : edit with OIDC
@@ -133,7 +145,6 @@ together {
   rectangle "Application Layer" {
     :UI Layer: as ui << Virtual >>
     :API Layer: as api << Virtual >>
-    :Discord Bot: as bot << System >>
   }
 }
 
@@ -158,9 +169,8 @@ player --> foundry : uses
 admin --> sso : configures
 
 foundry --> api
-discord <--> bot
-
-bot --> api
+discord --> codex : interactions\n(inbound adapter, ADR-038)
+codex --> discord : follow-up messages
 
 ui --> users
 ui --> arbitration
@@ -178,7 +188,7 @@ api --> codex
 
 mail <-- users : sends email
 mail --> player : sends email
-bot <-- users : sends message
+discord <-- users : sends message
 
 users <-.-> broker
 arbitration <-.-> broker

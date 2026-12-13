@@ -10,6 +10,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.security.oauth2.server.resource.autoconfigure.OAuth2ResourceServerProperties;
@@ -34,10 +35,9 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
-import org.springframework.web.cors.CorsConfigurationSource;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
@@ -47,10 +47,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.stream.Stream;
 
-import static jakarta.servlet.http.HttpServletResponse.SC_FORBIDDEN;
-import static jakarta.servlet.http.HttpServletResponse.SC_NO_CONTENT;
-import static jakarta.servlet.http.HttpServletResponse.SC_SERVICE_UNAVAILABLE;
-import static jakarta.servlet.http.HttpServletResponse.SC_UNAUTHORIZED;
+import static jakarta.servlet.http.HttpServletResponse.*;
 
 @Configuration(proxyBeanMethods = false)
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
@@ -73,24 +70,27 @@ public class EditorialSecurityConfig {
     }
 
     @Bean
-    KeycloakEditorialPermissions editorialPermissions(EditorialIdentityPort identities, EditorialPublicationResources mappings) {
-        var factory = new SimpleClientHttpRequestFactory();
-        factory.setConnectTimeout(CONNECT_TIMEOUT);
-        factory.setReadTimeout(READ_TIMEOUT);
-        return new KeycloakEditorialPermissions(provider, identities, mappings, RestClient.builder().requestFactory(factory).build());
+    KeycloakEditorialPermissions editorialPermissions(EditorialIdentityPort identities, EditorialPublicationResources mappings,
+                                                      RestClient.Builder restClientBuilder) {
+        return new KeycloakEditorialPermissions(provider, identities, mappings, keycloakClient(restClientBuilder));
     }
 
     /** Registers committed publications at the Protection API; without IdP configuration nothing is registered. */
     @Bean
-    EditorialPublicationRegistry editorialPublicationRegistry(EditorialPublicationResources mappings) {
+    EditorialPublicationRegistry editorialPublicationRegistry(EditorialPublicationResources mappings,
+                                                              RestClient.Builder restClientBuilder) {
         if (!provider.configured()) {
             return EditorialPublicationRegistry.NONE;
         }
+        return new KeycloakEditorialPublicationRegistry(provider, mappings, keycloakClient(restClientBuilder));
+    }
+
+    /** Keycloak client with short timeouts, built from a clone so the injected builder is never changed. */
+    private static RestClient keycloakClient(RestClient.Builder restClientBuilder) {
         var factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(CONNECT_TIMEOUT);
         factory.setReadTimeout(READ_TIMEOUT);
-        return new KeycloakEditorialPublicationRegistry(provider, mappings,
-                RestClient.builder().requestFactory(factory).build());
+        return restClientBuilder.clone().requestFactory(factory).build();
     }
 
     @Bean

@@ -216,7 +216,7 @@ A user without any of these roles is rejected at login with `insufficient_scope`
 
 Configure the environment as described in <<environment>> and start {system}.
 On Kubernetes, use the `k8s` profile and mounted Secrets instead; this profile also activates `editorial`.
-See xref:deployment-with-argocd.adoc#step-environment[Mounted Kubernetes configuration].
+See xref:for-administrators/deployment-with-argocd.adoc#step-environment[Mounted Kubernetes configuration].
 On startup and whenever a publication is created, {system} registers each publication in Keycloak as a resource:
 
 * *Name*: `publication:<codex-id>`
@@ -267,7 +267,7 @@ TIP: Use *Authorization* > *Evaluate* with a test user, the client `torg-codex-a
 This section describes non-Kubernetes deployments. On Kubernetes, `SPRING_PROFILES_ACTIVE=k8s` activates
 `editorial` through a profile group, and the same editorial property names come from mounted Secret files,
 not environment variables. Database properties also come from a mounted Secret.
-The xref:deployment-with-argocd.adoc#configuration-watcher[Helm configuration watcher] can restart the container
+The xref:for-administrators/deployment-with-argocd.adoc#configuration-watcher[Helm configuration watcher] can restart the container
 after Secret changes; config-tree imports alone do not watch files.
 
 === Required for the admin surfaces

@@ -59,7 +59,7 @@ class K8sConfigurationTest {
                     .isEqualTo("https://identity.example/realms/torg");
             assertThat(environment.getProperty("spring.security.oauth2.resourceserver.jwt.audiences"))
                     .isEqualTo("editorial-api");
-            assertThat(environment.getProperty("server.forward-headers-strategy")).isEqualTo("framework");
+            assertThat(environment.getProperty("server.request.header.forwarded.strategy")).isEqualTo("framework");
             assertThat(environment.getProperty("management.endpoint.shutdown.access")).isEqualTo("none");
             assertThat(context).doesNotHaveBean(ShutdownEndpoint.class);
         });

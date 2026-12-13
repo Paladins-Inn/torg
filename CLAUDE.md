@@ -13,7 +13,7 @@ The project is a Maven Reactor with strict Hexagonal Architecture boundaries enf
 | **`codex-domain`** | Pure domain models, domain events, domain services, deterministic markup pipeline (ADR-016). | Java SE, Lombok (`@Getter`, `@Builder`, `@AllArgsConstructor`, `@Slf4j`), `commonmark` / `flexmark-java`, OWASP HTML Sanitizer. | `org.springframework.*`, `jakarta.persistence.*`, JPA annotations, MapStruct mappers, AOP aspects. |
 | **`codex-application`** | Driving/driven port interfaces, use-case services, `MarkupConfiguration`, Keycloak/API-Key security integration, DriveThruRPG client, AOP aspects (ADR-015, ADR-016). | `codex-domain`, Spring Core/Context/Security/AOP, OpenAPI interfaces, MapStruct (`componentModel = "spring"`). | Direct JPA repository calls (must go through driven ports), `jakarta.persistence.*` entities. |
 | **`codex-data`** | Persistence only: JPA entities, Spring Data repositories, Liquibase migrations, persistence adapters (`@EnableTorgData`). | `codex-domain`, `codex-application` (port interfaces), Spring Data JPA, Liquibase, MapStruct. | Markup processing, security logic, DriveThruRPG integration, REST controllers. |
-| **`torg-codex`** | Spring Boot entry point, inbound REST controllers, JTE templates, DTO mappers, censoring composition. | `codex-domain`, `codex-application`, `codex-data`, Spring Web/Security, JTE, MapStruct. | Direct database queries bypassing application services/ports. |
+| **`torg-codex`** | Spring Boot entry point, inbound REST controllers, JTE templates, DTO mappers, censoring composition, Discord interactions adapter (`discord..`, ADR-038). | `codex-domain`, `codex-application`, `codex-data`, Spring Web/Security, JTE, MapStruct. | Direct database queries bypassing application services/ports. |
 | **`torg-domain`** | Generic, framework-free Torg Eternity building blocks (dice, bonus chart) (ADR-033). | Java SE, Lombok. | Spring, JPA, Jackson, any `codex*`/`torg-codex` or `dcis-*` module. |
 | **`torg-application`** | Generic Torg use cases and framework adapters; intentionally empty skeleton (ADR-033). | `torg-domain`, Spring Core/Context. | Any `codex*`/`torg-codex` or `dcis-*` module, persistence. |
 | **`dcis-domain`** | DCIS domain model (operatives, personnel file) and DCIS rules (ADR-033). | `codex-domain` (shared Torg vocabulary only), Java SE, Lombok. | `org.springframework.*`, `jakarta.persistence.*`, all other `codex*` modules. |
@@ -131,6 +131,7 @@ The project is a Maven Reactor with strict Hexagonal Architecture boundaries enf
 | 035 | `035_catalog-entry-tags.adoc` |
 | 036 | `036_reactor-aggregators-and-torg-codex-module.adoc` |
 | 037 | `037_per-publication-proprietary-data-loads.adoc` |
+| 038 | `038_discord-bot-inbound-adapter.adoc` |
 
 > This index MUST be kept in sync whenever an ADR is added, renamed, or superseded.
 
@@ -162,4 +163,4 @@ The project is a Maven Reactor with strict Hexagonal Architecture boundaries enf
 > This index MUST be kept in sync whenever a concept page is added, renamed, or superseded.
 > Per Rule 3.5: these concepts are binding. Deviation requires overriding reasons presented to, and explicitly confirmed by, the user before implementation.
 
-**Version**: 3.7.0 | **Base Ratified**: 2026-08-15 | **Last Amended**: 2026-12-12
+**Version**: 3.8.0 | **Base Ratified**: 2026-08-15 | **Last Amended**: 2026-12-13

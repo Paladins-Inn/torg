@@ -35,7 +35,9 @@ include::partial$config.adoc[]
 | Eingehende (treibende) Adapter-Schicht und Composition Root. Stellt REST-Controller
   (`api.controller..`), die generische Reader-Web-UI (`web.codex..` mit JTE, Bootstrap 5,
   Bootstrap Icons und htmx gemäß {adr-020} und {adr-021}), die isolierte reservierte
-  Admin-Oberfläche (`web.admin..`), Observability-Adapter (`api.observability..`) sowie
+  Admin-Oberfläche (`web.admin..`), Observability-Adapter (`api.observability..`), den
+  Discord-Bot als Interactions-Adapter (`discord..`, nur mit Profil `discord`, {adr-038}; siehe
+  xref:05_building_block_view/level2_discord-adapter.adoc[]) sowie
   `CatalogQueryConfiguration` und `CatalogBrowseConfiguration` bereit. Die Transaktionsgrenze
   (`@Transactional(readOnly = true)`) für Lesezugriffe liegt an dieser eingehenden Grenze.
 | Java 25, Spring Boot 4, JTE, Bootstrap 5, htmx, MapStruct

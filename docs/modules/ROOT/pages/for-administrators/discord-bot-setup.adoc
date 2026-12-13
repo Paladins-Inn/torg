@@ -1,0 +1,253 @@
+= Setting up the Discord bot
+include::partial$config.adoc[]
+:description: Operations guide to create the Discord application, configure the secrets and activate the Discord adapter of {system}.
+
+The Discord bot is an inbound adapter inside {system} ({adr-038}).
+Discord calls the HTTPS endpoint `/discord/interactions` for every slash command, autocomplete request and form submission.
+There is no gateway connection, no extra deployable and no extra database.
+
+This guide describes how to create the Discord application, how to provide the secrets, how to activate the adapter and how to operate it.
+End users find their instructions in xref:for-gamers/register-to-discord.adoc[].
+
+IMPORTANT: Without the profile `discord` {system} starts as before and `/discord/interactions` answers `404`.
+The adapter fails closed.
+
+== Overview
+
+[cols="1,2",options="header"]
+|===
+| Item | Value
+
+| Endpoint
+| `POST https://<host>/discord/interactions` on the existing ingress and host
+
+| Authentication of Discord
+| Ed25519 signature (`X-Signature-Ed25519`, `X-Signature-Timestamp`) verified with the public key of the application
+
+| Spring profile
+| `discord`
+
+| Secrets
+| `DISCORD_APPLICATION_ID`, `DISCORD_PUBLIC_KEY`, `DISCORD_BOT_TOKEN`
+|===
+
+== Create the Discord application
+
+. Open the https://discord.com/developers/applications[Discord Developer Portal] and create a *New Application*.
+. On *General Information* note the *Application ID* and the *Public Key*.
+. On *Bot* create the bot and copy the *Bot Token* (shown once; reset it if you lost it).
+  No privileged gateway intent is needed.
+. Keep the *Interactions Endpoint URL* field on *General Information* for later.
+  Discord validates the URL with a signed `PING` immediately when you save it, so the application must already run with the profile `discord` (see below).
+
+== Provide the secrets
+
+The secrets are read from the optional config tree `/etc/torg-codex/discord/` ({adr-027}).
+Every file name is the property name and the file content is the value.
+
+[cols="1,2",options="header"]
+|===
+| File / variable | Source
+
+| `DISCORD_APPLICATION_ID` | Application ID (General Information)
+| `DISCORD_PUBLIC_KEY` | Public Key (General Information), hex-encoded
+| `DISCORD_BOT_TOKEN` | Bot Token (Bot)
+|===
+
+.Kubernetes Secret
+[source,yaml]
+----
+apiVersion: v1
+kind: Secret
+metadata:
+  name: torg-codex-discord
+  namespace: torganized-play
+type: Opaque
+stringData:
+  DISCORD_APPLICATION_ID: "<application id>"
+  DISCORD_PUBLIC_KEY: "<public key>"
+  DISCORD_BOT_TOKEN: "<bot token>"
+----
+
+.Volume mount in the Deployment
+[source,yaml]
+----
+spec:
+  template:
+    spec:
+      containers:
+      - name: torg-codex
+        env:
+        - name: SPRING_PROFILES_ACTIVE
+          value: k8s,discord
+        volumeMounts:
+        - name: discord
+          mountPath: /etc/torg-codex/discord
+          readOnly: true
+      volumes:
+      - name: discord
+        secret:
+          secretName: torg-codex-discord
+----
+
+The import is optional.
+For local runs you may set the three values as environment variables instead.
+The directory can be moved with the property `torg.codex.k8s.discord-path`.
+
+== Activate the profile
+
+Set `SPRING_PROFILES_ACTIVE=k8s,discord`.
+The profile `k8s` does *not* activate the Discord adapter on its own.
+The profile `discord` sets `torg.codex.discord.enabled=true` and requires the three secrets; the application does not start with the profile if one is missing.
+
+== Optional configuration
+
+[cols="2m,1,3",options="header"]
+|===
+| Variable | Default | Meaning
+
+| TORG_CODEX_PUBLIC_BASE_URL
+| _empty_
+| Public base URL of the web reader, for example `https://codex.example.org`.
+  Used for the absolute links on the cards.
+  Set it, otherwise the cards carry no links to the web reader.
+
+| TORG_CODEX_DISCORD_HELP_URL
+| _empty_
+| Link to the user documentation page `register-to-discord` that `/codex help` shows.
+  Omitted when empty.
+
+| TORG_CODEX_DISCORD_PUBLIC_CHANNEL_CARDS
+| `true`
+| `false` turns the public front side in server channels off ({adr-038}, SE08).
+  The requester then only gets the private card.
+
+| TORG_CODEX_DISCORD_COMMANDS_PER_MINUTE
+| `10`
+| Rate limit per Discord user and minute.
+|===
+
+Further properties below `torg.codex.discord` (for example `session-ttl`, `worker-threads`, `worker-queue-capacity`, `max-timestamp-age`, `register-commands`, `api-base-url`) have sensible defaults and normally need no change.
+
+== Set the Interactions Endpoint URL
+
+After the deployment with the profile `discord` is running, enter `https://<host>/discord/interactions` as *Interactions Endpoint URL* in the Developer Portal and save.
+Discord sends a signed `PING`; the adapter answers with `PONG`.
+Saving fails if the application is unreachable from the internet, runs without the profile (`404`) or uses a wrong public key (`401`).
+
+Requests with a missing or invalid signature or with a timestamp older than five minutes are answered with `401`, unreadable JSON with `400`.
+The path has its own stateless security filter chain: no CSRF protection and no `ApiKey` header filter, the signature replaces both.
+
+== Invite the bot
+
+. In the Developer Portal open *OAuth2 > URL Generator*.
+. Select the scopes `applications.commands` and `bot`.
+. Select the bot permissions *Send Messages* and *Embed Links*.
+. Open the generated URL and add the bot to your server.
+
+The commands also work as user install (the application can be added to a user account) and in direct messages with the bot, so the bot does not have to be a member of every server.
+
+The adapter registers the slash command `/codex` with Discord when the application is ready.
+Global commands may take a while to appear for the users.
+If the registration fails, the application keeps running with the previous commands and logs the event `discord-commands-registration-failed`.
+
+== Operation
+
+* Run exactly *one replica*.
+  Registrations live in memory ({adr-038}, TR-004); with several replicas a user would be registered on only one of them.
+  A restart or a deployment drops all registrations, the users have to register again.
+* The adapter uses its own bounded executor `discordInteractionExecutor` (4 worker threads, queue of 100).
+  When the queue is full, users get _The bot is busy_.
+* The first library load of a user can take about a minute; the answer then arrives as a follow-up message.
+
+=== Rotating the bot token
+
+If the bot token leaked or must be rotated (TR-007):
+
+. Reset the token in the Developer Portal (*Bot > Reset Token*).
+. Update the value of `DISCORD_BOT_TOKEN` in the Kubernetes Secret.
+. The config tree is re-read when the pod restarts; restart the pod to be sure.
+. Check that the log event `discord-commands-registered` appears.
+
+The token is never logged.
+The public key is not secret and changes only if you create a new application.
+
+== Metrics and alerts
+
+The adapter exposes the following meters on `/actuator/prometheus`:
+
+[cols="2m,3",options="header"]
+|===
+| Meter | Description
+
+| torg.codex.discord.interactions
+| Timer, tags `command` (`ping`, `help`, `register`, `logout`, `list`, `show`, `autocomplete`, `unknown`) and `outcome` (`success`, `deferred`, `rate-limited`, `busy`, `invalid`, `unsupported`, `error`).
+
+| torg.codex.discord.followups
+| Counter, tags `command` and `outcome` (`success`, `error`) of the follow-up work after a deferred answer.
+
+| torg.codex.discord.sessions
+| Gauge: number of active registrations.
+
+| executor metrics for `discordInteractionExecutor`
+| Standard Micrometer executor metrics (queue size, active threads).
+|===
+
+Discord user ids, keys and tokens are never used as tags.
+
+.Example queries
+[source,promql]
+----
+# Rate of interactions per command and outcome
+sum by (command, outcome) (rate(torg_codex_discord_interactions_seconds_count[5m]))
+
+# 95th percentile of the synchronous answer time (Discord requires < 3 s)
+histogram_quantile(0.95, sum by (le) (rate(torg_codex_discord_interactions_seconds_bucket[5m])))
+
+# Failed follow-ups
+sum by (command) (increase(torg_codex_discord_followups_total{outcome="error"}[15m]))
+
+# Rate-limited and rejected requests
+sum(rate(torg_codex_discord_interactions_seconds_count{outcome=~"rate-limited|busy"}[5m]))
+
+# Registered users
+torg_codex_discord_sessions
+----
+
+NOTE: The `_bucket` series exist only if histogram publication is enabled for this timer.
+
+Log events (ECS `event.action`): `discord-registration`, `discord-interaction-rejected`, `discord-follow-up`, `discord-commands-registered`, `discord-commands-registration-failed`.
+See xref:arc42:08_concepts/observability.adoc[Observability].
+
+== Troubleshooting
+
+[cols="2,3",options="header",frame="topbot",grid="rows"]
+|===
+| Symptom | Check
+
+| Saving the Interactions Endpoint URL fails
+| The application must be running with the profile `discord`, be reachable via HTTPS from the internet and use the right public key.
+  `404` means the profile is missing, `401` a wrong public key or a clock that is off by more than five minutes.
+
+| Application does not start with the profile `discord`
+| One of the three secrets is missing.
+  Check the mount path `/etc/torg-codex/discord/` and the file names.
+
+| `/codex` does not appear
+| Check the log for `discord-commands-registered` or `discord-commands-registration-failed` (wrong token or application id).
+  Global commands can take a while; restart the Discord client.
+
+| Users get _Interaction failed_
+| Look at the `torg.codex.discord.interactions` timer and the executor queue.
+  Check the clock of the pod and whether the ingress forwards the headers `X-Signature-Ed25519` and `X-Signature-Timestamp` unchanged.
+
+| Users always see only free content
+| The registration expired or the pod restarted.
+  The gauge `torg.codex.discord.sessions` shows the current number of registrations.
+
+| Cards without links
+| `TORG_CODEX_PUBLIC_BASE_URL` is not set.
+
+| Users see _The bot is busy_ or _Too many requests_
+| Worker queue full or rate limit reached; check for command spam and the connection pool.
+|===

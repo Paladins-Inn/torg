@@ -1,11 +1,13 @@
 package de.paladinsinn.torg.codex.security;
 
 import de.paladinsinn.drivethru.ApiKeyFingerprint;
-import de.paladinsinn.drivethru.token.DrivethruToken;
 import de.paladinsinn.drivethru.DriveThruRPGService;
+import de.paladinsinn.drivethru.token.DrivethruToken;
 import de.paladinsinn.security.ApiKeyAuthenticationToken;
 import de.paladinsinn.security.ApiKeySessionAuthentication;
 import de.paladinsinn.security.DriveThruUserDetails;
+import de.paladinsinn.torg.codex.application.port.out.EditorialIdentityPort;
+import de.paladinsinn.torg.codex.application.port.out.EditorialPublicationResources;
 import de.paladinsinn.torg.codex.web.codex.CodexAuthController;
 import de.paladinsinn.torg.codex.web.codex.mapper.CodexViewMapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -16,21 +18,20 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.AuthenticationServiceException;
 import org.springframework.security.authentication.BadCredentialsException;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.test.context.junit.jupiter.web.SpringJUnitWebConfig;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-import de.paladinsinn.torg.codex.application.port.out.EditorialIdentityPort;
-import de.paladinsinn.torg.codex.application.port.out.EditorialPublicationResources;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.client.RestClient;
 import org.springframework.web.context.WebApplicationContext;
 import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 
@@ -41,12 +42,7 @@ import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doReturn;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.reset;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -313,6 +309,12 @@ class ApiKeySessionAuthenticationTest {
         @Bean
         EditorialPublicationResources editorialPublicationResources() {
             return mock(EditorialPublicationResources.class);
+        }
+
+        /** Stands in for Spring Boot's RestClient auto-configuration, which this slim context does not load. */
+        @Bean
+        RestClient.Builder restClientBuilder() {
+            return RestClient.builder();
         }
     }
 

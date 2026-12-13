@@ -57,6 +57,135 @@ authorization are unchanged by the multi-valued reference support.
 |===
 
 
+[[runtime-discord]]
+== Discord Interactions
+
+Discord calls `POST /discord/interactions` for every slash command, autocomplete request and form submission
+({adr-038}). The adapter verifies the Ed25519 signature first and answers within the Discord deadline of three
+seconds: immediately (`PING`, `help`, `logout`, the registration form, autocomplete) or with a deferred response
+that is completed later by editing the original message. Requests without a valid signature or with a timestamp
+older than five minutes get `401`. Deferred work runs on the bounded `discordInteractionExecutor`; its
+`TaskDecorator` clears the `SecurityContext` before and after every task.
+
+[[runtime-discord-register]]
+=== Registration (`/codex register`)
+
+The API key is entered in a private modal form, so it never appears as a chat message. It is passed once to the
+`AuthenticationManager`; only the resulting key-free authentication is kept in memory for 12 hours.
+
+[plantuml, runtime-discord-register]
+----
+@startuml runtime-discord-register
+skinparam sequenceMessageAlign center
+
+actor "Discord user" as user
+participant "Discord" as discord
+participant "DiscordInteraction\nController" as controller
+participant "Dispatcher" as dispatcher
+participant "discordInteraction\nExecutor" as executor
+participant "Registration\nService" as registration
+participant "AuthenticationManager\n(DriveThruAuthenticationProvider)" as auth
+participant "drivethru.library\ncache" as cache
+participant "DriveThruRPG" as dt
+participant "Session\nRegistry" as sessions
+
+user -> discord : /codex register
+discord -> controller : POST (signed, APPLICATION_COMMAND)
+controller -> dispatcher : verified interaction
+dispatcher --> discord : modal "Register your DriveThruRPG API key"
+discord -> user : private form
+user -> discord : submits the API key
+discord -> controller : POST (signed, MODAL_SUBMIT)
+controller -> dispatcher : verified interaction
+dispatcher -> executor : submit work
+dispatcher --> discord : deferred response (ephemeral)
+executor -> registration : register(discordUserId, apiKey)
+registration -> auth : authenticate(ApiKeyAuthenticationToken)
+auth -> cache : library of key fingerprint
+alt library not cached
+  cache -> dt : /auth_key, /order_products
+  dt --> cache : owned products
+end
+cache --> auth : ROLE_<codex-id> authorities
+auth --> registration : Authentication (key-free token copy)
+registration -> sessions : register(discordUserId, authentication)
+executor -> discord : edit original message:\n"You are registered. n publications unlocked ..."
+discord -> user : private confirmation
+@enduml
+----
+
+A rejected key ends with _DriveThruRPG rejected this API key_, an unreachable DriveThruRPG with _DriveThruRPG is
+currently not reachable_ (both private). The log events carry no key, token, or Discord user id.
+
+[[runtime-discord-show]]
+=== Showing an entry (`/codex show`)
+
+The reply depends on the place of the request. Access and censoring are decided against the requester: the worker
+thread runs with the stored authentication of the user, or with the anonymous free-tier authentication for
+unregistered users.
+
+.In a guild channel
+[plantuml, runtime-discord-show-channel]
+----
+@startuml runtime-discord-show-channel
+skinparam sequenceMessageAlign center
+
+actor "Requester" as user
+actor "Channel members" as members
+participant "Discord" as discord
+participant "Dispatcher" as dispatcher
+participant "discordInteraction\nExecutor" as executor
+participant "Catalog\nService" as catalog
+participant "Session\nRegistry" as sessions
+participant "CatalogBrowseQuery" as browse
+participant "CardMapper" as mapper
+
+user -> discord : /codex show area entry
+discord -> dispatcher : POST (signed, in guild)
+dispatcher -> executor : submit work
+dispatcher --> discord : deferred response (public)
+executor -> catalog : show(discordUserId, area, entry)
+catalog -> sessions : find(discordUserId)
+catalog -> catalog : SecurityContext := stored or anonymous
+catalog -> browse : findDetail(area, entry)
+browse --> catalog : resolved entry
+catalog -> mapper : toCard(entry)
+mapper --> catalog : front side + full card (censored per requester)
+catalog --> executor : card (SecurityContext cleared)
+executor -> discord : edit original: front side\n"Requested by @user"
+discord -> members : public front side (header and values)
+executor -> discord : ephemeral follow-up: full card
+discord -> user : full card, visible only to the requester
+@enduml
+----
+
+.In a direct message
+[plantuml, runtime-discord-show-dm]
+----
+@startuml runtime-discord-show-dm
+skinparam sequenceMessageAlign center
+
+actor "Requester" as user
+participant "Discord" as discord
+participant "Dispatcher" as dispatcher
+participant "discordInteraction\nExecutor" as executor
+participant "Catalog\nService" as catalog
+
+user -> discord : /codex show area entry (DM)
+discord -> dispatcher : POST (signed, no guild)
+dispatcher -> executor : submit work
+dispatcher --> discord : deferred response
+executor -> catalog : show(discordUserId, area, entry)
+catalog --> executor : card
+executor -> discord : edit original: full card
+discord -> user : full card
+@enduml
+----
+
+With `torg.codex.discord.public-channel-cards=false` the guild channel case behaves like the direct message but
+the card is ephemeral. Entries of publications the requester does not own become a teaser (name, type, required
+publication). The public front side never contains prose (SE08, TR-003).
+
 [[runtime-pandurart-messaging]]
 == Messaging Channels
 

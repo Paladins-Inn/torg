@@ -169,3 +169,22 @@ spring:
         jwt:
           issuer-uri: ${EDITORIAL_ISSUER}
           audiences: ${EDITORIAL_API_AUDIENCE}
+
+---
+# Discord interactions adapter (ADR-038). Activate with the profile "discord"; the secrets come from the
+# optional config tree imported by application-discord.yaml or from environment variables.
+spring:
+  config:
+    activate:
+      on-profile: discord
+torg:
+  codex:
+    discord:
+      enabled: true
+      application-id: ${DISCORD_APPLICATION_ID}
+      public-key: ${DISCORD_PUBLIC_KEY}
+      bot-token: ${DISCORD_BOT_TOKEN}
+      public-base-url: ${TORG_CODEX_PUBLIC_BASE_URL:}
+      help-url: ${TORG_CODEX_DISCORD_HELP_URL:}
+      public-channel-cards: ${TORG_CODEX_DISCORD_PUBLIC_CHANNEL_CARDS:true}
+      commands-per-minute: ${TORG_CODEX_DISCORD_COMMANDS_PER_MINUTE:10}

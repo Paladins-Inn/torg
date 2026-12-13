@@ -3,3 +3,7 @@
 :tr003: xref:11_technical_risks.adoc#TR003[&uparrow;TR-003]
 :tr004: xref:11_technical_risks.adoc#TR004[&uparrow;TR-004]
 :tr005: xref:11_technical_risks.adoc#TR005[&uparrow;TR-005]
+:tr006: xref:11_technical_risks.adoc#TR006[&uparrow;TR-006]
+:tr007: xref:11_technical_risks.adoc#TR007[&uparrow;TR-007]
+:tr008: xref:11_technical_risks.adoc#TR008[&uparrow;TR-008]
+:tr009: xref:11_technical_risks.adoc#TR009[&uparrow;TR-009]

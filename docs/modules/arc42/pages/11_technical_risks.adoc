@@ -11,6 +11,46 @@ include::partial$config.adoc[]
 h| The Team is too small
 | The long development shows that the team is too small for this project.
 
+.3+m| [[TR002, TR-002 Platform dependency on Discord]] TR-002
+h| Platform dependency on Discord
+| API changes, rate limits and policies of Discord (for example the verification requirement from 100 servers) can break or restrict the bot. Discord becomes a dependency of `torg-codex` ({adr-038}).
+| *Mitigation:* The adapter is thin and has its own `RestClient` against a versioned API base URL, it is covered by WireMock contracts and uses no privileged intents and no Discord library.
+
+.3+m| [[TR003, TR-003 DRM and licence risk through channel posts]] TR-003
+h| DRM and licence risk through channel posts
+| The public front side shows attribute values to channel members who do not own the publication; screenshots and forwarding cannot be prevented. The licence situation with the rights holder is not clarified.
+| *Mitigation:* {adr-038} documents the exception. Prose is never posted publicly, the switch `torg.codex.discord.public-channel-cards=false` turns public posts off, and the matter is to be clarified with the rights holder.
+
+.3+m| [[TR004, TR-004 Volatile sessions]] TR-004
+h| Volatile sessions
+| A restart or deployment drops all registrations; the application must run as a single replica (like web sessions). Horizontal scaling needs a shared session store.
+| *Mitigation:* Documented in the user guide and in `/codex help`, clear re-registration messages, gauge `torg.codex.discord.sessions`.
+
+.3+m| [[TR005, TR-005 Load amplification and abuse]] TR-005
+h| Load amplification and abuse
+| Command spam in large guilds loads the database pool and DriveThruRPG (compare the pool exhaustion of 2026-12-13).
+| *Mitigation:* Rate limit per Discord user (`torg.codex.discord.commands-per-minute`), bounded executor queue, autocomplete cache, alerts on the connection pool and on `torg.codex.discord.interactions`.
+
+.3+m| [[TR006, TR-006 Three second deadline]] TR-006
+h| Three second deadline
+| Slow detail lookups can miss the Discord deadline of three seconds and show _Interaction failed_.
+| *Mitigation:* `list` and `show` are always answered deferred; the timer `torg.codex.discord.interactions` is alerted.
+
+.3+m| [[TR007, TR-007 Leak of the bot token]] TR-007
+h| Leak of the bot token
+| The token allows to act completely as the bot.
+| *Mitigation:* The secret is provided only by config tree ({adr-027}), never logged, and can be rotated; see the rotation guide in xref:ROOT:for-administrators/discord-bot-setup.adoc[].
+
+.3+m| [[TR008, TR-008 Loss of content in conversion]] TR-008
+h| Loss of content in conversion
+| The conversion of HTML to Discord Markdown loses tables and formatting, and shortening to the Discord limits hides parts of a text.
+| *Mitigation:* Every shortening links to the web reader; tests with representative entries of every area.
+
+.3+m| [[TR009, TR-009 API key in the wrong context]] TR-009
+h| API key in the wrong context
+| A user posts the API key by accident into a public channel.
+| *Mitigation:* Registration only by private form; warning in `/codex help` and the user guide; recommendation to create a new key at DriveThruRPG.
+
 |===
 
 <<<

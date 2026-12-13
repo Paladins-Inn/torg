@@ -7,14 +7,7 @@ package de.paladinsinn.torg.codex.domain.catalog;
 
 import de.paladinsinn.torg.codex.domain.markup.EntityType;
 
-import java.util.Collections;
-import java.util.EnumMap;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Stream;
 
 /**
@@ -118,7 +111,7 @@ public enum CatalogArea {
     /** Path prefixes explicitly reserved for non-catalog routes (FR-019, web-ui-routes.md). */
     public static final Set<String> RESERVED_PATH_PREFIXES = Set.of(
             "admin", "api", "login", "logout", "webjars", "themes", "actuator", "static", "error",
-            "icons", "img", "covers", "favicon", "gated");
+            "icons", "img", "covers", "favicon", "gated", "discord");
 
     private static final Map<String, CatalogArea> BY_PATH;
     private static final Map<EntityType, CatalogArea> BY_ENTITY_TYPE;

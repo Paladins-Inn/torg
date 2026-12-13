@@ -1,0 +1,7 @@
+{
+  "request": {
+    "method": "POST",
+    "urlPath": "/webhooks/app-1/token-expired"
+  },
+  "response": { "status": 404, "headers": { "Content-Type": "application/json" }, "body": "{\"message\":\"Unknown Webhook\"}" }
+}

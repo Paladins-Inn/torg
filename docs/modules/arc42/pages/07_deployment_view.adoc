@@ -41,6 +41,7 @@ component "k8s Cluster" <<Cluster>> as k8s {
 
 interface "DriveThruRPG" as drivethru
 interface "Torganized Play SSO" as sso
+interface "Discord" as discord
 
 player --> ingress : HTTPS (HTML, REST)\n(Port 443)
 
@@ -50,6 +51,9 @@ editor --> ingress : HTTPS (HTML, REST)\n(Port 443)
 scs -d-> drivethru : HTTPS (REST)\n(Port 443)
 scs -r-> sso : HTTPS (OIDC, UMA)\n(Port 443)
 
+discord --> ingress : HTTPS POST /discord/interactions\n(signed, Port 443)
+scs -d-> discord : HTTPS (REST, Bot Token)\n(Port 443)
+
 @enduml
 ----
 
@@ -57,3 +61,22 @@ scs -r-> sso : HTTPS (OIDC, UMA)\n(Port 443)
 == Mapping Building Blocks to Infrastructure
 
 The pod {system} contains the SCS application.
+
+== Discord
+
+The Discord bot is an inbound adapter inside the pod ({adr-038}); there is no additional deployable, database or
+ingress rule.
+
+* *External system:* Discord calls `POST https://<host>/discord/interactions` on the existing ingress and host.
+  The request is signed with Ed25519; the path has its own stateless security filter chain. The pod calls the
+  Discord REST API (`https://discord.com/api/v10`) outbound with the bot token to register the slash commands and
+  to send follow-up messages.
+* *Activation:* only with the Spring profile `discord` (`SPRING_PROFILES_ACTIVE=k8s,discord`). Without it the
+  endpoint answers `404`.
+* *Secrets:* `DISCORD_APPLICATION_ID`, `DISCORD_PUBLIC_KEY` and `DISCORD_BOT_TOKEN` come from a Kubernetes Secret
+  that is mounted as optional config tree at `/etc/torg-codex/discord/` ({adr-027}).
+* *Single replica:* registrations are kept in memory (TTL 12 hours), so the application has to run as exactly one
+  replica; a restart requires users to register again (TR-004). Horizontal scaling would need a shared session
+  store for the web reader and the bot.
+
+The operating instructions are in xref:ROOT:for-administrators/discord-bot-setup.adoc[].

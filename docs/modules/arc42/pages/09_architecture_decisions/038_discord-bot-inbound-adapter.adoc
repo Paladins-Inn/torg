@@ -1,0 +1,101 @@
+:adr-title: Discord Bot as Inbound Adapter of torg-codex
+:adr-state: Accepted
+:adr-date: 2026-12-13
+:adr-expires: ./.
+:adr-author: klenkes74
+:adr-body: klenkes74
+:adr-seq: 038
+:adr-short: ADR-{adr-seq}
+= {adr-short} -- {adr-title}
+include::partial$config.adoc[]
+
+[cols="<.<8h,<.<12a", frame="topbot", grid="rows"]
+|===
+| ADR | {adr-short}
+| Title | {adr-title}
+| State | {adr-state}
+| Author | {adr-author}
+| Decision Body | {adr-body}
+| Valid from | {adr-date}
+| Expires | {adr-expires}
+|===
+
+== Context
+
+Players and game masters want to look up Torg Codex entries without leaving Discord, where most online tables
+meet. A Discord user registers their DriveThruRPG API key with the bot once and then asks for lists and single
+entries. The answer is a card (Discord embed) that resembles the detail page of the web reader.
+
+Three cuts were considered:
+
+. **A separate service that calls the public REST API** (`/api/**` with the `ApiKey` header). It is really
+  decoupled, but the call is synchronous coupling between systems, which `scs.adoc` and constitution Principle II
+  forbid. The API also lacks lookups by slug and only returns HTML.
+. **A separate deployable of the codex system that reads the same database.** It shares the database without the
+  isolation of its own system. The censoring composition (`CurrentUserCensorFactory`, `ProductOwnershipResolver`,
+  `CatalogQueryConfiguration`) lives in `torg-codex` and would have to move; duplicating it is forbidden as a
+  parallel ownership service (constitution Principle V). The DriveThruRPG library cache (`drivethru.library`) and
+  the connection pool would exist twice.
+. **An inbound adapter inside `torg-codex`.** Discord is one more driving adapter next to the web reader
+  (`web.codex`) and the REST API (`api.controller`), which is what the hexagonal architecture ({adr-005}) and the
+  module matrix (constitution §1: `torg-codex` hosts inbound adapters) intend. {adr-019} already states that all
+  present and future inbound adapters inherit the access rule from the core.
+
+Discord offers two ways to receive commands: a long-lived gateway WebSocket, or an HTTPS *interactions endpoint*
+that Discord calls for every slash command, autocomplete request and modal submission. Discord expects an answer
+to every interaction within 3 seconds and signs every request with Ed25519.
+
+== Decision
+
+. **Cut.** The bot is an inbound adapter in `torg-codex`, package `de.paladinsinn.torg.codex.discord`. It uses the
+  driving port `CatalogBrowseQuery` and the existing `CurrentUserCensorFactory`; it never touches persistence. The
+  ArchUnit surface rule W1 is extended by this package.
+. **Transport.** Discord calls `POST /discord/interactions`. The adapter verifies the Ed25519 signature with the
+  public key of the Discord application (JDK `Signature`), rejects missing or invalid signatures with `401` and
+  rejects timestamps older than five minutes (replay protection). `/discord/**` has its own stateless security
+  filter chain without CSRF and without the `ApiKey` header filter; the signature replaces both. Discord's REST
+  API (command registration, follow-up messages) is called through a small `RestClient` adapter. There is no
+  gateway connection, no privileged intent and no Discord library dependency.
+. **This endpoint is a webhook defined by Discord**, not a public API of the Torg Codex. {adr-006} and {adr-008}
+  (OpenAPI contract, media-type versioning) do not apply to it.
+. **Activation.** The adapter is active only with `torg.codex.discord.enabled=true`, set by the profile `discord`.
+  Its secrets (`DISCORD_APPLICATION_ID`, `DISCORD_PUBLIC_KEY`, `DISCORD_BOT_TOKEN`) come from the optional
+  config tree `/etc/torg-codex/discord/` ({adr-027}). Without the profile the application starts as before and
+  `/discord/interactions` answers `404`.
+. **Commands.** `/codex help`, `/codex register` (opens a modal with one key field), `/codex logout`,
+  `/codex list` and `/codex show` (with autocomplete). Every slow command is answered with a deferred response and
+  completed by a follow-up message.
+. **Credentials and sessions.** On registration the key is passed once to the existing `AuthenticationManager`
+  (`DriveThruAuthenticationProvider`, shared `drivethru.library` cache). The adapter keeps only the resulting
+  authentication, whose `DrivethruToken` is the key-free `sessionCopy()`. Sessions live in an in-memory cache
+  keyed by the Discord user id with a 12-hour time to live, like the library cache. The cleartext key is never
+  stored, logged or put into metrics ({adr-023}). A restart, the time to live or an expired refresh token require
+  a new registration. Unregistered users are treated as anonymous readers with the free tier.
+. **Single censoring mechanism.** For each interaction the adapter sets the stored authentication (or the
+  anonymous free-tier authentication) into the `SecurityContext` of the worker thread and clears it afterwards via
+  a `TaskDecorator`. Access decisions and censoring therefore come from the core, exactly as for the web reader.
+. **Visibility rule for guild channels (deliberate exception).** In a direct message the requester receives the
+  full card. In a guild channel the bot posts publicly only the *front side* of the card -- header (name, type,
+  cosms, clearance, sources) and all attribute groups of the `CatalogCategoryRegistry` descriptor, never prose --
+  together with the requester's mention; the full card goes to the requester as an ephemeral message. Access is
+  decided against the requester's ownership. Channel members who do not own the product therefore see the
+  attribute block of an entry. This is an accepted exception to the per-reader view of {adr-019}. The switch
+  `torg.codex.discord.public-channel-cards=false` turns public channel posts off; the requester then only gets the
+  ephemeral card.
+. **Load protection.** Interactions are processed on a bounded executor; each Discord user may issue a limited
+  number of commands per minute.
+
+== Consequences
+
+* No new deployable, database, connection pool or ingress rule; the bot is reachable as
+  `https://<host>/discord/interactions` and shares the library cache with the web reader.
+* Discord sessions live in memory like web sessions; the application keeps running as a single replica. Horizontal
+  scaling would need a shared session store for both.
+* The public channel card shows attribute data to channel members who do not own the product (see {tr003}). Prose stays private.
+* Discord's platform rules and API changes become a dependency of `torg-codex` ({tr002}). The adapter is thin and
+  covered by WireMock contracts.
+* HTML produced by the markup pipeline is converted to Discord Markdown. Tables become code blocks and long texts
+  are shortened with a link to the web reader ({tr008}).
+* The ArchUnit surface rule W1 now allows `de.paladinsinn.torg.codex.discord..` as a third inbound surface.
+
+<<<

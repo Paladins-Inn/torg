@@ -217,6 +217,33 @@ fields. Reader metrics and ownership are not touched by editorial operations, an
 count as a reader access. The audit trail of successful writes is kept in the database, in the same transaction as
 the write (see xref:arc42:page$08_concepts/data-protection.adoc[Data Protection]), not in the logs.
 
+=== Discord interactions ({adr-038})
+
+The Discord adapter (profile `discord`) publishes the following meters; all tags are bounded, Discord user ids, keys,
+tokens and role sets are never used as tags:
+
+[cols="1,3",options="header"]
+|===
+| Meter | Tags (bounded)
+| `torg.codex.discord.interactions` (Timer; Prometheus `torg_codex_discord_interactions_seconds_*`)
+| `command` (`ping`, `help`, `register`, `logout`, `list`, `show`, `autocomplete`, `unknown`), `outcome` (`success`,
+  `deferred`, `rate-limited`, `busy`, `invalid`, `unsupported`, `error`). Measures the synchronous answer, which must
+  stay below the Discord deadline of three seconds.
+| `torg.codex.discord.followups` (Counter)
+| `command`, `outcome` (`success`, `error`) of the work done after a deferred answer.
+| `torg.codex.discord.sessions` (Gauge)
+| none; number of active in-memory registrations.
+| Executor meters of `discordInteractionExecutor`
+| Standard Micrometer executor metrics (active threads, queue size) for the bounded worker pool.
+|===
+
+The adapter logs ECS events with `event.action`: `discord-registration` (`event.outcome` `success`/`failure`, reason
+`invalid-api-key` or `unavailable`), `discord-interaction-rejected` (reason `invalid-signature`),
+`discord-follow-up` (failed deferred work, with `discordCommand` and `exceptionClass`),
+`discord-commands-registered` and `discord-commands-registration-failed`. Refusals are ordinary outcomes, not
+`ERROR` ({adr-022}). Alerts should watch the interaction timer (TR-006), the follow-up errors, the executor queue
+and the connection pool (TR-005). The route category of requests to `/discord/**` is `discord`.
+
 == 🚨 Alerting
 
 Alerting generates notifications based on defined thresholds in metrics, enabling rapid responses to potential issues.

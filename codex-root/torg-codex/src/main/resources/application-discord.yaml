@@ -1,0 +1,6 @@
+# Discord secrets (ADR-027, ADR-038): DISCORD_APPLICATION_ID, DISCORD_PUBLIC_KEY and DISCORD_BOT_TOKEN are read from
+# the mounted Secret directory. The import is optional so that local runs can use environment variables instead.
+spring:
+  config:
+    import:
+    - "optional:configtree:${torg.codex.k8s.discord-path:/etc/torg-codex/discord/}"

@@ -9,8 +9,11 @@ spring:
     password: ${password}
 
 server:
-  forward-headers-strategy: framework
   shutdown: graceful
+  request:
+    header:
+      forwarded:
+        strategy: framework
 
 management:
   server:

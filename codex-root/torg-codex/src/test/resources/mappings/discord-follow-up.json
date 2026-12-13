@@ -1,0 +1,8 @@
+{
+  "request": {
+    "method": "POST",
+    "urlPath": "/webhooks/app-1/token-1",
+    "headers": { "Content-Type": { "contains": "application/json" } }
+  },
+  "response": { "status": 200, "headers": { "Content-Type": "application/json" }, "body": "{}" }
+}

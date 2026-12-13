@@ -62,6 +62,9 @@ public final class UserRequestClassification {
         if ("/api".equals(path) || path.startsWith("/api/")) {
             return new Classification(RequestTier.USER_REQUEST, "api", "unmatched");
         }
+        if ("/discord".equals(path) || path.startsWith("/discord/")) {
+            return new Classification(RequestTier.USER_REQUEST, "discord", "unmatched");
+        }
         if ("/admin".equals(path) || path.startsWith("/admin/")) {
             return new Classification(RequestTier.USER_REQUEST, "admin-page", "unmatched");
         }

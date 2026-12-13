@@ -11,9 +11,11 @@ include::partial$config.adoc[]
 
 |[[REQ-CO,Compatibility]] **Compatibility**
 |* The managed data **has to** integrate into spring-security.
+* The Torg Codex **should** be usable from Discord by slash commands ({adr-038}).
 
 |[[REQ-US,Usability]] **Usability**
 |* The software **has to** be accessible via Web Browsers
+* The software **should** be usable via Discord (direct messages and server channels).
 
 |[[REQ-RE,Reliability]] **Reliability**
 |The systems needs to operate for world wide consumption.
@@ -43,20 +45,27 @@ This includes using widely used frameworks so help can be given quite easily.
 -- Compatibility (CO)
 ---_ Compatible with VTT systems (CO01)
 ---_ Compatible with Spring Security (CO02)
+---_ Discord integration (CO03)
 -- Security (SE)
 ---_ Secure and resilient operation (SE01)
 ---_ Attribute based access control (ABAC) (SE02)
 ---_ Publication ownership based DRM (SE03)
 ---_ OpenID Connect editor authorization (SE04)
 ---_ Data Retention TTL (SE05)
+---_ Authentic Discord interactions (SE06)
+---_ Credential minimisation (SE07)
+---_ Limited disclosure in channels (SE08)
 
 ++ Usability (US)
 +++_ Web based (US01)
 +++_ Fast Responses (US02)
 +++_ Accessible (US03)
 +++_ Ready for tablet usage (US04)
++++_ Response time on Discord (US05)
++++_ Self-explanatory bot (US06)
 ++ Reliability (RE)
 +++_ Working Hours 24/7 (RE01)
++++_ Independence from the Discord channel (RE02)
 ++ Maintainability (MT)
 +++_ Small Team (MT01)
 +++_ 12-Factor (MT02)
@@ -80,6 +89,7 @@ The reference includes drill-down navigation to details.
 
 |[[FS02,Data Protection (FS02)]] **FS02**
 |The software needs to conform to the GDPR in Europe.
+The Discord user id of the bot is personal data: it is kept only in memory with a time to live of 12 hours and is deleted at once by `/codex logout` ({adr-038}).
 
 |[[FS03,RESTful API (FS03)]] **FS03**
 |The software offers a RESTful API to access the managed data.
@@ -91,6 +101,9 @@ The reference includes drill-down navigation to details.
 
 |[[CO02,Compatible with Spring Security (CO02)]] **CO02**
 |The managed data and authorization model should integrate with Spring Security.
+
+|[[CO03,Discord integration (CO03)]] **CO03**
+|The Torg Codex is usable with slash commands in Discord direct messages and in guild channels.
 
 
 2+h| Usability
@@ -115,11 +128,22 @@ This includes following the {w3c01} and the {eu-barrierefreiheit}.
 |[[US04,Ready for tablet usage (US04)]] **US04**
 |The system should be usable on tablets as well as on desktop computers.
 
+|[[US05,Response time on Discord (US05)]] **US05**
+|Every Discord interaction is acknowledged within the Discord deadline of three seconds, immediately or as a deferred response.
+Cards for a cached library are delivered within the percentiles of {us02}; the follow-up of a registration (first library load) arrives within two minutes.
+
+|[[US06,Self-explanatory bot (US06)]] **US06**
+|`/codex help` explains all commands, the registration, the privacy rules and the behaviour in channels and direct messages, and links to the user documentation xref:ROOT:for-gamers/register-to-discord.adoc[].
+
 2+h| Reliability
 
 |[[RE01,Working hours 24/7 (RE01)]] **RE01**
 | RPG events happen around the world.
 So the systems have to work 24/7. There is no maintenance window available where no users would be affected.
+
+|[[RE02,Independence from the Discord channel (RE02)]] **RE02**
+|Failures of Discord or of the Discord adapter do not affect the web reader and the REST API.
+Without Discord configuration the application starts as before and `/discord/interactions` answers `404` (fail closed).
 
 
 2+h| Maintainability
@@ -132,6 +156,7 @@ So the systems have to work 24/7. There is no maintenance window available where
 
 |[[MT03,Hexagonal Architecture (MT03)]] **MT03**
 |The software follows the ports-and-adapters structure described by the hexagonal architecture.
+The Discord adapter (package `discord..`) is an isolated inbound adapter that uses only core ports; this is verified by the ArchUnit tests `AdapterConventionArchitectureTest` (rule W1) and `DiscordAdapterArchitectureTest` ({adr-038}).
 
 
 2+h| Security
@@ -150,5 +175,19 @@ So the systems have to work 24/7. There is no maintenance window available where
 
 |[[SE05,Data retention TTL (SE05)]] **SE05**
 |Personal and retained event data follows the documented retention and deletion TTL.
+Discord registrations live only in memory for 12 hours; `/codex logout` deletes them at once.
+
+|[[SE06,Authentic Discord interactions (SE06)]] **SE06**
+|Every request to `/discord/interactions` is signed with Ed25519.
+A missing or invalid signature is answered with `401`; requests with a timestamp older than five minutes are rejected (replay protection).
+
+|[[SE07,Credential minimisation (SE07)]] **SE07**
+|The DriveThruRPG API key is held only during authentication, never stored and never logged.
+Discord user ids, tokens and role sets never appear in logs or metrics.
+
+|[[SE08,Limited disclosure in channels (SE08)]] **SE08**
+|In a guild channel only the front side of a card (header and values) is posted publicly, prose only privately or in direct messages.
+Access is decided against the requester.
+A configuration switch (`torg.codex.discord.public-channel-cards`) turns public channel posts off.
 
 |===

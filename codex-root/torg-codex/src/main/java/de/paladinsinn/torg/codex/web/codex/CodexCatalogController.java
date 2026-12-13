@@ -11,11 +11,7 @@ import de.paladinsinn.torg.codex.application.port.in.CatalogDetailResult;
 import de.paladinsinn.torg.codex.application.port.in.CatalogFilterCriteria;
 import de.paladinsinn.torg.codex.application.port.in.CatalogFilterCriteria.PublicationFilter;
 import de.paladinsinn.torg.codex.application.port.in.CatalogFilterCriteria.SortDirection;
-import de.paladinsinn.torg.codex.domain.catalog.CatalogArea;
-import de.paladinsinn.torg.codex.domain.catalog.CatalogCategoryDescriptor;
-import de.paladinsinn.torg.codex.domain.catalog.CatalogCategoryRegistry;
-import de.paladinsinn.torg.codex.domain.catalog.FilterFacetDescriptor;
-import de.paladinsinn.torg.codex.domain.catalog.GroupingDimension;
+import de.paladinsinn.torg.codex.domain.catalog.*;
 import de.paladinsinn.torg.codex.web.codex.mapper.CodexViewMapper;
 import io.micrometer.core.annotation.Timed;
 import jakarta.servlet.http.HttpServletRequest;
@@ -34,13 +30,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.util.UriComponentsBuilder;
 
-import java.util.EnumMap;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 import java.util.regex.Pattern;
 
 /**
@@ -61,7 +51,7 @@ public class CodexCatalogController {
     private final CodexViewMapper viewMapper;
 
     @Timed(value = "torg.codex.web.page", extraTags = {"page", "category"})
-    @GetMapping("/{category:^(?!api$|admin$|login$|logout$|library$|notifications$|js$|webjars$|themes$|actuator$|static$|error$|icons$|img$|covers$|favicon$|gated$)[a-zA-Z0-9-]+$}")
+    @GetMapping("/{category:^(?!api$|admin$|login$|logout$|library$|notifications$|js$|webjars$|themes$|actuator$|static$|error$|icons$|img$|covers$|favicon$|gated$|discord$)[a-zA-Z0-9-]+$}")
     public String browseCategory(
             @PathVariable("category") final String categorySegment,
             @RequestParam final MultiValueMap<String, String> queryParams,
@@ -108,7 +98,7 @@ public class CodexCatalogController {
     }
 
     @Timed(value = "torg.codex.web.page", extraTags = {"page", "detail"})
-    @GetMapping("/{category:^(?!api$|admin$|login$|logout$|library$|notifications$|js$|webjars$|themes$|actuator$|static$|error$|icons$|img$|covers$|favicon$|gated$)[a-zA-Z0-9-]+$}/{identifier}")
+    @GetMapping("/{category:^(?!api$|admin$|login$|logout$|library$|notifications$|js$|webjars$|themes$|actuator$|static$|error$|icons$|img$|covers$|favicon$|gated$|discord$)[a-zA-Z0-9-]+$}/{identifier}")
     public String viewEntryDetail(
             @PathVariable("category") final String categorySegment,
             @PathVariable("identifier") final String identifier,

@@ -16,18 +16,13 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.EnableCaching;
+import org.springframework.web.client.RestClient;
 
 import java.util.ArrayList;
 import java.util.List;
 
-import static com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor;
-import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
-import static com.github.tomakehurst.wiremock.client.WireMock.verify;
-import static de.paladinsinn.drivethru.DriveThruWireMockFixtures.ADVENTURE_ID;
-import static de.paladinsinn.drivethru.DriveThruWireMockFixtures.APPLICATION_KEY;
-import static de.paladinsinn.drivethru.DriveThruWireMockFixtures.CORE_RULES_ID;
-import static de.paladinsinn.drivethru.DriveThruWireMockFixtures.CUSTOMER_ID;
-import static de.paladinsinn.drivethru.DriveThruWireMockFixtures.SOURCEBOOK_ID;
+import static com.github.tomakehurst.wiremock.client.WireMock.*;
+import static de.paladinsinn.drivethru.DriveThruWireMockFixtures.*;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -48,6 +43,7 @@ class DriveThruRPGConfigurationTest {
         runner = new ApplicationContextRunner()
                 .withUserConfiguration(DriveThruTestApplication.class)
                 .withBean(MeterRegistry.class, SimpleMeterRegistry::new)
+                .withBean(RestClient.Builder.class, RestClient::builder)
                 .withPropertyValues(
                         "drivethru.base-url=" + wireMock.getHttpBaseUrl() + DriveThruWireMockFixtures.API_BASE_PATH);
     }

@@ -1,0 +1,264 @@
+/*
+ * Copyright (c) 2026 Roland T. Lichti
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+package de.paladinsinn.torg.codex.discord.command;
+
+import de.paladinsinn.torg.codex.discord.card.DiscordCard;
+import de.paladinsinn.torg.codex.discord.client.DiscordMessagingPort;
+import de.paladinsinn.torg.codex.discord.interaction.DiscordInteraction;
+import de.paladinsinn.torg.codex.discord.interaction.DiscordMessages.*;
+import de.paladinsinn.torg.codex.discord.security.DiscordRateLimiter;
+import de.paladinsinn.torg.codex.discord.security.DiscordSessionRegistry;
+import de.paladinsinn.torg.codex.domain.catalog.CatalogArea;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.core.task.TaskExecutor;
+import org.springframework.core.task.TaskRejectedException;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+
+import static de.paladinsinn.torg.codex.discord.client.DiscordCommandRegistrar.*;
+
+/**
+ * Answers Discord interactions (ADR-038).
+ *
+ * <p>Fast answers (help, logout, the registration form, autocomplete) are returned directly. Slow work (library
+ * load, catalog reads) is acknowledged with a deferred response within Discord's 3 second limit and completed on
+ * the bounded Discord worker executor via the messaging port.</p>
+ */
+@Slf4j
+public final class DiscordInteractionDispatcher {
+
+    /** Modal id of the registration form. */
+    public static final String REGISTER_MODAL = "codex-register";
+    /** Text input id of the API key in the registration form. */
+    public static final String API_KEY_INPUT = "api-key";
+
+    static final String METRIC = "torg.codex.discord.interactions";
+    static final String FOLLOW_UP_METRIC = "torg.codex.discord.followups";
+
+    /** Known sub-commands; anything else is reported as {@code unknown} to keep metric tags bounded. */
+    private static final Set<String> SUB_COMMANDS = Set.of("help", "register", "logout", "list", "show");
+
+    private static final String UNREGISTERED_HINT =
+            "You are not registered, so only free content is shown. Use `/codex register` to unlock your library.";
+
+    private final Settings settings;
+    private final DiscordHelpResponder help;
+    private final DiscordRegistrationService registration;
+    private final DiscordCatalogService catalog;
+    private final DiscordSessionRegistry sessions;
+    private final DiscordRateLimiter rateLimiter;
+    private final DiscordMessagingPort messaging;
+    private final TaskExecutor executor;
+    private final MeterRegistry meters;
+
+    /**
+     * Behaviour switches of the dispatcher.
+     *
+     * @param publicChannelCards whether the front side of a card is posted publicly in guild channels
+     */
+    public record Settings(boolean publicChannelCards) {
+    }
+
+    /** Collaborators of the dispatcher. */
+    public record Collaborators(DiscordHelpResponder help, DiscordRegistrationService registration,
+                                DiscordCatalogService catalog, DiscordSessionRegistry sessions,
+                                DiscordRateLimiter rateLimiter, DiscordMessagingPort messaging,
+                                TaskExecutor executor, MeterRegistry meters) {
+    }
+
+    /**
+     * @param settings      behaviour switches
+     * @param collaborators collaborators
+     */
+    public DiscordInteractionDispatcher(final Settings settings, final Collaborators collaborators) {
+        this.settings = settings;
+        this.help = collaborators.help();
+        this.registration = collaborators.registration();
+        this.catalog = collaborators.catalog();
+        this.sessions = collaborators.sessions();
+        this.rateLimiter = collaborators.rateLimiter();
+        this.messaging = collaborators.messaging();
+        this.executor = collaborators.executor();
+        this.meters = collaborators.meters();
+    }
+
+    /**
+     * Answers an authentic interaction.
+     *
+     * @param interaction verified interaction
+     * @return the immediate response
+     */
+    public InteractionResponse dispatch(final DiscordInteraction interaction) {
+        Timer.Sample sample = Timer.start(meters);
+        Result result = switch (interaction.type()) {
+            case DiscordInteraction.PING -> new Result("ping", "success", InteractionResponse.pong());
+            case DiscordInteraction.APPLICATION_COMMAND -> command(interaction);
+            case DiscordInteraction.APPLICATION_COMMAND_AUTOCOMPLETE -> autocomplete(interaction);
+            case DiscordInteraction.MODAL_SUBMIT -> modalSubmit(interaction);
+            default -> new Result("unknown", "unsupported", ephemeral("This interaction is not supported."));
+        };
+        sample.stop(meters.timer(METRIC, "command", result.command(), "outcome", result.outcome()));
+        return result.response();
+    }
+
+    private Result command(final DiscordInteraction interaction) {
+        Optional<String> user = interaction.invoker().map(DiscordInteraction.User::id);
+        String sub = interaction.subCommand().map(DiscordInteraction.Option::name)
+                .filter(SUB_COMMANDS::contains).orElse("unknown");
+        if (user.isEmpty() || interaction.data() == null || !COMMAND.equals(interaction.data().name())) {
+            return new Result("unknown", "unsupported", ephemeral("This command is not supported."));
+        }
+        String userId = user.get();
+        if (!rateLimiter.tryAcquire(userId)) {
+            return new Result(sub, "rate-limited", ephemeral("Too many requests. Please wait a minute."));
+        }
+        return switch (sub) {
+            case "help" -> new Result(sub, "success", InteractionResponse.message(help.help(true)));
+            case "register" -> new Result(sub, "success", InteractionResponse.modal(registrationForm()));
+            case "logout" -> logout(userId);
+            case "list" -> list(interaction, userId);
+            case "show" -> show(interaction, userId);
+            default -> new Result("unknown", "unsupported", ephemeral("This command is not supported."));
+        };
+    }
+
+    private Result logout(final String userId) {
+        boolean removed = sessions.remove(userId);
+        catalog.forget(userId);
+        return new Result("logout", "success", ephemeral(removed
+                ? "Your registration has been removed."
+                : "You were not registered."));
+    }
+
+    private Result list(final DiscordInteraction interaction, final String userId) {
+        Optional<CatalogArea> area = area(interaction);
+        if (area.isEmpty()) {
+            return new Result("list", "invalid", ephemeral("Unknown catalog area."));
+        }
+        String cosm = interaction.optionValue(OPTION_COSM).orElse(null);
+        String search = interaction.optionValue(OPTION_SEARCH).orElse(null);
+        return deferred("list", interaction, true, () -> {
+            Embed list = catalog.list(userId, area.get(), cosm, search);
+            messaging.editOriginal(interaction.token(), Message.embeds(hint(userId), List.of(list), true));
+        });
+    }
+
+    private Result show(final DiscordInteraction interaction, final String userId) {
+        Optional<CatalogArea> area = area(interaction);
+        Optional<String> entry = interaction.optionValue(OPTION_ENTRY);
+        if (area.isEmpty() || entry.isEmpty()) {
+            return new Result("show", "invalid", ephemeral("Please choose an area and an entry."));
+        }
+        boolean publicPost = interaction.inGuild() && settings.publicChannelCards();
+        boolean ephemeral = interaction.inGuild() && !publicPost;
+        return deferred("show", interaction, ephemeral, () -> {
+            DiscordCard card = catalog.show(userId, area.get(), entry.get());
+            if (publicPost) {
+                String requester = "Requested by <@" + userId + ">";
+                messaging.editOriginal(interaction.token(), Message.embeds(requester, card.front(), false));
+                if (card.kind() == DiscordCard.Kind.ENTRY) {
+                    messaging.followUp(interaction.token(), Message.embeds(hint(userId), card.full(), true));
+                }
+            } else {
+                messaging.editOriginal(interaction.token(), Message.embeds(hint(userId), card.full(), ephemeral));
+            }
+        });
+    }
+
+    private Result autocomplete(final DiscordInteraction interaction) {
+        Optional<String> user = interaction.invoker().map(DiscordInteraction.User::id);
+        Optional<CatalogArea> area = area(interaction);
+        if (user.isEmpty() || area.isEmpty()) {
+            return new Result("autocomplete", "invalid", InteractionResponse.autocomplete(List.of()));
+        }
+        String typed = interaction.focusedOption().map(DiscordInteraction.Option::value).orElse("");
+        try {
+            return new Result("autocomplete", "success",
+                    InteractionResponse.autocomplete(catalog.autocomplete(user.get(), area.get(), typed)));
+        } catch (RuntimeException failure) {
+            log.atWarn().addKeyValue("event.action", "discord-autocomplete")
+                    .addKeyValue("exceptionClass", failure.getClass().getName())
+                    .log("Discord autocomplete failed");
+            return new Result("autocomplete", "error", InteractionResponse.autocomplete(List.of()));
+        }
+    }
+
+    private Result modalSubmit(final DiscordInteraction interaction) {
+        Optional<String> user = interaction.invoker().map(DiscordInteraction.User::id);
+        Optional<String> apiKey = interaction.modalValue(API_KEY_INPUT);
+        if (user.isEmpty() || apiKey.isEmpty() || !REGISTER_MODAL.equals(interaction.data().customId())) {
+            return new Result("register", "invalid", ephemeral("The registration form was empty."));
+        }
+        String userId = user.get();
+        return deferred("register", interaction, true, () -> {
+            DiscordRegistrationService.Outcome outcome = registration.register(userId, apiKey.get());
+            catalog.forget(userId);
+            String text = switch (outcome) {
+                case DiscordRegistrationService.Outcome.Registered registered -> "You are registered. "
+                        + registered.ownedPublications() + " publications of the Torg Codex are unlocked for you "
+                        + "for the next 12 hours.";
+                case DiscordRegistrationService.Outcome.InvalidKey ignored ->
+                        "DriveThruRPG rejected this API key. Please check it and try `/codex register` again.";
+                case DiscordRegistrationService.Outcome.Unavailable ignored ->
+                        "DriveThruRPG is currently not reachable. Please try again later.";
+            };
+            messaging.editOriginal(interaction.token(), Message.text(text, true));
+        });
+    }
+
+    private Result deferred(final String command, final DiscordInteraction interaction, final boolean ephemeral,
+                            final Runnable work) {
+        try {
+            executor.execute(() -> runFollowUp(command, interaction, work));
+            return new Result(command, "deferred", InteractionResponse.deferred(ephemeral));
+        } catch (TaskRejectedException busy) {
+            return new Result(command, "busy", ephemeral("The bot is busy. Please try again in a moment."));
+        }
+    }
+
+    private void runFollowUp(final String command, final DiscordInteraction interaction, final Runnable work) {
+        try {
+            work.run();
+            meters.counter(FOLLOW_UP_METRIC, "command", command, "outcome", "success").increment();
+        } catch (RuntimeException failure) {
+            meters.counter(FOLLOW_UP_METRIC, "command", command, "outcome", "error").increment();
+            log.atWarn().addKeyValue("event.action", "discord-follow-up")
+                    .addKeyValue("discordCommand", command)
+                    .addKeyValue("exceptionClass", failure.getClass().getName())
+                    .log("Discord follow-up failed");
+            try {
+                messaging.editOriginal(interaction.token(),
+                        Message.text("Something went wrong. Please try again later.", true));
+            } catch (RuntimeException ignored) {
+                log.atDebug().log("Discord error message could not be delivered");
+            }
+        }
+    }
+
+    private String hint(final String userId) {
+        return sessions.find(userId).isPresent() ? null : UNREGISTERED_HINT;
+    }
+
+    private static Optional<CatalogArea> area(final DiscordInteraction interaction) {
+        return interaction.optionValue(OPTION_AREA).flatMap(CatalogArea::fromPathSegment);
+    }
+
+    private static Modal registrationForm() {
+        return new Modal(REGISTER_MODAL, "Register your DriveThruRPG API key", List.of(ModalRow.of(
+                TextInput.shortText(API_KEY_INPUT, "DriveThruRPG API key", "Paste your API key here", 8, 128))));
+    }
+
+    private static InteractionResponse ephemeral(final String text) {
+        return InteractionResponse.message(Message.text(text, true));
+    }
+
+    private record Result(String command, String outcome, InteractionResponse response) {
+    }
+}

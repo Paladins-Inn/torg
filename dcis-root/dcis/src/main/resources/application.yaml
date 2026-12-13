@@ -24,14 +24,19 @@ spring:
     enabled: true
     change-log: classpath:db/changelog/dcis.changelog-master.yaml
 
+  web:
+    error:
+      whitelabel:
+        enabled: false
+
 server:
   port: ${HTTP_PORT:8080}
   servlet:
     context-path: /operatives
-  error:
-    whitelabel:
-      enabled: false
-  forward-headers-strategy: framework
+  request:
+    header:
+      forwarded:
+        strategy: framework
 
 management:
   endpoints:

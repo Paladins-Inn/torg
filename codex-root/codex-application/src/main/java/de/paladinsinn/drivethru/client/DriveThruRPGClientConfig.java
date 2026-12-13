@@ -5,15 +5,16 @@
 
 package de.paladinsinn.drivethru.client;
 
-import java.time.Duration;
-import java.util.Map;
-import java.util.Objects;
-import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.Supplier;
-
+import de.paladinsinn.drivethru.products.OwnedProduct;
+import de.paladinsinn.drivethru.products.Product;
+import de.paladinsinn.drivethru.publishers.Publisher;
+import de.paladinsinn.drivethru.resource.JsonApiCollectionDocument;
+import de.paladinsinn.drivethru.resource.JsonApiDocument;
+import de.paladinsinn.drivethru.token.DrivethruToken;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Metrics;
 import io.micrometer.core.instrument.Timer;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -22,13 +23,11 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.support.RestClientAdapter;
 import org.springframework.web.service.invoker.HttpServiceProxyFactory;
 
-import de.paladinsinn.drivethru.products.OwnedProduct;
-import de.paladinsinn.drivethru.products.Product;
-import de.paladinsinn.drivethru.publishers.Publisher;
-import de.paladinsinn.drivethru.resource.JsonApiCollectionDocument;
-import de.paladinsinn.drivethru.resource.JsonApiDocument;
-import de.paladinsinn.drivethru.token.DrivethruToken;
-import lombok.extern.slf4j.Slf4j;
+import java.time.Duration;
+import java.util.Map;
+import java.util.Objects;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Supplier;
 
 /**
  * Spring configuration that wires up a {@link RestClient}-backed
@@ -51,28 +50,33 @@ public class DriveThruRPGClientConfig {
     /**
      * Compatibility factory for clients constructed outside Spring.
      *
-     * @param properties DriveThruRPG connection properties
+     * @param properties        DriveThruRPG connection properties
+     * @param restClientBuilder builder of the underlying {@link RestClient}
      * @return client recording metrics in Micrometer's global registry
      */
-    public DriveThruRPGClient driveThruRPGClient(final DriveThruProperties properties) {
-        return driveThruRPGClient(properties, Metrics.globalRegistry);
+    public DriveThruRPGClient driveThruRPGClient(final DriveThruProperties properties,
+                                                 final RestClient.Builder restClientBuilder) {
+        return driveThruRPGClient(properties, Metrics.globalRegistry, restClientBuilder);
     }
 
     /**
      * Creates the {@link DriveThruRPGClient} proxy backed by a {@link RestClient}.
      *
-     * @param properties DriveThruRPG connection properties
-     * @param registry registry for credential-free HTTP duration and count metrics
+     * @param properties        DriveThruRPG connection properties
+     * @param registry          registry for credential-free HTTP duration and count metrics
+     * @param restClientBuilder builder provided by Spring Boot's RestClient auto-configuration; it is cloned for
+     *                          every client so the shared builder is never changed
      * @return the proxy instance
      */
     @Bean
     public DriveThruRPGClient driveThruRPGClient(
-            final DriveThruProperties properties, final MeterRegistry registry) {
+            final DriveThruProperties properties, final MeterRegistry registry,
+            final RestClient.Builder restClientBuilder) {
         log.info("Configuring DriveThruRPG REST client. baseUrl={}, connectTimeout={}, readTimeout={}",
                 properties.getBaseUrl(), properties.getConnectTimeout(), properties.getReadTimeout());
 
         final AtomicReference<CachedDelegate> cached = new AtomicReference<>(
-                new CachedDelegate(properties.getBaseUrl(), buildDelegate(properties)));
+                new CachedDelegate(properties.getBaseUrl(), buildDelegate(properties, restClientBuilder)));
 
         return new DriveThruRPGClient() {
             private DriveThruRPGClient current() {
@@ -81,7 +85,7 @@ public class DriveThruRPGClientConfig {
                 if (Objects.equals(existing.baseUrl(), activeUrl)) {
                     return existing.delegate();
                 }
-                CachedDelegate updated = new CachedDelegate(activeUrl, buildDelegate(properties));
+                CachedDelegate updated = new CachedDelegate(activeUrl, buildDelegate(properties, restClientBuilder));
                 cached.set(updated);
                 return updated.delegate();
             }
@@ -145,11 +149,12 @@ public class DriveThruRPGClientConfig {
         }
     }
 
-    private DriveThruRPGClient buildDelegate(final DriveThruProperties properties) {
+    private DriveThruRPGClient buildDelegate(final DriveThruProperties properties,
+                                             final RestClient.Builder restClientBuilder) {
         final SimpleClientHttpRequestFactory requestFactory = createRequestFactory(
                 properties.getConnectTimeout(), properties.getReadTimeout());
 
-        final RestClient restClient = RestClient.builder()
+        final RestClient restClient = restClientBuilder.clone()
                 .baseUrl(properties.getBaseUrl())
                 .requestFactory(requestFactory)
                 .build();

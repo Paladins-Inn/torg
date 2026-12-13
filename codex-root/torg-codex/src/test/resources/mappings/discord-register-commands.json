@@ -1,0 +1,11 @@
+{
+  "request": {
+    "method": "PUT",
+    "urlPath": "/applications/app-1/commands",
+    "headers": {
+      "Authorization": { "equalTo": "Bot bot-secret" },
+      "Content-Type": { "contains": "application/json" }
+    }
+  },
+  "response": { "status": 200, "headers": { "Content-Type": "application/json" }, "body": "[]" }
+}

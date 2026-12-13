@@ -133,10 +133,10 @@ class DriveThruRPGClientConfig {
 	{field} {static} +REQUEST_COUNT : String
 	{field} {static} +REQUEST_DURATION : String
 	{field} {static} -log : Logger
-	{method} -buildDelegate ( properties : DriveThruProperties ) : DriveThruRPGClient
+	{method} -buildDelegate ( properties : DriveThruProperties , restClientBuilder : Builder ) : DriveThruRPGClient
 	{method} -createRequestFactory ( connectTimeout : Duration , readTimeout : Duration ) : SimpleClientHttpRequestFactory
-	{method} +driveThruRPGClient ( properties : DriveThruProperties ) : DriveThruRPGClient
-	{method} +driveThruRPGClient ( properties : DriveThruProperties , registry : MeterRegistry ) : DriveThruRPGClient
+	{method} +driveThruRPGClient ( properties : DriveThruProperties , restClientBuilder : Builder ) : DriveThruRPGClient
+	{method} +driveThruRPGClient ( properties : DriveThruProperties , registry : MeterRegistry , restClientBuilder : Builder ) : DriveThruRPGClient
 	{method} -measure ( registry : MeterRegistry , operation : String , request : Supplier ) : Object
 }
 

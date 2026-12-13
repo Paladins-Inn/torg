@@ -29,6 +29,7 @@ import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.authentication.AuthenticationServiceException;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.web.client.RestClient;
 
 import java.time.Duration;
 import java.util.List;
@@ -70,7 +71,7 @@ class DriveThruRPGServiceTest {
         DriveThruProperties properties = new DriveThruProperties();
         properties.setBaseUrl(wireMock.getHttpBaseUrl() + "/api/vBeta");
         meterRegistry = new SimpleMeterRegistry();
-        client = new DriveThruRPGClientConfig().driveThruRPGClient(properties, meterRegistry);
+        client = new DriveThruRPGClientConfig().driveThruRPGClient(properties, meterRegistry, RestClient.builder());
         service = new DriveThruRPGService(client);
         originalServiceLevel = serviceLogger.getLevel();
         originalProviderLevel = providerLogger.getLevel();
@@ -352,7 +353,7 @@ class DriveThruRPGServiceTest {
         properties.setBaseUrl(wireMock.getHttpBaseUrl() + "/api/vBeta");
         properties.setReadTimeout(Duration.ofMillis(50));
         DriveThruRPGService slowService = new DriveThruRPGService(
-                new DriveThruRPGClientConfig().driveThruRPGClient(properties, meterRegistry));
+                new DriveThruRPGClientConfig().driveThruRPGClient(properties, meterRegistry, RestClient.builder()));
         stubFor(post(urlPathEqualTo("/api/vBeta/auth_key")).atPriority(1)
                 .willReturn(aResponse().withFixedDelay(300).withBody(API_KEY)));
 
@@ -371,7 +372,7 @@ class DriveThruRPGServiceTest {
         PrometheusMeterRegistry prometheus = new PrometheusMeterRegistry(PrometheusConfig.DEFAULT);
         try {
             DriveThruRPGService measured = new DriveThruRPGService(
-                    new DriveThruRPGClientConfig().driveThruRPGClient(properties, prometheus));
+                    new DriveThruRPGClientConfig().driveThruRPGClient(properties, prometheus, RestClient.builder()));
             measured.getToken(API_KEY);
 
             assertThat(prometheus.scrape())
