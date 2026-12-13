@@ -1,4 +1,8 @@
 = Technical Context
 include::partial$config.adoc[]
 
-include::partial$whitebox-overall-system.adoc[]
+== Torg Codex
+include::partial$whitebox-codex.adoc[]
+
+== Delphi Council Information System
+include::partial$whitebox-dcis.adoc[]

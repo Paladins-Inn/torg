@@ -4,7 +4,7 @@ include::partial$config.adoc[]
 
 == Whitebox Overall System
 
-include::partial$whitebox-overall-system.adoc[]
+include::partial$whitebox-codex.adoc[]
 
 == Liste der Building Blocks
 

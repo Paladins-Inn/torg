@@ -24,3 +24,4 @@ jte-classes/
 ### Committed deck metadata (no artwork, no licensed text) ###
 !/codex-root/codex-data/src/main/resources/db/load/torg_deck.csv
 !/codex-root/codex-data/src/main/resources/db/load/torg_deck_card.csv
+/docs-dcis-old/
