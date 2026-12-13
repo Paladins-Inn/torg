@@ -28,16 +28,23 @@
     <a class="codex-sidebar-brand" href="/">
         <img src="/themes/codex/img/torg_logo.webp" alt="Torg Codex" width="1080" height="305">
     </a>
-    <button class="btn btn-outline-light btn-sm" type="button" data-bs-toggle="offcanvas"
-            data-bs-target="#codexSidebar" aria-controls="codexSidebar" aria-label="Toggle navigation">
-        <i class="bi bi-list fs-4"></i>
-    </button>
+    <div class="d-flex align-items-center gap-2">
+        @if(nav.signedIn())
+            <div data-sync-status aria-live="polite">@template.codex.fragments.syncStatus(indicator = effectiveRegion.syncIndicator())</div>
+            @template.codex.fragments.notificationBell()
+        @endif
+        <button class="btn btn-outline-light btn-sm" type="button" data-bs-toggle="offcanvas"
+                data-bs-target="#codexSidebar" aria-controls="codexSidebar" aria-label="Toggle navigation">
+            <i class="bi bi-list fs-4"></i>
+        </button>
+    </div>
 </div>
 <div class="d-flex flex-column flex-lg-row codex-body-row">
-    @template.codex.layout.sidebar(nav = nav)
+    @template.codex.layout.sidebar(nav = nav, syncIndicator = effectiveRegion.syncIndicator())
     <div class="d-flex flex-column flex-grow-1" style="min-width: 0;">
         <div id="codex-toast-container"
-             class="toast-container position-fixed top-0 end-0 p-3 codex-toast-region"
+             class="toast-container position-fixed p-3 codex-toast-region"
+             data-notification-history="${String.valueOf(nav.signedIn())}"
              data-stream-url="${effectiveRegion.streamEndpoint()}"
              data-ack-url="${effectiveRegion.ackEndpoint()}">
             @if(!effectiveRegion.initialToasts().isEmpty())

@@ -399,17 +399,159 @@ a.entity-ref {
     white-space: nowrap;
 }
 
-/* Reader notification toast region (ADR-020, ADR-024) */
-.codex-toast-region {
+/*
+ * Notification toasts, bell and library sync indicator (ADR-020, ADR-024 decision 5).
+ * Shared by the reader and the /admin surface (admin.css is loaded after this file).
+ * Toasts sit top-center over the content column on a solid severity colour instead of the
+ * parchment card surface, so they stand out from the page content. All text colours meet
+ * WCAG AA (4.5:1) on their background.
+ */
+.codex-toast-region,
+.admin-toast-region {
     z-index: 1085;
+    top: 3.5rem;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(28rem, calc(100vw - 1rem));
 }
-.codex-toast {
-    border-left: 4px solid var(--codex-brand-accent) !important;
+@media (min-width: 992px) {
+    .codex-toast-region,
+    .admin-toast-region {
+        top: 0;
+    }
+    body:has(.codex-sidebar) .codex-toast-region,
+    body:has(.codex-sidebar) .admin-toast-region {
+        left: calc(var(--codex-sidebar-width) + (100vw - var(--codex-sidebar-width)) / 2);
+    }
 }
-.codex-toast-info { border-left-color: #0dcaf0 !important; }
-.codex-toast-success { border-left-color: #198754 !important; }
-.codex-toast-warning { border-left-color: #ffc107 !important; }
-.codex-toast-error { border-left-color: #dc3545 !important; }
+.codex-reader-theme .codex-toast,
+.codex-reader-theme .admin-toast {
+    --codex-toast-bg: #0a58ca;
+    --codex-toast-fg: #ffffff;
+    --bs-toast-max-width: 100%;
+    --bs-toast-font-size: 0.95rem;
+    --bs-toast-header-bg: rgba(0, 0, 0, 0.14);
+    --bs-toast-header-color: var(--codex-toast-fg);
+    --bs-toast-header-border-color: rgba(255, 255, 255, 0.22);
+    width: 100%;
+    background-color: var(--codex-toast-bg);
+    background-image: none;
+    color: var(--codex-toast-fg);
+    border: 0;
+    border-radius: 0.5rem;
+    box-shadow: 0 0.75rem 2rem rgba(10, 8, 4, 0.5), 0 0 0 1px rgba(0, 0, 0, 0.2);
+}
+.codex-reader-theme .codex-toast-success,
+.codex-reader-theme .admin-toast-success {
+    --codex-toast-bg: #146c43;
+}
+.codex-reader-theme .codex-toast-warning,
+.codex-reader-theme .admin-toast-warning {
+    --codex-toast-bg: #ffc107;
+    --codex-toast-fg: #212529;
+    --bs-toast-header-bg: rgba(0, 0, 0, 0.08);
+    --bs-toast-header-border-color: rgba(0, 0, 0, 0.18);
+}
+.codex-reader-theme .codex-toast-error,
+.codex-reader-theme .admin-toast-error {
+    --codex-toast-bg: #b02a37;
+}
+.codex-toast .toast-header,
+.admin-toast .toast-header {
+    font-size: 1rem;
+}
+.codex-toast .toast-header .bi,
+.admin-toast .toast-header .bi {
+    color: inherit !important;
+    font-size: 1.25rem;
+}
+.codex-toast .toast-body .border-top,
+.admin-toast .toast-body .border-top {
+    border-color: rgba(255, 255, 255, 0.3) !important;
+}
+.codex-toast-info .codex-toast-close,
+.codex-toast-success .codex-toast-close,
+.codex-toast-error .codex-toast-close,
+.admin-toast-info .codex-toast-close,
+.admin-toast-success .codex-toast-close,
+.admin-toast-error .codex-toast-close {
+    --bs-btn-close-filter: invert(1) grayscale(100%) brightness(200%);
+    --bs-btn-close-opacity: 0.85;
+}
+@keyframes codex-toast-in {
+    from {
+        opacity: 0;
+        transform: translateY(-0.75rem) scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+.codex-toast.show,
+.admin-toast.show {
+    animation: codex-toast-in 0.28s ease-out;
+}
+
+/* Notification bell with unread counter and tab-local history dropdown */
+.codex-notification-menu {
+    /* Above the toast region (1085): an opened history list must not hide behind live toasts. */
+    z-index: 1090;
+    width: min(22rem, calc(100vw - 2rem));
+    max-height: 60vh;
+    overflow-y: auto;
+    background-color: var(--codex-parchment);
+    color: var(--codex-ink);
+    border: 1px solid var(--codex-rule);
+    box-shadow: 0 0.75rem 2rem rgba(10, 8, 4, 0.5), 0 0 0 1px rgba(0, 0, 0, 0.2);
+}
+/* Lifts the sticky sidebar's stacking context above content and toasts while the bell list is open. */
+.codex-sidebar.codex-sidebar-raised {
+    z-index: 1090;
+}
+.codex-notification-menu .btn-link {
+    color: var(--codex-link);
+    font-weight: 600;
+}
+.codex-notification-menu .btn-link:hover,
+.codex-notification-menu .btn-link:focus-visible {
+    color: var(--codex-link-hover);
+}
+.codex-notification-list > li + li {
+    border-top: 1px solid var(--codex-rule);
+}
+.codex-notification-item {
+    border-left: 4px solid #0a58ca;
+}
+.codex-notification-item-success { border-left-color: #146c43; }
+.codex-notification-item-warning { border-left-color: #ffc107; }
+.codex-notification-item-error { border-left-color: #b02a37; }
+@keyframes codex-bell-ring {
+    0%, 100% { transform: rotate(0); }
+    20% { transform: rotate(14deg); }
+    40% { transform: rotate(-12deg); }
+    60% { transform: rotate(8deg); }
+    80% { transform: rotate(-4deg); }
+}
+.codex-notification-bell.codex-bell-ringing .bi-bell-fill {
+    display: inline-block;
+    animation: codex-bell-ring 0.9s ease-in-out 2;
+    transform-origin: 50% 0;
+}
+
+/* Library sync indicator (reader sidebar and mobile top bar) */
+.codex-sync-badge {
+    white-space: normal;
+    text-align: start;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .codex-toast.show,
+    .admin-toast.show,
+    .codex-notification-bell.codex-bell-ringing .bi-bell-fill {
+        animation: none;
+    }
+}
 
 /* Homepage publication thumbnail frame (feature 008-publication-thumbnails) */
 .publication-thumbnail {

@@ -1,4 +1,5 @@
 @param de.paladinsinn.torg.codex.web.codex.model.NavContextViewModel nav
+@param de.paladinsinn.torg.codex.web.notification.SyncIndicator syncIndicator = de.paladinsinn.torg.codex.web.notification.SyncIndicator.NONE
 
 <aside class="codex-sidebar offcanvas-lg offcanvas-start d-flex flex-column" tabindex="-1"
        id="codexSidebar" aria-labelledby="codexSidebarLabel">
@@ -39,10 +40,16 @@
         </nav>
 
         <div class="mt-auto pt-3 border-top border-light-subtle d-flex flex-column gap-2">
-            <span class="badge rounded-pill text-bg-secondary align-self-start">
-                <i class="bi ${nav.signedIn() ? "bi-unlock-fill" : "bi-book"} me-1"></i>${nav.authStatusTag()}
-            </span>
+            <div class="d-flex align-items-center justify-content-between gap-2">
+                <span class="badge rounded-pill text-bg-secondary">
+                    <i class="bi ${nav.signedIn() ? "bi-unlock-fill" : "bi-book"} me-1"></i>${nav.authStatusTag()}
+                </span>
+                @if(nav.signedIn())
+                    @template.codex.fragments.notificationBell(inSidebar = true)
+                @endif
+            </div>
             @if(nav.signedIn())
+                <div data-sync-status aria-live="polite">@template.codex.fragments.syncStatus(indicator = syncIndicator)</div>
                 <form method="post"
                       action="/library/reload"
                       hx-post="/library/reload"

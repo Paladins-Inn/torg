@@ -6,6 +6,8 @@
 package de.paladinsinn.torg.codex.web.notification;
 
 import de.paladinsinn.security.ApiKeySessionAuthentication;
+import de.paladinsinn.security.DriveThruSessionSyncState;
+import de.paladinsinn.security.SyncStatus;
 import de.paladinsinn.torg.codex.application.port.in.NotificationSeverity;
 import de.paladinsinn.torg.codex.application.port.in.UserNotification;
 import de.paladinsinn.torg.codex.application.port.in.UserNotificationQuery;
@@ -22,12 +24,7 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import org.springframework.web.util.WebUtils;
 
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 
 /**
  * Shared non-controller web support binding opaque session notification channels, assembling SSR
@@ -146,7 +143,8 @@ public class WebNotificationSupport {
         Optional<String> channelOpt = signedIn && request != null
                 ? Optional.of(getOrCreateChannelId(request, true))
                 : existingChannelId(request);
-        return buildRegion(request, channelOpt, CODEX_STREAM_ENDPOINT, CODEX_ACK_ENDPOINT);
+        SyncIndicator indicator = signedIn ? SyncIndicator.forPage(currentSyncStatus(request)) : SyncIndicator.NONE;
+        return buildRegion(request, channelOpt, CODEX_STREAM_ENDPOINT, CODEX_ACK_ENDPOINT, indicator);
     }
 
     /**
@@ -157,19 +155,26 @@ public class WebNotificationSupport {
      */
     public ToastRegionViewModel buildAdminToastRegion(final HttpServletRequest request) {
         Optional<String> channelOpt = existingChannelId(request);
-        return buildRegion(request, channelOpt, ADMIN_STREAM_ENDPOINT, ADMIN_ACK_ENDPOINT);
+        return buildRegion(request, channelOpt, ADMIN_STREAM_ENDPOINT, ADMIN_ACK_ENDPOINT, SyncIndicator.NONE);
     }
 
     /**
      * Handles {@code GET .../notifications/stream}: returns {@code 204 No Content} without session
      * allocation when no channel exists, or opens an {@link SseEmitter} stream otherwise.
      *
+     * <p>The return type is deliberately {@code ResponseEntity<SseEmitter>} and not {@code Object}:
+     * when the stream ends (completion on logout/session invalidation or container timeout), Spring
+     * re-dispatches the request with an empty async result and picks the return value handler from
+     * the declared type. Only an emitter-typed declaration lets the SSE handler finish that
+     * re-dispatch; with {@code Object} Spring falls back to a default view named after the request
+     * path and logs a {@code NoResourceFoundException} for every closed stream.</p>
+     *
      * @param request  current HTTP request
      * @param response current HTTP response
      * @param surface  UI layout surface
-     * @return {@code 204} response or {@link SseEmitter}
+     * @return {@code 204} response without body or {@code 200} response carrying the {@link SseEmitter}
      */
-    public Object openStream(
+    public ResponseEntity<SseEmitter> openStream(
             final HttpServletRequest request,
             final HttpServletResponse response,
             final NotificationSurface surface) {
@@ -181,7 +186,7 @@ public class WebNotificationSupport {
                     .build();
         }
         response.setHeader("X-Accel-Buffering", "no");
-        return sseBroadcaster.subscribe(channelOpt.get(), surface);
+        return ResponseEntity.ok(sseBroadcaster.subscribe(channelOpt.get(), surface));
     }
 
     /**
@@ -225,7 +230,8 @@ public class WebNotificationSupport {
             final HttpServletRequest request,
             final Optional<String> channelOpt,
             final String streamUrl,
-            final String ackUrl) {
+            final String ackUrl,
+            final SyncIndicator syncIndicator) {
         List<ToastViewModel> combined = new ArrayList<>();
         if (request != null && request.getAttribute(REQUEST_TOASTS_ATTR) instanceof List<?> reqToasts) {
             for (Object item : reqToasts) {
@@ -237,8 +243,22 @@ public class WebNotificationSupport {
         if (channelOpt.isPresent()) {
             List<UserNotification> pending = notificationQuery.pending(channelOpt.get());
             combined.addAll(toastMapper.toViewModels(pending));
-            return new ToastRegionViewModel(combined, streamUrl, ackUrl);
+            return new ToastRegionViewModel(combined, streamUrl, ackUrl, syncIndicator);
         }
-        return new ToastRegionViewModel(combined, null, null);
+        return new ToastRegionViewModel(combined, null, null, syncIndicator);
     }
+
+    private static SyncStatus currentSyncStatus(final HttpServletRequest request) {
+        HttpSession session = request == null ? null : request.getSession(false);
+        if (session == null) {
+            return null;
+        }
+        try {
+            return session.getAttribute(DriveThruSessionSyncState.SYNC_STATE_KEY)
+                    instanceof DriveThruSessionSyncState state ? state.status() : null;
+        } catch (IllegalStateException invalidated) {
+            return null;
+        }
+    }
+
 }

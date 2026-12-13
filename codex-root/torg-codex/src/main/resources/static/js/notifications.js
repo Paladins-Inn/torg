@@ -6,6 +6,15 @@
     var MAX_STORED_IDS = 200;
     var ACK_BATCH_LIMIT = 20;
     var ACK_RETRY_DELAY_MS = 1500;
+    var HISTORY_KEY = 'torg.codex.notificationHistory';
+    var MAX_HISTORY = 20;
+    var BELL_RING_MS = 1900;
+    var SEVERITY_ICONS = {
+        info: 'bi-info-circle-fill',
+        success: 'bi-check-circle-fill',
+        warning: 'bi-exclamation-triangle-fill',
+        error: 'bi-x-octagon-fill'
+    };
 
     var activeEventSource = null;
     var unloading = false;
@@ -112,6 +121,242 @@
         });
     }
 
+    // --- Tab-local notification history behind the bell (ADR-024 decision 5) ---------------
+
+    function historyEnabled() {
+        var container = findToastContainer();
+        return !!container && container.getAttribute('data-notification-history') === 'true';
+    }
+
+    function readHistory() {
+        try {
+            var raw = window.sessionStorage.getItem(HISTORY_KEY);
+            var parsed = raw ? JSON.parse(raw) : [];
+            return Array.isArray(parsed) ? parsed : [];
+        } catch (ignored) {
+            return [];
+        }
+    }
+
+    function writeHistory(entries) {
+        try {
+            var trimmed = entries.length > MAX_HISTORY ? entries.slice(entries.length - MAX_HISTORY) : entries;
+            window.sessionStorage.setItem(HISTORY_KEY, JSON.stringify(trimmed));
+        } catch (ignored) {
+            // Storage unavailable or full.
+        }
+    }
+
+    function clearHistory() {
+        try {
+            window.sessionStorage.removeItem(HISTORY_KEY);
+        } catch (ignored) {
+            // Storage unavailable.
+        }
+    }
+
+    function anyBellOpen() {
+        return !!document.querySelector('[data-notification-bell] .dropdown-menu.show');
+    }
+
+    function isRootRelative(href) {
+        return typeof href === 'string' && href.charAt(0) === '/' && href.charAt(1) !== '/' && href.charAt(1) !== '\\';
+    }
+
+    function textOf(root, selector) {
+        var node = root.querySelector(selector);
+        return node ? node.textContent.trim() : '';
+    }
+
+    function recordHistory(el) {
+        if (!historyEnabled()) {
+            return;
+        }
+        var id = el.getAttribute('data-notification-id');
+        if (!id) {
+            return;
+        }
+        var entries = readHistory();
+        for (var i = 0; i < entries.length; i++) {
+            if (entries[i].id === id) {
+                return;
+            }
+        }
+        var action = null;
+        var reload = el.querySelector('[data-toast-action="reload"]');
+        var link = el.querySelector('.toast-body a[href]');
+        if (reload) {
+            action = { kind: 'reload', label: reload.textContent.trim(), href: null };
+        } else if (link && isRootRelative(link.getAttribute('href'))) {
+            action = { kind: 'navigate', label: link.textContent.trim(), href: link.getAttribute('href') };
+        }
+        var severity = el.getAttribute('data-severity');
+        entries.push({
+            id: id,
+            severity: SEVERITY_ICONS.hasOwnProperty(severity) ? severity : 'info',
+            title: textOf(el, '.toast-header strong'),
+            message: textOf(el, '.toast-body > div'),
+            at: Date.now(),
+            read: anyBellOpen(),
+            action: action
+        });
+        writeHistory(entries);
+        renderBells();
+        ringBells();
+    }
+
+    function buildHistoryItem(entry) {
+        var item = document.createElement('li');
+        item.className = 'codex-notification-item codex-notification-item-' + entry.severity + ' px-3 py-2';
+        item.setAttribute('data-notification-entry', entry.id);
+
+        var row = document.createElement('div');
+        row.className = 'd-flex gap-2';
+        var icon = document.createElement('i');
+        icon.className = 'bi ' + SEVERITY_ICONS[entry.severity];
+        icon.setAttribute('aria-hidden', 'true');
+        row.appendChild(icon);
+
+        var body = document.createElement('div');
+        body.className = 'flex-grow-1';
+        var title = document.createElement('div');
+        title.className = 'fw-semibold small';
+        title.textContent = entry.title;
+        body.appendChild(title);
+        if (entry.message) {
+            var message = document.createElement('div');
+            message.className = 'small';
+            message.textContent = entry.message;
+            body.appendChild(message);
+        }
+        var time = document.createElement('div');
+        time.className = 'small opacity-75';
+        time.textContent = new Date(entry.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        body.appendChild(time);
+
+        if (entry.action && entry.action.kind === 'reload') {
+            var reloadButton = document.createElement('button');
+            reloadButton.type = 'button';
+            reloadButton.className = 'btn btn-sm btn-outline-dark mt-1';
+            reloadButton.setAttribute('data-reload-page', '');
+            reloadButton.textContent = entry.action.label;
+            body.appendChild(reloadButton);
+        } else if (entry.action && entry.action.kind === 'navigate' && isRootRelative(entry.action.href)) {
+            var link = document.createElement('a');
+            link.className = 'btn btn-sm btn-outline-dark mt-1';
+            link.href = entry.action.href;
+            link.textContent = entry.action.label;
+            body.appendChild(link);
+        }
+        row.appendChild(body);
+        item.appendChild(row);
+        return item;
+    }
+
+    function renderBells() {
+        var entries = readHistory();
+        var unread = entries.filter(function (entry) {
+            return !entry.read;
+        }).length;
+        var bells = document.querySelectorAll('[data-notification-bell]');
+        Array.prototype.forEach.call(bells, function (bell) {
+            var list = bell.querySelector('[data-notification-list]');
+            var empty = bell.querySelector('[data-notification-empty]');
+            var badge = bell.querySelector('[data-notification-unread]');
+            var button = bell.querySelector('[data-bs-toggle="dropdown"]');
+            if (list) {
+                while (list.firstChild) {
+                    list.removeChild(list.firstChild);
+                }
+                for (var i = entries.length - 1; i >= 0; i--) {
+                    list.appendChild(buildHistoryItem(entries[i]));
+                }
+            }
+            if (empty) {
+                empty.classList.toggle('d-none', entries.length > 0);
+            }
+            if (badge) {
+                badge.textContent = unread > 9 ? '9+' : String(unread);
+                badge.classList.toggle('d-none', unread === 0);
+            }
+            if (button) {
+                button.setAttribute('aria-label', unread > 0
+                    ? 'Notifications (' + unread + ' unread)'
+                    : 'Notifications');
+            }
+        });
+    }
+
+    function ringBells() {
+        var bells = document.querySelectorAll('[data-notification-bell]');
+        Array.prototype.forEach.call(bells, function (bell) {
+            bell.classList.remove('codex-bell-ringing');
+            // Force a reflow so the animation restarts for every new notification.
+            void bell.offsetWidth;
+            bell.classList.add('codex-bell-ringing');
+            window.setTimeout(function () {
+                bell.classList.remove('codex-bell-ringing');
+            }, BELL_RING_MS);
+        });
+    }
+
+    function markHistoryRead() {
+        var entries = readHistory();
+        var changed = false;
+        entries.forEach(function (entry) {
+            if (!entry.read) {
+                entry.read = true;
+                changed = true;
+            }
+        });
+        if (changed) {
+            writeHistory(entries);
+        }
+        renderBells();
+    }
+
+    function initBells() {
+        if (!historyEnabled()) {
+            clearHistory();
+            return;
+        }
+        var bells = document.querySelectorAll('[data-notification-bell]');
+        Array.prototype.forEach.call(bells, function (bell) {
+            // The desktop sidebar is sticky and therefore its own stacking context: positioned
+            // content (cards, sticky bars) and the toast region would paint over the open list.
+            // Raise the sidebar only while the list is open, so it never covers modals otherwise.
+            var sidebar = bell.closest('.codex-sidebar');
+            if (sidebar) {
+                bell.addEventListener('show.bs.dropdown', function () {
+                    sidebar.classList.add('codex-sidebar-raised');
+                });
+                bell.addEventListener('hidden.bs.dropdown', function () {
+                    sidebar.classList.remove('codex-sidebar-raised');
+                });
+            }
+            bell.addEventListener('shown.bs.dropdown', markHistoryRead);
+            var clear = bell.querySelector('[data-notification-clear]');
+            if (clear) {
+                clear.addEventListener('click', function () {
+                    writeHistory([]);
+                    renderBells();
+                });
+            }
+        });
+        renderBells();
+    }
+
+    // --- Live library sync indicator ---------------------------------------------------------
+
+    function applySyncStatus(html) {
+        var targets = document.querySelectorAll('[data-sync-status]');
+        Array.prototype.forEach.call(targets, function (target) {
+            var template = document.createElement('template');
+            template.innerHTML = html;
+            target.replaceChildren(template.content);
+        });
+    }
+
     function activateToastElement(el, ackUrl) {
         var notificationId = el.getAttribute('data-notification-id');
         if (notificationId && hasDisplayed(notificationId)) {
@@ -151,6 +396,9 @@
             shown = true;
         }
 
+        if (shown) {
+            recordHistory(el);
+        }
         if (shown && notificationId && ackUrl) {
             markDisplayed(notificationId);
             enqueuePendingAck(notificationId);
@@ -214,6 +462,12 @@
             }
         });
 
+        source.addEventListener('sync-status', function (evt) {
+            if (evt && typeof evt.data === 'string') {
+                applySyncStatus(evt.data);
+            }
+        });
+
         source.onerror = function () {
             if (unloading || source.readyState === window.EventSource.CLOSED) {
                 closeStream();
@@ -239,7 +493,7 @@
 
     document.addEventListener('click', function (evt) {
         var trigger = evt.target && evt.target.closest
-            ? evt.target.closest('[data-toast-action="reload"]')
+            ? evt.target.closest('[data-toast-action="reload"], [data-reload-page]')
             : null;
         if (trigger) {
             evt.preventDefault();
@@ -257,6 +511,7 @@
     });
 
     document.addEventListener('DOMContentLoaded', function () {
+        initBells();
         var container = findToastContainer();
         if (container) {
             initContainerToasts(container);

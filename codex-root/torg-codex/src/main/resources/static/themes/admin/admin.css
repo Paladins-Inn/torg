@@ -57,17 +57,7 @@
     border-color: var(--codex-rule);
 }
 
-/* Isolated administrative toast region (ADR-020, ADR-024) */
-.admin-toast-region {
-    z-index: 1085;
-}
-.admin-toast {
-    border-left: 4px solid var(--admin-accent) !important;
-}
-.admin-toast-info { border-left-color: #0dcaf0 !important; }
-.admin-toast-success { border-left-color: #198754 !important; }
-.admin-toast-warning { border-left-color: #ffc107 !important; }
-.admin-toast-error { border-left-color: #dc3545 !important; }
+/* Administrative toasts share the prominent toast styling in codex.css (ADR-024 decision 5). */
 
 
 /* Editorial source editor and simulated-reader preview (ADR-026) */

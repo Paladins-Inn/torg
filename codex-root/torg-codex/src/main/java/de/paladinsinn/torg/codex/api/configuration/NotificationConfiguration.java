@@ -14,11 +14,7 @@ import de.paladinsinn.torg.codex.application.port.in.UserNotificationQuery;
 import de.paladinsinn.torg.codex.application.port.in.UserNotificationRequested;
 import de.paladinsinn.torg.codex.application.port.out.UserNotificationStorePort;
 import de.paladinsinn.torg.codex.application.service.UserNotificationService;
-import de.paladinsinn.torg.codex.web.notification.InMemoryUserNotificationStoreAdapter;
-import de.paladinsinn.torg.codex.web.notification.NotificationSessionListener;
-import de.paladinsinn.torg.codex.web.notification.SseNotificationBroadcaster;
-import de.paladinsinn.torg.codex.web.notification.ToastViewModelMapper;
-import de.paladinsinn.torg.codex.web.notification.WebNotificationSupport;
+import de.paladinsinn.torg.codex.web.notification.*;
 import gg.jte.TemplateEngine;
 import io.micrometer.observation.ObservationRegistry;
 import lombok.RequiredArgsConstructor;
@@ -98,6 +94,19 @@ public class NotificationConfiguration {
             final UserNotificationStorePort storePort,
             final SseNotificationBroadcaster sseBroadcaster) {
         return new NotificationSessionListener(storePort, sseBroadcaster);
+    }
+
+    /**
+     * Pushes live library sync status changes to open reader pages (ADR-024 decision 5); Spring Boot
+     * registers the bean as servlet {@code HttpSessionAttributeListener}.
+     *
+     * @param sseBroadcaster SSE broadcaster
+     * @return session attribute listener
+     */
+    @Bean
+    public LibrarySyncStatusSessionListener librarySyncStatusSessionListener(
+            final SseNotificationBroadcaster sseBroadcaster) {
+        return new LibrarySyncStatusSessionListener(sseBroadcaster);
     }
 
     @Bean

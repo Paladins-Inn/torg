@@ -14,14 +14,39 @@ import java.util.List;
  * @param initialToasts  pending session toasts plus any request-scoped error toasts
  * @param streamEndpoint SSE stream URL when a session channel exists, or {@code null}
  * @param ackEndpoint    CSRF-protected acknowledgment URL when a session channel exists, or {@code null}
+ * @param syncIndicator  reader sidebar library sync indicator ({@link SyncIndicator#NONE} on admin pages)
  */
 public record ToastRegionViewModel(
         List<ToastViewModel> initialToasts,
         String streamEndpoint,
-        String ackEndpoint) {
+        String ackEndpoint,
+        SyncIndicator syncIndicator) {
 
+    /**
+     * Normalizes the toast list to an immutable copy and a missing indicator to {@link SyncIndicator#NONE}.
+     *
+     * @param initialToasts  pending session toasts plus any request-scoped error toasts
+     * @param streamEndpoint SSE stream URL, or {@code null}
+     * @param ackEndpoint    acknowledgment URL, or {@code null}
+     * @param syncIndicator  library sync indicator, or {@code null}
+     */
     public ToastRegionViewModel {
         initialToasts = initialToasts == null ? List.of() : List.copyOf(initialToasts);
+        syncIndicator = syncIndicator == null ? SyncIndicator.NONE : syncIndicator;
+    }
+
+    /**
+     * Region without a library sync indicator.
+     *
+     * @param initialToasts  pending session toasts plus any request-scoped error toasts
+     * @param streamEndpoint SSE stream URL, or {@code null}
+     * @param ackEndpoint    acknowledgment URL, or {@code null}
+     */
+    public ToastRegionViewModel(
+            final List<ToastViewModel> initialToasts,
+            final String streamEndpoint,
+            final String ackEndpoint) {
+        this(initialToasts, streamEndpoint, ackEndpoint, SyncIndicator.NONE);
     }
 
     public static ToastRegionViewModel empty() {

@@ -38,12 +38,7 @@ import java.time.Duration;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CompletionStage;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
+import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
@@ -72,6 +67,14 @@ class PublicationContentTilesBrowserTest {
     private static final int HTTP_INTERNAL_ERROR = 500;
     private static final int TIMEOUT_SECONDS = 15;
     private static final long POLL_PARK_NANOS = Duration.ofMillis(25).toNanos();
+    /**
+     * htmx has initialised the document and no request, swap or settle is pending. htmx only binds its
+     * handlers on {@code DOMContentLoaded} and processes swapped content after the settle delay, so
+     * {@code typeof window.htmx} or the presence of result rows alone is not enough before the next
+     * htmx action: an action on an unprocessed element is lost or falls back to plain navigation.
+     */
+    private static final String HTMX_SETTLED = "document.readyState === 'complete' && typeof window.htmx === 'object'"
+            + " && document.querySelector('.htmx-request, .htmx-swapping, .htmx-settling') === null";
     private static final String PAID_A_UUID = "e9c00000-0001-4000-8000-000000000001";
 
     private static final RequestPostProcessor PAID_A_OWNER = user("browser-paid-a")
@@ -163,7 +166,7 @@ class PublicationContentTilesBrowserTest {
                     .isEqualTo("/spells?publication=" + PAID_A_UUID);
             cdp.pressEnter();
 
-            awaitJsTrue(cdp, "window.location.pathname === '/spells' && window.location.search.includes('publication=" + PAID_A_UUID + "') && document.querySelector('#catalog-results') !== null && typeof window.htmx === 'object'");
+            awaitJsTrue(cdp, "window.location.pathname === '/spells' && window.location.search.includes('publication=" + PAID_A_UUID + "') && document.querySelector('#catalog-results') !== null && " + HTMX_SETTLED);
             assertThat(cdp.evalString("document.querySelector('#catalog-results').textContent"))
                     .contains("PCT Paid Sourcebook A")
                     .contains("PCT Paid A Only Spell")
@@ -171,14 +174,15 @@ class PublicationContentTilesBrowserTest {
 
             // Search via htmx while keeping publication filter
             cdp.evalString("(() => { const q = document.getElementById('filter-q'); q.value = 'Shared'; window.htmx.trigger(document.getElementById('catalog-filter-form'), 'submit'); return 'ok'; })()");
-            awaitJsTrue(cdp, "window.location.search.includes('q=Shared') && document.querySelectorAll('#catalog-results tbody tr').length === 1");
+            awaitJsTrue(cdp, "window.location.search.includes('q=Shared') && document.querySelectorAll('#catalog-results tbody tr').length === 1 && " + HTMX_SETTLED);
             assertThat(cdp.evalString("window.location.search")).contains("publication=" + PAID_A_UUID);
 
             // Failed partial request leaves current results and URL intact
+            cdp.evalString("(() => { window.__hxErrors = 0; document.body.addEventListener('htmx:responseError', () => { window.__hxErrors++; }); return 'ok'; })()");
             failNextHx.set(true);
             cdp.evalString("(() => { document.querySelector('#catalog-results thead a[href*=\"sort=name\"]').click(); return 'ok'; })()");
-            awaitJsTrue(cdp, "true");
-            LockSupport.parkNanos(Duration.ofMillis(250).toNanos());
+            awaitJsTrue(cdp, "window.__hxErrors === 1 && " + HTMX_SETTLED);
+            assertThat(failNextHx).as("simulated partial error must have been consumed by an htmx request").isFalse();
             assertThat(cdp.evalString("window.location.search"))
                     .contains("publication=" + PAID_A_UUID)
                     .contains("q=Shared");
@@ -188,7 +192,7 @@ class PublicationContentTilesBrowserTest {
 
             // Successful htmx sort preserves publication and q
             cdp.evalString("(() => { document.querySelector('#catalog-results thead a[href*=\"sort=name\"]').click(); return 'ok'; })()");
-            awaitJsTrue(cdp, "window.location.search.includes('dir=desc')");
+            awaitJsTrue(cdp, "window.location.search.includes('dir=desc') && " + HTMX_SETTLED);
             assertThat(cdp.evalString("window.location.search")).contains("publication=" + PAID_A_UUID);
 
             // Reload preserves publication filter
@@ -207,7 +211,7 @@ class PublicationContentTilesBrowserTest {
 
             // Resubmitting form after clearing does not resurrect publication
             cdp.evalString("(() => { const q = document.getElementById('filter-q'); q.value = 'Core'; window.htmx.trigger(document.getElementById('catalog-filter-form'), 'submit'); return 'ok'; })()");
-            awaitJsTrue(cdp, "window.location.search.includes('q=Core')");
+            awaitJsTrue(cdp, "window.location.search.includes('q=Core') && " + HTMX_SETTLED);
             assertThat(cdp.evalString("window.location.search")).doesNotContain("publication=");
 
             // Back/Forward navigation restores complete filtered page and does not leak stale caller cache

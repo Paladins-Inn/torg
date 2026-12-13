@@ -31,10 +31,15 @@
         </nav>
 
         <div class="mt-auto pt-3 border-top border-light-subtle d-flex flex-column gap-2">
-            @if(editor != null)
-                <a class="btn btn-sm btn-outline-light w-100 text-truncate" id="admin-editor" href="/admin/editors"
-                   title="Change your display name"><i class="bi bi-person-circle me-1"></i>${editor}</a>
-            @endif
+            <div class="d-flex align-items-center gap-2">
+                @if(editor != null)
+                    <a class="btn btn-sm btn-outline-light flex-grow-1 text-truncate" id="admin-editor" href="/admin/editors"
+                       title="Change your display name"><i class="bi bi-person-circle me-1"></i>${editor}</a>
+                @else
+                    <span class="flex-grow-1"></span>
+                @endif
+                @template.codex.fragments.notificationBell(inSidebar = true)
+            </div>
             <a class="btn btn-sm btn-warning w-100" href="/">
                 <i class="bi bi-book me-1"></i>Open the codex
             </a>

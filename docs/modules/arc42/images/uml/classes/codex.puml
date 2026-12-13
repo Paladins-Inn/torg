@@ -47,7 +47,7 @@ class AccessPorts {
 
 class AdminNotificationController {
 	{method} +acknowledgeToasts ( ids : List , request : HttpServletRequest , response : HttpServletResponse ) : ResponseEntity
-	{method} +streamToasts ( request : HttpServletRequest , response : HttpServletResponse ) : Object
+	{method} +streamToasts ( request : HttpServletRequest , response : HttpServletResponse ) : ResponseEntity
 }
 
 
@@ -884,7 +884,7 @@ class CodexHomeOverview {
 
 class CodexNotificationController {
 	{method} +acknowledgeToasts ( ids : List , request : HttpServletRequest , response : HttpServletResponse ) : ResponseEntity
-	{method} +streamToasts ( request : HttpServletRequest , response : HttpServletResponse ) : Object
+	{method} +streamToasts ( request : HttpServletRequest , response : HttpServletResponse ) : ResponseEntity
 }
 
 
@@ -3162,6 +3162,15 @@ enum Kind {
 }
 
 
+class LibrarySyncStatusSessionListener {
+	{method} +attributeAdded ( event : HttpSessionBindingEvent ) : void
+	{method} +attributeReplaced ( event : HttpSessionBindingEvent ) : void
+	{method}  {static} -isSyncState ( event : HttpSessionBindingEvent ) : boolean
+	{method} -pushIfChanged ( session : HttpSession , previous : SyncStatus , currentValue : Object ) : void
+	{method}  {static} -statusOf ( value : Object ) : SyncStatus
+}
+
+
 class LinkedEntryRef {
 	{field} -canonicalSlug : String
 	{field} -id : UUID
@@ -3619,6 +3628,7 @@ class NotificationConfiguration {
 	{field} {static} -DEFAULT_SYNC_QUEUE_CAPACITY : int
 	{method} +driveThruLibrarySynchronizer ( driveThruRPGService : DriveThruRPGService , catalogReferenceQuery : CatalogReferenceQuery , syncExecutor : TaskExecutor , eventPublisher : ApplicationEventPublisher , observationRegistry : ObjectProvider , libraryLoadCoordinator : ObjectProvider ) : DriveThruLibrarySynchronizer
 	{method} +drivethruSyncExecutor ( coreSize : int , queueCapacity : int ) : ThreadPoolTaskExecutor
+	{method} +librarySyncStatusSessionListener ( sseBroadcaster : SseNotificationBroadcaster ) : LibrarySyncStatusSessionListener
 	{method} +notificationEventBridge ( notificationCommand : UserNotificationCommand ) : NotificationEventBridge
 	{method} +notificationSessionListener ( storePort : UserNotificationStorePort , sseBroadcaster : SseNotificationBroadcaster ) : NotificationSessionListener
 	{method} +sseNotificationBroadcaster ( notificationQuery : UserNotificationQuery , toastMapper : ToastViewModelMapper , templateEngine : TemplateEngine , sseTimeout : Duration ) : SseNotificationBroadcaster
@@ -5431,12 +5441,15 @@ class SpellSummaryDto {
 
 
 class SseNotificationBroadcaster {
+	{field} {static} +SYNC_STATUS_EVENT : String
+	{field} {static} +SYNC_STATUS_TEMPLATE : String
 	{field} -registrationsByChannel : Map
 	{field} -sseTimeout : Duration
 	{field} -templateEngine : TemplateEngine
 	{method} +activeEmitterCount ( channelId : String ) : int
 	{method} +closeChannel ( channelId : String ) : void
 	{method} +onNotificationPublished ( event : UserNotificationPublished ) : void
+	{method} +pushSyncStatus ( channelId : String , indicator : SyncIndicator ) : void
 	{method} -removeRegistration ( channelId : String , registration : EmitterRegistration ) : void
 	{method} -renderToasts ( surface : NotificationSurface , toasts : List ) : String
 	{method} +subscribe ( channelId : String , surface : NotificationSurface ) : SseEmitter
@@ -5468,6 +5481,15 @@ class Summary {
 	{method} +markupKey () : String
 	{method} +name () : String
 	{method} +toString () : String
+}
+
+
+enum SyncIndicator {
+	{field} +FAILED
+	{field} +NONE
+	{field} +REAUTH_REQUIRED
+	{field} +RUNNING
+	{field} +UPDATED
 }
 
 
@@ -5943,6 +5965,7 @@ class ToastRegionViewModel {
 	{method} +hashCode () : int
 	{method} +initialToasts () : List
 	{method} +streamEndpoint () : String
+	{method} +syncIndicator () : SyncIndicator
 	{method} +toString () : String
 }
 
@@ -6406,10 +6429,11 @@ class WebNotificationSupport {
 	{method} +addRequestErrorToast ( request : HttpServletRequest , title : String , message : String ) : void
 	{method} +buildAdminToastRegion ( request : HttpServletRequest ) : ToastRegionViewModel
 	{method} +buildReaderToastRegion ( request : HttpServletRequest , signedIn : boolean ) : ToastRegionViewModel
-	{method} -buildRegion ( request : HttpServletRequest , channelOpt : Optional , streamUrl : String , ackUrl : String ) : ToastRegionViewModel
+	{method} -buildRegion ( request : HttpServletRequest , channelOpt : Optional , streamUrl : String , ackUrl : String , syncIndicator : SyncIndicator ) : ToastRegionViewModel
+	{method}  {static} -currentSyncStatus ( request : HttpServletRequest ) : SyncStatus
 	{method} +existingChannelId ( request : HttpServletRequest ) : Optional
 	{method} +getOrCreateChannelId ( request : HttpServletRequest , authenticated : boolean ) : String
-	{method} +openStream ( request : HttpServletRequest , response : HttpServletResponse , surface : NotificationSurface ) : Object
+	{method} +openStream ( request : HttpServletRequest , response : HttpServletResponse , surface : NotificationSurface ) : ResponseEntity
 }
 
 
@@ -6799,6 +6823,7 @@ JpaThreatPersistenceAdapter ..|>  CatalogPersistencePort
 JpaVehiclePersistenceAdapter *--  VehicleEntityMapper : mapper
 JpaVehiclePersistenceAdapter *--  VehicleRepository : repository
 JpaVehiclePersistenceAdapter ..|>  CatalogPersistencePort
+LibrarySyncStatusSessionListener *--  SseNotificationBroadcaster : sseBroadcaster
 LinkedEntryRef *--  CatalogArea : targetArea
 LinkedEntryViewModel *--  CatalogArea : targetArea
 Links "1" o-- "0..*"  Option : options
@@ -7112,6 +7137,7 @@ ThreatSummaryDto "1" o-- "0..*"  PublicationRefDto : publications
 ThreatSummaryDto *--  ClearanceLevel : clearanceLevel
 ThreatSummaryDto *--  CosmRefDto : cosm
 ToastRegionViewModel "1" o-- "0..*"  ToastViewModel : initialToasts
+ToastRegionViewModel *--  SyncIndicator : syncIndicator
 ToastViewModel *--  ToastActionView : action
 ToastViewModel *--  ToastContent : content
 ToastViewModel *--  ToastPresentation : presentation

@@ -37,10 +37,13 @@
         <a class="codex-sidebar-brand" href="/admin">
             <img src="/themes/codex/img/torg_logo.webp" alt="Torg Codex Administration" width="1080" height="305">
         </a>
-        <button class="btn btn-outline-light btn-sm" type="button" data-bs-toggle="offcanvas"
-                data-bs-target="#adminSidebar" aria-controls="adminSidebar" aria-label="Toggle navigation">
-            <i class="bi bi-list fs-4"></i>
-        </button>
+        <div class="d-flex align-items-center gap-2">
+            @template.codex.fragments.notificationBell()
+            <button class="btn btn-outline-light btn-sm" type="button" data-bs-toggle="offcanvas"
+                    data-bs-target="#adminSidebar" aria-controls="adminSidebar" aria-label="Toggle navigation">
+                <i class="bi bi-list fs-4"></i>
+            </button>
+        </div>
     </div>
 @endif
 <div class="d-flex flex-column flex-lg-row codex-body-row">
@@ -49,7 +52,8 @@
     @endif
     <div class="d-flex flex-column flex-grow-1" style="min-width: 0;">
         <div id="admin-toast-container"
-             class="toast-container position-fixed top-0 end-0 p-3 admin-toast-region"
+             class="toast-container position-fixed p-3 admin-toast-region"
+             data-notification-history="true"
              data-stream-url="${effectiveRegion.streamEndpoint()}"
              data-ack-url="${effectiveRegion.ackEndpoint()}">
             @if(!effectiveRegion.initialToasts().isEmpty())

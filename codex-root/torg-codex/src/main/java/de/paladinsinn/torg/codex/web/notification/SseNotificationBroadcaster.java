@@ -111,6 +111,46 @@ public class SseNotificationBroadcaster {
         }
     }
 
+    /** Template rendering the reader sidebar library sync indicator (ADR-024 decision 5). */
+    public static final String SYNC_STATUS_TEMPLATE = "codex/fragments/syncStatus.jte";
+
+    /** SSE event name carrying a rendered {@link #SYNC_STATUS_TEMPLATE} fragment. */
+    public static final String SYNC_STATUS_EVENT = "sync-status";
+
+    /**
+     * Pushes a changed library sync indicator to all reader-surface SSE emitters of
+     * {@code channelId}; administrative streams never show the reader library state.
+     *
+     * @param channelId opaque session notification channel ID
+     * @param indicator new indicator state
+     */
+    public void pushSyncStatus(final String channelId, final SyncIndicator indicator) {
+        if (channelId == null || channelId.isBlank() || indicator == null) {
+            return;
+        }
+        String key = channelId.strip();
+        Set<EmitterRegistration> registrations = registrationsByChannel.get(key);
+        if (registrations == null || registrations.isEmpty()) {
+            return;
+        }
+        String html = null;
+        for (EmitterRegistration reg : registrations) {
+            if (reg.surface() != NotificationSurface.CODEX) {
+                continue;
+            }
+            if (html == null) {
+                StringOutput output = new StringOutput();
+                templateEngine.render(SYNC_STATUS_TEMPLATE, Map.of("indicator", indicator), output);
+                html = output.toString();
+            }
+            try {
+                reg.emitter().send(SseEmitter.event().name(SYNC_STATUS_EVENT).data(html));
+            } catch (IOException | IllegalStateException stale) {
+                removeRegistration(key, reg);
+            }
+        }
+    }
+
     /**
      * Completes and removes all active SSE emitters bound to {@code channelId} upon logout or
      * session invalidation.

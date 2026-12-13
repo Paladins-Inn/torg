@@ -16,6 +16,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.util.List;
 
@@ -33,7 +34,7 @@ public class CodexNotificationController {
     private final WebNotificationSupport notificationSupport;
 
     @GetMapping(path = WebNotificationSupport.CODEX_STREAM_ENDPOINT, produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    public Object streamToasts(
+    public ResponseEntity<SseEmitter> streamToasts(
             final HttpServletRequest request,
             final HttpServletResponse response) {
         return notificationSupport.openStream(request, response, NotificationSurface.CODEX);
