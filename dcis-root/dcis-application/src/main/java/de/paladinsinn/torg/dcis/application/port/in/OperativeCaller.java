@@ -5,6 +5,8 @@
 
 package de.paladinsinn.torg.dcis.application.port.in;
 
+import de.paladinsinn.torg.dcis.domain.model.Operative;
+
 import java.util.Objects;
 import java.util.Set;
 
@@ -51,10 +53,13 @@ public record OperativeCaller(String name, Set<String> roles) {
     }
 
     /**
+     * Nobody owns the namespace of pseudonymized operatives ({@link Operative#PSEUDONYM_NAMESPACE}), not even a user
+     * of that name: otherwise such a user could read and change every pseudonymized operative (TR-010).
+     *
      * @param nameSpace the namespace of an operative.
      * @return {@code true} if the caller owns operatives of this namespace.
      */
     public boolean owns(final String nameSpace) {
-        return !isAnonymous() && name.equals(nameSpace);
+        return !isAnonymous() && !Operative.PSEUDONYM_NAMESPACE.equals(nameSpace) && name.equals(nameSpace);
     }
 }

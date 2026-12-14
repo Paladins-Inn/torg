@@ -15,10 +15,12 @@ spring:
           sso:
             issuer-uri: ${SSO_ISSUER}
             user-name-attribute: ${SSO_USERNAME_ATTRIBUTE:preferred_username}
-      # The REST API validates the bearer tokens of the same realm (resource server, ADR-007, ADR-043).
+      # The REST API validates the bearer tokens of the same realm (resource server, ADR-007, ADR-043). Only tokens
+      # issued for the DCIS API are accepted: the realm's audience mapper puts SSO_API_AUDIENCE into the `aud` claim.
       resourceserver:
         jwt:
           issuer-uri: ${SSO_ISSUER}
+          audiences: ${SSO_API_AUDIENCE}
 
 dcis:
   security:

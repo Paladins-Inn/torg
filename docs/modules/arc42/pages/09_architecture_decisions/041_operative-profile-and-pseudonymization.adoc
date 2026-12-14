@@ -63,6 +63,8 @@ API ({adr-043}) and needs a richer profile, clear edit rights and a deletion tha
 * {adr-033} is amended: players may change more than the name, delete means pseudonymize, the cosm is stored as a slug.
 * Pseudonymized data stays in the history, which keeps statistics and audit consistent; personal data is removed as the
   data protection concept requires.
+* The namespace `torganized-play` belongs to nobody: `OperativeCaller.owns()` refuses it even for a user of that name,
+  and the Keycloak realm reserves the name with a disabled user ({tr010}).
 * External portrait URLs leak the viewer's IP address to the third party. The UI renders them with
   `referrerpolicy="no-referrer"` (see data protection concept).
 * Existing operative tests change only where the behaviour changes (delete, player rights, slug cosm).

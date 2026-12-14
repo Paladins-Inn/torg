@@ -225,6 +225,9 @@ An option to delete/block all user created data will be given when closing the a
 . description and portrait are removed, an uploaded image is deleted;
 . the operative is retired; the history and the faction are kept.
 
+Nobody owns the namespace `torganized-play`: the DCIS never grants it to a caller, and the realm setup reserves the
+user name with a disabled Keycloak user ({tr010}, xref:ROOT:for-administrators/dcis-keycloak-setup.adoc#reserved-user[Keycloak setup]).
+
 In case, the created data also belongs to other users accounts (like notes for missions), the data ownership is shared and closing an account will transfer it to the other party involved.
 
 

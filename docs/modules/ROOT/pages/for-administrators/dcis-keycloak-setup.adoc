@@ -1,0 +1,128 @@
+= Setting up Keycloak for the DCIS
+include::partial$config.adoc[]
+:description: Keycloak realm setup for the Delphi Council Information System (DCIS): login client, API audience, groups and the reserved pseudonym user.
+
+The DCIS signs users in with Keycloak OpenID Connect (profile `sso`, realm `delphi-council`, {adr-033}).
+The web UI uses the authorization code login; the REST API below `/operatives/api` accepts bearer tokens of the same
+realm ({adr-043}).
+This guide lists the Keycloak objects the DCIS needs and the environment variables that carry them.
+
+NOTE: The admin console labels below refer to Keycloak 26.
+Older or newer versions may name some fields slightly differently.
+
+IMPORTANT: Step <<reserved-user>> is mandatory.
+Without it a user could register with the name `torganized-play` and take over all pseudonymized operatives
+({tr010}).
+
+== Overview
+
+[cols="1,1,3"]
+|===
+| Suggested name | Object | Purpose
+
+| `delphi-council`
+| Realm
+| Holds the users and groups of the DCIS.
+
+| `dcis`
+| Confidential client
+| Login client of the web UI (authorization code flow).
+
+| `dcis-api`
+| Audience (value in the `aud` claim)
+| Marks access tokens that are meant for the DCIS REST API.
+  The API rejects every token without this audience, even a valid token of the same realm.
+
+| `orga`, `admin`
+| Groups
+| Privileged users: may change every operative, XP and notes (roles `ORGA`, `ADMIN`).
+
+| `torganized-play`
+| Disabled user
+| Reserves the namespace of pseudonymized operatives.
+|===
+
+The values end up in these environment variables (in Kubernetes: files in the mounted `sso` Secret,
+`/etc/dcis/sso/`, {adr-027}):
+
+[cols="1,2"]
+|===
+| Variable | Value
+
+| `SSO_ISSUER` | `https://<keycloak-host>/realms/delphi-council`
+| `SSO_CLIENT_ID` | `dcis`
+| `SSO_CLIENT_SECRET` | the client secret of `dcis` (tab *Credentials*)
+| `SSO_API_AUDIENCE` | `dcis-api`
+| `SSO_SCOPES` | optional, default `openid,profile,email`
+| `SSO_GROUP_CLAIM` | optional, default `groups`
+| `SSO_USERNAME_ATTRIBUTE` | optional, default `preferred_username`
+|===
+
+== Create the login client
+
+. Open the realm `delphi-council` and go to *Clients* → *Create client*.
+. *Client type* `OpenID Connect`, *Client ID* `dcis` → *Next*.
+. Switch *Client authentication* on; keep only *Standard flow* checked → *Next*.
+. Set *Valid redirect URIs* to `https://<dcis-host>/operatives/login/oauth2/code/sso` and *Web origins* to
+  `https://<dcis-host>` → *Save*.
+. Copy the secret from the tab *Credentials* into `SSO_CLIENT_SECRET`.
+
+== Put the groups into the tokens
+
+The DCIS derives the roles from the groups of a user: the last segment of the group path in upper case becomes the role,
+so `/orga` and `/delphi-council/orga` both give `ORGA`.
+
+. Create the groups `orga` and `admin` under *Groups* and add the privileged users as members.
+. Go to *Clients* → `dcis` → tab *Client scopes* → `dcis-dedicated` → *Configure a new mapper* (or *Add mapper* →
+  *By configuration*) → *Group Membership*.
+. *Name* `groups`, *Token Claim Name* `groups` (the value of `SSO_GROUP_CLAIM`).
+. Switch on *Add to ID token*, *Add to access token* and *Add to userinfo* → *Save*.
+
+[[audience]]
+== Restrict the API to tokens for the DCIS
+
+The REST API accepts only access tokens whose `aud` claim contains `SSO_API_AUDIENCE`.
+Keycloak does not add such an audience by itself; an *Audience* mapper does.
+
+. Go to *Clients* → `dcis` → tab *Client scopes* → `dcis-dedicated` → *Add mapper* → *By configuration* → *Audience*.
+. *Name* `dcis-api-audience`, *Included Custom Audience* `dcis-api` (the value of `SSO_API_AUDIENCE`).
+. Switch on *Add to access token*; *Add to ID token* stays off → *Save*.
+. Every other client that is allowed to call the DCIS API (for example a script or another service) gets the same
+  mapper on its own dedicated scope. Clients without this mapper are rejected with `401`.
+
+To check the setup, get an access token of the `dcis` client (for example with *Client scopes* → *Evaluate* →
+*Generated access token*) and look for `"aud": [..., "dcis-api"]`.
+
+[[reserved-user]]
+== Reserve the user name `torganized-play`
+
+Deleting an operative pseudonymizes it: it is moved to the namespace `torganized-play` ({adr-041}).
+The DCIS identifies the owner of an operative by the user name (`preferred_username`).
+The DCIS itself never grants this namespace to anybody, but the user name must also be taken in Keycloak, so no person
+can ever sign in under it.
+User names in a realm are unique, so an existing user blocks the name for registration, identity brokering and the
+admin console.
+
+. Open the realm `delphi-council` and go to *Users* → *Add user* (*Create new user*).
+. *Username* `torganized-play`.
+  Leave *Email* empty and *Email verified* off, select no *Required user actions* and join no groups.
+  Optionally set *First name* `Torganized` and *Last name* `Play`.
+. *Create*.
+. On the tab *Details* switch *Enabled* off → *Save*.
+  The user can not sign in; the name stays taken.
+. Do not set a password on the tab *Credentials*, do not assign roles or groups and do not link identity providers.
+
+Check the result:
+
+* *Users* lists `torganized-play` as disabled.
+* Creating another user `torganized-play` (in the admin console or through self-registration) fails because the user
+  name already exists.
+
+Keep the user as long as the DCIS runs; never delete it.
+Also keep *Realm settings* → tab *Login* → *Edit username* off, so users can not rename themselves.
+
+== See also
+
+* xref:for-gamers/dcis-operatives.adoc[] for what players see.
+* xref:for-administrators/api-documentation.adoc[] for the REST API.
+* xref:arc42:08_concepts/data-protection.adoc[Data protection] for pseudonymization.

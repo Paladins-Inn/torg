@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.dcis.application.port.in;
 
+import de.paladinsinn.torg.dcis.domain.model.Operative;
 import org.junit.jupiter.api.Test;
 
 import java.util.Set;
@@ -35,6 +36,14 @@ class OperativeCallerTest {
         assertThat(caller.owns("klenkes74")).isTrue();
         assertThat(caller.owns("someone-else")).isFalse();
         assertThat(caller.owns(null)).isFalse();
+    }
+
+    @Test
+    void nobodyOwnsThePseudonymNamespaceNotEvenAUserOfThatName() {
+        OperativeCaller namesake = new OperativeCaller(Operative.PSEUDONYM_NAMESPACE, Set.of("PLAYER"));
+
+        assertThat(namesake.owns(Operative.PSEUDONYM_NAMESPACE)).isFalse();
+        assertThat(namesake.owns("klenkes74")).isFalse();
     }
 
     @Test

@@ -1,5 +1,5 @@
 # Kubernetes: credentials come from mounted Secrets (ADR-027). The database tree provides jdbc-uri, username and
-# password; the sso tree provides SSO_ISSUER, SSO_CLIENT_ID and SSO_CLIENT_SECRET.
+# password; the sso tree provides SSO_ISSUER, SSO_CLIENT_ID, SSO_CLIENT_SECRET and SSO_API_AUDIENCE.
 spring:
   config:
     import:

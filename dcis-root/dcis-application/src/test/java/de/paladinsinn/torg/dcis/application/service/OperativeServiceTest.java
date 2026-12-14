@@ -221,6 +221,22 @@ class OperativeServiceTest {
         assertThat(saved.getHistory()).isEmpty();
     }
 
+    /** TR-010: a user named like the pseudonym namespace must not take over pseudonymized operatives. */
+    @Test
+    void aUserNamedLikeThePseudonymNamespaceCanNotUseIt() {
+        OperativeCaller namesake = new OperativeCaller(Operative.PSEUDONYM_NAMESPACE, Set.of("PLAYER"));
+        Operative pseudonymized = existing().pseudonymize(CLOCK);
+        when(persistence.findById(pseudonymized.getId())).thenReturn(Optional.of(pseudonymized));
+        Operative fresh = service.newOperative(Operative.PSEUDONYM_NAMESPACE).toBuilder().name("Quin").build();
+
+        assertThatThrownBy(() -> service.save(FACTION, pseudonymized.toBuilder().name("Reclaimed").build(), namesake))
+                .isInstanceOf(OperativeAccessDeniedException.class);
+        assertThatThrownBy(() -> service.retire(FACTION, pseudonymized.getId(), namesake))
+                .isInstanceOf(OperativeAccessDeniedException.class);
+        assertThatThrownBy(() -> service.save(fresh, namesake)).isInstanceOf(OperativeAccessDeniedException.class);
+        verify(persistence, never()).save(any());
+    }
+
     @Test
     void playersCreateOperativesWithoutIdAsNew() {
         Operative withoutId = Operative.builder().nameSpace("klenkes74").name("Quin").build();

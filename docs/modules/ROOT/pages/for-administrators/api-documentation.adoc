@@ -56,7 +56,10 @@ anonymous; `POST /operatives/api/images` (image upload, multipart part `file`) n
 
 * Write calls need a bearer JWT issued by Keycloak: `Authorization: Bearer <token>`. The service validates the token
   against the issuer configured in `spring.security.oauth2.resourceserver.jwt.issuer-uri` (`SSO_ISSUER`); without an
-  issuer the API answers `401`. Roles come from the Keycloak groups of the token.
+  issuer the API answers `401`. The token's `aud` claim must contain `SSO_API_AUDIENCE`
+  (`spring.security.oauth2.resourceserver.jwt.audiences`); tokens of the realm for other clients get `401`. The
+  Keycloak setup, including the audience mapper, is described in xref:for-administrators/dcis-keycloak-setup.adoc[].
+  Roles come from the Keycloak groups of the token.
 * Media type: `application/vnd.1.3.6.1.4.1.33132.1.v1+json`.
 * Errors are `application/problem+json` (RFC 9457) with `400/422`, `403` and `404`.
 * Texts are localised from the `Accept-Language` header (en-GB, de, fr, es-ES); the response carries `Content-Language`.

@@ -38,7 +38,8 @@ different factions must be separated, but a single user may act in several facti
   the path and is immutable; a transfer workflow is a follow-up.
 . **Roles are global** (PLAYER/GM/JUDGE/ORGA/ADMIN, {adr-007}); the tenant only separates data.
 . **Authentication per {adr-007}:** the UI uses `oauth2Login` (CSRF on), the API is a stateless OAuth2 resource server
-  validating bearer JWTs (`/api/**`, CSRF off, fail-closed with 401 without issuer).
+  validating bearer JWTs (`/api/**`, CSRF off, fail-closed with 401 without issuer). Only tokens whose `aud` claim
+  contains `SSO_API_AUDIENCE` are accepted, so tokens of the same realm issued for other clients are rejected.
   `KeycloakGroupJwtAuthenticationConverter` applies the same group logic as `KeycloakGroupAuthoritiesMapper`.
 . **Anonymous read, SSO write:** list and detail (UI and API), `GET /api/factions`, `GET /api/cosms` and `/images/**`
   are public; every write needs a login.

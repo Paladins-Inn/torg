@@ -6,6 +6,7 @@ include::partial$config.adoc[]
 * For Editors
 * For Administrators
 ** xref:for-administrators/editorial-keycloak-setup.adoc[]
+** xref:for-administrators/dcis-keycloak-setup.adoc[]
 ** xref:for-administrators/discord-bot-setup.adoc[]
 ** xref:for-administrators/deployment-with-argocd.adoc[]
 ** xref:for-administrators/api-documentation.adoc[]
