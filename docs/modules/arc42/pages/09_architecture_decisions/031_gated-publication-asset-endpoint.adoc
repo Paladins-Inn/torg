@@ -75,6 +75,9 @@ without that annotation.
 
 === Reserved path prefix
 
+NOTE: Superseded by {adr-040}: reader routes are an allowlist registered from `CatalogArea`; there is no reserved
+prefix list any more.
+
 `gated` was added to `CatalogArea.RESERVED_PATH_PREFIXES` and to the negative-lookahead regex in
 both `CodexCatalogController` mappings, mirroring the fix already applied for `icons`, `img`,
 `covers`, and `favicon`: without it, the generic `/{category}/{identifier}` catalog route would

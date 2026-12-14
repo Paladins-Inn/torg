@@ -1,0 +1,75 @@
+:adr-title: Shared Spring Boot Application Parent
+:adr-state: Accepted
+:adr-date: 2026-12-14
+:adr-expires: ./.
+:adr-author: klenkes74
+:adr-body: klenkes74
+:adr-seq: 039
+:adr-short: ADR-{adr-seq}
+= {adr-short} -- {adr-title}
+include::partial$config.adoc[]
+
+[cols="<.<8h,<.<12a", frame="topbot", grid="rows"]
+|===
+| ADR | {adr-short}
+| Title | {adr-title}
+| State | {adr-state}
+| Author | {adr-author}
+| Decision Body | {adr-body}
+| Valid from | {adr-date}
+| Expires | {adr-expires}
+|===
+
+== Context
+
+The reactor contains two Spring Boot application modules: `torg-codex` (Torg Codex) and `dcis` (DCIS, {adr-033}).
+{adr-036} kept Spring Boot's own `spring-boot-starter-parent` as the parent of both. Each application POM therefore
+repeated the BOM imports, the dependency set, the compiler and annotation-processor setup and the build plugins.
+The two POMs had already drifted apart (different compiler setups, a JaCoCo gate only in `dcis`).
+
+Both applications also need the same developer-facing API documentation (Swagger UI on the application port, see
+{adr-006}).
+
+== Decision
+
+. **Shared parent.** `core-root/spring-boot-starter-parent` (`de.paladins-inn.torg.core:spring-boot-starter-parent`,
+  packaging `pom`, parent Spring Boot's `spring-boot-starter-parent`, same version) is the parent of every Spring
+  Boot application module. Today these are `torg-codex` and `dcis`.
+. **Content.** The shared parent carries:
+  * the BOM imports (`torg-root`, Spring Cloud, Spring Modulith, datasource-micrometer) and the security overrides of
+    transitive dependencies;
+  * the common dependency set (persistence, security, observability, JTE and WebJars, Spring Modulith, test
+    libraries) and `springdoc-openapi-starter-webmvc-ui` for Swagger UI;
+  * the compiler and annotation-processor setup (Lombok, MapStruct, configuration processor);
+  * the build plugins (Failsafe, Hibernate enhancement, Spring Boot repackage without Lombok) and the JaCoCo
+    plugin version in `pluginManagement`;
+  * plugins that need module content, each in a profile that activates only when that content exists in the
+    module being built (otherwise they fail or write stray files, e.g. for the parent POM itself):
+    `jte-templates` (`src/main/jte`, JTE precompilation), `contract-tests` (`src/test/resources/contracts`,
+    Spring Cloud Contract) and `class-diagrams` (`src/main/java`, PlantUML class diagrams).
+. **Application POMs** declare only their own modules, the dependencies the parent does not have (e.g. the
+  OAuth2 client of `dcis`) and settings specific to the module (e.g. the JaCoCo coverage gate and the Mockito
+  agent of `dcis`, the PlantUML scan package).
+. **Amends {adr-036}.** `torg-codex` no longer uses Spring Boot's `spring-boot-starter-parent` directly; both
+  application modules use the shared parent. The aggregators stay as described in {adr-036}.
+
+== Consequences
+
+* `dcis` inherits libraries that only the Torg Codex uses today (JTE, Quartz, mail, Spring Modulith JPA, Spring
+  Cloud Contract). This is accepted for the sake of one consistent build; the auto-configurations stay inactive or
+  use in-memory defaults as long as `dcis` does not configure them.
+* Swagger UI (`/swagger-ui.html`) and the generated OpenAPI document (`/v3/api-docs`) are available in both
+  applications on the application port and open without authentication. They document `/api/**` and, in the Torg
+  Codex, `/discord/**`. The authoritative contracts stay the hand-written OpenAPI specifications ({adr-006}).
+* springdoc 3.3 is built on swagger-core 3 (Jackson 3). `swagger-request-validator` (and its successor
+  `openapi-request-validator`) still need swagger-core 2 (Jackson 2) under the same Maven coordinates, so the two can
+  not share a classpath. The validator is removed; the contract tests use the test helper `OpenApiContract`, which
+  reads the hand-written specifications with swagger-core 3 and validates requests and responses with the OpenAPI 3.0
+  dialect of the networknt JSON Schema validator (Jackson 3). The security overrides for Guava and Rhino, which only
+  that validator pulled in, are dropped.
+* JUnit: Spring Boot 4.2 manages JUnit 6 (Jupiter 6.1); ArchUnit is used as `archunit-junit6` 1.5.x. Spring Cloud
+  Contract keeps `testFramework` `JUNIT5`, which generates Jupiter tests that run on JUnit 6.
+* The JaCoCo coverage gate stays a module decision; the parent does not impose it.
+* Dependency rules, ArchUnit tests and module boundaries are unchanged.
+
+<<<

@@ -29,6 +29,12 @@ spring:
       whitelabel:
         enabled: false
 
+# JTE comes with the shared application parent (ADR-039); templates are precompiled at build time.
+gg:
+  jte:
+    use-precompiled-templates: true
+    development-mode: false
+
 server:
   port: ${HTTP_PORT:8080}
   servlet:
@@ -38,7 +44,23 @@ server:
       forwarded:
         strategy: framework
 
+# Swagger UI and the generated OpenAPI document on the application port, open without login (ADR-006, ADR-039).
+# The hand-written specifications stay the authoritative API contracts.
+springdoc:
+  use-management-port: false
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+  paths-to-match:
+    - /api/**
+
 management:
+  # SLO histogram buckets for the latency alerts of the observability concept (2 s warning for every request).
+  metrics:
+    distribution:
+      slo:
+        http.server.requests: 2s, 3s
   endpoints:
     web:
       exposure:

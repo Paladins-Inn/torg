@@ -1,12 +1,10 @@
 package de.paladinsinn.torg.codex.web.admin;
 
-import com.atlassian.oai.validator.OpenApiInteractionValidator;
-import com.atlassian.oai.validator.model.Request;
-import com.atlassian.oai.validator.model.SimpleRequest;
-import com.atlassian.oai.validator.model.SimpleResponse;
+import de.paladinsinn.torg.codex.api.contract.OpenApiContract;
+import de.paladinsinn.torg.codex.api.contract.OpenApiContract.ContractRequest;
+import de.paladinsinn.torg.codex.api.contract.OpenApiContract.ContractResponse;
 import de.paladinsinn.torg.codex.application.port.out.EditorialIdentityPort;
 import io.micrometer.core.instrument.MeterRegistry;
-import io.swagger.v3.parser.OpenAPIV3Parser;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -28,7 +26,6 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.context.WebApplicationContext;
 
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
@@ -65,7 +62,7 @@ class EditorialDisplayNameIT extends EditorialTestSupport {
     private static final String TELEMETRY = "torg.codex.editorial.editors";
     private static final String TAKEN = "already used by another editor";
     private static final String REQUIRED = "Enter a display name.";
-    private static OpenApiInteractionValidator validator;
+    private static OpenApiContract validator;
 
     private final WebApplicationContext context;
     private final TransactionTemplate transactions;
@@ -76,9 +73,8 @@ class EditorialDisplayNameIT extends EditorialTestSupport {
 
     @BeforeAll
     static void contract() throws Exception {
-        assertThat(new OpenAPIV3Parser().readLocation(SPECIFICATION.toUri().toString(), null, null).getMessages())
-                .isEmpty();
-        validator = OpenApiInteractionValidator.createForInlineApiSpecification(Files.readString(SPECIFICATION)).build();
+        validator = OpenApiContract.load(SPECIFICATION);
+        assertThat(validator.problems()).isEmpty();
     }
 
     @BeforeEach
@@ -288,27 +284,27 @@ class EditorialDisplayNameIT extends EditorialTestSupport {
     private Exchange exchange(String method, String path, String token, String body) throws Exception {
         MockHttpServletRequestBuilder builder = request(HttpMethod.valueOf(method), path)
                 .header("Authorization", "Bearer " + token).accept(MEDIA_TYPE);
-        var contractRequest = new SimpleRequest.Builder(Request.Method.valueOf(method), path)
-                .withHeader("Authorization", "Bearer " + token).withHeader("Accept", MEDIA_TYPE);
+        var contractRequest = ContractRequest.builder(method, path)
+                .header("Authorization", "Bearer " + token).header("Accept", MEDIA_TYPE);
         if (body != null) {
             builder.contentType(MEDIA_TYPE).content(body);
-            contractRequest.withContentType(MEDIA_TYPE).withBody(body);
+            contractRequest.contentType(MEDIA_TYPE).body(body);
         }
         var result = mvc.perform(builder).andReturn();
         var response = result.getResponse();
-        var contractResponse = SimpleResponse.Builder.status(response.getStatus());
+        var contractResponse = ContractResponse.status(response.getStatus());
         if (response.getContentType() != null) {
-            contractResponse.withContentType(response.getContentType());
+            contractResponse.contentType(response.getContentType());
         }
         if (!response.getContentAsString().isEmpty()) {
-            contractResponse.withBody(response.getContentAsString());
+            contractResponse.body(response.getContentAsString());
         }
-        response.getHeaderNames().forEach(name -> contractResponse.withHeader(name,
+        response.getHeaderNames().forEach(name -> contractResponse.header(name,
                 response.getHeaders(name).toArray(String[]::new)));
-        var report = validator.validateResponse(path, Request.Method.valueOf(method), contractResponse.build());
-        assertThat(report.getMessages()).as("response of %s %s: %s", method, path, response.getContentAsString())
+        var report = validator.validateResponse(path, method, contractResponse.build());
+        assertThat(report).as("response of %s %s: %s", method, path, response.getContentAsString())
                 .isEmpty();
-        assertThat(validator.validateRequest(contractRequest.build()).getMessages())
+        assertThat(validator.validateRequest(contractRequest.build()))
                 .as("request %s %s", method, path).isEmpty();
         return new Exchange(response, result.getRequest().getSession(false));
     }

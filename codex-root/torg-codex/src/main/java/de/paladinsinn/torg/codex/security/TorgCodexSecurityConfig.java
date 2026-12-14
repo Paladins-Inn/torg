@@ -6,13 +6,7 @@
 package de.paladinsinn.torg.codex.security;
 
 import de.paladinsinn.drivethru.DriveThruRPGService;
-import de.paladinsinn.security.ApiKeyAuthenticationFilter;
-import de.paladinsinn.security.ApiKeySessionAuthentication;
-import de.paladinsinn.security.DriveThruAuthenticationProvider;
-import de.paladinsinn.security.DriveThruLibrarySynchronizer;
-import de.paladinsinn.security.DriveThruUserDetails;
-import de.paladinsinn.security.GenerationAwareSecurityContextRepository;
-import de.paladinsinn.security.NotLoggedInUserDetails;
+import de.paladinsinn.security.*;
 import de.paladinsinn.torg.codex.api.observability.UserRequestLoggingFilter;
 import de.paladinsinn.torg.codex.web.notification.NotificationSessionListener;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -56,6 +50,10 @@ import java.util.List;
  *       the security context so that product-gated content becomes visible.</li>
  *   <li>Sessions are used ({@link SessionCreationPolicy#IF_REQUIRED}) so that a logged-in
  *       user does not have to re-authenticate on every request.</li>
+ *   <li>Swagger UI ({@code /swagger-ui.html}) and the generated OpenAPI document
+ *       ({@code /v3/api-docs}) are explicitly open without authentication (ADR-006, ADR-039).
+ *       The OpenAPI document is machine-readable like {@code /api/**}, so the restrictive
+ *       browser UI CORS policy does not apply to it.</li>
  *   <li>This chain has {@code @Order(1)} and therefore takes precedence over the
  *       {@code DriveThruSecurityConfig} chain (order 2) that is provided by the
  *       {@code codex-data} library.</li>
@@ -79,6 +77,11 @@ import java.util.List;
 @RequiredArgsConstructor
 @Slf4j
 public class TorgCodexSecurityConfig {
+
+    /** Swagger UI and the generated OpenAPI document, open without authentication (ADR-039). */
+    static final String[] SWAGGER_PATHS = {
+        "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs", "/v3/api-docs/**"
+    };
 
     private static final List<String> UI_CORS_METHODS = List.of("GET", "HEAD", "POST", "OPTIONS");
     private static final List<String> UI_CORS_HEADERS = List.of(
@@ -138,8 +141,8 @@ public class TorgCodexSecurityConfig {
     }
 
     /**
-     * Restrictive CORS source enforced only on browser UI routes (excluding {@code /api/**} and
-     * {@code /actuator/**}).
+     * Restrictive CORS source enforced only on browser UI routes (excluding {@code /api/**},
+     * {@code /actuator/**} and the OpenAPI document {@code /v3/api-docs/**}).
      *
      * @param corsProperties browser UI CORS configuration properties
      * @return dynamic UI CORS configuration source
@@ -222,6 +225,7 @@ public class TorgCodexSecurityConfig {
             .addFilterBefore(apiKeyFilter, UsernamePasswordAuthenticationFilter.class)
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/actuator/health/**").permitAll()
+                .requestMatchers(SWAGGER_PATHS).permitAll()
                 .anyRequest().permitAll());
 
         log.info("Torg Codex web security filter chain configured (order=1, UI CSRF/CORS enabled).");
@@ -237,6 +241,8 @@ public class TorgCodexSecurityConfig {
         return "/api".equals(path)
                 || path.startsWith("/api/")
                 || "/actuator".equals(path)
-                || path.startsWith("/actuator/");
+                || path.startsWith("/actuator/")
+                || "/v3/api-docs".equals(path)
+                || path.startsWith("/v3/api-docs/");
     }
 }

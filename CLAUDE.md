@@ -132,6 +132,8 @@ The project is a Maven Reactor with strict Hexagonal Architecture boundaries enf
 | 036 | `036_reactor-aggregators-and-torg-codex-module.adoc` |
 | 037 | `037_per-publication-proprietary-data-loads.adoc` |
 | 038 | `038_discord-bot-inbound-adapter.adoc` |
+| 039 | `039_shared-spring-boot-application-parent.adoc` |
+| 040 | `040_reader-catalog-route-allowlist.adoc` |
 
 > This index MUST be kept in sync whenever an ADR is added, renamed, or superseded.
 

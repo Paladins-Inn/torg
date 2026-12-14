@@ -32,9 +32,10 @@ import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 @EnableWebSecurity
 @EnableMethodSecurity(jsr250Enabled = true)
 public class DcisSecurityConfig {
-    /** Actuator endpoints that are accessible without login. */
+    /** Actuator endpoints, Swagger UI and the OpenAPI document that are accessible without login (ADR-039). */
     static final String[] PUBLIC_PATHS = {
-        "/actuator/health", "/actuator/health/**", "/actuator/info", "/actuator/prometheus"
+        "/actuator/health", "/actuator/health/**", "/actuator/info", "/actuator/prometheus",
+        "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs", "/v3/api-docs/**"
     };
 
     /**

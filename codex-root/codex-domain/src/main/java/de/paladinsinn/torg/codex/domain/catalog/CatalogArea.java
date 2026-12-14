@@ -108,11 +108,6 @@ public enum CatalogArea {
             String icon) {
     }
 
-    /** Path prefixes explicitly reserved for non-catalog routes (FR-019, web-ui-routes.md). */
-    public static final Set<String> RESERVED_PATH_PREFIXES = Set.of(
-            "admin", "api", "login", "logout", "webjars", "themes", "actuator", "static", "error",
-            "icons", "img", "covers", "favicon", "gated", "discord");
-
     private static final Map<String, CatalogArea> BY_PATH;
     private static final Map<EntityType, CatalogArea> BY_ENTITY_TYPE;
 
@@ -214,7 +209,8 @@ public enum CatalogArea {
 
     /**
      * Resolves a URL path segment (canonical or alias) to its {@link CatalogArea}.
-     * Reserved prefixes such as {@code admin} and {@code api} always return {@link Optional#empty()}.
+     * Only slugs and aliases resolve; the web adapter registers exactly these as reader routes, so other top-level
+     * paths such as {@code admin} or {@code api} never reach the catalog.
      *
      * @param segment the single URL path segment
      * @return the matching catalog area, if any
@@ -223,11 +219,7 @@ public enum CatalogArea {
         if (segment == null || segment.isBlank()) {
             return Optional.empty();
         }
-        String normalized = segment.trim().toLowerCase(Locale.ROOT);
-        if (RESERVED_PATH_PREFIXES.contains(normalized)) {
-            return Optional.empty();
-        }
-        return Optional.ofNullable(BY_PATH.get(normalized));
+        return Optional.ofNullable(BY_PATH.get(segment.trim().toLowerCase(Locale.ROOT)));
     }
 
     /**

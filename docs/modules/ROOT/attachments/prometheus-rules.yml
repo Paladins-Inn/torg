@@ -1,0 +1,36 @@
+# Latency alerts of Torg Codex and DCIS (observability concept, arc42 section 8).
+# Requires the Prometheus Operator; the label selector must match the ruleSelector of your Prometheus instance.
+# The applications export the SLO buckets le="2.0" and le="3.0" of http_server_requests_seconds
+# (management.metrics.distribution.slo); without them these expressions return no data.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: torg-codex-latency
+  labels:
+    release: prometheus
+spec:
+  groups:
+    - name: torg-codex-latency
+      rules:
+        # Discord drops interaction answers that take longer than three seconds.
+        - alert: DiscordInteractionTooSlow
+          expr: |
+            sum by (namespace, pod) (increase(http_server_requests_seconds_count{uri=~"/discord/.*"}[5m]))
+            - sum by (namespace, pod) (increase(http_server_requests_seconds_bucket{uri=~"/discord/.*", le="3.0"}[5m]))
+            > 0
+          labels:
+            severity: critical
+          annotations:
+            summary: "Discord interaction slower than 3 s on {{ $labels.pod }}"
+            description: "{{ $value }} Discord interactions in the last 5 minutes took longer than 3 s; Discord shows them as failed."
+        # Any request slower than two seconds. SSE notification streams are long-lived by design, actuator is infrastructure.
+        - alert: SlowHttpRequest
+          expr: |
+            sum by (namespace, job, uri, method) (increase(http_server_requests_seconds_count{uri!~"/actuator.*|.*/notifications/stream"}[5m]))
+            - sum by (namespace, job, uri, method) (increase(http_server_requests_seconds_bucket{uri!~"/actuator.*|.*/notifications/stream", le="2.0"}[5m]))
+            > 0
+          labels:
+            severity: warning
+          annotations:
+            summary: "Slow requests to {{ $labels.method }} {{ $labels.uri }} ({{ $labels.job }})"
+            description: "{{ $value }} requests in the last 5 minutes took longer than 2 s."

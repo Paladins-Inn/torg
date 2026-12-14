@@ -1,0 +1,13 @@
+# Fixture of OpenApiContractTest: structurally broken specification.
+openapi: 3.1.0
+info:
+  title: Broken
+paths:
+  /api/broken/{id}:
+    get:
+      responses: {}
+  /api/dangling:
+    get:
+      responses:
+        '200':
+          $ref: '#/components/responses/Missing'

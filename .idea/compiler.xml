@@ -91,7 +91,10 @@
         <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
         <outputRelativeToContentRoot value="true" />
         <processorPath useClasspath="false">
+          <entry name="$MAVEN_REPOSITORY$/org/projectlombok/lombok-mapstruct-binding/0.2.0/lombok-mapstruct-binding-0.2.0.jar" />
+          <entry name="$MAVEN_REPOSITORY$/org/springframework/boot/spring-boot-configuration-processor/4.2.0/spring-boot-configuration-processor-4.2.0.jar" />
           <entry name="$MAVEN_REPOSITORY$/org/projectlombok/lombok/1.18.48/lombok-1.18.48.jar" />
+          <entry name="$MAVEN_REPOSITORY$/org/mapstruct/mapstruct-processor/1.6.3/mapstruct-processor-1.6.3.jar" />
         </processorPath>
         <module name="dcis" />
       </profile>
@@ -174,6 +177,7 @@
       <module name="delphi-council-webui" options="-parameters" />
       <module name="kp-rpg-drivethru" options="-parameters -parameters" />
       <module name="pandurart" options="-parameters" />
+      <module name="spring-boot-starter-parent" options="-parameters" />
       <module name="torg-application" options="-parameters" />
       <module name="torg-codex" options="-parameters" />
       <module name="torg-domain" options="-parameters" />

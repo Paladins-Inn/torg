@@ -1,0 +1,60 @@
+:adr-title: Reader Catalog Routes as Allowlist
+:adr-state: Accepted
+:adr-date: 2026-12-14
+:adr-expires: ./.
+:adr-author: klenkes74
+:adr-body: klenkes74
+:adr-seq: 040
+:adr-short: ADR-{adr-seq}
+= {adr-short} -- {adr-title}
+include::partial$config.adoc[]
+
+[cols="<.<8h,<.<12a", frame="topbot", grid="rows"]
+|===
+| ADR | {adr-short}
+| Title | {adr-title}
+| State | {adr-state}
+| Author | {adr-author}
+| Decision Body | {adr-body}
+| Valid from | {adr-date}
+| Expires | {adr-expires}
+|===
+
+== Context
+
+The reader UI served every catalog category through two catch-all mappings, `/+{category}+` and
+`/+{category}+/+{identifier}+`, in `CodexCatalogController`.Other top-level routes were kept out by a negative-lookahead
+regex in both mappings plus `CatalogArea.RESERVED_PATH_PREFIXES` ({adr-031}, {adr-032}); `UserRequestClassification`
+kept its own prefix list.This had three consequences:
+
+* Every new top-level route had to be added in several places. Missing one silently swallowed the route: Swagger UI
+  (`/swagger-ui/index.html`, {adr-039}) answered with the reader's not-found page.
+* The `uri` tag of `http.server.requests` was the whole regex for all reader pages. It changed with every new
+  reserved prefix (breaking Prometheus time series) and did not distinguish the categories.
+* Every unknown path counted as a reader page in the request logs and metrics.
+
+== Decision
+
+. **Allowlist.** `CatalogRouteRegistrar` registers, at start-up, `GET /<segment>` and `GET /<segment>/+{identifier}+`
+  for every slug and alias of `CatalogArea` in Spring MVC's `RequestMappingHandlerMapping`. There is no catch-all
+  route and no list of reserved prefixes; `CatalogArea.RESERVED_PATH_PREFIXES` is removed. A slug that clashes with
+  another route fails the start-up with Spring's ambiguous-mapping error.
+. **Split controller.** `CodexCategoryController` handles the category lists (and htmx table updates),
+  `CodexEntryDetailController` the entry details. Shared helpers live in `CatalogPages`. The page timer
+  `torg.codex.web.page` keeps its tag values (`page=category|detail`) and its tag-key set.
+. **Unknown paths.** Requests without a handler end in Spring's resource handler. `CodexNotFoundAdvice` renders the
+  reader's not-found page for browser requests (accepting HTML) outside `/api` and `/admin`; everything else keeps
+  Spring's default `404`.
+. **Request categories.** `UserRequestClassification` counts only `/`, `/decks/**` and the registered categories as
+  `reader-page` and adds the categories `gated`, `api-docs` and `unmatched` (observability concept).
+
+== Consequences
+
+* URLs are unchanged. Paths in a different letter case (e.g. `/SPELLS`) no longer resolve; slugs are lower case.
+* The `uri` tag of reader pages is a bounded, stable template per category (`/spells`, `/spells/+{identifier}+`), so
+  response times per category come from `http_server_requests_seconds_*` without a new metric. Dashboards filtering
+  on the former regex value have to be switched to the new templates.
+* New top-level routes need no change in the reader. The reserved-prefix sections of {adr-031} and {adr-032} are
+  superseded by this ADR.
+
+<<<

@@ -1,53 +1,44 @@
 package de.paladinsinn.torg.codex.api.admin;
 
-import com.atlassian.oai.validator.OpenApiInteractionValidator;
-import com.atlassian.oai.validator.model.Request;
-import com.atlassian.oai.validator.model.SimpleRequest;
-import com.atlassian.oai.validator.model.SimpleResponse;
+import com.github.tomakehurst.wiremock.client.WireMock;
+import com.github.tomakehurst.wiremock.verification.LoggedRequest;
+import de.paladinsinn.torg.codex.api.contract.OpenApiContract;
+import de.paladinsinn.torg.codex.api.contract.OpenApiContract.ContractRequest;
+import de.paladinsinn.torg.codex.api.contract.OpenApiContract.ContractResponse;
 import de.paladinsinn.torg.codex.web.admin.EditorialTestSupport;
-import io.swagger.v3.parser.OpenAPIV3Parser;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.assertj.core.api.InstanceOfAssertFactories;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.json.JsonParserFactory;
 import org.springframework.boot.json.JsonWriter;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.HttpMethod;
 import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
-
-import io.micrometer.core.instrument.MeterRegistry;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.springframework.boot.test.system.CapturedOutput;
-import org.springframework.boot.test.system.OutputCaptureExtension;
-import org.springframework.core.io.ClassPathResource;
-import org.springframework.mock.web.MockHttpSession;
 import org.springframework.web.util.HtmlUtils;
-import com.github.tomakehurst.wiremock.client.WireMock;
-import com.github.tomakehurst.wiremock.verification.LoggedRequest;
 
 import javax.sql.DataSource;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.Set;
-import java.util.regex.Pattern;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
+import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_CLASS;
 import static org.springframework.test.context.jdbc.Sql.ExecutionPhase.BEFORE_TEST_CLASS;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 
 /**
@@ -76,7 +67,7 @@ class EditorialApiContractIT extends EditorialTestSupport {
     private static final String A = SUITE + "-a";
     private static final String B = SUITE + "-b";
     private static final String SPELLS = "/api/admin/catalog/spells";
-    private static OpenApiInteractionValidator validator;
+    private static OpenApiContract validator;
 
     private static final String TELEMETRY = "torg.codex.editorial.operations";
     private static final Pattern HIT = Pattern.compile("data-record=\"[^\"]+\">([^<]+)<");
@@ -88,9 +79,8 @@ class EditorialApiContractIT extends EditorialTestSupport {
 
     @BeforeAll
     static void contract() throws Exception {
-        assertThat(new OpenAPIV3Parser().readLocation(SPECIFICATION.toUri().toString(), null, null).getMessages())
-                .isEmpty();
-        validator = OpenApiInteractionValidator.createForInlineApiSpecification(Files.readString(SPECIFICATION)).build();
+        validator = OpenApiContract.load(SPECIFICATION);
+        assertThat(validator.problems()).isEmpty();
     }
 
     @BeforeAll
@@ -1138,34 +1128,34 @@ class EditorialApiContractIT extends EditorialTestSupport {
                                              String body, String ifMatch) throws Exception {
         MockHttpServletRequestBuilder builder = request(HttpMethod.valueOf(method), path)
                 .header("Authorization", "Bearer " + token).accept(MEDIA_TYPE);
-        var contractRequest = new SimpleRequest.Builder(Request.Method.valueOf(method), path)
-                .withHeader("Authorization", "Bearer " + token).withHeader("Accept", MEDIA_TYPE);
+        var contractRequest = ContractRequest.builder(method, path)
+                .header("Authorization", "Bearer " + token).header("Accept", MEDIA_TYPE);
         query.forEach((key, value) -> {
             builder.queryParam(key, value);
-            contractRequest.withQueryParam(key, value);
+            contractRequest.queryParam(key, value);
         });
         if (body != null) {
             builder.contentType(MEDIA_TYPE).content(body);
-            contractRequest.withContentType(MEDIA_TYPE).withBody(body);
+            contractRequest.contentType(MEDIA_TYPE).body(body);
         }
         if (ifMatch != null) {
             builder.header("If-Match", ifMatch);
-            contractRequest.withHeader("If-Match", ifMatch);
+            contractRequest.header("If-Match", ifMatch);
         }
         var response = mvc.perform(builder).andReturn().getResponse();
-        var contractResponse = SimpleResponse.Builder.status(response.getStatus());
+        var contractResponse = ContractResponse.status(response.getStatus());
         if (response.getContentType() != null) {
-            contractResponse.withContentType(response.getContentType());
+            contractResponse.contentType(response.getContentType());
         }
         if (!response.getContentAsString().isEmpty()) {
-            contractResponse.withBody(response.getContentAsString());
+            contractResponse.body(response.getContentAsString());
         }
-        response.getHeaderNames().forEach(name -> contractResponse.withHeader(name,
+        response.getHeaderNames().forEach(name -> contractResponse.header(name,
                 response.getHeaders(name).toArray(String[]::new)));
-        var report = validator.validateResponse(path, Request.Method.valueOf(method), contractResponse.build());
-        assertThat(report.getMessages()).as("response of %s %s: %s", method, path, response.getContentAsString()).isEmpty();
+        var report = validator.validateResponse(path, method, contractResponse.build());
+        assertThat(report).as("response of %s %s: %s", method, path, response.getContentAsString()).isEmpty();
         if (response.getStatus() < 400 || response.getStatus() == 404) {
-            assertThat(validator.validateRequest(contractRequest.build()).getMessages())
+            assertThat(validator.validateRequest(contractRequest.build()))
                     .as("request %s %s", method, path).isEmpty();
         }
         return response;

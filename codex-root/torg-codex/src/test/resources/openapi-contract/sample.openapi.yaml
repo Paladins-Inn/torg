@@ -1,0 +1,82 @@
+# Fixture of OpenApiContractTest: exercises every feature the OpenApiContract helper checks.
+openapi: 3.0.3
+info:
+  title: Contract helper fixture
+  version: 1.0.0
+security:
+  - bearer: []
+paths:
+  /api/things:
+    get:
+      security: []
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1 }
+      responses:
+        '200':
+          description: list
+          content:
+            application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Thing' }
+  /api/things/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ThingId'
+    get:
+      responses:
+        '200':
+          description: one thing
+          headers:
+            ETag:
+              required: true
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Thing' }
+        '4XX':
+          $ref: '#/components/responses/Problem'
+    put:
+      requestBody:
+        $ref: '#/components/requestBodies/ThingBody'
+      responses:
+        '204':
+          description: updated
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+  parameters:
+    ThingId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+  requestBodies:
+    ThingBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Thing' }
+  responses:
+    Problem:
+      description: problem
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            required: [title]
+            properties:
+              title: { type: string }
+  schemas:
+    Thing:
+      type: object
+      additionalProperties: false
+      required: [id, name]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, maxLength: 10 }
+        note: { type: string, nullable: true }

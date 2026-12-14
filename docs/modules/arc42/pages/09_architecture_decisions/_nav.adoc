@@ -1,4 +1,6 @@
 *** xref:09_architecture_decisions/index.adoc[]
+**** xref:09_architecture_decisions/040_reader-catalog-route-allowlist.adoc[]
+**** xref:09_architecture_decisions/039_shared-spring-boot-application-parent.adoc[]
 **** xref:09_architecture_decisions/038_discord-bot-inbound-adapter.adoc[]
 **** xref:09_architecture_decisions/037_per-publication-proprietary-data-loads.adoc[]
 **** xref:09_architecture_decisions/036_reactor-aggregators-and-torg-codex-module.adoc[]

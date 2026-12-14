@@ -42,7 +42,8 @@ shared Torg core modules. The product and deployment name of the application, ho
 . **Torg Codex aggregator.** `codex-domain`, `codex-application`, `codex-data` and `torg-codex` live in the
   directory `codex-root/`. Its `pom.xml` (`de.paladins-inn.torg.codex:codex-root`, packaging `pom`, parent
   `torg-root`) lists them as modules and is the parent POM of the three `codex-*` modules. `torg-codex`
-  keeps `spring-boot-starter-parent` as its parent and is only aggregated.
+  keeps `spring-boot-starter-parent` as its parent and is only aggregated. (Amended by {adr-039}: `torg-codex`
+  and `dcis` use the shared parent `core-root/spring-boot-starter-parent`.)
 . **Root POM.** The root POM lists only the aggregators `codex-root`, `core-root` and `dcis-root`. It keeps the managed dependency versions and the shared build
   configuration (Java profile, JaCoCo gate, Checkstyle), which the aggregators pass on to their modules.
 . **torg-codex application module.** The Spring Boot application module of the Torg Codex is renamed

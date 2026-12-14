@@ -5,50 +5,9 @@
 
 package de.paladinsinn.torg.codex.api.controller;
 
-import com.atlassian.oai.validator.OpenApiInteractionValidator;
-import com.atlassian.oai.validator.model.Request;
-import com.atlassian.oai.validator.model.SimpleResponse;
-import com.atlassian.oai.validator.report.ValidationReport;
-import de.paladinsinn.torg.codex.api.dto.ArticleDetailDto;
-import de.paladinsinn.torg.codex.api.dto.ArticleSummaryDto;
-import de.paladinsinn.torg.codex.api.dto.CosmDetailDto;
-import de.paladinsinn.torg.codex.api.dto.CosmRefDto;
-import de.paladinsinn.torg.codex.api.dto.CosmSummaryDto;
-import de.paladinsinn.torg.codex.api.dto.DifficultyNumberDto;
-import de.paladinsinn.torg.codex.api.dto.EntryTeaserDto;
-import de.paladinsinn.torg.codex.api.dto.ItemDetailDto;
-import de.paladinsinn.torg.codex.api.dto.ItemSummaryDto;
-import de.paladinsinn.torg.codex.api.dto.MiracleDetailDto;
-import de.paladinsinn.torg.codex.api.dto.MiracleListDetailDto;
-import de.paladinsinn.torg.codex.api.dto.MiracleListSummaryDto;
-import de.paladinsinn.torg.codex.api.dto.MiracleSummaryDto;
-import de.paladinsinn.torg.codex.api.dto.PerkDetailDto;
-import de.paladinsinn.torg.codex.api.dto.PerkGroupDetailDto;
-import de.paladinsinn.torg.codex.api.dto.PerkGroupSummaryDto;
-import de.paladinsinn.torg.codex.api.dto.PerkSummaryDto;
-import de.paladinsinn.torg.codex.api.dto.PowerDetailDto;
-import de.paladinsinn.torg.codex.api.dto.PowerListDetailDto;
-import de.paladinsinn.torg.codex.api.dto.PowerListSummaryDto;
-import de.paladinsinn.torg.codex.api.dto.PowerSummaryDto;
-import de.paladinsinn.torg.codex.api.dto.PublicationDetailDto;
-import de.paladinsinn.torg.codex.api.dto.PublicationRefDto;
-import de.paladinsinn.torg.codex.api.dto.PublicationSummaryDto;
-import de.paladinsinn.torg.codex.api.dto.RaceDetailDto;
-import de.paladinsinn.torg.codex.api.dto.RaceSummaryDto;
-import de.paladinsinn.torg.codex.api.dto.RequiredProductDto;
-import de.paladinsinn.torg.codex.api.dto.ShardDetailDto;
-import de.paladinsinn.torg.codex.api.dto.ShardSummaryDto;
-import de.paladinsinn.torg.codex.api.dto.SpellDetailDto;
-import de.paladinsinn.torg.codex.api.dto.SpellListDetailDto;
-import de.paladinsinn.torg.codex.api.dto.SpellListSummaryDto;
-import de.paladinsinn.torg.codex.api.dto.SpellSummaryDto;
-import de.paladinsinn.torg.codex.api.dto.TagDetailDto;
-import de.paladinsinn.torg.codex.api.dto.TagSummaryDto;
-import de.paladinsinn.torg.codex.api.dto.ThreatDetailDto;
-import de.paladinsinn.torg.codex.api.dto.ThreatSummaryDto;
-import de.paladinsinn.torg.codex.api.dto.VehicleDetailDto;
-import de.paladinsinn.torg.codex.api.dto.VehicleSummaryDto;
-import de.paladinsinn.torg.codex.api.dto.VehicleWeaponDto;
+import de.paladinsinn.torg.codex.api.contract.OpenApiContract;
+import de.paladinsinn.torg.codex.api.contract.OpenApiContract.ContractResponse;
+import de.paladinsinn.torg.codex.api.dto.*;
 import de.paladinsinn.torg.codex.characterization.DrmSeedArea;
 import de.paladinsinn.torg.codex.characterization.DrmSeedArea.Variant;
 import de.paladinsinn.torg.codex.domain.markup.EntityType;
@@ -57,9 +16,6 @@ import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.parameters.Parameter;
 import io.swagger.v3.oas.models.responses.ApiResponse;
-import io.swagger.v3.parser.OpenAPIV3Parser;
-import io.swagger.v3.parser.core.models.ParseOptions;
-import io.swagger.v3.parser.core.models.SwaggerParseResult;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -76,21 +32,14 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.context.WebApplicationContext;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.context.WebApplicationContext;
 
 import java.lang.reflect.Method;
 import java.lang.reflect.RecordComponent;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Arrays;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -129,7 +78,7 @@ class CatalogOpenApiContractTest {
 
     private static OpenAPI openApi;
 
-    private static OpenApiInteractionValidator validator;
+    private static OpenApiContract contract;
 
     @Autowired
     private WebApplicationContext webApplicationContext;
@@ -137,12 +86,10 @@ class CatalogOpenApiContractTest {
     @BeforeAll
     static void parseSpecification() {
         assertThat(SPECIFICATION).exists();
-        ParseOptions options = new ParseOptions();
-        options.setResolve(true);
-        SwaggerParseResult result = new OpenAPIV3Parser().readLocation(SPECIFICATION.toUri().toString(), null, options);
+        contract = OpenApiContract.load(SPECIFICATION);
 
-        assertThat(result.getMessages()).as("OpenAPI parser messages").isEmpty();
-        openApi = result.getOpenAPI();
+        assertThat(contract.problems()).as("OpenAPI parser messages").isEmpty();
+        openApi = contract.openApi();
         assertThat(openApi).isNotNull();
     }
 
@@ -190,32 +137,23 @@ class CatalogOpenApiContractTest {
         String path = mvcResult.getRequest().getRequestURI();
         assertThat(response.getStatus()).as("status of %s", path).isEqualTo(expectedStatus);
 
-        SimpleResponse.Builder builder = SimpleResponse.Builder.status(response.getStatus());
+        ContractResponse.Builder builder = ContractResponse.status(response.getStatus());
         if (response.getContentType() != null) {
-            builder.withContentType(response.getContentType());
+            builder.contentType(response.getContentType());
         }
         String body = response.getContentAsString();
         if (!body.isEmpty()) {
-            builder.withBody(body);
+            builder.body(body);
         }
-        ValidationReport report = validator().validateResponse(path, Request.Method.GET, builder.build());
+        List<String> violations = contract.validateResponse(path, "GET", builder.build());
 
-        assertThat(report.getMessages()).as("OpenAPI violations of %s %s", path, body).isEmpty();
+        assertThat(violations).as("OpenAPI violations of %s %s", path, body).isEmpty();
         return response;
-    }
-
-    private static OpenApiInteractionValidator validator() throws Exception {
-        if (validator == null) {
-            validator = OpenApiInteractionValidator.createForInlineApiSpecification(Files.readString(SPECIFICATION)).build();
-        }
-        return validator;
     }
 
     @Test
     void specificationIsAcceptedByTheResponseValidator() throws Exception {
-        OpenApiInteractionValidator validator = OpenApiInteractionValidator
-                .createForInlineApiSpecification(Files.readString(SPECIFICATION))
-                .build();
+        OpenApiContract validator = OpenApiContract.load(SPECIFICATION);
 
         assertThat(validator).isNotNull();
     }

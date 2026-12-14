@@ -20,6 +20,12 @@
     <file url="file://$PROJECT_DIR$/codex-root/codex-domain/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/codex-root/torg-codex/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/codex/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/core-root/spring-boot-starter-parent/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/core-root/spring-boot-starter-parent/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/core-root/torg-application/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/core-root/torg-application/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/core-root/torg-domain/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/core-root/torg-domain/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/dcis-application/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/dcis-application/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/dcis-data/src/main/java" charset="UTF-8" />
@@ -50,10 +56,6 @@
     <file url="file://$PROJECT_DIR$/torg-codex/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/torg-domain/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/torg-domain/src/main/resources" charset="UTF-8" />
-    <file url="file://$PROJECT_DIR$/core-root/torg-application/src/main/java" charset="UTF-8" />
-    <file url="file://$PROJECT_DIR$/core-root/torg-application/src/main/resources" charset="UTF-8" />
-    <file url="file://$PROJECT_DIR$/core-root/torg-domain/src/main/java" charset="UTF-8" />
-    <file url="file://$PROJECT_DIR$/core-root/torg-domain/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/torg/torg-application/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/torg/torg-application/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/torg/torg-domain/src/main/java" charset="UTF-8" />

@@ -6,3 +6,23 @@ include::partial$whitebox-codex.adoc[]
 
 == Delphi Council Information System
 include::partial$whitebox-dcis.adoc[]
+
+== API Documentation
+Both applications publish Swagger UI and the OpenAPI document generated from their controllers on the application
+port ({adr-006}, {adr-039}). The endpoints are open without authentication and are not moved to the management port.
+
+[cols="1,2,2"]
+|===
+| Application | Swagger UI | OpenAPI document
+
+| Torg Codex
+| `/swagger-ui.html`
+| `/v3/api-docs` (documents `/api/**` and `/discord/**`)
+
+| DCIS
+| `/operatives/swagger-ui.html`
+| `/operatives/v3/api-docs` (documents `/api/**`)
+|===
+
+The hand-written OpenAPI specifications (`codex-root/torg-codex/src/test/resources/contracts/*.openapi.yaml`) stay
+the authoritative API contracts; the generated document shows what the running application actually serves.

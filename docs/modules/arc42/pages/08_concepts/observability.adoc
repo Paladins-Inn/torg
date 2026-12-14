@@ -132,9 +132,10 @@ It contains no principal, API key, token or owned-product list.
   Every series shares the identical bounded tag-key set `{page, class, method, exception}` (`torg_codex_web_page_seconds_*` in Prometheus). Notification SSE/ack endpoints, static assets, `/actuator/**`, `/api/**`, and pre-dispatch CSRF/CORS `403` rejections are excluded. Handler-level `@Timed` measures controller execution (excluding post-handler JTE streaming; `http.server.requests` covers full HTTP lifecycle latency).
 * **Request Boundary Logging (`UserRequestLoggingFilter`)**:
   Ordered after `ServerHttpObservationFilter` and before Spring Security's `FilterChainProxy`, emitting one start and one final-status completion log per logical request:
-  - **User requests** (reader UI, `/admin/**`, `/api/**`, security-terminated `401`/`403`/logout): `DEBUG` `event.action=user-request-started` (`http.route` = bounded category `reader-page|admin-page|api|auth|library`) and `INFO` `event.action=user-request-completed` (`http.route` = matched Spring MVC route template or bounded fallback, `http.response.status_code`, `durationMs`, `traceId`/`spanId`).
+  - **User requests** (reader UI, `/admin/**`, `/api/**`, security-terminated `401`/`403`/logout): `DEBUG` `event.action=user-request-started` (`http.route` = bounded category `reader-page|admin-page|api|auth|library|discord|gated|api-docs|unmatched`; `reader-page` is only `/`, `/decks/**` and the registered catalog categories, every unknown path is `unmatched`) and `INFO` `event.action=user-request-completed` (`http.route` = matched Spring MVC route template or bounded fallback, `http.response.status_code`, `durationMs`, `traceId`/`spanId`).
   - **Background notification controls** (`/notifications/{stream,ack}`, `/admin/notifications/{stream,ack}`): `TRACE` start and `TRACE` completion (`AsyncListener` on SSE completion) so open browser tabs generate zero `DEBUG`/`INFO` noise.
   - **Excluded** (`/actuator/**`, `/webjars/**`, `/themes/**`, `/js/**`, `/css/**`, `/images/**`, `/favicon.ico`): zero boundary logs.
+  - **Reader catalog routes** are an allowlist ({adr-040}): `CatalogRouteRegistrar` registers `GET /<slug>` (`CodexCategoryController`) and `GET /<slug>/{identifier}` (`CodexEntryDetailController`) for every slug and alias of `CatalogArea`. There is no catch-all with reserved prefixes; the `uri` tag of `http.server.requests` is a bounded, stable template per category (`/spells`, `/spells/{identifier}`), and unknown paths end in Spring's resource handler (`uri=/**`) with the reader's not-found page for browsers.
   - Raw request URIs, slugs, UUIDs, query parameters, form fields, headers, session IDs, tokens, API-key digests, and `ROLE_<codex-id>` sets are never logged. Domain outcomes (`401`, `403` teaser/CSRF, `404`) complete at `INFO`, never `WARN` or `ERROR` ({adr-022}).
 
 Library reads request 50 products per page: DriveThruRPG caps every page at 50 items regardless of the
@@ -283,6 +284,35 @@ groups:
         annotations:
           summary: "Catalog entries without product assignment in area {{ $labels.area }}"
           description: "Entries are hidden from every caller (fail-closed DRM). Fix the catalog data."
+----
+
+* Latency: `http.server.requests` (both applications) and `torg.codex.discord.interactions` export SLO histogram
+  buckets (`management.metrics.distribution.slo`: `2s`, `3s` resp. `3s`), i.e. `*_seconds_bucket{le="2.0"|"3.0"|"+Inf"}`
+  per route, not a full percentile histogram. The number of requests slower than a threshold is
+  `count - bucket{le=threshold}`. Discord drops interaction answers after three seconds (critical); every request
+  slower than two seconds is a warning. The SSE notification streams are long-lived by design and `/actuator/**` is
+  infrastructure, so both are excluded. The ready-to-use `PrometheusRule` is attached to the administrator guide
+  (xref:ROOT:for-administrators/monitoring-alerts.adoc[]):
+
+[source,yaml]
+----
+groups:
+  - name: torg-codex-latency
+    rules:
+      - alert: DiscordInteractionTooSlow
+        expr: |
+          sum by (namespace, pod) (increase(http_server_requests_seconds_count{uri=~"/discord/.*"}[5m]))
+          - sum by (namespace, pod) (increase(http_server_requests_seconds_bucket{uri=~"/discord/.*", le="3.0"}[5m]))
+          > 0
+        labels:
+          severity: critical
+      - alert: SlowHttpRequest
+        expr: |
+          sum by (namespace, job, uri, method) (increase(http_server_requests_seconds_count{uri!~"/actuator.*|.*/notifications/stream"}[5m]))
+          - sum by (namespace, job, uri, method) (increase(http_server_requests_seconds_bucket{uri!~"/actuator.*|.*/notifications/stream", le="2.0"}[5m]))
+          > 0
+        labels:
+          severity: warning
 ----
 
 * Alertmanager handles routing and escalation (e.g. email, Slack).

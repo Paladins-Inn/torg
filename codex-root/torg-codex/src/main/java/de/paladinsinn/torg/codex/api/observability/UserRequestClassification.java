@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.codex.api.observability;
 
+import de.paladinsinn.torg.codex.domain.catalog.CatalogArea;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.servlet.HandlerMapping;
 
@@ -68,7 +69,39 @@ public final class UserRequestClassification {
         if ("/admin".equals(path) || path.startsWith("/admin/")) {
             return new Classification(RequestTier.USER_REQUEST, "admin-page", "unmatched");
         }
-        return new Classification(RequestTier.USER_REQUEST, "reader-page", "unmatched");
+        if ("/gated".equals(path) || path.startsWith("/gated/")) {
+            return new Classification(RequestTier.USER_REQUEST, "gated", "unmatched");
+        }
+        if (isApiDocs(path)) {
+            return new Classification(RequestTier.USER_REQUEST, "api-docs", "unmatched");
+        }
+        if (isReaderPage(path)) {
+            return new Classification(RequestTier.USER_REQUEST, "reader-page", "unmatched");
+        }
+        return new Classification(RequestTier.USER_REQUEST, "unmatched", "unmatched");
+    }
+
+    private static boolean isApiDocs(final String path) {
+        return "/swagger-ui.html".equals(path)
+                || path.startsWith("/swagger-ui/")
+                || "/v3/api-docs".equals(path)
+                || path.startsWith("/v3/api-docs/");
+    }
+
+    /**
+     * Reader pages are the home page, the deck downloads and the catalog categories registered from
+     * {@link CatalogArea} (exact slug or alias as first segment, as routed by the web adapter).
+     */
+    private static boolean isReaderPage(final String path) {
+        if ("/".equals(path) || path.startsWith("/decks/")) {
+            return true;
+        }
+        String segment = path.substring(1);
+        int end = segment.indexOf('/');
+        String first = end < 0 ? segment : segment.substring(0, end);
+        return CatalogArea.fromPathSegment(first)
+                .filter(area -> area.slug().equals(first) || area.aliases().contains(first))
+                .isPresent();
     }
 
     /**

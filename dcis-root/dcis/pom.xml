@@ -8,11 +8,12 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
 
+  <!-- Shared Spring Boot application parent (ADR-039): BOMs, common dependencies, compiler setup and build plugins. -->
   <parent>
-    <groupId>org.springframework.boot</groupId>
+    <groupId>de.paladins-inn.torg.core</groupId>
     <artifactId>spring-boot-starter-parent</artifactId>
     <version>4.2.0</version>
-    <relativePath/> <!-- lookup parent from repository -->
+    <relativePath>../../core-root/spring-boot-starter-parent/pom.xml</relativePath>
   </parent>
 
   <groupId>de.paladins-inn.torg.dcis</groupId>
@@ -20,25 +21,6 @@
   <version>2.0.0-SNAPSHOT</version>
   <name>dcis</name>
   <description>DCIS (Delphi Council Information System) Spring Boot application: wiring, security and (later) the UI of the self-contained system (ADR-033).</description>
-
-  <properties>
-    <maven.compiler.release>25</maven.compiler.release>
-    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
-    <jacoco.version>0.8.14</jacoco.version>
-  </properties>
-
-  <dependencyManagement>
-    <dependencies>
-      <dependency>
-        <groupId>de.paladins-inn.torg</groupId>
-        <artifactId>torg-root</artifactId>
-        <version>1.0.0-SNAPSHOT</version>
-        <type>pom</type>
-        <scope>import</scope>
-      </dependency>
-    </dependencies>
-  </dependencyManagement>
 
   <dependencies>
     <dependency>
@@ -62,59 +44,9 @@
     </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>
-      <artifactId>spring-boot-starter-security</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-security-oauth2-client</artifactId>
     </dependency>
-    <dependency>
-      <groupId>org.springframework.boot</groupId>
-      <artifactId>spring-boot-starter-actuator</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>io.micrometer</groupId>
-      <artifactId>micrometer-registry-prometheus</artifactId>
-      <scope>runtime</scope>
-    </dependency>
-    <dependency>
-      <groupId>org.projectlombok</groupId>
-      <artifactId>lombok</artifactId>
-      <optional>true</optional>
-    </dependency>
 
-    <!-- Test dependencies -->
-    <dependency>
-      <groupId>org.springframework.boot</groupId>
-      <artifactId>spring-boot-starter-test</artifactId>
-      <scope>test</scope>
-    </dependency>
-    <dependency>
-      <groupId>org.springframework.security</groupId>
-      <artifactId>spring-security-test</artifactId>
-      <scope>test</scope>
-    </dependency>
-    <dependency>
-      <groupId>org.springframework.boot</groupId>
-      <artifactId>spring-boot-testcontainers</artifactId>
-      <scope>test</scope>
-    </dependency>
-    <dependency>
-      <groupId>org.testcontainers</groupId>
-      <artifactId>testcontainers-junit-jupiter</artifactId>
-      <scope>test</scope>
-    </dependency>
-    <dependency>
-      <groupId>org.testcontainers</groupId>
-      <artifactId>testcontainers-postgresql</artifactId>
-      <scope>test</scope>
-    </dependency>
-    <dependency>
-      <groupId>com.tngtech.archunit</groupId>
-      <artifactId>archunit-junit5</artifactId>
-      <version>1.4.1</version>
-      <scope>test</scope>
-    </dependency>
     <!-- ArchUnit rules also check the shared Torg core modules. -->
     <dependency>
       <groupId>de.paladins-inn.torg.core</groupId>
@@ -125,7 +57,6 @@
   </dependencies>
 
   <build>
-    <finalName>app</finalName>
     <plugins>
       <!-- Resolves artifact paths as Maven properties (e.g. org.mockito:mockito-core:jar) -->
       <plugin>
@@ -142,20 +73,6 @@
       </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
-        <artifactId>maven-compiler-plugin</artifactId>
-        <configuration>
-          <release>${java.version}</release>
-          <parameters>true</parameters>
-          <annotationProcessorPaths>
-            <path>
-              <groupId>org.projectlombok</groupId>
-              <artifactId>lombok</artifactId>
-            </path>
-          </annotationProcessorPaths>
-        </configuration>
-      </plugin>
-      <plugin>
-        <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-surefire-plugin</artifactId>
         <configuration>
           <!--suppress MavenModelInspection -->
@@ -165,29 +82,17 @@
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-failsafe-plugin</artifactId>
-        <version>3.5.3</version>
         <configuration>
           <!--suppress MavenModelInspection -->
           <argLine>@{argLine} -javaagent:${org.mockito:mockito-core:jar}</argLine>
-          <!-- Test against the module classes, not the repackaged Spring Boot jar. -->
-          <classesDirectory>${project.build.outputDirectory}</classesDirectory>
         </configuration>
-        <executions>
-          <execution>
-            <goals>
-              <goal>integration-test</goal>
-              <goal>verify</goal>
-            </goals>
-          </execution>
-        </executions>
       </plugin>
-      <!-- spring-boot-starter-parent does not inherit the torg-root pluginManagement, so the coverage gate
-           (constitution Principle VIII: 100 % line, branch and method coverage) is declared here. The
-           prepare-agent execution provides the @{argLine} used by Surefire and Failsafe. -->
+      <!-- The shared parent does not impose a coverage gate (ADR-039), so the DCIS gate (constitution
+           Principle VIII: 100 % line, branch and method coverage) is declared here. The prepare-agent
+           execution provides the @{argLine} used by Surefire and Failsafe. -->
       <plugin>
         <groupId>org.jacoco</groupId>
         <artifactId>jacoco-maven-plugin</artifactId>
-        <version>${jacoco.version}</version>
         <executions>
           <execution>
             <id>jacoco-prepare-agent</id>
@@ -236,47 +141,15 @@
           </execution>
         </executions>
       </plugin>
-      <plugin>
-        <groupId>org.springframework.boot</groupId>
-        <artifactId>spring-boot-maven-plugin</artifactId>
-        <configuration>
-          <excludes>
-            <exclude>
-              <groupId>org.projectlombok</groupId>
-              <artifactId>lombok</artifactId>
-            </exclude>
-          </excludes>
-        </configuration>
-        <executions>
-          <execution>
-            <goals>
-              <goal>repackage</goal>
-            </goals>
-          </execution>
-        </executions>
-      </plugin>
+      <!-- Only the DCIS packages; the inherited default would also draw the shared codex-domain vocabulary. -->
       <plugin>
         <groupId>de.elnarion.maven</groupId>
         <artifactId>plantuml-generator-maven-plugin</artifactId>
-        <version>3.0.1</version>
-        <executions>
-          <execution>
-            <id>generate-class-diagram</id>
-            <phase>process-classes</phase>
-            <goals>
-              <goal>generate</goal>
-            </goals>
-            <configuration>
-              <outputDirectory>${project.basedir}/../../docs/modules/arc42/images/uml/classes</outputDirectory>
-              <outputFilename>dcis.puml</outputFilename>
-              <scanPackages>
-                <scanPackage>de.paladinsinn.torg.dcis</scanPackage>
-              </scanPackages>
-              <hideMethods>true</hideMethods>
-              <useShortClassNames>true</useShortClassNames>
-            </configuration>
-          </execution>
-        </executions>
+        <configuration>
+          <scanPackages>
+            <scanPackage>de.paladinsinn.torg.dcis</scanPackage>
+          </scanPackages>
+        </configuration>
       </plugin>
     </plugins>
   </build>

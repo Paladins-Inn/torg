@@ -9,16 +9,12 @@ import de.paladinsinn.drivethru.DriveThruRPGService;
 import de.paladinsinn.drivethru.token.NoValidTokenException;
 import de.paladinsinn.security.ApiKeyAuthenticationToken;
 import de.paladinsinn.security.DriveThruAuthenticationProvider;
-import de.paladinsinn.torg.codex.application.port.in.CatalogBrowseQuery;
-import de.paladinsinn.torg.codex.application.port.in.CatalogBrowseResult;
-import de.paladinsinn.torg.codex.application.port.in.CatalogDetailResult;
-import de.paladinsinn.torg.codex.application.port.in.CatalogFilterCriteria;
-import de.paladinsinn.torg.codex.application.port.in.CatalogReferenceQuery;
+import de.paladinsinn.torg.codex.application.port.in.*;
 import de.paladinsinn.torg.codex.domain.access.EntryAccess;
 import de.paladinsinn.torg.codex.domain.catalog.CatalogArea;
 import de.paladinsinn.torg.codex.domain.markup.EntityType;
 import de.paladinsinn.torg.codex.web.codex.CodexAuthController;
-import de.paladinsinn.torg.codex.web.codex.CodexCatalogController;
+import de.paladinsinn.torg.codex.web.codex.CodexEntryDetailController;
 import de.paladinsinn.torg.codex.web.codex.mapper.CodexViewMapper;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.AfterEach;
@@ -38,11 +34,7 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
-import org.springframework.core.env.ConfigurableEnvironment;
-import org.springframework.core.env.Environment;
-import org.springframework.core.env.MapPropertySource;
-import org.springframework.core.env.PropertySource;
-import org.springframework.core.env.StandardEnvironment;
+import org.springframework.core.env.*;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -53,14 +45,9 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.ui.ConcurrentModel;
 
-import java.util.List;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
-import java.util.TreeSet;
-import java.util.UUID;
+import java.util.*;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -208,7 +195,7 @@ class StructuredLoggingTest {
                 return new CatalogDetailResult.Absent(area);
             }
         };
-        CodexCatalogController catalogController = new CodexCatalogController(stubBrowse, viewMapper);
+        CodexEntryDetailController catalogController = new CodexEntryDetailController(stubBrowse, viewMapper);
         catalogController.viewEntryDetail("spells", "locked-spell", callerAuth, new MockHttpServletResponse(), new ConcurrentModel());
         catalogController.viewEntryDetail("spells", "missing-spell", callerAuth, new MockHttpServletResponse(), new ConcurrentModel());
 

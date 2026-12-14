@@ -1,6 +1,7 @@
 :adr-title: Card Decks as a Catalog Area with On-the-Fly Ownership-Filtered Archives
 :adr-state: Accepted
 :adr-date: 2026-12-12
+:adr-expires: ./.
 :adr-author: klenkes74
 :adr-body: Torg Codex maintainers
 :adr-seq: 032
@@ -79,7 +80,7 @@ Two approved edits to existing tests follow directly from adding the 18th value:
 * `CatalogAreaTest`'s reject-list `@ValueSource` for `CatalogArea.fromPathSegment` contained a
   pre-staged `"decks"` entry asserting it resolved to nothing. That entry is removed -- it was only
   ever asserting "unknown segment", and the other 15 reserved segments remain asserted. `decks` is
-  **not** added to `RESERVED_PATH_PREFIXES`: as a real `CatalogArea` slug it must resolve through
+  **not** added to `RESERVED_PATH_PREFIXES` (removed by {adr-040}): as a real `CatalogArea` slug it must resolve through
   `BY_PATH`, not be rejected ahead of it.
 * `GatedResourceControllerTest`'s three `200`-path assertions pointed at production assets under
   `codex-root/torg-codex/src/main/resources/gated/`. Since that directory is now git-ignored (see below), the
@@ -111,10 +112,10 @@ without an `EntityType`, feeding the existing `TeaserViewModel` (which already o
 
 Three download routes, served by a dedicated `@Controller` (`DeckDownloadController`, not
 `@RestController` -- rule W1 confines those to `api.controller`) that depends only on
-`DeckDownloadQuery`: `/decks/{slug}/cards-webp.zip`, `/decks/{slug}/cards-jpg.zip`, and
-`/decks/{slug}/foundry-sdf.zip`. The back-image download is **not** a new route: because the back
+`DeckDownloadQuery`: `/decks/+{slug}+/cards-webp.zip`, `/decks/+{slug}+/cards-jpg.zip`, and
+`/decks/+{slug}+/foundry-sdf.zip`. The back-image download is **not** a new route: because the back
 scan is byte-identical across every publication of a given deck, the view model links directly to
-`/gated/{anyOwnedPublication}/decks/{slug}/back.webp`, reusing {adr-031}'s endpoint and its `.webp`
+`/gated/+{anyOwnedPublication}+/decks/+{slug}+/back.webp`, reusing {adr-031}'s endpoint and its `.webp`
 -only path regex verbatim -- no second authorization mechanism is introduced for it.
 
 The ownership decision is fully resolved, and every referenced asset is verified to exist, *before*

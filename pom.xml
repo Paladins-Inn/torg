@@ -39,7 +39,7 @@
     <datasource-micrometer.version>2.2.1</datasource-micrometer.version>
     <spring-cloud.version>2025.1.1</spring-cloud.version>
     <spring-modulith.version>2.0.6</spring-modulith.version>
-    <archunit.version>1.4.1</archunit.version>
+    <archunit.version>1.5.1</archunit.version>
     <jacoco.version>0.8.14</jacoco.version>
     <core.version>1.0.0-SNAPSHOT</core.version>
     <torg-codex.version>1.3.0-SNAPSHOT</torg-codex.version>
@@ -115,7 +115,7 @@
       </dependency>
       <dependency>
         <groupId>com.tngtech.archunit</groupId>
-        <artifactId>archunit-junit5</artifactId>
+        <artifactId>archunit-junit6</artifactId>
         <version>${archunit.version}</version>
         <scope>test</scope>
       </dependency>
