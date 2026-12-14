@@ -18,6 +18,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
@@ -92,7 +93,6 @@ public class DcisSecurityConfig {
      * @param decoders  the JWT decoder, if an issuer is configured.
      * @param converter the converter of validated tokens.
      * @return the security filter chain of the REST API.
-     * @throws Exception if the chain can not be built.
      */
     @Bean
     @Order(1)
@@ -100,9 +100,9 @@ public class DcisSecurityConfig {
             final HttpSecurity http,
             final ObjectProvider<JwtDecoder> decoders,
             final KeycloakGroupJwtAuthenticationConverter converter
-    ) throws Exception {
+    ) {
         http.securityMatcher("/api/**")
-                .csrf(csrf -> csrf.disable())
+                .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers(HttpMethod.GET, PUBLIC_API_READS).permitAll()
@@ -127,7 +127,6 @@ public class DcisSecurityConfig {
      * @param registrations the OIDC client registrations, if configured.
      * @param mapper        the group to role mapper.
      * @return the security filter chain of the UI.
-     * @throws Exception if the chain can not be built.
      */
     @Bean
     @Order(2)
@@ -135,7 +134,7 @@ public class DcisSecurityConfig {
             final HttpSecurity http,
             final ObjectProvider<ClientRegistrationRepository> registrations,
             final KeycloakGroupAuthoritiesMapper mapper
-    ) throws Exception {
+    ) {
         http.csrf(csrf -> csrf
                         .csrfTokenRepository(new HttpSessionCsrfTokenRepository())
                         .csrfTokenRequestHandler(new XorCsrfTokenRequestAttributeHandler()))

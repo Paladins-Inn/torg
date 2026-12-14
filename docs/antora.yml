@@ -1,7 +1,7 @@
 ---
 name: torg-codex
 version: ~
-title: Torg Codex
+title: Torg Gaming Support
 nav:
   - modules/ROOT/pages/_nav.adoc
   - modules/arc42/pages/_nav.adoc

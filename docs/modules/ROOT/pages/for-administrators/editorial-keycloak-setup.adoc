@@ -1,4 +1,4 @@
-= Setting up Keycloak and the environment for the admin editor
+= Setting up Keycloak and the environment for Torg Codex
 include::partial$config.adoc[]
 :description: Step-by-step guide to configure Keycloak and the runtime environment for the {system} admin interface and admin API.
 
@@ -389,6 +389,7 @@ spec:
     spec:
       containers:
         - name: torg-codex
+# noinspection KubernetesUnknownValues
           image: quay.io/klenkes74/torg-codex:<release>
           ports:
             - containerPort: 8080

@@ -103,6 +103,7 @@ A judge has access to all data and can block, unblock and delete almost any data
 | Full access. Nothing is hidden or impossible for admin level.
 |===
 
+[#_catalog_editorial_credentials]
 == Catalog editorial credentials
 
 Editorial access ({adr-007}, {adr-025}) is separate from reader access: editorial
@@ -144,7 +145,7 @@ Helm values files:
 |===
 
 * `editorial` is the browser client. Register its exact callback
-  `{baseUrl}/admin/login/oauth2/code/editorial`. Sign-in starts at
+  `+{baseUrl}+/admin/login/oauth2/code/editorial`. Sign-in starts at
   `/admin/oauth2/authorization/editorial`; logout is `POST /admin/logout` with
   the admin CSRF token and clears only the admin security context, request
   cache, CSRF token and authorized client.

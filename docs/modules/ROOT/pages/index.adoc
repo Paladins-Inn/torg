@@ -1,9 +1,7 @@
 include::partial$config.adoc[]
-= Torg Codex -- Online Reference for Torg Eternity
+= Torg Gaming Support
 Roland T. Lichti <klenkes74@paladins-inn.de>
 
 include::arc42:partial$abstract.adoc[]
-
-torg-codex is a reference guide to the Torg Eternity roleplaying game of Ulisses Spiele.
 
 include::_nav.adoc[]

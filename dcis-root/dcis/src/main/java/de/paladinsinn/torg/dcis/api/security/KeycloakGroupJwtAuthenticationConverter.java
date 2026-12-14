@@ -7,12 +7,12 @@ package de.paladinsinn.torg.dcis.api.security;
 
 import de.paladinsinn.torg.dcis.security.KeycloakGroupAuthoritiesMapper;
 import org.springframework.core.convert.converter.Converter;
+import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.core.user.OAuth2UserAuthority;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
-import org.springframework.security.authentication.AbstractAuthenticationToken;
 
 import java.util.List;
 import java.util.Objects;
@@ -40,12 +40,12 @@ public final class KeycloakGroupJwtAuthenticationConverter implements Converter<
     public AbstractAuthenticationToken convert(final Jwt jwt) {
         List<GrantedAuthority> authorities = mapper.mapAuthorities(List.of(new OAuth2UserAuthority(jwt.getClaims())))
                 .stream()
-                .map(GrantedAuthority::getAuthority)
+                .map(GrantedAuthority::getAuthority).filter(Objects::nonNull)
                 .filter(authority -> authority.startsWith(KeycloakGroupAuthoritiesMapper.ROLE_PREFIX))
                 .<GrantedAuthority>map(SimpleGrantedAuthority::new)
                 .toList();
 
         String name = jwt.getClaimAsString(PRINCIPAL_CLAIM);
-        return new JwtAuthenticationToken(jwt, authorities, name == null || name.isBlank() ? jwt.getSubject() : name);
+        return new JwtAuthenticationToken(jwt, authorities, name == null || name.isBlank() ? Objects.requireNonNull(jwt.getSubject()) : name);
     }
 }

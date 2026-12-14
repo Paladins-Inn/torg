@@ -1,13 +1,7 @@
 include::partial$config.adoc[]
 * For Gamers
-** xref:for-gamers/register-to-discord.adoc[]
-** xref:for-gamers/dcis-operatives.adoc[]
+include::for-gamers/_nav.adoc[]
 * For Game Masters
 * For Editors
 * For Administrators
-** xref:for-administrators/editorial-keycloak-setup.adoc[]
-** xref:for-administrators/dcis-keycloak-setup.adoc[]
-** xref:for-administrators/discord-bot-setup.adoc[]
-** xref:for-administrators/deployment-with-argocd.adoc[]
-** xref:for-administrators/api-documentation.adoc[]
-** xref:for-administrators/monitoring-alerts.adoc[]
+include::for-administrators/_nav.adoc[]

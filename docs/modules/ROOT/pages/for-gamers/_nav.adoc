@@ -1,0 +1,2 @@
+** xref:for-gamers/register-to-discord.adoc[]
+** xref:for-gamers/dcis-operatives.adoc[]
