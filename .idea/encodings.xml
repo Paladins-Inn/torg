@@ -26,6 +26,12 @@
     <file url="file://$PROJECT_DIR$/core-root/torg-application/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/core-root/torg-domain/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/core-root/torg-domain/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/core-root/torg-i18n/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/core-root/torg-i18n/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/core-root/torg-images/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/core-root/torg-images/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/core-root/torg-test-support/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/core-root/torg-test-support/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/dcis-application/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/dcis-application/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/dcis-data/src/main/java" charset="UTF-8" />
