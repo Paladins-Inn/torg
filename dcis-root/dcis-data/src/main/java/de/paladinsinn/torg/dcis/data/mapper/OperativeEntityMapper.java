@@ -14,15 +14,15 @@ import org.mapstruct.ReportingPolicy;
  * Maps operatives between the domain model and the JPA entities (ADR-014). Domain and entity classes share their
  * simple names, so fully qualified names are used.
  */
-@Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.ERROR,
-        imports = de.paladinsinn.torg.codex.domain.model.CosmReference.class)
+@Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.ERROR)
 public interface OperativeEntityMapper {
     /**
      * @param entity the entity.
      * @return the domain model.
      */
     @Mapping(target = "historyEntry", ignore = true) // Lombok @Singular adder; "history" is mapped as a whole
-    @Mapping(target = "cosm", expression = "java(new CosmReference(entity.getCosmId(), entity.getCosmName()))")
+    @Mapping(target = "faction", source = "factionSlug")
+    @Mapping(target = "cosm", source = "cosmSlug")
     de.paladinsinn.torg.dcis.domain.model.Operative toDomain(de.paladinsinn.torg.dcis.data.model.Operative entity);
 
     /**
@@ -30,8 +30,8 @@ public interface OperativeEntityMapper {
      * @return a new, not yet persisted entity.
      */
     @Mapping(target = "version", ignore = true)
-    @Mapping(target = "cosmId", source = "cosm.id")
-    @Mapping(target = "cosmName", source = "cosm.name")
+    @Mapping(target = "factionSlug", source = "faction")
+    @Mapping(target = "cosmSlug", source = "cosm")
     de.paladinsinn.torg.dcis.data.model.Operative toEntity(de.paladinsinn.torg.dcis.domain.model.Operative model);
 
     /**
@@ -43,8 +43,8 @@ public interface OperativeEntityMapper {
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "version", ignore = true)
     @Mapping(target = "created", ignore = true)
-    @Mapping(target = "cosmId", source = "cosm.id")
-    @Mapping(target = "cosmName", source = "cosm.name")
+    @Mapping(target = "factionSlug", source = "faction")
+    @Mapping(target = "cosmSlug", source = "cosm")
     void update(de.paladinsinn.torg.dcis.domain.model.Operative model,
                 @MappingTarget de.paladinsinn.torg.dcis.data.model.Operative entity);
 

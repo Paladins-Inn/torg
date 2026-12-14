@@ -201,6 +201,14 @@ They are visible to and manageable by judges and admins.
 . Fields marked as "internal only" or "Notes to".
 They describe who has access to that data and who hasn't.
 
+. Operative portraits and profile texts in the DCIS ({adr-041}, {adr-042}).
+A portrait is personal data. It is either an uploaded image (`/images/<uuid>`, own `torg_image` table) or an external
+`https://` URL. An external URL leaks the IP address of every viewer to the third party, so portraits are rendered
+with `referrerpolicy="no-referrer"`; uploading is the recommended way.
+Notes of an operative are internal: only ORGA and ADMIN see and change them, they are never part of the anonymous list,
+detail or API responses.
+The owner of an operative is visible only to the owner and to ORGA/ADMIN.
+
 
 [[section-user-created-content]]
 == User created content
@@ -209,6 +217,13 @@ Content created by the user will not be deleted when user account data is delete
 It will be unlinked from the account and ownership transferred to the Torganized Play Organisation.
 If the creator does not consent to that, it is his responsibility to delete the data before closing the account.
 An option to delete/block all user created data will be given when closing the account.
+
+**Operatives (DCIS, {adr-041}):** deleting an operative pseudonymizes it instead of removing it:
+
+. the namespace becomes `torganized-play`;
+. the name becomes `pseudonym-<id without dashes>`;
+. description and portrait are removed, an uploaded image is deleted;
+. the operative is retired; the history and the faction are kept.
 
 In case, the created data also belongs to other users accounts (like notes for missions), the data ownership is shared and closing an account will transfer it to the other party involved.
 

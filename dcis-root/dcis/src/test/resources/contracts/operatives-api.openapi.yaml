@@ -1,0 +1,388 @@
+# Authoritative OpenAPI contract of the DCIS operatives REST API (ADR-006, ADR-008, ADR-043).
+openapi: 3.0.3
+info:
+  title: DCIS Operatives API
+  version: 1.0.0
+  description: >-
+    REST API of the Delphi Council Information System. The faction (tenant) is part of the path. Reading is public,
+    every write needs a bearer token of the realm (JWT, stateless). Bodies use the versioned media type
+    application/vnd.1.3.6.1.4.1.33132.1.v1+json (IANA PEN 33132), errors are RFC 9457 problem details
+    (application/problem+json). Display names and error texts are translated according to the Accept-Language header;
+    slugs and violation codes are language neutral. Money and the faction are never part of the representations.
+servers:
+  - url: /operatives
+paths:
+  /api/factions:
+    get:
+      operationId: listFactions
+      tags: [catalog]
+      summary: Lists the configured factions (tenants). Public.
+      parameters:
+        - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: The factions.
+          headers:
+            Content-Language: {$ref: '#/components/headers/ContentLanguage'}
+          content:
+            application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/Faction'}
+  /api/cosms:
+    get:
+      operationId: listCosms
+      tags: [catalog]
+      summary: Lists the configured cosms. Public.
+      parameters:
+        - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: The cosms.
+          headers:
+            Content-Language: {$ref: '#/components/headers/ContentLanguage'}
+          content:
+            application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/Cosm'}
+  /api/images:
+    post:
+      operationId: uploadImage
+      tags: [images]
+      summary: Uploads an image (PNG, JPEG or WebP, at most 1 MiB) to be used as portrait. Needs a bearer token.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: {type: string, format: binary}
+      responses:
+        '201':
+          description: The image is stored.
+          headers:
+            Location:
+              required: true
+              schema: {type: string}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ImageUploaded'}
+        '400':
+          description: The file is not an acceptable image.
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/ImageProblem'}
+        '401':
+          description: No valid bearer token. No body.
+  /api/factions/{faction}/operatives:
+    get:
+      operationId: listOperatives
+      tags: [operatives]
+      summary: Lists the operatives of a faction. Public.
+      parameters:
+        - $ref: '#/components/parameters/Faction'
+        - $ref: '#/components/parameters/AcceptLanguage'
+        - {name: q, in: query, required: false, description: Text searched in the name., schema: {type: string}}
+        - {name: cosm, in: query, required: false, description: Cosm slug., schema: {type: string}}
+        - name: clearance
+          in: query
+          required: false
+          schema: {$ref: '#/components/schemas/ClearanceLevel'}
+        - {name: includeRetired, in: query, required: false, schema: {type: boolean, default: false}}
+        - {name: page, in: query, required: false, description: Zero based page., schema: {type: integer, minimum: 0, default: 0}}
+        - {name: size, in: query, required: false, description: 'Page size, at most 100.', schema: {type: integer, minimum: 1, default: 20}}
+      responses:
+        '200':
+          description: One page of operatives.
+          headers:
+            Content-Language: {$ref: '#/components/headers/ContentLanguage'}
+          content:
+            application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+              schema: {$ref: '#/components/schemas/OperativePage'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: createOperative
+      tags: [operatives]
+      summary: Registers a new operative for the caller. The id is assigned by the server. Needs a bearer token.
+      parameters:
+        - $ref: '#/components/parameters/Faction'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+            schema: {$ref: '#/components/schemas/OperativeWrite'}
+      responses:
+        '201':
+          description: The operative is registered.
+          headers:
+            Location:
+              required: true
+              schema: {type: string}
+          content:
+            application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+              schema: {$ref: '#/components/schemas/OperativeDetail'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+  /api/factions/{faction}/operatives/{id}:
+    get:
+      operationId: getOperative
+      tags: [operatives]
+      summary: >-
+        Reads an operative. Public. The owner is only present for the owner and ORGA/ADMIN, the notes only for
+        ORGA/ADMIN.
+      parameters:
+        - $ref: '#/components/parameters/Faction'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: The operative.
+          headers:
+            Content-Language: {$ref: '#/components/headers/ContentLanguage'}
+          content:
+            application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+              schema: {$ref: '#/components/schemas/OperativeDetail'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    put:
+      operationId: updateOperative
+      tags: [operatives]
+      summary: >-
+        Changes an operative. Players change name, cosm, occupation, portrait and description of their own operative;
+        XP and notes are ORGA/ADMIN only. Needs a bearer token.
+      parameters:
+        - $ref: '#/components/parameters/Faction'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+            schema: {$ref: '#/components/schemas/OperativeWrite'}
+      responses:
+        '200':
+          description: The changed operative.
+          content:
+            application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+              schema: {$ref: '#/components/schemas/OperativeDetail'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+    delete:
+      operationId: pseudonymizeOperative
+      tags: [operatives]
+      summary: >-
+        Pseudonymizes the operative: namespace and name are replaced, description and portrait are deleted, the
+        operative is retired. Needs a bearer token.
+      parameters:
+        - $ref: '#/components/parameters/Faction'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '204':
+          description: The operative is pseudonymized.
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /api/factions/{faction}/operatives/{id}/retirement:
+    post:
+      operationId: retireOperative
+      tags: [operatives]
+      summary: Retires the operative. Needs a bearer token.
+      parameters:
+        - $ref: '#/components/parameters/Faction'
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: The retired operative.
+          content:
+            application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+              schema: {$ref: '#/components/schemas/OperativeDetail'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+components:
+  headers:
+    ContentLanguage:
+      description: The language of the display names and texts.
+      required: true
+      schema: {type: string}
+  parameters:
+    AcceptLanguage:
+      name: Accept-Language
+      in: header
+      required: false
+      description: Language of display names and error texts (en-GB, de, fr, es-ES).
+      schema: {type: string}
+    Faction:
+      name: faction
+      in: path
+      required: true
+      description: Faction (tenant) slug, e.g. delphi-council.
+      schema: {type: string}
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
+  responses:
+    BadRequest:
+      description: Malformed input.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    Unauthorized:
+      description: No valid bearer token. No body.
+    Forbidden:
+      description: The caller may not change this operative.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    NotFound:
+      description: Unknown faction or operative (an operative of another faction looks the same).
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    Unprocessable:
+      description: The data violates the rules of the operative.
+      headers:
+        Content-Language: {$ref: '#/components/headers/ContentLanguage'}
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+  schemas:
+    ClearanceLevel:
+      type: string
+      enum: [alpha, beta, gamma, delta, omega]
+    Faction:
+      type: object
+      additionalProperties: false
+      required: [slug, name]
+      properties:
+        slug: {type: string}
+        name: {type: string}
+    Cosm:
+      type: object
+      additionalProperties: false
+      required: [slug, name]
+      properties:
+        slug: {type: string}
+        name: {type: string}
+    Clearance:
+      type: object
+      additionalProperties: false
+      required: [level, symbol]
+      properties:
+        level: {$ref: '#/components/schemas/ClearanceLevel'}
+        symbol: {type: string}
+    OperativeSummary:
+      type: object
+      additionalProperties: false
+      required: [id, name, cosm, clearance, xp, retired]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        cosm: {$ref: '#/components/schemas/Cosm'}
+        occupation: {type: string}
+        clearance: {$ref: '#/components/schemas/Clearance'}
+        xp: {type: integer, format: int64}
+        portraitUrl: {type: string}
+        retired: {type: boolean}
+    OperativeDetail:
+      type: object
+      additionalProperties: false
+      required: [id, name, cosm, clearance, xp, retired, hired, modified]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        cosm: {$ref: '#/components/schemas/Cosm'}
+        occupation: {type: string}
+        clearance: {$ref: '#/components/schemas/Clearance'}
+        xp: {type: integer, format: int64}
+        portraitUrl: {type: string}
+        retired: {type: boolean}
+        description: {type: string}
+        hired: {type: string, format: date-time}
+        modified: {type: string, format: date-time}
+        retiredAt: {type: string, format: date-time}
+        owner:
+          type: string
+          description: The player owning the operative. Only for the owner and ORGA/ADMIN.
+        notes:
+          type: string
+          description: Internal notes. Only for ORGA/ADMIN.
+    OperativePage:
+      type: object
+      additionalProperties: false
+      required: [content, page, size, totalElements, totalPages]
+      properties:
+        content:
+          type: array
+          items: {$ref: '#/components/schemas/OperativeSummary'}
+        page: {type: integer}
+        size: {type: integer}
+        totalElements: {type: integer, format: int64}
+        totalPages: {type: integer}
+    OperativeWrite:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: {type: string}
+        cosm: {type: string, description: Cosm slug. Keeps its value when absent.}
+        occupation: {type: string}
+        portraitUrl: {type: string, description: An uploaded image (/images/<uuid>) or an https URL.}
+        description: {type: string}
+        xp: {type: integer, format: int64, description: ORGA/ADMIN only. Keeps its value when absent.}
+        notes: {type: string, description: ORGA/ADMIN only. Keeps its value when absent.}
+    ImageUploaded:
+      type: object
+      additionalProperties: false
+      required: [id, url]
+      properties:
+        id: {type: string, format: uuid}
+        url: {type: string}
+    Problem:
+      type: object
+      required: [status, title]
+      properties:
+        type: {type: string}
+        title: {type: string}
+        status: {type: integer}
+        detail: {type: string}
+        instance: {type: string}
+        violations:
+          type: array
+          items: {$ref: '#/components/schemas/Violation'}
+    ImageProblem:
+      type: object
+      required: [status, title]
+      properties:
+        type: {type: string}
+        title: {type: string}
+        status: {type: integer}
+        detail: {type: string}
+        instance: {type: string}
+        violations:
+          type: array
+          items: {type: string}
+    Violation:
+      type: object
+      additionalProperties: false
+      required: [field, code, message]
+      properties:
+        field: {type: string}
+        code: {type: string}
+        message: {type: string}

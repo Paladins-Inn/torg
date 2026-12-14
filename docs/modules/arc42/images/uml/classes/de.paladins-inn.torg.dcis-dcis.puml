@@ -1,5 +1,89 @@
 @startuml
 
+class ApiContext {
+	{field} -contextPath : String
+	{field} -t : MessageLocalizer
+	{method} +caller () : OperativeCaller
+	{method} +contextPath () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +t () : MessageLocalizer
+	{method} +toString () : String
+}
+
+
+class ApiExceptionHandler {
+	{field} {static} -log : Logger
+	{field} -t : MessageLocalizer
+	{method} +badRequest ( exception : Exception ) : ResponseEntity
+	{method} +forbidden ( exception : OperativeAccessDeniedException ) : ResponseEntity
+	{method} +invalid ( exception : InvalidOperativeException ) : ResponseEntity
+	{method} +notFound ( exception : RuntimeException ) : ResponseEntity
+	{method} -problem ( status : HttpStatus , kind : String ) : ProblemDetail
+	{method}  {static} -respond ( problem : ProblemDetail ) : ResponseEntity
+}
+
+
+class CatalogReferenceApiController {
+	{field} -t : MessageLocalizer
+	{method} +cosms () : List
+	{method} +factions () : List
+}
+
+
+interface CatalogReferencePort {
+	{method}  {abstract} +cosms () : List
+	{method}  {abstract} +factions () : List
+	{method} +isKnownCosm ( slug : String ) : boolean
+	{method} +isKnownFaction ( slug : String ) : boolean
+}
+
+
+class ClearanceDto {
+	{field} -level : String
+	{field} -symbol : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +level () : String
+	{method} +symbol () : String
+	{method} +toString () : String
+}
+
+
+class ConfiguredCatalogReferenceAdapter {
+	{field} +cosms : List
+	{field} +defaultFaction : String
+	{field} +factions : List
+	{method} +cosms () : List
+	{method} +factions () : List
+}
+
+
+class CosmDto {
+	{field} -name : String
+	{field} -slug : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +name () : String
+	{method} +slug () : String
+	{method} +toString () : String
+}
+
+
+class CsrfViewModel {
+	{field} -headerName : String
+	{field} -parameterName : String
+	{field} -token : String
+	{method} +equals ( o : Object ) : boolean
+	{method}  {static} +fromRequest ( request : HttpServletRequest ) : CsrfViewModel
+	{method} +hashCode () : int
+	{method} +headerName () : String
+	{method} +parameterName () : String
+	{method} +toString () : String
+	{method} +token () : String
+}
+
+
 class DcisApplication {
 	{method}  {static} +main ( args : String[] ) : void
 }
@@ -26,19 +110,192 @@ abstract class DcisEntity {
 
 
 class DcisSecurityConfig {
+	{field} {static} ~PUBLIC_API_READS : String[]
+	{field} {static} ~PUBLIC_PAGES : String[]
 	{field} {static} ~PUBLIC_PATHS : String[]
+	{field} {static} ~PUBLIC_RESOURCES : String[]
 	{field} {static} -log : Logger
+	{method} +dcisApiSecurityFilterChain ( http : HttpSecurity , decoders : ObjectProvider , converter : KeycloakGroupJwtAuthenticationConverter ) : SecurityFilterChain
 	{method} +dcisSecurityFilterChain ( http : HttpSecurity , registrations : ObjectProvider , mapper : KeycloakGroupAuthoritiesMapper ) : SecurityFilterChain
 	{method} +keycloakGroupAuthoritiesMapper ( groupClaim : String ) : KeycloakGroupAuthoritiesMapper
+	{method} +keycloakGroupJwtAuthenticationConverter ( groupClaim : String ) : KeycloakGroupJwtAuthenticationConverter
 	{method} +operativeCallerFactory () : OperativeCallerFactory
+}
+
+
+class DcisViewMapper {
+	{field} {static} +PAGE_SIZE : int
+	{field} -t : MessageLocalizer
+	{method} +clearanceLabel ( level : ClearanceLevel ) : String
+	{method}  {static} +defaults () : OperativeFormInput
+	{method} +detail ( frame : Frame , operative : Operative , caller : OperativeCaller ) : DetailView
+	{method} +error ( frame : Frame , title : String , text : String ) : ErrorView
+	{method} +form ( frame : Frame , operative : Operative , input : OperativeFormInput , caller : OperativeCaller , errors : List ) : FormView
+	{method} +frame ( request : HttpServletRequest , caller : OperativeCaller , faction : String ) : Frame
+	{method} +list ( frame : Frame , filter : OperativeFilter , page : Page ) : ListView
+	{method} -pageUrl ( frame : Frame , filter : OperativeFilter , page : int ) : String
+	{method} -status ( operative : Operative ) : String
+	{method}  {static} -stored ( operative : Operative ) : OperativeFormInput
+	{method} -xp ( operative : Operative ) : String
+}
+
+
+class DetailView {
+	{field} -canEdit : boolean
+	{field} -cosm : String
+	{field} -description : String
+	{field} -editUrl : String
+	{field} -hired : String
+	{field} -id : String
+	{field} -modified : String
+	{field} -name : String
+	{field} -notes : String
+	{field} -occupation : String
+	{field} -owner : String
+	{field} -portraitSrc : String
+	{field} -retiredAt : String
+	{field} -status : String
+	{field} -xp : String
+	{method} +canEdit () : boolean
+	{method} +cosm () : String
+	{method} +description () : String
+	{method} +editUrl () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +frame () : Frame
+	{method} +hashCode () : int
+	{method} +hired () : String
+	{method} +id () : String
+	{method} +modified () : String
+	{method} +name () : String
+	{method} +notes () : String
+	{method} +occupation () : String
+	{method} +owner () : String
+	{method} +portraitSrc () : String
+	{method} +retiredAt () : String
+	{method} +status () : String
+	{method} +toString () : String
+	{method} +xp () : String
 }
 
 
 annotation EnableDcisData
 
+class ErrorView {
+	{field} -text : String
+	{field} -title : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +frame () : Frame
+	{method} +hashCode () : int
+	{method} +text () : String
+	{method} +title () : String
+	{method} +toString () : String
+}
+
+
+class FactionDto {
+	{field} -name : String
+	{field} -slug : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +name () : String
+	{method} +slug () : String
+	{method} +toString () : String
+}
+
+
+class Factions {
+	{field} -defaultFaction : String
+	{method} +all () : List
+	{method} +cosms () : List
+	{method} +defaultFaction () : String
+	{method} +require ( slug : String ) : String
+}
+
+
+class FormView {
+	{field} -action : String
+	{field} -cancelUrl : String
+	{field} -create : boolean
+	{field} -description : String
+	{field} -errors : List
+	{field} -hired : String
+	{field} -id : String
+	{field} -modified : String
+	{field} -name : String
+	{field} -notes : String
+	{field} -occupation : String
+	{field} -owner : String
+	{field} -portraitSrc : String
+	{field} -portraitUrl : String
+	{field} -privileged : boolean
+	{field} -retired : boolean
+	{field} -retiredAt : String
+	{field} -status : String
+	{field} -xp : String
+	{method} +action () : String
+	{method} +cancelUrl () : String
+	{method} +cosms () : List
+	{method} +create () : boolean
+	{method} +description () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +errors () : List
+	{method} +frame () : Frame
+	{method} +hashCode () : int
+	{method} +hired () : String
+	{method} +id () : String
+	{method} +modified () : String
+	{method} +name () : String
+	{method} +notes () : String
+	{method} +occupation () : String
+	{method} +owner () : String
+	{method} +portraitSrc () : String
+	{method} +portraitUrl () : String
+	{method} +privileged () : boolean
+	{method} +retired () : boolean
+	{method} +retiredAt () : String
+	{method} +status () : String
+	{method} +toString () : String
+	{method} +xp () : String
+}
+
+
+class Frame {
+	{field} -ctx : String
+	{field} -currentUrl : String
+	{field} -faction : String
+	{field} -signedIn : boolean
+	{field} -t : MessageLocalizer
+	{field} -userName : String
+	{method} +csrf () : CsrfViewModel
+	{method} +ctx () : String
+	{method} +currentUrl () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +faction () : String
+	{method} +factions () : List
+	{method} +hashCode () : int
+	{method} +keptParams () : List
+	{method} +languages () : List
+	{method} +listUrl () : String
+	{method} +newUrl () : String
+	{method} +signedIn () : boolean
+	{method} +t () : MessageLocalizer
+	{method} +toString () : String
+	{method} +userName () : String
+}
+
+
+class ImageBackedPortraitAdapter {
+	{field} -images : ImageCommand
+	{field} {static} -log : Logger
+	{method} +delete ( url : String , owner : String ) : void
+}
+
+
 class InvalidOperativeException {
 	{field} {static} -serialVersionUID : long
 	{field} -violations : List
+	{method}  {static} +of ( violations : List ) : InvalidOperativeException
+	{method} +violationCodes () : List
 }
 
 
@@ -50,6 +307,7 @@ class JpaOperativePersistenceAdapter {
 	{method} +findByNameSpace ( nameSpace : String ) : List
 	{method} +findByNameSpace ( nameSpace : String , request : PageRequest ) : Page
 	{method} +save ( operative : Operative ) : Operative
+	{method} +search ( faction : String , filter : OperativeFilter , request : PageRequest ) : Page
 	{method} -toPage ( page : Page , request : PageRequest ) : Page
 	{method}  {static} -toPageable ( request : PageRequest ) : Pageable
 }
@@ -66,14 +324,47 @@ class KeycloakGroupAuthoritiesMapper {
 }
 
 
+class KeycloakGroupJwtAuthenticationConverter {
+	{field} {static} +PRINCIPAL_CLAIM : String
+	{method} +convert ( jwt : Jwt ) : AbstractAuthenticationToken
+}
+
+
+class ListView {
+	{field} -includeRetired : boolean
+	{field} -nextUrl : String
+	{field} -page : int
+	{field} -pages : int
+	{field} -previousUrl : String
+	{field} -q : String
+	{field} -total : long
+	{method} +clearances () : List
+	{method} +cosms () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +frame () : Frame
+	{method} +hashCode () : int
+	{method} +includeRetired () : boolean
+	{method} +nextUrl () : String
+	{method} +page () : int
+	{method} +pages () : int
+	{method} +previousUrl () : String
+	{method} +q () : String
+	{method} +tiles () : List
+	{method} +toString () : String
+	{method} +total () : long
+}
+
+
 class Operative {
-	{field} +cosmId : UUID
-	{field} +cosmName : String
+	{field} +cosmSlug : String
 	{field} +description : String
+	{field} +factionSlug : String
 	{field} +money : long
 	{field} +name : String
 	{field} +nameSpace : String
 	{field} +notes : String
+	{field} +occupation : String
+	{field} +portraitUrl : String
 	{field} +xp : long
 	{method} #canEqual ( other : Object ) : boolean
 	{method} +equals ( o : Object ) : boolean
@@ -84,19 +375,26 @@ class Operative {
 
 
 class Operative {
-	{field} {static} +CORE_EARTH : CosmReference
-	{field} -cosm : CosmReference
+	{field} {static} +CORE_EARTH : String
+	{field} {static} +DEFAULT_FACTION : String
+	{field} {static} +PSEUDONYM_NAMESPACE : String
+	{field} {static} +PSEUDONYM_PREFIX : String
+	{field} -cosm : String
 	{field} -created : OffsetDateTime
 	{field} -deleted : OffsetDateTime
 	{field} -description : String
+	{field} -faction : String
 	{field} -id : UUID
 	{field} -modified : OffsetDateTime
 	{field} -money : long
 	{field} -name : String
 	{field} -nameSpace : String
 	{field} -notes : String
+	{field} -occupation : String
+	{field} -portraitUrl : String
 	{field} -xp : long
-	{method}  {static} -$default$cosm () : CosmReference
+	{method}  {static} -$default$cosm () : String
+	{method}  {static} -$default$faction () : String
 	{method}  {static} +builder () : OperativeBuilder
 	{method} +equals ( o : Object ) : boolean
 	{method} +getClearance () : ClearanceLevel
@@ -105,6 +403,8 @@ class Operative {
 	{method} +isRetired () : boolean
 	{method} +lastMissionDate () : Optional
 	{method}  {static} +newFor ( nameSpace : String , clock : Clock ) : Operative
+	{method}  {static} +newFor ( faction : String , nameSpace : String , clock : Clock ) : Operative
+	{method} +pseudonymize ( clock : Clock ) : Operative
 	{method} +retire ( clock : Clock ) : Operative
 	{method} +toBuilder () : OperativeBuilder
 	{method} +toString () : String
@@ -116,25 +416,63 @@ class OperativeAccessDeniedException {
 }
 
 
+class OperativeApiController {
+	{field} {static} ~MAX_PAGE_SIZE : int
+	{field} {static} +MEDIA_TYPE : String
+	{field} -t : MessageLocalizer
+	{method} -context ( authentication : Authentication , request : HttpServletRequest ) : ApiContext
+	{method} +create ( faction : String , body : OperativeWriteDto , authentication : Authentication , request : HttpServletRequest ) : ResponseEntity
+	{method} +get ( faction : String , id : UUID , authentication : Authentication , request : HttpServletRequest ) : OperativeDetailDto
+	{method} +list ( faction : String , q : String , cosm : String , clearance : String , includeRetired : boolean , page : int , size : int , authentication : Authentication , request : HttpServletRequest ) : OperativePageDto
+	{method} +pseudonymize ( faction : String , id : UUID , authentication : Authentication ) : ResponseEntity
+	{method} -require ( faction : String , id : UUID ) : Operative
+	{method} +retire ( faction : String , id : UUID , authentication : Authentication , request : HttpServletRequest ) : OperativeDetailDto
+	{method} +update ( faction : String , id : UUID , body : OperativeWriteDto , authentication : Authentication , request : HttpServletRequest ) : OperativeDetailDto
+}
+
+
+interface OperativeApiMapper {
+	{method} +apply ( dto : OperativeWriteDto , base : Operative , contextPath : String ) : Operative
+	{method} +toClearance ( level : ClearanceLevel ) : ClearanceDto
+	{method} +toCosm ( slug : String , ctx : ApiContext ) : CosmDto
+	{method}  {abstract} +toDetail ( operative : Operative , ctx : ApiContext ) : OperativeDetailDto
+	{method}  {abstract} +toPage ( page : Page , ctx : ApiContext ) : OperativePageDto
+	{method} +toSummaries ( operatives : List , ctx : ApiContext ) : List
+	{method}  {abstract} +toSummary ( operative : Operative , ctx : ApiContext ) : OperativeSummaryDto
+}
+
+
+class OperativeApiMapperImpl {
+	{method} +toDetail ( operative : Operative , ctx : ApiContext ) : OperativeDetailDto
+	{method} +toPage ( page : Page , ctx : ApiContext ) : OperativePageDto
+	{method} +toSummary ( operative : Operative , ctx : ApiContext ) : OperativeSummaryDto
+}
+
+
 class OperativeBuilder {
 	{field} -cosm$set : boolean
-	{field} -cosm$value : CosmReference
+	{field} -cosm$value : String
 	{field} -created : OffsetDateTime
 	{field} -deleted : OffsetDateTime
 	{field} -description : String
+	{field} -faction$set : boolean
+	{field} -faction$value : String
 	{field} -id : UUID
 	{field} -modified : OffsetDateTime
 	{field} -money : long
 	{field} -name : String
 	{field} -nameSpace : String
 	{field} -notes : String
+	{field} -occupation : String
+	{field} -portraitUrl : String
 	{field} -xp : long
 	{method} +build () : Operative
 	{method} +clearHistory () : OperativeBuilder
-	{method} +cosm ( cosm : CosmReference ) : OperativeBuilder
+	{method} +cosm ( cosm : String ) : OperativeBuilder
 	{method} +created ( created : OffsetDateTime ) : OperativeBuilder
 	{method} +deleted ( deleted : OffsetDateTime ) : OperativeBuilder
 	{method} +description ( description : String ) : OperativeBuilder
+	{method} +faction ( faction : String ) : OperativeBuilder
 	{method} +history ( history : Collection ) : OperativeBuilder
 	{method} +historyEntry ( historyEntry : OperativeHistoryEntry ) : OperativeBuilder
 	{method} +id ( id : UUID ) : OperativeBuilder
@@ -143,6 +481,8 @@ class OperativeBuilder {
 	{method} +name ( name : String ) : OperativeBuilder
 	{method} +nameSpace ( nameSpace : String ) : OperativeBuilder
 	{method} +notes ( notes : String ) : OperativeBuilder
+	{method} +occupation ( occupation : String ) : OperativeBuilder
+	{method} +portraitUrl ( portraitUrl : String ) : OperativeBuilder
 	{method} +toString () : String
 	{method} +xp ( xp : long ) : OperativeBuilder
 }
@@ -152,8 +492,10 @@ class OperativeCaller {
 	{field} {static} +PRIVILEGED_ROLES : Set
 	{field} -name : String
 	{field} -roles : Set
+	{method}  {static} +anonymous () : OperativeCaller
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
+	{method} +isAnonymous () : boolean
 	{method} +isPrivileged () : boolean
 	{method} +name () : String
 	{method} +owns ( nameSpace : String ) : boolean
@@ -178,15 +520,52 @@ class OperativeClearance {
 
 interface OperativeCommand {
 	{method}  {abstract} +delete ( operative : Operative , caller : OperativeCaller ) : void
+	{method}  {abstract} +pseudonymize ( faction : String , id : UUID , caller : OperativeCaller ) : Operative
 	{method}  {abstract} +retire ( operative : Operative , caller : OperativeCaller ) : Operative
+	{method}  {abstract} +retire ( faction : String , id : UUID , caller : OperativeCaller ) : Operative
 	{method}  {abstract} +save ( operative : Operative , caller : OperativeCaller ) : Operative
+	{method}  {abstract} +save ( faction : String , operative : Operative , caller : OperativeCaller ) : Operative
 }
 
 
 class OperativeConfiguration {
 	{method} +dcisClock () : Clock
 	{method} +operativePersistenceAdapter ( repository : OperativeRepository , mapper : OperativeEntityMapper ) : JpaOperativePersistenceAdapter
-	{method} +operativeService ( persistence : OperativePersistencePort , dcisClock : Clock ) : OperativeService
+	{method} +operativePortraitPort ( images : ImageCommand ) : OperativePortraitPort
+	{method} +operativeService ( persistence : OperativePersistencePort , catalog : CatalogReferencePort , portraits : OperativePortraitPort , dcisClock : Clock ) : OperativeService
+}
+
+
+class OperativeDetailDto {
+	{field} -description : String
+	{field} -hired : OffsetDateTime
+	{field} -id : UUID
+	{field} -modified : OffsetDateTime
+	{field} -name : String
+	{field} -notes : String
+	{field} -occupation : String
+	{field} -owner : String
+	{field} -portraitUrl : String
+	{field} -retired : boolean
+	{field} -retiredAt : OffsetDateTime
+	{field} -xp : long
+	{method} +clearance () : ClearanceDto
+	{method} +cosm () : CosmDto
+	{method} +description () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +hired () : OffsetDateTime
+	{method} +id () : UUID
+	{method} +modified () : OffsetDateTime
+	{method} +name () : String
+	{method} +notes () : String
+	{method} +occupation () : String
+	{method} +owner () : String
+	{method} +portraitUrl () : String
+	{method} +retired () : boolean
+	{method} +retiredAt () : OffsetDateTime
+	{method} +toString () : String
+	{method} +xp () : long
 }
 
 
@@ -200,8 +579,6 @@ interface OperativeEntityMapper {
 
 
 class OperativeEntityMapperImpl {
-	{method} -modelCosmId ( operative : Operative ) : UUID
-	{method} -modelCosmName ( operative : Operative ) : String
 	{method} #operativeHistoryEntryListToOperativeHistoryEntryCollection ( list : List ) : Collection
 	{method} #operativeHistoryEntryListToOperativeHistoryEntryList ( list : List ) : List
 	{method} +toDomain ( entity : Operative ) : Operative
@@ -209,6 +586,43 @@ class OperativeEntityMapperImpl {
 	{method} +toEntity ( model : Operative ) : Operative
 	{method} +toEntity ( model : OperativeHistoryEntry ) : OperativeHistoryEntry
 	{method} +update ( model : Operative , entity : Operative ) : void
+}
+
+
+class OperativeFilter {
+	{field} -clearance : ClearanceLevel
+	{field} -cosm : String
+	{field} -includeRetired : boolean
+	{field} -text : String
+	{method}  {static} +all () : OperativeFilter
+	{method} +clearance () : ClearanceLevel
+	{method} +cosm () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +includeRetired () : boolean
+	{method} +text () : String
+	{method} +toString () : String
+}
+
+
+class OperativeFormInput {
+	{field} -cosm : String
+	{field} -description : String
+	{field} -name : String
+	{field} -notes : String
+	{field} -occupation : String
+	{field} -portraitUrl : String
+	{field} -xp : String
+	{method} +cosm () : String
+	{method} +description () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +name () : String
+	{method} +notes () : String
+	{method} +occupation () : String
+	{method} +portraitUrl () : String
+	{method} +toString () : String
+	{method} +xp () : String
 }
 
 
@@ -293,6 +707,64 @@ class OperativeNamingPolicy {
 	{field} {static} -PATTERN : Pattern
 	{method}  {static} -check ( field : String , value : String , result : List ) : void
 	{method} +violations ( operative : Operative ) : List
+	{method} +violationsOf ( operative : Operative ) : List
+}
+
+
+class OperativeNotFoundException {
+	{field} {static} -serialVersionUID : long
+}
+
+
+class OperativePageDto {
+	{field} -page : int
+	{field} -size : int
+	{field} -totalElements : long
+	{field} -totalPages : int
+	{method} +content () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +page () : int
+	{method} +size () : int
+	{method} +toString () : String
+	{method} +totalElements () : long
+	{method} +totalPages () : int
+}
+
+
+class OperativePagesController {
+	{field} {static} -DETAIL : String
+	{field} {static} -EDIT : String
+	{field} {static} -LIST : String
+	{field} {static} -NEW : String
+	{field} {static} -SLUG : String
+	{field} {static} -UUID_PATTERN : String
+	{field} {static} -VIEW_FORM : String
+	{field} -images : ImageCommand
+	{field} -t : MessageLocalizer
+	{method}  {static} -blankToNull ( value : String ) : String
+	{method} +create ( faction : String , input : OperativeFormInput , file : MultipartFile , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+	{method} +detail ( faction : String , id : UUID , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
+	{method} +edit ( faction : String , id : UUID , input : OperativeFormInput , file : MultipartFile , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+	{method} +editForm ( faction : String , id : UUID , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
+	{method}  {static} -level ( clearance : String ) : ClearanceLevel
+	{method} +list ( faction : String , q : String , cosm : String , clearance : String , includeRetired : boolean , page : int , htmx : String , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+	{method} +newForm ( faction : String , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
+	{method} -parseXp ( text : String , errors : List , builder : OperativeBuilder ) : void
+	{method} +pseudonymize ( faction : String , id : UUID , authentication : Authentication , request : HttpServletRequest ) : String
+	{method}  {static} -redirect ( request : HttpServletRequest , path : String ) : String
+	{method} -require ( faction : String , id : UUID ) : Operative
+	{method} +retire ( faction : String , id : UUID , authentication : Authentication , request : HttpServletRequest ) : String
+	{method} +root ( faction : String , to : String , request : HttpServletRequest ) : String
+	{method} -submit ( faction : String , base : Operative , create : boolean , input : OperativeFormInput , file : MultipartFile , caller : OperativeCaller , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+}
+
+
+class OperativePagesExceptionHandler {
+	{field} {static} -VIEW : String
+	{method} +forbidden ( exception : OperativeAccessDeniedException , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+	{method} +notFound ( exception : RuntimeException , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+	{method} -render ( status : HttpStatus , title : String , text : String , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 }
 
 
@@ -303,6 +775,26 @@ interface OperativePersistencePort {
 	{method}  {abstract} +findByNameSpace ( nameSpace : String ) : List
 	{method}  {abstract} +findByNameSpace ( nameSpace : String , request : PageRequest ) : Page
 	{method}  {abstract} +save ( operative : Operative ) : Operative
+	{method}  {abstract} +search ( faction : String , filter : OperativeFilter , request : PageRequest ) : Page
+}
+
+
+interface OperativePortraitPort {
+	{method}  {abstract} +delete ( url : String , owner : String ) : void
+}
+
+
+class OperativeProfilePolicy {
+	{field} {static} -HTTPS : String
+	{field} {static} +OCCUPATION_MAX_LENGTH : int
+	{field} {static} +PORTRAIT_MAX_LENGTH : int
+	{field} {static} -SLUG : Pattern
+	{field} {static} +SLUG_MAX_LENGTH : int
+	{field} {static} +SLUG_PATTERN : String
+	{field} {static} -UPLOADED_IMAGE : Pattern
+	{method}  {static} -checkPortrait ( url : String , result : List ) : void
+	{method}  {static} -checkSlug ( field : String , value : String , result : List ) : void
+	{method} +violationsOf ( operative : Operative ) : List
 }
 
 
@@ -310,9 +802,12 @@ interface OperativeQuery {
 	{method}  {abstract} +findActiveById ( id : UUID ) : Optional
 	{method}  {abstract} +findAll ( request : PageRequest ) : Page
 	{method}  {abstract} +findById ( id : UUID ) : Optional
+	{method}  {abstract} +findById ( faction : String , id : UUID ) : Optional
 	{method}  {abstract} +findByOwner ( owner : String ) : List
 	{method}  {abstract} +findByOwner ( owner : String , request : PageRequest ) : Page
 	{method}  {abstract} +newOperative ( owner : String ) : Operative
+	{method}  {abstract} +newOperative ( faction : String , owner : String ) : Operative
+	{method}  {abstract} +search ( faction : String , filter : OperativeFilter , request : PageRequest ) : Page
 }
 
 
@@ -326,16 +821,100 @@ class OperativeService {
 	{field} -clock : Clock
 	{field} {static} -log : Logger
 	{method}  {static} -authorize ( operative : Operative , caller : OperativeCaller ) : void
+	{method}  {static} -createFor ( faction : String , operative : Operative , caller : OperativeCaller ) : Operative
 	{method} +delete ( operative : Operative , caller : OperativeCaller ) : void
 	{method} +findActiveById ( id : UUID ) : Optional
 	{method} +findAll ( request : PageRequest ) : Page
 	{method} +findById ( id : UUID ) : Optional
+	{method} +findById ( faction : String , id : UUID ) : Optional
 	{method} +findByOwner ( owner : String ) : List
 	{method} +findByOwner ( owner : String , request : PageRequest ) : Page
 	{method} +newOperative ( owner : String ) : Operative
-	{method} -protectKnightData ( operative : Operative , stored : Optional , caller : OperativeCaller ) : Operative
+	{method} +newOperative ( faction : String , owner : String ) : Operative
+	{method}  {static} -playerUpdate ( operative : Operative , stored : Operative ) : Operative
+	{method}  {static} -privilegedUpdate ( operative : Operative , stored : Operative ) : Operative
+	{method} +pseudonymize ( faction : String , id : UUID , caller : OperativeCaller ) : Operative
+	{method} -pseudonymizeStored ( target : Operative , caller : OperativeCaller ) : Operative
+	{method} -require ( faction : String , id : UUID ) : Operative
 	{method} +retire ( operative : Operative , caller : OperativeCaller ) : Operative
+	{method} +retire ( faction : String , id : UUID , caller : OperativeCaller ) : Operative
+	{method} -retireStored ( target : Operative , caller : OperativeCaller ) : Operative
 	{method} +save ( operative : Operative , caller : OperativeCaller ) : Operative
+	{method} +save ( faction : String , operative : Operative , caller : OperativeCaller ) : Operative
+	{method} +search ( faction : String , filter : OperativeFilter , request : PageRequest ) : Page
+	{method} -store ( faction : String , tenantScoped : boolean , operative : Operative , stored : Optional , caller : OperativeCaller ) : Operative
+	{method} -storedOf ( operative : Operative ) : Optional
+}
+
+
+class OperativeSpecifications {
+	{method}  {static} -escape ( text : String ) : String
+	{method}  {static} +matching ( faction : String , filter : OperativeFilter ) : Specification
+	{method}  {static} ~maxXp ( level : ClearanceLevel ) : OptionalLong
+	{method}  {static} ~minXp ( level : ClearanceLevel ) : long
+}
+
+
+class OperativeSummaryDto {
+	{field} -id : UUID
+	{field} -name : String
+	{field} -occupation : String
+	{field} -portraitUrl : String
+	{field} -retired : boolean
+	{field} -xp : long
+	{method} +clearance () : ClearanceDto
+	{method} +cosm () : CosmDto
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +name () : String
+	{method} +occupation () : String
+	{method} +portraitUrl () : String
+	{method} +retired () : boolean
+	{method} +toString () : String
+	{method} +xp () : long
+}
+
+
+class OperativeVisibility {
+	{method}  {static} +canEdit ( operative : Operative , caller : OperativeCaller ) : boolean
+	{method}  {static} +canEditXpAndNotes ( operative : Operative , caller : OperativeCaller ) : boolean
+	{method}  {static} +canSeeNotes ( operative : Operative , caller : OperativeCaller ) : boolean
+	{method}  {static} +canSeeOwner ( operative : Operative , caller : OperativeCaller ) : boolean
+}
+
+
+class OperativeWriteDto {
+	{field} -cosm : String
+	{field} -description : String
+	{field} -name : String
+	{field} -notes : String
+	{field} -occupation : String
+	{field} -portraitUrl : String
+	{field} -xp : Long
+	{method} +cosm () : String
+	{method} +description () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +name () : String
+	{method} +notes () : String
+	{method} +occupation () : String
+	{method} +portraitUrl () : String
+	{method} +toString () : String
+	{method} +xp () : Long
+}
+
+
+class Option {
+	{field} -label : String
+	{field} -selected : boolean
+	{field} -value : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +label () : String
+	{method} +selected () : boolean
+	{method} +toString () : String
+	{method} +value () : String
 }
 
 
@@ -367,21 +946,123 @@ class PageRequest {
 }
 
 
+class PortraitUrls {
+	{field} {static} -IMAGES : String
+	{method}  {static} +relativize ( url : String , contextPath : String ) : String
+	{method}  {static} +resolve ( url : String , contextPath : String ) : String
+}
 
 
+class Tile {
+	{field} -clearance : String
+	{field} -cosm : String
+	{field} -name : String
+	{field} -occupation : String
+	{field} -portraitSrc : String
+	{field} -retired : boolean
+	{field} -url : String
+	{method} +clearance () : String
+	{method} +cosm () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +name () : String
+	{method} +occupation () : String
+	{method} +portraitSrc () : String
+	{method} +retired () : boolean
+	{method} +toString () : String
+	{method} +url () : String
+}
+
+
+class UnknownFactionException {
+	{field} {static} -serialVersionUID : long
+}
+
+
+class Violation {
+	{field} {static} +LENGTH : String
+	{field} {static} +PATTERN : String
+	{field} {static} +PORTRAIT_URL : String
+	{field} {static} +REQUIRED : String
+	{field} {static} +SLUG : String
+	{field} {static} +UNKNOWN_COSM : String
+	{field} {static} +UNKNOWN_FACTION : String
+	{field} -args : List
+	{field} -code : String
+	{field} -field : String
+	{method} +args () : List
+	{method} +code () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +field () : String
+	{method} +hashCode () : int
+	{method} +message () : String
+	{method}  {static} +of ( field : String , code : String , args : Object[] ) : Violation
+	{method} +toString () : String
+}
+
+
+class ViolationMessages {
+	{method}  {static} +message ( violation : Violation , t : MessageLocalizer ) : String
+}
+
+
+
+
+ApiContext *--  OperativeCaller : caller
+CatalogReferenceApiController *--  Factions : factions
+ConfiguredCatalogReferenceAdapter ..|>  CatalogReferencePort
 DcisApplication --  EnableDcisData
+DcisViewMapper *--  Factions : factions
+DetailView *--  Frame : frame
+ErrorView *--  Frame : frame
+Factions *--  CatalogReferencePort : catalog
+FormView "1" o-- "0..*"  Option : cosms
+FormView *--  Frame : frame
+Frame "1" o-- "0..*"  Option : factions
+Frame "1" o-- "0..*"  Option : keptParams
+Frame "1" o-- "0..*"  Option : languages
+Frame *--  CsrfViewModel : csrf
+ImageBackedPortraitAdapter ..|>  OperativePortraitPort
+InvalidOperativeException "1" o-- "0..*"  Violation : violationCodes
 JpaOperativePersistenceAdapter *--  OperativeEntityMapper : mapper
 JpaOperativePersistenceAdapter *--  OperativeRepository : repository
 JpaOperativePersistenceAdapter ..|>  OperativePersistencePort
+KeycloakGroupJwtAuthenticationConverter *--  KeycloakGroupAuthoritiesMapper : mapper
+ListView "1" o-- "0..*"  Option : clearances
+ListView "1" o-- "0..*"  Option : cosms
+ListView "1" o-- "0..*"  Tile : tiles
+ListView *--  Frame : frame
 Operative "1" o-- "0..*"  OperativeHistoryEntry : history
 Operative "1" o-- "0..*"  OperativeHistoryEntry : history
 Operative --|>  DcisEntity
+OperativeApiController *--  Factions : factions
+OperativeApiController *--  OperativeApiMapper : mapper
+OperativeApiController *--  OperativeCallerFactory : callers
+OperativeApiController *--  OperativeCommand : command
+OperativeApiController *--  OperativeQuery : query
+OperativeApiMapperImpl ..|>  OperativeApiMapper
 OperativeBuilder "1" o-- "0..*"  OperativeHistoryEntry : history
+OperativeDetailDto *--  ClearanceDto : clearance
+OperativeDetailDto *--  CosmDto : cosm
 OperativeEntityMapperImpl ..|>  OperativeEntityMapper
+OperativePageDto "1" o-- "0..*"  OperativeSummaryDto : content
+OperativePagesController *--  DcisViewMapper : views
+OperativePagesController *--  Factions : factions
+OperativePagesController *--  OperativeCallerFactory : callers
+OperativePagesController *--  OperativeCommand : command
+OperativePagesController *--  OperativeQuery : query
+OperativePagesExceptionHandler *--  DcisViewMapper : views
+OperativePagesExceptionHandler *--  Factions : factions
+OperativePagesExceptionHandler *--  OperativeCallerFactory : callers
+OperativeService *--  CatalogReferencePort : catalog
 OperativeService *--  OperativeNamingPolicy : namingPolicy
 OperativeService *--  OperativePersistencePort : persistence
+OperativeService *--  OperativePortraitPort : portraits
+OperativeService *--  OperativeProfilePolicy : profilePolicy
 OperativeService ..|>  OperativeCommand
 OperativeService ..|>  OperativeQuery
+OperativeSummaryDto *--  ClearanceDto : clearance
+OperativeSummaryDto *--  CosmDto : cosm
 
 hide methods
 

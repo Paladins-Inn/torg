@@ -1,0 +1,258 @@
+' Wireframe: DCIS - Operative Details (read-only, anonymous)
+'
+' Source of truth for the implementation:
+'   dcis-root/dcis/src/main/jte/dcis/pages/detail.jte
+'   dcis-root/dcis/src/main/jte/dcis/layout/{page,sidebar,footer}.jte
+'
+' State shown: desktop (Bootstrap >= lg, sidebar always visible), anonymous visitor (read-only).
+' Below lg the sidebar becomes an offcanvas behind a top bar with logo and burger button.
+' Icons: PlantUML uses OpenIconic (<&name>); the real page uses Bootstrap Icons (bi-*).
+@startsalt
+title DCIS - Operative Details (desktop, anonymous)
+{+
+{
+!include fragments/sidebar-anonymous.iuml
+} | {
+    {
+      <b><size:14><&person> Operative Details</size></b>
+    }
+    {
+      {+
+        .
+        <i>  portrait  </i>
+        .
+        .
+      } |
+      {
+        Operator ID | UUID: 550e8400-e29b-41d4-a716-446655440000
+        Name | Jane-Doe
+        Cosm | Core Earth
+        Occupation | Realm Runner
+        XP | 10 (α - Alpha)
+        Status | Active
+        Hired | 2026-01-15 10:30
+        Last modified | 2026-12-01 18:12
+        Retired | —
+      }
+    }
+    {
+      Description
+      {+
+        Experienced field operator
+        .
+        .
+      }
+    }
+    {
+      <color:grey><i>Internal notes (hidden for anonymous users)</i></color>
+      {+
+        <color:grey><i>Visible to ORGA/ADMIN only.</i></color>
+        <color:grey><i>Not rendered for anonymous users.</i></color>
+        .
+      }
+    }
+    .
+    {
+      <b><size:14><&book> Missions</size></b>
+    }
+    {
+      {+ ^Upcoming^ | [ ] Rated
+         {+ .
+            <i>  thumbnail  </i>
+            . } | *
+         {+
+           Handlers note for the team
+           during the mission
+           .
+         } | *
+         {+
+           Handlers note for this operator
+           during the mission
+           .
+         } | *
+         [Mission title] | [Mission date]
+         [Handlers name] | *
+          } |
+      {+ ^Success^ | [ ] Rated
+         {+ .
+            <i>  thumbnail  </i>
+            . } | *
+         {+
+           Handlers note for the team
+           during the mission
+           .
+         } | *
+         {+
+           Handlers note for this operator
+           during the mission
+           .
+         } | *
+         [Mission title] | [Mission date]
+         [Handlers name] | *
+          } |
+      {+ ^Success^ | [X] Rated
+         {+ .
+            <i>  thumbnail  </i>
+            . } | *
+         {+
+           Handlers note for the team
+           during the mission
+           .
+         } | *
+         {+
+           Handlers note for this operator
+           during the mission
+           .
+         } | *
+         [Mission title] | [Mission date]
+         [Handlers name] | *
+          } |
+      {+ ^Good Success^ | [X] Rated
+         {+ .
+            <i>  thumbnail  </i>
+            . } | *
+         {+
+           Handlers note for the team
+           during the mission
+           .
+         } | *
+         {+
+           Handlers note for this operator
+           during the mission
+           .
+         } | *
+         [Mission title] | [Mission date]
+         [Handlers name] | *
+          }
+      {+ ^Failed^ | [X] Rated
+         {+ .
+            <i>  thumbnail  </i>
+            . } | *
+         {+
+           Handlers note for the team
+           during the mission
+           .
+         } | *
+         {+
+           Handlers note for this operator
+           during the mission
+           .
+         } | *
+         [Mission title] | [Mission date]
+         [Handlers name] | *
+          } |
+      {+ ^Outstanding^ | [X] Rated
+         {+ .
+            <i>  thumbnail  </i>
+            . } | *
+         {+
+           Handlers note for the team
+           during the mission
+           .
+         } | *
+         {+
+           Handlers note for this operator
+           during the mission
+           .
+         } | *
+         [Mission title] | [Mission date]
+         [Handlers name] | *
+          } |
+      {+ ^Success^ | [X] Rated
+         {+ .
+            <i>  thumbnail  </i>
+            . } | *
+         {+
+           Handlers note for the team
+           during the mission
+           .
+         } | *
+         {+
+           Handlers note for this operator
+           during the mission
+           .
+         } | *
+         [Mission title] | [Mission date]
+         [Handlers name] | *
+          } |
+      {+ ^Success^ | [X] Rated
+         {+ .
+            <i>  thumbnail  </i>
+            . } | *
+         {+
+           Handlers note for the team
+           during the mission
+           .
+         } | *
+         {+
+           Handlers note for this operator
+           during the mission
+           .
+         } | *
+         [Mission title] | [Mission date]
+         [Handlers name] | *
+          }
+    }
+    .
+    {
+      <b><size:14><&copywriting> Incidents</size></b>
+    }
+    {
+      {+ ^Failed^ | *
+         {+ .
+            <i>  thumbnail  </i>
+            . } | *
+         {+
+           Handlers note for the team
+           during the mission
+           .
+         } | *
+         {+
+           Handlers note for this operator
+           during the mission
+           .
+         } | *
+         [Incident title] | *
+         [Handlers name] | *
+          } |
+      . |
+      . |
+      .
+    }
+    --
+    {
+      <&document> <u>Impressum</u> | <&document> <u>Data Protection</u> | <&document> <u>Terms and Conditions</u> | . | <i>With permission of Ulisses Spiele. Torg and Torg: Eternity are trademarks of Ulisses Medien und Spiele Distributions GmbH.</i>
+    }
+  }
+}
+legend left
+  Notes for the implementation
+  ----
+  <b>Read-only page</b>
+  * All fields are plain text, there are no inputs and no action buttons. Editing is on the edit page (signed in).
+  * Operator ID is the UUID of the entity.
+  * XP is shown with the clearance in brackets, e.g. "10 (α - Alpha)".
+  * Status is Active or Retired. Retired shows the retirement date, otherwise "—".
+  * Hired = created, Last modified = modified, Retired = deleted timestamp.
+  * No Faction field: the faction comes from the sidebar selection (tenant). No money is ever shown.
+  * Cosm and Status are shown with their translated display names.
+  * "Internal notes" is <b>visible to ORGA/ADMIN only</b> and is not rendered for anonymous users. It is drawn greyed here for documentation only.
+  * Sidebar: anonymous variant with faction and language select boxes (language: English (UK), Deutsch, Français, Español).
+
+  <b>Missions</b>
+  <i>Missions are official Torganized Play campain missions.</i>
+  * Rated is a mark if the results are considered for the shared campaign.
+  * The success rating is assigned by the handler to the mission or incident given the default Torg success rating.
+  * The handler's notes are read only and taken from the mission/incident report.
+  * [Mission title] is a link to the official briefing.
+  * [Mission date] is a link to the debriefing of the mission by the handler.
+  * [Handlers name] is a link to the handler's profile.
+
+  <b>Incidents</b>
+  <i>Incidents are external games that have no official mission briefing. They are reported by the handler.</i>
+  * [Incident title] is a link to the handler's incident report.
+
+  <b>Open points</b>
+  * NAME_PATTERN currently does not allow spaces in operative names, so sample names are written "Jane-Doe".
+endlegend
+@endsalt

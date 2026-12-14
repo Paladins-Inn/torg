@@ -1,0 +1,18 @@
+openapi: 3.0.3
+info:
+  title: Foreign references
+  version: 1.0.0
+paths:
+  /x:
+    get:
+      responses:
+        '200':
+          description: ok
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  a: { $ref: 'other.yaml#/Thing' }
+                  b: { $ref: '#/components/schemas/Missing' }
+                  '$ref': { type: string }

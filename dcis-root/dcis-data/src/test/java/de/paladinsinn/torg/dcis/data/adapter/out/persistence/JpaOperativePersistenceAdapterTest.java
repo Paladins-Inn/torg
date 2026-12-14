@@ -5,7 +5,6 @@
 
 package de.paladinsinn.torg.dcis.data.adapter.out.persistence;
 
-import de.paladinsinn.torg.codex.domain.model.CosmReference;
 import de.paladinsinn.torg.codex.domain.model.SuccessState;
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
@@ -13,11 +12,13 @@ import de.paladinsinn.torg.dcis.data.mapper.OperativeEntityMapperImpl;
 import de.paladinsinn.torg.dcis.data.repository.OperativeRepository;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
 import de.paladinsinn.torg.dcis.domain.model.OperativeHistoryEntry;
+import de.paladinsinn.torg.dcis.application.port.in.OperativeFilter;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -28,6 +29,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -35,8 +37,7 @@ import static org.mockito.Mockito.when;
 
 class JpaOperativePersistenceAdapterTest {
     private static final OffsetDateTime NOW = OffsetDateTime.of(2026, 12, 12, 10, 0, 0, 0, ZoneOffset.UTC);
-    private static final CosmReference AYSLE =
-            new CosmReference(UUID.fromString("6cf031c3-ab0a-4d12-9173-91d74f7c809f"), "Aysle");
+    private static final String AYSLE = "aysle";
 
     private OperativeRepository repository;
     private JpaOperativePersistenceAdapter adapter;
@@ -64,6 +65,7 @@ class JpaOperativePersistenceAdapterTest {
 
         assertThat(operative.getId()).isEqualTo(entity.getId());
         assertThat(operative.getCosm()).isEqualTo(AYSLE);
+        assertThat(operative.getFaction()).isEqualTo("delphi-council");
         assertThat(operative.getHistory()).singleElement()
                 .extracting(OperativeHistoryEntry::getSuccess).isEqualTo(SuccessState.GOOD);
     }
@@ -97,6 +99,21 @@ class JpaOperativePersistenceAdapterTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
+    void searchesWithinAFactionSortedByName() {
+        Pageable pageable = org.springframework.data.domain.PageRequest.of(
+                1, 2, org.springframework.data.domain.Sort.by("name").and(org.springframework.data.domain.Sort.by("id")));
+        when(repository.findAll(any(Specification.class), eq(pageable)))
+                .thenReturn(new PageImpl<>(List.of(entity(UUID.randomUUID())), pageable, 3));
+
+        Page<Operative> page = adapter.search("delphi-council", OperativeFilter.all(), new PageRequest(1, 2));
+
+        assertThat(page.content()).hasSize(1);
+        assertThat(page.page()).isEqualTo(1);
+        assertThat(page.totalElements()).isEqualTo(3);
+    }
+
+    @Test
     void createsNewEntitiesForUnknownOperatives() {
         Operative operative = domain(UUID.randomUUID());
         when(repository.findById(operative.getId())).thenReturn(Optional.empty());
@@ -108,8 +125,10 @@ class JpaOperativePersistenceAdapterTest {
                 ArgumentCaptor.forClass(de.paladinsinn.torg.dcis.data.model.Operative.class);
         verify(repository).saveAndFlush(captor.capture());
         assertThat(captor.getValue().getVersion()).isNull();
-        assertThat(captor.getValue().getCosmId()).isEqualTo(AYSLE.id());
-        assertThat(captor.getValue().getCosmName()).isEqualTo("Aysle");
+        assertThat(captor.getValue().getCosmSlug()).isEqualTo(AYSLE);
+        assertThat(captor.getValue().getFactionSlug()).isEqualTo("other-faction");
+        assertThat(captor.getValue().getOccupation()).isEqualTo("Pilot");
+        assertThat(captor.getValue().getPortraitUrl()).isEqualTo("https://example.org/a.png");
         assertThat(saved.getName()).isEqualTo("Quin-Sebastian");
     }
 
@@ -156,6 +175,9 @@ class JpaOperativePersistenceAdapterTest {
                 .nameSpace("klenkes74")
                 .name("Quin-Sebastian")
                 .cosm(AYSLE)
+                .faction("other-faction")
+                .occupation("Pilot")
+                .portraitUrl("https://example.org/a.png")
                 .xp(120)
                 .money(400)
                 .created(NOW)
@@ -176,8 +198,8 @@ class JpaOperativePersistenceAdapterTest {
         entity.setId(id);
         entity.setNameSpace("klenkes74");
         entity.setName("Quin-Sebastian");
-        entity.setCosmId(AYSLE.id());
-        entity.setCosmName(AYSLE.name());
+        entity.setCosmSlug(AYSLE);
+        entity.setFactionSlug("delphi-council");
         entity.setCreated(NOW);
         entity.setHistory(new java.util.ArrayList<>(List.of(entry)));
         return entity;

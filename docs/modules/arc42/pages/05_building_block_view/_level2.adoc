@@ -52,8 +52,30 @@ include::partial$config.adoc[]
 
 | [[bb-dcis,DCIS]] **dcis-root: dcis-domain / dcis-application / dcis-data / dcis**
 | Eigenständiges Self-Contained System für die Operatives des Torganized Play mit eigener Datenbank;
-  nutzt aus dem Torg Codex nur `codex-domain`. Siehe xref:05_building_block_view/level2_dcis.adoc[].
-| Java 25, Spring Boot 4, JPA, Liquibase
+  nutzt aus dem Torg Codex nur `codex-domain`. Das Modul `dcis` stellt nun eine mandantenfähige (Fraktion = Mandant,
+  {adr-043}) Web-UI (`dcis.web`, JTE) und eine REST-API (`dcis.api`) bereit und nutzt `torg-application`,
+  `torg-images` und `torg-i18n`. Siehe xref:05_building_block_view/level2_dcis.adoc[].
+| Java 25, Spring Boot 4, JPA, Liquibase, JTE, Bootstrap 5, htmx
+
+
+3+h| Level 1: Neue Kernmodule in core-root ({adr-042}, {adr-044})
+
+| [[bb-torg-images,torg-images]] **core-root: torg-images**
+| Gemeinsame Bildfunktion (Hexagon-Adapter): JPA-Entität `ImageEntity` (Tabelle `torg_image`), Persistenz-Adapter,
+  `ImageController` (`GET /images/+{id}+`, Upload per Multipart) und Liquibase-Changelog; per Auto-Konfiguration
+  `TorgImagesAutoConfiguration` eingebunden. Die Modelle liegen in `torg-domain`/`torg-application`. Jede Anwendung
+  besitzt ihre eigene Tabelle. Keine Abhängigkeit zu `codex*`- oder `dcis-*`-Modulen.
+| Java 25, Spring Web/Data JPA, Liquibase, MapStruct
+
+| [[bb-torg-i18n,torg-i18n]] **core-root: torg-i18n**
+| Locale-Ermittlung (`?lang`, Cookie `TORG_LANG`, `Accept-Language`, Standard en-GB) und JTE-Lokalisierung
+  (`MessageLocalizer`, `SlugLabels`); Auto-Konfiguration `TorgI18nAutoConfiguration`. Keine Abhängigkeit zu
+  `codex*`- oder `dcis-*`-Modulen.
+| Java 25, Spring Web MVC, JTE
+
+| [[bb-torg-test-support,torg-test-support]] **core-root: torg-test-support**
+| Nur im Test-Scope: `OpenApiContract` (Vertragstests) und `ResourceBundleCompleteness` (Prüfung der i18n-Bundles).
+| Java 25, JUnit 5
 
 
 3+h| Level 2: Weitere Integrations- und Datenbausteine

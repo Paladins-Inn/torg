@@ -1,0 +1,61 @@
+= Operatives in the DCIS
+include::partial$config.adoc[]
+:description: How to browse, create and edit operatives in the Delphi Council Information System (DCIS).
+
+The DCIS keeps the operatives of the Torganized Play. It is available under `https://<dcis-host>/operatives/`.
+Technical background: {adr-041}, {adr-043}.
+
+== Browsing without login
+
+Everybody can open the operative list and the detail page of an operative; no login is needed.
+
+* The list shows portrait tiles. You can filter by name, cosm, clearance and whether retired operatives are included.
+* The detail page shows portrait, name, cosm, occupation, XP and clearance, status, the dates *Hired*, *Last modified*
+  and *Retired*, and the description.
+* The notes of an operative and its player are not shown to the public.
+
+== Faction and language
+
+At the bottom of the sidebar are two select boxes.
+
+* *Faction*: switches to the operatives of another faction. All pages refer to the selected faction; the faction
+  is part of the address (`/operatives/<faction>/`), so you can bookmark it. On a detail page the switch leads to the
+  list of the other faction.
+* *Language*: English (UK), German, French or Spanish. The choice is remembered in a cookie (`TORG_LANG`) and survives a
+  reload. Without a choice your browser language is used, otherwise English. Texts that are not translated into French
+  or Spanish yet appear in English.
+
+== Logging in
+
+Click *Log in* in the sidebar. You sign in with the single sign-on of the Torganized Play. After logging in the sidebar
+also offers *Register New Operator* and *Log out*.
+
+== What you may edit
+
+You may change your own operatives only:
+
+* name
+* description
+* portrait
+* cosm
+* occupation
+
+XP and notes can be changed by the organisation (ORGA) and administrators only. They are the only ones who see the notes
+and the player of any operative; you see the player of your own operatives.
+
+An *Edit* button appears on the detail page only if you may edit that operative.
+
+== Portrait
+
+You can either upload an image or enter the address of an image.
+
+* *Upload*: PNG, JPEG or WebP, at most 1 MiB. SVG and other formats are rejected.
+* *Address*: an `https://` address. Please prefer an upload: with an external address the host of the image learns the
+  IP address of everybody who views the portrait.
+
+== Retire and pseudonymize
+
+* *Retire* marks the operative as retired. It stays visible (with the filter *include retired*) with its history.
+* *Pseudonymize* is the DCIS version of "delete". After a confirmation the operative gets the namespace
+  `torganized-play` and the name `pseudonym-<id>`, description and portrait are removed (an uploaded image is deleted),
+  and the operative is retired. History and faction stay. This cannot be undone.

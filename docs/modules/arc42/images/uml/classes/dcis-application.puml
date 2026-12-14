@@ -1,8 +1,19 @@
 @startuml
 
+interface CatalogReferencePort {
+	{method}  {abstract} +cosms () : List
+	{method}  {abstract} +factions () : List
+	{method} +isKnownCosm ( slug : String ) : boolean
+	{method} +isKnownFaction ( slug : String ) : boolean
+}
+
+
 class InvalidOperativeException {
 	{field} {static} -serialVersionUID : long
+	{field} -violationCodes : List
 	{field} -violations : List
+	{method}  {static} +of ( violations : List ) : InvalidOperativeException
+	{method} +violationCodes () : List
 }
 
 
@@ -26,8 +37,10 @@ class OperativeCaller {
 	{field} {static} +PRIVILEGED_ROLES : Set
 	{field} -name : String
 	{field} -roles : Set
+	{method}  {static} +anonymous () : OperativeCaller
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
+	{method} +isAnonymous () : boolean
 	{method} +isPrivileged () : boolean
 	{method} +name () : String
 	{method} +owns ( nameSpace : String ) : boolean
@@ -43,8 +56,32 @@ class OperativeCallerFactory {
 
 interface OperativeCommand {
 	{method}  {abstract} +delete ( operative : Operative , caller : OperativeCaller ) : void
+	{method}  {abstract} +pseudonymize ( faction : String , id : UUID , caller : OperativeCaller ) : Operative
 	{method}  {abstract} +retire ( operative : Operative , caller : OperativeCaller ) : Operative
+	{method}  {abstract} +retire ( faction : String , id : UUID , caller : OperativeCaller ) : Operative
 	{method}  {abstract} +save ( operative : Operative , caller : OperativeCaller ) : Operative
+	{method}  {abstract} +save ( faction : String , operative : Operative , caller : OperativeCaller ) : Operative
+}
+
+
+class OperativeFilter {
+	{field} -clearance : ClearanceLevel
+	{field} -cosm : String
+	{field} -includeRetired : boolean
+	{field} -text : String
+	{method}  {static} +all () : OperativeFilter
+	{method} +clearance () : ClearanceLevel
+	{method} +cosm () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +includeRetired () : boolean
+	{method} +text () : String
+	{method} +toString () : String
+}
+
+
+class OperativeNotFoundException {
+	{field} {static} -serialVersionUID : long
 }
 
 
@@ -55,6 +92,12 @@ interface OperativePersistencePort {
 	{method}  {abstract} +findByNameSpace ( nameSpace : String ) : List
 	{method}  {abstract} +findByNameSpace ( nameSpace : String , request : PageRequest ) : Page
 	{method}  {abstract} +save ( operative : Operative ) : Operative
+	{method}  {abstract} +search ( faction : String , filter : OperativeFilter , request : PageRequest ) : Page
+}
+
+
+interface OperativePortraitPort {
+	{method}  {abstract} +delete ( url : String , owner : String ) : void
 }
 
 
@@ -62,9 +105,12 @@ interface OperativeQuery {
 	{method}  {abstract} +findActiveById ( id : UUID ) : Optional
 	{method}  {abstract} +findAll ( request : PageRequest ) : Page
 	{method}  {abstract} +findById ( id : UUID ) : Optional
+	{method}  {abstract} +findById ( faction : String , id : UUID ) : Optional
 	{method}  {abstract} +findByOwner ( owner : String ) : List
 	{method}  {abstract} +findByOwner ( owner : String , request : PageRequest ) : Page
 	{method}  {abstract} +newOperative ( owner : String ) : Operative
+	{method}  {abstract} +newOperative ( faction : String , owner : String ) : Operative
+	{method}  {abstract} +search ( faction : String , filter : OperativeFilter , request : PageRequest ) : Page
 }
 
 
@@ -72,17 +118,39 @@ class OperativeService {
 	{field} -clock : Clock
 	{field} {static} -log : Logger
 	{field} -namingPolicy : OperativeNamingPolicy
+	{field} -profilePolicy : OperativeProfilePolicy
 	{method}  {static} -authorize ( operative : Operative , caller : OperativeCaller ) : void
+	{method}  {static} -createFor ( faction : String , operative : Operative , caller : OperativeCaller ) : Operative
 	{method} +delete ( operative : Operative , caller : OperativeCaller ) : void
 	{method} +findActiveById ( id : UUID ) : Optional
 	{method} +findAll ( request : PageRequest ) : Page
 	{method} +findById ( id : UUID ) : Optional
+	{method} +findById ( faction : String , id : UUID ) : Optional
 	{method} +findByOwner ( owner : String ) : List
 	{method} +findByOwner ( owner : String , request : PageRequest ) : Page
 	{method} +newOperative ( owner : String ) : Operative
-	{method} -protectKnightData ( operative : Operative , stored : Optional , caller : OperativeCaller ) : Operative
+	{method} +newOperative ( faction : String , owner : String ) : Operative
+	{method}  {static} -playerUpdate ( operative : Operative , stored : Operative ) : Operative
+	{method}  {static} -privilegedUpdate ( operative : Operative , stored : Operative ) : Operative
+	{method} +pseudonymize ( faction : String , id : UUID , caller : OperativeCaller ) : Operative
+	{method} -pseudonymizeStored ( target : Operative , caller : OperativeCaller ) : Operative
+	{method} -require ( faction : String , id : UUID ) : Operative
 	{method} +retire ( operative : Operative , caller : OperativeCaller ) : Operative
+	{method} +retire ( faction : String , id : UUID , caller : OperativeCaller ) : Operative
+	{method} -retireStored ( target : Operative , caller : OperativeCaller ) : Operative
 	{method} +save ( operative : Operative , caller : OperativeCaller ) : Operative
+	{method} +save ( faction : String , operative : Operative , caller : OperativeCaller ) : Operative
+	{method} +search ( faction : String , filter : OperativeFilter , request : PageRequest ) : Page
+	{method} -store ( faction : String , tenantScoped : boolean , operative : Operative , stored : Optional , caller : OperativeCaller ) : Operative
+	{method} -storedOf ( operative : Operative ) : Optional
+}
+
+
+class OperativeVisibility {
+	{method}  {static} +canEdit ( operative : Operative , caller : OperativeCaller ) : boolean
+	{method}  {static} +canEditXpAndNotes ( operative : Operative , caller : OperativeCaller ) : boolean
+	{method}  {static} +canSeeNotes ( operative : Operative , caller : OperativeCaller ) : boolean
+	{method}  {static} +canSeeOwner ( operative : Operative , caller : OperativeCaller ) : boolean
 }
 
 
@@ -114,9 +182,16 @@ class PageRequest {
 }
 
 
+class UnknownFactionException {
+	{field} {static} -serialVersionUID : long
+}
 
 
+
+
+OperativeService *--  CatalogReferencePort : catalog
 OperativeService *--  OperativePersistencePort : persistence
+OperativeService *--  OperativePortraitPort : portraits
 OperativeService ..|>  OperativeCommand
 OperativeService ..|>  OperativeQuery
 

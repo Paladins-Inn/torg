@@ -82,10 +82,12 @@ class DcisArchitectureTest {
 
     @Test
     void transactionsAreOnlyDemarcatedInPersistence() {
-        noMethods().that().areDeclaredInClassesThat().resideOutsideOfPackage("de.paladinsinn.torg.dcis.data..")
+        // The shared image function owns the transactions of its own persistence adapter (ADR-042).
+        noMethods().that().areDeclaredInClassesThat()
+                .resideOutsideOfPackages("de.paladinsinn.torg.dcis.data..", "de.paladinsinn.torg.core.images..")
                 .should().beAnnotatedWith(Transactional.class)
                 .check(CLASSES);
-        noClasses().that().resideOutsideOfPackage("de.paladinsinn.torg.dcis.data..")
+        noClasses().that().resideOutsideOfPackages("de.paladinsinn.torg.dcis.data..", "de.paladinsinn.torg.core.images..")
                 .should().beAnnotatedWith(Transactional.class)
                 .check(CLASSES);
     }
@@ -110,6 +112,48 @@ class DcisArchitectureTest {
                 .should().dependOnClassesThat().resideInAnyPackage(
                         "de.paladinsinn.torg.dcis..",
                         "de.paladinsinn.torg.codex..")
+                .check(CLASSES);
+    }
+
+    @Test
+    void webAndApiAreOutermostLayers() {
+        noClasses().that().resideInAnyPackage(
+                        "de.paladinsinn.torg.dcis.domain..",
+                        "de.paladinsinn.torg.dcis.application..",
+                        "de.paladinsinn.torg.dcis.data..",
+                        "de.paladinsinn.torg.dcis.security..")
+                .should().dependOnClassesThat().resideInAnyPackage(
+                        "de.paladinsinn.torg.dcis.web..",
+                        "de.paladinsinn.torg.dcis.api..")
+                .check(CLASSES);
+    }
+
+    @Test
+    void webDoesNotUsePersistenceNorTheApiAdapters() {
+        noClasses().that().resideInAPackage("de.paladinsinn.torg.dcis.web..")
+                .should().dependOnClassesThat().resideInAnyPackage(
+                        "de.paladinsinn.torg.dcis.data..",
+                        "de.paladinsinn.torg.dcis.api..",
+                        "jakarta.persistence..")
+                .check(CLASSES);
+    }
+
+    @Test
+    void apiDoesNotUsePersistenceNorTheWebAdapters() {
+        noClasses().that().resideInAPackage("de.paladinsinn.torg.dcis.api.controller..")
+                .or().resideInAPackage("de.paladinsinn.torg.dcis.api.mapper..")
+                .or().resideInAPackage("de.paladinsinn.torg.dcis.api.dto..")
+                .should().dependOnClassesThat().resideInAnyPackage(
+                        "de.paladinsinn.torg.dcis.data..",
+                        "de.paladinsinn.torg.dcis.web..",
+                        "jakarta.persistence..")
+                .check(CLASSES);
+    }
+
+    @Test
+    void controllersAreNotCalledByOtherControllers() {
+        noClasses().that().resideInAPackage("de.paladinsinn.torg.dcis.web..")
+                .should().dependOnClassesThat().resideInAPackage("de.paladinsinn.torg.dcis.api..")
                 .check(CLASSES);
     }
 }

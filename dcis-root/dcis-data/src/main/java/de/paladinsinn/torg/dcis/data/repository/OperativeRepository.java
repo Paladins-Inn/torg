@@ -9,6 +9,7 @@ import de.paladinsinn.torg.dcis.data.model.Operative;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
 import java.util.List;
 import java.util.UUID;
@@ -16,7 +17,7 @@ import java.util.UUID;
 /**
  * Spring Data repository of the operatives.
  */
-public interface OperativeRepository extends JpaRepository<Operative, UUID> {
+public interface OperativeRepository extends JpaRepository<Operative, UUID>, JpaSpecificationExecutor<Operative> {
     /**
      * @param nameSpace the namespace (owning player).
      * @return all operatives of the namespace.

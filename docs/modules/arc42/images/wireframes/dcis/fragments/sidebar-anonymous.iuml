@@ -1,0 +1,20 @@
+' Fragment: DCIS sidebar (anonymous). Implemented by dcis-root/dcis/src/main/jte/dcis/layout/sidebar.jte (anonymous branch)
+' Only read-only entries are shown; no create/register entries.
+  {
+    <b><size:16>DCIS</size></b>  <i>(logo)</i>
+    ..
+    {T
+      + <&book> <b>Missions
+      ++ <&list> Open Briefings
+      + <&person> <b>Operators
+      ++ <&list> List Operators
+    }
+    .
+    --
+    [<&key> Log in]
+    --
+    Faction
+    ^Delphi Council^
+    Language
+    ^English (UK)^
+  } |

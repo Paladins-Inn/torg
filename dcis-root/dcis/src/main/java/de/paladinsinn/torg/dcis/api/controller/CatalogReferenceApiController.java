@@ -1,0 +1,47 @@
+/*
+ * Copyright (c) 2026 Roland T. Lichti
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+package de.paladinsinn.torg.dcis.api.controller;
+
+import de.paladinsinn.torg.core.i18n.MessageLocalizer;
+import de.paladinsinn.torg.dcis.api.dto.CosmDto;
+import de.paladinsinn.torg.dcis.api.dto.FactionDto;
+import de.paladinsinn.torg.dcis.support.Factions;
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+/**
+ * The configured factions and cosms with their display names in the language of the request. Both lists are public
+ * and outside the tenant.
+ */
+@RestController
+@RequestMapping(
+        value = "/api",
+        produces = {OperativeApiController.MEDIA_TYPE, "application/json"})
+@RequiredArgsConstructor
+public class CatalogReferenceApiController {
+    private final Factions factions;
+    private final MessageLocalizer t;
+
+    /**
+     * @return all factions (tenants).
+     */
+    @GetMapping("/factions")
+    public List<FactionDto> factions() {
+        return factions.all().stream().map(slug -> new FactionDto(slug, t.label("faction", slug))).toList();
+    }
+
+    /**
+     * @return all cosms.
+     */
+    @GetMapping("/cosms")
+    public List<CosmDto> cosms() {
+        return factions.cosms().stream().map(slug -> new CosmDto(slug, t.label("cosm", slug))).toList();
+    }
+}

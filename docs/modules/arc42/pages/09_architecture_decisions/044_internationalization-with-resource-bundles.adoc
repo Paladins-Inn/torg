@@ -1,0 +1,54 @@
+:adr-title: Internationalization with Resource Bundles
+:adr-state: Accepted
+:adr-date: 2026-12-14
+:adr-expires: ./.
+:adr-author: klenkes74
+:adr-body: klenkes74
+:adr-seq: 044
+:adr-short: ADR-{adr-seq}
+= {adr-short} -- {adr-title}
+include::partial$config.adoc[]
+
+[cols="<.<8h,<.<12a", frame="topbot", grid="rows"]
+|===
+| ADR | {adr-short}
+| Title | {adr-title}
+| State | {adr-state}
+| Author | {adr-author}
+| Decision Body | {adr-body}
+| Valid from | {adr-date}
+| Expires | {adr-expires}
+|===
+
+== Context
+
+The DCIS UI and API must be usable in several languages, and the Torg Codex UI should follow. Content translated from
+databases is out of scope: the Torg Codex data stays English only.
+
+== Decision
+
+. **Resource bundles at build time.** Texts and slug display names (cosm, faction, clearance, status) live in
+  `messages` and `catalog` bundles under `i18n/`, loaded by Spring Boot's `MessageSource` (UTF-8, no fallback to the
+  system locale). JTE uses `LocalizationSupport`.
+. **Languages.** en-GB (base bundle, British spelling, required), de (required), fr and es-ES (optional, falling back
+  to the base per key).
+. **New module `torg-i18n`** with the auto-configuration `TorgI18nAutoConfiguration` (servlet apps only), properties
+  `torg.i18n.*`, `MessageLocalizer` (implements the JTE `LocalizationSupport`) and `SlugLabels` (key `<type>.<slug>`,
+  humanized slug as fallback). It depends on Spring Web MVC and JTE and on no `codex*` or `dcis-*` module.
+. **Locale resolution:** `?lang=<tag>` (supported tags only), then the cookie `TORG_LANG` (SameSite=Lax, one year, no
+  session), then `Accept-Language` (matched with `Locale.lookup`), then the default en-GB. Responses carry
+  `Content-Language` and `Vary: Accept-Language, Cookie`.
+. **API.** Slugs and violation codes stay language-neutral; cosm `name` fields and `ProblemDetail` texts are localized
+  from `Accept-Language`.
+. **Build-time checks** (`torg-test-support`, `ResourceBundleCompleteness`): en/de must have exactly the base keys,
+  fr/es must not contain unknown keys, placeholder counts must match; DCIS tests check that every configured slug,
+  clearance level, violation code and every key used in the JTE templates is present.
+
+== Consequences
+
+* A new slug never breaks the UI (humanized fallback), but should get a label in en and de (checked by tests).
+* Anonymous browsing stays session-free; the language is kept in a cookie.
+* The Torg Codex can adopt the module later; its database content is not translated (see the internationalization
+  concept).
+
+<<<

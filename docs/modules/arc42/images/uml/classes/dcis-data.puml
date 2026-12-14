@@ -30,19 +30,22 @@ class JpaOperativePersistenceAdapter {
 	{method} +findByNameSpace ( nameSpace : String ) : List
 	{method} +findByNameSpace ( nameSpace : String , request : PageRequest ) : Page
 	{method} +save ( operative : Operative ) : Operative
+	{method} +search ( faction : String , filter : OperativeFilter , request : PageRequest ) : Page
 	{method} -toPage ( page : Page , request : PageRequest ) : Page
 	{method}  {static} -toPageable ( request : PageRequest ) : Pageable
 }
 
 
 class Operative {
-	{field} +cosmId : UUID
-	{field} +cosmName : String
+	{field} +cosmSlug : String
 	{field} +description : String
+	{field} +factionSlug : String
 	{field} +money : long
 	{field} +name : String
 	{field} +nameSpace : String
 	{field} +notes : String
+	{field} +occupation : String
+	{field} +portraitUrl : String
 	{field} +xp : long
 	{method} #canEqual ( other : Object ) : boolean
 	{method} +equals ( o : Object ) : boolean
@@ -62,8 +65,6 @@ interface OperativeEntityMapper {
 
 
 class OperativeEntityMapperImpl {
-	{method} -modelCosmId ( operative : Operative ) : UUID
-	{method} -modelCosmName ( operative : Operative ) : String
 	{method} #operativeHistoryEntryListToOperativeHistoryEntryCollection ( list : List ) : Collection
 	{method} #operativeHistoryEntryListToOperativeHistoryEntryList ( list : List ) : List
 	{method} +toDomain ( entity : Operative ) : Operative
@@ -96,6 +97,14 @@ class OperativeHistoryEntry {
 interface OperativeRepository {
 	{method}  {abstract} +findByNameSpace ( nameSpace : String ) : List
 	{method}  {abstract} +findByNameSpace ( nameSpace : String , pageable : Pageable ) : Page
+}
+
+
+class OperativeSpecifications {
+	{method}  {static} -escape ( text : String ) : String
+	{method}  {static} +matching ( faction : String , filter : OperativeFilter ) : Specification
+	{method}  {static} ~maxXp ( level : ClearanceLevel ) : OptionalLong
+	{method}  {static} ~minXp ( level : ClearanceLevel ) : long
 }
 
 

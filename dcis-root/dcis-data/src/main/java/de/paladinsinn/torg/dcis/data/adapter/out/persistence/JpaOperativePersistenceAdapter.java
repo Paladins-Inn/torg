@@ -7,12 +7,15 @@ package de.paladinsinn.torg.dcis.data.adapter.out.persistence;
 
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
+import de.paladinsinn.torg.dcis.application.port.in.OperativeFilter;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePersistencePort;
 import de.paladinsinn.torg.dcis.data.mapper.OperativeEntityMapper;
 import de.paladinsinn.torg.dcis.data.repository.OperativeRepository;
+import de.paladinsinn.torg.dcis.data.repository.OperativeSpecifications;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
@@ -57,6 +60,13 @@ public class JpaOperativePersistenceAdapter implements OperativePersistencePort 
     @Override
     public Page<Operative> findAll(final PageRequest request) {
         return toPage(repository.findAll(toPageable(request)), request);
+    }
+
+    @Override
+    public Page<Operative> search(final String faction, final OperativeFilter filter, final PageRequest request) {
+        Pageable pageable = org.springframework.data.domain.PageRequest.of(
+                request.page(), request.size(), Sort.by("name").and(Sort.by("id")));
+        return toPage(repository.findAll(OperativeSpecifications.matching(faction, filter), pageable), request);
     }
 
     @Override

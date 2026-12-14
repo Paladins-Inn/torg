@@ -1,0 +1,27 @@
+@param String modalId
+@param String action
+@param de.paladinsinn.torg.dcis.web.model.CsrfViewModel csrf
+@param String title
+@param String text
+@param String confirm
+@param String cancel
+@param boolean danger
+
+<div class="modal fade" id="${modalId}" tabindex="-1" aria-labelledby="${modalId}-title" aria-hidden="true">
+    <div class="modal-dialog">
+        <form class="modal-content" method="post" action="${action}">
+            @if(csrf != null)
+                <input type="hidden" name="${csrf.parameterName()}" value="${csrf.token()}">
+            @endif
+            <div class="modal-header">
+                <h2 class="modal-title h5" id="${modalId}-title">${title}</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="${cancel}"></button>
+            </div>
+            <div class="modal-body">${text}</div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">${cancel}</button>
+                <button type="submit" class="btn ${danger ? "btn-danger" : "btn-warning"}">${confirm}</button>
+            </div>
+        </form>
+    </div>
+</div>

@@ -7,6 +7,8 @@
 **** xref:08_concepts/observability.adoc[]
 **** xref:08_concepts/logging-policy.adoc[]
 **** xref:08_concepts/data-protection.adoc[]
+**** xref:08_concepts/multi-tenancy.adoc[]
+**** xref:08_concepts/internationalization.adoc[]
 **** xref:08_concepts/db-migrations.adoc[]
 **** xref:08_concepts/wiremock.adoc[]
 include::torg_data/_nav.adoc[]

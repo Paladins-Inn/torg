@@ -7,6 +7,7 @@ package de.paladinsinn.torg.dcis.security;
 
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import org.junit.jupiter.api.Test;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.authentication.TestingAuthenticationToken;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -14,7 +15,6 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 
 class OperativeCallerFactoryTest {
     private final OperativeCallerFactory factory = new OperativeCallerFactory();
@@ -36,7 +36,14 @@ class OperativeCallerFactoryTest {
     }
 
     @Test
-    void requiresAnAuthentication() {
-        assertThatNullPointerException().isThrownBy(() -> factory.from(null));
+    void missingAnonymousOrUnauthenticatedMeansAnonymousCaller() {
+        TestingAuthenticationToken unauthenticated = new TestingAuthenticationToken("klenkes74", "n/a", "ROLE_ORGA");
+        unauthenticated.setAuthenticated(false);
+
+        assertThat(factory.from(null).isAnonymous()).isTrue();
+        assertThat(factory.from(new AnonymousAuthenticationToken("key", "anonymousUser",
+                List.of(new SimpleGrantedAuthority("ROLE_ANONYMOUS")))).isAnonymous()).isTrue();
+        assertThat(factory.from(unauthenticated).isAnonymous()).isTrue();
+        assertThat(factory.from(unauthenticated).isPrivileged()).isFalse();
     }
 }

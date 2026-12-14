@@ -1,0 +1,39 @@
+/*
+ * Copyright (c) 2026 Roland T. Lichti
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+package de.paladinsinn.torg.core.i18n;
+
+import lombok.Getter;
+import lombok.Setter;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+
+import java.time.ZoneId;
+import java.util.List;
+import java.util.Locale;
+
+/** Configuration of the shared internationalization ({@code torg.i18n}, ADR-044). */
+@Getter
+@Setter
+@ConfigurationProperties("torg.i18n")
+public class TorgI18nProperties {
+    /** Languages the user may choose; the first matching one is used for {@code Accept-Language}. */
+    private List<Locale> supportedLocales = List.of(
+            Locale.forLanguageTag("en-GB"), Locale.GERMAN, Locale.FRENCH, Locale.forLanguageTag("es-ES"));
+
+    /** Language used if the user expressed no (supported) preference. */
+    private Locale defaultLocale = Locale.forLanguageTag("en-GB");
+
+    /** Time zone dates are rendered in. */
+    private ZoneId timeZone = ZoneId.of("Europe/Berlin");
+
+    /** Name of the cookie remembering the chosen language. */
+    private String cookieName = "TORG_LANG";
+
+    /** Name of the request parameter that switches the language. */
+    private String paramName = "lang";
+
+    /** Paths where neither the language switch nor the language headers apply (immutable assets). */
+    private List<String> excludedPaths = List.of("/images/**", "/webjars/**", "/actuator/**");
+}

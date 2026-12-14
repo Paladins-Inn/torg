@@ -130,4 +130,10 @@ A single endpoint; the client formulates a query: "give me exactly these fields,
 
 === Further Reading
 
+== Amendment (2026-12-14)
+
+New APIs (the DCIS API, {adr-043}) report errors as RFC 9457 `ProblemDetail` (`application/problem+json`), mapped by a
+`@RestControllerAdvice` (400/422, 403, 404). The Torg Codex keeps its existing `Problem` record until it is migrated in
+a later change. Message texts are localized ({adr-044}).
+
 <<<

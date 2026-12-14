@@ -22,12 +22,25 @@ spring:
   # Schema changes are owned by the DCIS Liquibase changelog in dcis-data (ADR-011, ADR-033).
   liquibase:
     enabled: true
-    change-log: classpath:db/changelog/dcis.changelog-master.yaml
+    change-log: classpath:db/changelog/dcis-app.changelog-master.yaml
 
   web:
     error:
       whitelabel:
         enabled: false
+
+  # UI texts and slug display names come from resource bundles packaged at build time (ADR-044). The server's own
+  # locale must never leak into the rendering, hence no fallback to the system locale.
+  messages:
+    basename: i18n/messages,i18n/catalog
+    encoding: UTF-8
+    fallback-to-system-locale: false
+
+  # Portrait uploads are limited to 1 MiB (ADR-042); the request limit leaves room for the form fields.
+  servlet:
+    multipart:
+      max-file-size: 1MB
+      max-request-size: 2MB
 
 # JTE comes with the shared application parent (ADR-039); templates are precompiled at build time.
 gg:
@@ -77,3 +90,36 @@ logging:
   structured:
     format:
       console: ecs
+
+torg:
+  images:
+    # The image upload endpoint of the shared image function lives below /api (bearer token, ADR-042).
+    upload-path: /api/images
+
+# The tenants (factions) and the cosms known to the DCIS (ADR-043). Display names are translated in the catalog bundles
+# (i18n/catalog*.properties); a faction catalog in the Torg Codex replaces this list later.
+dcis:
+  catalog:
+    default-faction: delphi-council
+    factions:
+      - delphi-council
+    cosms:
+      - core-earth
+      - aysle
+      - cyberpapacy
+      - living-land
+      - nile-empire
+      - orrorsh
+      - pan-pacifica
+      - tharkold
+      - universal
+      - unknown
+      - akasha
+      - mechopotamia
+      - ukhaan
+      - the-dead-world
+      - tombspace
+      - waldeck
+      - elfame
+      - fairy-tale-aysle
+      - aysle-tharkold

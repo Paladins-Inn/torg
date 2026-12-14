@@ -1,0 +1,36 @@
+' Fragment: DCIS sidebar (signed in). Implemented by dcis-root/dcis/src/main/jte/dcis/layout/sidebar.jte
+' The faction select box is the tenant switch: all operations are scoped to the selected faction.
+' Select options (see legends of the pages): faction = all configured factions; language = English (UK), Deutsch, Francais, Espanol.
+  {
+    <b><size:16>DCIS</size></b>  <i>(logo)</i>
+    ..
+    {T
+      + <&book> <b>Missions
+      ++ <&list> Open Briefings
+      ++ <&plus> Create New Briefing
+      ++ <&copywriting> Report Incident
+      + <&person> <b>Operators
+      ++ <&list> List Operators
+      ++ <&plus> Register New Operator
+      + <&beaker> <b>Briefings
+      ++ <&list> List Briefings
+      ++ <&plus> Add new Briefing
+      + <&folder> <b>Debriefings
+      ++ <&list> List Debriefings
+      ++ <&beaker> Execute Debriefing
+      + <&basket> <b>Headquarter
+      ++ <&list> List Handlers
+      ++ <&plus> Register New Handler
+      ++ <&list> List Wires
+      ++ <&plus> Create Wire
+    }
+    .
+    --
+    <&person> Jane-Doe
+    [<&key> Log out]
+    --
+    Faction
+    ^Delphi Council^
+    Language
+    ^English (UK)^
+  } |

@@ -1,0 +1,32 @@
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-14-003-contract
+      author: codex
+      comment: >-
+        Contract phase (ADR-041, ADR-011): the new columns become NOT NULL with defaults and the legacy cosm_id and
+        cosm_name columns are dropped. ADR-018 single-deployment exception: the DCIS is not in production, no rolling
+        update is required and downtime is accepted; this changeset is ordered strictly after the migrate changeset
+        (2026-12-14-002-migrate) in the same changelog.
+      changes:
+        - addDefaultValue:
+            tableName: dcis_operative
+            columnName: faction_slug
+            defaultValue: delphi-council
+        - addDefaultValue:
+            tableName: dcis_operative
+            columnName: cosm_slug
+            defaultValue: core-earth
+        - addNotNullConstraint:
+            tableName: dcis_operative
+            columnName: faction_slug
+            columnDataType: varchar(128)
+        - addNotNullConstraint:
+            tableName: dcis_operative
+            columnName: cosm_slug
+            columnDataType: varchar(128)
+        - dropColumn:
+            tableName: dcis_operative
+            columnName: cosm_id
+        - dropColumn:
+            tableName: dcis_operative
+            columnName: cosm_name

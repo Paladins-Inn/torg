@@ -14,12 +14,15 @@ The project is a Maven Reactor with strict Hexagonal Architecture boundaries enf
 | **`codex-application`** | Driving/driven port interfaces, use-case services, `MarkupConfiguration`, Keycloak/API-Key security integration, DriveThruRPG client, AOP aspects (ADR-015, ADR-016). | `codex-domain`, Spring Core/Context/Security/AOP, OpenAPI interfaces, MapStruct (`componentModel = "spring"`). | Direct JPA repository calls (must go through driven ports), `jakarta.persistence.*` entities. |
 | **`codex-data`** | Persistence only: JPA entities, Spring Data repositories, Liquibase migrations, persistence adapters (`@EnableTorgData`). | `codex-domain`, `codex-application` (port interfaces), Spring Data JPA, Liquibase, MapStruct. | Markup processing, security logic, DriveThruRPG integration, REST controllers. |
 | **`torg-codex`** | Spring Boot entry point, inbound REST controllers, JTE templates, DTO mappers, censoring composition, Discord interactions adapter (`discord..`, ADR-038). | `codex-domain`, `codex-application`, `codex-data`, Spring Web/Security, JTE, MapStruct. | Direct database queries bypassing application services/ports. |
-| **`torg-domain`** | Generic, framework-free Torg Eternity building blocks (dice, bonus chart) (ADR-033). | Java SE, Lombok. | Spring, JPA, Jackson, any `codex*`/`torg-codex` or `dcis-*` module. |
-| **`torg-application`** | Generic Torg use cases and framework adapters; intentionally empty skeleton (ADR-033). | `torg-domain`, Spring Core/Context. | Any `codex*`/`torg-codex` or `dcis-*` module, persistence. |
+| **`torg-domain`** | Generic, framework-free Torg Eternity building blocks (dice, bonus chart) and the image model/policy (`Image`, `ImagePolicy`) (ADR-033, ADR-042). | Java SE, Lombok. | Spring, JPA, Jackson, any `codex*`/`torg-codex` or `dcis-*` module. |
+| **`torg-application`** | Generic Torg use cases and framework adapters: image ports and service (`ImageCommand`, `ImageQuery`, `ImagePersistencePort`, `ImageService`, `ImageUrls`) (ADR-033, ADR-042). | `torg-domain`, Spring Core/Context. | Any `codex*`/`torg-codex` or `dcis-*` module, persistence. |
+| **`torg-images`** | Shared image function adapter: JPA entity/repository/persistence adapter, MapStruct mapper, `ImageController`, Liquibase changelog for `torg_image`; auto-configured via `TorgImagesAutoConfiguration` (ADR-042). | `torg-domain`, `torg-application`, Spring Web/Data JPA, Liquibase, MapStruct. | Any `codex*` or `dcis-*` module. |
+| **`torg-i18n`** | Locale resolution and JTE localization (`MessageLocalizer`, `SlugLabels`), auto-configured via `TorgI18nAutoConfiguration` (ADR-044). | Spring Web MVC, JTE. | Any `codex*` or `dcis-*` module. |
+| **`torg-test-support`** | Shared test helpers (`OpenApiContract`, `ResourceBundleCompleteness`); test scope only. | JUnit 5, AssertJ, test libraries. | Use outside test scope; any `codex*` or `dcis-*` module. |
 | **`dcis-domain`** | DCIS domain model (operatives, personnel file) and DCIS rules (ADR-033). | `codex-domain` (shared Torg vocabulary only), Java SE, Lombok. | `org.springframework.*`, `jakarta.persistence.*`, all other `codex*` modules. |
 | **`dcis-application`** | DCIS driving/driven ports, framework-free use-case services, Keycloak integration (`de.paladinsinn.torg.dcis.security`). | `dcis-domain`, Spring Security (integration package only). | JPA, `@Transactional`, framework types in `application.port`/`application.service`. |
 | **`dcis-data`** | DCIS persistence: JPA entities, repositories, MapStruct mappers, persistence adapters, DCIS Liquibase changelog (`@EnableDcisData`). | `dcis-domain`, `dcis-application` (ports), Spring Data JPA, Liquibase, MapStruct. | Security logic, web/UI, Torg Codex persistence. |
-| **`dcis`** | DCIS Spring Boot entry point, wiring, security filter chain, (future) UI. | `dcis-domain`, `dcis-application`, `dcis-data`, Spring Web/Security. | Direct database queries bypassing application services/ports, any `codex*`/`torg-codex` module except `codex-domain`. |
+| **`dcis`** | DCIS Spring Boot entry point, wiring, security filter chains (OIDC login for the UI, bearer-JWT resource server for the API), multi-tenant (faction) JTE web UI (`dcis.web`) and REST API (`dcis.api`) (ADR-041, ADR-043). | `dcis-domain`, `dcis-application`, `dcis-data`, `torg-application`, `torg-images`, `torg-i18n`, Spring Web/Security. | Direct database queries bypassing application services/ports, any `codex*`/`torg-codex` module except `codex-domain`. |
 
 ---
 
@@ -134,6 +137,10 @@ The project is a Maven Reactor with strict Hexagonal Architecture boundaries enf
 | 038 | `038_discord-bot-inbound-adapter.adoc` |
 | 039 | `039_shared-spring-boot-application-parent.adoc` |
 | 040 | `040_reader-catalog-route-allowlist.adoc` |
+| 041 | `041_operative-profile-and-pseudonymization.adoc` |
+| 042 | `042_shared-image-function.adoc` |
+| 043 | `043_dcis-multi-tenancy-by-faction.adoc` |
+| 044 | `044_internationalization-with-resource-bundles.adoc` |
 
 > This index MUST be kept in sync whenever an ADR is added, renamed, or superseded.
 
@@ -152,6 +159,8 @@ The project is a Maven Reactor with strict Hexagonal Architecture boundaries enf
 | Hexagonal architecture | `hexagonal-architecture.adoc` |
 | JTE with Markdown | `jte-with-markdown.adoc` |
 | Logging policy | `logging-policy.adoc` |
+| Multi-tenancy (DCIS) | `multi-tenancy.adoc` |
+| Internationalization | `internationalization.adoc` |
 | Observability | `observability.adoc` |
 | RBAC | `rbac.adoc` |
 | Self-contained systems (SCS) | `scs.adoc` |
@@ -165,4 +174,4 @@ The project is a Maven Reactor with strict Hexagonal Architecture boundaries enf
 > This index MUST be kept in sync whenever a concept page is added, renamed, or superseded.
 > Per Rule 3.5: these concepts are binding. Deviation requires overriding reasons presented to, and explicitly confirmed by, the user before implementation.
 
-**Version**: 3.8.0 | **Base Ratified**: 2026-08-15 | **Last Amended**: 2026-12-13
+**Version**: 3.9.0 | **Base Ratified**: 2026-08-15 | **Last Amended**: 2026-12-14

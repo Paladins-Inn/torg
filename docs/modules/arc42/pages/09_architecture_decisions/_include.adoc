@@ -38,3 +38,7 @@
 :adr-038: xref:arc42:page$09_architecture_decisions/038_discord-bot-inbound-adapter.adoc[&uparrow;ADR-038]
 :adr-039: xref:arc42:page$09_architecture_decisions/039_shared-spring-boot-application-parent.adoc[&uparrow;ADR-039]
 :adr-040: xref:arc42:page$09_architecture_decisions/040_reader-catalog-route-allowlist.adoc[&uparrow;ADR-040]
+:adr-041: xref:arc42:page$09_architecture_decisions/041_operative-profile-and-pseudonymization.adoc[&uparrow;ADR-041]
+:adr-042: xref:arc42:page$09_architecture_decisions/042_shared-image-function.adoc[&uparrow;ADR-042]
+:adr-043: xref:arc42:page$09_architecture_decisions/043_dcis-multi-tenancy-by-faction.adoc[&uparrow;ADR-043]
+:adr-044: xref:arc42:page$09_architecture_decisions/044_internationalization-with-resource-bundles.adoc[&uparrow;ADR-044]

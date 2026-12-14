@@ -11,10 +11,17 @@ import de.paladinsinn.torg.dcis.application.port.PageRequest;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidOperativeException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
+import de.paladinsinn.torg.dcis.application.port.in.OperativeFilter;
+import de.paladinsinn.torg.dcis.application.port.in.OperativeNotFoundException;
+import de.paladinsinn.torg.dcis.application.port.in.UnknownFactionException;
+import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePersistencePort;
+import de.paladinsinn.torg.dcis.application.port.out.OperativePortraitPort;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
 import de.paladinsinn.torg.dcis.domain.model.OperativeHistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.OperativeNamingPolicy;
+import de.paladinsinn.torg.dcis.domain.model.OperativeProfilePolicy;
+import de.paladinsinn.torg.dcis.domain.model.Violation;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -47,23 +54,51 @@ class OperativeServiceTest {
     private static final OperativeCaller PLAYER = new OperativeCaller("klenkes74", Set.of("PLAYER"));
     private static final OperativeCaller ORGA = new OperativeCaller("orga-member", Set.of("ORGA"));
 
+    private static final String FACTION = "delphi-council";
+    private static final String OTHER_FACTION = "other-faction";
+
     @Mock
     private OperativePersistencePort persistence;
+    @Mock
+    private OperativePortraitPort portraits;
+
+    private final CatalogReferencePort catalog = new CatalogReferencePort() {
+        @Override
+        public List<String> factions() {
+            return List.of(FACTION, OTHER_FACTION);
+        }
+
+        @Override
+        public List<String> cosms() {
+            return List.of("core-earth", "aysle");
+        }
+    };
 
     private OperativeService service;
 
     @BeforeEach
     void setUp() {
-        service = new OperativeService(persistence, new OperativeNamingPolicy(), CLOCK);
+        service = new OperativeService(persistence, catalog, portraits, new OperativeNamingPolicy(),
+                new OperativeProfilePolicy(), CLOCK);
     }
 
     @Test
     void requiresAllCollaborators() {
-        OperativeNamingPolicy policy = new OperativeNamingPolicy();
+        OperativeNamingPolicy naming = new OperativeNamingPolicy();
+        OperativeProfilePolicy profile = new OperativeProfilePolicy();
 
-        assertThatNullPointerException().isThrownBy(() -> new OperativeService(null, policy, CLOCK));
-        assertThatNullPointerException().isThrownBy(() -> new OperativeService(persistence, null, CLOCK));
-        assertThatNullPointerException().isThrownBy(() -> new OperativeService(persistence, policy, null));
+        assertThatNullPointerException().isThrownBy(
+                () -> new OperativeService(null, catalog, portraits, naming, profile, CLOCK));
+        assertThatNullPointerException().isThrownBy(
+                () -> new OperativeService(persistence, null, portraits, naming, profile, CLOCK));
+        assertThatNullPointerException().isThrownBy(
+                () -> new OperativeService(persistence, catalog, null, naming, profile, CLOCK));
+        assertThatNullPointerException().isThrownBy(
+                () -> new OperativeService(persistence, catalog, portraits, null, profile, CLOCK));
+        assertThatNullPointerException().isThrownBy(
+                () -> new OperativeService(persistence, catalog, portraits, naming, null, CLOCK));
+        assertThatNullPointerException().isThrownBy(
+                () -> new OperativeService(persistence, catalog, portraits, naming, profile, null));
     }
 
     @Test
@@ -138,18 +173,25 @@ class OperativeServiceTest {
     }
 
     @Test
-    void playersMayOnlyRenameTheirExistingOperatives() {
+    void playersMayOnlyChangeTheirProfileOfExistingOperatives() {
         Operative original = existing();
-        Operative tampered = original.toBuilder().name("Renamed").xp(9999).money(9999).notes("forged").build();
+        Operative tampered = original.toBuilder().name("Renamed").description("New description").cosm("aysle")
+                .occupation("Pilot").portraitUrl("https://example.org/a.png")
+                .xp(9999).money(9999).notes("forged").faction("hijacked").build();
         when(persistence.findById(original.getId())).thenReturn(Optional.of(original));
         when(persistence.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
         Operative saved = service.save(tampered, PLAYER);
 
         assertThat(saved.getName()).isEqualTo("Renamed");
+        assertThat(saved.getDescription()).isEqualTo("New description");
+        assertThat(saved.getCosm()).isEqualTo("aysle");
+        assertThat(saved.getOccupation()).isEqualTo("Pilot");
+        assertThat(saved.getPortraitUrl()).isEqualTo("https://example.org/a.png");
         assertThat(saved.getXp()).isEqualTo(original.getXp());
         assertThat(saved.getMoney()).isEqualTo(original.getMoney());
         assertThat(saved.getNotes()).isEqualTo(original.getNotes());
+        assertThat(saved.getFaction()).isEqualTo(original.getFaction());
     }
 
     /**
@@ -266,23 +308,31 @@ class OperativeServiceTest {
     }
 
     @Test
-    void ownersDeleteTheirOperatives() {
-        Operative operative = existing();
+    void ownersDeleteTheirOperativesByPseudonymizingThem() {
+        Operative operative = existing().toBuilder().portraitUrl("/images/" + UUID.randomUUID()).build();
         when(persistence.findById(operative.getId())).thenReturn(Optional.of(operative));
+        when(persistence.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
         service.delete(operative, PLAYER);
 
-        verify(persistence).deleteById(operative.getId());
+        ArgumentCaptor<Operative> saved = ArgumentCaptor.forClass(Operative.class);
+        verify(persistence).save(saved.capture());
+        assertThat(saved.getValue().getNameSpace()).isEqualTo("torganized-play");
+        assertThat(saved.getValue().isRetired()).isTrue();
+        verify(portraits).delete(operative.getPortraitUrl(), "klenkes74");
+        verify(persistence, never()).deleteById(any());
     }
 
     @Test
     void privilegedCallersDeleteForeignOperatives() {
         Operative foreign = existing().toBuilder().nameSpace("someone-else").build();
         when(persistence.findById(foreign.getId())).thenReturn(Optional.of(foreign));
+        when(persistence.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
         service.delete(foreign, ORGA);
 
-        verify(persistence).deleteById(foreign.getId());
+        verify(persistence).save(any());
+        verifyNoInteractions(portraits);
     }
 
     @Test
@@ -292,7 +342,7 @@ class OperativeServiceTest {
         service.delete(unknown, PLAYER);
         service.delete(unknown.toBuilder().id(null).build(), PLAYER);
 
-        verify(persistence, never()).deleteById(any());
+        verify(persistence, never()).save(any());
     }
 
     @Test
@@ -302,7 +352,219 @@ class OperativeServiceTest {
 
         assertThatThrownBy(() -> service.delete(foreign.toBuilder().nameSpace("klenkes74").build(), PLAYER))
                 .isInstanceOf(OperativeAccessDeniedException.class);
-        verify(persistence, never()).deleteById(any());
+        verify(persistence, never()).save(any());
+    }
+
+    // ---- tenant scoped ----
+
+    @Test
+    void findsOperativesOnlyInTheirFaction() {
+        Operative operative = existing();
+        when(persistence.findById(operative.getId())).thenReturn(Optional.of(operative));
+
+        assertThat(service.findById(FACTION, operative.getId())).contains(operative);
+        assertThat(service.findById(OTHER_FACTION, operative.getId())).isEmpty();
+    }
+
+    @Test
+    void searchesWithinTheFaction() {
+        PageRequest request = new PageRequest(0, 20);
+        OperativeFilter filter = new OperativeFilter("qu", "aysle", null, true);
+        Page<Operative> page = new Page<>(List.of(existing()), 0, 20, 1);
+        when(persistence.search(FACTION, filter, request)).thenReturn(page);
+
+        assertThat(service.search(FACTION, filter, request)).isSameAs(page);
+    }
+
+    @Test
+    void preparesNewOperativesForTheFaction() {
+        Operative operative = service.newOperative(OTHER_FACTION, "klenkes74");
+
+        assertThat(operative.getFaction()).isEqualTo(OTHER_FACTION);
+        assertThat(operative.getNameSpace()).isEqualTo("klenkes74");
+        verifyNoInteractions(persistence);
+    }
+
+    @Test
+    void savingInAnUnknownFactionFails() {
+        assertThatThrownBy(() -> service.save("unknown", existing(), ORGA))
+                .isInstanceOf(UnknownFactionException.class).hasMessageContaining("unknown");
+        verify(persistence, never()).save(any());
+    }
+
+    @Test
+    void newOperativesGetThePathFaction() {
+        Operative fresh = service.newOperative(OTHER_FACTION, "klenkes74").toBuilder()
+                .faction(FACTION).name("Quin").cosm("aysle").occupation("Pilot").xp(50).notes("forged").build();
+        when(persistence.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Operative player = service.save(OTHER_FACTION, fresh, PLAYER);
+        Operative orga = service.save(OTHER_FACTION, fresh.toBuilder().nameSpace("someone").build(), ORGA);
+
+        assertThat(player.getFaction()).isEqualTo(OTHER_FACTION);
+        assertThat(player.getXp()).isZero();
+        assertThat(player.getNotes()).isNull();
+        assertThat(player.getOccupation()).isEqualTo("Pilot");
+        assertThat(orga.getFaction()).isEqualTo(OTHER_FACTION);
+        assertThat(orga.getXp()).isEqualTo(50);
+        assertThat(orga.getNameSpace()).isEqualTo("someone");
+    }
+
+    @Test
+    void operativesOfOtherFactionsAreNotFoundWhenSaving() {
+        Operative stored = existing().toBuilder().faction(OTHER_FACTION).build();
+        when(persistence.findById(stored.getId())).thenReturn(Optional.of(stored));
+
+        assertThatThrownBy(() -> service.save(FACTION, stored, ORGA)).isInstanceOf(OperativeNotFoundException.class);
+        verify(persistence, never()).save(any());
+    }
+
+    @Test
+    void unknownCosmsAreRejectedInTheTenantScope() {
+        Operative fresh = service.newOperative(FACTION, "klenkes74").toBuilder().name("Quin").cosm("narnia").build();
+        Operative nullCosm = fresh.toBuilder().cosm(null).build();
+
+        assertThatThrownBy(() -> service.save(FACTION, fresh, PLAYER))
+                .isInstanceOfSatisfying(InvalidOperativeException.class, exception -> assertThat(
+                        exception.violationCodes()).extracting(Violation::code)
+                        .containsExactly(Violation.UNKNOWN_COSM));
+        assertThatThrownBy(() -> service.save(FACTION, nullCosm, PLAYER))
+                .isInstanceOfSatisfying(InvalidOperativeException.class, exception -> assertThat(
+                        exception.violationCodes()).extracting(Violation::code)
+                        .containsExactly(Violation.REQUIRED));
+        verify(persistence, never()).save(any());
+    }
+
+    @Test
+    void privilegedCallersKeepFactionNamespaceAndLifecycleOfExistingOperatives() {
+        Operative stored = existing().toBuilder().deleted(NOW.minusDays(2)).build();
+        Operative submitted = stored.toBuilder().faction("hijacked").nameSpace("someone-else").xp(777)
+                .created(NOW).deleted(null).notes("changed").build();
+        when(persistence.findById(stored.getId())).thenReturn(Optional.of(stored));
+        when(persistence.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Operative saved = service.save(FACTION, submitted, ORGA);
+
+        assertThat(saved.getFaction()).isEqualTo(FACTION);
+        assertThat(saved.getNameSpace()).isEqualTo("klenkes74");
+        assertThat(saved.getCreated()).isEqualTo(stored.getCreated());
+        assertThat(saved.getDeleted()).isEqualTo(stored.getDeleted());
+        assertThat(saved.getXp()).isEqualTo(777);
+        assertThat(saved.getNotes()).isEqualTo("changed");
+    }
+
+    @Test
+    void replacedPortraitsAreDeletedAfterSaving() {
+        String oldPortrait = "/images/" + UUID.randomUUID();
+        Operative stored = existing().toBuilder().portraitUrl(oldPortrait).build();
+        when(persistence.findById(stored.getId())).thenReturn(Optional.of(stored));
+        when(persistence.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        service.save(FACTION, stored.toBuilder().portraitUrl("https://example.org/new.png").build(), PLAYER);
+        service.save(FACTION, stored.toBuilder().portraitUrl(null).build(), PLAYER);
+
+        verify(portraits, org.mockito.Mockito.times(2)).delete(oldPortrait, "klenkes74");
+    }
+
+    @Test
+    void replacedPortraitsAreDeletedOnBehalfOfTheOperativeOwnerNotThePrivilegedCaller() {
+        String oldPortrait = "/images/" + UUID.randomUUID();
+        Operative stored = existing().toBuilder().nameSpace("someone-else").portraitUrl(oldPortrait).build();
+        when(persistence.findById(stored.getId())).thenReturn(Optional.of(stored));
+        when(persistence.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        service.save(FACTION, stored.toBuilder().portraitUrl(null).build(), ORGA);
+
+        verify(portraits).delete(oldPortrait, "someone-else");
+    }
+
+    @Test
+    void unchangedPortraitsAreKept() {
+        String portrait = "/images/" + UUID.randomUUID();
+        Operative stored = existing().toBuilder().portraitUrl(portrait).build();
+        Operative withoutPortrait = existing();
+        when(persistence.findById(stored.getId())).thenReturn(Optional.of(stored));
+        when(persistence.findById(withoutPortrait.getId())).thenReturn(Optional.of(withoutPortrait));
+        when(persistence.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        service.save(FACTION, stored, PLAYER);
+        service.save(FACTION, withoutPortrait.toBuilder().portraitUrl("https://example.org/a.png").build(), PLAYER);
+
+        verifyNoInteractions(portraits);
+    }
+
+    @Test
+    void invalidReplacementsKeepTheOldPortrait() {
+        Operative stored = existing().toBuilder().portraitUrl("/images/" + UUID.randomUUID()).build();
+        when(persistence.findById(stored.getId())).thenReturn(Optional.of(stored));
+
+        assertThatThrownBy(() -> service.save(FACTION, stored.toBuilder().portraitUrl("http://insecure").build(), PLAYER))
+                .isInstanceOf(InvalidOperativeException.class);
+        verifyNoInteractions(portraits);
+    }
+
+    @Test
+    void retiringInAFactionPersistsTheRetirement() {
+        Operative stored = existing();
+        when(persistence.findById(stored.getId())).thenReturn(Optional.of(stored));
+        when(persistence.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        assertThat(service.retire(FACTION, stored.getId(), PLAYER).getDeleted()).isEqualTo(NOW);
+    }
+
+    @Test
+    void retiringOrPseudonymizingInTheWrongFactionIsNotFound() {
+        Operative stored = existing();
+        when(persistence.findById(stored.getId())).thenReturn(Optional.of(stored));
+        UUID unknown = UUID.randomUUID();
+
+        assertThatThrownBy(() -> service.retire(OTHER_FACTION, stored.getId(), ORGA))
+                .isInstanceOf(OperativeNotFoundException.class);
+        assertThatThrownBy(() -> service.pseudonymize(OTHER_FACTION, stored.getId(), ORGA))
+                .isInstanceOf(OperativeNotFoundException.class);
+        assertThatThrownBy(() -> service.retire(FACTION, unknown, ORGA))
+                .isInstanceOf(OperativeNotFoundException.class);
+        verify(persistence, never()).save(any());
+    }
+
+    @Test
+    void foreignOperativesCanNotBeRetiredOrPseudonymizedByPlayers() {
+        Operative foreign = existing().toBuilder().nameSpace("someone-else").build();
+        when(persistence.findById(foreign.getId())).thenReturn(Optional.of(foreign));
+
+        assertThatThrownBy(() -> service.retire(FACTION, foreign.getId(), PLAYER))
+                .isInstanceOf(OperativeAccessDeniedException.class);
+        assertThatThrownBy(() -> service.pseudonymize(FACTION, foreign.getId(), OperativeCaller.anonymous()))
+                .isInstanceOf(OperativeAccessDeniedException.class);
+    }
+
+    @Test
+    void pseudonymizingRemovesTheUploadedPortrait() {
+        String portrait = "/images/" + UUID.randomUUID();
+        Operative stored = existing().toBuilder().portraitUrl(portrait).description("secret").build();
+        when(persistence.findById(stored.getId())).thenReturn(Optional.of(stored));
+        when(persistence.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Operative result = service.pseudonymize(FACTION, stored.getId(), PLAYER);
+
+        assertThat(result.getNameSpace()).isEqualTo("torganized-play");
+        assertThat(result.getName()).isEqualTo("pseudonym-" + stored.getId().toString().replace("-", ""));
+        assertThat(result.getPortraitUrl()).isNull();
+        assertThat(result.getDescription()).isNull();
+        assertThat(result.isRetired()).isTrue();
+        assertThat(result.getFaction()).isEqualTo(FACTION);
+        verify(portraits).delete(portrait, "klenkes74");
+    }
+
+    @Test
+    void pseudonymizingWithoutPortraitDeletesNothing() {
+        Operative stored = existing();
+        when(persistence.findById(stored.getId())).thenReturn(Optional.of(stored));
+        when(persistence.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        service.pseudonymize(FACTION, stored.getId(), ORGA);
+
+        verifyNoInteractions(portraits);
     }
 
     private static Operative existing() {

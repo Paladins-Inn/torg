@@ -1,0 +1,91 @@
+' Wireframe: DCIS - Operative Edit (signed in)
+'
+' Source of truth for the implementation:
+'   dcis-root/dcis/src/main/jte/dcis/pages/edit.jte
+'   dcis-root/dcis/src/main/jte/dcis/layout/{page,sidebar,footer}.jte
+'
+' State shown: desktop (Bootstrap >= lg, sidebar always visible), signed in as ORGA/ADMIN (all fields).
+' A player sees XP and Internal notes as non-editable/hidden. Below lg the sidebar becomes an offcanvas.
+' Icons: PlantUML uses OpenIconic (<&name>); the real page uses Bootstrap Icons (bi-*).
+@startsalt
+title DCIS - Operative Edit (desktop, signed in)
+{+
+{
+!include fragments/sidebar.iuml
+} | {
+    {
+      <b><size:14><&pencil> Edit Operative</size></b>
+    }
+    {
+      {
+        Operator ID | 550e8400-e29b-41d4-a716-446655440000
+        Player | jane.doe@example.org
+        Name | "Jane-Doe                   "
+        Cosm | ^Core Earth^
+        Occupation | "Realm Runner           "
+        XP (ORGA/ADMIN) | "  10   "
+        Status | Active
+        Hired | 2026-01-15 10:30
+        Last modified | 2026-12-01 18:12
+        Retired | —
+      } |
+      {
+        {+
+          .
+          <i>  portrait  </i>
+          .
+          .
+        }
+        [<&data-transfer-upload> Upload portrait]
+        or https URL
+        "https://example.org/jane.png   "
+      }
+    }
+    {
+      Description
+      {+
+        Experienced field operator
+        .
+        .
+        "                              "
+      }
+      Internal notes (ORGA/ADMIN only)
+      {+
+        Notes of the organizers
+        .
+        .
+        "                              "
+      }
+    }
+    {
+      [Save] | [Cancel] | [Retire] | [Pseudonymize]
+    }
+    --
+    {
+      <&document> <u>Impressum</u> | <&document> <u>Data Protection</u> | <&document> <u>Terms and Conditions</u> | . | <i>With permission of Ulisses Spiele. Torg and Torg: Eternity are trademarks of Ulisses Medien und Spiele Distributions GmbH.</i>
+    }
+  }
+}
+legend left
+  Notes for the implementation
+  ----
+  <b>Read-only fields</b>
+  * Operator ID (UUID), Player (namespace), Status, Hired (created), Last modified, Retired.
+  * Money is never shown. The faction comes from the sidebar selection (tenant) and cannot be changed here.
+
+  <b>Rights per role</b>
+  * Player (owner of the operative): name, description, portrait, cosm, occupation.
+  * ORGA/ADMIN: additionally XP and internal notes.
+  * Portrait: either a file upload or an external https URL (one of both). The notes are below the description.
+
+  <b>Buttons</b>
+  * Save stores the changes, Cancel returns to the detail page.
+  * Retire sets the operative retired (confirmation dialog).
+  * Pseudonymize (confirmation dialog): replaces the namespace by torganized-play, the name by a pseudonym,
+    deletes description and portrait (an uploaded image is removed); the operative is retired.
+  * Every action is also available in the REST API.
+
+  <b>Open points</b>
+  * NAME_PATTERN currently does not allow spaces in operative names, so sample names are written "Jane-Doe".
+endlegend
+@endsalt

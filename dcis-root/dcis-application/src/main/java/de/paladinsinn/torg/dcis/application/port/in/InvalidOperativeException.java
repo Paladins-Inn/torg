@@ -5,6 +5,8 @@
 
 package de.paladinsinn.torg.dcis.application.port.in;
 
+import de.paladinsinn.torg.dcis.domain.model.Violation;
+
 import java.util.List;
 
 /**
@@ -15,13 +17,35 @@ public class InvalidOperativeException extends RuntimeException {
 
     /** The rule violations. */
     private final List<String> violations;
+    /** The rule violations as translatable codes. */
+    private final transient List<Violation> violationCodes;
 
     /**
      * @param violations the rule violations.
      */
     public InvalidOperativeException(final List<String> violations) {
+        this(violations, List.of());
+    }
+
+    private InvalidOperativeException(final List<String> violations, final List<Violation> codes) {
         super("Data is invalid. errors=" + violations);
         this.violations = List.copyOf(violations);
+        this.violationCodes = List.copyOf(codes);
+    }
+
+    /**
+     * @param violations the rule violations as codes.
+     * @return the exception carrying the codes and their English messages.
+     */
+    public static InvalidOperativeException of(final List<Violation> violations) {
+        return new InvalidOperativeException(violations.stream().map(Violation::message).toList(), violations);
+    }
+
+    /**
+     * @return the rule violations as translatable codes (empty if the exception was created from plain texts).
+     */
+    public List<Violation> violationCodes() {
+        return violationCodes;
     }
 
     /**

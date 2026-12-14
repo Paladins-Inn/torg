@@ -1,0 +1,59 @@
+:adr-title: Shared Image Function
+:adr-state: Accepted
+:adr-date: 2026-12-14
+:adr-expires: ./.
+:adr-author: klenkes74
+:adr-body: klenkes74
+:adr-seq: 042
+:adr-short: ADR-{adr-seq}
+= {adr-short} -- {adr-title}
+include::partial$config.adoc[]
+
+[cols="<.<8h,<.<12a", frame="topbot", grid="rows"]
+|===
+| ADR | {adr-short}
+| Title | {adr-title}
+| State | {adr-state}
+| Author | {adr-author}
+| Decision Body | {adr-body}
+| Valid from | {adr-date}
+| Expires | {adr-expires}
+|===
+
+== Context
+
+Operative portraits need uploaded images. The Torg Codex will need images as well (editorial content). Both applications
+are self-contained systems with their own databases ({adr-003}, {adr-033}), so the function must be shared as code, not
+as a service or a shared table.
+
+== Decision
+
+. **Module layout.**
+  * `torg-domain` (`core.domain.image`): `Image` (id, owner, contentType, size, sha256, created, data) and
+    `ImagePolicy`.
+  * `torg-application` (`core.application.image`): `ImageCommand` (`upload`, `delete`), `ImageQuery`,
+    `ImagePersistencePort`, `ImageService`, `ImageUrls` and the caller/exception types.
+  * New `torg-images`: JPA entity `ImageEntity`, repository, `JpaImagePersistenceAdapter`, MapStruct mapper, the
+    `ImageController` and the auto-configuration `TorgImagesAutoConfiguration`. It depends on `torg-domain`,
+    `torg-application`, Spring Web/Data JPA, Liquibase and MapStruct and on no `codex*` or `dcis-*` module.
+. **Own table per application.** Each application includes the Liquibase changelog
+  `db/changelog/torg-images/torg-images.changelog.yaml` (table `torg_image`, `bytea`) in its own master changelog and
+  therefore owns its own `torg_image` table. Images are not tenant-bound ({adr-043}).
+. **Validation.** `ImagePolicy` accepts only PNG, JPEG and WebP, detected by magic bytes (not by the client's content
+  type). SVG and everything else is rejected. The maximum size is 1 MiB (`torg.images.max-size`). Content type and
+  SHA-256 are computed server-side.
+. **Access.** Reading `GET /images/+{id}+` is anonymous and answers with the stored content type,
+  `X-Content-Type-Options: nosniff` and `Cache-Control: public, max-age=31536000, immutable`. Uploading
+  (`POST ${torg.images.upload-path}`, multipart part `file`, 201 + `Location`) needs a login, enforced by the
+  application's security configuration. Deleting is allowed for the owner and for privileged roles
+  (`torg.images.privileged-roles`, default `ORGA, ADMIN`).
+. **Integration.** DCIS uploads at `/api/images`, the Torg Codex at `/admin/images` (OIDC admin chain).
+
+== Consequences
+
+* A stored image is immutable and addressed by UUID, so it can be cached for a year.
+* Images are public once the URL is known; they must not contain gated content.
+* The module structure keeps `torg.core..` free of the self-contained systems (ArchUnit).
+* Each application sizes and backs up its own image table.
+
+<<<

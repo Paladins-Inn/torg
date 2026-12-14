@@ -5,8 +5,8 @@
 
 package de.paladinsinn.torg.codex.api.controller;
 
-import de.paladinsinn.torg.codex.api.contract.OpenApiContract;
-import de.paladinsinn.torg.codex.api.contract.OpenApiContract.ContractResponse;
+import de.paladinsinn.torg.core.test.contract.OpenApiContract;
+import de.paladinsinn.torg.core.test.contract.OpenApiContract.ContractResponse;
 import de.paladinsinn.torg.codex.api.dto.*;
 import de.paladinsinn.torg.codex.characterization.DrmSeedArea;
 import de.paladinsinn.torg.codex.characterization.DrmSeedArea.Variant;

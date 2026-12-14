@@ -55,4 +55,28 @@ public interface OperativeQuery {
      * @return the new operative.
      */
     Operative newOperative(String owner);
+
+    /**
+     * @param faction the faction (tenant) slug.
+     * @param id      the id of the operative.
+     * @return the operative; empty if it does not exist or belongs to another faction.
+     */
+    Optional<Operative> findById(String faction, UUID id);
+
+    /**
+     * @param faction the faction (tenant) slug.
+     * @param filter  the search criteria.
+     * @param request the requested page.
+     * @return a page of the operatives of the faction matching the filter.
+     */
+    Page<Operative> search(String faction, OperativeFilter filter, PageRequest request);
+
+    /**
+     * Prepares a new, not yet persisted operative of a faction.
+     *
+     * @param faction the faction (tenant) slug.
+     * @param owner   the namespace (player) owning the new operative.
+     * @return the new operative.
+     */
+    Operative newOperative(String faction, String owner);
 }

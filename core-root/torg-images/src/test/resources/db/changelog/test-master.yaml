@@ -1,0 +1,16 @@
+databaseChangeLog:
+  # The application's own changelog: its tables plus the shared image changelog shipped by torg-images.
+  - changeSet:
+      id: probe
+      author: test
+      changes:
+        - createTable:
+            tableName: probe
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  constraints:
+                    primaryKey: true
+  - include:
+      file: classpath:db/changelog/torg-images/torg-images.changelog.yaml

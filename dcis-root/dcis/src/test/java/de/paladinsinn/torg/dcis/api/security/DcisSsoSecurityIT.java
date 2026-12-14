@@ -55,15 +55,19 @@ class DcisSsoSecurityIT {
     }
 
     @Test
-    void anonymousUsersAreRedirectedToTheLogin() throws Exception {
-        mvc.perform(get("/")).andExpect(status().is3xxRedirection())
+    void anonymousUsersAreRedirectedToTheLoginForEverythingThatChangesData() throws Exception {
+        mvc.perform(get("/delphi-council/new")).andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/oauth2/authorization/sso"));
     }
 
     @Test
+    void theListIsPublic() throws Exception {
+        mvc.perform(get("/delphi-council/")).andExpect(status().isOk());
+    }
+
+    @Test
     void loggedInUsersPassTheSecurityChain() throws Exception {
-        // There is no UI yet, so an authenticated request ends in "not found".
-        mvc.perform(get("/").with(oidcLogin())).andExpect(status().isNotFound());
+        mvc.perform(get("/delphi-council/new").with(oidcLogin())).andExpect(status().isOk());
     }
 
     @Test

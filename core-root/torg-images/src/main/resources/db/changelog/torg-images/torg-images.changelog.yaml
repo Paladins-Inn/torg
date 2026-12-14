@@ -1,0 +1,6 @@
+databaseChangeLog:
+  # Shared image function (ADR-042). Applications include this file from their master changelog; every application
+  # keeps its own torg_image table in its own database.
+  - include:
+      file: 2026-12-14-001-expand.yaml
+      relativeToChangelogFile: true

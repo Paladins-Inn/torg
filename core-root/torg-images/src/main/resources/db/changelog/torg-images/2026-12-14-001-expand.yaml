@@ -1,0 +1,58 @@
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-14-001-expand
+      author: codex
+      # Stable logical path: the changelog is shipped inside the torg-images jar and included by several
+      # applications, so its identity must not depend on the including file or the classpath location.
+      logicalFilePath: db/changelog/torg-images/2026-12-14-001-expand.yaml
+      comment: >-
+        Expand phase (ADR-011, ADR-042): creates torg_image, the shared image store (PNG, JPEG and WebP up to
+        1 MiB, content as bytea). Net-new, additive table with no existing data to migrate; no migrate or
+        contract phase is needed.
+      changes:
+        - createTable:
+            tableName: torg_image
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_torg_image
+                    nullable: false
+              - column:
+                  name: owner_name
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: content_type
+                  type: varchar(64)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: size_bytes
+                  type: bigint
+                  constraints:
+                    nullable: false
+              - column:
+                  name: sha256
+                  type: varchar(64)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+              - column:
+                  name: data
+                  type: bytea
+                  constraints:
+                    nullable: false
+        - createIndex:
+            indexName: idx_torg_image_owner
+            tableName: torg_image
+            columns:
+              - column:
+                  name: owner_name

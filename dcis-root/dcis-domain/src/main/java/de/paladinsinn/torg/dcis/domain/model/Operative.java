@@ -6,7 +6,6 @@
 package de.paladinsinn.torg.dcis.domain.model;
 
 import de.paladinsinn.torg.codex.domain.model.ClearanceLevel;
-import de.paladinsinn.torg.codex.domain.model.CosmReference;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -33,11 +32,16 @@ import java.util.UUID;
 @Builder(toBuilder = true)
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 @EqualsAndHashCode(of = "id")
-@ToString(of = {"id", "nameSpace", "name", "cosm", "xp", "money", "deleted"})
+@ToString(of = {"id", "faction", "nameSpace", "name", "cosm", "xp", "money", "deleted"})
 public final class Operative {
-    /** Core Earth from the Torg Codex catalog; the default cosm of new operatives. */
-    public static final CosmReference CORE_EARTH =
-            new CosmReference(UUID.fromString("f56ffdc1-8637-4ebb-835f-4a39e24f21da"), "Core Earth");
+    /** Slug of Core Earth; the default cosm of new operatives. */
+    public static final String CORE_EARTH = "core-earth";
+    /** Slug of the Delphi Council; the default faction (tenant) of operatives. */
+    public static final String DEFAULT_FACTION = "delphi-council";
+    /** The namespace of pseudonymized operatives. */
+    public static final String PSEUDONYM_NAMESPACE = "torganized-play";
+    /** The name prefix of pseudonymized operatives. */
+    public static final String PSEUDONYM_PREFIX = "pseudonym-";
 
     private final UUID id;
     private final OffsetDateTime created;
@@ -45,14 +49,21 @@ public final class Operative {
     /** Set when the operative has been retired. */
     private final OffsetDateTime deleted;
 
+    /** The faction (tenant) slug this operative belongs to; set at creation and never changed. */
+    @Builder.Default
+    private final String faction = DEFAULT_FACTION;
     /** The namespace (owning player) this operative belongs to. */
     private final String nameSpace;
     /** The name of the operative. Needs to be unique within the namespace. */
     private final String name;
 
-    /** The cosm this operative is from. */
+    /** The slug of the cosm this operative is from. */
     @Builder.Default
-    private final CosmReference cosm = CORE_EARTH;
+    private final String cosm = CORE_EARTH;
+    /** The occupation (free text). */
+    private final String occupation;
+    /** The portrait: an uploaded image ({@code /images/<uuid>}) or an external {@code https://} url. */
+    private final String portraitUrl;
     /** The XP this operative has accumulated. */
     private final long xp;
     /** The money this operative has accumulated. */
@@ -75,9 +86,22 @@ public final class Operative {
      * @return a new operative with a fresh id.
      */
     public static Operative newFor(final String nameSpace, final Clock clock) {
+        return newFor(DEFAULT_FACTION, nameSpace, clock);
+    }
+
+    /**
+     * Creates a new, not yet persisted operative for the given faction and namespace.
+     *
+     * @param faction   the faction (tenant) slug.
+     * @param nameSpace the namespace (owning player).
+     * @param clock     the clock to read the creation time from.
+     * @return a new operative with a fresh id.
+     */
+    public static Operative newFor(final String faction, final String nameSpace, final Clock clock) {
         OffsetDateTime now = OffsetDateTime.now(clock);
         return Operative.builder()
                 .id(UUID.randomUUID())
+                .faction(faction)
                 .nameSpace(nameSpace)
                 .created(now)
                 .modified(now)
@@ -125,6 +149,25 @@ public final class Operative {
         OffsetDateTime now = OffsetDateTime.now(clock);
         return toBuilder()
                 .deleted(now)
+                .modified(now)
+                .build();
+    }
+
+    /**
+     * Pseudonymizes (and retires) the operative: the namespace and name are replaced, description and portrait are
+     * dropped. Faction, cosm, occupation, XP, money, notes and the personnel file are kept.
+     *
+     * @param clock the clock to read the time from.
+     * @return the pseudonymized copy of this operative.
+     */
+    public Operative pseudonymize(final Clock clock) {
+        OffsetDateTime now = OffsetDateTime.now(clock);
+        return toBuilder()
+                .nameSpace(PSEUDONYM_NAMESPACE)
+                .name(PSEUDONYM_PREFIX + id.toString().replace("-", ""))
+                .description(null)
+                .portraitUrl(null)
+                .deleted(deleted == null ? now : deleted)
                 .modified(now)
                 .build();
     }

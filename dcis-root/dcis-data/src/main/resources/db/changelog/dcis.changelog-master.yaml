@@ -2,3 +2,12 @@ databaseChangeLog:
   - include:
       file: 2026-12-12-001-expand.yaml
       relativeToChangelogFile: true
+  - include:
+      file: 2026-12-14-001-expand.yaml
+      relativeToChangelogFile: true
+  - include:
+      file: 2026-12-14-002-migrate.yaml
+      relativeToChangelogFile: true
+  - include:
+      file: 2026-12-14-003-contract.yaml
+      relativeToChangelogFile: true

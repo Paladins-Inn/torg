@@ -30,26 +30,33 @@ public final class OperativeNamingPolicy {
 
     /**
      * @param operative the operative to check.
-     * @return the violations found; empty if the operative is valid.
+     * @return the violations found as English messages; empty if the operative is valid.
      */
     public List<String> violations(final Operative operative) {
-        List<String> result = new ArrayList<>();
+        return violationsOf(operative).stream().map(Violation::message).toList();
+    }
+
+    /**
+     * @param operative the operative to check.
+     * @return the violations found as translatable codes; empty if the operative is valid.
+     */
+    public List<Violation> violationsOf(final Operative operative) {
+        List<Violation> result = new ArrayList<>();
         check("nameSpace", operative.getNameSpace(), result);
         check("name", operative.getName(), result);
         return List.copyOf(result);
     }
 
-    private static void check(final String field, final String value, final List<String> result) {
+    private static void check(final String field, final String value, final List<Violation> result) {
         if (value == null) {
-            result.add(field + " must not be null.");
+            result.add(Violation.of(field, Violation.REQUIRED));
             return;
         }
         if (value.length() < MIN_LENGTH || value.length() > MAX_LENGTH) {
-            result.add(field + ": The length of the string must be between " + MIN_LENGTH + " and "
-                    + MAX_LENGTH + " characters long.");
+            result.add(Violation.of(field, Violation.LENGTH, MIN_LENGTH, MAX_LENGTH));
         }
         if (!PATTERN.matcher(value).matches()) {
-            result.add(field + ": The string must match the pattern '" + NAME_PATTERN + "'");
+            result.add(Violation.of(field, Violation.PATTERN, NAME_PATTERN));
         }
     }
 }

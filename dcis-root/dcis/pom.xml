@@ -47,12 +47,34 @@
       <artifactId>spring-boot-starter-security-oauth2-client</artifactId>
     </dependency>
 
-    <!-- ArchUnit rules also check the shared Torg core modules. -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-security-oauth2-resource-server</artifactId>
+    </dependency>
+
+    <!-- Shared Torg core: image upload/serving (ADR-042) and internationalization (ADR-044). -->
+    <dependency>
+      <groupId>de.paladins-inn.torg.core</groupId>
+      <artifactId>torg-images</artifactId>
+      <version>1.0.0-SNAPSHOT</version>
+    </dependency>
+    <dependency>
+      <groupId>de.paladins-inn.torg.core</groupId>
+      <artifactId>torg-i18n</artifactId>
+      <version>1.0.0-SNAPSHOT</version>
+    </dependency>
+    <dependency>
+      <groupId>de.paladins-inn.torg.core</groupId>
+      <artifactId>torg-test-support</artifactId>
+      <version>1.0.0-SNAPSHOT</version>
+      <scope>test</scope>
+    </dependency>
+
+    <!-- The image type returned by the image use cases; ArchUnit rules also check the shared Torg core modules. -->
     <dependency>
       <groupId>de.paladins-inn.torg.core</groupId>
       <artifactId>torg-domain</artifactId>
       <version>1.0.0-SNAPSHOT</version>
-      <scope>test</scope>
     </dependency>
   </dependencies>
 
@@ -93,6 +115,13 @@
       <plugin>
         <groupId>org.jacoco</groupId>
         <artifactId>jacoco-maven-plugin</artifactId>
+        <configuration>
+          <!-- Precompiled JTE templates are generated code (including unused render variants and null guards of every
+               attribute); the templates are exercised by the web ITs, their logic lives in the view mappers. -->
+          <excludes>
+            <exclude>**/Jte*Generated*.class</exclude>
+          </excludes>
+        </configuration>
         <executions>
           <execution>
             <id>jacoco-prepare-agent</id>

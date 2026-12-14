@@ -15,6 +15,10 @@ spring:
           sso:
             issuer-uri: ${SSO_ISSUER}
             user-name-attribute: ${SSO_USERNAME_ATTRIBUTE:preferred_username}
+      # The REST API validates the bearer tokens of the same realm (resource server, ADR-007, ADR-043).
+      resourceserver:
+        jwt:
+          issuer-uri: ${SSO_ISSUER}
 
 dcis:
   security:

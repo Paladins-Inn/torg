@@ -1,19 +1,26 @@
 @startuml
 
 class Operative {
-	{field} {static} +CORE_EARTH : CosmReference
-	{field} -cosm : CosmReference
+	{field} {static} +CORE_EARTH : String
+	{field} {static} +DEFAULT_FACTION : String
+	{field} {static} +PSEUDONYM_NAMESPACE : String
+	{field} {static} +PSEUDONYM_PREFIX : String
+	{field} -cosm : String
 	{field} -created : OffsetDateTime
 	{field} -deleted : OffsetDateTime
 	{field} -description : String
+	{field} -faction : String
 	{field} -id : UUID
 	{field} -modified : OffsetDateTime
 	{field} -money : long
 	{field} -name : String
 	{field} -nameSpace : String
 	{field} -notes : String
+	{field} -occupation : String
+	{field} -portraitUrl : String
 	{field} -xp : long
-	{method}  {static} -$default$cosm () : CosmReference
+	{method}  {static} -$default$cosm () : String
+	{method}  {static} -$default$faction () : String
 	{method}  {static} +builder () : OperativeBuilder
 	{method} +equals ( o : Object ) : boolean
 	{method} +getClearance () : ClearanceLevel
@@ -22,6 +29,8 @@ class Operative {
 	{method} +isRetired () : boolean
 	{method} +lastMissionDate () : Optional
 	{method}  {static} +newFor ( nameSpace : String , clock : Clock ) : Operative
+	{method}  {static} +newFor ( faction : String , nameSpace : String , clock : Clock ) : Operative
+	{method} +pseudonymize ( clock : Clock ) : Operative
 	{method} +retire ( clock : Clock ) : Operative
 	{method} +toBuilder () : OperativeBuilder
 	{method} +toString () : String
@@ -30,23 +39,28 @@ class Operative {
 
 class OperativeBuilder {
 	{field} -cosm$set : boolean
-	{field} -cosm$value : CosmReference
+	{field} -cosm$value : String
 	{field} -created : OffsetDateTime
 	{field} -deleted : OffsetDateTime
 	{field} -description : String
+	{field} -faction$set : boolean
+	{field} -faction$value : String
 	{field} -id : UUID
 	{field} -modified : OffsetDateTime
 	{field} -money : long
 	{field} -name : String
 	{field} -nameSpace : String
 	{field} -notes : String
+	{field} -occupation : String
+	{field} -portraitUrl : String
 	{field} -xp : long
 	{method} +build () : Operative
 	{method} +clearHistory () : OperativeBuilder
-	{method} +cosm ( cosm : CosmReference ) : OperativeBuilder
+	{method} +cosm ( cosm : String ) : OperativeBuilder
 	{method} +created ( created : OffsetDateTime ) : OperativeBuilder
 	{method} +deleted ( deleted : OffsetDateTime ) : OperativeBuilder
 	{method} +description ( description : String ) : OperativeBuilder
+	{method} +faction ( faction : String ) : OperativeBuilder
 	{method} +history ( history : Collection ) : OperativeBuilder
 	{method} +historyEntry ( historyEntry : OperativeHistoryEntry ) : OperativeBuilder
 	{method} +id ( id : UUID ) : OperativeBuilder
@@ -55,6 +69,8 @@ class OperativeBuilder {
 	{method} +name ( name : String ) : OperativeBuilder
 	{method} +nameSpace ( nameSpace : String ) : OperativeBuilder
 	{method} +notes ( notes : String ) : OperativeBuilder
+	{method} +occupation ( occupation : String ) : OperativeBuilder
+	{method} +portraitUrl ( portraitUrl : String ) : OperativeBuilder
 	{method} +toString () : String
 	{method} +xp ( xp : long ) : OperativeBuilder
 }
@@ -131,6 +147,43 @@ class OperativeNamingPolicy {
 	{field} {static} -PATTERN : Pattern
 	{method}  {static} -check ( field : String , value : String , result : List ) : void
 	{method} +violations ( operative : Operative ) : List
+	{method} +violationsOf ( operative : Operative ) : List
+}
+
+
+class OperativeProfilePolicy {
+	{field} {static} -HTTPS : String
+	{field} {static} +OCCUPATION_MAX_LENGTH : int
+	{field} {static} +PORTRAIT_MAX_LENGTH : int
+	{field} {static} -SLUG : Pattern
+	{field} {static} +SLUG_MAX_LENGTH : int
+	{field} {static} +SLUG_PATTERN : String
+	{field} {static} -UPLOADED_IMAGE : Pattern
+	{method}  {static} -checkPortrait ( url : String , result : List ) : void
+	{method}  {static} -checkSlug ( field : String , value : String , result : List ) : void
+	{method} +violationsOf ( operative : Operative ) : List
+}
+
+
+class Violation {
+	{field} {static} +LENGTH : String
+	{field} {static} +PATTERN : String
+	{field} {static} +PORTRAIT_URL : String
+	{field} {static} +REQUIRED : String
+	{field} {static} +SLUG : String
+	{field} {static} +UNKNOWN_COSM : String
+	{field} {static} +UNKNOWN_FACTION : String
+	{field} -args : List
+	{field} -code : String
+	{field} -field : String
+	{method} +args () : List
+	{method} +code () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +field () : String
+	{method} +hashCode () : int
+	{method} +message () : String
+	{method}  {static} +of ( field : String , code : String , args : Object[] ) : Violation
+	{method} +toString () : String
 }
 
 

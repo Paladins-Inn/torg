@@ -115,4 +115,10 @@ We adopt **htmx** as the hypermedia-driven interactivity library for the {system
 * https://htmx.org/docs/[htmx Documentation]
 * https://hypermedia.systems/[Hypermedia Systems]
 
+== Amendment (2026-12-14)
+
+The scope of this ADR is extended to the DCIS UI. The same rules apply: htmx partials for filters and paging, full page
+versus fragment responses, and bookmarkable URLs. The tenant is part of the path (`/operatives/{faction}/...`,
+{adr-043}), so every state-changing or filtered view stays addressable.
+
 <<<

@@ -1,0 +1,54 @@
+:adr-title: DCIS Multi-Tenancy by Faction
+:adr-state: Accepted
+:adr-date: 2026-12-14
+:adr-expires: ./.
+:adr-author: klenkes74
+:adr-body: klenkes74
+:adr-seq: 043
+:adr-short: ADR-{adr-seq}
+= {adr-short} -- {adr-title}
+include::partial$config.adoc[]
+
+[cols="<.<8h,<.<12a", frame="topbot", grid="rows"]
+|===
+| ADR | {adr-short}
+| Title | {adr-title}
+| State | {adr-state}
+| Author | {adr-author}
+| Decision Body | {adr-body}
+| Valid from | {adr-date}
+| Expires | {adr-expires}
+|===
+
+== Context
+
+The DCIS is a multi-tenant SaaS for all factions of the Possibility Wars, not only for the Delphi Council. Operatives of
+different factions must be separated, but a single user may act in several factions.
+
+== Decision
+
+. **Faction = tenant**, identified by a slug (e.g. `delphi-council`). The list of factions is configured
+  (`dcis.catalog.factions`, default faction `dcis.catalog.default-faction`); a faction catalog in the Torg Codex follows
+  later.
+. **The tenant travels in the URL path:** UI `/operatives/+{faction}+/...`, API `/operatives/api/factions/+{faction}+/...`
+  (`/api/factions/+{faction}+/...` below the context path). An unknown faction answers 404. The tenant never appears in
+  forms, filters or tiles; a select box in the sidebar switches it.
+. **Data separation** by the column `faction_slug`. Every use-case port takes the tenant explicitly; every query is
+  scoped to it. An operative of another faction answers 404 (no existence leak). The faction is set at creation from
+  the path and is immutable; a transfer workflow is a follow-up.
+. **Roles are global** (PLAYER/GM/JUDGE/ORGA/ADMIN, {adr-007}); the tenant only separates data.
+. **Authentication per {adr-007}:** the UI uses `oauth2Login` (CSRF on), the API is a stateless OAuth2 resource server
+  validating bearer JWTs (`/api/**`, CSRF off, fail-closed with 401 without issuer).
+  `KeycloakGroupJwtAuthenticationConverter` applies the same group logic as `KeycloakGroupAuthoritiesMapper`.
+. **Anonymous read, SSO write:** list and detail (UI and API), `GET /api/factions`, `GET /api/cosms` and `/images/**`
+  are public; every write needs a login.
+
+== Consequences
+
+* {adr-033} is amended: the DCIS is tenant-aware; the "one tenant" assumption is gone.
+* There is no asynchronous processing yet; once there is, the tenant and security context propagation rule of the
+  constitution (section II) applies.
+* Images ({adr-042}) and the reference lists are outside the tenant.
+* See the multi-tenancy concept for the operational rules.
+
+<<<

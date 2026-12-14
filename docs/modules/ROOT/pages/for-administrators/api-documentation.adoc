@@ -25,3 +25,57 @@ without a valid Discord signature.
 
 If you put the application behind a reverse proxy and do not want the documentation to be public, block
 `/swagger-ui.html`, `/swagger-ui/**` and `/v3/api-docs/**` at the proxy.
+
+== DCIS REST API
+
+The DCIS API ({adr-043}) is served below the context path `/operatives`, in the base path
+`/operatives/api/factions/+{faction}+`. An unknown faction answers `404`.
+
+[cols="2,1,3"]
+|===
+| Method and path | Access | Purpose
+
+| `GET /operatives?q&cosm&clearance&includeRetired&page&size` | anonymous
+| List (summary: id, name, cosm with slug and name, occupation, clearance, xp, portraitUrl, retired)
+
+| `GET /operatives/+{id}+` | anonymous
+| Detail with description and hired/modified/retired. `owner` only for the owner and ORGA/ADMIN, `notes` only for
+  ORGA/ADMIN, never `money`.
+
+| `POST /operatives` | login | Create; `201` with `Location`
+| `PUT /operatives/+{id}+` | login | Update
+| `POST /operatives/+{id}+/retirement` | login | Retire
+| `DELETE /operatives/+{id}+` | login | Pseudonymize; `204`
+|===
+
+Outside the tenant: `GET /operatives/api/factions` (faction list) and `GET /operatives/api/cosms` (cosm list) are
+anonymous; `POST /operatives/api/images` (image upload, multipart part `file`) needs a login. Images are read with
+`GET /operatives/images/+{id}+`.
+
+=== Authentication and media type
+
+* Write calls need a bearer JWT issued by Keycloak: `Authorization: Bearer <token>`. The service validates the token
+  against the issuer configured in `spring.security.oauth2.resourceserver.jwt.issuer-uri` (`SSO_ISSUER`); without an
+  issuer the API answers `401`. Roles come from the Keycloak groups of the token.
+* Media type: `application/vnd.1.3.6.1.4.1.33132.1.v1+json`.
+* Errors are `application/problem+json` (RFC 9457) with `400/422`, `403` and `404`.
+* Texts are localised from the `Accept-Language` header (en-GB, de, fr, es-ES); the response carries `Content-Language`.
+  Slugs and violation codes are language neutral.
+
+=== Configuration
+
+[cols="2,3"]
+|===
+| Key | Meaning
+
+| `dcis.catalog.default-faction` | Faction used for `/operatives/` (default `delphi-council`)
+| `dcis.catalog.factions` | List of faction slugs
+| `dcis.catalog.cosms` | List of cosm slugs (the 19 Codex cosms)
+| `torg.images.max-size` | Maximum image size (default 1MB)
+| `torg.images.upload-path` | Upload path (default `/api/images`; the Torg Codex uses `/admin/images`)
+| `torg.images.privileged-roles` | Roles that may delete foreign images (default `ORGA, ADMIN`)
+| `torg.i18n.supported-locales` | Supported languages (default `en-GB, de, fr, es-ES`)
+| `torg.i18n.default-locale` | Fallback language (default `en-GB`)
+| `torg.i18n.time-zone` | Zone for displayed dates (default `Europe/Berlin`)
+| `torg.i18n.cookie-name`, `torg.i18n.param-name` | Language cookie (`TORG_LANG`) and request parameter (`lang`)
+|===

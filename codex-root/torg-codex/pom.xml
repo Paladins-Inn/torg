@@ -45,5 +45,18 @@
       <artifactId>codex-data</artifactId>
       <version>1.3.0-SNAPSHOT</version>
     </dependency>
+
+    <!-- Shared image function (ADR-042): GET /images/{id} and POST ${torg.images.upload-path} -->
+    <dependency>
+      <groupId>de.paladins-inn.torg.core</groupId>
+      <artifactId>torg-images</artifactId>
+    </dependency>
+
+    <!-- OpenApiContract for the contract tests -->
+    <dependency>
+      <groupId>de.paladins-inn.torg.core</groupId>
+      <artifactId>torg-test-support</artifactId>
+      <scope>test</scope>
+    </dependency>
   </dependencies>
 </project>

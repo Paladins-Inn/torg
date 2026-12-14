@@ -70,6 +70,11 @@ Both applications also need the same developer-facing API documentation (Swagger
 * JUnit: Spring Boot 4.2 manages JUnit 6 (Jupiter 6.1); ArchUnit is used as `archunit-junit6` 1.5.x. Spring Cloud
   Contract keeps `testFramework` `JUNIT5`, which generates Jupiter tests that run on JUnit 6.
 * The JaCoCo coverage gate stays a module decision; the parent does not impose it.
+* Surefire and Failsafe remove the environment variables the applications read (`SPRING_PROFILES_*`,
+  `SPRING_DATASOURCE_*`, `EDITORIAL_*`, `SSO_*`, `DISCORD_*`, …; property `torg.test.excluded-environment-variables`
+  in this parent and in `torg-root`) from the forked test JVM. A developer's local configuration, e.g. a `.env` file
+  the IDE loads, would otherwise override the test configuration and change test results. New variables an
+  application reads are added to both lists.
 * Dependency rules, ArchUnit tests and module boundaries are unchanged.
 
 <<<

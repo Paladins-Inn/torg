@@ -43,4 +43,18 @@ class OperativeNamingPolicyTest {
         assertThat(policy.violations(Operative.builder().nameSpace("klenkes74").name("1nvalid name").build()))
                 .singleElement().asString().startsWith("name: The string must match");
     }
+
+    @Test
+    void reportsTranslatableViolationCodes() {
+        assertThat(policy.violationsOf(Operative.builder().nameSpace("ab").name(null).build()))
+                .extracting(Violation::field, Violation::code)
+                .containsExactly(
+                        org.assertj.core.groups.Tuple.tuple("nameSpace", Violation.LENGTH),
+                        org.assertj.core.groups.Tuple.tuple("name", Violation.REQUIRED));
+        assertThat(policy.violationsOf(Operative.builder().nameSpace("klenkes74").name("1nvalid").build()))
+                .singleElement().satisfies(violation -> {
+                    assertThat(violation.code()).isEqualTo(Violation.PATTERN);
+                    assertThat(violation.args()).containsExactly(OperativeNamingPolicy.NAME_PATTERN);
+                });
+    }
 }

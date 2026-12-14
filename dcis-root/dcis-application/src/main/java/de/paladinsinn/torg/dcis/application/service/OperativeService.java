@@ -11,20 +11,29 @@ import de.paladinsinn.torg.dcis.application.port.in.InvalidOperativeException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCommand;
+import de.paladinsinn.torg.dcis.application.port.in.OperativeFilter;
+import de.paladinsinn.torg.dcis.application.port.in.OperativeNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeQuery;
+import de.paladinsinn.torg.dcis.application.port.in.UnknownFactionException;
+import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePersistencePort;
+import de.paladinsinn.torg.dcis.application.port.out.OperativePortraitPort;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
 import de.paladinsinn.torg.dcis.domain.model.OperativeNamingPolicy;
+import de.paladinsinn.torg.dcis.domain.model.OperativeProfilePolicy;
+import de.paladinsinn.torg.dcis.domain.model.Violation;
 import lombok.extern.slf4j.Slf4j;
 
 import java.time.Clock;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Use cases for reading and changing operatives.
+ * Use cases for reading and changing operatives. The faction (tenant) is an explicit parameter of the tenant-scoped
+ * methods; an operative of another faction is reported as not found.
  *
  * @author klenkes74
  * @since 1.0.0
@@ -32,21 +41,33 @@ import java.util.UUID;
 @Slf4j
 public final class OperativeService implements OperativeQuery, OperativeCommand {
     private final OperativePersistencePort persistence;
+    private final CatalogReferencePort catalog;
+    private final OperativePortraitPort portraits;
     private final OperativeNamingPolicy namingPolicy;
+    private final OperativeProfilePolicy profilePolicy;
     private final Clock clock;
 
     /**
-     * @param persistence  the persistence of the operatives.
-     * @param namingPolicy the naming rules for operatives.
-     * @param clock        the clock for creation and retirement times.
+     * @param persistence   the persistence of the operatives.
+     * @param catalog       the known factions and cosms.
+     * @param portraits     the stored portrait images.
+     * @param namingPolicy  the naming rules for operatives.
+     * @param profilePolicy the profile rules for operatives.
+     * @param clock         the clock for creation and retirement times.
      */
     public OperativeService(
             final OperativePersistencePort persistence,
+            final CatalogReferencePort catalog,
+            final OperativePortraitPort portraits,
             final OperativeNamingPolicy namingPolicy,
+            final OperativeProfilePolicy profilePolicy,
             final Clock clock
     ) {
         this.persistence = Objects.requireNonNull(persistence, "persistence");
+        this.catalog = Objects.requireNonNull(catalog, "catalog");
+        this.portraits = Objects.requireNonNull(portraits, "portraits");
         this.namingPolicy = Objects.requireNonNull(namingPolicy, "namingPolicy");
+        this.profilePolicy = Objects.requireNonNull(profilePolicy, "profilePolicy");
         this.clock = Objects.requireNonNull(clock, "clock");
     }
 
@@ -56,6 +77,11 @@ public final class OperativeService implements OperativeQuery, OperativeCommand 
         Optional<Operative> result = persistence.findById(id);
         log.debug("Loaded operative. id={}, found={}", id, result.isPresent());
         return result;
+    }
+
+    @Override
+    public Optional<Operative> findById(final String faction, final UUID id) {
+        return findById(id).filter(operative -> faction.equals(operative.getFaction()));
     }
 
     @Override
@@ -91,47 +117,126 @@ public final class OperativeService implements OperativeQuery, OperativeCommand 
     }
 
     @Override
+    public Page<Operative> search(final String faction, final OperativeFilter filter, final PageRequest request) {
+        log.debug("Searching operatives. faction={}, page={}, size={}", faction, request.page(), request.size());
+        Page<Operative> result = persistence.search(faction, filter, request);
+        log.debug("Searched operatives. faction={}, page={}/{}, total={}",
+                faction, result.page(), result.totalPages(), result.totalElements());
+        return result;
+    }
+
+    @Override
     public Operative newOperative(final String owner) {
         log.debug("Preparing new operative. owner={}", owner);
         return Operative.newFor(owner, clock);
     }
 
     @Override
+    public Operative newOperative(final String faction, final String owner) {
+        log.debug("Preparing new operative. faction={}, owner={}", faction, owner);
+        return Operative.newFor(faction, owner, clock);
+    }
+
+    @Override
     public Operative save(final Operative operative, final OperativeCaller caller) {
         log.debug("Saving operative. operative={}, caller={}", operative.getId(), caller.name());
+        return store(operative.getFaction(), false, operative, storedOf(operative), caller);
+    }
 
-        Optional<Operative> stored = Optional.ofNullable(operative.getId()).flatMap(persistence::findById);
+    @Override
+    public Operative save(final String faction, final Operative operative, final OperativeCaller caller) {
+        log.debug("Saving operative. faction={}, operative={}, caller={}", faction, operative.getId(), caller.name());
+
+        if (!catalog.isKnownFaction(faction)) {
+            log.info("Operative not saved: unknown faction. faction={}", faction);
+            throw new UnknownFactionException(faction);
+        }
+
+        Optional<Operative> stored = storedOf(operative);
+        if (stored.isPresent() && !faction.equals(stored.get().getFaction())) {
+            // Same reaction as for a missing operative: no hint that the id exists in another faction.
+            log.info("Operative not saved: belongs to another faction. faction={}, operative={}",
+                    faction, operative.getId());
+            throw new OperativeNotFoundException(faction, operative.getId());
+        }
+
+        return store(faction, true, operative, stored, caller);
+    }
+
+    private Optional<Operative> storedOf(final Operative operative) {
+        return Optional.ofNullable(operative.getId()).flatMap(persistence::findById);
+    }
+
+    private Operative store(
+            final String faction,
+            final boolean tenantScoped,
+            final Operative operative,
+            final Optional<Operative> stored,
+            final OperativeCaller caller
+    ) {
         // Ownership is checked against the submitted data and, for existing operatives, against the stored record,
         // so a foreign operative can not be changed by submitting its id with the caller's own namespace.
         authorize(operative, caller);
         stored.ifPresent(original -> authorize(original, caller));
 
-        Operative toSave = caller.isPrivileged() ? operative : protectKnightData(operative, stored, caller);
+        Operative toSave = stored
+                .map(original -> caller.isPrivileged() ? privilegedUpdate(operative, original)
+                        : playerUpdate(operative, original))
+                .orElseGet(() -> createFor(faction, operative, caller));
 
-        List<String> violations = namingPolicy.violations(toSave);
+        List<Violation> violations = new ArrayList<>(namingPolicy.violationsOf(toSave));
+        violations.addAll(profilePolicy.violationsOf(toSave));
+        if (tenantScoped && toSave.getCosm() != null && !catalog.isKnownCosm(toSave.getCosm())) {
+            violations.add(Violation.of("cosm", Violation.UNKNOWN_COSM, toSave.getCosm()));
+        }
         if (!violations.isEmpty()) {
             log.info("Operative not saved: data is invalid. operative={}, errors={}", operative.getId(), violations);
-            throw new InvalidOperativeException(violations);
+            throw InvalidOperativeException.of(violations);
         }
 
         Operative result = persistence.save(toSave);
+        stored.filter(original -> original.getPortraitUrl() != null
+                        && !original.getPortraitUrl().equals(toSave.getPortraitUrl()))
+                .ifPresent(original -> portraits.delete(original.getPortraitUrl(), original.getNameSpace()));
         log.info("Operative saved. operative={}, caller={}", result.getId(), caller.name());
         return result;
     }
 
+    /** Privileged callers change everything except faction and namespace (and the lifecycle timestamps). */
+    private static Operative privilegedUpdate(final Operative operative, final Operative stored) {
+        return operative.toBuilder()
+                .faction(stored.getFaction())
+                .nameSpace(stored.getNameSpace())
+                .created(stored.getCreated())
+                .deleted(stored.getDeleted())
+                .build();
+    }
+
+    /** Players may only change name, description, cosm, occupation and portrait of existing operatives. */
+    private static Operative playerUpdate(final Operative operative, final Operative stored) {
+        log.debug("Player may only change the profile of an existing operative. operative={}", operative.getId());
+        return stored.toBuilder()
+                .name(operative.getName())
+                .description(operative.getDescription())
+                .cosm(operative.getCosm())
+                .occupation(operative.getOccupation())
+                .portraitUrl(operative.getPortraitUrl())
+                .build();
+    }
+
     /**
-     * Players may only rename existing operatives. New operatives of players start without XP, money, history
-     * and Delphi Council notes.
+     * New operatives belong to the faction. New operatives of players start without XP, money, history and Delphi
+     * Council notes and in the namespace of the player.
      */
-    private Operative protectKnightData(
-            final Operative operative, final Optional<Operative> stored, final OperativeCaller caller) {
-        if (stored.isPresent()) {
-            log.debug("Player may only change the name of an existing operative. operative={}", operative.getId());
-            return stored.get().toBuilder().name(operative.getName()).build();
+    private static Operative createFor(
+            final String faction, final Operative operative, final OperativeCaller caller) {
+        Operative.OperativeBuilder builder = operative.toBuilder().faction(faction);
+        if (caller.isPrivileged()) {
+            return builder.build();
         }
 
         log.debug("Player creates a new operative. operative={}", operative.getId());
-        return operative.toBuilder()
+        return builder
                 .nameSpace(caller.name())
                 .xp(0)
                 .money(0)
@@ -145,7 +250,17 @@ public final class OperativeService implements OperativeQuery, OperativeCommand 
         log.debug("Retiring operative. operative={}, caller={}", operative.getId(), caller.name());
 
         // Retire the stored state, not submitted data, so no other changes can be smuggled in.
-        Operative target = Optional.ofNullable(operative.getId()).flatMap(persistence::findById).orElse(operative);
+        Operative target = storedOf(operative).orElse(operative);
+        return retireStored(target, caller);
+    }
+
+    @Override
+    public Operative retire(final String faction, final UUID id, final OperativeCaller caller) {
+        log.debug("Retiring operative. faction={}, operative={}, caller={}", faction, id, caller.name());
+        return retireStored(require(faction, id), caller);
+    }
+
+    private Operative retireStored(final Operative target, final OperativeCaller caller) {
         authorize(target, caller);
 
         Operative result = persistence.save(target.retire(clock));
@@ -154,18 +269,38 @@ public final class OperativeService implements OperativeQuery, OperativeCommand 
     }
 
     @Override
+    public Operative pseudonymize(final String faction, final UUID id, final OperativeCaller caller) {
+        log.debug("Pseudonymizing operative. faction={}, operative={}, caller={}", faction, id, caller.name());
+        return pseudonymizeStored(require(faction, id), caller);
+    }
+
+    @Override
     public void delete(final Operative operative, final OperativeCaller caller) {
         log.debug("Deleting operative. operative={}, caller={}", operative.getId(), caller.name());
 
-        Optional<Operative> stored = Optional.ofNullable(operative.getId()).flatMap(persistence::findById);
+        Optional<Operative> stored = storedOf(operative);
         if (stored.isEmpty()) {
             log.info("Operative not deleted: not found. operative={}", operative.getId());
             return;
         }
-        authorize(stored.get(), caller);
 
-        persistence.deleteById(stored.get().getId());
-        log.info("Operative deleted. operative={}, caller={}", operative.getId(), caller.name());
+        pseudonymizeStored(stored.get(), caller);
+    }
+
+    private Operative pseudonymizeStored(final Operative target, final OperativeCaller caller) {
+        authorize(target, caller);
+
+        Operative result = persistence.save(target.pseudonymize(clock));
+        Optional.ofNullable(target.getPortraitUrl()).ifPresent(url -> portraits.delete(url, target.getNameSpace()));
+        log.info("Operative pseudonymized. operative={}, caller={}", result.getId(), caller.name());
+        return result;
+    }
+
+    private Operative require(final String faction, final UUID id) {
+        return findById(faction, id).orElseThrow(() -> {
+            log.info("Operative not found. faction={}, operative={}", faction, id);
+            return new OperativeNotFoundException(faction, id);
+        });
     }
 
     private static void authorize(final Operative operative, final OperativeCaller caller) {

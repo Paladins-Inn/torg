@@ -11,7 +11,6 @@ import lombok.*;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 /**
  * JPA entity of an operative (Storm Knight); mapped to the domain model by the persistence adapter.
@@ -19,7 +18,8 @@ import java.util.UUID;
 @Entity
 @Table(
         name = "dcis_operative",
-        uniqueConstraints = @UniqueConstraint(name = "dcis_operative_namespace_name_uk", columnNames = {"namespace", "name"})
+        uniqueConstraints = @UniqueConstraint(name = "dcis_operative_namespace_name_uk", columnNames = {"namespace", "name"}),
+        indexes = @Index(name = "dcis_operative_faction_idx", columnList = "faction_slug")
 )
 @Access(AccessType.FIELD)
 @Getter
@@ -36,11 +36,17 @@ public class Operative extends DcisEntity {
     @ToString.Include
     private String name;
 
-    @Column(name = "cosm_id", nullable = false)
-    private UUID cosmId;
+    @Column(name = "faction_slug", length = 128, nullable = false)
+    private String factionSlug;
 
-    @Column(name = "cosm_name", length = 100, nullable = false)
-    private String cosmName;
+    @Column(name = "cosm_slug", length = 128, nullable = false)
+    private String cosmSlug;
+
+    @Column(name = "occupation", length = 100)
+    private String occupation;
+
+    @Column(name = "portrait_url", length = 500)
+    private String portraitUrl;
 
     @Column(name = "xp", nullable = false)
     private long xp;

@@ -6,6 +6,7 @@
 package de.paladinsinn.torg.dcis.security;
 
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 
@@ -21,11 +22,16 @@ import java.util.stream.Collectors;
  */
 public final class OperativeCallerFactory {
     /**
-     * @param authentication the authentication of the current request.
+     * @param authentication the authentication of the current request; {@code null}, anonymous or not authenticated
+     *                       yields {@link OperativeCaller#anonymous()}.
      * @return the caller with its roles (without {@code ROLE_} prefix).
      */
     public OperativeCaller from(final Authentication authentication) {
-        Objects.requireNonNull(authentication, "authentication");
+        if (authentication == null
+                || authentication instanceof AnonymousAuthenticationToken
+                || !authentication.isAuthenticated()) {
+            return OperativeCaller.anonymous();
+        }
 
         Set<String> roles = authentication.getAuthorities().stream()
                 .map(GrantedAuthority::getAuthority)

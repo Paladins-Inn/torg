@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.dcis.application.port.in;
 
+import de.paladinsinn.torg.dcis.domain.model.Violation;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -28,5 +29,25 @@ class OperativeExceptionsTest {
 
         assertThat(exception.getViolations()).containsExactly("name must not be null.");
         assertThat(exception).hasMessageContaining("name must not be null.");
+    }
+
+    @Test
+    void invalidOperativeCarriesTheViolationCodes() {
+        Violation violation = Violation.of("cosm", Violation.UNKNOWN_COSM, "narnia");
+
+        InvalidOperativeException exception = InvalidOperativeException.of(List.of(violation));
+
+        assertThat(exception.violationCodes()).containsExactly(violation);
+        assertThat(exception.getViolations()).containsExactly(violation.message());
+        assertThat(new InvalidOperativeException(List.of("x")).violationCodes()).isEmpty();
+    }
+
+    @Test
+    void notFoundAndUnknownFactionNameTheirSubject() {
+        UUID id = UUID.randomUUID();
+
+        assertThat(new OperativeNotFoundException("delphi-council", id))
+                .hasMessageContaining("delphi-council").hasMessageContaining(id.toString());
+        assertThat(new UnknownFactionException("nope")).hasMessageContaining("nope");
     }
 }

@@ -1,0 +1,70 @@
+:adr-title: Operative Profile and Pseudonymization
+:adr-state: Accepted
+:adr-date: 2026-12-14
+:adr-expires: ./.
+:adr-author: klenkes74
+:adr-body: klenkes74
+:adr-seq: 041
+:adr-short: ADR-{adr-seq}
+= {adr-short} -- {adr-title}
+include::partial$config.adoc[]
+
+[cols="<.<8h,<.<12a", frame="topbot", grid="rows"]
+|===
+| ADR | {adr-short}
+| Title | {adr-title}
+| State | {adr-state}
+| Author | {adr-author}
+| Decision Body | {adr-body}
+| Valid from | {adr-date}
+| Expires | {adr-expires}
+|===
+
+== Context
+
+The DCIS wireframe `operator-details.puml` did not match the `Operative` model of {adr-033}. {adr-033} allowed players
+to change only the name of their operative and treated deleting as removing the row. The DCIS now gets a UI and a REST
+API ({adr-043}) and needs a richer profile, clear edit rights and a deletion that respects the data protection concept.
+
+== Decision
+
+. **Profile fields.**
+  * `cosm` is stored only as a slug (`core-earth`, default) and replaces the id + name pair (`CosmReference` stays
+    unchanged in `codex-domain`). Display names are a presentation concern ({adr-044}).
+  * `faction` is the tenant slug ({adr-043}).
+  * `occupation` is new free text (at most 100 characters).
+  * `portraitUrl` is either `/images/<uuid>` (an upload, {adr-042}) or an external `https://` URL (at most 500
+    characters).
+  * Slugs match `^[a-z0-9]+(-[a-z0-9]+)*$` (at most 128 characters). `OperativeProfilePolicy` checks the rules; policy
+    violations carry codes (`Violation(field, code, args)`) that UI and API translate. The existing string violations
+    stay unchanged.
+  * `money` stays in the model and the database but is neither shown in the UI nor in the API.
+  * Cosm and faction slugs must be known to the configured catalog (`CatalogReferencePort`).
+. **Edit and visibility rights** (`OperativeVisibility`).
+  * The owner or a privileged caller (ORGA/ADMIN) may edit an operative.
+  * Players may change name, description, portrait, cosm and occupation of their own operative.
+  * XP and notes may be changed only by ORGA/ADMIN. Notes are visible only to ORGA/ADMIN; the owner is visible only to
+    the owner and to privileged callers.
+  * The list and the read-only detail page are anonymous; every write needs SSO.
+. **Delete = pseudonymize.** Deleting an operative (UI, API, `OperativeCommand.delete`) pseudonymizes it instead of
+  removing the row: the namespace becomes `torganized-play`, the name `pseudonym-<id without dashes>`, description and
+  portrait are removed (an uploaded image is deleted through `OperativePortraitPort`, only for own `/images/<uuid>`),
+  the operative is retired. A replaced portrait is deleted the same way. The image is deleted on behalf of the owner
+  of the operative (its namespace) and never as a privileged user, so the shared image function ({adr-042}) refuses
+  to delete an image of another user that was entered as portrait; that image stays. History and faction stay. Retiring is a separate status change without
+  data removal.
+. **Migration.** The schema changes ship as one deployment under the exception of {adr-018}: the DCIS is not in
+  production yet, and the `contract` changeset is ordered strictly after the `migrate` changeset in the same changelog
+  (`2026-12-14-001-expand`, `-002-migrate`, `-003-contract`). `migrate` sets `faction_slug = 'delphi-council'` and
+  derives `cosm_slug` from `cosm_id` for the 19 Codex cosm ids (otherwise `core-earth`).
+
+== Consequences
+
+* {adr-033} is amended: players may change more than the name, delete means pseudonymize, the cosm is stored as a slug.
+* Pseudonymized data stays in the history, which keeps statistics and audit consistent; personal data is removed as the
+  data protection concept requires.
+* External portrait URLs leak the viewer's IP address to the third party. The UI renders them with
+  `referrerpolicy="no-referrer"` (see data protection concept).
+* Existing operative tests change only where the behaviour changes (delete, player rights, slug cosm).
+
+<<<

@@ -30,6 +30,20 @@ public record OperativeCaller(String name, Set<String> roles) {
     }
 
     /**
+     * @return the caller for requests without authentication (empty name, no roles).
+     */
+    public static OperativeCaller anonymous() {
+        return new OperativeCaller("", Set.of());
+    }
+
+    /**
+     * @return {@code true} if the caller is not authenticated.
+     */
+    public boolean isAnonymous() {
+        return name.isEmpty();
+    }
+
+    /**
      * @return {@code true} if the caller may change every operative.
      */
     public boolean isPrivileged() {
@@ -41,6 +55,6 @@ public record OperativeCaller(String name, Set<String> roles) {
      * @return {@code true} if the caller owns operatives of this namespace.
      */
     public boolean owns(final String nameSpace) {
-        return name.equals(nameSpace);
+        return !isAnonymous() && name.equals(nameSpace);
     }
 }

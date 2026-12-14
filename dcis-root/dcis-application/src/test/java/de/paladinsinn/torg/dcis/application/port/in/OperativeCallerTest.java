@@ -41,4 +41,16 @@ class OperativeCallerTest {
     void requiresAName() {
         assertThatNullPointerException().isThrownBy(() -> new OperativeCaller(null, Set.of()));
     }
+
+    @Test
+    void anonymousCallersOwnNothingAndHaveNoRights() {
+        OperativeCaller anonymous = OperativeCaller.anonymous();
+
+        assertThat(anonymous.isAnonymous()).isTrue();
+        assertThat(anonymous.name()).isEmpty();
+        assertThat(anonymous.roles()).isEmpty();
+        assertThat(anonymous.isPrivileged()).isFalse();
+        assertThat(anonymous.owns("")).isFalse();
+        assertThat(new OperativeCaller("klenkes74", Set.of()).isAnonymous()).isFalse();
+    }
 }

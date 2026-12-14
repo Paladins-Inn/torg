@@ -1,0 +1,53 @@
+= Multi-Tenancy (DCIS)
+include::partial$config.adoc[]
+
+The Delphi Council Information System (DCIS) is a multi-tenant SaaS for all factions of the Possibility Wars.
+The decision is recorded in {adr-043}.
+
+== Tenant = Faction
+
+* The tenant is the faction, identified by a slug (e.g. `delphi-council`).
+* The list of factions is configured (`dcis.catalog.factions`); the Torg Codex faction entity follows later.
+* The faction is stored with every operative (`faction_slug`). It is set at creation from the path and does not change;
+  a transfer workflow is a follow-up.
+
+== Tenant Resolution
+
+The tenant travels in the URL path; there is no header or session based tenant.
+
+[cols="1,2"]
+|===
+| Surface | Path
+
+| UI | `/operatives/+{faction}+/...`
+| API | `/operatives/api/factions/+{faction}+/...`
+|===
+
+An unknown faction answers 404. The tenant lists (`GET /api/factions`) and the cosm list (`GET /api/cosms`) as well as
+images (`/images/**`) are outside the tenant. The faction does not appear in any form, filter or tile; a select box at
+the bottom of the sidebar navigates to the same page type in another faction (from a detail page to the list).
+
+== Data Separation
+
+* Every driving port takes the tenant as an explicit parameter; there is no ambient tenant state in the domain.
+* Every query is scoped by `faction_slug`.
+* An operative that belongs to another faction answers 404, exactly like a missing one, so the existence of an
+  operative is not leaked across tenants.
+* Saving checks that the tenant and the cosm slugs are known to the configured catalog; an existing operative keeps its
+  stored faction, a mismatch is "not found".
+
+== Roles
+
+Roles (PLAYER, GM, JUDGE, ORGA, ADMIN) are *global* ({adr-007}); the tenant only separates data. The UI authenticates
+with `oauth2Login`, the API is an OAuth2 resource server validating bearer JWTs. Reading (list, detail) is anonymous;
+every write needs a login.
+
+== Asynchronous Processing
+
+There is no asynchronous processing yet. Once there is, the tenant and security context propagation rule of the
+constitution (section II) applies: tenant and authorities are propagated explicitly and cleared after execution.
+
+== Testing
+
+Tenant isolation is proven by tests: an operative of faction A is neither visible nor changeable through faction B,
+and an unknown faction answers 404 in UI and API.

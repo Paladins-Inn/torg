@@ -1,8 +1,8 @@
 package de.paladinsinn.torg.codex.web.admin;
 
-import de.paladinsinn.torg.codex.api.contract.OpenApiContract;
-import de.paladinsinn.torg.codex.api.contract.OpenApiContract.ContractRequest;
-import de.paladinsinn.torg.codex.api.contract.OpenApiContract.ContractResponse;
+import de.paladinsinn.torg.core.test.contract.OpenApiContract;
+import de.paladinsinn.torg.core.test.contract.OpenApiContract.ContractRequest;
+import de.paladinsinn.torg.core.test.contract.OpenApiContract.ContractResponse;
 import de.paladinsinn.torg.codex.application.port.out.EditorialIdentityPort;
 import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.persistence.EntityManager;

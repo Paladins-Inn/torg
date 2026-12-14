@@ -1,0 +1,181 @@
+# Fixture of OpenApiContractExtendedTest: the less common parts of an OpenAPI 3.0 document.
+openapi: 3.0.3
+info:
+  title: Extended contract helper fixture
+  version: 1.0.0
+paths:
+  /items:
+    summary: not an operation
+    get:
+      security:
+        - basic: []
+        - key: []
+      parameters:
+        - name: ids
+          in: query
+          schema:
+            type: array
+            items: { type: integer }
+        - name: refs
+          in: query
+          schema:
+            type: array
+            items: { $ref: '#/components/schemas/Number' }
+        - name: flag
+          in: query
+          schema: { type: boolean }
+        - name: price
+          in: query
+          schema: { type: number, minimum: 0 }
+        - name: kind
+          in: query
+          schema: { $ref: '#/components/schemas/Kind' }
+        - name: required-query
+          in: query
+          required: true
+          schema: { type: string }
+        - name: X-Trace
+          in: header
+          schema: { type: string, maxLength: 3 }
+        - name: X-Needed
+          in: header
+          required: true
+          schema: { type: string }
+        - name: Accept
+          in: header
+          required: true
+          schema: { type: string }
+        - name: bare
+          in: query
+        - name: broken
+          in: query
+          schema: null
+        - name: session
+          in: cookie
+          required: false
+          schema: { type: string }
+      responses:
+        '200':
+          $ref: '#/components/responses/Page'
+        '4XX':
+          description: client error
+        '5xx':
+          description: server error
+        default:
+          description: anything else
+          content:
+            text/plain:
+              schema: { type: string, maxLength: 1 }
+    post:
+      security:
+        - apiKeyQuery: []
+          oauth: []
+      requestBody:
+        content:
+          text/plain:
+            schema: { type: string }
+          application/json:
+            schema: { type: object, properties: { '$ref': { type: string } } }
+      responses:
+        '201':
+          description: created
+          headers:
+            X-Rate:
+              schema: { type: integer }
+            X-Optional:
+              schema: { type: string }
+            X-Plain: {}
+            Location:
+              $ref: '#/components/headers/Location'
+  /items/special:
+    get:
+      responses:
+        '200': { description: the special one }
+  /items/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: integer }
+    get:
+      parameters:
+        - $ref: '#/components/parameters/Verbose'
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer, maximum: 100 }
+      responses:
+        '200':
+          description: wildcard media types
+          content:
+            application/*:
+              schema: { type: object }
+            text/*: {}
+    delete:
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '204': { description: gone }
+    patch:
+      responses:
+        '200': { $ref: '#/components/responses/CycleA' }
+    put:
+      responses:
+        '200': { $ref: 'other.yaml#/components/responses/Foreign' }
+  /secured:
+    get:
+      security:
+        - basic: []
+          key: []
+      responses:
+        '200': { description: ok }
+  /nosecurity:
+    get:
+      responses:
+        '200': { description: ok }
+    post:
+      requestBody:
+        content: {}
+      responses:
+        '200': { description: ok }
+    put:
+      requestBody:
+        content:
+          application/json: {}
+          text/plain:
+            schema: { type: string }
+      responses:
+        '200': { description: ok }
+components:
+  securitySchemes:
+    basic: { type: http, scheme: basic }
+    key: { type: apiKey, in: header, name: X-Key }
+    apiKeyQuery: { type: apiKey, in: query, name: k }
+    oauth: { type: oauth2, flows: { implicit: { authorizationUrl: 'https://x.invalid/a', scopes: {} } } }
+  parameters:
+    Verbose:
+      name: verbose
+      in: query
+      schema: { type: boolean }
+  headers:
+    Location:
+      required: true
+      schema: { type: string, format: uri }
+  responses:
+    Page:
+      description: a page
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [count]
+            properties:
+              count: { type: integer }
+    CycleA: { $ref: '#/components/responses/CycleB' }
+    CycleB: { $ref: '#/components/responses/CycleA' }
+  schemas:
+    Number: { type: number }
+    Kind: { type: string, enum: [a, b] }

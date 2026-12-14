@@ -1,0 +1,46 @@
+/*
+ * Copyright (c) 2026 Roland T. Lichti
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+package de.paladinsinn.torg.dcis.web.model;
+
+/**
+ * The read-only detail page. {@code owner} and {@code notes} are {@code null} unless the viewer may see them.
+ *
+ * @param frame       the layout data.
+ * @param id          the operative id.
+ * @param name        the name.
+ * @param cosm        the cosm display name.
+ * @param occupation  the occupation, {@code null} for none.
+ * @param xp          the XP with the clearance, e.g. "10 (α - Alpha)".
+ * @param status      the status display name.
+ * @param hired       when the operative was created.
+ * @param modified    when the operative was last modified.
+ * @param retiredAt   when the operative was retired, empty for none.
+ * @param description the public description, {@code null} for none.
+ * @param owner       the player; only for the owner and privileged users.
+ * @param notes       the internal notes; only for privileged users.
+ * @param portraitSrc the portrait source, {@code null} for none.
+ * @param canEdit     whether the viewer may edit the operative.
+ * @param editUrl     the edit page.
+ */
+public record DetailView(
+        Frame frame,
+        String id,
+        String name,
+        String cosm,
+        String occupation,
+        String xp,
+        String status,
+        String hired,
+        String modified,
+        String retiredAt,
+        String description,
+        String owner,
+        String notes,
+        String portraitSrc,
+        boolean canEdit,
+        String editUrl
+) {
+}

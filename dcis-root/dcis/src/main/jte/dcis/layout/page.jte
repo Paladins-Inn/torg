@@ -1,0 +1,44 @@
+@param de.paladinsinn.torg.dcis.web.model.Frame frame
+@param String title
+@param gg.jte.Content content
+
+!{var t = frame.t();}
+<!DOCTYPE html>
+<html lang="${t.languageTag()}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    @if(frame.csrf() != null)
+        <meta name="_csrf" content="${frame.csrf().token()}">
+        <meta name="_csrf_header" content="${frame.csrf().headerName()}">
+        <meta name="_csrf_parameter" content="${frame.csrf().parameterName()}">
+    @endif
+    <title>${title} - ${t.text("brand.name")}</title>
+    <link rel="stylesheet" href="${frame.ctx()}/webjars/bootstrap/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="${frame.ctx()}/webjars/bootstrap-icons/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="${frame.ctx()}/themes/dcis/dcis.css">
+</head>
+<body class="dcis-theme">
+<a class="dcis-skip-link visually-hidden-focusable" href="#dcis-main">${t.text("nav.skip")}</a>
+<div class="dcis-top-bar d-flex d-lg-none align-items-center justify-content-between px-3 py-2">
+    <a class="dcis-brand" href="${frame.listUrl()}">${t.text("brand.name")}</a>
+    <button class="btn btn-outline-light btn-sm" type="button" data-bs-toggle="offcanvas"
+            data-bs-target="#dcisSidebar" aria-controls="dcisSidebar" aria-label="${t.text("nav.toggle")}">
+        <i class="bi bi-list fs-4"></i>
+    </button>
+</div>
+<div class="d-flex flex-column flex-lg-row dcis-body-row">
+    @template.dcis.layout.sidebar(frame = frame)
+    <div class="d-flex flex-column flex-grow-1" style="min-width: 0;">
+        <main id="dcis-main" class="dcis-main container py-4" tabindex="-1">
+            ${content}
+        </main>
+        @template.dcis.layout.footer(frame = frame)
+    </div>
+</div>
+<script src="${frame.ctx()}/webjars/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+<script src="${frame.ctx()}/webjars/htmx.org/dist/htmx.min.js"></script>
+<script src="${frame.ctx()}/js/csrf.js"></script>
+<script src="${frame.ctx()}/js/dcis.js"></script>
+</body>
+</html>

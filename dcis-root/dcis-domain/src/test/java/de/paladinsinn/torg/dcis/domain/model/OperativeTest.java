@@ -6,7 +6,6 @@
 package de.paladinsinn.torg.dcis.domain.model;
 
 import de.paladinsinn.torg.codex.domain.model.ClearanceLevel;
-import de.paladinsinn.torg.codex.domain.model.CosmReference;
 import org.junit.jupiter.api.Test;
 
 import java.time.Clock;
@@ -34,6 +33,9 @@ class OperativeTest {
         assertThat(operative.getModified()).isEqualTo(NOW);
         assertThat(operative.getDeleted()).isNull();
         assertThat(operative.getCosm()).isEqualTo(Operative.CORE_EARTH);
+        assertThat(operative.getFaction()).isEqualTo(Operative.DEFAULT_FACTION);
+        assertThat(operative.getOccupation()).isNull();
+        assertThat(operative.getPortraitUrl()).isNull();
         assertThat(operative.getXp()).isZero();
         assertThat(operative.getMoney()).isZero();
         assertThat(operative.getHistory()).isEmpty();
@@ -42,9 +44,54 @@ class OperativeTest {
     }
 
     @Test
-    void coreEarthReferencesTheCodexCatalogEntry() {
-        assertThat(Operative.CORE_EARTH)
-                .isEqualTo(new CosmReference(UUID.fromString("f56ffdc1-8637-4ebb-835f-4a39e24f21da"), "Core Earth"));
+    void defaultsAreSlugs() {
+        assertThat(Operative.CORE_EARTH).isEqualTo("core-earth");
+        assertThat(Operative.DEFAULT_FACTION).isEqualTo("delphi-council");
+    }
+
+    @Test
+    void newOperativeBelongsToTheGivenFaction() {
+        Operative operative = Operative.newFor("other-faction", "klenkes74", CLOCK);
+
+        assertThat(operative.getFaction()).isEqualTo("other-faction");
+        assertThat(operative.getNameSpace()).isEqualTo("klenkes74");
+    }
+
+    @Test
+    void pseudonymizingRemovesPersonalDataAndRetires() {
+        UUID id = UUID.randomUUID();
+        Operative original = Operative.builder()
+                .id(id).faction("other-faction").nameSpace("klenkes74").name("Quin")
+                .cosm("aysle").occupation("Pilot").portraitUrl("/images/" + UUID.randomUUID())
+                .description("Secret").notes("internal").xp(120).money(400)
+                .historyEntry(mission("first", NOW))
+                .modified(NOW.minusDays(3))
+                .build();
+
+        Operative pseudonym = original.pseudonymize(CLOCK);
+
+        assertThat(pseudonym.getNameSpace()).isEqualTo(Operative.PSEUDONYM_NAMESPACE).isEqualTo("torganized-play");
+        assertThat(pseudonym.getName()).isEqualTo("pseudonym-" + id.toString().replace("-", ""));
+        assertThat(new OperativeNamingPolicy().violationsOf(pseudonym)).isEmpty();
+        assertThat(pseudonym.getDescription()).isNull();
+        assertThat(pseudonym.getPortraitUrl()).isNull();
+        assertThat(pseudonym.getDeleted()).isEqualTo(NOW);
+        assertThat(pseudonym.getModified()).isEqualTo(NOW);
+        assertThat(pseudonym.getFaction()).isEqualTo("other-faction");
+        assertThat(pseudonym.getCosm()).isEqualTo("aysle");
+        assertThat(pseudonym.getOccupation()).isEqualTo("Pilot");
+        assertThat(pseudonym.getNotes()).isEqualTo("internal");
+        assertThat(pseudonym.getXp()).isEqualTo(120);
+        assertThat(pseudonym.getMoney()).isEqualTo(400);
+        assertThat(pseudonym.getHistory()).hasSize(1);
+    }
+
+    @Test
+    void pseudonymizingKeepsAnExistingRetirementTime() {
+        OffsetDateTime earlier = NOW.minusDays(5);
+        Operative retired = Operative.builder().id(UUID.randomUUID()).deleted(earlier).build();
+
+        assertThat(retired.pseudonymize(CLOCK).getDeleted()).isEqualTo(earlier);
     }
 
     @Test

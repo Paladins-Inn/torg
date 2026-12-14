@@ -109,4 +109,11 @@ We adopt **Bootstrap 5** as the CSS and UI component framework, paired with **Bo
 * https://getbootstrap.com/docs/5.3/[Bootstrap 5 Documentation]
 * https://icons.getbootstrap.com/[Bootstrap Icons]
 
+== Amendment (2026-12-14)
+
+The scope of this ADR is extended to the DCIS (`dcis` module): it has its own JTE layout (`layout/page.jte`, sidebar,
+footer) and its own theme `themes/dcis/dcis.css`, but follows the same rules as the Torg Codex for Bootstrap 5 and
+Bootstrap Icons. The DCIS must not use `codex.web`; shared static helpers (e.g. `csrf.js`) are copied. Texts come from
+resource bundles ({adr-044}).
+
 <<<

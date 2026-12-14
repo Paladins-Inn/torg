@@ -1,0 +1,109 @@
+' Wireframe: DCIS - Operative List (anonymous)
+'
+' Source of truth for the implementation:
+'   dcis-root/dcis/src/main/jte/dcis/pages/list.jte  (tiles: dcis/fragments/operativeTile.jte)
+'   dcis-root/dcis/src/main/jte/dcis/layout/{page,sidebar,footer}.jte
+'
+' State shown: desktop (Bootstrap >= lg, sidebar always visible), anonymous visitor (read-only).
+' Below lg the sidebar becomes an offcanvas behind a top bar with logo and burger button.
+' Icons: PlantUML uses OpenIconic (<&name>); the real page uses Bootstrap Icons (bi-*).
+@startsalt
+title DCIS - Operative List (desktop, anonymous)
+{+
+{
+!include fragments/sidebar-anonymous.iuml
+} | {
+    {
+      <b><size:14><&list> Operative List</size></b>
+    }
+    {
+      {
+        Name | "Jane-Doe                   "
+        Cosm | ^Core Earth^
+        Clearance | ^α - Alpha^
+        . | [ ] include retired
+      } |
+      {
+        [Search]
+        [Remove Filter]
+      }
+    }
+    .
+    {
+      <b><size:14><&people> Operatives</size></b>
+    }
+    {
+      {+
+        {+ .
+          <i>  thumbnail  </i>
+          . }
+        <b>Jane-Doe
+        α - Alpha
+        Core Earth
+        Realm Runner
+      } |
+      {+
+        {+ .
+          <i>  thumbnail  </i>
+          . }
+        <b>John-Smith
+        α - Alpha
+        Core Earth
+        Realm Runner
+      } |
+      {+
+        {+ .
+          <i>  thumbnail  </i>
+          . }
+        <b>Mara-Quinn
+        α - Alpha
+        Core Earth
+        Realm Runner
+      } |
+      {+
+        {+ .
+          <i>  thumbnail  </i>
+          . }
+        <b>Ayla-Reed
+        α - Alpha
+        Core Earth
+        Realm Runner
+      }
+    }
+    {
+      {+
+        {+ .
+          <i>  thumbnail  </i>
+          . }
+        <b>Tomas-Vega
+        α - Alpha
+        Core Earth
+        Realm Runner
+      }
+    }
+    .
+      { [<&chevron-left> Previous] | Page 1 of 3 | [Next <&chevron-right>] }
+    --
+    {
+      <&document> <u>Impressum</u> | <&document> <u>Data Protection</u> | <&document> <u>Terms and Conditions</u> | . | <i>With permission of Ulisses Spiele. Torg and Torg: Eternity are trademarks of Ulisses Medien und Spiele Distributions GmbH.</i>
+    }
+  }
+}
+legend left
+  Notes for the implementation
+  ----
+  <b>Tiles</b>
+  * Each tile (portrait thumbnail, name, clearance, cosm, occupation) is plain text and a link to the detail page.
+  * Clearance is derived from the XP; cosm and clearance are shown with their translated display names.
+
+  <b>Filter and list</b>
+  * The list is scoped to the faction selected in the sidebar (tenant). There is no faction filter.
+  * Filters: name (text), cosm (dropdown), clearance (dropdown), include retired (checkbox, default off).
+  * Results are loaded and updated via HTMX (search replaces the tile area, no full page reload).
+  * The result is paged (Previous / Next). The page starts with the unfiltered first page.
+  * The page is public (anonymous, read-only); creating operatives requires login.
+
+  <b>Open points</b>
+  * NAME_PATTERN currently does not allow spaces in operative names, so sample names are written "Jane-Doe".
+endlegend
+@endsalt

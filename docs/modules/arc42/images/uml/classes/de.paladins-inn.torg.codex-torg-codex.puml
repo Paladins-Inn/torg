@@ -261,6 +261,14 @@ class Autocomplete {
 }
 
 
+class BD {
+	{field} {static} -SIDES : int
+	{field} -random : RandomGenerator
+	{method} +isNumericDie () : boolean
+	{method} +roll () : DieResult
+}
+
+
 class BlockContent {
 	{field} -detailPath : String
 	{field} -locked : boolean
@@ -284,6 +292,13 @@ class BlockContent {
 
 interface BlockContentResolver {
 	{method}  {abstract} +resolve ( areaTag : String , slug : String ) : Optional
+}
+
+
+class BonusChart {
+	{field} {static} -BONUS_CHART_STEP : int
+	{method} +lookup ( roll : int ) : int
+	{method}  {static} -lookupOpenEnded ( roll : int ) : int
 }
 
 
@@ -1544,6 +1559,30 @@ class DetailViewModel {
 	{method} +withGallerySections ( sections : List ) : DetailViewModel
 	{method} +withTags ( badges : List ) : DetailViewModel
 	{method} +withThumbnail ( pubThumbnail : PublicationThumbnailViewModel ) : DetailViewModel
+}
+
+
+interface Die {
+	{method} +getDieType () : String
+	{method} +getLookupTable () : Optional
+	{method}  {abstract} +isNumericDie () : boolean
+	{method}  {abstract} +roll () : DieResult
+	{method} +roll ( number : int ) : List
+}
+
+
+class DieResult {
+	{field} -dieType : String
+	{field} -rolls : List
+	{field} -total : String
+	{method} +dieType () : String
+	{method} +display () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +rolls () : List
+	{method} +shortDisplay () : String
+	{method} +toString () : String
+	{method} +total () : String
 }
 
 
@@ -3016,6 +3055,105 @@ class HomeViewModel {
 }
 
 
+class Image {
+	{field} -contentType : String
+	{field} -created : OffsetDateTime
+	{field} -data : byte[]
+	{field} -id : UUID
+	{field} -owner : String
+	{field} -sha256 : String
+	{field} -size : long
+	{method}  {static} +builder () : ImageBuilder
+	{method} #canEqual ( other : Object ) : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toBuilder () : ImageBuilder
+	{method} +toString () : String
+}
+
+
+class ImageAccessDeniedException {
+}
+
+
+class ImageBuilder {
+	{field} -contentType : String
+	{field} -created : OffsetDateTime
+	{field} -data : byte[]
+	{field} -id : UUID
+	{field} -owner : String
+	{field} -sha256 : String
+	{field} -size : long
+	{method} +build () : Image
+	{method} +contentType ( contentType : String ) : ImageBuilder
+	{method} +created ( created : OffsetDateTime ) : ImageBuilder
+	{method} +data ( data : byte[] ) : ImageBuilder
+	{method} +id ( id : UUID ) : ImageBuilder
+	{method} +owner ( owner : String ) : ImageBuilder
+	{method} +sha256 ( sha256 : String ) : ImageBuilder
+	{method} +size ( size : long ) : ImageBuilder
+	{method} +toString () : String
+}
+
+
+class ImageCaller {
+	{field} -name : String
+	{field} -privileged : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +name () : String
+	{method} +privileged () : boolean
+	{method} +toString () : String
+}
+
+
+interface ImageCommand {
+	{method}  {abstract} +delete ( id : UUID , caller : ImageCaller ) : void
+	{method}  {abstract} +upload ( data : byte[] , caller : ImageCaller ) : Image
+}
+
+
+class ImageController {
+	{field} {static} -CACHE_DAYS : long
+	{field} -privilegedAuthorities : Set
+	{method} +get ( id : UUID ) : ResponseEntity
+	{method} +invalidImage ( exception : InvalidImageException ) : ResponseEntity
+	{method} +upload ( file : MultipartFile , authentication : Authentication ) : ResponseEntity
+}
+
+
+class ImageEntity {
+	{field} {static} -CONTENT_TYPE_LENGTH : int
+	{field} {static} -SHA256_LENGTH : int
+	{field} +contentType : String
+	{field} +created : OffsetDateTime
+	{field} +data : byte[]
+	{field} +id : UUID
+	{field} +owner : String
+	{field} +sha256 : String
+	{field} +size : long
+	{method} #canEqual ( other : Object ) : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+}
+
+
+interface ImageEntityMapper {
+	{method}  {abstract} +toDomain ( entity : ImageEntity ) : Image
+	{method}  {abstract} +toEntity ( image : Image ) : ImageEntity
+}
+
+
+class ImageEntityMapperImpl {
+	{method} +toDomain ( entity : ImageEntity ) : Image
+	{method} +toEntity ( image : Image ) : ImageEntity
+}
+
+
+interface ImageEntityRepository {
+}
+
+
 class ImageGallery {
 	{field} -imagesExtractor : Function
 	{field} -title : String
@@ -3024,6 +3162,51 @@ class ImageGallery {
 	{method} +imagesExtractor () : Function
 	{method} +title () : String
 	{method} +toString () : String
+}
+
+
+interface ImagePersistencePort {
+	{method}  {abstract} +deleteById ( id : UUID ) : void
+	{method}  {abstract} +findById ( id : UUID ) : Optional
+	{method}  {abstract} +save ( image : Image ) : Image
+}
+
+
+class ImagePolicy {
+	{field} {static} +DEFAULT_MAX_SIZE : long
+	{field} {static} -JPEG : byte[]
+	{field} {static} -PNG : byte[]
+	{field} {static} -RIFF : byte[]
+	{field} {static} -WEBP : byte[]
+	{field} {static} -WEBP_MIN_LENGTH : int
+	{field} {static} -WEBP_TAG_OFFSET : int
+	{field} -maxSize : long
+	{method} +detectContentType ( data : byte[] ) : Optional
+	{method}  {static} -startsWith ( data : byte[] , offset : int , prefix : byte[] ) : boolean
+	{method} +violations ( data : byte[] ) : List
+}
+
+
+interface ImageQuery {
+	{method}  {abstract} +findById ( id : UUID ) : Optional
+}
+
+
+class ImageService {
+	{field} -clock : Clock
+	{method} +delete ( id : UUID , caller : ImageCaller ) : void
+	{method}  {static} ~digest ( algorithm : String , data : byte[] ) : String
+	{method} +findById ( id : UUID ) : Optional
+	{method}  {static} ~sha256 ( data : byte[] ) : String
+	{method} +upload ( data : byte[] , caller : ImageCaller ) : Image
+}
+
+
+class ImageUrls {
+	{field} {static} -PREFIX : String
+	{field} {static} -URL : Pattern
+	{method}  {static} +idOf ( url : String ) : Optional
+	{method}  {static} +urlOf ( id : UUID ) : String
 }
 
 
@@ -3145,6 +3328,12 @@ class Invalid {
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
 	{method} +toString () : String
+}
+
+
+class InvalidImageException {
+	{field} -violations : List
+	{method} +violations () : List
 }
 
 
@@ -3456,6 +3645,13 @@ class JpaEntryTagAdapter {
 }
 
 
+class JpaImagePersistenceAdapter {
+	{method} +deleteById ( id : UUID ) : void
+	{method} +findById ( id : UUID ) : Optional
+	{method} +save ( image : Image ) : Image
+}
+
+
 class JpaItemPersistenceAdapter {
 	{method} +findAll () : List
 	{method} +findByCosm ( cosm : String ) : List
@@ -3666,6 +3862,11 @@ class LogoutTimingFilter {
 	{field} -meterRegistry : MeterRegistry
 	{method} #doFilterInternal ( request : HttpServletRequest , response : HttpServletResponse , filterChain : FilterChain ) : void
 	{method}  {static} -isLogoutSubmission ( request : HttpServletRequest ) : boolean
+}
+
+
+interface LookupTable {
+	{method}  {abstract} +lookup ( total : int ) : int
 }
 
 
@@ -6013,6 +6214,16 @@ enum SyncIndicator {
 }
 
 
+class T20 {
+	{method} +roll () : DieResult
+}
+
+
+class T20M {
+	{method} +roll () : DieResult
+}
+
+
 class TableCellViewModel {
 	{field} -href : String
 	{field} -text : String
@@ -6565,6 +6776,16 @@ class TorgCodexSecurityConfig {
 }
 
 
+abstract class TorgD20Base {
+	{field} {static} -SIDES : int
+	{field} -random : RandomGenerator
+	{method}  {static} #explodes ( roll : int ) : boolean
+	{method} +getLookupTable () : Optional
+	{method} +isNumericDie () : boolean
+	{method} #rollSingle () : int
+}
+
+
 class TorgDataConfiguration {
 }
 
@@ -6576,6 +6797,20 @@ abstract class TorgEntity {
 	{field} +slugSeed : String
 	{method} #render ( rawText : String ) : String
 	{method} +withCensor ( censor : Censor ) : TorgEntity
+}
+
+
+class TorgImagesAutoConfiguration {
+	{method} ~torgImagePersistenceAdapter ( repository : ImageEntityRepository ) : JpaImagePersistenceAdapter
+	{method} ~torgImagePolicy ( properties : TorgImagesProperties ) : ImagePolicy
+	{method} ~torgImageService ( persistence : ImagePersistencePort , policy : ImagePolicy , clock : ObjectProvider ) : ImageService
+}
+
+
+class TorgImagesProperties {
+	{field} +maxSize : DataSize
+	{field} +privilegedRoles : List
+	{field} +uploadPath : String
 }
 
 
@@ -7045,7 +7280,9 @@ Authoring "1" o-- "0..*"  Option : links
 Authoring "1" o-- "0..*"  Option : markers
 Authoring *--  Authoring : NONE
 Autocomplete "1" o-- "0..*"  Choice : choices
+BD ..|>  Die
 BlockContent "1" o-- "0..*"  Field : fields
+BonusChart ..|>  LookupTable
 Builder "1" o-- "0..*"  CatalogArea : sources
 Builder *--  EditorialPermissionsPort : permissions
 ByUuid ..|>  PublicationFilter
@@ -7322,7 +7559,14 @@ HomeViewModel "1" o-- "0..*"  CategoryCard : categories
 HomeViewModel "1" o-- "0..*"  PublicationCard : missingPublications
 HomeViewModel "1" o-- "0..*"  PublicationCard : ownedPublications
 HomeViewModel *--  NavContextViewModel : nav
+ImageController *--  ImageCommand : command
+ImageController *--  ImageQuery : query
+ImageEntityMapperImpl ..|>  ImageEntityMapper
 ImageGallery ..|>  DetailSectionDescriptor
+ImageService *--  ImagePersistencePort : persistence
+ImageService *--  ImagePolicy : policy
+ImageService ..|>  ImageCommand
+ImageService ..|>  ImageQuery
 InMemoryUserNotificationStoreAdapter ..|>  UserNotificationStorePort
 Input "1" o-- "0..*"  Column : columns
 Input "1" o-- "0..*"  Option : links
@@ -7385,6 +7629,9 @@ JpaEditorialReferenceAdapter ..|>  EditorialReferenceLookup
 JpaEditorialRelationships *--  JpaEditorialAuditAdapter : audit
 JpaEditorialRelationships ..|>  EditorialRelationshipLookup
 JpaEntryTagAdapter ..|>  EntryTagPort
+JpaImagePersistenceAdapter *--  ImageEntityMapper : mapper
+JpaImagePersistenceAdapter *--  ImageEntityRepository : repository
+JpaImagePersistenceAdapter ..|>  ImagePersistencePort
 JpaItemPersistenceAdapter *--  ItemEntityMapper : mapper
 JpaItemPersistenceAdapter *--  ItemRepository : repository
 JpaItemPersistenceAdapter ..|>  CatalogPersistencePort
@@ -7701,6 +7948,8 @@ SpellSummaryDto "1" o-- "0..*"  PublicationRefDto : publications
 SpellSummaryDto *--  ClearanceLevel : clearanceLevel
 SseNotificationBroadcaster *--  ToastViewModelMapper : toastMapper
 SseNotificationBroadcaster *--  UserNotificationQuery : notificationQuery
+T20 --|>  TorgD20Base
+T20M --|>  TorgD20Base
 TableCellViewModel "1" o-- "0..*"  CosmBadgeViewModel : cosmBadges
 TableCellViewModel *--  CellKind : kind
 TableCellViewModel *--  SanitizedHtml : markupValue
@@ -7760,6 +8009,7 @@ TorgCodexApplication --  EnableTorgData
 TorgCodexDataApplication --  EnableTorgData
 TorgCodexSecurityConfig "1" o-- "0..*"  NotificationSessionListener : notificationSessionListener
 TorgCodexSecurityConfig "1" o-- "0..*"  UserRequestLoggingFilter : userRequestLoggingFilter
+TorgD20Base ..|>  Die
 TorgEntity -->  Censor :  @Transient\ncensor
 TorgEntity -->  ClearanceLevel :  @Column("clearance_level")\nclearanceLevel
 TorgMappingSupport *--  CatalogReferenceQuery : catalogReferenceQuery

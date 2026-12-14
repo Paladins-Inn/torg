@@ -7,6 +7,8 @@ package de.paladinsinn.torg.dcis.application.port.in;
 
 import de.paladinsinn.torg.dcis.domain.model.Operative;
 
+import java.util.UUID;
+
 /**
  * Driving port: changing operatives.
  */
@@ -37,11 +39,53 @@ public interface OperativeCommand {
     Operative retire(Operative operative, OperativeCaller caller);
 
     /**
-     * Deletes an operative; does nothing if it does not exist.
+     * Deletes an operative by pseudonymizing it (the personnel file is kept); does nothing if it does not exist.
      *
      * @param operative the operative to delete.
      * @param caller    the caller deleting the operative; must own it or be privileged.
      * @throws OperativeAccessDeniedException if the caller may not change the operative.
      */
     void delete(Operative operative, OperativeCaller caller);
+
+    /**
+     * Saves an operative of a faction.
+     *
+     * <p>New operatives get the faction. Existing ones must exist in the faction and keep their stored faction and
+     * namespace. Players may only change name, description, cosm, occupation and portrait; privileged callers
+     * everything else.</p>
+     *
+     * @param faction   the faction (tenant) slug.
+     * @param operative the operative to save.
+     * @param caller    the caller saving the operative.
+     * @return the saved operative.
+     * @throws UnknownFactionException        if the faction is not known.
+     * @throws OperativeNotFoundException     if the operative belongs to another faction.
+     * @throws OperativeAccessDeniedException if the caller may not change the operative.
+     * @throws InvalidOperativeException      if the operative violates the rules.
+     */
+    Operative save(String faction, Operative operative, OperativeCaller caller);
+
+    /**
+     * Retires an operative of a faction.
+     *
+     * @param faction the faction (tenant) slug.
+     * @param id      the id of the operative.
+     * @param caller  the caller; must own the operative or be privileged.
+     * @return the retired operative.
+     * @throws OperativeNotFoundException     if the operative does not exist in the faction.
+     * @throws OperativeAccessDeniedException if the caller may not change the operative.
+     */
+    Operative retire(String faction, UUID id, OperativeCaller caller);
+
+    /**
+     * Pseudonymizes (and retires) an operative of a faction and deletes its uploaded portrait.
+     *
+     * @param faction the faction (tenant) slug.
+     * @param id      the id of the operative.
+     * @param caller  the caller; must own the operative or be privileged.
+     * @return the pseudonymized operative.
+     * @throws OperativeNotFoundException     if the operative does not exist in the faction.
+     * @throws OperativeAccessDeniedException if the caller may not change the operative.
+     */
+    Operative pseudonymize(String faction, UUID id, OperativeCaller caller);
 }

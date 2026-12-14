@@ -1,6 +1,7 @@
 include::partial$config.adoc[]
 * For Gamers
 ** xref:for-gamers/register-to-discord.adoc[]
+** xref:for-gamers/dcis-operatives.adoc[]
 * For Game Masters
 * For Editors
 * For Administrators

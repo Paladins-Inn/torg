@@ -14,3 +14,8 @@ databaseChangeLog:
       file: classpath:db/changelog/2026-12-12-001-expand.yaml
   - include:
       file: classpath:db/changelog/2026-12-13-001-expand.yaml
+  # Shared image function (ADR-042); only present where torg-images is on the classpath.
+  - include:
+      file: classpath:db/changelog/torg-images/torg-images.changelog.yaml
+      # noinspection YAMLSchemaValidation
+      errorIfMissing: false

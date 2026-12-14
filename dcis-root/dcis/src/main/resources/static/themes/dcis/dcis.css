@@ -1,0 +1,112 @@
+/* DCIS theme (ADR-020). Own stylesheet: the DCIS does not share the Torg Codex theme. */
+:root {
+    --dcis-sidebar-width: 17rem;
+    --dcis-sidebar-bg: #1b2432;
+    --dcis-accent: #c99a3e;
+    --dcis-on-dark: #f2ead8;
+    --dcis-ink: #231c10;
+    --dcis-surface: #f7f8fa;
+}
+
+body.dcis-theme {
+    background-color: var(--dcis-surface);
+    color: var(--dcis-ink);
+}
+
+.dcis-skip-link {
+    position: absolute;
+    left: 0.5rem;
+    top: 0.5rem;
+    z-index: 2000;
+    background: #fff;
+    padding: 0.5rem 1rem;
+}
+
+:focus-visible {
+    outline: 3px solid #fff;
+    box-shadow: 0 0 0 6px #111;
+}
+
+.dcis-top-bar {
+    background-color: var(--dcis-sidebar-bg);
+    border-bottom: 3px solid var(--dcis-accent);
+}
+
+.dcis-brand {
+    color: var(--dcis-accent);
+    font-size: 1.5rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-decoration: none;
+}
+
+.dcis-sidebar {
+    width: 100%;
+    background-color: var(--dcis-sidebar-bg);
+    /* Bootstrap's .offcanvas-lg forces background-color: transparent !important from lg upwards;
+       a background-image is not affected, so the dark sidebar survives on desktop. */
+    background-image: linear-gradient(var(--dcis-sidebar-bg), var(--dcis-sidebar-bg));
+    color: var(--dcis-on-dark);
+    border-right: 3px solid var(--dcis-accent);
+}
+
+@media (min-width: 992px) {
+    .dcis-sidebar {
+        width: var(--dcis-sidebar-width);
+        flex: 0 0 var(--dcis-sidebar-width);
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        overflow-y: auto;
+    }
+}
+
+.dcis-sidebar .nav-link {
+    color: var(--dcis-on-dark);
+    border-left: 3px solid transparent;
+}
+
+.dcis-sidebar .nav-link:hover,
+.dcis-sidebar .nav-link:focus {
+    background-color: rgba(255, 255, 255, 0.08);
+    border-left-color: var(--dcis-accent);
+}
+
+.dcis-portrait {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: #dfe3ea;
+    color: #6b7280;
+    overflow: hidden;
+}
+
+.dcis-portrait img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.dcis-portrait-thumb {
+    aspect-ratio: 4 / 3;
+    font-size: 3rem;
+}
+
+.dcis-portrait-large {
+    aspect-ratio: 3 / 4;
+    font-size: 5rem;
+    border: 1px solid rgba(0, 0, 0, 0.15);
+}
+
+.dcis-tile {
+    color: inherit;
+}
+
+.dcis-tile:hover,
+.dcis-tile:focus {
+    border-color: var(--dcis-accent);
+}
+
+.dcis-text {
+    white-space: pre-wrap;
+}

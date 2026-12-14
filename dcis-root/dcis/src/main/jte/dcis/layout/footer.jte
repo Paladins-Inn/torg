@@ -1,0 +1,13 @@
+@param de.paladinsinn.torg.dcis.web.model.Frame frame
+
+!{var t = frame.t();}
+<footer class="dcis-site-footer border-top py-3 mt-5 text-muted small">
+    <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+            <span class="me-3"><i class="bi bi-file-earmark-text me-1"></i>${t.text("footer.impressum")}</span>
+            <span class="me-3"><i class="bi bi-shield-lock me-1"></i>${t.text("footer.privacy")}</span>
+            <span><i class="bi bi-file-earmark-text me-1"></i>${t.text("footer.terms")}</span>
+        </div>
+        <div>${t.text("footer.trademark")}</div>
+    </div>
+</footer>

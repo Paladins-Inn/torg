@@ -92,4 +92,11 @@ be rebuilt with the reader UI stack ({adr-020}, {adr-021}).
   (data protection concept) are follow-up work.
 * Consolidating the Torg Codex onto `torg-domain` is out of scope.
 
+== Amendment (2026-12-14)
+
+Amended by {adr-041} and {adr-043}: players may change more than the name (name, description, portrait, cosm and
+occupation of their own operative), delete means pseudonymize, and the cosm is stored as a slug. The DCIS is
+multi-tenant by faction ({adr-043}); the UI and REST API listed above as follow-up work now exist ({adr-043},
+{adr-044}), and images are a shared function ({adr-042}).
+
 <<<

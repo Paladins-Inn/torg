@@ -25,11 +25,13 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Starts the DCIS without an OIDC registration: Liquibase and schema validation run, the use cases are wired and
- * all non-public requests are denied (fail closed).
+ * Starts the DCIS without an OIDC registration and without a JWT issuer: Liquibase and schema validation run, the
+ * use cases are wired, reading is public and everything that changes data is denied (fail closed).
  */
 @SpringBootTest
 @Import(TestcontainersConfiguration.class)
@@ -69,8 +71,12 @@ class DcisApplicationIT {
         Operative retired = command.retire(created, player);
 
         assertThat(query.findActiveById(retired.getId())).isEmpty();
+        // Deleting an operative pseudonymizes it (ADR-041): the record stays, the player is gone.
         command.delete(retired, player);
-        assertThat(query.findById(retired.getId())).isEmpty();
+        assertThat(query.findById(retired.getId())).get()
+                .extracting(Operative::getNameSpace, Operative::getName)
+                .containsExactly(Operative.PSEUDONYM_NAMESPACE,
+                        Operative.PSEUDONYM_PREFIX + retired.getId().toString().replace("-", ""));
     }
 
     @Test
@@ -79,7 +85,16 @@ class DcisApplicationIT {
     }
 
     @Test
-    void everythingElseIsDeniedWithoutIdentityProvider() throws Exception {
-        mvc.perform(get("/")).andExpect(status().isUnauthorized());
+    void theRootAndTheListArePublic() throws Exception {
+        mvc.perform(get("/")).andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/delphi-council/"));
+        mvc.perform(get("/delphi-council/")).andExpect(status().isOk());
+    }
+
+    @Test
+    void everythingThatChangesDataIsDeniedWithoutIdentityProvider() throws Exception {
+        mvc.perform(get("/delphi-council/new")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/factions/delphi-council/operatives")).andExpect(status().isOk());
+        mvc.perform(post("/api/factions/delphi-council/operatives").contentType("application/json").content("{}"))
+                .andExpect(status().isUnauthorized());
     }
 }

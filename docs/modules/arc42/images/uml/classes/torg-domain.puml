@@ -39,6 +39,58 @@ class DieResult {
 }
 
 
+class Image {
+	{field} -contentType : String
+	{field} -created : OffsetDateTime
+	{field} -data : byte[]
+	{field} -id : UUID
+	{field} -owner : String
+	{field} -sha256 : String
+	{field} -size : long
+	{method}  {static} +builder () : ImageBuilder
+	{method} #canEqual ( other : Object ) : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toBuilder () : ImageBuilder
+	{method} +toString () : String
+}
+
+
+class ImageBuilder {
+	{field} -contentType : String
+	{field} -created : OffsetDateTime
+	{field} -data : byte[]
+	{field} -id : UUID
+	{field} -owner : String
+	{field} -sha256 : String
+	{field} -size : long
+	{method} +build () : Image
+	{method} +contentType ( contentType : String ) : ImageBuilder
+	{method} +created ( created : OffsetDateTime ) : ImageBuilder
+	{method} +data ( data : byte[] ) : ImageBuilder
+	{method} +id ( id : UUID ) : ImageBuilder
+	{method} +owner ( owner : String ) : ImageBuilder
+	{method} +sha256 ( sha256 : String ) : ImageBuilder
+	{method} +size ( size : long ) : ImageBuilder
+	{method} +toString () : String
+}
+
+
+class ImagePolicy {
+	{field} {static} +DEFAULT_MAX_SIZE : long
+	{field} {static} -JPEG : byte[]
+	{field} {static} -PNG : byte[]
+	{field} {static} -RIFF : byte[]
+	{field} {static} -WEBP : byte[]
+	{field} {static} -WEBP_MIN_LENGTH : int
+	{field} {static} -WEBP_TAG_OFFSET : int
+	{field} -maxSize : long
+	{method} +detectContentType ( data : byte[] ) : Optional
+	{method}  {static} -startsWith ( data : byte[] , offset : int , prefix : byte[] ) : boolean
+	{method} +violations ( data : byte[] ) : List
+}
+
+
 interface LookupTable {
 	{method}  {abstract} +lookup ( total : int ) : int
 }

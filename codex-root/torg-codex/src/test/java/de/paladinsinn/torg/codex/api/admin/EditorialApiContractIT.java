@@ -2,9 +2,9 @@ package de.paladinsinn.torg.codex.api.admin;
 
 import com.github.tomakehurst.wiremock.client.WireMock;
 import com.github.tomakehurst.wiremock.verification.LoggedRequest;
-import de.paladinsinn.torg.codex.api.contract.OpenApiContract;
-import de.paladinsinn.torg.codex.api.contract.OpenApiContract.ContractRequest;
-import de.paladinsinn.torg.codex.api.contract.OpenApiContract.ContractResponse;
+import de.paladinsinn.torg.core.test.contract.OpenApiContract;
+import de.paladinsinn.torg.core.test.contract.OpenApiContract.ContractRequest;
+import de.paladinsinn.torg.core.test.contract.OpenApiContract.ContractResponse;
 import de.paladinsinn.torg.codex.web.admin.EditorialTestSupport;
 import io.micrometer.core.instrument.MeterRegistry;
 import org.assertj.core.api.InstanceOfAssertFactories;

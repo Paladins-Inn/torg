@@ -1,0 +1,30 @@
+/*
+ * Copyright (c) 2026 Roland T. Lichti
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+package de.paladinsinn.torg.dcis.api.dto;
+
+/**
+ * The writable fields of an operative. Players may change name, cosm, occupation, portrait and description of their
+ * own operative; XP and notes are ignored unless the caller is ORGA or ADMIN (enforced by the use case).
+ * Cosm, XP and notes keep their current value when absent.
+ *
+ * @param name        the name.
+ * @param cosm        the cosm slug.
+ * @param occupation  the occupation.
+ * @param portraitUrl the portrait: an uploaded image ({@code /images/<uuid>}) or an {@code https://} URL.
+ * @param description the public description.
+ * @param xp          the XP (ORGA/ADMIN only).
+ * @param notes       the internal notes (ORGA/ADMIN only).
+ */
+public record OperativeWriteDto(
+        String name,
+        String cosm,
+        String occupation,
+        String portraitUrl,
+        String description,
+        Long xp,
+        String notes
+) {
+}
