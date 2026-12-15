@@ -232,3 +232,45 @@ torg:
       help-url: ${TORG_CODEX_DISCORD_HELP_URL:}
       public-channel-cards: ${TORG_CODEX_DISCORD_PUBLIC_CHANNEL_CARDS:true}
       commands-per-minute: ${TORG_CODEX_DISCORD_COMMANDS_PER_MINUTE:10}
+
+---
+# Profile matrix of the optional infrastructure (ADR-003, ADR-027, ADR-039). The default list at the top excludes the
+# Redis session store AND the RabbitMQ/Spring Cloud Stream auto-configurations. Spring Boot replaces a list as a whole
+# when a profile document sets it (it does not merge lists), so every combination of the two profiles "redis" and
+# "messaging" needs its own document that names exactly what stays excluded. Without any of the two profiles the default
+# above applies.
+spring:
+  config:
+    activate:
+      on-profile: "redis & !messaging"
+  autoconfigure:
+    exclude:
+    - org.springframework.boot.rabbitmq.autoconfigure.RabbitAutoConfiguration
+    - org.springframework.boot.rabbitmq.autoconfigure.health.RabbitHealthContributorAutoConfiguration
+    - org.springframework.boot.rabbitmq.autoconfigure.metrics.RabbitMetricsAutoConfiguration
+    - org.springframework.cloud.stream.config.BindingServiceConfiguration
+    - org.springframework.cloud.stream.function.FunctionConfiguration
+    - org.springframework.cloud.stream.config.BindersHealthIndicatorAutoConfiguration
+    - org.springframework.cloud.stream.config.ChannelsEndpointAutoConfiguration
+    - org.springframework.cloud.stream.config.BindingsEndpointAutoConfiguration
+
+---
+spring:
+  config:
+    activate:
+      on-profile: "messaging & !redis"
+  autoconfigure:
+    exclude:
+    - org.springframework.boot.session.autoconfigure.SessionAutoConfiguration
+    - org.springframework.boot.session.data.redis.autoconfigure.SessionDataRedisAutoConfiguration
+    - org.springframework.boot.data.redis.autoconfigure.DataRedisAutoConfiguration
+    - org.springframework.boot.data.redis.autoconfigure.DataRedisReactiveAutoConfiguration
+
+---
+spring:
+  config:
+    activate:
+      on-profile: "redis & messaging"
+  autoconfigure:
+    # Both optional infrastructures are wanted: nothing stays excluded.
+    exclude: []

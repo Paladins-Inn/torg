@@ -1,0 +1,51 @@
+# RabbitMQ cluster events (ADR-003, amendment 2026-12-15), profile "messaging".
+# Follows the cluster manual "Messaging with Spring Boot": the application never declares anything. Vhost, user,
+# exchange "torg-codex.events", stream queue "torg-codex.cluster-events" and its binding come from the Helm chart /
+# Messaging Topology Operator; host, port, vhost and credentials come from the mounted configuration of the chart
+# (application-messaging.yaml outside of the jar), so no connection data is set here.
+torg:
+  codex:
+    messaging:
+      # One prefix names exchange, stream queue and routing keys, so that instances sharing a vhost (production and
+      # development) do not share their cluster events: <prefix>.events, <prefix>.cluster-events, <prefix>.cluster.#
+      prefix: ${TORG_CODEX_MESSAGING_PREFIX:torg-codex}
+spring:
+  rabbitmq:
+    # The application user has no configure permission: not even an accidental Queue bean may lead to a declaration.
+    dynamic: false
+  cloud:
+    function:
+      # Functional beans that become bindings: "clusterEvents" -> input binding "clusterEvents-in-0".
+      definition: clusterEvents
+    stream:
+      # Output binding used with StreamBridge.
+      output-bindings: cluster-events-out
+      bindings:
+        # Reading: every replica consumes the same stream queue (a stream is not destructive, so each replica sees
+        # every event); the start offset is set in code (replay window of the library sync).
+        clusterEvents-in-0:
+          destination: ${torg.codex.messaging.prefix}.events   # exchange the stream queue is bound to (informational)
+          group: ${torg.codex.messaging.prefix}.cluster-events  # the stream queue to consume from
+          consumer:
+            max-attempts: 3                        # limited retries, then the message is rejected
+            back-off-initial-interval: 500
+        # Writing: publish to the exchange <prefix>.events.
+        cluster-events-out:
+          destination: ${torg.codex.messaging.prefix}.events
+          content-type: application/json
+      rabbit:
+        bindings:
+          clusterEvents-in-0:
+            consumer:
+              bind-queue: false                    # do not declare the queue or its binding
+              declare-exchange: false              # do not declare the exchange
+              queue-name-group-only: true          # queue name = group, not destination.group
+              # Streams over AMQP 0-9-1 need a prefetch (consumer acknowledgements are mandatory).
+              prefetch: 100
+              requeue-rejected: false
+          cluster-events-out:
+            producer:
+              declare-exchange: false              # do not declare the exchange
+              # <prefix>.cluster.<event simple class name>, set by StreamClusterEventPublisher; matches the
+              # binding <prefix>.cluster.# of the stream queue.
+              routing-key-expression: "headers['clusterEventRoutingKey']"

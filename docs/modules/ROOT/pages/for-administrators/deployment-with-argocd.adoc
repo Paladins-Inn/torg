@@ -383,6 +383,54 @@ The default 120000 ms delay allows projected Secret volumes to update. Increase 
 delay is longer. A single application replica has a brief outage during restart; multiple replicas may receive
 shutdown concurrently, so this is not a rolling restart mechanism.
 
+[[several-replicas]]
+=== 3.5 Several replicas: Redis sessions and RabbitMQ cluster events
+
+From release 1.4.0, {system} can run with several replicas (for example with a HorizontalPodAutoscaler). Two optional
+chart features (microservice chart 4.0.0 or newer) make that work; enable both before raising `replicaCount` or
+enabling `autoscaling`:
+
+* `redis.enabled: true` runs a single-node Redis as session store and activates the profile `redis`, so a reader
+  stays signed in on every replica and across restarts. Set `redis.storage.storageClassName: hcloud-volumes` (the
+  default SMB storage class is not suitable for Redis). The chart generates the password; nothing has to be stored
+  in Bitwarden.
+* `messaging.enabled: true` creates the application's RabbitMQ user, permission, exchange, stream queue and binding
+  on the cluster broker and activates the profile `messaging`. The replicas exchange the library sync state and the
+  notifications over it
+  (xref:arc42:09_architecture_decisions/023_async-library-sync-and-notifications.adoc[ADR-023],
+  xref:arc42:09_architecture_decisions/024_event-driven-user-notifications.adoc[ADR-024], amendments 2026-12-15).
+
+[source,yaml]
+----
+redis:
+  enabled: true
+  storage:
+    storageClassName: hcloud-volumes
+
+messaging:
+  enabled: true
+  vhost: torganized-play            # central vhost of the application domain
+  prefix: torg-codex                # torg-codex-dev for the dev instance, so the instances never share events
+  exchanges:
+    - name: torg-codex.events
+  queues:
+    - name: torg-codex.cluster-events
+      type: stream
+      arguments:
+        x-max-age: 10m              # longer than the replay window (4 x heartbeat, default 40 s)
+  bindings:
+    - source: torg-codex.events
+      destination: torg-codex.cluster-events
+      routingKey: "torg-codex.cluster.#"
+----
+
+The dev instance uses its own names (`torg-codex-dev.events`, `torg-codex-dev.cluster-events`) and sets
+`TORG_CODEX_MESSAGING_PREFIX=torg-codex-dev` in `env`.
+
+The library sync sends a heartbeat every `DRIVETHRU_LIBRARY_SYNC_HEARTBEAT` (default `10s`); a run without heartbeat
+for three intervals is restarted by the reader's next request. Results that a dying replica found but no request
+merged yet are lost and loaded again by the restart. Readers can cancel a running sync in the sidebar.
+
 == Step 4: Create the Argo CD Application
 
 === 4.1 Register the repositories
