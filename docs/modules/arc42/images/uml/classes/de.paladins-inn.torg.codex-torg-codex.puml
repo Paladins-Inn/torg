@@ -53,6 +53,19 @@ class ActionRow {
 }
 
 
+class ActiveSessionMetrics {
+	{field} {static} +ACTIVE : String
+	{field} {static} +ACTIVE_AUTH : String
+	{method} -auth ( registry : MeterRegistry , kind : String , count : ToDoubleFunction ) : void
+	{method} +bindTo ( registry : MeterRegistry ) : void
+}
+
+
+interface ActiveSessionSource {
+	{method}  {abstract} +counts () : SessionCounts
+}
+
+
 class AdminNotificationController {
 	{method} +acknowledgeToasts ( ids : List , request : HttpServletRequest , response : HttpServletResponse ) : ResponseEntity
 	{method} +streamToasts ( request : HttpServletRequest , response : HttpServletResponse ) : ResponseEntity
@@ -916,8 +929,57 @@ interface ClusterEvent {
 }
 
 
+class ClusterEventConsumer {
+	{field} {static} -log : Logger
+	{field} -mapper : JsonMapper
+	{field} -publisher : ApplicationEventPublisher
+	{method} +accept ( message : Message ) : void
+	{method} -resolve ( header : Object ) : Class
+}
+
+
+class ClusterEventMessaging {
+	{field} {static} +ACCEPTED_PACKAGE : String
+	{field} {static} +EXCHANGE_SUFFIX : String
+	{field} {static} +OUTPUT_BINDING : String
+	{field} {static} +QUEUE_SUFFIX : String
+	{field} {static} +ROUTING_KEY_HEADER : String
+	{field} {static} +ROUTING_KEY_SUFFIX : String
+	{field} {static} +TYPE_HEADER : String
+}
+
+
+class ClusterEventMessagingConfiguration {
+	{method} +clusterEventStreamOffsetCustomizer ( properties : LibrarySyncProperties , messaging : ClusterEventMessagingProperties ) : ListenerContainerCustomizer
+	{method} +clusterEvents ( mapper : JsonMapper , publisher : ApplicationEventPublisher ) : ClusterEventConsumer
+	{method} +streamClusterEventPublisher ( streamBridge : StreamBridge , mapper : JsonMapper , messaging : ClusterEventMessagingProperties ) : ClusterEventPort
+}
+
+
+class ClusterEventMessagingProperties {
+	{field} {static} +DEFAULT_PREFIX : String
+	{field} -prefix : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +exchange () : String
+	{method} +hashCode () : int
+	{method} +prefix () : String
+	{method} +queue () : String
+	{method} +routingKeyPrefix () : String
+	{method} +toString () : String
+}
+
+
 interface ClusterEventPort {
 	{method}  {abstract} +publish ( event : ClusterEvent ) : void
+}
+
+
+class ClusterEventStreamOffsetCustomizer {
+	{field} {static} +STREAM_OFFSET : String
+	{field} -clock : Clock
+	{field} -properties : LibrarySyncProperties
+	{field} -queue : String
+	{method} +configure ( container : MessageListenerContainer , destinationName : String , group : String ) : void
 }
 
 
@@ -935,12 +997,15 @@ class CodexAuthController {
 	{field} -sessionAuthentication : ApiKeySessionAuthentication
 	{field} -synchronizer : DriveThruLibrarySynchronizer
 	{method} -buildAuthPageModel ( authentication : Authentication , request : HttpServletRequest , errorMessage : String , signedOutBanner : boolean ) : AuthPageViewModel
+	{method} +cancelLibrarySync ( authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 	{method} +login ( logoutParam : String , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 	{method} +logoutPage ( authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 	{method} +performLogin ( apiKey : String , currentAuthentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 	{method}  {static} -redirectAnonymousReload ( htmxRequest : boolean , response : HttpServletResponse ) : String
 	{method} +reloadLibrary ( authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 	{method}  {static} -resolveSafeRefererPath ( request : HttpServletRequest ) : String
+	{method} +resumeLibrarySync ( authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+	{method} -toastsOrRedirect ( htmxRequest : boolean , request : HttpServletRequest , model : Model ) : String
 }
 
 
@@ -1150,6 +1215,14 @@ class ConditionalBlockProcessor {
 class ConflictException {
 	{field} -field : String
 	{method} +field () : String
+}
+
+
+class ContainerSessionSource {
+	{field} -sessions : Set
+	{method} +counts () : SessionCounts
+	{method} +sessionCreated ( event : HttpSessionEvent ) : void
+	{method} +sessionDestroyed ( event : HttpSessionEvent ) : void
 }
 
 
@@ -3247,14 +3320,19 @@ class ImageUrls {
 
 class InMemoryUserNotificationStoreAdapter {
 	{field} {static} -DESTROYED_TOMBSTONE_CAPACITY : int
-	{field} -authenticatedChannels : Set
+	{field} -authenticatedChannels : Cache
+	{field} -clock : Clock
 	{field} -destroyedChannels : Cache
 	{field} -eventPublisher : ApplicationEventPublisher
-	{field} -queues : Map
+	{field} -queues : Cache
+	{field} -ttl : Duration
 	{method} +acknowledge ( channelId : String , notificationIds : Set ) : void
 	{method} +authenticatedChannels () : Set
 	{method} +clear ( channelId : String ) : void
+	{method} -cutoff () : Instant
 	{method} +enqueue ( channelId : String , notification : UserNotification ) : void
+	{method} -isDestroyed ( key : String ) : boolean
+	{method}  {static} -normalize ( channelId : String ) : String
 	{method} +pending ( channelId : String , limit : int ) : List
 	{method} +registerAuthenticatedChannel ( channelId : String ) : void
 }
@@ -3827,12 +3905,15 @@ class LibrarySyncConfiguration {
 }
 
 
-class LibrarySyncStatusSessionListener {
-	{method} +attributeAdded ( event : HttpSessionBindingEvent ) : void
-	{method} +attributeReplaced ( event : HttpSessionBindingEvent ) : void
-	{method}  {static} -isSyncState ( event : HttpSessionBindingEvent ) : boolean
-	{method} -pushIfChanged ( session : HttpSession , previous : SyncStatus , currentValue : Object ) : void
-	{method}  {static} -statusOf ( value : Object ) : SyncStatus
+class LibrarySyncRuntimeConfiguration {
+	{method} +librarySyncMetrics ( meterRegistry : ObjectProvider , properties : LibrarySyncProperties ) : LibrarySyncMetrics
+	{method} +librarySyncSupport ( clusterEvents : ClusterEventPort , registry : LibrarySyncRegistry , properties : LibrarySyncProperties , scheduler : TaskScheduler , metrics : LibrarySyncMetrics ) : LibrarySyncSupport
+	{method} +librarySyncWatchdog ( support : LibrarySyncSupport ) : LibrarySyncWatchdog
+}
+
+
+class LibrarySyncStatusListener {
+	{method} +onRunChanged ( change : LibrarySyncRunChanged ) : void
 }
 
 
@@ -3981,6 +4062,23 @@ class Message {
 	{method} +level () : String
 	{method} +text () : String
 	{method} +toString () : String
+}
+
+
+class MicrometerLibrarySyncMetrics {
+	{field} {static} +ACTIVE : String
+	{field} {static} +ENDED : String
+	{field} {static} -REASONS : List
+	{field} {static} +RESTARTED : String
+	{field} -active : AtomicInteger
+	{field} -ended : Map
+	{field} -replicaId : String
+	{field} -restarted : Counter
+	{method} +ended ( reason : String ) : void
+	{method} +onRunChanged ( change : LibrarySyncRunChanged ) : void
+	{method} +restarted () : void
+	{method} +workerStarted () : void
+	{method} +workerStopped () : void
 }
 
 
@@ -4346,18 +4444,48 @@ enum NotificationActionKind {
 }
 
 
+class NotificationChannelCleared {
+	{field} -channelId : String
+	{method} +channelId () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+class NotificationChannelRegistered {
+	{field} -channelId : String
+	{method} +channelId () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
 class NotificationConfiguration {
 	{field} {static} -DEFAULT_SYNC_CORE_THREADS : int
 	{field} {static} -DEFAULT_SYNC_QUEUE_CAPACITY : int
-	{method} +driveThruLibrarySynchronizer ( driveThruRPGService : DriveThruRPGService , catalogReferenceQuery : CatalogReferenceQuery , syncExecutor : TaskExecutor , eventPublisher : ApplicationEventPublisher , observationRegistry : ObjectProvider , libraryLoadCoordinator : ObjectProvider ) : DriveThruLibrarySynchronizer
+	{method} +driveThruLibrarySynchronizer ( driveThruRPGService : DriveThruRPGService , catalogReferenceQuery : CatalogReferenceQuery , syncExecutor : TaskExecutor , eventPublisher : ApplicationEventPublisher , observationRegistry : ObjectProvider , libraryLoadCoordinator : ObjectProvider , support : LibrarySyncSupport ) : DriveThruLibrarySynchronizer
 	{method} +drivethruSyncExecutor ( coreSize : int , queueCapacity : int ) : ThreadPoolTaskExecutor
-	{method} +librarySyncStatusSessionListener ( sseBroadcaster : SseNotificationBroadcaster ) : LibrarySyncStatusSessionListener
+	{method} +drivethruSyncScheduler () : ThreadPoolTaskScheduler
+	{method} +librarySyncStatusListener ( sseBroadcaster : SseNotificationBroadcaster ) : LibrarySyncStatusListener
 	{method} +notificationEventBridge ( notificationCommand : UserNotificationCommand ) : NotificationEventBridge
 	{method} +notificationSessionListener ( storePort : UserNotificationStorePort , sseBroadcaster : SseNotificationBroadcaster ) : NotificationSessionListener
 	{method} +sseNotificationBroadcaster ( notificationQuery : UserNotificationQuery , toastMapper : ToastViewModelMapper , templateEngine : TemplateEngine , sseTimeout : Duration ) : SseNotificationBroadcaster
 	{method} +userNotificationService ( storePort : UserNotificationStorePort ) : UserNotificationService
-	{method} +userNotificationStorePort ( eventPublisher : ApplicationEventPublisher ) : UserNotificationStorePort
+	{method} +userNotificationStorePort ( eventPublisher : ApplicationEventPublisher , clusterEvents : ClusterEventPort , ttl : Duration , syncProperties : LibrarySyncProperties ) : ReplicatingUserNotificationStore
 	{method} +webNotificationSupport ( notificationQuery : UserNotificationQuery , storePort : UserNotificationStorePort , toastMapper : ToastViewModelMapper , sseBroadcaster : SseNotificationBroadcaster ) : WebNotificationSupport
+	{method}  {static} ~withoutSecurityContext ( propagating : TaskDecorator ) : TaskDecorator
+}
+
+
+class NotificationEnqueued {
+	{field} -channelId : String
+	{method} +channelId () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +notification () : UserNotification
+	{method} +toString () : String
 }
 
 
@@ -4389,6 +4517,17 @@ enum NotificationSurface {
 interface NotificationTarget {
 	{method}  {static} +allAuthenticatedUsers () : NotificationTarget
 	{method}  {static} +session ( channelId : String ) : NotificationTarget
+}
+
+
+class NotificationsAcknowledged {
+	{field} -channelId : String
+	{field} -notificationIds : Set
+	{method} +channelId () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +notificationIds () : Set
+	{method} +toString () : String
 }
 
 
@@ -5518,6 +5657,26 @@ class Record {
 }
 
 
+class RedisSessionSource {
+	{field} {static} -ATTRIBUTE_PREFIX : String
+	{field} {static} -EXPIRES_PREFIX : String
+	{field} {static} -SCAN_BATCH : int
+	{field} {static} ~SESSION_KEY_PATTERN : String
+	{field} -clock : Clock
+	{field} -connectionFactory : RedisConnectionFactory
+	{field} -editorialField : byte[]
+	{field} {static} -log : Logger
+	{field} -readerField : byte[]
+	{field} -refreshInterval : Duration
+	{field} -refreshedAt : Instant
+	{field} -serializer : JdkSerializationRedisSerializer
+	{method} +counts () : SessionCounts <<synchronized>> 
+	{method}  {static} -field ( attribute : String ) : byte[]
+	{method} -read ( connection : RedisConnection , key : byte[] , field : byte[] ) : Object
+	{method} -scan () : SessionCounts
+}
+
+
 class Reference {
 	{field} -identifier : String
 	{method} +equals ( o : Object ) : boolean
@@ -5640,6 +5799,22 @@ class Rendering {
 	{method} +simulatedProducts () : List
 	{method} +toString () : String
 	{method} +visibility () : Visibility
+}
+
+
+class ReplicatingUserNotificationStore {
+	{field} -announced : Cache
+	{method} +acknowledge ( channelId : String , notificationIds : Set ) : void
+	{method} +authenticatedChannels () : Set
+	{method} +clear ( channelId : String ) : void
+	{method} +enqueue ( channelId : String , notification : UserNotification ) : void
+	{method}  {static} -normalize ( channelId : String ) : String
+	{method} +onAcknowledged ( event : NotificationsAcknowledged ) : void
+	{method} +onCleared ( event : NotificationChannelCleared ) : void
+	{method} +onEnqueued ( event : NotificationEnqueued ) : void
+	{method} +onRegistered ( event : NotificationChannelRegistered ) : void
+	{method} +pending ( channelId : String , limit : int ) : List
+	{method} +registerAuthenticatedChannel ( channelId : String ) : void
 }
 
 
@@ -5809,6 +5984,46 @@ class SessionChannel {
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
 	{method} +toString () : String
+}
+
+
+class SessionCounts {
+	{field} -apiKey : long
+	{field} -freeTier : long
+	{field} -oidc : long
+	{field} -total : long
+	{method} +apiKey () : long
+	{method} +equals ( o : Object ) : boolean
+	{method} +freeTier () : long
+	{method} +hashCode () : int
+	{method} +oidc () : long
+	{method} +plus ( kind : SessionKind ) : SessionCounts
+	{method} +toString () : String
+	{method} +total () : long
+}
+
+
+class SessionKind {
+	{field} {static} +EDITORIAL_CONTEXT_KEY : String
+	{field} {static} +READER_CONTEXT_KEY : String
+	{field} -apiKey : boolean
+	{field} -oidc : boolean
+	{method} +apiKey () : boolean
+	{method}  {static} -authentication ( context : Object ) : Authentication
+	{method} +equals ( o : Object ) : boolean
+	{method} +freeTier () : boolean
+	{method} +hashCode () : int
+	{method}  {static} +of ( readerContext : Object , editorialContext : Object ) : SessionKind
+	{method} +oidc () : boolean
+	{method} +toString () : String
+}
+
+
+class SessionMetricsConfiguration {
+	{field} {static} ~REFRESH_INTERVAL : Duration
+	{method} ~activeSessionMetrics ( source : ActiveSessionSource ) : ActiveSessionMetrics
+	{method} ~containerSessionSource () : ContainerSessionSource
+	{method} ~redisSessionSource ( connectionFactory : RedisConnectionFactory ) : RedisSessionSource
 }
 
 
@@ -6234,6 +6449,15 @@ class StaleRevisionException {
 
 class StaticResourceConfiguration {
 	{method} +addResourceHandlers ( registry : ResourceHandlerRegistry ) : void
+}
+
+
+class StreamClusterEventPublisher {
+	{field} {static} -log : Logger
+	{field} -mapper : JsonMapper
+	{field} -routingKeyPrefix : String
+	{field} -streamBridge : StreamBridge
+	{method} +publish ( event : ClusterEvent ) : void
 }
 
 
@@ -6829,7 +7053,7 @@ class TorgCodexSecurityConfig {
 	{method} +csrfTokenRepository () : HttpSessionCsrfTokenRepository
 	{method} +generationAwareSecurityContextRepository () : GenerationAwareSecurityContextRepository
 	{method}  {static} -isNonBrowserEndpoint ( request : HttpServletRequest ) : boolean
-	{method} +torgCodexSecurityFilterChain ( http : HttpSecurity , authenticationManager : AuthenticationManager , sessionAuthentication : ApiKeySessionAuthentication , csrfTokenRepository : HttpSessionCsrfTokenRepository , contextRepository : GenerationAwareSecurityContextRepository , uiCorsConfigurationSource : CorsConfigurationSource ) : SecurityFilterChain
+	{method} +torgCodexSecurityFilterChain ( http : HttpSecurity , authenticationManager : AuthenticationManager , sessionAuthentication : ApiKeySessionAuthentication , csrfTokenRepository : HttpSessionCsrfTokenRepository , contextRepository : GenerationAwareSecurityContextRepository , uiCorsConfigurationSource : CorsConfigurationSource , synchronizer : ObjectProvider , syncRegistry : ObjectProvider , syncProperties : ObjectProvider ) : SecurityFilterChain
 	{method} +uiCorsConfigurationSource ( corsProperties : WebCorsProperties ) : CorsConfigurationSource
 }
 
@@ -7018,6 +7242,7 @@ interface UserNotificationStorePort {
 
 class UserRequestClassification {
 	{field} {static} -BACKGROUND_CONTROL_PATHS : Set
+	{field} {static} -LIBRARY_ROUTES : Set
 	{method}  {static} +classify ( request : HttpServletRequest ) : Classification
 	{method}  {static} -isApiDocs ( path : String ) : boolean
 	{method}  {static} -isExcluded ( path : String ) : boolean
@@ -7312,6 +7537,7 @@ Absent ..|>  EntryAccess
 AccessPorts *--  CallerProductsPort : reader
 AccessPorts *--  EditorialPermissionsPort : editorial
 ActionRow "1" o-- "0..*"  Component : components
+ActiveSessionMetrics *--  ActiveSessionSource : source
 AdminNotificationController *--  WebNotificationSupport : notificationSupport
 AllAuthenticatedUsers ..|>  NotificationTarget
 ArticleController *--  ArticleMapper : mapper
@@ -7436,6 +7662,7 @@ Collaborators *--  DiscordRegistrationService : registration
 Collaborators *--  DiscordSessionRegistry : sessions
 Column "1" o-- "0..*"  Option : options
 ColumnDescriptor *--  CellKind : kind
+ContainerSessionSource ..|>  ActiveSessionSource
 Cosm *--  ClearanceLevel : clearanceLevel
 Cosm --|>  TorgEntity
 Cosm ..|>  ProductBoundEntry
@@ -7734,7 +7961,7 @@ JpaThreatPersistenceAdapter ..|>  CatalogPersistencePort
 JpaVehiclePersistenceAdapter *--  VehicleEntityMapper : mapper
 JpaVehiclePersistenceAdapter *--  VehicleRepository : repository
 JpaVehiclePersistenceAdapter ..|>  CatalogPersistencePort
-LibrarySyncStatusSessionListener *--  SseNotificationBroadcaster : sseBroadcaster
+LibrarySyncStatusListener *--  SseNotificationBroadcaster : sseBroadcaster
 LinkedEntryRef *--  CatalogArea : targetArea
 LinkedEntryViewModel *--  CatalogArea : targetArea
 Links "1" o-- "0..*"  Option : options
@@ -7793,10 +8020,15 @@ None ..|>  PublicationSelection
 NotFound ..|>  RawLookupResult
 NotFoundViewModel *--  NavContextViewModel : nav
 NotificationAction *--  NotificationActionKind : kind
+NotificationChannelCleared ..|>  ClusterEvent
+NotificationChannelRegistered ..|>  ClusterEvent
+NotificationEnqueued *--  UserNotification : notification
+NotificationEnqueued ..|>  ClusterEvent
 NotificationEventBridge *--  UserNotificationCommand : notificationCommand
 NotificationSessionListener *--  SseNotificationBroadcaster : sseBroadcaster
 NotificationSessionListener *--  UserNotificationStorePort : storePort
 NotificationTarget *--  NotificationTarget : ALL_AUTHENTICATED
+NotificationsAcknowledged ..|>  ClusterEvent
 Option "1" o-- "0..*"  Option : options
 Options "1" o-- "0..*"  Option : options
 OwnedProducts *--  OwnedProducts : ANONYMOUS
@@ -7915,6 +8147,8 @@ RaceSummaryDto *--  ClearanceLevel : clearanceLevel
 Ready *--  DeckArchivePlan : plan
 Ready ..|>  DeckDownloadResult
 Record *--  Summary : summary
+RedisSessionSource -->  SessionCounts : snapshot
+RedisSessionSource ..|>  ActiveSessionSource
 Reference *--  EntityType : type
 ReferenceTeaser "1" o-- "0..*"  RequiredProductRef : requiredProducts
 ReferenceTeaser *--  CatalogArea : area
@@ -7932,6 +8166,9 @@ RenderedProseSection *--  SanitizedHtml : content
 Rendering "1" o-- "0..*"  Ownership : ownerships
 Rendering "1" o-- "0..*"  Section : sections
 Rendering *--  Visibility : visibility
+ReplicatingUserNotificationStore *--  ClusterEventPort : clusterEvents
+ReplicatingUserNotificationStore *--  UserNotificationStorePort : local
+ReplicatingUserNotificationStore ..|>  UserNotificationStorePort
 RequiredProductDto *--  PublicationRefDto : publication
 ResolvedEntry *--  CatalogEntry : entry
 RestrictedCatalogQueryService *--  CallerProductsPort : callerProducts
@@ -7950,6 +8187,7 @@ RestrictedTeaser ..|>  CatalogDetailResult
 Search "1" o-- "0..*"  Option : results
 Selected ..|>  PublicationSelection
 SessionChannel ..|>  NotificationTarget
+SessionCounts *--  SessionCounts : EMPTY
 Shard *--  ClearanceLevel : clearanceLevel
 Shard --|>  TorgEntity
 Shard ..|>  ProductBoundEntry
@@ -8006,6 +8244,7 @@ SpellSummaryDto "1" o-- "0..*"  PublicationRefDto : publications
 SpellSummaryDto *--  ClearanceLevel : clearanceLevel
 SseNotificationBroadcaster *--  ToastViewModelMapper : toastMapper
 SseNotificationBroadcaster *--  UserNotificationQuery : notificationQuery
+StreamClusterEventPublisher ..|>  ClusterEventPort
 T20 --|>  TorgD20Base
 T20M --|>  TorgD20Base
 TableCellViewModel "1" o-- "0..*"  CosmBadgeViewModel : cosmBadges

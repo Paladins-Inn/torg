@@ -36,6 +36,7 @@ class ApiKeySessionAuthentication {
 	{method}  {static} -completedSessionAuthentication ( session : HttpSession , fingerprint : ApiKeyFingerprint ) : Authentication
 	{method} +currentFingerprint ( session : HttpSession ) : Optional
 	{method}  {static} -existingCompletedOrPartialIdsForSameKey ( session : HttpSession , fingerprint : ApiKeyFingerprint ) : List
+	{method}  {static} -isSameKey ( session : HttpSession , fingerprint : ApiKeyFingerprint ) : boolean
 	{method}  {static} -resolveOrCreateChannelId ( session : HttpSession , suppliedChannelId : String ) : String
 	{method} -restore ( authentication : Authentication ) : SecurityContext
 	{method}  {static} ~sanitizeForSession ( authentication : Authentication ) : Authentication
@@ -73,34 +74,51 @@ class DriveThruLibrarySynchronizer {
 	{field} {static} +PUBLICATIONS_READY_TITLE : String
 	{field} {static} +REAUTH_REQUIRED_MESSAGE : String
 	{field} {static} +REAUTH_REQUIRED_TITLE : String
+	{field} {static} +SYNC_ALREADY_RUNNING_MESSAGE : String
+	{field} {static} +SYNC_ALREADY_RUNNING_TITLE : String
+	{field} {static} +SYNC_CANCELLED_MESSAGE : String
+	{field} {static} +SYNC_CANCELLED_TITLE : String
+	{field} {static} +SYNC_CANCEL_REQUESTED_MESSAGE : String
+	{field} {static} +SYNC_CANCEL_REQUESTED_TITLE : String
 	{field} {static} +SYNC_COMPLETE_MESSAGE : String
 	{field} {static} +SYNC_COMPLETE_TITLE : String
 	{field} {static} +SYNC_FAILED_MESSAGE : String
 	{field} {static} +SYNC_FAILED_TITLE : String
+	{field} {static} +SYNC_RESTARTED_MESSAGE : String
+	{field} {static} +SYNC_RESTARTED_TITLE : String
 	{field} {static} +SYNC_STARTED_MESSAGE : String
 	{field} {static} +SYNC_STARTED_TITLE : String
 	{field} -catalogReferenceQuery : CatalogReferenceQuery
 	{field} -driveThruRPGService : DriveThruRPGService
 	{field} -eventPublisher : ApplicationEventPublisher
+	{field} -latestTokens : Cache
 	{field} -libraryLoadCoordinator : LibraryLoadCoordinator
 	{field} {static} -log : Logger
 	{field} -observationRegistry : ObservationRegistry
+	{field} -restartsStarted : Cache
 	{field} -syncExecutor : TaskExecutor
-	{method} -applyBatch ( session : HttpSession , fingerprint : ApiKeyFingerprint , workerToken : DrivethruToken , generationId : UUID , batch : DriveThruLibraryBatch ) : void
-	{method} -completeGeneration ( session : HttpSession , channelId : String , fingerprint : ApiKeyFingerprint , workerToken : DrivethruToken , generationId : UUID , snapshot : DriveThruLibrarySnapshot ) : void
-	{method}  {static} -ensureGenerationActive ( session : HttpSession , fingerprint : ApiKeyFingerprint , generationId : UUID ) : void
-	{method} -handleTaskRejected ( session : HttpSession , channelId : String , fingerprint : ApiKeyFingerprint , generationId : UUID , rejected : TaskRejectedException ) : void
-	{method}  {static} -isGenerationActiveLocked ( session : HttpSession , fingerprint : ApiKeyFingerprint , generationId : UUID ) : boolean
-	{method} -markFailed ( session : HttpSession , channelId : String , fingerprint : ApiKeyFingerprint , generationId : UUID , failure : RuntimeException ) : void
-	{method} -markReauthRequired ( session : HttpSession , channelId : String , fingerprint : ApiKeyFingerprint , generationId : UUID ) : void
+	{method} -applyBatch ( run : Run , batch : DriveThruLibraryBatch ) : void
+	{method} +cancelFromSession ( session : HttpSession , channelId : String , contextRepository : GenerationAwareSecurityContextRepository , request : HttpServletRequest , response : HttpServletResponse ) : boolean
+	{method} +cancelRun ( runId : UUID , fingerprint : ApiKeyFingerprint , channelId : String ) : void
+	{method} -complete ( run : Run , snapshot : DriveThruLibrarySnapshot ) : boolean
+	{method} -confirmCancel ( run : Run ) : void
+	{method} -ensureActive ( run : Run ) : void
+	{method} -finish ( run : Run , status : SyncStatus ) : boolean
+	{method} ~heartbeat ( run : Run ) : void
+	{method} +isActiveRun ( syncState : Object ) : boolean
+	{method} +latestToken ( runId : UUID ) : Optional
+	{method} -newRun ( runId : UUID , channelId : String , fingerprint : ApiKeyFingerprint , sessionToken : DrivethruToken , epoch : long ) : Run
 	{method} +notifyCachedReady ( channelId : String ) : void
 	{method} -publishIfPresent ( channelId : String , event : UserNotificationRequested ) : void
-	{method}  {static} -requireActiveStateLocked ( session : HttpSession , fingerprint : ApiKeyFingerprint , generationId : UUID ) : DriveThruSessionSyncState
+	{method} -publishState ( run : Run , status : SyncStatus ) : void
+	{method} -resolve ( productIds : List ) : List
 	{method} +resolveCachedLibrary ( fingerprint : ApiKeyFingerprint ) : Optional
-	{method} -runSync ( session : HttpSession , channelId : String , fingerprint : ApiKeyFingerprint , workerToken : DrivethruToken , generationId : UUID ) : void
-	{method} +startInitialSync ( session : HttpSession , channelId : String , fingerprint : ApiKeyFingerprint , sessionToken : DrivethruToken , generationId : UUID ) : void
+	{method} +restartRun ( runId : UUID , channelId : String , fingerprint : ApiKeyFingerprint , sessionToken : DrivethruToken ) : boolean
 	{method} +startManualReload ( session : HttpSession , channelId : String , contextRepository : GenerationAwareSecurityContextRepository , request : HttpServletRequest , response : HttpServletResponse ) : boolean
-	{method} -transitionIfActive ( session : HttpSession , fingerprint : ApiKeyFingerprint , generationId : UUID , targetStatus : SyncStatus ) : boolean
+	{method} +startRun ( runId : UUID , channelId : String , fingerprint : ApiKeyFingerprint , sessionToken : DrivethruToken ) : void
+	{method} -stoppedBeforeFailure ( run : Run , observation : Observation ) : boolean
+	{method} -submit ( run : Run ) : void
+	{method} -work ( run : Run ) : void
 }
 
 
@@ -179,6 +197,7 @@ class EditorialSecurityConfig {
 	{field} {static} -API_CHAIN_ORDER : int
 	{field} {static} -API_MEDIA_TYPE : String
 	{field} {static} -CONNECT_TIMEOUT : Duration
+	{field} {static} +EDITORIAL_CONTEXT_KEY : String
 	{field} {static} -EDITORS : String
 	{field} {static} -READ_TIMEOUT : Duration
 	{field} {static} -START : String
@@ -275,6 +294,31 @@ class LibrarySyncInterrupted {
 	{method} +hashCode () : int
 	{method} +runId () : UUID
 	{method} +toString () : String
+}
+
+
+class LibrarySyncMergeFilter {
+	{field} -clock : Clock
+	{method} #doFilterInternal ( request : HttpServletRequest , response : HttpServletResponse , filterChain : FilterChain ) : void
+	{method} -merge ( session : HttpSession , request : HttpServletRequest , response : HttpServletResponse ) : void
+	{method} -restart ( session : HttpSession , state : DriveThruSessionSyncState , fingerprint : ApiKeyFingerprint , details : DriveThruUserDetails , request : HttpServletRequest , response : HttpServletResponse ) : void
+	{method}  {static} -revisionOf ( run : LibrarySyncRun ) : int
+	{method} -save ( details : DriveThruUserDetails , run : LibrarySyncRun , newState : DriveThruSessionSyncState , fingerprint : ApiKeyFingerprint , request : HttpServletRequest , response : HttpServletResponse ) : DriveThruUserDetails
+	{method}  {static} -union ( first : List , second : List ) : List
+}
+
+
+interface LibrarySyncMetrics {
+	{field} {static} +CANCELLED : String
+	{field} {static} +FAILED : String
+	{field} {static} +REAUTH_REQUIRED : String
+	{field} {static} +REJECTED : String
+	{field} {static} +STALE : String
+	{field} {static} +SUCCESS : String
+	{method}  {abstract} +ended ( reason : String ) : void
+	{method}  {abstract} +restarted () : void
+	{method}  {abstract} +workerStarted () : void
+	{method}  {abstract} +workerStopped () : void
 }
 
 
@@ -385,6 +429,30 @@ class LibrarySyncState {
 }
 
 
+class LibrarySyncSupport {
+	{field} -clock : Clock
+	{field} -clusterEvents : ClusterEventPort
+	{field} -scheduler : TaskScheduler
+	{method} +clock () : Clock
+	{method} +clusterEvents () : ClusterEventPort
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +metrics () : LibrarySyncMetrics
+	{method} +properties () : LibrarySyncProperties
+	{method} +registry () : LibrarySyncRegistry
+	{method} +scheduler () : TaskScheduler
+	{method} +toString () : String
+}
+
+
+class LibrarySyncWatchdog {
+	{field} -clock : Clock
+	{field} -clusterEvents : ClusterEventPort
+	{field} {static} -log : Logger
+	{method} +check () : void
+}
+
+
 class NotLoggedInUserDetails {
 	{field} {static} -AUTHORITIES : List
 	{field} {static} +FREE_PRODUCT_ID : String
@@ -420,12 +488,23 @@ enum SyncStatus {
 ApiKeyAuthenticationFilter -->  ApiKeySessionAuthentication : sessionAuthentication
 ApiKeySessionAuthentication *--  GenerationAwareSecurityContextRepository : contextRepository
 ApiKeySessionAuthentication -->  DriveThruLibrarySynchronizer : synchronizer
+DriveThruLibrarySynchronizer *--  LibrarySyncSupport : support
 DriveThruSessionSyncState *--  SyncStatus : status
 DriveThruUserDetails ..|>  DriveThruPublicationOwner
+LibrarySyncMergeFilter *--  DriveThruLibrarySynchronizer : synchronizer
+LibrarySyncMergeFilter *--  GenerationAwareSecurityContextRepository : contextRepository
+LibrarySyncMergeFilter *--  LibrarySyncProperties : properties
+LibrarySyncMergeFilter *--  LibrarySyncRegistry : registry
+LibrarySyncMetrics *--  LibrarySyncMetrics : NONE
 LibrarySyncRun *--  SyncStatus : status
 LibrarySyncRunChanged *--  LibrarySyncRun : run
 LibrarySyncRunChanged *--  SyncStatus : previousStatus
 LibrarySyncState *--  SyncStatus : status
+LibrarySyncSupport *--  LibrarySyncMetrics : metrics
+LibrarySyncSupport *--  LibrarySyncProperties : properties
+LibrarySyncSupport *--  LibrarySyncRegistry : registry
+LibrarySyncWatchdog *--  LibrarySyncProperties : properties
+LibrarySyncWatchdog *--  LibrarySyncRegistry : registry
 NotLoggedInUserDetails *--  NotLoggedInUserDetails : INSTANCE
 NotLoggedInUserDetails ..|>  DriveThruPublicationOwner
 
