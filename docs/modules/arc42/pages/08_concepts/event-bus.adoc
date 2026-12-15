@@ -69,4 +69,19 @@ eventBus.publishEvent(new UserCreatedEvent("Alice"));
 * Decoupling business logic from controllers or services
 * In-process communication within complex systems
 
+== 🌐 Cluster events between replicas ({adr-003}, {adr-023})
+
+Spring events stay inside one JVM. State that every replica of the Torg Codex must see — library sync progress,
+cancel requests, notifications — is published through the port `ClusterEventPort`:
+
+* Without the profile `messaging` the port delivers the event directly as a Spring event (local development, tests,
+  one replica).
+* With the profile `messaging` it sends the event through Spring Cloud Stream to the exchange `torg-codex.events`.
+  Every replica reads the stream queue `torg-codex.cluster-events` and republishes each event as a local Spring event,
+  so the consumers are the same `@EventListener` methods in both cases.
+* Consumers only update in-memory state; HTTP requests read that state. Events carry no credentials and no session
+  ids.
+* Asynchronous consumers never run with a leaked security context: the workers and listeners start with an empty
+  `SecurityContext`.
+
 <<<

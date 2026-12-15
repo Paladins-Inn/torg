@@ -101,4 +101,43 @@ We adopt an integrated architecture for asynchronous DriveThruRPG library synchr
 * xref:08_concepts/observability.adoc[]
 * xref:08_concepts/data-protection.adoc[]
 
+== Amendment (2026-12-15): distributed library sync for Redis sessions and several replicas
+
+With the Redis session store ({adr-027}) every request works on its own copy of the session and saves it at the end
+of the request, and a horizontally scaled deployment runs several replicas. The worker of decision 1 kept the
+request's `HttpSession` and wrote the owned publications into it after the request ended: with Spring Session these
+writes are lost, the worker only sees the session as it was at sign-in, and `WebUtils.getSessionMutex` no longer
+excludes concurrent requests. The synchronization therefore changes as follows; the rest of this ADR stays valid.
+
+* **The worker never touches an `HttpSession`** and runs with an empty `SecurityContext`. The session keeps only the
+  run id (`syncGenerationId` of `DriveThruSessionSyncState`), the API-key fingerprint and the key-free token.
+* **Heartbeats.** Every `drivethru.library.sync.heartbeat-interval` (default 10 s) a scheduler publishes a heartbeat
+  with the complete set of codex ids found so far, the customer id, the owning replica and an epoch — also while a
+  DriveThruRPG call hangs. Status changes (completed, failed, sign-in required, cancelled) are published at once.
+* **Cluster events.** These events are Spring events; with the profile `messaging` they also travel over RabbitMQ to
+  every replica ({adr-003}). They carry no credentials and no session id.
+* **Registry per replica.** Every replica keeps an in-memory copy of all runs, fed by the cluster events. A starting
+  replica reads the events of the last `replay-window` (default 4 × heartbeat); everything older is already in the
+  sessions.
+* **Merge filter.** A filter in the reader security chain merges newer run state into the request's
+  `SecurityContext` and saves it through `GenerationAwareSecurityContextRepository#saveExplicitAuthentication` —
+  always in the request thread. Merging is idempotent, so concurrent requests converge.
+* **Watchdog.** A run without heartbeat for `stale-timeout` (default 3 × heartbeat) is marked interrupted on every
+  replica. The reader's browser (signalled over SSE) or the next request restarts it in the request with the
+  session's token, with the next epoch; concurrent restarts resolve deterministically (smaller replica id wins). A
+  cancel request the worker does not confirm within `stale-timeout` ends as cancelled.
+* **No implicit cancellation, explicit cancel.** Sign-out, a new sign-in with the same key (which attaches to the
+  running run) and a change of replica do not end a run. The reader can cancel a running sync
+  (`POST /library/sync/cancel`): the request removes all publication roles from the session at once and the worker
+  confirms with its next heartbeat. Cancelled runs never fill the library cache.
+* **Accepted losses.** Results not yet merged are lost when the replica running the worker dies; the restart loads the
+  library again. Access tokens the worker renews reach the session only when the merge happens on its replica;
+  otherwise a later reload may ask the reader to sign in again.
+* **Metrics** (observability concept): `torg.codex.library.sync.active`, `torg.codex.library.sync.ended{reason}`,
+  `torg.codex.library.sync.restarted`, `torg.codex.sessions.active` and `torg.codex.sessions.active.auth{auth}`.
+
+This replaces the session-based coordination of decision 1 (batch writes into the session, the session mutex as lock
+between worker and requests, supersession checks on the session); `GenerationAwareSecurityContextRepository` keeps
+guarding request-end saves and sign-out.
+
 <<<

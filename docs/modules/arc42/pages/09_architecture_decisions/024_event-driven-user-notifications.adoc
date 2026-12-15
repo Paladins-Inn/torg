@@ -105,4 +105,20 @@ We introduce a generic, event-driven asynchronous user notification subsystem bu
 * {adr-023}
 * xref:08_concepts/observability.adoc[]
 
+== Amendment (2026-12-15): notifications across replicas
+
+* Notifications (`UserNotificationPublished`), acknowledgements and sync status changes travel as cluster events
+  ({adr-023}, amendment 2026-12-15), so a reader whose next request or SSE stream lands on another replica still gets
+  them. Every replica keeps a copy of the pending toasts per channel and pushes to its local `SseEmitter`s.
+* Pending toasts expire `torg.codex.notifications.ttl` (default 1 h) after their creation; toasts of older sessions are
+  dropped. This replaces the cleanup through `HttpSessionListener#sessionDestroyed`, which Spring Session with
+  `repository-type: default` does not deliver; sign-out still clears the channel at once.
+* The live library sync indicator of decision 5 is driven by these events; the `HttpSessionAttributeListener` is
+  removed.
+* Every sync status change is announced as a toast: started, library updated, completed, failed, sign-in required,
+  interrupted and restarting, cancel requested, cancelled.
+* `INFO` toasts use the gold of the separator line between sidebar and content (`--codex-brand-accent`) with dark
+  text (WCAG AA) instead of blue.
+* This lifts the "In-Memory Single-Node Scope" consequence for replicas that share the broker.
+
 <<<

@@ -120,6 +120,39 @@ never upstream exception messages/causes. The standard meter observation handler
 authentication duration and count. Trace export remains disabled by default; enable the deployment's
 tracing exporter and sampling to retain these spans in the tracing backend.
 
+=== Library sync and session metrics ({adr-023}, amendment 2026-12-15)
+
+[cols="<.<4,<.<2,<.<6",options="header",frame="topbot",grid="rows"]
+|===
+| Meter | Type | Meaning and tags
+
+| `torg.codex.library.sync.active`
+| Gauge
+| Library syncs whose worker runs on this replica. Sum over the replicas for the cluster total.
+
+| `torg.codex.library.sync.ended`
+| Counter
+| Finished runs; tag `reason`: `success`, `failed`, `reauth-required`, `rejected` (executor full), `cancelled`
+  (by the reader), `stale` (no heartbeat within the stale timeout).
+
+| `torg.codex.library.sync.restarted`
+| Counter
+| Runs restarted after they were found stale.
+
+| `torg.codex.sessions.active`
+| Gauge
+| Active HTTP sessions (sessions within their timeout).
+
+| `torg.codex.sessions.active.auth`
+| Gauge
+| Active sessions by `auth`: `free-tier` (no sign-in), `api-key` (DriveThruRPG reader), `oidc` (editorial). A session
+  with both a reader and an editorial sign-in counts in both.
+|===
+
+With the Redis session store every replica reports the same cluster-wide session counts (it reads the session store);
+dashboards and alerts use `max` over the replicas for the session gauges and `sum` for
+`torg.codex.library.sync.active`. No run ids, fingerprints, customer ids or channel ids are used as tags.
+
 Before any token request, authentication writes an `INFO` event
 `event.action=drivethru-auth-started` to the ECS JSON console stream (file logging is restricted to `dev`/`test` profiles), within the authentication trace scope.
 It contains no principal, API key, token or owned-product list.

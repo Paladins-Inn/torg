@@ -56,4 +56,20 @@ Since this is within the SCS, it does not break the SCS architectural model but 
 . The data transfer into the http handling part is done via the database used by the SCS.
   This adds to the latency to reach eventual consistency.
 
+== Amendment (2026-12-15): first use — cluster events of the Torg Codex
+
+* The Torg Codex uses the cluster's shared RabbitMQ broker (cluster-gitops MADR-002) through Spring Cloud Stream and
+  its RabbitMQ binder (Spring Cloud 2026.0, {adr-039}), configured as the cluster manual prescribes: the binder
+  provisions nothing, because the application has no configure permission.
+* The topology — user, permission, topic exchange `torg-codex.events`, stream queue `torg-codex.cluster-events` and
+  the binding `torg-codex.cluster.#` — comes from the microservice Helm chart (4.0.0) as Messaging Topology Operator
+  resources.
+* A stream queue fans every event out to all replicas without a queue per replica: each replica reads the stream
+  independently from an offset. This is how replicas of the same system share the library sync state and the
+  notifications ({adr-023}, {adr-024}, amendments 2026-12-15).
+* Receiving stays separated from HTTP handling: the consumer only updates in-memory state that requests read
+  (package `de.paladinsinn.torg.codex.messaging`). This replication between replicas of one system needs no separate
+  Maven module.
+* The profile `messaging` enables it. Without it the events stay in-process (local development, tests, one replica).
+
 <<<

@@ -80,4 +80,13 @@ Both applications also need the same developer-facing API documentation (Swagger
   `${skipTests}`; `-DskipITs` alone still skips only the integration tests.
 * Dependency rules, ArchUnit tests and module boundaries are unchanged.
 
+== Amendment (2026-12-15): Spring Cloud 2026.0 and optional infrastructure starters
+
+* Spring Cloud 2026.0.0 (Spring Cloud Stream 5.1), the release train that starts on Spring Boot 4.2. It no longer
+  contains Spring Cloud Contract, so the parent imports `spring-cloud-contract-dependencies` 5.0.3 itself and uses the
+  contract Maven plugin 5.0.3.
+* The common dependency set carries `spring-boot-starter-session-data-redis` ({adr-027}) and
+  `spring-cloud-starter-stream-rabbit` ({adr-003}) with their test support. The applications exclude the matching
+  auto-configurations by default and opt in through the profiles `redis` and `messaging`.
+
 <<<
