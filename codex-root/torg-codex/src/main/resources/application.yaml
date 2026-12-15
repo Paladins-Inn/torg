@@ -3,6 +3,14 @@ spring:
     group:
       k8s:
       - editorial
+  # Redis session store (Spring Session, ADR-027) is off: sessions stay in the servlet container. The background
+  # library sync (ADR-023) writes into the live session outside of requests and is not ready for Redis sessions.
+  autoconfigure:
+    exclude:
+    - org.springframework.boot.session.autoconfigure.SessionAutoConfiguration
+    - org.springframework.boot.session.data.redis.autoconfigure.SessionDataRedisAutoConfiguration
+    - org.springframework.boot.data.redis.autoconfigure.DataRedisAutoConfiguration
+    - org.springframework.boot.data.redis.autoconfigure.DataRedisReactiveAutoConfiguration
   application:
     name: torg-codex
     version: "@project.version@"

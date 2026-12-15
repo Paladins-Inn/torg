@@ -8,6 +8,14 @@ spring:
       k8s:
         - sso
 
+  # Redis session store (Spring Session, ADR-027) is off: sessions stay in the servlet container.
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.session.autoconfigure.SessionAutoConfiguration
+      - org.springframework.boot.session.data.redis.autoconfigure.SessionDataRedisAutoConfiguration
+      - org.springframework.boot.data.redis.autoconfigure.DataRedisAutoConfiguration
+      - org.springframework.boot.data.redis.autoconfigure.DataRedisReactiveAutoConfiguration
+
   datasource:
     hikari:
       connection-timeout: 20000

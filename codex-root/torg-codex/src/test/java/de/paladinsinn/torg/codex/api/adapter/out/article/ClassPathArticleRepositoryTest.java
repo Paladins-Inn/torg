@@ -42,7 +42,8 @@ class ClassPathArticleRepositoryTest {
                 .satisfies(changelog -> {
                     assertThat(changelog.id()).isEqualTo(UUID.fromString(CHANGELOG_ID));
                     assertThat(changelog.title()).isEqualTo("Changelog");
-                    assertThat(changelog.text()).startsWith("## Version 1.3.1").doesNotContain("title:");
+                    // A "## Work in Progress" section may precede the latest release (CLAUDE.md, section 7).
+                    assertThat(changelog.text()).contains("## Version 1.3.1").doesNotContain("title:");
                 });
         assertThat(articles).filteredOn(article -> article.slug().equals("credits")).singleElement()
                 .extracting(Article::id).isEqualTo(UUID.fromString("64e12c96-cd8f-41b4-8c90-b047428f0dba"));
