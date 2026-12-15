@@ -24,14 +24,19 @@ component "k8s Cluster" <<Cluster>> as k8s {
 
         [torg-codex-ng] <<Service>> as service
 
+        [torg-codex-ng] <<Deployment>> as deployment
         [torg-codex-ng] <<Pod>> as scs
 
-        database "torg-codex-ng-db\n\nCNPG Cluster" <<Pod>> as data
+        [torg-codex-db-update] <<Job>> as dbupdate
+
+        database "torg-codex-ng-db\n\nCNPG Cluster" <<Postgres Cluster>> as data
         rectangle "torg-codex-ng-db" <<PVC>> as pvc
 
         ingress -right-> service : HTML, REST\n(Port 8080)
-        service --> scs : HTML, REST\n(Port 8080)
+        service --> scs : HTML, REST\n(Port 8080, 8081)
+        deployment ..> scs : manages
         scs -left-> data : Postgresql\n(Port 5432)
+        dbupdate --> data : Postgresql\n(Port 5432)\nupdates schema and catalog data
 
         data .left. pvc : uses
       }
@@ -61,6 +66,66 @@ scs -d-> discord : HTTPS (REST, Bot Token)\n(Port 443)
 == Mapping Building Blocks to Infrastructure
 
 The pod {system} contains the SCS application.
+The job _Database Initialization_ runs the database updater before the new application version is rolled out
+({adr-011}).
+
+== Database Updater
+
+The database updater is the image `torg-codex-db-update`. It is derived from the db-updater base
+image `quay.io/paladinsinn/db-updater` (a Spring Boot CLI that runs Liquibase, see its arc42 chapters 6 and 7) and
+adds the Liquibase changelogs of `codex-data` and `torg-images`. It runs once per rollout as Kubernetes job or init
+container and exits when the database is up to date.
+
+[cols="<.<3,<.<9a",options="header",frame="topbot",grid="rows"]
+|===
+| Path in the image | Content
+
+| `/app/data/changelog.yaml`
+| Entry point expected by db-updater; includes `db/changelog/torg-codex.changelog-master.yaml`.
+
+| `/app/data/db/changelog/`
+| The changelogs of `codex-data`; the master `db.changelog-master.yaml` is stored as
+`torg-codex.changelog-master.yaml`, because the db-updater jar contains its own (empty) file of that name.
+`torg-images/` holds the changelog of the shared image function ({adr-042}).
+
+| `/app/data/db/load/`
+| Data loads: the free data and the deck metadata; in the full variant also the proprietary catalog loads
+({adr-037}).
+
+| `/app/data/de/paladinsinn/torg/codex/data/migration/`
+| Compiled Liquibase custom changes of `codex-data`.
+|===
+
+`/app/data` is put on the classpath (`-Dloader.path=/app/data` with the Spring Boot `PropertiesLauncher`), and
+`SPRING_LIQUIBASE_CHANGE_LOG=classpath:changelog.yaml` selects the entry point.
+The changesets therefore keep the file names the application records (`db/changelog/…`, `db/load/…`), so databases
+migrated by the application and by the updater share one changeset history.
+
+*Configuration* (environment variables of db-updater): `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`,
+`SPRING_DATASOURCE_PASSWORD`, optionally `LIQUIBASE_DEFAULT_SCHEMA`, `LIQUIBASE_CONTEXTS`, `LIQUIBASE_LABELS`.
+
+*Variants* (same tag, separate repositories):
+
+* *Public:* `quay.io/paladinsinn/torg-codex-db-update` (`<version>`, `<version>-<sha>`, `latest`), built and
+  smoke-tested by the GitHub workflow `torg-codex-db-update.yml` whenever a changelog, a custom change or the
+  version of `torg-codex` changes. It contains the schema, the free data and the deck metadata.
+* *Full:* `quay.io/klenkes74/torg-codex-db-update` (`<version>`), a private repository. Built and pushed only locally
+  from a complete working copy with `codex-root/codex-data/src/main/docker/build-full-image.sh --push`. It
+  additionally contains the git-ignored proprietary catalog loads. The cluster deployment uses this variant.
+
+The version is the version of `codex-root/torg-codex/pom.xml`.
+
+*Kubernetes job:* the Helm chart `microservice` (from version 3.1.0) renders the job when `dbUpdate.enabled` is set
+in the application's values (`gitops-paladins-inn`, `pandur/torganized-play/config/torg-codex-ng*.yml`):
+
+* Argo CD hook `PreSync` (Helm: `pre-install,pre-upgrade`): the database is updated before the Deployment changes;
+  a failed job stops the sync, so the new version never runs against an old schema. The job of the previous sync
+  is deleted when the next one starts (`BeforeHookCreation`).
+* The image tag is the application's version (`global.version`).
+* The credentials come from the application secret of the CNPG cluster (`<name>-app`, keys `jdbc-uri`, `username`,
+  `password`) as `SPRING_DATASOURCE_*`.
+* The job pod has its own labels (`<name>-db-update`, component `db-update`) and is never selected by the
+  application's Service.
 
 == Discord
 
