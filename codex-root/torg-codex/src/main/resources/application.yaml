@@ -4,8 +4,9 @@ spring:
       k8s:
       - editorial
   # Optional infrastructure is off by default (ADR-027, ADR-003, ADR-039): the Redis session store (sessions stay in
-  # the servlet container; the background library sync of ADR-023 is not ready for Redis sessions yet) and the
-  # RabbitMQ cluster events (Spring Cloud Stream; no broker connection, no bindings, no binder health).
+  # the servlet container; the distributed library sync of ADR-023 works with a shared session store) and the
+  # RabbitMQ cluster events (Spring Cloud Stream; no broker connection, no bindings, no binder health). Both are
+  # opt-in through the profiles "redis" and "messaging", see the profile matrix at the end of this file.
   autoconfigure:
     exclude:
     - org.springframework.boot.session.autoconfigure.SessionAutoConfiguration

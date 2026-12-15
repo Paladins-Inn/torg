@@ -65,7 +65,8 @@ class DriveThruSessionSyncStateTest {
         assertThat(DriveThruSessionSyncState.LOGGED_OUT_KEY)
                 .isEqualTo(DriveThruSessionSyncState.class.getName() + ".loggedOut");
         assertThat(SyncStatus.values()).containsExactly(
-                SyncStatus.IDLE, SyncStatus.RUNNING, SyncStatus.COMPLETED, SyncStatus.FAILED, SyncStatus.REAUTH_REQUIRED);
+                SyncStatus.IDLE, SyncStatus.RUNNING, SyncStatus.COMPLETED, SyncStatus.FAILED, SyncStatus.REAUTH_REQUIRED,
+                SyncStatus.INTERRUPTED, SyncStatus.CANCEL_REQUESTED, SyncStatus.CANCELLED);
         assertThat(SyncStatus.valueOf("FAILED")).isSameAs(SyncStatus.FAILED);
     }
 }

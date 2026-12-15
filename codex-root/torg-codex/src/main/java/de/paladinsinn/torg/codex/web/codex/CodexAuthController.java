@@ -188,6 +188,77 @@ public class CodexAuthController {
         return "redirect:" + resolveSafeRefererPath(request);
     }
 
+    /**
+     * Cancels the running library sync of the session (ADR-023, amendment 2026-12-15): every publication role found
+     * by it is removed at once, the worker stops with its next heartbeat.
+     *
+     * @param authentication current authentication
+     * @param request        current request
+     * @param response       current response
+     * @param model          view model
+     * @return toast fragment for htmx, otherwise a redirect back
+     */
+    @PostMapping("/library/sync/cancel")
+    public String cancelLibrarySync(
+            final Authentication authentication,
+            final HttpServletRequest request,
+            final HttpServletResponse response,
+            final Model model) {
+        response.setHeader(HttpHeaders.CACHE_CONTROL, "private, no-store");
+        boolean htmxRequest = "true".equalsIgnoreCase(request.getHeader("HX-Request"));
+        var session = request.getSession(false);
+        if (!viewMapper.isSignedIn(authentication) || session == null || synchronizer == null) {
+            return redirectAnonymousReload(htmxRequest, response);
+        }
+        String channelId = notificationSupport != null
+                ? notificationSupport.getOrCreateChannelId(request, true)
+                : null;
+        if (!synchronizer.cancelFromSession(
+                session, channelId, sessionAuthentication.getContextRepository(), request, response)) {
+            return redirectAnonymousReload(htmxRequest, response);
+        }
+        log.atInfo()
+                .addKeyValue("event.action", "user-library-sync-cancel")
+                .log("DriveThruRPG library sync cancelled by the reader");
+        return toastsOrRedirect(htmxRequest, request, model);
+    }
+
+    /**
+     * Lets the browser resume an interrupted library sync (ADR-023, amendment 2026-12-15). The restart itself
+     * happens in {@code LibrarySyncMergeFilter} before this handler runs; the handler answers with the pending
+     * toasts.
+     *
+     * @param authentication current authentication
+     * @param request        current request
+     * @param response       current response
+     * @param model          view model
+     * @return toast fragment for htmx, otherwise a redirect back
+     */
+    @PostMapping("/library/sync/resume")
+    public String resumeLibrarySync(
+            final Authentication authentication,
+            final HttpServletRequest request,
+            final HttpServletResponse response,
+            final Model model) {
+        response.setHeader(HttpHeaders.CACHE_CONTROL, "private, no-store");
+        boolean htmxRequest = "true".equalsIgnoreCase(request.getHeader("HX-Request"));
+        if (!viewMapper.isSignedIn(authentication) || request.getSession(false) == null) {
+            return redirectAnonymousReload(htmxRequest, response);
+        }
+        return toastsOrRedirect(htmxRequest, request, model);
+    }
+
+    private String toastsOrRedirect(final boolean htmxRequest, final HttpServletRequest request, final Model model) {
+        if (htmxRequest) {
+            List<ToastViewModel> toasts = notificationSupport != null
+                    ? notificationSupport.buildReaderToastRegion(request, true).initialToasts()
+                    : List.of();
+            model.addAttribute("toasts", toasts);
+            return "codex/fragments/toasts";
+        }
+        return "redirect:" + resolveSafeRefererPath(request);
+    }
+
     private static String redirectAnonymousReload(
             final boolean htmxRequest,
             final HttpServletResponse response) {

@@ -11,7 +11,6 @@ import com.github.tomakehurst.wiremock.junit5.WireMockTest;
 import de.paladinsinn.drivethru.DriveThruLibraryCacheConfig;
 import de.paladinsinn.drivethru.client.DriveThruProperties;
 import de.paladinsinn.security.ApiKeySessionAuthentication;
-import de.paladinsinn.security.DriveThruSessionSyncState;
 import de.paladinsinn.security.SyncStatus;
 import de.paladinsinn.torg.codex.application.port.in.UserNotification;
 import de.paladinsinn.torg.codex.application.port.in.UserNotificationCommand;
@@ -37,10 +36,8 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
-import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.locks.LockSupport;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
@@ -70,8 +67,6 @@ class CodexNotificationControllerTest {
     private static final String VALID_KEY = "aabbccddeeff00112233445566778899aabbccdd";
     private static final String INVALID_KEY = "deadbeefdeadbeefdeadbeefdeadbeefdeadbeef";
     private static final int OVER_LIMIT_IDS = 21;
-    private static final long SYNC_WAIT_NANOS = Duration.ofSeconds(5).toNanos();
-    private static final long PARK_NANOS = Duration.ofMillis(10).toNanos();
 
     @Autowired
     private WebApplicationContext webApplicationContext;
@@ -218,7 +213,7 @@ class CodexNotificationControllerTest {
                 .andReturn();
         MockHttpSession session = (MockHttpSession) loginResult.getRequest().getSession(false);
         assertThat(session).isNotNull();
-        awaitSyncStatus(session, SyncStatus.COMPLETED);
+        SyncStateAwait.awaitSyncStatus(mockMvc, session, SyncStatus.COMPLETED);
 
         String channelId = (String) session.getAttribute(ApiKeySessionAuthentication.NOTIFICATION_CHANNEL_ATTR);
         assertThat(channelId).isNotBlank();
@@ -252,23 +247,11 @@ class CodexNotificationControllerTest {
                 .andReturn();
         MockHttpSession failSession = (MockHttpSession) failLogin.getRequest().getSession(false);
         assertThat(failSession).isNotNull();
-        awaitSyncStatus(failSession, SyncStatus.FAILED);
+        SyncStateAwait.awaitSyncStatus(mockMvc, failSession, SyncStatus.FAILED);
 
         String failChannel = (String) failSession.getAttribute(
                 ApiKeySessionAuthentication.NOTIFICATION_CHANNEL_ATTR);
         assertThat(notificationQuery.pending(failChannel)).extracting(UserNotification::title)
                 .containsExactly("Library Sync Started", "Library Sync Failed");
-    }
-
-    private static void awaitSyncStatus(final MockHttpSession session, final SyncStatus expected) {
-        long deadline = System.nanoTime() + SYNC_WAIT_NANOS;
-        while (System.nanoTime() < deadline) {
-            if (session.getAttribute(DriveThruSessionSyncState.SYNC_STATE_KEY)
-                    instanceof DriveThruSessionSyncState state && state.status() == expected) {
-                return;
-            }
-            LockSupport.parkNanos(PARK_NANOS);
-        }
-        throw new AssertionError("Timed out waiting for " + expected);
     }
 }

@@ -25,7 +25,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Unit tests verifying {@link GenerationAwareSecurityContextRepository} protection against stale
- * request saves overwriting newer background batches, newer logins, or logged-out sessions.
+ * request saves overwriting newer background batches (merged by another request, ADR-023 amendment
+ * 2026-12-15), newer logins, or logged-out sessions.
  */
 class GenerationAwareSecurityContextRepositoryTest {
 
@@ -62,13 +63,17 @@ class GenerationAwareSecurityContextRepositoryTest {
         SecurityContext loadedAtStart = repository.loadDeferredContext(slowGetReq).get();
         assertThat(principal(loadedAtStart).ownedCodexIds()).isEmpty();
 
-        // Worker applies Batch 1 while slowGetReq is still rendering
+        // A concurrent request merges Batch 1 of the run (LibrarySyncMergeFilter, ADR-023 amendment 2026-12-15)
+        // while slowGetReq is still rendering
         SecurityContext batchOneContext = contextWithBooks("424242", List.of("sourcebook-aysle"));
-        session.setAttribute(
-                HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY, batchOneContext);
-        session.setAttribute(
-                DriveThruSessionSyncState.SYNC_STATE_KEY,
-                DriveThruSessionSyncState.running(gen1, STARTED_AT).withBatchApplied());
+        MockHttpServletRequest mergingReq = new MockHttpServletRequest();
+        mergingReq.setSession(session);
+        repository.saveExplicitAuthentication(
+                batchOneContext.getAuthentication(),
+                DriveThruSessionSyncState.running(gen1, STARTED_AT).withBatchApplied(),
+                FIRST_KEY,
+                mergingReq,
+                new MockHttpServletResponse());
 
         // Slow request finishes and tries to save its stale free-tier context
         repository.saveContext(loadedAtStart, slowGetReq, slowGetRes);

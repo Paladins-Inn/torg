@@ -10,7 +10,6 @@ import com.github.tomakehurst.wiremock.junit5.WireMockRuntimeInfo;
 import com.github.tomakehurst.wiremock.junit5.WireMockTest;
 import de.paladinsinn.drivethru.DriveThruLibraryCacheConfig;
 import de.paladinsinn.drivethru.client.DriveThruProperties;
-import de.paladinsinn.security.DriveThruSessionSyncState;
 import de.paladinsinn.security.DriveThruUserDetails;
 import de.paladinsinn.security.SyncStatus;
 import de.paladinsinn.torg.codex.application.port.in.CatalogReferenceQuery;
@@ -39,7 +38,6 @@ import org.springframework.web.context.WebApplicationContext;
 import java.time.Duration;
 import java.util.List;
 import java.util.Set;
-import java.util.concurrent.locks.LockSupport;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -79,8 +77,6 @@ class CodexAuthControllerTest {
     private static final String INVALID_401_KEY = "1122334455667788990011223344556677889900";
     private static final int SLOW_LIBRARY_DELAY_MS = 35_000;
     private static final long LOGIN_DEADLINE_NANOS = Duration.ofSeconds(3).toNanos();
-    private static final long SYNC_WAIT_NANOS = Duration.ofSeconds(5).toNanos();
-    private static final long POLL_PARK_NANOS = Duration.ofMillis(10).toNanos();
     private static final Pattern CSRF_INPUT_PATTERN = Pattern.compile(
             "<input[^>]*name=\"_csrf\"[^>]*value=\"([^\"]+)\"");
 
@@ -140,7 +136,7 @@ class CodexAuthControllerTest {
                 .andReturn();
         MockHttpSession session = (MockHttpSession) loginResult.getRequest().getSession(false);
         assertThat(session).isNotNull();
-        awaitSyncTerminalState(session, SyncStatus.COMPLETED);
+        SyncStateAwait.awaitSyncStatus(mockMvc, session, SyncStatus.COMPLETED);
 
         SecurityContext context = (SecurityContext) session.getAttribute("SPRING_SECURITY_CONTEXT");
         DriveThruUserDetails user = (DriveThruUserDetails) context.getAuthentication().getPrincipal();
@@ -318,26 +314,12 @@ class CodexAuthControllerTest {
                 .andReturn();
         MockHttpSession session = (MockHttpSession) result.getRequest().getSession(false);
         assertThat(session).isNotNull();
-        awaitSyncTerminalState(session, SyncStatus.FAILED);
+        SyncStateAwait.awaitSyncStatus(mockMvc, session, SyncStatus.FAILED);
 
         mockMvc.perform(get("/spells/drm-spell-core").session(session))
                 .andExpect(status().isOk());
         mockMvc.perform(get("/spells/drm-spell-aysle").session(session))
                 .andExpect(status().isForbidden());
-    }
-
-    private static void awaitSyncTerminalState(final MockHttpSession session, final SyncStatus expected) {
-        long deadline = System.nanoTime() + SYNC_WAIT_NANOS;
-        while (System.nanoTime() < deadline) {
-            Object raw = session.getAttribute(DriveThruSessionSyncState.SYNC_STATE_KEY);
-            if (raw instanceof DriveThruSessionSyncState state && state.status() == expected) {
-                return;
-            }
-            LockSupport.parkNanos(POLL_PARK_NANOS);
-        }
-        assertThat(session.getAttribute(DriveThruSessionSyncState.SYNC_STATE_KEY))
-                .isInstanceOfSatisfying(DriveThruSessionSyncState.class,
-                        state -> assertThat(state.status()).isEqualTo(expected));
     }
 
     @Test

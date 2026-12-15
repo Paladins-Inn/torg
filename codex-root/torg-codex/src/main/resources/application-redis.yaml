@@ -1,0 +1,18 @@
+# Profile "redis" (ADR-027, amendments 2026-12-15): HTTP sessions in Redis (Spring Session). The microservice Helm
+# chart activates the profile and provides the connection (host, port, user, password config tree) in a second
+# application-redis.yaml (SPRING_CONFIG_ADDITIONAL_LOCATION). The library sync no longer writes into sessions outside
+# of requests (ADR-023 amendment), so the session store can be shared between replicas.
+spring:
+  session:
+    data:
+      redis:
+        # Only attributes a request set are written back; long-running requests (SSE streams) never overwrite the
+        # security context another request merged in the meantime.
+        save-mode: on-set-attribute
+        flush-mode: on-save
+        # The ACL of the session store user grants no CONFIG, which the "indexed" repository would need.
+        repository-type: default
+  data:
+    redis:
+      repositories:
+        enabled: false

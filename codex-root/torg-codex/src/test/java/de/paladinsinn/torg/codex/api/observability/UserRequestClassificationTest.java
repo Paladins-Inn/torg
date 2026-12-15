@@ -32,6 +32,9 @@ class UserRequestClassificationTest {
             "/SPELLS,                        USER_REQUEST,       unmatched",
             "/no-such-category,              USER_REQUEST,       unmatched",
             "/library/reload,                USER_REQUEST,       library",
+            "/library/sync/cancel,           USER_REQUEST,       library",
+            "/library/sync/resume,           BACKGROUND_CONTROL, library",
+            "/library/other,                 USER_REQUEST,       library",
             "/login,                         USER_REQUEST,       auth",
             "/api/spells,                    USER_REQUEST,       api",
             "/discord/interactions,          USER_REQUEST,       discord",
@@ -54,5 +57,24 @@ class UserRequestClassificationTest {
 
         assertThat(classification.tier()).as("tier of %s", path).isEqualTo(tier);
         assertThat(classification.startRoute()).as("category of %s", path).isEqualTo(category);
+    }
+
+    /**
+     * Library routes complete with their own bounded route; the browser's automatic resume of an interrupted sync is
+     * a background control request (ADR-023, amendment 2026-12-15).
+     */
+    @ParameterizedTest
+    @CsvSource({
+            "/library/reload,       /library/reload",
+            "/library/sync/cancel,  /library/sync/cancel",
+            "/library/sync/resume,  /library/sync/resume",
+            "/library/other,        unmatched"
+    })
+    void libraryRoutesCompleteWithABoundedRoute(final String path, final String completionRoute) {
+        UserRequestClassification.Classification classification =
+                UserRequestClassification.classify(new MockHttpServletRequest("POST", path));
+
+        assertThat(classification.fallbackCompletionRoute()).as("completion route of %s", path)
+                .isEqualTo(completionRoute);
     }
 }

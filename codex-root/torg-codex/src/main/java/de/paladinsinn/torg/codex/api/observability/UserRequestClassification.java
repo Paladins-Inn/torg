@@ -27,6 +27,8 @@ public final class UserRequestClassification {
     public record Classification(RequestTier tier, String startRoute, String fallbackCompletionRoute) {
     }
 
+    private static final Set<String> LIBRARY_ROUTES = Set.of("/library/reload", "/library/sync/cancel");
+
     private static final Set<String> BACKGROUND_CONTROL_PATHS = Set.of(
             "/notifications/stream",
             "/notifications/ack",
@@ -54,11 +56,15 @@ public final class UserRequestClassification {
         if ("/login".equals(path) || "/logout".equals(path)) {
             return new Classification(RequestTier.USER_REQUEST, "auth", path);
         }
+        if ("/library/sync/resume".equals(path)) {
+            // Sent by the browser itself when the sync indicator reports an interrupted sync (ADR-023 amendment).
+            return new Classification(RequestTier.BACKGROUND_CONTROL, "library", path);
+        }
         if ("/library/reload".equals(path) || path.startsWith("/library/")) {
             return new Classification(
                     RequestTier.USER_REQUEST,
                     "library",
-                    "/library/reload".equals(path) ? "/library/reload" : "unmatched");
+                    LIBRARY_ROUTES.contains(path) ? path : "unmatched");
         }
         if ("/api".equals(path) || path.startsWith("/api/")) {
             return new Classification(RequestTier.USER_REQUEST, "api", "unmatched");

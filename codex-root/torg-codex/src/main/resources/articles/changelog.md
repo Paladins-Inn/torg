@@ -8,6 +8,8 @@ id: b3a08d46-d21c-48f4-a733-db747f9051f3
 * Notifications and the library sync indicator now reach you on every server of the Codex. Unread notifications are
   discarded after one hour.
 * Info notifications appear in the Codex gold instead of blue.
+* You can cancel a running library sync in the sidebar; an interrupted sync restarts by itself, and signing out or in
+  again no longer stops it.
 
 ## Version 1.3.1 (2026-12-15)
 * Fixed data loss that happened during the data migration from yaml based data to the new database.

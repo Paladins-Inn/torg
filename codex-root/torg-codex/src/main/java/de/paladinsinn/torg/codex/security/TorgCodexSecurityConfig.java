@@ -28,10 +28,12 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.security.web.authentication.logout.LogoutFilter;
 import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
 import org.springframework.security.web.csrf.XorCsrfTokenRequestAttributeHandler;
+import org.springframework.security.web.context.SecurityContextHolderFilter;
 import org.springframework.security.web.session.DisableEncodeUrlFilter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 
+import java.time.Clock;
 import java.util.List;
 
 /**
@@ -176,11 +178,24 @@ public class TorgCodexSecurityConfig {
             final ApiKeySessionAuthentication sessionAuthentication,
             final HttpSessionCsrfTokenRepository csrfTokenRepository,
             final GenerationAwareSecurityContextRepository contextRepository,
-            final CorsConfigurationSource uiCorsConfigurationSource) {
+            final CorsConfigurationSource uiCorsConfigurationSource,
+            final ObjectProvider<DriveThruLibrarySynchronizer> synchronizer,
+            final ObjectProvider<LibrarySyncRegistry> syncRegistry,
+            final ObjectProvider<LibrarySyncProperties> syncProperties) {
 
         final ApiKeyAuthenticationFilter apiKeyFilter =
                 new ApiKeyAuthenticationFilter(authenticationManager);
         apiKeyFilter.setSessionAuthentication(sessionAuthentication);
+
+        // Distributed library sync (ADR-023, amendment 2026-12-15): the session takes the run state over in the
+        // request thread, right after the security context is available and before header authentication.
+        DriveThruLibrarySynchronizer librarySynchronizer = synchronizer.getIfAvailable();
+        LibrarySyncRegistry runRegistry = syncRegistry.getIfAvailable();
+        LibrarySyncProperties properties = syncProperties.getIfAvailable();
+        if (librarySynchronizer != null && runRegistry != null && properties != null) {
+            http.addFilterAfter(new LibrarySyncMergeFilter(runRegistry, librarySynchronizer, contextRepository,
+                    properties, Clock.systemUTC()), SecurityContextHolderFilter.class);
+        }
 
         UserRequestLoggingFilter requestLogger = userRequestLoggingFilter.getIfAvailable();
         if (requestLogger != null) {

@@ -355,6 +355,49 @@
             template.innerHTML = html;
             target.replaceChildren(template.content);
         });
+        resumeIfInterrupted();
+    }
+
+    // --- Library sync actions (ADR-023 amendment 2026-12-15) ---------------------------------
+    // An interrupted sync is restarted by the reader's own session: the browser sends one resume request per
+    // interruption, the server restarts the run in that request. The cancel button stops a running sync.
+    var SYNC_RESUME_URL = '/library/sync/resume';
+    var SYNC_CANCEL_URL = '/library/sync/cancel';
+    var resumeSent = false;
+
+    function postSyncAction(url) {
+        var csrf = window.TorgCsrf ? window.TorgCsrf.readToken() : null;
+        if (!csrf) {
+            return;
+        }
+        var headers = { 'HX-Request': 'true' };
+        headers[csrf.headerName] = csrf.token;
+        window.fetch(url, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: headers
+        }).then(function (response) {
+            return response.ok ? response.text() : '';
+        }).then(function (html) {
+            var container = findToastContainer();
+            if (html && container) {
+                appendToastFragment(container, html);
+            }
+        }).catch(function () {
+            // The next page or status push shows the state again.
+        });
+    }
+
+    function resumeIfInterrupted() {
+        var interrupted = document.querySelector('[data-sync-status] [data-sync-state="interrupted"]');
+        if (!interrupted) {
+            resumeSent = false;
+            return;
+        }
+        if (!resumeSent) {
+            resumeSent = true;
+            postSyncAction(SYNC_RESUME_URL);
+        }
     }
 
     function activateToastElement(el, ackUrl) {
@@ -498,6 +541,13 @@
         if (trigger) {
             evt.preventDefault();
             window.location.reload();
+            return;
+        }
+        var cancel = evt.target && evt.target.closest ? evt.target.closest('[data-sync-cancel]') : null;
+        if (cancel) {
+            evt.preventDefault();
+            cancel.disabled = true;
+            postSyncAction(SYNC_CANCEL_URL);
         }
     });
 
@@ -517,6 +567,7 @@
             initContainerToasts(container);
             connectStream(container);
         }
+        resumeIfInterrupted();
     });
 
     document.body.addEventListener('htmx:afterSwap', function (evt) {

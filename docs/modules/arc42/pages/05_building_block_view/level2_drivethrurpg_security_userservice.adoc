@@ -131,12 +131,20 @@ bereitgestellt und unterscheidet zwei Einstiegspfade:
   werden alle Publikationen in einer Bulk-Abfrage sofort freigeschaltet und eine einzelne `SUCCESS`-Toast-Meldung
   (`"Publications Ready"`) gesendet ({adr-024}).
   Bei einem Cache-Miss startet die Sitzung sofort mit Free-Tier-Zugriff (`core-rulebook`), während
-  `DriveThruLibrarySynchronizer` die Seiten sequenziell im begrenzten `drivethruSyncExecutor` nachlädt,
-  pro Batch die `ROLE_<codex-id>`-Authorities monoton vereinigt und den unveränderlichen `SecurityContext`
-  generationsgeprüft über `GenerationAwareSecurityContextRepository` ersetzt. Erst der vollständig erfolgreiche
+  `DriveThruLibrarySynchronizer` die Seiten im begrenzten `drivethruSyncExecutor` nachlädt
+  ({adr-023}, Nachtrag 2026-12-15). Der Worker schreibt nicht in die `HttpSession` und läuft ohne
+  `SecurityContext`. Er meldet alle `drivethru.library.sync.heartbeat-interval` (Standard 10 s) den vollständigen
+  Stand des Laufs als Cluster-Event (`LibrarySyncState`, ohne Token und Session-ID); jede Replik führt diesen
+  Stand in `LibrarySyncRegistry`. Bei der nächsten Anfrage der Session vereinigt `LibrarySyncMergeFilter` in der
+  Reader-Security-Chain die `ROLE_<codex-id>`-Authorities monoton und speichert den `SecurityContext`
+  generationsgeprüft über `GenerationAwareSecurityContextRepository`. Bleibt der Heartbeat länger als
+  `stale-timeout` (Standard 3 × Heartbeat) aus, markiert `LibrarySyncWatchdog` den Lauf als unterbrochen; die
+  nächste Anfrage der Session startet ihn mit dem Session-Token neu. Mit `POST /library/sync/cancel` bricht der
+  Leser einen Lauf ab und verliert sofort alle Publikationsrechte. Erst der vollständig erfolgreiche
   Durchlauf schreibt über `@CachePut` (`LibraryLoadCoordinator`) in `"drivethru.library"`.
-  Logout (`POST /logout`) beendet Session-Berechtigungen und offene SSE-Streams sofort, invalidiert den
-  `"drivethru.library"`-Cache jedoch **nicht**. Läuft beim manuellen Nachladen (`POST /library/reload`) das
+  Logout (`POST /logout`) beendet Session-Berechtigungen und offene SSE-Streams sofort, beendet einen laufenden
+  Abgleich aber nicht und invalidiert den `"drivethru.library"`-Cache **nicht**. Ein erneuter Login mit demselben
+  Key hängt sich an den laufenden Abgleich an. Läuft beim manuellen Nachladen (`POST /library/reload`) das
   Refresh-Token ab, bleiben bestehende Session-Rechte und gültige Cache-Einträge erhalten (`REAUTH_REQUIRED` +
   persistenter `ERROR`-Toast mit Verweis auf `/login`), da kein Klartext-API-Key für einen erneuten
   `/auth_key`-Austausch gespeichert wird.

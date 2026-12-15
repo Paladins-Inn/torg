@@ -157,6 +157,18 @@ class SyncStatusIndicatorTest {
     }
 
     @Test
+    void onlyARunningOrInterruptedSyncOffersTheCancelButton() {
+        for (SyncIndicator cancellable : List.of(SyncIndicator.RUNNING, SyncIndicator.INTERRUPTED)) {
+            assertThat(renderSync(cancellable)).as("indicator %s", cancellable)
+                    .contains("data-sync-cancel", "aria-label=\"Cancel the library sync\"", "Cancel sync");
+        }
+        for (SyncIndicator other : List.of(SyncIndicator.NONE, SyncIndicator.UPDATED, SyncIndicator.FAILED,
+                SyncIndicator.REAUTH_REQUIRED, SyncIndicator.CANCELLING)) {
+            assertThat(renderSync(other)).as("indicator %s", other).doesNotContain("data-sync-cancel");
+        }
+    }
+
+    @Test
     void readerLayoutShowsBellAndSyncIndicatorOnlyWhenSignedIn() {
         ToastRegionViewModel region = new ToastRegionViewModel(List.of(), "/notifications/stream",
                 "/notifications/ack", SyncIndicator.RUNNING);

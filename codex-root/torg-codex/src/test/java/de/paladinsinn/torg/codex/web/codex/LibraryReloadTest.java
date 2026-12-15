@@ -13,7 +13,6 @@ import de.paladinsinn.drivethru.DriveThruLibraryCacheConfig;
 import de.paladinsinn.drivethru.DriveThruLibraryCacheService;
 import de.paladinsinn.drivethru.client.DriveThruProperties;
 import de.paladinsinn.security.ApiKeySessionAuthentication;
-import de.paladinsinn.security.DriveThruSessionSyncState;
 import de.paladinsinn.security.SyncStatus;
 import de.paladinsinn.torg.codex.application.port.in.NotificationActionKind;
 import de.paladinsinn.torg.codex.application.port.in.UserNotification;
@@ -34,10 +33,8 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
-import java.time.Duration;
 import java.util.List;
 import java.util.Set;
-import java.util.concurrent.locks.LockSupport;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
@@ -72,8 +69,6 @@ class LibraryReloadTest {
     private static final int PRODUCT_CORE = 216248;
     private static final int PRODUCT_AYSLE = 284210;
     private static final int PRODUCT_LIVING_LAND = 247246;
-    private static final long SYNC_WAIT_NANOS = Duration.ofSeconds(5).toNanos();
-    private static final long PARK_NANOS = Duration.ofMillis(10).toNanos();
 
     @Autowired
     private WebApplicationContext webApplicationContext;
@@ -152,7 +147,7 @@ class LibraryReloadTest {
                 .andReturn();
         MockHttpSession session = (MockHttpSession) loginRes.getRequest().getSession(false);
         assertThat(session).isNotNull();
-        awaitSyncStatus(session, SyncStatus.COMPLETED);
+        SyncStateAwait.awaitSyncStatus(mockMvc, session, SyncStatus.COMPLETED);
 
         String signedInNavbar = mockMvc.perform(get("/spells").session(session))
                 .andExpect(status().isOk())
@@ -189,7 +184,7 @@ class LibraryReloadTest {
                 .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "private, no-store"))
                 .andReturn().getResponse().getContentAsString();
         assertThat(fragmentHtml).contains("Library Sync Started");
-        awaitSyncStatus(session, SyncStatus.COMPLETED);
+        SyncStateAwait.awaitSyncStatus(mockMvc, session, SyncStatus.COMPLETED);
 
         assertThat(cacheService.findCachedLibrary(fingerprint)).hasValueSatisfying(snap ->
                 assertThat(snap.productIds()).containsExactly(PRODUCT_CORE, PRODUCT_AYSLE, PRODUCT_LIVING_LAND));
@@ -201,7 +196,7 @@ class LibraryReloadTest {
                         .with(csrf()))
                 .andExpect(status().isFound())
                 .andExpect(redirectedUrl("/spells?cosm=aysle"));
-        awaitSyncStatus(session, SyncStatus.COMPLETED);
+        SyncStateAwait.awaitSyncStatus(mockMvc, session, SyncStatus.COMPLETED);
 
         mockMvc.perform(post("/library/reload")
                         .session(session)
@@ -209,7 +204,7 @@ class LibraryReloadTest {
                         .with(csrf()))
                 .andExpect(status().isFound())
                 .andExpect(redirectedUrl("/"));
-        awaitSyncStatus(session, SyncStatus.COMPLETED);
+        SyncStateAwait.awaitSyncStatus(mockMvc, session, SyncStatus.COMPLETED);
     }
 
     @Test
@@ -233,7 +228,7 @@ class LibraryReloadTest {
                 .andReturn();
         MockHttpSession session = (MockHttpSession) loginRes.getRequest().getSession(false);
         assertThat(session).isNotNull();
-        awaitSyncStatus(session, SyncStatus.COMPLETED);
+        SyncStateAwait.awaitSyncStatus(mockMvc, session, SyncStatus.COMPLETED);
 
         String channelId = (String) session.getAttribute(ApiKeySessionAuthentication.NOTIFICATION_CHANNEL_ATTR);
         notificationQuery.acknowledge(
@@ -251,7 +246,7 @@ class LibraryReloadTest {
         mockMvc.perform(post("/library/reload").session(session).with(csrf()))
                 .andExpect(status().isFound())
                 .andExpect(redirectedUrl("/"));
-        awaitSyncStatus(session, SyncStatus.REAUTH_REQUIRED);
+        SyncStateAwait.awaitSyncStatus(mockMvc, session, SyncStatus.REAUTH_REQUIRED);
 
         // ZERO /auth_key re-exchange calls (session holds no cleartext key!)
         WireMock.verify(0, postRequestedFor(urlPathEqualTo("/api/vBeta/auth_key")));
@@ -278,20 +273,8 @@ class LibraryReloadTest {
                 .willReturn(aResponse().withStatus(503)));
         mockMvc.perform(post("/library/reload").session(session).with(csrf()))
                 .andExpect(status().isFound());
-        awaitSyncStatus(session, SyncStatus.FAILED);
+        SyncStateAwait.awaitSyncStatus(mockMvc, session, SyncStatus.FAILED);
         assertThat(cacheService.findCachedLibrary(ApiKeyFingerprint.of(RELOAD_KEY))).hasValueSatisfying(snap ->
                 assertThat(snap.productIds()).containsExactly(PRODUCT_CORE, PRODUCT_AYSLE));
-    }
-
-    private static void awaitSyncStatus(final MockHttpSession session, final SyncStatus expected) {
-        long deadline = System.nanoTime() + SYNC_WAIT_NANOS;
-        while (System.nanoTime() < deadline) {
-            if (session.getAttribute(DriveThruSessionSyncState.SYNC_STATE_KEY)
-                    instanceof DriveThruSessionSyncState state && state.status() == expected) {
-                return;
-            }
-            LockSupport.parkNanos(PARK_NANOS);
-        }
-        throw new AssertionError("Timed out waiting for " + expected);
     }
 }

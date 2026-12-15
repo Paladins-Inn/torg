@@ -9,6 +9,7 @@ import de.paladinsinn.drivethru.DriveThruRPGService;
 import de.paladinsinn.drivethru.LibraryLoadCoordinator;
 import de.paladinsinn.security.DriveThruLibrarySynchronizer;
 import de.paladinsinn.security.LibrarySyncProperties;
+import de.paladinsinn.security.LibrarySyncSupport;
 import de.paladinsinn.torg.codex.application.port.in.CatalogReferenceQuery;
 import de.paladinsinn.torg.codex.application.port.in.UserNotificationCommand;
 import de.paladinsinn.torg.codex.application.port.in.UserNotificationQuery;
@@ -27,9 +28,12 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.event.EventListener;
+import org.springframework.core.task.TaskDecorator;
 import org.springframework.core.task.TaskExecutor;
 import org.springframework.core.task.support.ContextPropagatingTaskDecorator;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -158,7 +162,7 @@ public class NotificationConfiguration {
         executor.setMaxPoolSize(effectiveThreads);
         executor.setQueueCapacity(Math.max(1, queueCapacity));
         executor.setThreadNamePrefix("drivethru-sync-");
-        executor.setTaskDecorator(new ContextPropagatingTaskDecorator());
+        executor.setTaskDecorator(withoutSecurityContext(new ContextPropagatingTaskDecorator()));
         executor.setRejectedExecutionHandler(new ThreadPoolExecutor.AbortPolicy());
         executor.setWaitForTasksToCompleteOnShutdown(false);
         executor.initialize();
@@ -166,13 +170,49 @@ public class NotificationConfiguration {
     }
 
     /**
+     * Worker tasks keep the observation/MDC context of the caller but never its {@code SecurityContext}: the library
+     * sync runs for a reader, not as the reader (constitution, section II; ADR-023 amendment 2026-12-15).
+     *
+     * @param propagating decorator propagating the caller's thread-local context
+     * @return decorator that additionally runs every task with an empty security context
+     */
+    static TaskDecorator withoutSecurityContext(final TaskDecorator propagating) {
+        return task -> propagating.decorate(() -> {
+            SecurityContextHolder.clearContext();
+            try {
+                task.run();
+            } finally {
+                SecurityContextHolder.clearContext();
+            }
+        });
+    }
+
+    /**
+     * Scheduler of the library sync heartbeats and the watchdog (ADR-023, amendment 2026-12-15).
+     *
+     * @return scheduler with two threads
+     */
+    @Bean(name = "drivethruSyncScheduler")
+    public ThreadPoolTaskScheduler drivethruSyncScheduler() {
+        ThreadPoolTaskScheduler scheduler = new ThreadPoolTaskScheduler();
+        scheduler.setPoolSize(2);
+        scheduler.setThreadNamePrefix("drivethru-sync-heartbeat-");
+        scheduler.setTaskDecorator(withoutSecurityContext(new ContextPropagatingTaskDecorator()));
+        scheduler.setWaitForTasksToCompleteOnShutdown(false);
+        scheduler.initialize();
+        return scheduler;
+    }
+
+    /**
      * Wires the interactive background library synchronizer.
      *
-     * @param driveThruRPGService   DriveThruRPG HTTP service
-     * @param catalogReferenceQuery publication lookup query port
-     * @param syncExecutor          bounded synchronization executor
-     * @param eventPublisher        Spring application event publisher
-     * @param observationRegistry   optional observation registry
+     * @param driveThruRPGService    DriveThruRPG HTTP service
+     * @param catalogReferenceQuery  publication lookup query port
+     * @param syncExecutor           bounded synchronization executor
+     * @param eventPublisher         Spring application event publisher
+     * @param observationRegistry    optional observation registry
+     * @param libraryLoadCoordinator optional coordinated library loader
+     * @param support                cluster events, registry, timing, scheduler and metrics of the distributed sync
      * @return configured synchronizer
      */
     @Bean
@@ -182,13 +222,15 @@ public class NotificationConfiguration {
             @Qualifier("drivethruSyncExecutor") final TaskExecutor syncExecutor,
             final ApplicationEventPublisher eventPublisher,
             final ObjectProvider<ObservationRegistry> observationRegistry,
-            final ObjectProvider<LibraryLoadCoordinator> libraryLoadCoordinator) {
+            final ObjectProvider<LibraryLoadCoordinator> libraryLoadCoordinator,
+            final LibrarySyncSupport support) {
         DriveThruLibrarySynchronizer synchronizer = new DriveThruLibrarySynchronizer(
                 driveThruRPGService,
                 catalogReferenceQuery,
                 syncExecutor,
                 eventPublisher,
-                observationRegistry.getIfAvailable(() -> ObservationRegistry.NOOP));
+                observationRegistry.getIfAvailable(() -> ObservationRegistry.NOOP),
+                support);
         synchronizer.setLibraryLoadCoordinator(libraryLoadCoordinator.getIfAvailable());
         return synchronizer;
     }

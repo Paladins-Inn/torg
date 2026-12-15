@@ -113,6 +113,29 @@ class LibrarySyncRegistryTest {
     }
 
     @Test
+    void heartbeatWithoutChannelKeepsTheKnownChannel() {
+        registry.apply(state("pod-a", 100L, SyncStatus.RUNNING, List.of("core"), null));
+
+        registry.apply(new LibrarySyncState(runId, KEY, null, "pod-a", 100L, SyncStatus.RUNNING, List.of("aysle"),
+                null, clock.instant()));
+
+        assertThat(registry.find(runId).orElseThrow().channelId()).isEqualTo("channel");
+        assertThat(registry.find(runId).orElseThrow().ownedCodexIds()).containsExactly("core", "aysle");
+    }
+
+    @Test
+    void aCustomerIdAloneIsAChange() {
+        registry.apply(state("pod-a", 100L, SyncStatus.RUNNING, List.of("core"), null));
+
+        assertThat(registry.apply(state("pod-a", 100L, SyncStatus.RUNNING, List.of("core"), "4711")))
+                .isEqualTo(Outcome.CHANGED);
+
+        LibrarySyncRun run = registry.find(runId).orElseThrow();
+        assertThat(run.customerId()).isEqualTo("4711");
+        assertThat(run.revision()).isEqualTo(2L);
+    }
+
+    @Test
     void heartbeatsUniteCodexIdsAndRaiseTheRevisionOnlyOnChange() {
         registry.apply(state("pod-a", 100L, SyncStatus.RUNNING, List.of("core"), null));
         clock.advance(Duration.ofSeconds(10));

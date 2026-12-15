@@ -129,6 +129,7 @@ public class ApiKeySessionAuthentication {
         UUID generationId = UUID.randomUUID();
         Authentication initialAuthentication;
         String effectiveChannelId;
+        boolean startRun = false;
         synchronized (WebUtils.getSessionMutex(session)) {
             if (cachedOpt.isPresent()) {
                 DriveThruLibrarySynchronizer.CachedLibraryResolution cached = cachedOpt.get();
@@ -144,22 +145,33 @@ public class ApiKeySessionAuthentication {
                         initialAuthentication, idleState, fingerprint, request, response);
             } else {
                 List<String> initialOwned = existingCompletedOrPartialIdsForSameKey(session, fingerprint);
+                // A run of the same key that is still active continues; signing in again never cancels it (ADR-023).
+                Object existingState = session.getAttribute(DriveThruSessionSyncState.SYNC_STATE_KEY);
+                boolean attach = isSameKey(session, fingerprint) && synchronizer.isActiveRun(existingState);
                 initialAuthentication = ApiKeyAuthenticationToken.authenticated(
                         new DriveThruUserDetails(sessionToken, initialOwned));
                 sessionStrategy.onAuthentication(initialAuthentication, request, response);
                 effectiveChannelId = resolveOrCreateChannelId(session, channelId);
-                DriveThruSessionSyncState syncState = DriveThruSessionSyncState.running(generationId, Instant.now());
+                DriveThruSessionSyncState syncState = attach
+                        ? (DriveThruSessionSyncState) existingState
+                        : DriveThruSessionSyncState.running(generationId, Instant.now());
                 contextRepository.saveExplicitAuthentication(
                         initialAuthentication, syncState, fingerprint, request, response);
+                startRun = !attach;
             }
         }
 
         if (cachedOpt.isPresent()) {
             synchronizer.notifyCachedReady(effectiveChannelId);
-        } else {
-            synchronizer.startInitialSync(session, effectiveChannelId, fingerprint, sessionToken, generationId);
+        } else if (startRun) {
+            synchronizer.startRun(generationId, effectiveChannelId, fingerprint, sessionToken);
         }
         return initialAuthentication;
+    }
+
+    private static boolean isSameKey(final HttpSession session, final ApiKeyFingerprint fingerprint) {
+        return session.getAttribute(KEY_FINGERPRINT_ATTR) instanceof ApiKeyFingerprint stored
+                && fingerprint.equals(stored);
     }
 
     /**

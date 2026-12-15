@@ -150,7 +150,7 @@ class ApiKeySessionAuthenticationTest {
         assertThat(storedAuthentication()).isSameAs(result);
         assertThat(recorder.lastOutcome()).isEqualTo("success");
         verify(synchronizer).notifyCachedReady(CHANNEL);
-        verify(synchronizer, never()).startInitialSync(any(), any(), any(), any(), any());
+        verify(synchronizer, never()).startRun(any(), any(), any(), any());
     }
 
     @Test
@@ -187,8 +187,8 @@ class ApiKeySessionAuthenticationTest {
         Object channel = session.getAttribute(ApiKeySessionAuthentication.NOTIFICATION_CHANNEL_ATTR);
         assertThat(channel).isInstanceOfSatisfying(String.class, id -> assertThat(UUID.fromString(id)).isNotNull());
         ArgumentCaptor<DrivethruToken> sessionToken = ArgumentCaptor.forClass(DrivethruToken.class);
-        verify(synchronizer).startInitialSync(
-                eq(session), eq((String) channel), eq(FINGERPRINT), sessionToken.capture(), eq(state.syncGenerationId()));
+        verify(synchronizer).startRun(
+                eq(state.syncGenerationId()), eq((String) channel), eq(FINGERPRINT), sessionToken.capture());
         assertThat(sessionToken.getValue()).isSameAs(((DriveThruUserDetails) result.getPrincipal()).token());
         assertThat(sessionToken.getValue()).isNotSameAs(upstream);
         verify(synchronizer, never()).notifyCachedReady(anyString());
@@ -206,7 +206,7 @@ class ApiKeySessionAuthenticationTest {
         Authentication result = subject.authenticateInteractive(API_KEY, "   ", request, response);
 
         assertThat(names(result.getAuthorities())).containsExactly("ROLE_DRIVETHRU_USER", "ROLE_core-rulebook");
-        verify(synchronizer).startInitialSync(eq(session), eq("existing-channel"), eq(FINGERPRINT), any(), any());
+        verify(synchronizer).startRun(any(), eq("existing-channel"), eq(FINGERPRINT), any());
     }
 
     @Test
@@ -237,6 +237,60 @@ class ApiKeySessionAuthenticationTest {
             assertThat(names(result.getAuthorities())).containsExactly("ROLE_DRIVETHRU_USER");
             assertThat(freshSession.getAttribute(ApiKeySessionAuthentication.NOTIFICATION_CHANNEL_ATTR))
                     .asString().isNotBlank();
+        }
+    }
+
+    @Test
+    void cacheMissWithTheSameKeyAttachesToTheStillActiveRun() throws NoValidTokenException {
+        enableInteractive();
+        when(driveThruRPGService.getToken(API_KEY)).thenReturn(token(CUSTOMER_ID));
+        when(synchronizer.resolveCachedLibrary(FINGERPRINT)).thenReturn(Optional.empty());
+        DriveThruSessionSyncState running = state(SyncStatus.RUNNING);
+        when(synchronizer.isActiveRun(running)).thenReturn(true);
+        session.setAttribute(ApiKeySessionAuthentication.KEY_FINGERPRINT_ATTR, FINGERPRINT);
+        session.setAttribute(CONTEXT_KEY, new SecurityContextImpl(SecurityTestFixtures.authenticated(CORE)));
+        session.setAttribute(DriveThruSessionSyncState.SYNC_STATE_KEY, running);
+        session.setAttribute(ApiKeySessionAuthentication.NOTIFICATION_CHANNEL_ATTR, "existing-channel");
+        String sessionIdBefore = session.getId();
+
+        Authentication result = subject.authenticateInteractive(API_KEY, null, request, response);
+
+        assertThat(names(result.getAuthorities())).containsExactly("ROLE_DRIVETHRU_USER", "ROLE_core-rulebook");
+        assertThat(syncState()).as("the run continues (ADR-023, amendment 2026-12-15)").isSameAs(running);
+        assertThat(storedAuthentication()).isSameAs(result);
+        assertThat(session.getId()).isNotEqualTo(sessionIdBefore);
+        verify(synchronizer, never()).startRun(any(), any(), any(), any());
+        verify(synchronizer, never()).notifyCachedReady(anyString());
+    }
+
+    @Test
+    void cacheMissStartsANewRunWhenTheActiveRunBelongsToAnotherKeyOrHasEnded() throws NoValidTokenException {
+        enableInteractive();
+        when(driveThruRPGService.getToken(API_KEY)).thenReturn(token(CUSTOMER_ID));
+        when(synchronizer.resolveCachedLibrary(FINGERPRINT)).thenReturn(Optional.empty());
+        DriveThruSessionSyncState otherKeyRun = state(SyncStatus.RUNNING);
+        DriveThruSessionSyncState endedRun = state(SyncStatus.COMPLETED);
+        when(synchronizer.isActiveRun(otherKeyRun)).thenReturn(true);
+        Object[][] sessions = {
+            {OTHER_FINGERPRINT, otherKeyRun},
+            {FINGERPRINT, endedRun},
+        };
+
+        for (Object[] attributes : sessions) {
+            MockHttpServletRequest fresh = new MockHttpServletRequest();
+            MockHttpSession freshSession = new MockHttpSession();
+            freshSession.setAttribute(ApiKeySessionAuthentication.KEY_FINGERPRINT_ATTR, attributes[0]);
+            freshSession.setAttribute(CONTEXT_KEY, new SecurityContextImpl(SecurityTestFixtures.authenticated()));
+            freshSession.setAttribute(DriveThruSessionSyncState.SYNC_STATE_KEY, attributes[1]);
+            fresh.setSession(freshSession);
+
+            subject.authenticateInteractive(API_KEY, CHANNEL, fresh, response);
+
+            DriveThruSessionSyncState started = (DriveThruSessionSyncState) freshSession.getAttribute(
+                    DriveThruSessionSyncState.SYNC_STATE_KEY);
+            assertThat(started).isNotSameAs(attributes[1]);
+            assertThat(started.status()).isEqualTo(SyncStatus.RUNNING);
+            verify(synchronizer).startRun(eq(started.syncGenerationId()), eq(CHANNEL), eq(FINGERPRINT), any());
         }
     }
 

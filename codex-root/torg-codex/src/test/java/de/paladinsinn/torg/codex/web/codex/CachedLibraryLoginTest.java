@@ -11,7 +11,6 @@ import com.github.tomakehurst.wiremock.junit5.WireMockTest;
 import de.paladinsinn.drivethru.DriveThruLibraryCacheConfig;
 import de.paladinsinn.drivethru.client.DriveThruProperties;
 import de.paladinsinn.security.ApiKeySessionAuthentication;
-import de.paladinsinn.security.DriveThruSessionSyncState;
 import de.paladinsinn.security.SyncStatus;
 import de.paladinsinn.torg.codex.application.port.in.UserNotification;
 import de.paladinsinn.torg.codex.application.port.in.UserNotificationQuery;
@@ -33,7 +32,6 @@ import org.springframework.web.context.WebApplicationContext;
 
 import java.time.Duration;
 import java.util.List;
-import java.util.concurrent.locks.LockSupport;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
@@ -65,8 +63,6 @@ class CachedLibraryLoginTest {
     private static final String CACHED_USER_KEY = "aabbccddeeff00112233445566778899aabbccdd";
     private static final String AYSLE_SPELL_UUID = "d7a00000-000b-4000-8000-000000000002";
     private static final long CACHE_UNLOCK_DEADLINE_NANOS = Duration.ofSeconds(1).toNanos();
-    private static final long SYNC_WAIT_NANOS = Duration.ofSeconds(5).toNanos();
-    private static final long PARK_NANOS = Duration.ofMillis(10).toNanos();
 
     @Autowired
     private WebApplicationContext webApplicationContext;
@@ -117,7 +113,7 @@ class CachedLibraryLoginTest {
                 .andReturn();
         MockHttpSession firstSession = (MockHttpSession) firstLogin.getRequest().getSession(false);
         assertThat(firstSession).isNotNull();
-        awaitSyncStatus(firstSession, SyncStatus.COMPLETED);
+        SyncStateAwait.awaitSyncStatus(mockMvc, firstSession, SyncStatus.COMPLETED);
         WireMock.verify(1, getRequestedFor(urlPathEqualTo("/api/vBeta/order_products")));
 
         // 2. Sign out revokes browser entitlements immediately WITHOUT evicting drivethru.library cache
@@ -178,17 +174,5 @@ class CachedLibraryLoginTest {
                 .willReturn(aResponse().withStatus(401)));
         mockMvc.perform(post("/login").param("apiKey", CACHED_USER_KEY).with(csrf()))
                 .andExpect(status().isUnauthorized());
-    }
-
-    private static void awaitSyncStatus(final MockHttpSession session, final SyncStatus expected) {
-        long deadline = System.nanoTime() + SYNC_WAIT_NANOS;
-        while (System.nanoTime() < deadline) {
-            if (session.getAttribute(DriveThruSessionSyncState.SYNC_STATE_KEY)
-                    instanceof DriveThruSessionSyncState state && state.status() == expected) {
-                return;
-            }
-            LockSupport.parkNanos(PARK_NANOS);
-        }
-        throw new AssertionError("Timed out waiting for " + expected);
     }
 }

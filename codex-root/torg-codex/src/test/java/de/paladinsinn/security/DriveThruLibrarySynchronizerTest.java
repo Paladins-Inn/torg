@@ -16,45 +16,59 @@ import de.paladinsinn.torg.codex.application.port.in.CatalogPublicationReference
 import de.paladinsinn.torg.codex.application.port.in.CatalogReferenceQuery;
 import de.paladinsinn.torg.codex.application.port.in.NotificationSeverity;
 import de.paladinsinn.torg.codex.application.port.in.UserNotificationRequested;
+import de.paladinsinn.torg.codex.messaging.LocalClusterEventPublisher;
 import io.micrometer.observation.ObservationRegistry;
+import jakarta.servlet.ServletException;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.core.task.TaskExecutor;
 import org.springframework.core.task.TaskRejectedException;
+import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.mock.web.MockHttpSession;
+import org.springframework.scheduling.TaskScheduler;
 import org.springframework.security.authentication.AuthenticationServiceException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 
+import java.io.IOException;
+import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.when;
 
 /**
- * Unit tests for {@link DriveThruLibrarySynchronizer} covering monotonic authority union,
- * immutable principal/authentication/context replacement, partial failure retention, empty
- * libraries, supersession/logout detachment, token-copy isolation, and executor rejection.
+ * Tests of {@link DriveThruLibrarySynchronizer} together with the in-process cluster delivery
+ * ({@link LocalClusterEventPublisher}), the replica's {@link LibrarySyncRegistry} and the {@link LibrarySyncMergeFilter}
+ * that takes the run over into the session in a request (ADR-023, amendment 2026-12-15): monotonic authority union,
+ * immutable principal/authentication/context replacement, partial failure retention, empty libraries, supersession
+ * by a newer epoch, sign-out without ending the run, token-copy isolation, and executor rejection.
  */
 class DriveThruLibrarySynchronizerTest {
 
     private static final ApiKeyFingerprint FINGERPRINT = ApiKeyFingerprint.of("sync-unit-test-key");
     private static final String CHANNEL_ID = "channel-sync-test";
+    private static final String OTHER_REPLICA = "pod-other";
     private static final int PRODUCT_AYSLE = 284210;
     private static final int PRODUCT_LIVING_LAND = 247246;
     private static final int TIMEOUT_SECONDS = 5;
@@ -63,14 +77,29 @@ class DriveThruLibrarySynchronizerTest {
     private final CatalogReferenceQuery referenceQuery = mock(CatalogReferenceQuery.class);
     private final GenerationAwareSecurityContextRepository contextRepository =
             new GenerationAwareSecurityContextRepository();
-    private final List<UserNotificationRequested> publishedEvents = new ArrayList<>();
+    private final LibrarySyncProperties properties =
+            new LibrarySyncProperties(Duration.ofSeconds(10), null, null, null, "pod-test");
+    private final LibrarySyncRegistry registry = new LibrarySyncRegistry(properties.registryTtl(), Clock.systemUTC());
+    private final List<UserNotificationRequested> publishedEvents = Collections.synchronizedList(new ArrayList<>());
+    private final List<Runnable> heartbeats = Collections.synchronizedList(new ArrayList<>());
     private final ApplicationEventPublisher eventPublisher = event -> {
-        if (event instanceof UserNotificationRequested notification) {
-            synchronized (publishedEvents) {
-                publishedEvents.add(notification);
-            }
+        switch (event) {
+            case UserNotificationRequested notification -> publishedEvents.add(notification);
+            case LibrarySyncState state -> registry.apply(state);
+            case LibrarySyncCancelRequested cancel -> registry.apply(cancel);
+            case LibrarySyncInterrupted interrupted -> registry.apply(interrupted);
+            default -> throw new IllegalArgumentException("unexpected event " + event);
         }
     };
+    private final TaskScheduler scheduler = mock(TaskScheduler.class);
+
+    @BeforeEach
+    void captureHeartbeats() {
+        doAnswer(invocation -> {
+            heartbeats.add(invocation.getArgument(0));
+            return mock(ScheduledFuture.class);
+        }).when(scheduler).scheduleAtFixedRate(any(Runnable.class), any(Instant.class), any(Duration.class));
+    }
 
     @AfterEach
     void clearSecurityContext() {
@@ -79,9 +108,8 @@ class DriveThruLibrarySynchronizerTest {
 
     @Test
     void streamsBatchesMonotonicallyReplacingImmutableAuthenticationAndCompletingCleanly() throws Exception {
-        TaskExecutor directExecutor = Runnable::run;
-        DriveThruLibrarySynchronizer synchronizer = new DriveThruLibrarySynchronizer(
-                driveThruService, referenceQuery, directExecutor, eventPublisher, ObservationRegistry.NOOP);
+        DriveThruLibrarySynchronizer synchronizer = synchronizer(Runnable::run);
+        LibrarySyncMergeFilter mergeFilter = mergeFilter(synchronizer);
 
         when(referenceQuery.findPublicationsByProductIds(Set.of(PRODUCT_AYSLE))).thenReturn(List.of(
                 new CatalogPublicationReference(UUID.randomUUID(), "Aysle Sourcebook", "sourcebook-aysle")));
@@ -104,42 +132,46 @@ class DriveThruLibrarySynchronizerTest {
 
             workerToken.setAccessToken("renewed-worker-jwt");
             listener.onBatch(new DriveThruLibraryBatch(1, List.of(PRODUCT_AYSLE), "424242"));
-            SecurityContext afterBatchOne = currentContext(session);
+            heartbeat();
+            SecurityContext afterBatchOne = request(mergeFilter, session);
             observedAuthentications.add(afterBatchOne.getAuthentication());
             assertThat(afterBatchOne.getAuthentication()).isNotSameAs(initialAuth);
             assertThat(principal(afterBatchOne).ownedCodexIds()).containsExactly("sourcebook-aysle");
             assertThat(afterBatchOne.getAuthentication().getAuthorities())
                     .extracting(Object::toString)
                     .contains("ROLE_DRIVETHRU_USER", "ROLE_sourcebook-aysle");
-            assertThat(syncState(session).appliedBatches()).isEqualTo(1);
+            int revisionAfterBatchOne = syncState(session).appliedBatches();
+            assertThat(revisionAfterBatchOne).isPositive();
 
             listener.onBatch(new DriveThruLibraryBatch(2, List.of(PRODUCT_LIVING_LAND), "424242"));
-            SecurityContext afterBatchTwo = currentContext(session);
+            heartbeat();
+            SecurityContext afterBatchTwo = request(mergeFilter, session);
             observedAuthentications.add(afterBatchTwo.getAuthentication());
             assertThat(afterBatchTwo.getAuthentication()).isNotSameAs(observedAuthentications.get(0));
             assertThat(principal(afterBatchTwo).ownedCodexIds())
                     .containsExactly("sourcebook-aysle", "sourcebook-living-land");
-            assertThat(syncState(session).appliedBatches()).isEqualTo(2);
+            assertThat(syncState(session).appliedBatches()).isGreaterThan(revisionAfterBatchOne);
 
             return DriveThruLibrarySnapshot.of(
                     List.of(PRODUCT_AYSLE, PRODUCT_LIVING_LAND), "424242", Instant.now());
         });
 
-        synchronizer.startInitialSync(session, CHANNEL_ID, FINGERPRINT, sourceToken.sessionCopy(), generationId);
+        synchronizer.startRun(generationId, CHANNEL_ID, FINGERPRINT, sourceToken.sessionCopy());
+        SecurityContext completed = request(mergeFilter, session);
 
+        assertThat(observedAuthentications).hasSize(2);
         assertThat(syncState(session).status()).isEqualTo(SyncStatus.COMPLETED);
-        assertThat(principal(currentContext(session)).getCustomerId()).isEqualTo("424242");
-        assertThat(principal(currentContext(session)).token().getAccessToken()).isEqualTo("renewed-worker-jwt");
-        assertThat(principal(currentContext(session)).token().getApplicationKey()).isNull();
+        assertThat(principal(completed).getCustomerId()).isEqualTo("424242");
+        assertThat(principal(completed).token().getAccessToken()).isEqualTo("renewed-worker-jwt");
+        assertThat(principal(completed).token().getApplicationKey()).isNull();
         assertThat(publishedEvents).extracting(UserNotificationRequested::severity)
                 .containsExactly(NotificationSeverity.INFO, NotificationSeverity.SUCCESS);
     }
 
     @Test
     void retainsAlreadyVerifiedBatchesOnPartialFailureAndHandlesEmptyLibrariesAndTaskRejection() throws Exception {
-        TaskExecutor directExecutor = Runnable::run;
-        DriveThruLibrarySynchronizer synchronizer = new DriveThruLibrarySynchronizer(
-                driveThruService, referenceQuery, directExecutor, eventPublisher, ObservationRegistry.NOOP);
+        DriveThruLibrarySynchronizer synchronizer = synchronizer(Runnable::run);
+        LibrarySyncMergeFilter mergeFilter = mergeFilter(synchronizer);
 
         when(referenceQuery.findPublicationsByProductIds(Set.of(PRODUCT_AYSLE))).thenReturn(List.of(
                 new CatalogPublicationReference(UUID.randomUUID(), "Aysle", "sourcebook-aysle")));
@@ -154,17 +186,17 @@ class DriveThruLibrarySynchronizerTest {
         DrivethruToken token = new DrivethruToken();
         seedFreeTierSession(partialSession, token, partialGen);
 
-        synchronizer.startInitialSync(partialSession, CHANNEL_ID, FINGERPRINT, token.sessionCopy(), partialGen);
+        synchronizer.startRun(partialGen, CHANNEL_ID, FINGERPRINT, token.sessionCopy());
+        SecurityContext partial = request(mergeFilter, partialSession);
 
         assertThat(syncState(partialSession).status()).isEqualTo(SyncStatus.FAILED);
-        assertThat(syncState(partialSession).appliedBatches()).isEqualTo(1);
-        assertThat(principal(currentContext(partialSession)).ownedCodexIds()).containsExactly("sourcebook-aysle");
+        assertThat(principal(partial).ownedCodexIds()).containsExactly("sourcebook-aysle");
         assertThat(publishedEvents).last().satisfies(err -> {
             assertThat(err.severity()).isEqualTo(NotificationSeverity.ERROR);
             assertThat(err.message()).doesNotContain("secret-payload");
         });
 
-        // Empty library completes cleanly with 0 applied batches
+        // Empty library completes cleanly without any publication role
         publishedEvents.clear();
         reset(driveThruService);
         when(driveThruService.streamOwnedProductBatches(any(), any())).thenReturn(
@@ -173,10 +205,11 @@ class DriveThruLibrarySynchronizerTest {
         UUID emptyGen = UUID.randomUUID();
         seedFreeTierSession(emptySession, token, emptyGen);
 
-        synchronizer.startInitialSync(emptySession, CHANNEL_ID, FINGERPRINT, token.sessionCopy(), emptyGen);
+        synchronizer.startRun(emptyGen, CHANNEL_ID, FINGERPRINT, token.sessionCopy());
+        SecurityContext empty = request(mergeFilter, emptySession);
 
         assertThat(syncState(emptySession).status()).isEqualTo(SyncStatus.COMPLETED);
-        assertThat(syncState(emptySession).appliedBatches()).isZero();
+        assertThat(principal(empty).ownedCodexIds()).isEmpty();
         assertThat(publishedEvents).extracting(UserNotificationRequested::severity)
                 .containsExactly(NotificationSeverity.INFO, NotificationSeverity.SUCCESS);
 
@@ -185,13 +218,13 @@ class DriveThruLibrarySynchronizerTest {
         TaskExecutor rejectingExecutor = task -> {
             throw new TaskRejectedException("queue full");
         };
-        DriveThruLibrarySynchronizer rejectingSync = new DriveThruLibrarySynchronizer(
-                driveThruService, referenceQuery, rejectingExecutor, eventPublisher, ObservationRegistry.NOOP);
+        DriveThruLibrarySynchronizer rejectingSync = synchronizer(rejectingExecutor);
         MockHttpSession rejectedSession = new MockHttpSession();
         UUID rejectedGen = UUID.randomUUID();
         seedFreeTierSession(rejectedSession, token, rejectedGen);
 
-        rejectingSync.startInitialSync(rejectedSession, CHANNEL_ID, FINGERPRINT, token.sessionCopy(), rejectedGen);
+        rejectingSync.startRun(rejectedGen, CHANNEL_ID, FINGERPRINT, token.sessionCopy());
+        request(mergeFilter(rejectingSync), rejectedSession);
 
         assertThat(syncState(rejectedSession).status()).isEqualTo(SyncStatus.FAILED);
         assertThat(publishedEvents).extracting(UserNotificationRequested::severity)
@@ -204,6 +237,8 @@ class DriveThruLibrarySynchronizerTest {
         CountDownLatch allowContinue = new CountDownLatch(1);
         CountDownLatch workerDone = new CountDownLatch(1);
 
+        when(referenceQuery.findPublicationsByProductIds(Set.of(PRODUCT_AYSLE))).thenReturn(List.of(
+                new CatalogPublicationReference(UUID.randomUUID(), "Aysle", "sourcebook-aysle")));
         try (var pool = Executors.newSingleThreadExecutor()) {
             TaskExecutor asyncExecutor = command -> pool.execute(() -> {
                 try {
@@ -212,11 +247,8 @@ class DriveThruLibrarySynchronizerTest {
                     workerDone.countDown();
                 }
             });
-            DriveThruLibrarySynchronizer synchronizer = new DriveThruLibrarySynchronizer(
-                    driveThruService, referenceQuery, asyncExecutor, eventPublisher, ObservationRegistry.NOOP);
+            DriveThruLibrarySynchronizer synchronizer = synchronizer(asyncExecutor);
 
-            when(referenceQuery.findPublicationsByProductIds(Set.of(PRODUCT_AYSLE))).thenReturn(List.of(
-                    new CatalogPublicationReference(UUID.randomUUID(), "Aysle", "sourcebook-aysle")));
             when(driveThruService.streamOwnedProductBatches(any(), any())).thenAnswer(invocation -> {
                 LibraryBatchListener listener = invocation.getArgument(1);
                 inBatch.countDown();
@@ -227,29 +259,58 @@ class DriveThruLibrarySynchronizerTest {
 
             MockHttpSession session = new MockHttpSession();
             UUID staleGen = UUID.randomUUID();
-            UUID newerGen = UUID.randomUUID();
             DrivethruToken token = new DrivethruToken();
             seedFreeTierSession(session, token, staleGen);
 
-            synchronizer.startInitialSync(session, CHANNEL_ID, FINGERPRINT, token.sessionCopy(), staleGen);
+            synchronizer.startRun(staleGen, CHANNEL_ID, FINGERPRINT, token.sessionCopy());
             assertThat(inBatch.await(TIMEOUT_SECONDS, TimeUnit.SECONDS)).isTrue();
 
-            // Supersede with newer generation before stale worker delivers Batch 1
-            seedFreeTierSession(session, token, newerGen);
+            // Another replica restarts the run with a newer epoch before this worker delivers Batch 1
+            long newerEpoch = registry.find(staleGen).orElseThrow().epoch() + 1;
+            eventPublisher.publishEvent(new LibrarySyncState(staleGen, FINGERPRINT, CHANNEL_ID, OTHER_REPLICA,
+                    newerEpoch, SyncStatus.RUNNING, List.of(), null, Instant.now()));
             publishedEvents.clear();
             allowContinue.countDown();
             assertThat(workerDone.await(TIMEOUT_SECONDS, TimeUnit.SECONDS)).isTrue();
 
-            assertThat(syncState(session).syncGenerationId()).isEqualTo(newerGen);
-            assertThat(principal(currentContext(session)).ownedCodexIds()).isEmpty();
+            LibrarySyncRun claimed = registry.find(staleGen).orElseThrow();
+            assertThat(claimed.owner()).isEqualTo(OTHER_REPLICA);
+            assertThat(claimed.status()).isEqualTo(SyncStatus.RUNNING);
+            assertThat(claimed.ownedCodexIds()).isEmpty();
+            assertThat(principal(request(mergeFilter(synchronizer), session)).ownedCodexIds()).isEmpty();
             assertThat(publishedEvents).isEmpty();
         }
+
+        // Sign-out never ends the run, and the signed-out session is never resurrected
+        reset(driveThruService);
+        DriveThruLibrarySynchronizer syncDirect = synchronizer(Runnable::run);
+        MockHttpSession loggedOutSession = new MockHttpSession();
+        UUID loggedOutGen = UUID.randomUUID();
+        DrivethruToken loggedOutToken = new DrivethruToken();
+        seedFreeTierSession(loggedOutSession, loggedOutToken, loggedOutGen);
+        when(driveThruService.streamOwnedProductBatches(any(), any())).thenAnswer(invocation -> {
+            MockHttpServletRequest logout = new MockHttpServletRequest();
+            logout.setSession(loggedOutSession);
+            contextRepository.markLoggedOut(logout);
+            loggedOutSession.removeAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY);
+            LibraryBatchListener listener = invocation.getArgument(1);
+            listener.onBatch(new DriveThruLibraryBatch(1, List.of(PRODUCT_AYSLE), "424242"));
+            return DriveThruLibrarySnapshot.of(List.of(PRODUCT_AYSLE), "424242", Instant.now());
+        });
+
+        syncDirect.startRun(loggedOutGen, CHANNEL_ID, FINGERPRINT, loggedOutToken.sessionCopy());
+        MockHttpServletRequest late = new MockHttpServletRequest();
+        late.setSession(loggedOutSession);
+        mergeFilter(syncDirect).doFilter(late, new MockHttpServletResponse(), new MockFilterChain());
+
+        assertThat(registry.find(loggedOutGen).orElseThrow().status()).isEqualTo(SyncStatus.COMPLETED);
+        assertThat(loggedOutSession.getAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY))
+                .isNull();
+        assertThat(syncState(loggedOutSession)).isNull();
 
         // Unrenewable refresh-only token marks REAUTH_REQUIRED and keeps existing rights
         reset(driveThruService);
         when(driveThruService.streamOwnedProductBatches(any(), any())).thenThrow(new NoValidTokenException());
-        DriveThruLibrarySynchronizer syncDirect = new DriveThruLibrarySynchronizer(
-                driveThruService, referenceQuery, Runnable::run, eventPublisher, ObservationRegistry.NOOP);
         MockHttpSession reauthSession = new MockHttpSession();
         UUID reauthGen = UUID.randomUUID();
         DrivethruToken token = new DrivethruToken();
@@ -262,11 +323,38 @@ class DriveThruLibrarySynchronizerTest {
                 FINGERPRINT,
                 req,
                 new MockHttpServletResponse());
+        SecurityContextHolder.clearContext();
 
-        syncDirect.startInitialSync(reauthSession, CHANNEL_ID, FINGERPRINT, token.sessionCopy(), reauthGen);
+        syncDirect.startRun(reauthGen, CHANNEL_ID, FINGERPRINT, token.sessionCopy());
+        SecurityContext afterReauth = request(mergeFilter(syncDirect), reauthSession);
 
         assertThat(syncState(reauthSession).status()).isEqualTo(SyncStatus.REAUTH_REQUIRED);
-        assertThat(principal(currentContext(reauthSession)).ownedCodexIds()).containsExactly("sourcebook-aysle");
+        assertThat(principal(afterReauth).ownedCodexIds()).containsExactly("sourcebook-aysle");
+    }
+
+    private DriveThruLibrarySynchronizer synchronizer(final TaskExecutor executor) {
+        LibrarySyncSupport support = new LibrarySyncSupport(new LocalClusterEventPublisher(eventPublisher), registry,
+                properties, scheduler, LibrarySyncMetrics.NONE, Clock.systemUTC());
+        return new DriveThruLibrarySynchronizer(
+                driveThruService, referenceQuery, executor, eventPublisher, ObservationRegistry.NOOP, support);
+    }
+
+    private LibrarySyncMergeFilter mergeFilter(final DriveThruLibrarySynchronizer synchronizer) {
+        return new LibrarySyncMergeFilter(registry, synchronizer, contextRepository, properties, Clock.systemUTC());
+    }
+
+    private void heartbeat() {
+        heartbeats.getLast().run();
+    }
+
+    /** A request of the session: the merge filter takes the run state over; returns the session's context. */
+    private static SecurityContext request(final LibrarySyncMergeFilter filter, final MockHttpSession session)
+            throws ServletException, IOException {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setSession(session);
+        filter.doFilter(request, new MockHttpServletResponse(), new MockFilterChain());
+        SecurityContextHolder.clearContext();
+        return currentContext(session);
     }
 
     private Authentication seedFreeTierSession(
@@ -283,6 +371,7 @@ class DriveThruLibrarySynchronizerTest {
                 FINGERPRINT,
                 req,
                 new MockHttpServletResponse());
+        SecurityContextHolder.clearContext();
         return auth;
     }
 

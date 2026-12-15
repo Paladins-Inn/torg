@@ -49,9 +49,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * differences across home, category browse, htmx filter, embedded list, gated prose, and
  * detail/teaser views using deterministic latches (US1, FR-002, FR-003, FR-004, SC-002,
  * Constitution Principle V).
+ *
+ * <p>With the distributed library sync (ADR-023, amendment 2026-12-15) a batch reaches the session with the next
+ * heartbeat and the next request of the session; the context runs with a short heartbeat interval.</p>
  */
 @Import(de.paladinsinn.torg.codex.TestcontainersConfiguration.class)
-@SpringBootTest
+@SpringBootTest(properties = {SyncStateAwait.FAST_HEARTBEAT_PROPERTY, SyncStateAwait.SHORT_STALE_TIMEOUT_PROPERTY})
 @WireMockTest
 @Sql(scripts = "/sql/catalog-drm-seed.sql", executionPhase = BEFORE_TEST_CLASS)
 @Sql(scripts = "/sql/catalog-drm-cleanup.sql", executionPhase = AFTER_TEST_CLASS)
@@ -61,9 +64,11 @@ class AsyncLibraryAccessTest {
     private static final String INCREMENTAL_TOKEN = "incremental-aysle-then-living-land-jwt";
     private static final int HTTP_OK = 200;
     private static final int LATCH_TIMEOUT_SECONDS = 15;
-    private static final long BATCH_UNLOCK_DEADLINE_NANOS = Duration.ofSeconds(1).toNanos();
-    private static final long WAIT_TIMEOUT_NANOS = Duration.ofSeconds(10).toNanos();
+    private static final long BATCH_UNLOCK_DEADLINE_NANOS =
+            Duration.ofSeconds(1).plus(SyncStateAwait.FAST_HEARTBEAT).toNanos();
+    private static final long WAIT_TIMEOUT_NANOS = SyncStateAwait.SYNC_WAIT.toNanos();
     private static final long PARK_NANOS = Duration.ofMillis(5).toNanos();
+    private static final int HTTP_FORBIDDEN = 403;
 
     @Autowired
     private WebApplicationContext webApplicationContext;
@@ -160,7 +165,8 @@ class AsyncLibraryAccessTest {
             assertThat(initialHome)
                     .contains("<strong>1</strong> unlocked publication(s) active.")
                     .contains("Aysle Sourcebook", "Living Land Sourcebook");
-            assertThat(currentSyncState(session).appliedBatches()).isZero();
+            assertThat(SyncStateAwait.ownedCodexIds(session))
+                    .doesNotContain("sourcebook-aysle", "sourcebook-living-land");
             assertThat(initialCategory).contains("DRM-spell-Core").doesNotContain("DRM-spell-Aysle");
             assertThat(initialEmbedded)
                     .contains("DRM-CORE-PASSAGE", "DRM-AYSLE-TEASER", "DRM-spell-Core")
@@ -170,16 +176,12 @@ class AsyncLibraryAccessTest {
             // Stage 1: Release Batch 1 (Aysle) while Batch 2 (Living Land) remains held on its latch
             long batchOneReleasedAt = System.nanoTime();
             releasePageOne.countDown();
-            awaitAppliedBatches(session, 1);
+            String afterBatchOneDetail = awaitUnlockedDetail(session);
+            long unlockElapsed = System.nanoTime() - batchOneReleasedAt;
             assertThat(pageTwoRequested.await(LATCH_TIMEOUT_SECONDS, TimeUnit.SECONDS)).isTrue();
             assertThat(currentSyncState(session).status()).isEqualTo(SyncStatus.RUNNING);
-
-            String afterBatchOneDetail = mockMvc.perform(get("/spells/drm-spell-aysle").session(session))
-                    .andExpect(status().isOk())
-                    .andReturn().getResponse().getContentAsString();
-            long unlockElapsed = System.nanoTime() - batchOneReleasedAt;
             assertThat(unlockElapsed)
-                    .as("SC-002: Completed batch publications must be accessible within 1s")
+                    .as("SC-002: Completed batch publications must be accessible within one heartbeat interval + 1s")
                     .isLessThan(BATCH_UNLOCK_DEADLINE_NANOS);
 
             String afterBatchOneCategory = mockMvc.perform(get("/spells").session(session))
@@ -215,7 +217,7 @@ class AsyncLibraryAccessTest {
 
             // Stage 2: Release Batch 2 (Living Land) -> union of Core + Aysle + Living Land (3 unlocked books)
             releasePageTwo.countDown();
-            awaitCompleted(session);
+            SyncStateAwait.awaitSyncStatus(mockMvc, session, SyncStatus.COMPLETED);
             String finalHome = mockMvc.perform(get("/").session(session))
                     .andExpect(status().isOk())
                     .andReturn().getResponse().getContentAsString();
@@ -247,28 +249,21 @@ class AsyncLibraryAccessTest {
         }
     }
 
-    private static long awaitAppliedBatches(final MockHttpSession session, final int minBatches) {
+    /**
+     * Requests the Aysle spell with the session until a request merged the batch that unlocks it (ADR-023,
+     * amendment 2026-12-15): the worker publishes the batch with its next heartbeat, the request takes it over.
+     */
+    private String awaitUnlockedDetail(final MockHttpSession session) throws Exception {
         long deadline = System.nanoTime() + WAIT_TIMEOUT_NANOS;
         while (System.nanoTime() < deadline) {
-            DriveThruSessionSyncState state = currentSyncState(session);
-            if (state != null && state.appliedBatches() >= minBatches) {
-                return System.nanoTime();
+            MvcResult detail = mockMvc.perform(get("/spells/drm-spell-aysle").session(session)).andReturn();
+            if (detail.getResponse().getStatus() == HTTP_OK) {
+                return detail.getResponse().getContentAsString();
             }
+            assertThat(detail.getResponse().getStatus()).isEqualTo(HTTP_FORBIDDEN);
             LockSupport.parkNanos(PARK_NANOS);
         }
-        throw new AssertionError("Timed out waiting for appliedBatches >= " + minBatches);
-    }
-
-    private static void awaitCompleted(final MockHttpSession session) {
-        long deadline = System.nanoTime() + WAIT_TIMEOUT_NANOS;
-        while (System.nanoTime() < deadline) {
-            DriveThruSessionSyncState state = currentSyncState(session);
-            if (state != null && state.status() == SyncStatus.COMPLETED) {
-                return;
-            }
-            LockSupport.parkNanos(PARK_NANOS);
-        }
-        throw new AssertionError("Timed out waiting for SyncStatus.COMPLETED");
+        throw new AssertionError("Timed out waiting for the Aysle batch to unlock the detail page");
     }
 
     /** Returns the home page section labelled by the given heading id, or an empty string when it is absent. */

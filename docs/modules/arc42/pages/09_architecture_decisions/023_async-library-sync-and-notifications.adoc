@@ -118,18 +118,24 @@ excludes concurrent requests. The synchronization therefore changes as follows; 
   every replica ({adr-003}). They carry no credentials and no session id.
 * **Registry per replica.** Every replica keeps an in-memory copy of all runs, fed by the cluster events. A starting
   replica reads the events of the last `replay-window` (default 4 × heartbeat); everything older is already in the
-  sessions.
+  sessions. A replica forgets a run `registry-ttl` (default 2 h) after its last event; the setting must stay longer
+  than the session timeout (default 30 min), otherwise a session that never merged the final state restarts the run
+  with a full reload.
+* **Latency.** A batch reaches the reader with the next heartbeat and the next request of the session, so publications
+  unlock within one heartbeat interval plus one request instead of at once.
 * **Merge filter.** A filter in the reader security chain merges newer run state into the request's
   `SecurityContext` and saves it through `GenerationAwareSecurityContextRepository#saveExplicitAuthentication` —
   always in the request thread. Merging is idempotent, so concurrent requests converge.
 * **Watchdog.** A run without heartbeat for `stale-timeout` (default 3 × heartbeat) is marked interrupted on every
   replica. The reader's browser (signalled over SSE) or the next request restarts it in the request with the
   session's token, with the next epoch; concurrent restarts resolve deterministically (smaller replica id wins). A
-  cancel request the worker does not confirm within `stale-timeout` ends as cancelled.
+  cancel request the worker does not confirm within `stale-timeout` ends as cancelled. A late heartbeat of the same
+  epoch revives an interrupted run that no request has restarted yet: the worker is still alive.
 * **No implicit cancellation, explicit cancel.** Sign-out, a new sign-in with the same key (which attaches to the
   running run) and a change of replica do not end a run. The reader can cancel a running sync
   (`POST /library/sync/cancel`): the request removes all publication roles from the session at once and the worker
-  confirms with its next heartbeat. Cancelled runs never fill the library cache.
+  confirms with its next heartbeat. An interrupted run has no worker left; every replica ends it when the cancel
+  request arrives, and the cancelling request reports it. Cancelled runs never fill the library cache.
 * **Accepted losses.** Results not yet merged are lost when the replica running the worker dies; the restart loads the
   library again. Access tokens the worker renews reach the session only when the merge happens on its replica;
   otherwise a later reload may ask the reader to sign in again.

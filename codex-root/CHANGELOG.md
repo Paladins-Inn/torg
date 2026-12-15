@@ -26,6 +26,24 @@ Bugfixes and Chores (constitution, section 7); commits follow Conventional Commi
   instead of an `HttpSessionAttributeListener`, which Spring Session does not call.
 * `INFO` toasts use the gold of the separator line between sidebar and content with dark text (WCAG AA) instead of
   blue.
+* Distributed library sync (ADR-023, amendment 2026-12-15): the background worker no longer writes the
+  `HttpSession` and runs with an empty `SecurityContext`. It publishes its run as cluster state: at the start, as a
+  heartbeat every `drivethru.library.sync.heartbeat-interval` (default 10 s) with every publication found so far and
+  the customer id, and at once on every status change (completed, failed, sign-in required, cancelled). The filter
+  `LibrarySyncMergeFilter` in the reader security chain merges newer run state into the session in the request
+  thread.
+* Watchdog and restart: a run without heartbeat for the stale timeout is marked interrupted on every replica; the
+  reader's next request (or the browser's single automatic `POST /library/sync/resume`) restarts it with a newer
+  epoch and keeps the publications found so far. Sign-out, a new sign-in with the same key (which attaches to the
+  running sync) and a change of replica no longer end a run; a manual reload while a sync runs only reports that it
+  runs.
+* Cancel button for a running or interrupted library sync in the sidebar (`POST /library/sync/cancel`): the session
+  loses the publication roles of the run at once, the worker confirms with its next heartbeat; cancelled runs never
+  fill the library cache.
+* Sync metrics `torg.codex.library.sync.active` (workers on this replica), `torg.codex.library.sync.ended{reason}`
+  (`success`, `failed`, `reauth-required`, `rejected`, `cancelled`, `stale`) and `torg.codex.library.sync.restarted`.
+* `application-redis.yaml`: with the profile `redis` the Torg Codex keeps its sessions in the Redis session store
+  (`save-mode: on-set-attribute`, `flush-mode: on-save`, `repository-type: default`).
 
 ### Chores
 
@@ -34,9 +52,9 @@ Bugfixes and Chores (constitution, section 7); commits follow Conventional Commi
   default, profile-expression documents in `application.yaml` select the exclusions for `redis`, `messaging` and
   both.
 
-* Redis session store prepared but switched off (ADR-027): `application.yaml` excludes the Spring Session and
-  Spring Data Redis auto-configurations that the shared parent now brings. The Torg Codex keeps its sessions in the
-  servlet container until the background library sync (ADR-023) supports a shared session.
+* Redis session store prepared and opt-in (ADR-027): `application.yaml` excludes the Spring Session and Spring Data
+  Redis auto-configurations that the shared parent now brings; the profile `redis` lifts the exclusion. Without it
+  the Torg Codex keeps its sessions in the servlet container.
 * Session classes `ApiKeyAuthenticationToken`, `DrivethruToken` and `DriveThruResource` declare a fixed
   `serialVersionUID`, so serialized sessions stay readable across releases.
 
