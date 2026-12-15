@@ -1006,7 +1006,7 @@
     {
       "id": 7,
       "type": "row",
-      "title": "Database and sessions",
+      "title": "Database, sessions, and traffic",
       "collapsed": false,
       "gridPos": {
         "h": 1,
@@ -1026,8 +1026,8 @@
         "uid": "${datasource}"
       },
       "gridPos": {
-        "h": 8,
-        "w": 12,
+        "h": 4,
+        "w": 6,
         "x": 0,
         "y": 10
       },
@@ -1115,10 +1115,23 @@
             },
             "properties": [
               {
-                "id": "color",
+                "id": "thresholds",
                 "value": {
-                  "mode": "fixed",
-                  "fixedColor": "blue"
+                  "mode": "percentage",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": 50
+                    },
+                    {
+                      "color": "red",
+                      "value": 75
+                    }
+                  ]
                 }
               }
             ]
@@ -1161,8 +1174,8 @@
         "showThresholdLabels": false,
         "showThresholdMarkers": true,
         "sizing": "auto",
-        "minVizHeight": 75,
-        "minVizWidth": 75
+        "minVizHeight": 40,
+        "minVizWidth": 40
       },
       "transformations": [
         {
@@ -1190,10 +1203,10 @@
         "uid": "${datasource}"
       },
       "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 10
+        "h": 4,
+        "w": 6,
+        "x": 0,
+        "y": 14
       },
       "targets": [
         {
@@ -1323,8 +1336,8 @@
         "showThresholdLabels": false,
         "showThresholdMarkers": true,
         "sizing": "auto",
-        "minVizHeight": 75,
-        "minVizWidth": 75
+        "minVizHeight": 40,
+        "minVizWidth": 40
       },
       "transformations": [
         {
@@ -1344,31 +1357,18 @@
     },
     {
       "id": 10,
-      "type": "row",
-      "title": "Traffic",
-      "collapsed": false,
-      "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 18
-      },
-      "panels": []
-    },
-    {
-      "id": 11,
       "type": "timeseries",
       "title": "HTTP requests by status",
-      "description": "Number of HTTP requests per interval by status code, all routes except /actuator/** and the notification streams.",
+      "description": "Number of HTTP requests per interval by status code, all routes except /actuator/** and the notification streams. The lines are stacked, so the top line shows the total.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
       },
       "gridPos": {
         "h": 8,
-        "w": 24,
-        "x": 0,
-        "y": 19
+        "w": 18,
+        "x": 6,
+        "y": 10
       },
       "targets": [
         {
@@ -1387,9 +1387,9 @@
         "defaults": {
           "unit": "short",
           "custom": {
-            "drawStyle": "bars",
-            "lineWidth": 1,
-            "fillOpacity": 80,
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 30,
             "showPoints": "never",
             "spanNulls": false,
             "stacking": {
@@ -1485,7 +1485,7 @@
       "interval": "5m"
     },
     {
-      "id": 12,
+      "id": 11,
       "type": "row",
       "title": "Catalog retrievals by category",
       "collapsed": false,
@@ -1493,12 +1493,12 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 27
+        "y": 18
       },
       "panels": []
     },
     {
-      "id": 13,
+      "id": 12,
       "type": "timeseries",
       "title": "${category}",
       "description": "Number of catalog retrievals per interval in this category: list views (torg_codex_catalog_usage_category_total) and detail views (torg_codex_catalog_usage_detail_total) together.",
@@ -1510,7 +1510,7 @@
         "h": 5,
         "w": 6,
         "x": 0,
-        "y": 28
+        "y": 19
       },
       "targets": [
         {
