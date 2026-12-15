@@ -67,7 +67,7 @@ class HomeCategoryCardsTest {
     @Transactional(readOnly = true)
     void homepageCategoryCardsPreserveOrderLabelsIconsLinksAndCounts() throws Exception {
         List<CategorySummary> expected = overviewQuery.loadOverview().categories();
-        assertThat(expected).hasSize(18);
+        assertThat(expected).hasSize(17);
 
         for (RequestPostProcessor auth : new RequestPostProcessor[] {null, SIGNED_IN_READER}) {
             var request = auth == null ? get("/") : get("/").with(auth);

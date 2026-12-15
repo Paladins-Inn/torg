@@ -10,7 +10,7 @@ import de.paladinsinn.torg.codex.application.port.out.CatalogPersistencePort;
 import de.paladinsinn.torg.codex.application.port.out.CatalogUsageObserver;
 import de.paladinsinn.torg.codex.domain.catalog.CatalogArea;
 import de.paladinsinn.torg.codex.domain.catalog.DetailAccessOutcome;
-import de.paladinsinn.torg.codex.domain.model.Article;
+import de.paladinsinn.torg.codex.domain.model.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -31,22 +31,22 @@ import static org.mockito.Mockito.when;
  */
 class CatalogQueryServiceCoverageTest {
 
-    private final Article rules = new Article(id("rules"), "Rules", null, "text", null);
-    private final Article unnamed = new Article(id("unnamed"), "!!!", null, "text", null);
+    private final Tag rules = new Tag(id("rules"), "Rules", null, null, null);
+    private final Tag unnamed = new Tag(id("unnamed"), "!!!", null, null, null);
 
     @SuppressWarnings("unchecked")
-    private final CatalogPersistencePort<Article> persistence = mock(CatalogPersistencePort.class);
+    private final CatalogPersistencePort<Tag> persistence = mock(CatalogPersistencePort.class);
     private final CatalogUsageObserver usage = mock(CatalogUsageObserver.class);
-    private final CatalogQueryService<Article> tracked =
-            new CatalogQueryService<>(CatalogArea.ARTICLE, persistence, usage);
-    private final CatalogQueryService<Article> untracked = new CatalogQueryService<>(persistence);
+    private final CatalogQueryService<Tag> tracked =
+            new CatalogQueryService<>(CatalogArea.TAG, persistence, usage);
+    private final CatalogQueryService<Tag> untracked = new CatalogQueryService<>(persistence);
 
     @Test
     void listingAnAreaRecordsOneCategoryVisit() {
         when(persistence.findAll()).thenReturn(List.of(rules));
 
         assertThat(tracked.findAll()).containsExactly(rules);
-        verify(usage).categoryAccessed(CatalogArea.ARTICLE);
+        verify(usage).categoryAccessed(CatalogArea.TAG);
     }
 
     @Test
@@ -56,7 +56,7 @@ class CatalogQueryServiceCoverageTest {
 
         assertThat(tracked.findById(missing)).isEmpty();
         assertThat(untracked.findById(missing)).isEmpty();
-        verify(usage).detailNotFound(CatalogArea.ARTICLE);
+        verify(usage).detailNotFound(CatalogArea.TAG);
     }
 
     @Test
@@ -64,7 +64,7 @@ class CatalogQueryServiceCoverageTest {
         when(persistence.findById(unnamed.id())).thenReturn(Optional.of(unnamed));
 
         assertThat(tracked.findById(unnamed.id())).contains(unnamed);
-        verify(usage).detailAccessed(CatalogArea.ARTICLE, unnamed.id().toString(), DetailAccessOutcome.PUBLIC_REFERENCE);
+        verify(usage).detailAccessed(CatalogArea.TAG, unnamed.id().toString(), DetailAccessOutcome.PUBLIC_REFERENCE);
     }
 
     @Test
@@ -72,7 +72,7 @@ class CatalogQueryServiceCoverageTest {
         assertThat(tracked.findByIdentifier("!!!")).isEmpty();
         assertThat(untracked.findByIdentifier("  ")).isEmpty();
 
-        verify(usage).detailNotFound(CatalogArea.ARTICLE);
+        verify(usage).detailNotFound(CatalogArea.TAG);
         verify(persistence, never()).findAll();
     }
 
@@ -83,7 +83,7 @@ class CatalogQueryServiceCoverageTest {
         assertThat(untracked.findByIdentifier("other")).isEmpty();
         verifyNoInteractions(usage);
         assertThat(tracked.findByIdentifier("other")).isEmpty();
-        verify(usage).detailNotFound(CatalogArea.ARTICLE);
+        verify(usage).detailNotFound(CatalogArea.TAG);
     }
 
     @Test
@@ -91,10 +91,10 @@ class CatalogQueryServiceCoverageTest {
     void slugLookupsNeedCatalogEntriesAndFindNothingInOtherRecords() {
         CatalogPersistencePort<String> plain = mock(CatalogPersistencePort.class);
         when(plain.findAll()).thenReturn(List.of("rules"));
-        CatalogQueryService<String> service = new CatalogQueryService<>(CatalogArea.ARTICLE, plain, usage);
+        CatalogQueryService<String> service = new CatalogQueryService<>(CatalogArea.TAG, plain, usage);
 
         assertThat(service.findByIdentifier("rules")).isEmpty();
-        verify(usage).detailNotFound(CatalogArea.ARTICLE);
+        verify(usage).detailNotFound(CatalogArea.TAG);
     }
 
     @Test
@@ -117,7 +117,7 @@ class CatalogQueryServiceCoverageTest {
         assertThat(tracked.findByCosm("aysle")).isEmpty();
         assertThat(tracked.findByCosm("")).containsExactly(rules);
 
-        verify(usage, org.mockito.Mockito.times(2)).categoryAccessed(CatalogArea.ARTICLE);
+        verify(usage, org.mockito.Mockito.times(2)).categoryAccessed(CatalogArea.TAG);
         verify(usage, never()).cosmAccessed(any());
     }
 }

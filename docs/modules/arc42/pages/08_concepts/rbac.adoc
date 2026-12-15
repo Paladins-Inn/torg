@@ -167,8 +167,8 @@ into both the browser client's signed ID token and the access tokens.
 | Client role | Editorial scope
 
 | `ROLE_CHIEF_EDITOR`
-| Every catalog record, publication creation, storefront identifiers, articles
-  and tags. Needs no UMA permission.
+| Every catalog record, publication creation, storefront identifiers and tags
+  (articles are files since {adr-045}). Needs no UMA permission.
 
 | `ROLE_EDITOR_<codex-id>`
 | Records whose every assigned and condition-referenced publication is covered.

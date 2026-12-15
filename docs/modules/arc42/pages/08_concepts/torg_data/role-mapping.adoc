@@ -98,7 +98,8 @@ The access rule is the pure domain policy `CatalogAccessPolicy` in `codex-domain
 The 14 product-bound areas (cosms, items, miracles, miracle lists, perks, perk groups, powers, power lists, races,
 shards, spells, spell lists, threats and vehicles) are read exclusively through the framework-free driving port
 `RestrictedCatalogQuery<T extends ProductBoundEntry>` (`RestrictedCatalogQueryService` in `codex-application`).
-Articles, publications and tags are public reference data read through the unrestricted `CatalogQuery`.
+Publications and tags are public reference data read through the unrestricted `CatalogQuery`; articles are files
+read through `ArticleQuery` ({adr-045}).
 `CatalogDrmArchitectureTest` guards every production class of all modules against bypassing the restricted port.
 
 The same restricted port exposes separate `editorialSearch` and `editorialDetail` operations (ADR-025).

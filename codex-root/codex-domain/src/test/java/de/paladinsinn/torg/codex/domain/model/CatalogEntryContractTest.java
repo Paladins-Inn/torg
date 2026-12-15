@@ -22,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class CatalogEntryContractTest {
 
     @Test
-    void allEighteenDomainRecordsImplementCatalogEntryWithConsistentAreaAndSlug() {
+    void allSeventeenDomainRecordsImplementCatalogEntryWithConsistentAreaAndSlug() {
         UUID id = UUID.fromString("12345678-1234-1234-1234-1234567890ab");
         Set<String> products = Set.of("core-rulebook");
 
@@ -42,7 +42,6 @@ class CatalogEntryContractTest {
                 new Shard(id, "Heart of Aysle", ClearanceLevel.GAMMA, products, Set.of("aysle"), "5", "DN 14", "purpose", "text", "powers", "restrictions", null),
                 new Threat(id, "Gospog", ClearanceLevel.ALPHA, products, Set.of("orrorsh"), false, null, "quote", "text", "6", "9", "7", "8", "10", Map.of(), "8", null, null, "11", "10", "1", List.of(), List.of(), "0", Map.of(), null),
                 new Publication(id, "sourcebook-aysle", "Aysle Sourcebook", 295843, null, Set.of(295843)),
-                new Article(id, "Changelog", ClearanceLevel.ALPHA, "text", null),
                 new Tag(id, "Combat", ClearanceLevel.ALPHA, null, null),
                 new Deck(id, "aysle-cosm", "Aysle - Cosm Deck", DeckType.COSM, "aysle", "Aysle", 20,
                         List.of(new DeckCard("01", "deck-core", 1)))

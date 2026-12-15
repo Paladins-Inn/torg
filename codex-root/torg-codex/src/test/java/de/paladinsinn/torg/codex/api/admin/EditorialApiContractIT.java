@@ -825,8 +825,6 @@ class EditorialApiContractIT extends EditorialTestSupport {
         assertThat(keys(exchange("GET", SPELLS + "/choices", markers, readOnlyB(), null, null))).containsExactly(A);
         assertThat(keys(exchange("GET", SPELLS + "/choices", markers, chief(), null, null))).contains(A, B)
                 .doesNotContain("core-rulebook");
-        assertThat(keys(exchange("GET", "/api/admin/catalog/articles/choices", markers, chief(), null, null)))
-                .contains(A, B);
         assertThat(keys(exchange("GET", SPELLS + "/choices", Map.of("purpose", "drm-marker",
                 "record", spell(4).toString()), aOnly(), null, null))).containsExactly(A);
         var missing = exchange("GET", SPELLS + "/choices", Map.of("purpose", "drm-marker",
@@ -1122,6 +1120,23 @@ class EditorialApiContractIT extends EditorialTestSupport {
     private static String draft(UUID record, String text) {
         return "{\"record\":\"" + record + "\",\"change\":{\"values\":{\"text\":"
                 + JsonWriter.standard().writeToString(text) + "}}}";
+    }
+
+    @Test
+    void retiredArticleWritesAnswerGoneWithDeprecationAndSunset() throws Exception {
+        for (String[] call : List.of(new String[] {"POST", "/api/admin/catalog/articles"},
+                new String[] {"PATCH", "/api/admin/catalog/articles/" + UUID.randomUUID()},
+                new String[] {"POST", "/api/admin/catalog/articles/drafts"})) {
+            var response = exchange(call[0], call[1], Map.of(), chief(), "{}", null);
+
+            assertThat(response.getStatus()).as("%s %s", call[0], call[1]).isEqualTo(410);
+            assertThat(response.getHeader("Deprecation")).isEqualTo("@1797292800");
+            assertThat(response.getHeader("Sunset")).isEqualTo("Tue, 15 Jun 2027 00:00:00 GMT");
+            assertThat(response.getContentAsString()).contains("\"code\":\"gone\"");
+        }
+        var read = mvc.perform(request(HttpMethod.GET, "/api/admin/catalog/articles")
+                .header("Authorization", "Bearer " + chief()).accept(MEDIA_TYPE)).andReturn().getResponse();
+        assertThat(read.getStatus()).isEqualTo(404);
     }
 
     private MockHttpServletResponse exchange(String method, String path, Map<String, String> query, String token,

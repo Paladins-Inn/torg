@@ -17,7 +17,7 @@ import de.paladinsinn.torg.codex.domain.catalog.CatalogArea;
 import de.paladinsinn.torg.codex.domain.catalog.DetailAccessOutcome;
 import de.paladinsinn.torg.codex.domain.catalog.GroupingDimension;
 import de.paladinsinn.torg.codex.domain.markup.EntityType;
-import de.paladinsinn.torg.codex.domain.model.Article;
+import de.paladinsinn.torg.codex.domain.model.Tag;
 import de.paladinsinn.torg.codex.domain.model.CatalogEntry;
 import de.paladinsinn.torg.codex.domain.model.ClearanceLevel;
 import de.paladinsinn.torg.codex.domain.model.Cosm;
@@ -197,7 +197,7 @@ class CatalogBrowseServiceTest {
         Publication paidA = new Publication(UUID.randomUUID(), "pct-paid-a", "Paid A", 1001, null, Set.of(1001));
         Publication paidB = new Publication(UUID.randomUUID(), "pct-paid-b", "Paid B", 1002, null, Set.of(1002));
         Publication noKey = new Publication(UUID.randomUUID(), "   ", "No Key Pub", 0, null, Set.of());
-        Article article = new Article(UUID.randomUUID(), "Rules FAQ", ClearanceLevel.ALPHA, "text", null);
+        Tag rulesTag = new Tag(UUID.randomUUID(), "Rules FAQ", ClearanceLevel.ALPHA, null, null);
 
         UUID duplicateSpellId = UUID.randomUUID();
         Spell paidAOnly = spell(UUID.randomUUID(), "Paid A Only", Set.of("pct-paid-a"));
@@ -220,8 +220,8 @@ class CatalogBrowseServiceTest {
         var browse = new CatalogBrowseService(List.of(
                 AreaSource.publications(new CatalogQueryService<>(
                         CatalogArea.PUBLICATION, port(List.of(paidA, paidB, noKey)), usage)),
-                AreaSource.articles(new CatalogQueryService<>(
-                        CatalogArea.ARTICLE, port(List.of(article)), usage)),
+                AreaSource.tags(new CatalogQueryService<>(
+                        CatalogArea.TAG, port(List.of(rulesTag)), usage)),
                 AreaSource.restricted(CatalogArea.SPELL, new RestrictedCatalogQueryService<>(
                         EntityType.SPELL, spellPort, callerRef::get, (a, i, n) -> { }, policy, usage)),
                 AreaSource.restricted(CatalogArea.PERK, new RestrictedCatalogQueryService<>(
@@ -267,9 +267,9 @@ class CatalogBrowseServiceTest {
         // 5. Non-publication detail and missing publication do not read restricted areas
         int spellsBeforeNonPub = spellFindAllCalls.get();
         int perksBeforeNonPub = perkFindAllCalls.get();
-        var articleDetail = (CatalogDetailResult.PublicReferenceEntry) browse.findDetail(
-                CatalogArea.ARTICLE, "rules-faq");
-        assertThat(articleDetail.contentCounts()).isEmpty();
+        var tagDetail = (CatalogDetailResult.PublicReferenceEntry) browse.findDetail(
+                CatalogArea.TAG, "rules-faq");
+        assertThat(tagDetail.contentCounts()).isEmpty();
         var missingPub = browse.findDetail(CatalogArea.PUBLICATION, "does-not-exist");
         assertThat(missingPub).isInstanceOf(CatalogDetailResult.Absent.class);
         assertThat(spellFindAllCalls.get()).isEqualTo(spellsBeforeNonPub);

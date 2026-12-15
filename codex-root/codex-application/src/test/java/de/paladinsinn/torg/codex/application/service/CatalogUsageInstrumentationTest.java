@@ -14,7 +14,7 @@ import de.paladinsinn.torg.codex.domain.catalog.CatalogArea;
 import de.paladinsinn.torg.codex.domain.catalog.DetailAccessOutcome;
 import de.paladinsinn.torg.codex.domain.catalog.GroupingDimension;
 import de.paladinsinn.torg.codex.domain.markup.EntityType;
-import de.paladinsinn.torg.codex.domain.model.Article;
+import de.paladinsinn.torg.codex.domain.model.Publication;
 import de.paladinsinn.torg.codex.domain.model.ClearanceLevel;
 import de.paladinsinn.torg.codex.domain.model.Cosm;
 import de.paladinsinn.torg.codex.domain.model.PerkGroup;
@@ -114,11 +114,11 @@ class CatalogUsageInstrumentationTest {
                 usage);
         assertThat(cosmService.findByIdentifier("aysle")).isInstanceOf(EntryAccess.Granted.class);
 
-        UUID articleId = UUID.fromString("55555555-5555-5555-5555-555555555555");
-        Article changelog = new Article(articleId, "Changelog", ClearanceLevel.ALPHA, "v1", null);
-        var articleService = new CatalogQueryService<>(CatalogArea.ARTICLE, inMemoryPort(List.of(changelog)), usage);
-        assertThat(articleService.findByIdentifier("changelog")).contains(changelog);
-        assertThat(articleService.findByIdentifier("missing-article")).isEmpty();
+        UUID publicationId = UUID.fromString("55555555-5555-5555-5555-555555555555");
+        Publication core = new Publication(publicationId, "core-rulebook", "Core Rulebook", 0, null, Set.of());
+        var publicationService = new CatalogQueryService<>(CatalogArea.PUBLICATION, inMemoryPort(List.of(core)), usage);
+        assertThat(publicationService.findByIdentifier("core-rulebook")).contains(core);
+        assertThat(publicationService.findByIdentifier("missing-publication")).isEmpty();
 
         UUID tagId = UUID.fromString("66666666-6666-6666-6666-666666666666");
         Tag combat = new Tag(tagId, "Combat", ClearanceLevel.ALPHA, null, null);
@@ -128,8 +128,8 @@ class CatalogUsageInstrumentationTest {
         assertThat(usage.events).containsExactly(
                 "detail:cosms:aysle:drm-granted",
                 "cosm:aysle",
-                "detail:articles:changelog:public-reference",
-                "not-found:articles",
+                "detail:publications:core-rulebook:public-reference",
+                "not-found:publications",
                 "detail:tags:combat:public-reference",
                 "grouping:tag:combat");
     }

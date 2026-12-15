@@ -30,9 +30,9 @@ import de.paladinsinn.torg.codex.domain.markup.GameTokenProcessor;
 import de.paladinsinn.torg.codex.domain.markup.MarkdownProcessor;
 import de.paladinsinn.torg.codex.domain.markup.RawHtmlProcessor;
 import de.paladinsinn.torg.codex.domain.markup.TorgMarkupService;
-import de.paladinsinn.torg.codex.domain.model.Article;
 import de.paladinsinn.torg.codex.domain.model.Publication;
 import de.paladinsinn.torg.codex.domain.model.Spell;
+import de.paladinsinn.torg.codex.domain.model.Tag;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -84,7 +84,7 @@ class EditorialDraftPreviewTest {
             "1 round", null, null, null, "Ward text.", null);
     private final Spell tharkoldSpell = new Spell(id("spell:tharkold"), "Tharkold Hex", null, Set.of(THARKOLD), null,
             Map.of(), null, null, null, null, "Hex text.", null);
-    private final Article article = new Article(id("article:news"), "News", null, GATED_TEXT, null);
+    private final Tag magic = new Tag(id("tag:magic"), "Magic", null, null, null);
 
     private EditorialScope.Grants grants = CHIEF;
     private final EditorialPermissionsPort permissions = operation -> grants;
@@ -103,7 +103,7 @@ class EditorialDraftPreviewTest {
         EditorialSources sources = EditorialSources.builder(query(List.of(tharkold, core, aysle)), permissions)
                 .restricted(CatalogArea.SPELL, restricted(EntityType.SPELL, List.of(freeSpell, aysleSpell,
                         tharkoldSpell), permissions))
-                .articles(query(List.of(article)))
+                .tags(query(List.of(magic)))
                 .build();
         EditorialCatalogService catalog = new EditorialCatalogService(sources, permissions, Optional::empty, writer,
                 references, registry, new EditorialRelationships(sources, mock(EditorialRelationshipLookup.class),
@@ -180,13 +180,16 @@ class EditorialDraftPreviewTest {
     void blankRenderingsAreOmittedAndPublicReferenceDraftsAreAlwaysReadable() {
         Change onlyGated = change("text", "<IF:sourcebook-aysle>Owners only.</IF>");
 
-        Rendering anonymous = preview.preview("articles", article.id(), onlyGated, Set.of());
-        Rendering owner = preview.preview("articles", article.id(), onlyGated, Set.of(AYSLE));
+        Rendering anonymous = preview.preview("spells", freeSpell.id(), onlyGated, Set.of());
+        Rendering owner = preview.preview("spells", freeSpell.id(), onlyGated, Set.of(AYSLE));
+        Rendering tag = preview.preview("tags", magic.id(), change("name", "Magic 2"), Set.of());
 
         assertThat(anonymous.visibility()).isEqualTo(Visibility.READABLE);
         assertThat(anonymous.sections()).isEmpty();
         assertThat(owner.sections()).extracting(Section::html)
-                .containsExactly(readerHtml("<IF:sourcebook-aysle>Owners only.</IF>", Set.of(AYSLE)));
+                .contains(readerHtml("<IF:sourcebook-aysle>Owners only.</IF>", Set.of(AYSLE)));
+        assertThat(tag.visibility()).isEqualTo(Visibility.READABLE);
+        assertThat(tag.sections()).isEmpty();
     }
 
     @Test

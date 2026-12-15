@@ -48,8 +48,9 @@ card -- never a mix.
 
 `CatalogBlockContentResolver` (new class, `codex-application`, wired in `MarkupConfiguration`
 alongside the other processor beans per the ADR-016 pattern) is the sole implementation. It resolves
-the area tag against `CatalogArea.singularTag()` across all 17 areas (not just the 14 entity-
-reference-eligible ones -- Publication/Article/Tag carry no DRM and are just as embeddable), then
+the area tag against `CatalogArea.singularTag()` across all catalog areas (not just the 14 entity-
+reference-eligible ones -- Publication/Tag carry no DRM and are just as embeddable; articles left the catalog with
+{adr-045} and cannot be embedded), then
 calls `CatalogBrowseQuery.findDetail(area, slug)` -- the exact same method, with the exact same
 caller-ownership resolution, that the referenced entry's own detail page already uses. A
 `GrantedProductEntry`/`PublicReferenceEntry` result renders fields/prose; a `RestrictedTeaser`

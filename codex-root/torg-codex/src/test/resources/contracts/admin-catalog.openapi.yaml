@@ -183,6 +183,41 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '422': { $ref: '#/components/responses/Problem' }
         default: { $ref: '#/components/responses/Problem' }
+  /api/admin/catalog/articles:
+    post:
+      operationId: createEditorialArticle
+      deprecated: true
+      description: |
+        Retired (ADR-045): articles ship as Markdown files with the application since 1.3.1 and are no longer
+        edited through this API. Answers 410 until the sunset date; reading the article area answers 404 like any
+        unknown area. The read-only article API (/api/articles) is not affected.
+      requestBody: { $ref: '#/components/requestBodies/RetiredChange' }
+      responses:
+        '401': { $ref: '#/components/responses/Authentication' }
+        '403': { $ref: '#/components/responses/Denied' }
+        '410': { $ref: '#/components/responses/Retired' }
+  /api/admin/catalog/articles/{id}:
+    parameters:
+      - $ref: '#/components/parameters/RecordId'
+    patch:
+      operationId: updateEditorialArticle
+      deprecated: true
+      description: Retired (ADR-045), see createEditorialArticle.
+      requestBody: { $ref: '#/components/requestBodies/RetiredChange' }
+      responses:
+        '401': { $ref: '#/components/responses/Authentication' }
+        '403': { $ref: '#/components/responses/Denied' }
+        '410': { $ref: '#/components/responses/Retired' }
+  /api/admin/catalog/articles/drafts:
+    post:
+      operationId: checkEditorialArticleDraft
+      deprecated: true
+      description: Retired (ADR-045), see createEditorialArticle.
+      requestBody: { $ref: '#/components/requestBodies/RetiredChange' }
+      responses:
+        '401': { $ref: '#/components/responses/Authentication' }
+        '403': { $ref: '#/components/responses/Denied' }
+        '410': { $ref: '#/components/responses/Retired' }
   /api/admin/editors:
     get:
       operationId: listEditorialEditors
@@ -267,12 +302,24 @@ components:
     Revision:
       description: Strong ETag representing the aggregate revision.
       schema: { type: string }
+    Deprecation:
+      description: RFC 9745 date the operation became deprecated, as structured-field date (for example @1797292800).
+      schema: { type: string }
+    Sunset:
+      description: RFC 8594 HTTP date after which the deprecated operation may be removed.
+      schema: { type: string }
   requestBodies:
     Change:
       required: true
       content:
         application/vnd.1.3.6.1.4.1.33132.1.v1+json:
           schema: { $ref: '#/components/schemas/Change' }
+    RetiredChange:
+      description: Ignored; the operation is retired.
+      required: false
+      content:
+        application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+          schema: { type: object }
   responses:
     Record:
       description: Authorized record; Markdown fields are complete source, not HTML.
@@ -304,6 +351,14 @@ components:
       content:
         application/vnd.1.3.6.1.4.1.33132.1.v1+json:
           schema: { $ref: '#/components/schemas/Problem' }
+    Retired:
+      description: The deprecated operation is retired and no longer available (ADR-045).
+      headers:
+        Deprecation: { $ref: '#/components/headers/Deprecation' }
+        Sunset: { $ref: '#/components/headers/Sunset' }
+      content:
+        application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+          schema: { $ref: '#/components/schemas/Problem' }
     Denied:
       description: Role or operation not allowed; no protected details.
       content:
@@ -325,7 +380,7 @@ components:
   schemas:
     Area:
       type: string
-      enum: [cosms, races, perks, groups, spells, spell-lists, miracles, miracle-lists, powers, power-lists, items, vehicles, shards, threats, publications, articles, tags]
+      enum: [cosms, races, perks, groups, spells, spell-lists, miracles, miracle-lists, powers, power-lists, items, vehicles, shards, threats, publications, tags]
     Result:
       type: object
       required: [area, id, name]

@@ -76,7 +76,7 @@ class CodexOverviewServiceTest {
         CodexHomeOverview overview = overviewService.loadOverview();
 
         assertThat(usageEvents.get()).isZero();
-        assertThat(overview.categories()).hasSize(18);
+        assertThat(overview.categories()).hasSize(17);
         assertThat(overview.categories())
                 .filteredOn(c -> c.area() == CatalogArea.PERK)
                 .singleElement()

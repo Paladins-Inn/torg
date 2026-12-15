@@ -8,8 +8,8 @@ import de.paladinsinn.torg.codex.data.adapter.out.persistence.JpaEditorialAuditA
 import de.paladinsinn.torg.codex.data.adapter.out.persistence.JpaEditorialIdentityAdapter;
 import de.paladinsinn.torg.codex.data.model.EditorialIdentity;
 import de.paladinsinn.torg.codex.data.model.EditorialAudit;
-import de.paladinsinn.torg.codex.data.model.Article;
-import de.paladinsinn.torg.codex.data.repository.ArticleRepository;
+import de.paladinsinn.torg.codex.data.model.Tag;
+import de.paladinsinn.torg.codex.data.repository.TagRepository;
 import de.paladinsinn.torg.codex.data.repository.editorial.EditorialAuditRepository;
 import de.paladinsinn.torg.codex.data.repository.editorial.EditorialIdentityRepository;
 import de.paladinsinn.torg.codex.domain.access.EditorialScope;
@@ -80,13 +80,13 @@ class EditorialIdentityLifecycleIT {
             assertThat(identities.displayName(UUID.randomUUID())).isEmpty();
             assertThat(db.queryForList("select id from torg_editorial_identity where issuer=? and subject=?", UUID.class,
                     ISSUER, SUBJECT)).containsExactly(actor);
-            var articles = context.getBean(ArticleRepository.class);
+            var tags = context.getBean(TagRepository.class);
             var audits = context.getBean(EditorialAuditRepository.class);
             var accounts = context.getBean(EditorialIdentityRepository.class);
-            var article = new Article();
-            article.setName("fixture");
-            UUID target = articles.save(article).getId();
-            audits.save(new EditorialAudit(actor, "article", target, now, "update", 1L));
+            var tag = new Tag();
+            tag.setName("fixture");
+            UUID target = tags.save(tag).getId();
+            audits.save(new EditorialAudit(actor, "tag", target, now, "update", 1L));
             try (var connection = source.getConnection(); var statement = connection.createStatement()) {
                 statement.execute("set role torg_editorial_audit_reviewer");
                 // Filtered by target, as renames of other tests also appear in the review view.
@@ -122,7 +122,7 @@ class EditorialIdentityLifecycleIT {
             assertThat(accounts.existsById(actor)).isFalse();
             assertThat(audits.countByActorId(actor)).isZero();
             assertThat(identities.resolveActive(ISSUER, SUBJECT, "editor").orElseThrow()).isNotEqualTo(actor);
-            assertThat(articles.findById(target).orElseThrow().getName()).isEqualTo("fixture");
+            assertThat(tags.findById(target).orElseThrow().getName()).isEqualTo("fixture");
         }
     }
 
@@ -220,7 +220,7 @@ class EditorialIdentityLifecycleIT {
     @ImportAutoConfiguration({DataSourceAutoConfiguration.class,
             HibernateJpaAutoConfiguration.class, TransactionAutoConfiguration.class})
     @EntityScan(basePackageClasses = EditorialIdentity.class)
-    @EnableJpaRepositories(basePackageClasses = ArticleRepository.class)
+    @EnableJpaRepositories(basePackageClasses = TagRepository.class)
     @Import({JpaEditorialIdentityAdapter.class, JpaEditorialAuditAdapter.class})
     static class ResolverConfiguration {}
 

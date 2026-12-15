@@ -17,7 +17,6 @@ import de.paladinsinn.torg.codex.application.service.CatalogBrowseService;
 import de.paladinsinn.torg.codex.application.service.CatalogBrowseService.AreaSource;
 import de.paladinsinn.torg.codex.application.service.CodexOverviewService;
 import de.paladinsinn.torg.codex.domain.catalog.CatalogArea;
-import de.paladinsinn.torg.codex.domain.model.Article;
 import de.paladinsinn.torg.codex.domain.model.Cosm;
 import de.paladinsinn.torg.codex.domain.model.Item;
 import de.paladinsinn.torg.codex.domain.model.Miracle;
@@ -40,11 +39,11 @@ import org.springframework.context.annotation.Configuration;
 import java.util.List;
 
 /**
- * Composition root wiring the generic 18-area {@link CatalogBrowseQuery} and
+ * Composition root wiring the generic 17-area {@link CatalogBrowseQuery} and
  * {@link CodexOverviewQuery} strictly over the driving query ports (ADR-019, D5).
  *
  * <p>Depends exclusively on {@link RestrictedCatalogQuery} for the 14 product-bound areas and
- * concrete {@link CatalogQuery} types for {@link Article}, {@link Publication}, and {@link Tag},
+ * concrete {@link CatalogQuery} types for {@link Publication} and {@link Tag},
  * satisfying ArchUnit invariants A1, A2, and A6 without touching persistence classes.
  */
 @Configuration
@@ -123,11 +122,6 @@ public class CatalogBrowseConfiguration {
     @Bean
     AreaSource publicationAreaSource(final CatalogQuery<Publication> query) {
         return AreaSource.publications(query);
-    }
-
-    @Bean
-    AreaSource articleAreaSource(final CatalogQuery<Article> query) {
-        return AreaSource.articles(query);
     }
 
     @Bean

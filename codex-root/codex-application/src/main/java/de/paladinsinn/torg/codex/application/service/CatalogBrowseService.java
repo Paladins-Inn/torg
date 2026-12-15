@@ -36,7 +36,6 @@ import de.paladinsinn.torg.codex.domain.catalog.DetailSectionDescriptor.Embedded
 import de.paladinsinn.torg.codex.domain.catalog.FilterFacetDescriptor;
 import de.paladinsinn.torg.codex.domain.catalog.GroupingDimension;
 import de.paladinsinn.torg.codex.domain.markup.EntityType;
-import de.paladinsinn.torg.codex.domain.model.Article;
 import de.paladinsinn.torg.codex.domain.model.CatalogEntry;
 import de.paladinsinn.torg.codex.domain.model.ClearanceLevel;
 import de.paladinsinn.torg.codex.domain.model.Cosm;
@@ -63,7 +62,7 @@ import java.util.UUID;
 import java.util.function.Function;
 
 /**
- * Framework-free implementation of {@link CatalogBrowseQuery} serving all 18 catalog areas
+ * Framework-free implementation of {@link CatalogBrowseQuery} serving all 17 catalog areas
  * uniformly over their existing restricted and public driving ports (FR-016, D5).
  */
 public final class CatalogBrowseService implements CatalogBrowseQuery {
@@ -134,7 +133,7 @@ public final class CatalogBrowseService implements CatalogBrowseQuery {
 
     /**
      * Typed adapter wrapping either a {@link RestrictedCatalogQuery} (for product-bound areas) or
-     * a concrete {@link CatalogQuery} (for Article, Publication, and Tag, complying with ArchUnit A2).
+     * a concrete {@link CatalogQuery} (for Publication and Tag, complying with ArchUnit A2).
      */
     public interface AreaSource {
 
@@ -173,10 +172,6 @@ public final class CatalogBrowseService implements CatalogBrowseQuery {
                     };
                 }
             };
-        }
-
-        static AreaSource articles(final CatalogQuery<Article> query) {
-            return publicSource(CatalogArea.ARTICLE, query::findAll, query::peekAll, query::findByIdentifier);
         }
 
         static AreaSource publications(final CatalogQuery<Publication> query) {

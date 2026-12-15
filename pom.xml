@@ -42,13 +42,18 @@
     <archunit.version>1.5.1</archunit.version>
     <jacoco.version>0.8.14</jacoco.version>
     <core.version>1.0.0-SNAPSHOT</core.version>
-    <torg-codex.version>1.3.0-SNAPSHOT</torg-codex.version>
+    <torg-codex.version>1.3.1</torg-codex.version>
     <dcis.version>2.0.0-SNAPSHOT</dcis.version>
     <!-- Environment variables the applications read. Surefire and Failsafe remove them from the forked test JVM so
          a developer's local configuration (e.g. a .env file loaded by the IDE) cannot change test results
          (constitution Principle VIII: tests must not rely on external state). One line without blanks:
          Maven splits the value at commas but does not trim the entries. -->
     <torg.test.excluded-environment-variables>SPRING_PROFILES_ACTIVE,SPRING_PROFILES_INCLUDE,SPRING_DATASOURCE_URL,SPRING_DATASOURCE_USERNAME,SPRING_DATASOURCE_PASSWORD,DCIS_DATASOURCE_URL,DCIS_DATASOURCE_USERNAME,DCIS_DATASOURCE_PASSWORD,EDITORIAL_ISSUER,EDITORIAL_BROWSER_CLIENT_ID,EDITORIAL_BROWSER_CLIENT_SECRET,EDITORIAL_API_AUDIENCE,EDITORIAL_PROTECTION_CLIENT_SECRET,SSO_ISSUER,SSO_CLIENT_ID,SSO_CLIENT_SECRET,SSO_API_AUDIENCE,SSO_SCOPES,SSO_GROUP_CLAIM,SSO_USERNAME_ATTRIBUTE,DISCORD_APPLICATION_ID,DISCORD_BOT_TOKEN,DISCORD_PUBLIC_KEY,DRIVETHRU_LIBRARY_CACHE_MAX_SIZE,DRIVETHRU_LIBRARY_CACHE_TTL,DRIVETHRU_LIBRARY_MAX_CONCURRENT_REQUESTS,DRIVETHRU_LIBRARY_PARALLEL_REQUESTS,DRIVETHRU_LIBRARY_PUBLISHER_IDS,DRIVETHRU_LIBRARY_SYNC_QUEUE,DRIVETHRU_LIBRARY_SYNC_THREADS,HTTP_PORT,LOG_FILE,TORG_CODEX_PUBLIC_BASE_URL,TORG_CODEX_WEB_CORS_ALLOWED_ORIGINS,TORG_CODEX_NOTIFICATION_SSE_TIMEOUT,TORG_CODEX_DISCORD_COMMANDS_PER_MINUTE,TORG_CODEX_DISCORD_HELP_URL,TORG_CODEX_DISCORD_PUBLIC_CHANNEL_CARDS</torg.test.excluded-environment-variables>
+    <!-- -DskipTests skips the integration tests too. Failsafe 3.6+ (managed by Spring Boot 4.2) no longer reads the
+         skipTests user property, only skipITs and maven.test.skip; skipITs therefore defaults to skipTests.
+         -DskipITs alone still skips only the integration tests (the command line wins over POM properties). -->
+    <skipTests>false</skipTests>
+    <skipITs>${skipTests}</skipITs>
   </properties>
 
   <dependencyManagement>

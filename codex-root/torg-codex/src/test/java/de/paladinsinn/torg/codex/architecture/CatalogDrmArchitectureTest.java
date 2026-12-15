@@ -31,7 +31,6 @@ import de.paladinsinn.torg.codex.application.service.ReferencedEntryResolver;
 import de.paladinsinn.torg.codex.application.service.RestrictedCatalogQueryService;
 import de.paladinsinn.torg.codex.api.configuration.CatalogQueryConfiguration;
 import de.paladinsinn.torg.codex.domain.markup.EntityType;
-import de.paladinsinn.torg.codex.domain.model.Article;
 import de.paladinsinn.torg.codex.domain.model.ProductBoundEntry;
 import de.paladinsinn.torg.codex.domain.model.Publication;
 import de.paladinsinn.torg.codex.domain.model.Tag;
@@ -91,7 +90,7 @@ class CatalogDrmArchitectureTest {
             .importPackages("de.paladinsinn.torg.codex", "de.paladinsinn.drivethru", "de.paladinsinn.security",
                     "de.kaiserpfalz.liquibase");
 
-    private static final Set<Class<?>> PUBLIC_REFERENCE_DATA = Set.of(Article.class, Publication.class, Tag.class);
+    private static final Set<Class<?>> PUBLIC_REFERENCE_DATA = Set.of(Publication.class, Tag.class);
 
     /** Exact approved consumers of catalog persistence outside the persistence module. */
     private static final Set<String> APPROVED_PERSISTENCE_CONSUMERS = Set.of(
@@ -172,7 +171,7 @@ class CatalogDrmArchitectureTest {
                 .and().doNotBelongToAnyOf(CatalogQuery.class, CatalogQueryService.class)
                 .should(useOnlyRestrictedProductBoundQueries())
                 .as("A2: product-bound entries are read only through RestrictedCatalogQuery; CatalogQuery is limited to "
-                        + "Article, Publication and Tag; raw or unresolved query types and CatalogQueryService outside "
+                        + "Publication and Tag; raw or unresolved query types and CatalogQueryService outside "
                         + "the composition root are forbidden")
                 .allowEmptyShould(true);
     }
@@ -320,7 +319,7 @@ class CatalogDrmArchitectureTest {
         for (String name : factory.getBeanNamesForType(CatalogQuery.class)) {
             Class<?> entry = factory.getMergedBeanDefinition(name).getResolvableType().as(CatalogQuery.class).resolveGeneric(0);
             if (entry == null || !PUBLIC_REFERENCE_DATA.contains(entry)) {
-                violations.add(name + ": unrestricted CatalogQuery<" + entry + "> is limited to Article, Publication and Tag");
+                violations.add(name + ": unrestricted CatalogQuery<" + entry + "> is limited to Publication and Tag");
             }
             Object bean = factory.getBean(name);
             if (bean instanceof CatalogQueryService<?>) {

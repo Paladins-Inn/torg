@@ -5,7 +5,6 @@
 
 package de.paladinsinn.torg.codex.characterization;
 
-import de.paladinsinn.torg.codex.data.repository.ArticleRepository;
 import de.paladinsinn.torg.codex.data.repository.CosmRepository;
 import de.paladinsinn.torg.codex.data.repository.ItemRepository;
 import de.paladinsinn.torg.codex.data.repository.MiracleListRepository;
@@ -26,7 +25,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 @SuppressWarnings("rawtypes")
 enum CatalogArea {
-    ARTICLES("articles", "/api/articles", ArticleRepository.class, false),
     COSMS("cosms", "/api/cosms", CosmRepository.class, false),
     ITEMS("items", "/api/items", ItemRepository.class, true),
     MIRACLES("miracles", "/api/miracles", MiracleRepository.class, false),

@@ -50,8 +50,8 @@ The access rule is a pure domain policy (`CatalogAccessPolicy` with the value ob
 The framework-free driving port `RestrictedCatalogQuery<T extends ProductBoundEntry>`
 and its implementation `RestrictedCatalogQueryService` in `codex-application` are
 the only way inbound adapters read the 14 product-bound areas. The unrestricted
-`CatalogQuery` remains only for the public reference data (articles, publications and
-tags). Architecture tests guard all production modules, not only the current
+`CatalogQuery` remains only for the public reference data (publications and tags; articles are
+files since {adr-045} and are read through `ArticleQuery`). Architecture tests guard all production modules, not only the current
 controllers, against bypassing the restricted port.
 
 === Effective ownership

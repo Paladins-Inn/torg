@@ -5,7 +5,6 @@
 
 package de.paladinsinn.torg.codex.data.equivalence;
 
-import de.paladinsinn.torg.codex.data.mapper.ArticleEntityMapper;
 import de.paladinsinn.torg.codex.data.mapper.CosmEntityMapper;
 import de.paladinsinn.torg.codex.data.mapper.ItemEntityMapper;
 import de.paladinsinn.torg.codex.data.mapper.MiracleEntityMapper;
@@ -22,7 +21,6 @@ import de.paladinsinn.torg.codex.data.mapper.SpellListEntityMapper;
 import de.paladinsinn.torg.codex.data.mapper.TagEntityMapper;
 import de.paladinsinn.torg.codex.data.mapper.ThreatEntityMapper;
 import de.paladinsinn.torg.codex.data.mapper.VehicleEntityMapper;
-import de.paladinsinn.torg.codex.data.repository.ArticleRepository;
 import de.paladinsinn.torg.codex.data.repository.CosmRepository;
 import de.paladinsinn.torg.codex.data.repository.ItemRepository;
 import de.paladinsinn.torg.codex.data.repository.MiracleRepository;
@@ -65,7 +63,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 @Testcontainers
 @ActiveProfiles("test")
 @Transactional
-@DisplayName("Persistence Equivalence Integration Test (all 17 catalog areas)")
+@DisplayName("Persistence Equivalence Integration Test (all 16 catalog areas)")
 class PersistenceEquivalenceIT {
 
     private static final int MAX_ROWS = 5;
@@ -77,8 +75,6 @@ class PersistenceEquivalenceIT {
 
     private final PersistenceEquivalenceHarness harness = new PersistenceEquivalenceHarness();
 
-    @Autowired private ArticleRepository articleRepository;
-    @Autowired private ArticleEntityMapper articleMapper;
     @Autowired private CosmRepository cosmRepository;
     @Autowired private CosmEntityMapper cosmMapper;
     @Autowired private ItemRepository itemRepository;
@@ -111,13 +107,6 @@ class PersistenceEquivalenceIT {
     @Autowired private ThreatEntityMapper threatMapper;
     @Autowired private VehicleRepository vehicleRepository;
     @Autowired private VehicleEntityMapper vehicleMapper;
-
-    @Test
-    @DisplayName("Article: domain-model MapStruct round-trip preserves persisted state")
-    void article_roundTripIsEquivalent() {
-        harness.assertRoundTripEquivalent(
-                "Article", articleRepository, articleMapper::toDomain, articleMapper::toEntity, MAX_ROWS);
-    }
 
     @Test
     @DisplayName("Cosm: domain-model MapStruct round-trip preserves persisted state")

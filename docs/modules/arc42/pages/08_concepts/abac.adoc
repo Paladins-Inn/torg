@@ -45,8 +45,9 @@ Show the purchase teaser (id, name, type, required products)
 ----
 
 No role grants an implicit bypass: administrators, organisers and judges are subject to the same rule. The policy
-applies to the 14 product-bound catalog areas; articles, publications and tags are public reference data, whose
-in-text `<IF:…>` passages are nevertheless rendered with the same effective owned products. The resulting HTTP
+applies to the 14 product-bound catalog areas; publications and tags are public reference data and articles are
+files shipped with the application ({adr-045}), whose in-text `<IF:…>` passages are nevertheless rendered with the
+same effective owned products. The resulting HTTP
 contract and the single ownership mechanism are described in xref:08_concepts/torg_data/role-mapping.adoc[].
 
 

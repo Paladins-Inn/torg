@@ -11,9 +11,9 @@ import java.util.*;
 import java.util.stream.Stream;
 
 /**
- * Unified enumeration of all 18 Torg Codex catalog areas: the 14 product-bound areas ({@link EntityType})
- * plus the 4 public-reference-shaped areas ({@code PUBLICATIONS}, {@code ARTICLES}, {@code TAGS},
- * {@code DECKS}).
+ * Unified enumeration of all 17 Torg Codex catalog areas: the 14 product-bound areas ({@link EntityType})
+ * plus the 3 public-reference-shaped areas ({@code PUBLICATIONS}, {@code TAGS}, {@code DECKS}). Articles are
+ * no catalog area; they ship as Markdown files with the application (ADR-045).
  *
  * <p>{@link EntityType} stays dedicated to the 14 product-bound areas so existing DRM architecture
  * invariants (ArchUnit A3) remain untouched. {@code DECKS} is ownership-gated like the product-bound
@@ -82,10 +82,6 @@ public enum CatalogArea {
     PUBLICATION(new AreaPath("publications", Set.of(), "publication"),
             new AreaPresentation("Publications", "Publication", "Official and Infiniverse sourcebooks and supplements.",
                     NavigationSection.REFERENCE, "bi-book"),
-            null, null),
-    ARTICLE(new AreaPath("articles", Set.of(), "article"),
-            new AreaPresentation("Articles", "Article", "Rules clarifications, changelog, and reference articles.",
-                    NavigationSection.REFERENCE, "bi-file-earmark-text"),
             null, null),
     TAG(new AreaPath("tags", Set.of(), "tag"),
             new AreaPresentation("Tags", "Tag", "Hierarchical categorization tags across codex entries.",

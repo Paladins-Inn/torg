@@ -43,7 +43,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 /**
  * Transactional editorial writes through the browser surface (T017): saved and proposed scope, markup
  * validation of changed constructs only, revision conflicts, loss of grants and metadata-only audit that is
- * visible solely through the restricted reviewer view. T024 adds the create/update matrix of all 17 categories,
+ * visible solely through the restricted reviewer view. T024 adds the create/update matrix of all 16 categories,
  * publication registration with the Keycloak Protection API, explicit assignments and the resulting reader
  * views for owners and non-owners.
  */
@@ -326,7 +326,7 @@ class EditorialCatalogIT extends EditorialTestSupport {
                             .isEqualTo(values.get(key)));
             assertThat(reviewerAudit(id)).extracting(row -> row.get("action")).containsExactly("create", "update");
         }
-        assertThat(created).hasSize(17);
+        assertThat(created).hasSize(16);
     }
 
     @Test
@@ -400,7 +400,7 @@ class EditorialCatalogIT extends EditorialTestSupport {
         assertThat(shared.getStatus()).isEqualTo(403);
         assertThat(create(aOnly, "publications", form("values.codexId", "catalog-by-editor",
                 "values.name", "catalog By editor")).getStatus()).isEqualTo(403);
-        assertThat(create(aOnly, "articles", form("values.name", "catalog Article by editor")).getStatus())
+        assertThat(create(aOnly, "tags", form("values.name", "catalog Tag by editor")).getStatus())
                 .isEqualTo(403);
         assertThat(mvc.perform(get("/admin/catalog/publications/new").session(aOnly)).andReturn().getResponse()
                 .getStatus()).isEqualTo(403);
@@ -599,8 +599,6 @@ class EditorialCatalogIT extends EditorialTestSupport {
                 "values.name", p + "publication", "values.thirdParty", "Infiniverse"),
                 expected("codexId", "catalog-matrix-pub", "thirdParty", "Infiniverse", "primaryProductId", null),
                 form("values.thirdParty", "Third"), expected("thirdParty", "Third")));
-        cases.add(new AreaCase("articles", form("values.name", p + "article", "values.text", "# Article"),
-                expected("text", "# Article"), form("values.text", "# Article 2"), expected("text", "# Article 2")));
         return cases;
     }
 

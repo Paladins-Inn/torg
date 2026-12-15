@@ -8,8 +8,8 @@ package de.paladinsinn.torg.codex.drmfixtures.violating;
 import de.paladinsinn.torg.codex.application.port.in.CatalogQuery;
 import de.paladinsinn.torg.codex.application.port.out.CatalogPersistencePort;
 import de.paladinsinn.torg.codex.application.service.CatalogQueryService;
-import de.paladinsinn.torg.codex.domain.model.Article;
 import de.paladinsinn.torg.codex.domain.model.Spell;
+import de.paladinsinn.torg.codex.domain.model.Tag;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 
@@ -28,7 +28,7 @@ public class UnrestrictedSpellQueryConfiguration {
 
     @Bean
     @SuppressWarnings({"rawtypes", "unchecked"})
-    CatalogQuery<Article> disguisedSpells() {
+    CatalogQuery<Tag> disguisedSpells() {
         return (CatalogQuery) new CatalogQueryService<>(new InMemorySpellPersistence());
     }
 

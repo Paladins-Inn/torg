@@ -25,7 +25,7 @@ class CatalogEntryTest {
     private record MinimalEntry(UUID id, String name) implements CatalogEntry {
         @Override
         public CatalogArea catalogArea() {
-            return CatalogArea.ARTICLE;
+            return CatalogArea.TAG;
         }
     }
 

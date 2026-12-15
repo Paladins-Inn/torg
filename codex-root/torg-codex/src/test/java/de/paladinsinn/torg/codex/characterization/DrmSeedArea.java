@@ -34,7 +34,7 @@ public enum DrmSeedArea {
     /** The cosm slug of every cosm-filterable seeded entry. */
     public static final String COSM = "drm-cosm";
 
-    /** The seeded public article with a core-gated passage. */
+    /** The file-based test article {@code articles/drm-article.md} with a core-gated passage (ADR-045). */
     public static final UUID ARTICLE = UUID.fromString("d7a00000-000f-4000-8000-000000000001");
 
     /** The core item referencing the product-less cosm {@code drm-cosm-unassigned}. */

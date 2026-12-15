@@ -1,0 +1,122 @@
+/*
+ * Copyright (c) 2026 Roland T. Lichti
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+package de.paladinsinn.torg.codex.web.codex;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.json.JsonParserFactory;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpHeaders;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
+
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/**
+ * File-based articles (ADR-045): the reader page {@code /articles/<slug>} and the unchanged read API
+ * {@code /api/articles} serve the Markdown files, censor them through the current user's products and never show
+ * the front matter. There is no article index, and the footer links the credits and the changelog directly.
+ */
+@Import(de.paladinsinn.torg.codex.TestcontainersConfiguration.class)
+@SpringBootTest
+class CodexArticleControllerTest {
+    private static final String CHANGELOG = "b3a08d46-d21c-48f4-a733-db747f9051f3";
+    private static final String CREDITS = "64e12c96-cd8f-41b4-8c90-b047428f0dba";
+    private static final String DRM_ARTICLE = "d7a00000-000f-4000-8000-000000000001";
+    private static final RequestPostProcessor AYSLE_OWNER = user("article-aysle-owner")
+            .authorities(List.of(new SimpleGrantedAuthority("ROLE_sourcebook-aysle")));
+
+    @Autowired
+    private WebApplicationContext webApplicationContext;
+
+    private MockMvc mockMvc;
+
+    @BeforeEach
+    void setUp() {
+        mockMvc = MockMvcBuilders.webAppContextSetup(webApplicationContext).apply(springSecurity()).build();
+    }
+
+    @Test
+    void theChangelogPageShowsTitleAndBodyButNoFrontMatter() throws Exception {
+        String html = mockMvc.perform(get("/articles/changelog"))
+                .andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "private, no-store"))
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(html).contains("<title>Changelog - Torg Codex</title>", "<h1 class=\"h2 mb-0\">Changelog</h1>",
+                        "Version 1.3.1 (2026-12-15)")
+                .doesNotContain("title: \"Changelog\"", "id: " + CHANGELOG, "<hr");
+    }
+
+    @Test
+    void articleTextIsCensoredByTheCallersProducts() throws Exception {
+        String anonymous = mockMvc.perform(get("/articles/drm-article")).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        String owner = mockMvc.perform(get("/articles/drm-article").with(AYSLE_OWNER)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(anonymous).contains("DRM-CORE-PASSAGE", "DRM-AYSLE-TEASER")
+                .doesNotContain("DRM-UPSELL-PASSAGE", "DRM-AYSLE-OWNER-ONLY");
+        assertThat(owner).contains("DRM-CORE-PASSAGE", "DRM-AYSLE-OWNER-ONLY").doesNotContain("DRM-AYSLE-TEASER");
+    }
+
+    @Test
+    void localImagesOfAnArticleSurviveTheSanitizerAndAreServed() throws Exception {
+        String html = mockMvc.perform(get("/articles/credits")).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(html).contains("src=\"/static/icons/move_fly.svg\"");
+        mockMvc.perform(get("/static/icons/move_fly.svg")).andExpect(status().isOk());
+    }
+
+    @Test
+    void unknownArticlesAndTheIndexAreNotFound() throws Exception {
+        String missing = mockMvc.perform(get("/articles/no-such-article")).andExpect(status().isNotFound())
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(missing).contains("Article not found");
+        mockMvc.perform(get("/articles").accept("text/html")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void theFooterLinksOnlyCreditsAndChangelog() throws Exception {
+        String html = mockMvc.perform(get("/articles/changelog")).andReturn().getResponse().getContentAsString();
+        String footer = html.substring(html.indexOf("<footer"), html.indexOf("</footer>"));
+
+        assertThat(footer).contains("href=\"/articles/credits\"", "href=\"/articles/changelog\"")
+                .doesNotContain("href=\"/publications\"", "href=\"/articles\"", "href=\"/tags\"");
+    }
+
+    @Test
+    void theReadApiServesTheFilesWithTheirFormerIds() throws Exception {
+        List<Object> list = JsonParserFactory.getJsonParser().parseList(mockMvc.perform(get("/api/articles"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+
+        assertThat(list).extracting(entry -> (Object) ((Map<?, ?>) entry).get("id"))
+                .contains(CHANGELOG, CREDITS, DRM_ARTICLE);
+        Map<String, Object> changelog = JsonParserFactory.getJsonParser().parseMap(mockMvc
+                .perform(get("/api/articles/" + CHANGELOG)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString());
+        assertThat(changelog).containsEntry("name", "Changelog").containsEntry("publications", List.of());
+        assertThat(String.valueOf(changelog.get("text"))).contains("<h2>Version 1.3.1 (2026-12-15)</h2>")
+                .doesNotContain("title:");
+        mockMvc.perform(get("/api/articles/" + UUID.randomUUID())).andExpect(status().isNotFound());
+    }
+}

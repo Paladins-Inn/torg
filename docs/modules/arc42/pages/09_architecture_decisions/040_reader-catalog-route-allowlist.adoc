@@ -45,8 +45,11 @@ kept its own prefix list.This had three consequences:
 . **Unknown paths.** Requests without a handler end in Spring's resource handler. `CodexNotFoundAdvice` renders the
   reader's not-found page for browser requests (accepting HTML) outside `/api` and `/admin`; everything else keeps
   Spring's default `404`.
-. **Request categories.** `UserRequestClassification` counts only `/`, `/decks/**` and the registered categories as
-  `reader-page` and adds the categories `gated`, `api-docs` and `unmatched` (observability concept).
+. **Request categories.** `UserRequestClassification` counts only `/`, `/decks/**`, the file-based articles
+  `/articles/**` ({adr-045}) and the registered categories as `reader-page` and adds the categories `gated`,
+  `api-docs` and `unmatched` (observability concept).
+. **Fixed routes.** Besides the registered categories, the reader has the fixed routes `/`, `/decks/**` and, since
+  {adr-045}, `/articles/<slug>`. `articles` is no `CatalogArea` slug any more, so the registrar cannot clash with it.
 
 == Consequences
 

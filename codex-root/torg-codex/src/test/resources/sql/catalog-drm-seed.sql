@@ -39,7 +39,6 @@ DELETE FROM torg_spell WHERE CAST(id AS text) LIKE 'd7a00000-%';
 DELETE FROM torg_spell_list WHERE CAST(id AS text) LIKE 'd7a00000-%';
 DELETE FROM torg_threat WHERE CAST(id AS text) LIKE 'd7a00000-%';
 DELETE FROM torg_vehicle WHERE CAST(id AS text) LIKE 'd7a00000-%';
-DELETE FROM torg_article WHERE CAST(id AS text) LIKE 'd7a00000-%';
 
 -- Deterministic DRM seed for CatalogDrmDifferentialTest (feature 005, ADR-019).
 -- Every row uses an id starting with 'd7a00000-'; catalog-drm-cleanup.sql removes them again.
@@ -290,5 +289,3 @@ INSERT INTO torg_item (id, name, text) VALUES ('d7a00000-0002-4000-8000-00000000
 INSERT INTO torg_item_products (item_id, product) VALUES ('d7a00000-0002-4000-8000-000000000005', 'core-rulebook');
 INSERT INTO torg_item_cosms (item_id, cosm) VALUES ('d7a00000-0002-4000-8000-000000000005', 'drm-cosm-unassigned');
 
--- public article with a core-gated passage (effective free tier, SC-007)
-INSERT INTO torg_article (id, name, text) VALUES ('d7a00000-000f-4000-8000-000000000001', 'DRM-article', 'DRM entry text. <IF:core-rulebook>DRM-CORE-PASSAGE</IF><IF:!core-rulebook>DRM-UPSELL-PASSAGE</IF> <IF:sourcebook-aysle>DRM-AYSLE-OWNER-ONLY</IF><IF:!sourcebook-aysle>DRM-AYSLE-TEASER</IF>');

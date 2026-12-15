@@ -6,7 +6,6 @@
 package de.paladinsinn.torg.codex.application.service;
 
 import de.paladinsinn.torg.codex.domain.catalog.CatalogArea;
-import de.paladinsinn.torg.codex.domain.model.Article;
 import de.paladinsinn.torg.codex.domain.model.CatalogEntry;
 import de.paladinsinn.torg.codex.domain.model.ClearanceLevel;
 import de.paladinsinn.torg.codex.domain.model.Cosm;
@@ -94,7 +93,6 @@ final class EditorialFieldsFixtures {
                     "Threat text", "8", "9", "7", "6", "10", Map.of("melee", "12"), "8", "4", "2", "11", "10", "3",
                     List.of("Axe", "Shield"), List.of("Brute"), "2", Map.of("Rage", "Furious"), null);
             case PUBLICATION -> new Publication(ID, "core-rules", "Core Rules", 123, "Ulisses", Set.of(456, 123));
-            case ARTICLE -> new Article(ID, "Errata", ClearanceLevel.ALPHA, "Article text", null);
             case TAG -> new Tag(ID, "Magic", ClearanceLevel.ALPHA, PARENT_ID, null);
             default -> throw new IllegalArgumentException("No editorial fixture for " + area);
         };
@@ -121,7 +119,6 @@ final class EditorialFieldsFixtures {
             case THREAT -> new Threat(ID, null, null, null, null, false, null, null, null, null, null, null, null, null,
                     Map.of(), null, null, null, null, null, null, null, null, null, Map.of(), null);
             case PUBLICATION -> new Publication(ID, null, null, 0, null, null);
-            case ARTICLE -> new Article(ID, null, null, null, null);
             case TAG -> new Tag(ID, null, null, null, null);
             default -> throw new IllegalArgumentException("No editorial fixture for " + area);
         };

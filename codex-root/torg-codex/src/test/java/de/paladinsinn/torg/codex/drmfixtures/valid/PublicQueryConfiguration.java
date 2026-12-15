@@ -6,7 +6,6 @@
 package de.paladinsinn.torg.codex.drmfixtures.valid;
 
 import de.paladinsinn.torg.codex.application.port.in.CatalogQuery;
-import de.paladinsinn.torg.codex.domain.model.Article;
 import de.paladinsinn.torg.codex.domain.model.Publication;
 import de.paladinsinn.torg.codex.domain.model.Tag;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -16,14 +15,9 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-/** Valid: the three public reference-data areas bound to unrestricted queries. */
+/** Valid: the two public reference-data areas bound to unrestricted queries. */
 @TestConfiguration(proxyBeanMethods = false)
 public class PublicQueryConfiguration {
-
-    @Bean
-    CatalogQuery<Article> articles() {
-        return new EmptyQuery<>();
-    }
 
     @Bean
     CatalogQuery<Publication> publications() {

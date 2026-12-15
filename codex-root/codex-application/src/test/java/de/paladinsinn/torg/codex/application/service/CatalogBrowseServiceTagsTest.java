@@ -7,7 +7,6 @@ import de.paladinsinn.torg.codex.application.port.out.CatalogUsageObserver;
 import de.paladinsinn.torg.codex.application.port.out.EntryTagPort;
 import de.paladinsinn.torg.codex.application.service.CatalogBrowseService.RawLookupResult;
 import de.paladinsinn.torg.codex.domain.catalog.CatalogArea;
-import de.paladinsinn.torg.codex.domain.model.Article;
 import de.paladinsinn.torg.codex.domain.model.Spell;
 import de.paladinsinn.torg.codex.domain.model.Tag;
 import org.junit.jupiter.api.Test;
@@ -31,17 +30,14 @@ class CatalogBrowseServiceTagsTest {
     private final Tag unused = new Tag(id("tag:unused"), "Unused", null, null, null);
     private final Spell fireball = spell("Fireball", Set.of("core-rulebook"), "Burns.");
     private final Spell shield = spell("Shield", Set.of("core-rulebook"), "Blocks.");
-    private final Article rules = new Article(id("article:rules"), "Rules", null, "Text.", null);
     private final EntryTagPort assignments = (area, entries) -> Map.of(
-            fireball.id(), Set.of(fire.id(), magic.id(), id("tag:vanished")), shield.id(), Set.of(magic.id()),
-            rules.id(), Set.of(magic.id()));
+            fireball.id(), Set.of(fire.id(), magic.id(), id("tag:vanished")), shield.id(), Set.of(magic.id()));
 
     private CatalogBrowseService service(final boolean withTags) {
         var spells = source(CatalogArea.SPELL, List.of(fireball, shield),
                 slug -> new RawLookupResult.GrantedProduct(fireball));
-        var articles = source(CatalogArea.ARTICLE, List.of(rules), slug -> new RawLookupResult.PublicEntry(rules));
         var tags = source(CatalogArea.TAG, List.of(magic, fire, unused), slug -> new RawLookupResult.PublicEntry(magic));
-        return new CatalogBrowseService(withTags ? List.of(spells, articles, tags) : List.of(spells, articles),
+        return new CatalogBrowseService(withTags ? List.of(spells, tags) : List.of(spells),
                 CatalogUsageObserver.NO_OP, CatalogBrowseService.NO_DECKS, assignments);
     }
 
@@ -77,11 +73,9 @@ class CatalogBrowseServiceTagsTest {
     @Test
     void readableDetailsCarryTheirTags() {
         var granted = (CatalogDetailResult.GrantedProductEntry) service(true).findDetail(CatalogArea.SPELL, "fireball");
-        var article = (CatalogDetailResult.PublicReferenceEntry) service(true).findDetail(CatalogArea.ARTICLE, "rules");
 
         assertThat(granted.tags()).containsExactly(new CatalogDetailResult.TagRef("magic", "Magic"),
                 new CatalogDetailResult.TagRef("fire", "Magic › Fire"));
-        assertThat(article.tags()).containsExactly(new CatalogDetailResult.TagRef("magic", "Magic"));
     }
 
     @Test

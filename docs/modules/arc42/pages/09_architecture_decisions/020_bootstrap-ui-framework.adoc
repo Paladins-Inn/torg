@@ -27,7 +27,7 @@ To replace the legacy `https://torg-codex.com` web application, `torg-codex` req
 
 The codex UI has specific presentation requirements shaped by tabletop reference usage:
 
-* **Multi-category global navigation**: Grouped dropdown menus and mobile-collapsible navigation across 14 product-bound catalog categories ({adr-019}) plus public reference sections (Publications and Articles) and dedicated Login/Logout pages.
+* **Multi-category global navigation**: Grouped dropdown menus and mobile-collapsible navigation across 14 product-bound catalog categories ({adr-019}) plus public reference sections (Publications; articles are linked from the footer since {adr-045}) and dedicated Login/Logout pages.
 * **Dense tabular views**: Sortable, filterable tables displaying game statistics (Clearance symbols, Cosm badges, Axiom ratings, Difficulty Numbers, prices, prerequisites, and notes) legibly on both desktop and mobile viewports.
 * **Structured detail and teaser views**: Multi-column detail layouts combining rendered Markdown prose ({adr-010}, {adr-016}), stat blocks, sidebars, publication cards, and clear purchase teaser alerts when an entry requires an unowned publication ({adr-019}).
 * **Consistent iconography**: Clean visual indicators for navigation categories, filter controls, sort directions, lock/teaser states, external purchase links, and clearance/book metadata without maintaining bespoke SVG files.

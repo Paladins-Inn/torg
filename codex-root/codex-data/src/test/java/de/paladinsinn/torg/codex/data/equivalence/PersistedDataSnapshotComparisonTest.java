@@ -5,7 +5,6 @@
 
 package de.paladinsinn.torg.codex.data.equivalence;
 
-import de.paladinsinn.torg.codex.data.mapper.ArticleEntityMapper;
 import de.paladinsinn.torg.codex.data.mapper.CosmEntityMapper;
 import de.paladinsinn.torg.codex.data.mapper.ItemEntityMapper;
 import de.paladinsinn.torg.codex.data.mapper.MiracleEntityMapper;
@@ -22,7 +21,6 @@ import de.paladinsinn.torg.codex.data.mapper.SpellListEntityMapper;
 import de.paladinsinn.torg.codex.data.mapper.TagEntityMapper;
 import de.paladinsinn.torg.codex.data.mapper.ThreatEntityMapper;
 import de.paladinsinn.torg.codex.data.mapper.VehicleEntityMapper;
-import de.paladinsinn.torg.codex.data.repository.ArticleRepository;
 import de.paladinsinn.torg.codex.data.repository.CosmRepository;
 import de.paladinsinn.torg.codex.data.repository.ItemRepository;
 import de.paladinsinn.torg.codex.data.repository.MiracleRepository;
@@ -54,7 +52,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
  * Full-database persisted-data snapshot comparison (T129a, G2 prerequisite completion gate for
  * T130). Extends the sampled {@link PersistenceEquivalenceHarness} approach used by
  * {@code PersistenceEquivalenceIT} (T080b) into an exhaustive check: every persisted row of
- * every one of the 17 catalog tables, seeded via the same pre-migration Liquibase/CSV load
+ * every one of the 16 catalog tables, seeded via the same pre-migration Liquibase/CSV load
  * used throughout this migration, is round-tripped (JPA entity &rarr; domain model via
  * MapStruct &rarr; JPA entity via the inverse mapper) and compared field-by-field against the
  * original raw-persisted entity snapshot from the very same Testcontainers-backed PostgreSQL
@@ -76,7 +74,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 @Testcontainers
 @ActiveProfiles("test")
 @Transactional
-@DisplayName("Persisted-Data Snapshot Comparison (T129a, all rows, all 17 catalog areas)")
+@DisplayName("Persisted-Data Snapshot Comparison (T129a, all rows, all 16 catalog areas)")
 class PersistedDataSnapshotComparisonTest {
 
     // T129a: no row cap - compares every persisted row, not a sample, across all 17 tables.
@@ -89,8 +87,6 @@ class PersistedDataSnapshotComparisonTest {
 
     private final PersistenceEquivalenceHarness harness = new PersistenceEquivalenceHarness();
 
-    @Autowired private ArticleRepository articleRepository;
-    @Autowired private ArticleEntityMapper articleMapper;
     @Autowired private CosmRepository cosmRepository;
     @Autowired private CosmEntityMapper cosmMapper;
     @Autowired private ItemRepository itemRepository;
@@ -123,13 +119,6 @@ class PersistedDataSnapshotComparisonTest {
     @Autowired private ThreatEntityMapper threatMapper;
     @Autowired private VehicleRepository vehicleRepository;
     @Autowired private VehicleEntityMapper vehicleMapper;
-
-    @Test
-    @DisplayName("Article: domain-model MapStruct round-trip preserves persisted state")
-    void article_roundTripIsEquivalent() {
-        harness.assertRoundTripEquivalent(
-                "Article", articleRepository, articleMapper::toDomain, articleMapper::toEntity, MAX_ROWS);
-    }
 
     @Test
     @DisplayName("Cosm: domain-model MapStruct round-trip preserves persisted state")

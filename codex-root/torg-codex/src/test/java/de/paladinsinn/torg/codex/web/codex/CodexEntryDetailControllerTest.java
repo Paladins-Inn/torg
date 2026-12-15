@@ -135,18 +135,16 @@ class CodexEntryDetailControllerTest {
     }
 
     @Test
-    void publicReferenceDetailRendersCensoredArticleAndIncrementsPublicReferenceCounters() throws Exception {
+    void publicReferenceDetailRendersAPublicationAndIncrementsPublicReferenceCounters() throws Exception {
         double beforePublicRef = counterValue(CatalogUsageObservabilityAdapter.OUTCOME_PUBLIC_REF_COUNTER);
 
-        String articleHtml = mockMvc.perform(get("/articles/drm-article"))
+        String publicationHtml = mockMvc.perform(get("/publications/core-rulebook"))
                 .andExpect(status().isOk())
                 .andReturn()
                 .getResponse()
                 .getContentAsString();
 
-        assertThat(articleHtml)
-                .contains("DRM-article", "DRM-CORE-PASSAGE", "DRM-AYSLE-TEASER")
-                .doesNotContain("DRM-UPSELL-PASSAGE", "DRM-AYSLE-OWNER-ONLY");
+        assertThat(publicationHtml).contains("Core Rules");
         assertThat(counterValue(CatalogUsageObservabilityAdapter.OUTCOME_PUBLIC_REF_COUNTER))
                 .isEqualTo(beforePublicRef + 1.0);
     }

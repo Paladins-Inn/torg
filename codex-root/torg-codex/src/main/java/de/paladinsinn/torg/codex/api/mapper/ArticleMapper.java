@@ -13,8 +13,12 @@ import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 @Mapper(componentModel = "spring", uses = TorgMappingSupport.class)
 public interface ArticleMapper {
+    @Mapping(target = "name", source = "title")
+    @Mapping(target = "clearanceLevel", ignore = true)
     @Mapping(target = "publications", expression = "java(java.util.List.of())")
     ArticleSummaryDto toSummary(Article article);
+    @Mapping(target = "name", source = "title")
+    @Mapping(target = "clearanceLevel", ignore = true)
     @Mapping(target = "publications", expression = "java(java.util.List.of())")
     @Mapping(target = "text", qualifiedByName = "censorText")
     ArticleDetailDto toDetail(Article article, @Context Censor censor);

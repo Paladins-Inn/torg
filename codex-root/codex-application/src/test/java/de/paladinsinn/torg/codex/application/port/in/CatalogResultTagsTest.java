@@ -17,7 +17,7 @@ class CatalogResultTagsTest {
                 CatalogFilterCriteria.empty(), null, null);
         var granted = new CatalogDetailResult.GrantedProductEntry(CatalogArea.SPELL, null, null, "slug", Map.of(),
                 Map.of(), List.of(), null);
-        var reference = new CatalogDetailResult.PublicReferenceEntry(CatalogArea.ARTICLE, null, null, "slug", Map.of(),
+        var reference = new CatalogDetailResult.PublicReferenceEntry(CatalogArea.PUBLICATION, null, null, "slug", Map.of(),
                 List.of(), Map.of(), List.of(), null);
 
         assertThat(browse.availableTags()).isEmpty();

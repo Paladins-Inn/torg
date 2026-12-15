@@ -34,7 +34,8 @@ filter category lists by tag.
   category. `tag_id` references `torg_tag` with `ON DELETE CASCADE`. The domain records stay unchanged. The driven
   port `EntryTagPort` reads and replaces assignments, and the readers and the editor use it. The table is created in
   one expand-only changeset ({adr-011}); there is no existing data to migrate and nothing to contract.
-. **Taggable categories.** Every editorial category except tags themselves and publications.
+. **Taggable categories.** Every editorial category except tags themselves and publications. Articles are no
+  category since {adr-045}; their former assignments are removed by `2026-12-15-002-migrate`.
 . **Editing.** The editorial field `tags` (repeated reference to `tags`) is changed through the record's change
   like any other value. Its values are tag UUIDs; `new:<name>` proposes a new tag. Assigning or removing a tag
   requires write access to the *entry*, not to the tag, and does not change the tag's revision. Assignments are

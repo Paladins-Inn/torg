@@ -1,6 +1,5 @@
 package de.paladinsinn.torg.codex.domain.access;
 
-import de.paladinsinn.torg.codex.domain.model.Article;
 import de.paladinsinn.torg.codex.domain.model.DifficultyNumber;
 import de.paladinsinn.torg.codex.domain.model.Publication;
 import de.paladinsinn.torg.codex.domain.model.ProductBoundEntry;
@@ -124,13 +123,10 @@ class EditorialScopeTest {
     @Test
     void publicationsScopeToThemselvesAndPublicReaderDataIsNotPublicEditorialData() {
         var pub = new Publication(ID, "b", "Publication", 42, null, Set.of());
-        var article = new Article(ID, "Article", null, "text", null);
         var tag = new Tag(ID, "Tag", null, null, null);
         assertThat(A.allows(pub)).isFalse();
         assertThat(AB.allows(pub)).isTrue();
-        assertThat(AB.allows(article)).isFalse();
         assertThat(AB.allows(tag)).isFalse();
-        assertThat(CHIEF.allows(article)).isTrue();
         assertThat(CHIEF.allows(tag)).isTrue();
     }
 

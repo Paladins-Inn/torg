@@ -436,12 +436,7 @@ class CatalogCategoryRegistryCoverageTest {
     }
 
     @Test
-    void rendersArticleAndTagParentReferences() {
-        var articles = CatalogCategoryRegistry.forArea(CatalogArea.ARTICLE, Article.class);
-        Rendered a = render(articles, new Article(ID, "Errata", ClearanceLevel.ALPHA, "Fixes", null));
-        assertThat(a.columns()).containsExactly(entry("name", "Errata"), entry("clearance", "α"));
-        assertThat(a.sections()).containsExactly(entry("prose:", "Fixes"));
-
+    void rendersTagParentReferences() {
         var tags = CatalogCategoryRegistry.forArea(CatalogArea.TAG, Tag.class);
         Rendered child = render(tags, new Tag(ID, "Child", null, REF_1, null));
         Rendered root = render(tags, new Tag(ID, "Root", ClearanceLevel.BETA, null, null));

@@ -14,7 +14,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Bounded route categories of the request boundary logs (observability concept): reader pages are only the home
- * page, the deck downloads and the registered catalog categories; everything unknown is {@code unmatched}.
+ * page, the deck downloads, the file-based articles and the registered catalog categories; everything unknown is
+ * {@code unmatched}.
  */
 class UserRequestClassificationTest {
 
@@ -26,6 +27,8 @@ class UserRequestClassificationTest {
             "/groups,                        USER_REQUEST,       reader-page",
             "/perk-groups/x,                 USER_REQUEST,       reader-page",
             "/decks/destiny/cards-webp.zip,  USER_REQUEST,       reader-page",
+            "/articles/changelog,            USER_REQUEST,       reader-page",
+            "/articles,                      USER_REQUEST,       unmatched",
             "/SPELLS,                        USER_REQUEST,       unmatched",
             "/no-such-category,              USER_REQUEST,       unmatched",
             "/library/reload,                USER_REQUEST,       library",
@@ -42,7 +45,8 @@ class UserRequestClassificationTest {
             "/v3/other,                      USER_REQUEST,       unmatched",
             "/notifications/stream,          BACKGROUND_CONTROL, notification",
             "/actuator/health,               EXCLUDED,           excluded",
-            "/webjars/bootstrap.css,         EXCLUDED,           excluded"
+            "/webjars/bootstrap.css,         EXCLUDED,           excluded",
+            "/static/icons/move_fly.svg,     EXCLUDED,           excluded"
     })
     void classifiesEveryRouteCategory(final String path, final RequestTier tier, final String category) {
         UserRequestClassification.Classification classification =

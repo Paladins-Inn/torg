@@ -34,7 +34,6 @@ class AllAuthenticatedUsers {
 
 interface AreaSource {
 	{method}  {abstract} +area () : CatalogArea
-	{method}  {static} +articles ( query : CatalogQuery ) : AreaSource
 	{method}  {static} +decks ( query : DeckCatalogQuery ) : AreaSource
 	{method}  {abstract} +findAllWithUsage () : List
 	{method}  {abstract} +findByIdentifier ( slugOrId : String ) : RawLookupResult
@@ -46,10 +45,29 @@ interface AreaSource {
 }
 
 
+interface ArticleQuery {
+	{method}  {abstract} +findAll () : List
+	{method}  {abstract} +findById ( id : UUID ) : Optional
+	{method}  {abstract} +findBySlug ( slug : String ) : Optional
+}
+
+
+class ArticleQueryService {
+	{field} {static} -BY_TITLE : Comparator
+	{method} +findAll () : List
+	{method} +findById ( id : UUID ) : Optional
+	{method} +findBySlug ( slug : String ) : Optional
+}
+
+
+interface ArticleRepositoryPort {
+	{method}  {abstract} +findAll () : List
+}
+
+
 class Builder {
 	{field} -publications : Supplier
 	{field} -sources : Map
-	{method} +articles ( articles : CatalogQuery ) : Builder
 	{method} +build () : EditorialSources
 	{method} -reference ( area : CatalogArea , all : Supplier ) : Builder
 	{method} +restricted ( area : CatalogArea , query : RestrictedCatalogQuery ) : Builder
@@ -592,7 +610,6 @@ class EditorialFields {
 	{field} {static} ~TEXT : String
 	{field} {static} ~UNLOCKING_PERKS : String
 	{method}  {static} -additions ( prop : Prop , parsed : Object , current : Object ) : Set
-	{method}  {static} -article () : Category
 	{method}  {static} -buildThreat ( v : Values ) : Threat
 	{method}  {static} -buildVehicle ( v : Values ) : Vehicle
 	{method}  {static} -casting ( axiom : Function , skills : Function , time : Function , dn : Function , range : Function , duration : Function ) : List
@@ -1476,6 +1493,8 @@ Absent ..|>  DeckDownloadResult
 AccessPorts *--  CallerProductsPort : reader
 AccessPorts *--  EditorialPermissionsPort : editorial
 AllAuthenticatedUsers ..|>  NotificationTarget
+ArticleQueryService *--  ArticleRepositoryPort : repository
+ArticleQueryService ..|>  ArticleQuery
 Builder *--  EditorialPermissionsPort : permissions
 ByUuid ..|>  PublicationFilter
 CatalogBrowseResult "1" o-- "0..*"  FacetOption : availableCosms

@@ -76,7 +76,7 @@ und `SpellList` verwenden dasselbe Muster zusätzlich für freischaltende Perks.
 
 | Entitätsklassen
 | `Threat`, `Item`, `Perk`, `Spell`, `Power`, `Miracle`, `SpellList`, `PowerList`, `MiracleList`,
-  `Cosm`, `Shard`, `Vehicle`, `Race`, `Tag`, `Article`, `PerkGroup` – allesamt `@Entity`-Klassen
+  `Cosm`, `Shard`, `Vehicle`, `Race`, `Tag`, `PerkGroup` – allesamt `@Entity`-Klassen
   mit UUID-Primärschlüssel. `Deck` ({adr-032}) erweitert bewusst nicht `TorgEntity`: Decks haben
   keine zensierte Prosa, keine Clearance und werden nicht editoriell verwaltet. Seine Karten
   liegen als `@ElementCollection` des `@Embeddable` `DeckCardEmbeddable` in `torg_deck_card`.

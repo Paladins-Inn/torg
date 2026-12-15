@@ -5,7 +5,7 @@
 
 package de.paladinsinn.torg.codex.domain.validation;
 
-import de.paladinsinn.torg.codex.domain.model.Article;
+import de.paladinsinn.torg.codex.domain.model.Tag;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validation;
@@ -42,16 +42,16 @@ class DomainModelValidatorTest {
 
     @Test
     void returnsTheSameInstanceForAValidModel() {
-        Article article = new Article(ID, "Errata", null, null, null);
+        Tag tag = new Tag(ID, "Errata", null, null, null);
 
-        assertThat(validator.validate(article)).isSameAs(article);
+        assertThat(validator.validate(tag)).isSameAs(tag);
     }
 
     @Test
     void rejectsAModelViolatingItsConstraints() {
-        Article article = new Article(ID, null, null, null, null);
+        Tag tag = new Tag(ID, null, null, null, null);
 
-        assertThatThrownBy(() -> validator.validate(article))
+        assertThatThrownBy(() -> validator.validate(tag))
                 .isInstanceOfSatisfying(ConstraintViolationException.class, e -> assertThat(e.getConstraintViolations())
                         .extracting(ConstraintViolation::getPropertyPath)
                         .extracting(Object::toString)

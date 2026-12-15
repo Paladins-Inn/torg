@@ -13,6 +13,10 @@ jte-classes/
 !/codex-root/codex-data/src/main/resources/db/load/torg_publication_product_ids.csv
 # Per-publication proprietary data loads (ADR-037)
 /codex-root/codex-data/src/main/resources/db/load/alternative-home-rules/
+/codex-root/codex-data/src/main/resources/db/load/sourcebook-aysle/
+# Data changesets of the catalog (ADR-037): local only, never published
+/codex-root/codex-data/src/main/resources/db/changelog/2026-12-15-001-migrate.yaml
+/codex-root/codex-data/src/main/resources/db/changelog/2026-12-15-002-migrate.yaml
 /node_modules/
 *.class
 *.log
@@ -23,6 +27,8 @@ jte-classes/
 !/codex-root/codex-data/orig-data/import-scripts/
 ### Proprietary gated artwork -- never pushed (ADR-032) ###
 /codex-root/torg-codex/src/main/resources/gated/
+# Article with sourcebook rules text (ADR-045); absent in public checkouts.
+/codex-root/torg-codex/src/main/resources/articles/special-possibility-tokens.md
 ### Committed deck metadata (no artwork, no licensed text) ###
 !/codex-root/codex-data/src/main/resources/db/load/torg_deck.csv
 !/codex-root/codex-data/src/main/resources/db/load/torg_deck_card.csv

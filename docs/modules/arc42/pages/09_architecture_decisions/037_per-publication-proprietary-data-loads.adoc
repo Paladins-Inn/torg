@@ -50,6 +50,12 @@ New publications, such as Infiniverse titles, still need to be added to the cata
 . **Self-contained.** The directory also carries the publication itself (`torg_publication`,
   `torg_publication_product_ids`), the product assignments of new and extended perk groups, and the tags of
   its entries ({adr-035}). Existing CSV files and the changesets `2` and `free-1` are never modified.
+. **Supplements of already loaded publications.** Missing entries and corrections of a publication whose data
+  came with changeset `2` follow the same rules in a directory named after its codex id, for example
+  `db/load/sourcebook-aysle/`: `<codex id>.yaml` (`<codex id>-001`) adds the missing entries, `<codex id>-NNN.yaml`
+  holds data fixes. Such a directory carries no `torg_publication` rows, because the publication exists.
+  Updates of existing rows are guarded by their old values in the `where` clause, so they are no-ops where they
+  do not apply.
 . **Guard tests.** `LiquibaseChangelogGuardTest` treats every changelog below such a directory like
   `load/torg-data-load.yaml`: its manifest entry and its changeset identities are checked only when the file
   is present.

@@ -141,6 +141,7 @@ The project is a Maven Reactor with strict Hexagonal Architecture boundaries enf
 | 042 | `042_shared-image-function.adoc` |
 | 043 | `043_dcis-multi-tenancy-by-faction.adoc` |
 | 044 | `044_internationalization-with-resource-bundles.adoc` |
+| 045 | `045_file-based-articles.adoc` |
 
 > This index MUST be kept in sync whenever an ADR is added, renamed, or superseded.
 
@@ -174,4 +175,21 @@ The project is a Maven Reactor with strict Hexagonal Architecture boundaries enf
 > This index MUST be kept in sync whenever a concept page is added, renamed, or superseded.
 > Per Rule 3.5: these concepts are binding. Deviation requires overriding reasons presented to, and explicitly confirmed by, the user before implementation.
 
-**Version**: 3.9.0 | **Base Ratified**: 2026-08-15 | **Last Amended**: 2026-12-14
+
+## 6. Agent Handling
+
+1. Use sub agents when appropriate.
+2. Subagents MUST be given the full context of this constitution and the relevant ADRs/concepts.
+3. Subagents MUST be instructed to follow the same rules as the main agent, including the requirement to obtain explicit user confirmation for any deviation from ADRs or concepts.
+4. Subagents MUST not take any decisions that would violate the rules of this constitution or the relevant ADRs/concepts without explicit user confirmation.
+5. Subagents MUST report back to the main agent with their findings and recommendations, and the main agent MUST make the final decision on any actions to be taken.
+
+## 7. Versioning
+
+1. This constitution is versioned separately from the codebase. The version number is updated whenever there are changes to the rules or principles outlined in this document.
+2. The codebase versioning follows semantic versioning, with major, minor, and patch versions. The version number is updated according to the nature of the changes made to the codebase.
+3. core-root, dcis-root, codex-root will be versioned independently. Development of each module will follow its own versioning scheme, and the version number will be updated according to the changes made to that specific module.
+4. Handle a CHANGELOG.md file in each module root (core-root, dcis-root, codex-root) to track changes and updates to that module. The changelog should include the version number, date of release, and a summary of the changes made in that version. There are subsections for each version for Breaking Features, Features, Bugfixes, Chores.
+5. Use Conventional Commits for commit messages to ensure consistency and clarity in the changelog. Each commit message should follow the format: `<type>(<scope>): <description>`, where `<type>` is one of `feat`, `fix`, `chore`, `docs`, `style`, `refactor`, `perf`, or `test`. The `<scope>` is optional and can be used to indicate the area of the codebase affected by the change (e.g. dcis, codex, core). The `<description>` should be a brief summary of the change made.
+
+**Version**: 3.10.0 | **Base Ratified**: 2026-08-15 | **Last Amended**: 2026-12-15

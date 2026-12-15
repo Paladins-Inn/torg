@@ -18,7 +18,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Result of looking up a single entry's detail view across any of the 18 catalog areas.
+ * Result of looking up a single entry's detail view across any of the 17 catalog areas.
  */
 public sealed interface CatalogDetailResult
         permits CatalogDetailResult.GrantedProductEntry,
@@ -116,7 +116,7 @@ public sealed interface CatalogDetailResult
     }
 
     /**
-     * Accessible public reference entry detail (Article, Publication, Tag).
+     * Accessible public reference entry detail (Publication, Tag).
      *
      * @param area               catalog area
      * @param descriptor         category metadata descriptor

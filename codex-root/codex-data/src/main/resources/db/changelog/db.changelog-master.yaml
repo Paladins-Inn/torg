@@ -41,6 +41,18 @@ databaseChangeLog:
       # noinspection YAMLSchemaValidation
       errorIfMissing: false
   - include:
+      file: 2026-12-15-001-migrate.yaml
+      relativeToChangelogFile: true
+      # Data changeset of the catalog (ADR-037): git-ignored, absent in public checkouts.
+      # noinspection YAMLSchemaValidation
+      errorIfMissing: false
+  - include:
+      file: 2026-12-15-002-migrate.yaml
+      relativeToChangelogFile: true
+      # Data changeset of the catalog (ADR-037): git-ignored, absent in public checkouts.
+      # noinspection YAMLSchemaValidation
+      errorIfMissing: false
+  - include:
       file: ../load/alternative-home-rules/alternative-home-rules.yaml
       relativeToChangelogFile: true
       # Proprietary per-publication data load (ADR-037); absent in public checkouts.
@@ -48,6 +60,18 @@ databaseChangeLog:
       errorIfMissing: false
   - include:
       file: ../load/alternative-home-rules/alternative-home-rules-002.yaml
+      relativeToChangelogFile: true
+      # Proprietary per-publication data fix (ADR-037); absent in public checkouts.
+      # noinspection YAMLSchemaValidation
+      errorIfMissing: false
+  - include:
+      file: ../load/sourcebook-aysle/sourcebook-aysle.yaml
+      relativeToChangelogFile: true
+      # Proprietary supplement of a publication loaded by changeset 2 (ADR-037); absent in public checkouts.
+      # noinspection YAMLSchemaValidation
+      errorIfMissing: false
+  - include:
+      file: ../load/sourcebook-aysle/sourcebook-aysle-002.yaml
       relativeToChangelogFile: true
       # Proprietary per-publication data fix (ADR-037); absent in public checkouts.
       # noinspection YAMLSchemaValidation

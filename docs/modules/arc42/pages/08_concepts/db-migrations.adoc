@@ -206,7 +206,10 @@ data load (changeset `2`), because that would change its checksum. Instead, {adr
 * Its CSV files match the current schema, one file per table, and are loaded in foreign-key order without
   staging tables.
 
-These changesets only insert new rows; they make no schema change and need no expand or contract phase.
+* Missing entries and data fixes of a publication loaded by changeset `2` use a directory named after its codex
+  id, e.g. `db/load/sourcebook-aysle/`; updates of existing rows are guarded by their old values.
+
+These changesets only insert or correct rows; they make no schema change and need no expand or contract phase.
 
 == 📚 Further Reading and References
 

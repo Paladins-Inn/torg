@@ -6,7 +6,6 @@
 package de.paladinsinn.torg.codex.domain.access;
 
 import de.paladinsinn.torg.codex.domain.markup.EntityType;
-import de.paladinsinn.torg.codex.domain.model.Article;
 import de.paladinsinn.torg.codex.domain.model.Cosm;
 import de.paladinsinn.torg.codex.domain.model.Item;
 import de.paladinsinn.torg.codex.domain.model.Miracle;
@@ -82,7 +81,6 @@ class ProductBoundEntryTest {
 
     @Test
     void referenceDataIsNotProductBound() {
-        assertThat(ProductBoundEntry.class.isAssignableFrom(Article.class)).isFalse();
         assertThat(ProductBoundEntry.class.isAssignableFrom(Publication.class)).isFalse();
         assertThat(ProductBoundEntry.class.isAssignableFrom(Tag.class)).isFalse();
     }

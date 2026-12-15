@@ -9,7 +9,6 @@ import de.paladinsinn.torg.codex.application.port.out.EditorialPermissionsPort;
 import de.paladinsinn.torg.codex.domain.access.EditorialScope;
 import org.springframework.beans.factory.ObjectProvider;
 import de.paladinsinn.torg.codex.data.adapter.out.persistence.JpaCatalogReferenceAdapter;
-import de.paladinsinn.torg.codex.data.adapter.out.persistence.JpaArticlePersistenceAdapter;
 import de.paladinsinn.torg.codex.data.adapter.out.persistence.JpaCosmPersistenceAdapter;
 import de.paladinsinn.torg.codex.data.adapter.out.persistence.JpaItemPersistenceAdapter;
 import de.paladinsinn.torg.codex.data.adapter.out.persistence.JpaMiraclePersistenceAdapter;
@@ -26,7 +25,6 @@ import de.paladinsinn.torg.codex.data.adapter.out.persistence.JpaSpellListPersis
 import de.paladinsinn.torg.codex.data.adapter.out.persistence.JpaTagPersistenceAdapter;
 import de.paladinsinn.torg.codex.data.adapter.out.persistence.JpaThreatPersistenceAdapter;
 import de.paladinsinn.torg.codex.data.adapter.out.persistence.JpaVehiclePersistenceAdapter;
-import de.paladinsinn.torg.codex.data.mapper.ArticleEntityMapper;
 import de.paladinsinn.torg.codex.data.mapper.CatalogReferenceEntityMapper;
 import de.paladinsinn.torg.codex.data.mapper.CosmEntityMapper;
 import de.paladinsinn.torg.codex.data.mapper.ItemEntityMapper;
@@ -44,7 +42,6 @@ import de.paladinsinn.torg.codex.data.mapper.SpellListEntityMapper;
 import de.paladinsinn.torg.codex.data.mapper.TagEntityMapper;
 import de.paladinsinn.torg.codex.data.mapper.ThreatEntityMapper;
 import de.paladinsinn.torg.codex.data.mapper.VehicleEntityMapper;
-import de.paladinsinn.torg.codex.data.repository.ArticleRepository;
 import de.paladinsinn.torg.codex.data.repository.CosmRepository;
 import de.paladinsinn.torg.codex.data.repository.ItemRepository;
 import de.paladinsinn.torg.codex.data.repository.MiracleRepository;
@@ -99,7 +96,7 @@ import org.springframework.context.annotation.Configuration;
  *
  * <p>The 14 product-bound areas are exposed only as {@link RestrictedCatalogQuery} beans that
  * apply the domain-level product-ownership DRM (ADR-019). Unrestricted {@link CatalogQuery} beans
- * exist only for the public reference data: articles, publications and tags. Caller ownership
+ * exist only for the public reference data: publications and tags. Caller ownership
  * is wired through the {@link CallerProductsPort} interface type only. Spell, miracle and power
  * lists filter their embedded references through a {@link ReferencedEntryResolver} backed by the
  * batched persistence adapter of the referenced area.
@@ -113,12 +110,6 @@ public class CatalogQueryConfiguration {
     private final CatalogUsageObserver usageObserver;
     private final ObjectProvider<EditorialPermissionsPort> editorialProvider;
     private final CatalogAccessPolicy policy = new CatalogAccessPolicy();
-
-    @Bean
-    CatalogQuery<de.paladinsinn.torg.codex.domain.model.Article> articleCatalogQuery(
-            ArticleRepository repository, ArticleEntityMapper mapper) {
-        return new CatalogQueryService<>(CatalogArea.ARTICLE, new JpaArticlePersistenceAdapter(repository, mapper), usageObserver);
-    }
 
     @Bean
     RestrictedCatalogQuery<de.paladinsinn.torg.codex.domain.model.Cosm> cosmCatalogQuery(

@@ -18,8 +18,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 class CatalogCategoryRegistryTest {
 
     @Test
-    void registersCompleteDescriptorForAllEighteenCatalogAreas() {
-        assertThat(CatalogCategoryRegistry.all()).hasSize(18);
+    void registersCompleteDescriptorForAllSeventeenCatalogAreas() {
+        assertThat(CatalogCategoryRegistry.all()).hasSize(17);
 
         for (CatalogArea area : CatalogArea.values()) {
             var descriptor = CatalogCategoryRegistry.forArea(area);

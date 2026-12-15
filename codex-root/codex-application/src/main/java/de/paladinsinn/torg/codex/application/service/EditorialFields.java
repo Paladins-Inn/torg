@@ -6,7 +6,6 @@ import de.paladinsinn.torg.codex.application.port.in.EditorialCatalog.Issue;
 import de.paladinsinn.torg.codex.application.port.in.EditorialCatalog.Kind;
 import de.paladinsinn.torg.codex.application.service.EditorialCodecs.Codec;
 import de.paladinsinn.torg.codex.domain.catalog.CatalogArea;
-import de.paladinsinn.torg.codex.domain.model.Article;
 import de.paladinsinn.torg.codex.domain.model.CatalogEntry;
 import de.paladinsinn.torg.codex.domain.model.ClearanceLevel;
 import de.paladinsinn.torg.codex.domain.model.Cosm;
@@ -45,7 +44,7 @@ import static de.paladinsinn.torg.codex.application.service.EditorialCodecs.issu
 import static de.paladinsinn.torg.codex.application.service.EditorialCodecs.leaf;
 
 /**
- * Allowlisted, typed editorial field descriptors of all 17 catalog categories and the conversion between domain
+ * Allowlisted, typed editorial field descriptors of all 16 catalog categories and the conversion between domain
  * records and editorial values. Omitted values keep the saved state; equivalent submissions are no change, so
  * untouched legacy source is preserved byte for byte. Collection memberships are relationship fields on both
  * sides: list members, the perks of a group and unlocking perks on the collection, and the named lists of a spell,
@@ -439,7 +438,6 @@ public final class EditorialFields {
         categories.put(CatalogArea.SHARD, shard());
         categories.put(CatalogArea.THREAT, threat());
         categories.put(CatalogArea.PUBLICATION, publication());
-        categories.put(CatalogArea.ARTICLE, article());
         categories.put(CatalogArea.TAG, tag());
         return Map.copyOf(categories);
     }
@@ -672,11 +670,6 @@ public final class EditorialFields {
                         e -> ((Publication) e).productIds())),
                 v -> new Publication(v.id(), v.text(CODEX_ID), v.text(NAME), v.<Integer>get("primaryProductId"),
                         v.text("thirdParty"), v.get("productIds")));
-    }
-
-    private static Category article() {
-        return new Category(props(common(false), markdown(TEXT, "Text", e -> ((Article) e).text())),
-                v -> new Article(v.id(), v.text(NAME), v.clearance(), v.text(TEXT), v.slugSeed()));
     }
 
     private static Category tag() {

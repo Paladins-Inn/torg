@@ -200,7 +200,7 @@ whichever surface triggered it:
 | Meter | Tags (bounded)
 | `torg.codex.editorial.operations` (Timer; Prometheus `torg_codex_editorial_operations_seconds_*`)
 | `operation` (`search`, `fields`, `read`, `create`, `update`, `choices`, `validate`, `preview`), `area` (one of the
-  17 category slugs or `unknown`), `outcome` (`success`, `not-found`, `denied`, `stale`, `invalid`, `conflict`,
+  16 category slugs or `unknown`), `outcome` (`success`, `not-found`, `denied`, `stale`, `invalid`, `conflict`,
   `unavailable`, `error`)
 | `torg.codex.editorial.editors` (Timer; Prometheus `torg_codex_editorial_editors_seconds_*`)
 | `operation` (`list-editors`, `rename-display-name`), `outcome` (same values)

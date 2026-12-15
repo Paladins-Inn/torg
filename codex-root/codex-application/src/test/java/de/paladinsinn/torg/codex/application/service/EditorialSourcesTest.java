@@ -10,7 +10,6 @@ import de.paladinsinn.torg.codex.application.port.out.EditorialPermissionsPort;
 import de.paladinsinn.torg.codex.domain.access.EditorialScope;
 import de.paladinsinn.torg.codex.domain.catalog.CatalogArea;
 import de.paladinsinn.torg.codex.domain.markup.EntityType;
-import de.paladinsinn.torg.codex.domain.model.Article;
 import de.paladinsinn.torg.codex.domain.model.Publication;
 import de.paladinsinn.torg.codex.domain.model.Spell;
 import de.paladinsinn.torg.codex.domain.model.Tag;
@@ -39,7 +38,6 @@ class EditorialSourcesTest {
     private final Publication aysle = publication("sourcebook-aysle", "Aysle");
     private final Publication tharkold = publication("sourcebook-tharkold", "Tharkold");
     private final Publication alpha = publication("sourcebook-alpha", "Aysle Atlas");
-    private final Article rules = new Article(id("article:rules"), "Rules", null, "Text", null);
     private final Tag magic = new Tag(id("tag:magic"), "Magic", null, null, null);
     private final Spell fireball = spell("Fireball", Set.of("sourcebook-aysle"), null);
     private final Spell lightning = spell("Lightning", Set.of("sourcebook-tharkold"), null);
@@ -53,7 +51,6 @@ class EditorialSourcesTest {
 
     private final EditorialSources sources = EditorialSources.builder(query(List.of(tharkold, aysle, alpha)), permissions)
             .restricted(CatalogArea.SPELL, restricted(EntityType.SPELL, List.of(fireball, lightning), permissions))
-            .articles(query(List.of(rules)))
             .tags(query(List.of(magic)))
             .build();
 
@@ -61,7 +58,6 @@ class EditorialSourcesTest {
     void onlyComposedAreasHaveASource() {
         assertThat(sources.source(CatalogArea.PUBLICATION)).isPresent();
         assertThat(sources.source(CatalogArea.SPELL)).isPresent();
-        assertThat(sources.source(CatalogArea.ARTICLE)).isPresent();
         assertThat(sources.source(CatalogArea.TAG)).isPresent();
         assertThat(sources.source(CatalogArea.RACE)).isEmpty();
     }
@@ -103,17 +99,15 @@ class EditorialSourcesTest {
     }
 
     @Test
-    void articlesAndTagsAreVisibleToEditorsInChiefOnly() {
-        var articles = sources.source(CatalogArea.ARTICLE).orElseThrow();
+    void tagsAreVisibleToEditorsInChiefOnly() {
         var tags = sources.source(CatalogArea.TAG).orElseThrow();
 
-        assertThat(articles.search("", 0, 10).items()).extracting(EditorialSummary::id).containsExactly(rules.id());
+        assertThat(tags.search("", 0, 10).items()).extracting(EditorialSummary::id).containsExactly(magic.id());
         assertThat(tags.detail(magic.id())).contains(magic);
 
         grants = AYSLE;
-        assertThat(articles.search("", 0, 10).items()).isEmpty();
-        assertThat(articles.detail(rules.id())).isEmpty();
         assertThat(tags.search("", 0, 10).items()).isEmpty();
+        assertThat(tags.detail(magic.id())).isEmpty();
     }
 
     @Test

@@ -32,12 +32,12 @@ import java.util.UUID;
 import java.util.function.Function;
 
 /**
- * Framework-independent editorial use cases of all 17 categories, shared by the admin browser and API (ADR-025).
+ * Framework-independent editorial use cases of all 16 categories, shared by the admin browser and API (ADR-025).
  *
  * <p>Source is read only through {@link EditorialSources}, so the stored record is authorized before any proposed
  * change is evaluated. Creations and updates require write grants for both the stored and the proposed state,
- * after the field, reference and markup rules accepted the draft. Only editors-in-chief create publications,
- * articles and tags or change storefront identifiers; publication Codex IDs are immutable. Saves go through the
+ * after the field, reference and markup rules accepted the draft. Only editors-in-chief create publications
+ * and tags or change storefront identifiers; publication Codex IDs are immutable. Saves go through the
  * transactional {@link EditorialCatalogWritePort}; committed publications are then registered as protected
  * resources, which grants nobody access by itself. Collection memberships change through UUID deltas, on the
  * collection or on the member (FR-019), that {@link EditorialRelationships} validates for the edited record and
@@ -51,8 +51,7 @@ import java.util.function.Function;
  * draft: those it assigns or names in a condition, within the caller's grants.
  */
 public final class EditorialCatalogService implements EditorialCatalog {
-    private static final Set<CatalogArea> CHIEF_ONLY = EnumSet.of(CatalogArea.PUBLICATION, CatalogArea.ARTICLE,
-            CatalogArea.TAG);
+    private static final Set<CatalogArea> CHIEF_ONLY = EnumSet.of(CatalogArea.PUBLICATION, CatalogArea.TAG);
     private static final Set<CatalogArea> BY_ID = EnumSet.of(CatalogArea.ITEM, CatalogArea.TAG);
     private static final String OUT_OF_SCOPE = "The change refers to publications outside your editorial scope.";
     private final EditorialSources sources;

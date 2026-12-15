@@ -2,7 +2,6 @@ package de.paladinsinn.torg.codex.data.adapter.out.persistence;
 
 import de.paladinsinn.torg.codex.application.port.out.EditorialCatalogWritePort;
 import de.paladinsinn.torg.codex.data.mapper.EditorialEntityMapper;
-import de.paladinsinn.torg.codex.data.model.Article;
 import de.paladinsinn.torg.codex.data.model.Cosm;
 import de.paladinsinn.torg.codex.data.model.Item;
 import de.paladinsinn.torg.codex.data.model.Miracle;
@@ -40,7 +39,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Transactional editorial writer of all 17 categories (T020, T027, T029, T034). An update atomically compares
+ * Transactional editorial writer of all 16 categories (T020, T027, T029, T034). An update atomically compares
  * and advances the record's editorial revision, pins the legacy slug seed on the first rename, applies the proposed
  * fields to the managed entity (keeping UUID and unnamed collection members), compares and advances the related
  * records of relationship deltas, applies the deltas through {@link JpaEditorialRelationships} and appends the
@@ -80,7 +79,6 @@ public class JpaEditorialCatalogWriter implements EditorialCatalogWritePort {
         types.put(CatalogArea.SHARD, Shard.class);
         types.put(CatalogArea.THREAT, Threat.class);
         types.put(CatalogArea.PUBLICATION, Publication.class);
-        types.put(CatalogArea.ARTICLE, Article.class);
         types.put(CatalogArea.TAG, Tag.class);
         return Map.copyOf(types);
     }
@@ -229,7 +227,6 @@ public class JpaEditorialCatalogWriter implements EditorialCatalogWritePort {
 
     private void apply(CatalogEntry proposed, Object entity) {
         switch (proposed) {
-            case de.paladinsinn.torg.codex.domain.model.Article e -> mapper.update(e, (Article) entity);
             case de.paladinsinn.torg.codex.domain.model.Cosm e -> mapper.update(e, (Cosm) entity);
             case de.paladinsinn.torg.codex.domain.model.Item e -> mapper.update(e, (Item) entity);
             case de.paladinsinn.torg.codex.domain.model.Miracle e -> mapper.update(e, (Miracle) entity);

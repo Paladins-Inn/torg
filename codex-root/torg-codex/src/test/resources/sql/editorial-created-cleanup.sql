@@ -6,7 +6,6 @@ CREATE TEMP TABLE editorial_created ON COMMIT DROP AS
 SELECT id FROM editorial_keys
 UNION SELECT a.target_id FROM torg_editorial_audit a JOIN torg_editorial_identity i ON i.id = a.actor_id
 WHERE a.action = 'create' AND i.subject LIKE current_setting('editorial.fixture_suite') || '-%'
-UNION SELECT id FROM torg_article WHERE name LIKE current_setting('editorial.fixture_suite') || ' %'
 UNION SELECT id FROM torg_cosm WHERE name LIKE current_setting('editorial.fixture_suite') || ' %'
 UNION SELECT md5('editorial:' || current_setting('editorial.fixture_suite') || ':cosm')::uuid
 UNION SELECT id FROM torg_item WHERE name LIKE current_setting('editorial.fixture_suite') || ' %'
@@ -66,7 +65,6 @@ DELETE FROM torg_vehicle_products WHERE vehicle_id IN (SELECT id FROM editorial_
 DELETE FROM torg_vehicle_cosms WHERE vehicle_id IN (SELECT id FROM editorial_created);
 DELETE FROM torg_vehicle_weaponry WHERE vehicle_id IN (SELECT id FROM editorial_created);
 
-DELETE FROM torg_article WHERE id IN (SELECT id FROM editorial_created);
 DELETE FROM torg_cosm WHERE id IN (SELECT id FROM editorial_created);
 DELETE FROM torg_item WHERE id IN (SELECT id FROM editorial_created);
 DELETE FROM torg_miracle_list WHERE id IN (SELECT id FROM editorial_created);

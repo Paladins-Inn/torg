@@ -1,28 +1,5 @@
 @startuml
 
-class Article {
-	{field} +text : String
-	{method} +getRawText () : String
-}
-
-
-interface ArticleEntityMapper {
-	{method}  {abstract} +toDomain ( entity : Article ) : Article
-	{method}  {abstract} +toEntity ( model : Article ) : Article
-}
-
-
-class ArticleEntityMapperImpl {
-	{method} +toDomain ( entity : Article ) : Article
-	{method} +toEntity ( model : Article ) : Article
-}
-
-
-interface ArticleRepository {
-	{method}  {abstract} +findByNameIgnoreCase ( name : String ) : Optional
-}
-
-
 interface CatalogReferenceEntityMapper {
 	{method}  {abstract} +toCosmReference ( cosm : Cosm ) : CatalogEntryReference
 }
@@ -190,7 +167,6 @@ interface EditorialAuditRepository {
 
 interface EditorialEntityMapper {
 	{method} +specialAbilities ( source : Threat , target : Threat ) : void
-	{method}  {abstract} +update ( source : Article , target : Article ) : void
 	{method}  {abstract} +update ( source : Cosm , target : Cosm ) : void
 	{method}  {abstract} +update ( source : Item , target : Item ) : void
 	{method}  {abstract} +update ( source : Miracle , target : Miracle ) : void
@@ -211,7 +187,6 @@ interface EditorialEntityMapper {
 
 
 class EditorialEntityMapperImpl {
-	{method} +update ( source : Article , target : Article ) : void
 	{method} +update ( source : Cosm , target : Cosm ) : void
 	{method} +update ( source : Item , target : Item ) : void
 	{method} +update ( source : Miracle , target : Miracle ) : void
@@ -329,13 +304,6 @@ interface ItemRepository {
 	{method}  {abstract} +findByType ( type : String ) : List
 	{method}  {abstract} +findByTypeAndCosm ( type : String , cosm : String ) : List
 	{method}  {abstract} +findByTypeAndProduct ( type : String , product : String ) : List
-}
-
-
-class JpaArticlePersistenceAdapter {
-	{method} +findAll () : List
-	{method} +findByCosm ( cosm : String ) : List
-	{method} +findById ( id : UUID ) : Optional
 }
 
 
@@ -1142,9 +1110,6 @@ class VehicleWeapon {
 
 
 
-Article --|>  TorgEntity
-ArticleEntityMapperImpl -->  ValueObjectMapper : valueObjectMapper
-ArticleEntityMapperImpl ..|>  ArticleEntityMapper
 CatalogReferenceEntityMapperImpl ..|>  CatalogReferenceEntityMapper
 Cosm --|>  TorgEntity
 CosmEntityMapperImpl -->  ValueObjectMapper : valueObjectMapper
@@ -1158,8 +1123,6 @@ EditorialPublicationResource -->  Publication :  @OneToOne\npublication
 Item --|>  TorgEntity
 ItemEntityMapperImpl -->  ValueObjectMapper : valueObjectMapper
 ItemEntityMapperImpl ..|>  ItemEntityMapper
-JpaArticlePersistenceAdapter *--  ArticleEntityMapper : mapper
-JpaArticlePersistenceAdapter *--  ArticleRepository : repository
 JpaCatalogReferenceAdapter *--  CatalogReferenceEntityMapper : mapper
 JpaCatalogReferenceAdapter *--  CosmRepository : cosmRepository
 JpaCatalogReferenceAdapter *--  PublicationRepository : publicationRepository

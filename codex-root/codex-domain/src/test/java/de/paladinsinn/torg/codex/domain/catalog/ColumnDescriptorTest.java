@@ -6,13 +6,13 @@
 package de.paladinsinn.torg.codex.domain.catalog;
 
 import de.paladinsinn.torg.codex.domain.catalog.ColumnDescriptor.CellKind;
-import de.paladinsinn.torg.codex.domain.model.Article;
 import de.paladinsinn.torg.codex.domain.model.CatalogEntry;
 import de.paladinsinn.torg.codex.domain.model.ClearanceLevel;
 import de.paladinsinn.torg.codex.domain.model.Perk;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -24,8 +24,21 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ColumnDescriptorTest {
 
     private static final UUID ID = UUID.fromString("11111111-2222-3333-4444-555555555555");
-    private static final Article WITH_CLEARANCE = new Article(ID, "Errata", ClearanceLevel.GAMMA, "body", null);
-    private static final Article WITHOUT_CLEARANCE = new Article(ID, "Notes", null, null, null);
+    private static final Note WITH_CLEARANCE = new Note(ID, "Errata", ClearanceLevel.GAMMA, "body");
+    private static final Note WITHOUT_CLEARANCE = new Note(ID, "Notes", null, null);
+
+    /** Minimal catalog entry with an optional clearance and an optional text, the shape every column factory reads. */
+    private record Note(UUID id, String name, ClearanceLevel clearanceLevel, String text) implements CatalogEntry {
+        @Override
+        public CatalogArea catalogArea() {
+            return CatalogArea.TAG;
+        }
+
+        @Override
+        public Optional<ClearanceLevel> clearance() {
+            return Optional.ofNullable(clearanceLevel);
+        }
+    }
 
     @Test
     void primaryNameLinksTheEntryName() {
@@ -64,17 +77,17 @@ class ColumnDescriptorTest {
 
     @Test
     void scalarFactoriesReplaceNullWithEmptyText() {
-        List<ColumnDescriptor<Article>> columns = List.of(
-                ColumnDescriptor.text("text", "Text", true, Article::text),
-                ColumnDescriptor.markup("markup", "Markup", Article::text),
-                ColumnDescriptor.groupBadge("group", "Group", false, Article::text),
-                ColumnDescriptor.externalLink("link", "Link", Article::text),
-                ColumnDescriptor.download("download", "Download", Article::text));
+        List<ColumnDescriptor<Note>> columns = List.of(
+                ColumnDescriptor.text("text", "Text", true, Note::text),
+                ColumnDescriptor.markup("markup", "Markup", Note::text),
+                ColumnDescriptor.groupBadge("group", "Group", false, Note::text),
+                ColumnDescriptor.externalLink("link", "Link", Note::text),
+                ColumnDescriptor.download("download", "Download", Note::text));
 
         assertThat(columns).extracting(ColumnDescriptor::kind).containsExactly(
                 CellKind.TEXT, CellKind.MARKUP, CellKind.GROUP_BADGE, CellKind.EXTERNAL_LINK, CellKind.DOWNLOAD_LINK);
         assertThat(columns).extracting(ColumnDescriptor::sortable).containsExactly(true, false, false, false, false);
-        for (ColumnDescriptor<Article> column : columns) {
+        for (ColumnDescriptor<Note> column : columns) {
             assertThat(column.textExtractor().apply(WITH_CLEARANCE)).as(column.key()).isEqualTo("body");
             assertThat(column.textExtractor().apply(WITHOUT_CLEARANCE)).as(column.key()).isEmpty();
             assertThat(column.listExtractor().apply(WITH_CLEARANCE)).as(column.key()).isEmpty();
@@ -83,7 +96,7 @@ class ColumnDescriptorTest {
 
     @Test
     void flagRendersYesOrEmpty() {
-        ColumnDescriptor<Article> column = ColumnDescriptor.flag("hasText", "Has Text", a -> a.text() != null);
+        ColumnDescriptor<Note> column = ColumnDescriptor.flag("hasText", "Has Text", a -> a.text() != null);
 
         assertThat(column.kind()).isEqualTo(CellKind.BOOLEAN_FLAG);
         assertThat(column.sortable()).isTrue();

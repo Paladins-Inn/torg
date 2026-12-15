@@ -15,12 +15,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 class CatalogAreaTest {
 
     @Test
-    void coversAllEighteenAreasWithFourteenProductBoundAndFourPublicReferenceShapedAreas() {
-        assertThat(CatalogArea.values()).hasSize(18);
+    void coversAllSeventeenAreasWithFourteenProductBoundAndThreePublicReferenceShapedAreas() {
+        assertThat(CatalogArea.values()).hasSize(17);
         assertThat(CatalogArea.values()).filteredOn(CatalogArea::isProductBound).hasSize(14);
         assertThat(CatalogArea.values()).filteredOn(area -> !area.isProductBound())
                 .containsExactlyInAnyOrder(
-                        CatalogArea.PUBLICATION, CatalogArea.ARTICLE, CatalogArea.TAG, CatalogArea.DECK);
+                        CatalogArea.PUBLICATION, CatalogArea.TAG, CatalogArea.DECK);
     }
 
     @Test

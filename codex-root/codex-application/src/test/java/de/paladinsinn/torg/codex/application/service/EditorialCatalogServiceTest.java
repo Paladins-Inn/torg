@@ -27,7 +27,6 @@ import de.paladinsinn.torg.codex.domain.access.EditorialScope;
 import de.paladinsinn.torg.codex.domain.access.OwnedProducts;
 import de.paladinsinn.torg.codex.domain.catalog.CatalogArea;
 import de.paladinsinn.torg.codex.domain.markup.EntityType;
-import de.paladinsinn.torg.codex.domain.model.Article;
 import de.paladinsinn.torg.codex.domain.model.CatalogEntry;
 import de.paladinsinn.torg.codex.domain.model.Cosm;
 import de.paladinsinn.torg.codex.domain.model.Item;
@@ -98,8 +97,6 @@ class EditorialCatalogServiceTest {
             null, null, null, null, null, null, null, null, null);
     private final Shard visibleShard = shard("Heart of Coyote");
     private final Shard vanishedShard = shard("Vanished");
-    private final Article rules = new Article(id("article:rules"), "Rules", null, "Read <IF:sourcebook-aysle>it</IF>.",
-            null);
     private final Tag magic = new Tag(id("tag:magic"), "Magic", null, null, null);
 
     private EditorialScope.Grants read = CHIEF;
@@ -143,7 +140,6 @@ class EditorialCatalogServiceTest {
                 .restricted(CatalogArea.COSM, restricted(EntityType.COSM, List.of(aysleCosm), permissions))
                 .restricted(CatalogArea.ITEM, restricted(EntityType.ITEM, List.of(sword), permissions))
                 .restricted(CatalogArea.SHARD, shards)
-                .articles(query(List.of(rules)))
                 .tags(query(List.of(magic)))
                 .build();
         return new EditorialCatalogService(sources, permissions, () -> actor, writer, references, registry,
@@ -217,11 +213,11 @@ class EditorialCatalogServiceTest {
 
     @Test
     void fieldsOfACreationRequireTheAuthorityToCreateInTheCategory() {
-        assertThat(field(catalog.fields("articles", null), "name").mutable()).isTrue();
+        assertThat(field(catalog.fields("tags", null), "name").mutable()).isTrue();
 
         write = AYSLE_ONLY;
         assertThat(field(catalog.fields("spells", null), "name").mutable()).isTrue();
-        assertThat(failure(() -> catalog.fields("articles", null)))
+        assertThat(failure(() -> catalog.fields("tags", null)))
                 .returns(Reason.DENIED, EditorialCatalogException::reason)
                 .hasMessage("Only editors-in-chief can create records in this category.");
 
@@ -234,7 +230,7 @@ class EditorialCatalogServiceTest {
     @Test
     void readReturnsTheStoredValuesWithRevisionAndRelationships() {
         when(writer.revision(CatalogArea.SPELL, fireball.id())).thenReturn(OptionalLong.of(3));
-        when(writer.revision(CatalogArea.ARTICLE, rules.id())).thenReturn(OptionalLong.of(1));
+        when(writer.revision(CatalogArea.TAG, magic.id())).thenReturn(OptionalLong.of(1));
         when(relationLookup.lists(CatalogArea.SPELL_LIST, fireball.id())).thenReturn(Set.of(lore.id()));
 
         var spell = catalog.read("spells", fireball.id());
@@ -243,8 +239,8 @@ class EditorialCatalogServiceTest {
         assertThat(spell.values()).containsEntry("text", "Burns.").containsEntry("lists",
                 List.of(Map.of("id", lore.id().toString(), "name", "Aysle Lore", "editable", true)));
 
-        var article = catalog.read("articles", rules.id());
-        assertThat(article.values()).containsOnlyKeys("name", "clearanceLevel", "text");
+        var tag = catalog.read("tags", magic.id());
+        assertThat(tag.values()).containsOnlyKeys("name", "clearanceLevel", "parent");
         assertThat(failure(() -> catalog.read("spells", lightning.id())).reason()).isEqualTo(Reason.NOT_FOUND);
     }
 
@@ -274,7 +270,7 @@ class EditorialCatalogServiceTest {
     void aCreationWithoutActiveEditorialIdentityIsDeniedBeforeSaving() {
         actor = Optional.empty();
 
-        assertThat(failure(() -> catalog.create("articles", change("name", "News"))))
+        assertThat(failure(() -> catalog.create("tags", change("name", "News"))))
                 .returns(Reason.DENIED, EditorialCatalogException::reason)
                 .hasMessage("No active editorial identity.");
         verify(writer, never()).create(any(), any(), any(), any());
@@ -282,18 +278,18 @@ class EditorialCatalogServiceTest {
 
     @Test
     void writePortFailuresOfACreationBecomeEditorialOutcomes() {
-        Change article = change("name", "News");
+        Change tag = change("name", "News");
         when(writer.create(any(), any(), any(), any())).thenThrow(new EditorialCatalogWritePort.ConflictException("name"))
                 .thenThrow(new EditorialCatalogWritePort.RelatedConflictException())
                 .thenThrow(new EditorialCatalogWritePort.RejectedWriteException());
 
-        assertThat(failure(() -> catalog.create("articles", article)))
+        assertThat(failure(() -> catalog.create("tags", tag)))
                 .returns(Reason.CONFLICT, EditorialCatalogException::reason)
                 .extracting(EditorialCatalogException::issues).asList()
                 .containsExactly(new Issue("name", "duplicate", "This identifier is already used by another record."));
-        assertThat(failure(() -> catalog.create("articles", article)).issues()).extracting(Issue::code)
+        assertThat(failure(() -> catalog.create("tags", tag)).issues()).extracting(Issue::code)
                 .containsExactly("related-changed");
-        assertThat(failure(() -> catalog.create("articles", article)))
+        assertThat(failure(() -> catalog.create("tags", tag)))
                 .returns(Reason.INVALID, EditorialCatalogException::reason)
                 .hasMessageContaining("rejected a value");
     }
@@ -412,7 +408,7 @@ class EditorialCatalogServiceTest {
 
     @Test
     void assignmentChoicesOfferThePublicationsTheCallerMayWrite() {
-        assertThat(failure(() -> catalog.choices("articles", choice(Purpose.ASSIGNMENT, null, null, null, 0, 10)))
+        assertThat(failure(() -> catalog.choices("tags", choice(Purpose.ASSIGNMENT, null, null, null, 0, 10)))
                 .issues()).containsExactly(new Issue("purpose", "unsupported",
                         "This category has no publication assignments."));
 
@@ -507,8 +503,7 @@ class EditorialCatalogServiceTest {
                 .containsExactly(aysle, tharkold);
 
         write = CHIEF;
-        assertThat(catalog.simulation("articles", rules.id(), change("name", "Rules 2")).publications())
-                .containsExactly(aysle);
+        assertThat(catalog.simulation("tags", magic.id(), change("name", "Magic 2")).publications()).isEmpty();
     }
 
     @Test

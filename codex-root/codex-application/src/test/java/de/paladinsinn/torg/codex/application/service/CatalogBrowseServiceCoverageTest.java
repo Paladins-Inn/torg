@@ -27,7 +27,6 @@ import de.paladinsinn.torg.codex.domain.deck.Deck;
 import de.paladinsinn.torg.codex.domain.deck.DeckAccess;
 import de.paladinsinn.torg.codex.domain.deck.DeckCard;
 import de.paladinsinn.torg.codex.domain.deck.DeckType;
-import de.paladinsinn.torg.codex.domain.model.Article;
 import de.paladinsinn.torg.codex.domain.model.CatalogEntry;
 import de.paladinsinn.torg.codex.domain.model.ClearanceLevel;
 import de.paladinsinn.torg.codex.domain.model.Cosm;
@@ -124,21 +123,16 @@ class CatalogBrowseServiceCoverageTest {
 
     @Test
     void publicReferenceSourcesListThroughTheTrackedQuery() {
-        Article rules = new Article(id("article:rules"), "Rules", null, null, null);
         de.paladinsinn.torg.codex.domain.model.Tag magic = new de.paladinsinn.torg.codex.domain.model.Tag(
                 id("tag:magic"), "Magic", null, null, null);
-        CatalogQueryService<Article> articles = new CatalogQueryService<>(CatalogArea.ARTICLE,
-                ServiceCoverageFixtures.memory(List.of(rules)), usage);
         CatalogQueryService<de.paladinsinn.torg.codex.domain.model.Tag> tags = new CatalogQueryService<>(
                 CatalogArea.TAG, ServiceCoverageFixtures.memory(List.of(magic)), usage);
         CatalogQueryService<Publication> publications = new CatalogQueryService<>(CatalogArea.PUBLICATION,
                 ServiceCoverageFixtures.memory(List.of(aysle)), usage);
 
-        assertThat(List.<CatalogEntry>copyOf(AreaSource.articles(articles).findAllWithUsage())).containsExactly(rules);
         assertThat(List.<CatalogEntry>copyOf(AreaSource.tags(tags).findAllWithUsage())).containsExactly(magic);
         assertThat(List.<CatalogEntry>copyOf(AreaSource.publications(publications).findAllWithUsage()))
                 .containsExactly(aysle);
-        verify(usage).categoryAccessed(CatalogArea.ARTICLE);
         verify(usage).categoryAccessed(CatalogArea.TAG);
         verify(usage).categoryAccessed(CatalogArea.PUBLICATION);
     }
@@ -163,16 +157,16 @@ class CatalogBrowseServiceCoverageTest {
 
     @Test
     void publicationFiltersApplyOnlyToProductBoundAreasWithAKnownPublication() {
-        Article rules = new Article(id("article:rules"), "Rules", null, null, null);
+        de.paladinsinn.torg.codex.domain.model.Tag rules = new de.paladinsinn.torg.codex.domain.model.Tag(id("tag:rules"), "Rules", null, null, null);
         Spell fireball = spell("Fireball", Set.of(AYSLE), null);
         PublicationFilter byAysle = new PublicationFilter.ByUuid(aysle.id());
         CatalogFilterCriteria criteria = new CatalogFilterCriteria("", Set.of(), Map.of(), "name", SortDirection.ASC,
                 byAysle);
 
-        CatalogBrowseResult articles = service(source(CatalogArea.ARTICLE, List.of(rules)))
-                .browse(CatalogArea.ARTICLE, criteria);
-        assertThat(articles.publicationSelection()).isInstanceOf(PublicationSelection.None.class);
-        assertThat(names(articles)).containsExactly("Rules");
+        CatalogBrowseResult tags = service(source(CatalogArea.TAG, List.of(rules)))
+                .browse(CatalogArea.TAG, criteria);
+        assertThat(tags.publicationSelection()).isInstanceOf(PublicationSelection.None.class);
+        assertThat(names(tags)).containsExactly("Rules");
 
         CatalogBrowseResult unwired = service(source(CatalogArea.SPELL, List.of(fireball)))
                 .browse(CatalogArea.SPELL, criteria);
@@ -189,7 +183,7 @@ class CatalogBrowseServiceCoverageTest {
     void cosmLabelsSkipSluglessCosmsAndForeignEntriesAndAreOfferedOnlyWithACosmFacet() {
         Cosm named = new Cosm(id("cosm:aysle"), "aysle", "Aysle Realm", null, Set.of(AYSLE), Map.of(), null, null);
         Cosm slugless = new Cosm(id("cosm:none"), null, "Nowhere", null, Set.of(AYSLE), Map.of(), null, null);
-        Article stray = new Article(id("article:stray"), "Stray", null, null, null);
+        de.paladinsinn.torg.codex.domain.model.Tag stray = new de.paladinsinn.torg.codex.domain.model.Tag(id("tag:stray"), "Stray", null, null, null);
         AreaSource cosms = source(CatalogArea.COSM, List.of(named, slugless, stray));
         Item lamp = item("Lamp", "light", Set.of("aysle"));
 
@@ -250,7 +244,7 @@ class CatalogBrowseServiceCoverageTest {
         Spell fireball = spell("Fireball", Set.of(AYSLE), null);
         Spell frost = spell("Frost", Set.of(AYSLE), null);
         SpellList lore = spellList("Aysle Lore", Set.of(AYSLE), List.of(fireball.id()));
-        Article stray = new Article(id("article:stray"), "Stray Notes", null, null, null);
+        de.paladinsinn.torg.codex.domain.model.Tag stray = new de.paladinsinn.torg.codex.domain.model.Tag(id("tag:stray"), "Stray Notes", null, null, null);
         CatalogBrowseService service = service(source(CatalogArea.SPELL, List.of(fireball, frost)),
                 source(CatalogArea.SPELL_LIST, List.of(stray, lore)), source(CatalogArea.MIRACLE, List.of()),
                 source(CatalogArea.POWER, List.of()), source(CatalogArea.POWER_LIST, List.of()));
@@ -351,7 +345,7 @@ class CatalogBrowseServiceCoverageTest {
     void publicationsWithoutUsableCodexIdCountNoContentAndContributeNoDecks() {
         Publication unregistered = new Publication(id("publication:none"), null, "Unregistered", 0, null, Set.of());
         Publication blank = new Publication(id("publication:blank"), " ", "Blank", 0, null, Set.of());
-        Article stray = new Article(id("article:stray"), "Stray", null, null, null);
+        de.paladinsinn.torg.codex.domain.model.Tag stray = new de.paladinsinn.torg.codex.domain.model.Tag(id("tag:stray"), "Stray", null, null, null);
         Spell spell = spell("Fireball", Set.of(AYSLE), null);
         DeckCatalogQuery decks = mock(DeckCatalogQuery.class);
         AreaSource publications = source(CatalogArea.PUBLICATION, List.of(unregistered, blank, stray, aysle),

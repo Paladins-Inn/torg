@@ -107,7 +107,6 @@ class PublicationContentTilesTest {
         assertThat(paidASection).contains(CatalogArea.SPELL.icon(), CatalogArea.ITEM.icon());
         assertThat(paidASection).doesNotContain(
                 CatalogArea.PUBLICATION.displayName(),
-                CatalogArea.ARTICLE.displayName(),
                 CatalogArea.TAG.displayName());
 
         String uuidRouteHtml = mockMvc.perform(get(PAID_A_UUID_PATH).with(PAID_A_OWNER))

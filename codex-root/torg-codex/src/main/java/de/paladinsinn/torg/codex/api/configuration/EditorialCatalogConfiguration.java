@@ -20,7 +20,6 @@ import de.paladinsinn.torg.codex.application.service.EditorialSources;
 import de.paladinsinn.torg.codex.domain.access.EditorialScope;
 import de.paladinsinn.torg.codex.domain.catalog.CatalogArea;
 import de.paladinsinn.torg.codex.domain.markup.TorgMarkupService;
-import de.paladinsinn.torg.codex.domain.model.Article;
 import de.paladinsinn.torg.codex.domain.model.Cosm;
 import de.paladinsinn.torg.codex.domain.model.Item;
 import de.paladinsinn.torg.codex.domain.model.Miracle;
@@ -82,10 +81,10 @@ public class EditorialCatalogConfiguration {
 
     @Bean
     EditorialSources editorialSources(ListableBeanFactory beans, CatalogQuery<Publication> publicationCatalogQuery,
-                                      CatalogQuery<Article> articleCatalogQuery, CatalogQuery<Tag> tagCatalogQuery,
+                                      CatalogQuery<Tag> tagCatalogQuery,
                                       ObjectProvider<EditorialPermissionsPort> permissions) {
         var sources = EditorialSources.builder(publicationCatalogQuery, grants(permissions))
-                .articles(articleCatalogQuery).tags(tagCatalogQuery);
+                .tags(tagCatalogQuery);
         RESTRICTED.forEach((area, type) -> sources.restricted(area, beans.<RestrictedCatalogQuery<?>>getBeanProvider(
                 ResolvableType.forClassWithGenerics(RestrictedCatalogQuery.class, type)).getObject()));
         return sources.build();

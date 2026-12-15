@@ -17,8 +17,8 @@ import java.util.stream.Collectors;
 /**
  * A catalog entry whose access is bound to the products (codex ids) it is assigned to (ADR-019).
  *
- * <p>Implemented by the records of the 14 product-bound catalog areas. Reference data (articles,
- * publications and tags) implements {@link CatalogEntry} directly and is not product-bound.
+ * <p>Implemented by the records of the 14 product-bound catalog areas. Reference data (publications and
+ * tags) implements {@link CatalogEntry} directly and is not product-bound.
  */
 public interface ProductBoundEntry extends CatalogEntry {
 

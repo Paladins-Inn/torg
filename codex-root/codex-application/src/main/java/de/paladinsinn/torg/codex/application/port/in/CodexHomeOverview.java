@@ -14,7 +14,7 @@ import java.util.List;
  * Landing-page overview summary containing accessible category counts and publication unlock
  * progress (FR-015).
  *
- * @param categories           all 18 categories with accessible entry counts
+ * @param categories           all 17 categories with accessible entry counts
  * @param ownedPublications    publications currently owned by the caller (including free tier)
  * @param missingPublications  known publications not currently owned by the caller
  * @param unlockedPercentage   percentage (0..100) of known publications owned

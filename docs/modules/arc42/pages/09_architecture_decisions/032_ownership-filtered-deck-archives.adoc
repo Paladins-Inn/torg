@@ -50,7 +50,7 @@ Three design questions had to be settled before any code could be written:
 === Decks are the 18th `CatalogArea`, not a bespoke surface
 
 `CatalogArea.DECK` is added with no backing `EntityType` (`isProductBound()` returns `false`), the
-same shape as `PUBLICATION`, `ARTICLE` and `TAG`. This was verified against every constraint that
+same shape as `PUBLICATION`, `ARTICLE` (removed by {adr-045}) and `TAG`. This was verified against every constraint that
 could have forced a bespoke surface instead, and none did:
 
 * `CodexCategoryBrowseControllerTest`'s `@EnumSource(CatalogArea.class)` test asserts, for a

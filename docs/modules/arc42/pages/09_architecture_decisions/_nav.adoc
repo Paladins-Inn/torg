@@ -1,4 +1,5 @@
 *** xref:09_architecture_decisions/index.adoc[]
+**** xref:09_architecture_decisions/045_file-based-articles.adoc[]
 **** xref:09_architecture_decisions/044_internationalization-with-resource-bundles.adoc[]
 **** xref:09_architecture_decisions/043_dcis-multi-tenancy-by-faction.adoc[]
 **** xref:09_architecture_decisions/042_shared-image-function.adoc[]

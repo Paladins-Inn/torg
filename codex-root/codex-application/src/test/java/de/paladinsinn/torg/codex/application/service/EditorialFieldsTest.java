@@ -14,7 +14,6 @@ import de.paladinsinn.torg.codex.application.service.EditorialFields.Merge;
 import de.paladinsinn.torg.codex.application.service.EditorialFields.Prop;
 import de.paladinsinn.torg.codex.application.service.EditorialFields.Values;
 import de.paladinsinn.torg.codex.domain.catalog.CatalogArea;
-import de.paladinsinn.torg.codex.domain.model.Article;
 import de.paladinsinn.torg.codex.domain.model.CatalogEntry;
 import de.paladinsinn.torg.codex.domain.model.Cosm;
 import de.paladinsinn.torg.codex.domain.model.Item;
@@ -98,8 +97,8 @@ class EditorialFieldsTest {
     @Nested
     class Categories {
         @Test
-        void supportsTheSeventeenEditorialCategoriesButNoDecks() {
-            assertThat(areas()).hasSize(17);
+        void supportsTheSixteenEditorialCategoriesButNoDecks() {
+            assertThat(areas()).hasSize(16);
             assertThat(EditorialFields.supported(CatalogArea.DECK)).isFalse();
         }
 
@@ -193,7 +192,7 @@ class EditorialFieldsTest {
         void storedCosmsOfRecordsWithoutCosmsAreEmpty() {
             Prop cosms = EditorialFields.reference(CatalogArea.ITEM, "cosms").orElseThrow();
 
-            assertThat(cosms.getter().apply(full(CatalogArea.ARTICLE))).isEqualTo(Set.of());
+            assertThat(cosms.getter().apply(full(CatalogArea.TAG))).isEqualTo(Set.of());
             assertThat(cosms.getter().apply(full(CatalogArea.ITEM))).isEqualTo(Set.of("aysle"));
         }
 
@@ -463,7 +462,7 @@ class EditorialFieldsTest {
 
         @Test
         void requiresANameAndPublications() {
-            create(CatalogArea.ARTICLE, "name", " ");
+            create(CatalogArea.TAG, "name", " ");
             assertThat(issues).containsExactly(new Issue("name", "required", "This field is required."));
 
             issues.clear();
@@ -594,7 +593,7 @@ class EditorialFieldsTest {
             Item item = (Item) create(CatalogArea.ITEM, "name", "Sword", "publications", List.of("core-rules")).proposed();
             Vehicle vehicle = (Vehicle) create(CatalogArea.VEHICLE, "name", "Car", "publications", List.of("core-rules"))
                     .proposed();
-            Article article = (Article) create(CatalogArea.ARTICLE, "name", "Errata").proposed();
+            Tag tag = (Tag) create(CatalogArea.TAG, "name", "Errata").proposed();
 
             assertThat(issues).isEmpty();
             assertThat(item.priceMoney()).isNull();
@@ -602,8 +601,8 @@ class EditorialFieldsTest {
             assertThat(vehicle.unique()).isFalse();
             assertThat(vehicle.weaponry()).isEmpty();
             assertThat(vehicle.priceInfluence()).isNull();
-            assertThat(article.text()).isNull();
-            assertThat(article.clearanceLevel()).isNull();
+            assertThat(tag.parent()).isNull();
+            assertThat(tag.clearanceLevel()).isNull();
         }
 
         @Test

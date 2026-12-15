@@ -27,9 +27,9 @@ import java.util.Optional;
  * the single existing DRM decision used by the referenced entry's own detail page (ADR-030,
  * constitution Section V). This class makes no separate ownership decision of its own.
  *
- * <p>The area tag is matched against {@link CatalogArea#singularTag()} across all 18 catalog
+ * <p>The area tag is matched against {@link CatalogArea#singularTag()} across all 17 catalog
  * areas (the same vocabulary entity references use for the 14 product-bound areas, plus
- * Publication/Article/Tag, which carry no DRM at all).
+ * Publication/Tag, which carry no DRM at all).
  *
  * <p>Field selection mirrors {@code CodexViewMapper}: the catalog area's first {@link Attributes}
  * section if the descriptor declares one, otherwise its primary {@link Prose} section (the one

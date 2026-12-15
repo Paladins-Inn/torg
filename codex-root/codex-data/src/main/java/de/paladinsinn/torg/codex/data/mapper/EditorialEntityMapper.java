@@ -1,6 +1,5 @@
 package de.paladinsinn.torg.codex.data.mapper;
 
-import de.paladinsinn.torg.codex.data.model.Article;
 import de.paladinsinn.torg.codex.data.model.Cosm;
 import de.paladinsinn.torg.codex.data.model.Item;
 import de.paladinsinn.torg.codex.data.model.Miracle;
@@ -31,11 +30,6 @@ import org.mapstruct.MappingTarget;
  */
 @Mapper(componentModel = "spring", uses = ValueObjectMapper.class)
 public interface EditorialEntityMapper {
-
-    @Mapping(target = "id", ignore = true)
-    @Mapping(target = "censor", ignore = true)
-    @Mapping(target = "slugSeed", ignore = true)
-    void update(de.paladinsinn.torg.codex.domain.model.Article source, @MappingTarget Article target);
 
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "censor", ignore = true)

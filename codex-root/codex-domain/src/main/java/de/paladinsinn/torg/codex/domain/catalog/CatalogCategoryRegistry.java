@@ -15,7 +15,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 /**
- * Immutable registry of {@link CatalogCategoryDescriptor} instances for all 18 {@link CatalogArea}s.
+ * Immutable registry of {@link CatalogCategoryDescriptor} instances for all 17 {@link CatalogArea}s.
  */
 public final class CatalogCategoryRegistry {
 
@@ -38,7 +38,6 @@ public final class CatalogCategoryRegistry {
         register(map, shardDescriptor());
         register(map, threatDescriptor());
         register(map, publicationDescriptor());
-        register(map, articleDescriptor());
         register(map, tagDescriptor());
         register(map, deckDescriptor());
         DESCRIPTORS = Collections.unmodifiableMap(map);
@@ -454,18 +453,6 @@ public final class CatalogCategoryRegistry {
                                 AttributeField.plain("Primary Product ID",
                                         p -> p.primaryProductId() > 0 ? String.valueOf(p.primaryProductId()) : ""),
                                 AttributeField.link("DriveThruRPG Store", Publication::productUrl)))),
-                null);
-    }
-
-    private static CatalogCategoryDescriptor<Article> articleDescriptor() {
-        return new CatalogCategoryDescriptor<>(
-                CatalogArea.ARTICLE,
-                Article.class,
-                List.of(
-                        ColumnDescriptor.primaryName(),
-                        ColumnDescriptor.clearance()),
-                List.of(FilterFacetDescriptor.grouping(GroupingDimension.CLEARANCE)),
-                List.of(new Prose<>("", Article::text)),
                 null);
     }
 

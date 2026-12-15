@@ -6,7 +6,6 @@ import de.paladinsinn.torg.codex.application.port.in.RestrictedCatalogQuery.Edit
 import de.paladinsinn.torg.codex.application.port.in.RestrictedCatalogQuery.EditorialSummary;
 import de.paladinsinn.torg.codex.application.port.out.EditorialPermissionsPort;
 import de.paladinsinn.torg.codex.domain.catalog.CatalogArea;
-import de.paladinsinn.torg.codex.domain.model.Article;
 import de.paladinsinn.torg.codex.domain.model.CatalogEntry;
 import de.paladinsinn.torg.codex.domain.model.Publication;
 import de.paladinsinn.torg.codex.domain.model.Tag;
@@ -21,8 +20,8 @@ import java.util.UUID;
 import java.util.function.Supplier;
 
 /**
- * Editorial read access to all 17 categories. Product-bound areas are read only through the restricted query's
- * editorial capability (ADR-019, ADR-025); the public reference areas (publications, articles, tags) are
+ * Editorial read access to all 16 categories. Product-bound areas are read only through the restricted query's
+ * editorial capability (ADR-019, ADR-025); the public reference areas (publications, tags) are
  * filtered with the same editorial grants: chiefs see everything, scoped editors only their own publications.
  */
 public final class EditorialSources {
@@ -89,11 +88,6 @@ public final class EditorialSources {
                 }
             });
             return this;
-        }
-
-        /** Adds the articles, maintained by editors-in-chief only. */
-        public Builder articles(CatalogQuery<Article> articles) {
-            return reference(CatalogArea.ARTICLE, articles::peekAll);
         }
 
         /** Adds the tags, maintained by editors-in-chief only. */

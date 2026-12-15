@@ -25,6 +25,7 @@ import de.paladinsinn.torg.codex.domain.catalog.DetailSectionDescriptor.Prose;
 import de.paladinsinn.torg.codex.domain.catalog.DetailSectionDescriptor.ProseMap;
 import de.paladinsinn.torg.codex.domain.deck.DeckType;
 import de.paladinsinn.torg.codex.domain.markup.Censor;
+import de.paladinsinn.torg.codex.domain.model.Article;
 import de.paladinsinn.torg.codex.domain.markup.EntityType;
 import de.paladinsinn.torg.codex.domain.model.CatalogEntry;
 import de.paladinsinn.torg.codex.domain.model.ClearanceLevel;
@@ -256,6 +257,19 @@ public class CodexViewMapper {
                 teaserResult.area(),
                 teaserResult.name(),
                 products);
+    }
+
+    /**
+     * Builds the page of a file-based article (ADR-045); its text is censored through the current user's censor like
+     * every catalog text.
+     *
+     * @param article        the article
+     * @param authentication the current authentication
+     * @return the article page model
+     */
+    public ArticleViewModel toArticleViewModel(final Article article, final Authentication authentication) {
+        return new ArticleViewModel(toNavContext(null, authentication), article.title(),
+                new SanitizedHtml(censorFactory.create().apply(article.text())));
     }
 
     public NotFoundViewModel toNotFoundViewModel(

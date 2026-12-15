@@ -28,7 +28,7 @@ class CatalogUsageObservabilityAdapterTest {
         adapter.groupingAccessed(GroupingDimension.CLEARANCE, "beta");
 
         adapter.detailAccessed(CatalogArea.PERK, "ace-pilot", DetailAccessOutcome.DRM_GRANTED);
-        adapter.detailAccessed(CatalogArea.ARTICLE, "changelog", DetailAccessOutcome.PUBLIC_REFERENCE);
+        adapter.detailAccessed(CatalogArea.PUBLICATION, "core-rulebook", DetailAccessOutcome.PUBLIC_REFERENCE);
         adapter.detailAccessed(CatalogArea.SPELL, "aysle-bolt", DetailAccessOutcome.TEASER);
         adapter.detailNotFound(CatalogArea.SPELL);
 

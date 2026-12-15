@@ -12,7 +12,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Driving port for reading unrestricted public reference codex entries (Article, Publication, Tag).
+ * Driving port for reading unrestricted public reference codex entries (Publication, Tag).
  *
  * @param <T> the entry type
  */

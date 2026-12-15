@@ -89,11 +89,12 @@ public final class UserRequestClassification {
     }
 
     /**
-     * Reader pages are the home page, the deck downloads and the catalog categories registered from
-     * {@link CatalogArea} (exact slug or alias as first segment, as routed by the web adapter).
+     * Reader pages are the home page, the deck downloads, the file-based articles (ADR-045) and the catalog
+     * categories registered from {@link CatalogArea} (exact slug or alias as first segment, as routed by the web
+     * adapter).
      */
     private static boolean isReaderPage(final String path) {
-        if ("/".equals(path) || path.startsWith("/decks/")) {
+        if ("/".equals(path) || path.startsWith("/decks/") || path.startsWith("/articles/")) {
             return true;
         }
         String segment = path.substring(1);
@@ -132,7 +133,8 @@ public final class UserRequestClassification {
                 || path.startsWith("/themes/")
                 || path.startsWith("/js/")
                 || path.startsWith("/css/")
-                || path.startsWith("/images/");
+                || path.startsWith("/images/")
+                || path.startsWith("/static/");
     }
 
     private static String normalizePath(final HttpServletRequest request) {

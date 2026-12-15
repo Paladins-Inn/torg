@@ -21,7 +21,7 @@ import java.util.UUID;
 
 /**
  * Framework-independent implementation of the unrestricted public reference catalog reading use case
- * (limited to Article, Publication, and Tag per ArchUnit A2/A6).
+ * (limited to Publication and Tag per ArchUnit A2/A6).
  *
  * @param <T> the entry type
  */
