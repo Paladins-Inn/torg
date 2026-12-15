@@ -404,7 +404,10 @@ a.entity-ref {
  * Shared by the reader and the /admin surface (admin.css is loaded after this file).
  * Toasts sit top-center over the content column on a solid severity colour instead of the
  * parchment card surface, so they stand out from the page content. All text colours meet
- * WCAG AA (4.5:1) on their background.
+ * WCAG AA (4.5:1) on their background. INFO uses the gold of the separator line between
+ * sidebar and content (--codex-brand-accent, #c99a3e) with the dark brand colour as text and
+ * close button (--codex-brand-bg, #1b2432): about 6.1:1, 5.2:1 on the shaded header
+ * (ADR-024, amendment 2026-12-15). SUCCESS and ERROR carry light text, WARNING dark text.
  */
 .codex-toast-region,
 .admin-toast-region {
@@ -426,7 +429,7 @@ a.entity-ref {
 }
 .codex-reader-theme .codex-toast,
 .codex-reader-theme .admin-toast {
-    --codex-toast-bg: #0a58ca;
+    --codex-toast-bg: var(--codex-brand-bg);
     --codex-toast-fg: #ffffff;
     --bs-toast-max-width: 100%;
     --bs-toast-font-size: 0.95rem;
@@ -440,6 +443,13 @@ a.entity-ref {
     border: 0;
     border-radius: 0.5rem;
     box-shadow: 0 0.75rem 2rem rgba(10, 8, 4, 0.5), 0 0 0 1px rgba(0, 0, 0, 0.2);
+}
+.codex-reader-theme .codex-toast-info,
+.codex-reader-theme .admin-toast-info {
+    --codex-toast-bg: var(--codex-brand-accent);
+    --codex-toast-fg: var(--codex-brand-bg);
+    --bs-toast-header-bg: rgba(0, 0, 0, 0.08);
+    --bs-toast-header-border-color: rgba(0, 0, 0, 0.18);
 }
 .codex-reader-theme .codex-toast-success,
 .codex-reader-theme .admin-toast-success {
@@ -469,10 +479,13 @@ a.entity-ref {
 .admin-toast .toast-body .border-top {
     border-color: rgba(255, 255, 255, 0.3) !important;
 }
-.codex-toast-info .codex-toast-close,
+.codex-toast-info .toast-body .border-top,
+.admin-toast-info .toast-body .border-top {
+    border-color: rgba(0, 0, 0, 0.18) !important;
+}
+/* Light close button on the dark SUCCESS/ERROR surfaces; INFO and WARNING keep Bootstrap's dark one. */
 .codex-toast-success .codex-toast-close,
 .codex-toast-error .codex-toast-close,
-.admin-toast-info .codex-toast-close,
 .admin-toast-success .codex-toast-close,
 .admin-toast-error .codex-toast-close {
     --bs-btn-close-filter: invert(1) grayscale(100%) brightness(200%);
@@ -521,7 +534,8 @@ a.entity-ref {
     border-top: 1px solid var(--codex-rule);
 }
 .codex-notification-item {
-    border-left: 4px solid #0a58ca;
+    /* INFO entries in the bell history carry the same gold as INFO toasts (ADR-024 amendment 2026-12-15). */
+    border-left: 4px solid var(--codex-brand-accent);
 }
 .codex-notification-item-success { border-left-color: #146c43; }
 .codex-notification-item-warning { border-left-color: #ffc107; }

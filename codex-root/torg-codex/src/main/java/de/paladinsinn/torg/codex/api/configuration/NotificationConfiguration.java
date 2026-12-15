@@ -8,10 +8,12 @@ package de.paladinsinn.torg.codex.api.configuration;
 import de.paladinsinn.drivethru.DriveThruRPGService;
 import de.paladinsinn.drivethru.LibraryLoadCoordinator;
 import de.paladinsinn.security.DriveThruLibrarySynchronizer;
+import de.paladinsinn.security.LibrarySyncProperties;
 import de.paladinsinn.torg.codex.application.port.in.CatalogReferenceQuery;
 import de.paladinsinn.torg.codex.application.port.in.UserNotificationCommand;
 import de.paladinsinn.torg.codex.application.port.in.UserNotificationQuery;
 import de.paladinsinn.torg.codex.application.port.in.UserNotificationRequested;
+import de.paladinsinn.torg.codex.application.port.out.ClusterEventPort;
 import de.paladinsinn.torg.codex.application.port.out.UserNotificationStorePort;
 import de.paladinsinn.torg.codex.application.service.UserNotificationService;
 import de.paladinsinn.torg.codex.web.notification.*;
@@ -29,6 +31,7 @@ import org.springframework.core.task.TaskExecutor;
 import org.springframework.core.task.support.ContextPropagatingTaskDecorator;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.util.concurrent.ThreadPoolExecutor;
 
@@ -65,9 +68,29 @@ public class NotificationConfiguration {
         }
     }
 
+    /**
+     * Notification store shared by all replicas (ADR-024, amendment 2026-12-15): changes go to this replica's
+     * in-memory copy at once and to all replicas as cluster events; pending notifications, idle channels and
+     * authenticated-channel registrations expire after {@code torg.codex.notifications.ttl}.
+     *
+     * @param eventPublisher Spring event publisher for the SSE push of notifications new to this replica
+     * @param clusterEvents  publishes the changes to all replicas
+     * @param ttl            time to live of notifications, idle channels and registrations (default {@code 1h})
+     * @param syncProperties replay window of the cluster event stream, the announce interval of channel
+     *                       registrations
+     * @return replicating store, also the listener applying the cluster events to this replica's copy
+     */
     @Bean
-    public UserNotificationStorePort userNotificationStorePort(final ApplicationEventPublisher eventPublisher) {
-        return new InMemoryUserNotificationStoreAdapter(eventPublisher);
+    public ReplicatingUserNotificationStore userNotificationStorePort(
+            final ApplicationEventPublisher eventPublisher,
+            final ClusterEventPort clusterEvents,
+            @Value("${torg.codex.notifications.ttl:1h}") final Duration ttl,
+            final LibrarySyncProperties syncProperties) {
+        return new ReplicatingUserNotificationStore(
+                new InMemoryUserNotificationStoreAdapter(eventPublisher, ttl, Clock.systemUTC()),
+                clusterEvents,
+                syncProperties.replayWindow(),
+                Clock.systemUTC());
     }
 
     @Bean
@@ -97,16 +120,15 @@ public class NotificationConfiguration {
     }
 
     /**
-     * Pushes live library sync status changes to open reader pages (ADR-024 decision 5); Spring Boot
-     * registers the bean as servlet {@code HttpSessionAttributeListener}.
+     * Pushes live library sync status changes of this replica's run registry to open reader pages (ADR-024
+     * decision 5, amendment 2026-12-15).
      *
      * @param sseBroadcaster SSE broadcaster
-     * @return session attribute listener
+     * @return listener on {@link de.paladinsinn.security.LibrarySyncRunChanged}
      */
     @Bean
-    public LibrarySyncStatusSessionListener librarySyncStatusSessionListener(
-            final SseNotificationBroadcaster sseBroadcaster) {
-        return new LibrarySyncStatusSessionListener(sseBroadcaster);
+    public LibrarySyncStatusListener librarySyncStatusListener(final SseNotificationBroadcaster sseBroadcaster) {
+        return new LibrarySyncStatusListener(sseBroadcaster);
     }
 
     @Bean

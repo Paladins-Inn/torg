@@ -17,6 +17,15 @@ Bugfixes and Chores (constitution, section 7); commits follow Conventional Commi
   3 ×; replica id from `POD_NAME`).
 * Session gauges `torg.codex.sessions.active` and `torg.codex.sessions.active.auth{auth=free-tier|api-key|oidc}`;
   with the profile `redis` they count the sessions in the shared session store.
+* Notifications across replicas (ADR-024, amendment 2026-12-15): queued toasts, acknowledgements, authenticated-channel
+  registrations and sign-outs travel as cluster events; every replica keeps an idempotent copy of the pending toasts
+  and pushes new ones to its own SSE streams. Pending toasts expire `torg.codex.notifications.ttl`
+  (`TORG_CODEX_NOTIFICATION_TTL`, default `1h`) after their creation; idle channels and authenticated-channel
+  registrations expire after the same time instead of relying on `HttpSessionListener#sessionDestroyed`.
+* The live library sync indicator follows the status changes of the library sync runs (`LibrarySyncRunChanged`)
+  instead of an `HttpSessionAttributeListener`, which Spring Session does not call.
+* `INFO` toasts use the gold of the separator line between sidebar and content with dark text (WCAG AA) instead of
+  blue.
 
 ### Chores
 

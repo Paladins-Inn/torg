@@ -572,8 +572,9 @@ Verify that the application container's restart count increases and that the adm
 * *Rotating database credentials*: update the database through CloudNativePG's supported credential-rotation
   procedure. A labelled database Secret update triggers the same watcher restart; do not change only the Secret
   password without updating PostgreSQL.
-* *Scaling*: increase `replicaCount` or enable `autoscaling`.
-  Notification streams (SSE) are kept per pod.
+* *Scaling*: enable the Redis session store and the RabbitMQ cluster events first (<<several-replicas>>), then
+  increase `replicaCount` or enable `autoscaling`. Each pod keeps the notification streams (SSE) of its own browsers;
+  the notifications themselves reach every pod as cluster events.
 * *Database backups*: configure backups on the CloudNativePG cluster (`postgres.cluster.backup`); the example has
   none.
 

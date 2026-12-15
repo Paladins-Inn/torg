@@ -331,6 +331,7 @@ The editorial audit tables and the account jobs are described in xref:arc42:08_c
 | `DRIVETHRU_LIBRARY_SYNC_THREADS` | Threads for the library synchronization | `4`
 | `DRIVETHRU_LIBRARY_SYNC_QUEUE` | Queue size of the library synchronization | `100`
 | `TORG_CODEX_NOTIFICATION_SSE_TIMEOUT` | Timeout of the notification stream | `30m`
+| `TORG_CODEX_NOTIFICATION_TTL` | Lifetime of unread notifications and of idle notification channels | `1h`
 | `TORG_CODEX_WEB_CORS_ALLOWED_ORIGINS` | Comma-separated CORS origins | empty
 |===
 

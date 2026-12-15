@@ -15,6 +15,10 @@ import lombok.RequiredArgsConstructor;
 /**
  * {@link HttpSessionListener} closing active SSE streams and purging pending session notifications
  * when an HTTP session is invalidated or expires (FR-011, ADR-024).
+ *
+ * <p>Only servlet container sessions report their destruction. Spring Session does not, so there the
+ * notification store's time to live ends idle channels ({@code torg.codex.notifications.ttl}, ADR-024,
+ * amendment 2026-12-15); sign-out still calls {@link #cleanupSession(HttpSession)} at once.</p>
  */
 @RequiredArgsConstructor
 public class NotificationSessionListener implements HttpSessionListener {

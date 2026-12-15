@@ -180,8 +180,11 @@ class NotificationBellBrowserTest {
             assertThat(Integer.parseInt(centerOffset)).isLessThanOrEqualTo(10);
             assertThat(cdp.evalString("String(Math.round(document.getElementById('codex-toast-container').getBoundingClientRect().top))"))
                     .isEqualTo("0");
+            // INFO: gold of the sidebar separator (--codex-brand-accent) with dark brand text (ADR-024, 2026-12-15)
             assertThat(cdp.evalString("getComputedStyle(document.querySelector('.codex-toast-info')).backgroundColor"))
-                    .isEqualTo("rgb(10, 88, 202)");
+                    .isEqualTo("rgb(201, 154, 62)");
+            assertThat(cdp.evalString("getComputedStyle(document.querySelector('.codex-toast-info')).color"))
+                    .isEqualTo("rgb(27, 36, 50)");
             assertThat(cdp.evalString("getComputedStyle(document.querySelector('.codex-toast-info')).backgroundImage"))
                     .isEqualTo("none");
 
