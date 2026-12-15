@@ -1,0 +1,134 @@
+:adr-title: Technical Writing Style Based on KSC-DF-107
+:adr-state: Accepted
+:adr-date: 2026-12-15
+:adr-expires: ./.
+:adr-author: klenkes74
+:adr-body: klenkes74
+:adr-seq: 046
+:adr-short: ADR-{adr-seq}
+= {adr-short} -- {adr-title}
+include::partial$config.adoc[]
+
+[cols="<.<8h,<.<12a", frame="topbot", grid="rows"]
+|===
+| ADR | {adr-short}
+| Title | {adr-title}
+| State | {adr-state}
+| Author | {adr-author}
+| Decision Body | {adr-body}
+| Valid from | {adr-date}
+| Expires | {adr-expires}
+|===
+
+== Context
+
+Several people and AI agents write the documentation of {system}: arc42 pages, ADRs, concept pages, user guides,
+changelogs, and OpenAPI descriptions. No rule defines how they write. The result varies:
+
+* Pages mix American and British spelling. Both "behavior" and "behaviour", and both "color" and "colour", occur in
+  `docs/modules`.
+* Some ADRs use a lowercase "must" for requirements next to the capitalised keywords of the constitution, for example
+  {adr-022} and {adr-044}. A reader cannot tell whether such a sentence is binding.
+* Reviewers have no shared reference when a text is unclear or too long.
+
+The project owner wants language that is clear, technically unambiguous, and short. Two kinds of sources exist:
+controlled languages, such as ASD-STE100 {asd-ste100}, and style guides, such as the NASA Technical Documentation
+Style Guide KSC-DF-107 {ksc-df-107}.
+
+== Decision
+
+. **Standard.** The English technical documentation follows the concept
+  xref:08_concepts/technical-writing.adoc[Technical Writing]. The concept adapts KSC-DF-107, Revision F, of
+  2017-07-08 {ksc-df-107}. The guide is approved for public release, its distribution is unlimited, it has a fixed
+  revision, and it covers word choice, terms, abbreviations, numbers, lists, instructions, and references. For a
+  question that the concept does not answer, authors SHOULD consult section 3 and Appendix A of KSC-DF-107.
+. **Adopted parts.** The concept takes the writing rules of KSC-DF-107: section 3, Appendix A, and the rules for
+  headings, introductions, and emphasis (5.8, 5.9, and 5.11.f). The layout rules do not apply: fonts, margins,
+  covers, signature pages, editions, and postal abbreviations. Antora renders the layout.
+. **Project changes.** The concept marks each project rule with [project]. The main changes are:
+* requirement keywords according to BCP 14 {rfc2119} {rfc8174} instead of "shall",
+* dates as `YYYY-MM-DD` according to ISO 8601 {iso-8601-1},
+* British English (en-GB) with -ise spellings, like the UI texts ({adr-044}); project terms from code, such as
+  "catalog", keep their spelling,
+* admonitions that are mapped to software risks,
+* a target for the sentence length and one action in each step.
+. **Scope.** Authors MUST apply the concept to these texts:
+* the arc42 documentation in `docs/modules/arc42`, including ADRs and concept pages,
+* the user documentation in `docs/modules/ROOT`,
+* `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, and `CLAUDE.md`,
+* the module changelogs `core-root/CHANGELOG.md`, `dcis-root/CHANGELOG.md`, and `codex-root/CHANGELOG.md`, and the
+  reader changelog `codex-root/torg-codex/src/main/resources/articles/changelog.md`,
+* the `summary` and `description` texts of the OpenAPI contracts.
+. **Recommended scope.** Javadoc, code comments, commit messages, and pull request descriptions SHOULD follow the
+  concept. Commit messages keep the Conventional Commits format of the constitution (section 7).
+. **Out of scope.** The concept does not apply to these texts:
+* UI texts and resource bundles ({adr-044}),
+* log messages ({adr-022}),
+* game content and catalog data,
+* quotations from third parties,
+* legal texts, such as the imprint, the licences, and the Contributor License Agreement,
+* texts in other languages.
+. **Existing text.** The rules apply to new text and to changed text. Authors MUST bring each paragraph that they
+  change in line with the concept. Authors SHOULD NOT rewrite unchanged text only for its style, so that diffs stay
+  small. The text of accepted ADRs stays as it is ({adr-001}); new amendment sections follow the concept.
+. **Commit type.** Commits that change documentation MUST use the Conventional Commits type `docs`. This also
+  applies to commits that only fix the style.
+. **Verification.** Reviewers check in-scope changes against the concept. Rules that the concept writes as targets,
+  such as the sentence length, guide the review; they are not hard limits. AI agents apply the concept when they write
+  in-scope text (constitution, rule 3.5). No automated check exists yet.
+
+== Consequences
+
+* Authors and reviewers share one short reference for clear text.
+* Consistent terms, short sentences, and capitalised keywords make requirements easier to check and to translate.
+* The project cites KSC-DF-107 through the shared bibliography and states its rules in its own words. It copies no
+  text, tables, or examples of the guide, and it uses no content of ASD-STE100.
+* Existing pages keep their mixed style until authors change them. For some time, a page can contain old and new
+  style.
+* Reviews take more effort at first.
+* A prose linter could check part of the rules later. This needs a separate decision.
+
+== Rejected Alternatives
+
+=== ASD-STE100 Simplified Technical English
+
+ASD-STE100 {asd-ste100} is a controlled language for technical documentation, with writing rules and a dictionary of
+approved words. It gives the strongest control over ambiguity. But the specification is protected by copyright and
+may not be reproduced freely. The project cannot put its rules or its dictionary into this open repository. Each
+author would need an official copy, which ASD provides on request. The approved vocabulary also fits maintenance
+instructions better than architecture texts with many technical names. The concept lists ASD-STE100 only as a
+related standard, and the documentation does not claim compliance with it.
+
+=== General Plain-Language Guides
+
+ISO 24495-1 {iso-24495-1} and the Federal Plain Language Guidelines {plain-guidelines} aim mainly at texts for the
+general public. The same applies to "How to write clearly" of the European Commission {ec-write-clearly} and to the
+GOV.UK style guide {govuk-style}. These guides state principles, but they give fewer rules for developer
+documentation, such as names from code, units, and instructions for software. ISO 24495-1 is not freely available.
+These guides remain references.
+
+=== Software Style Guides
+
+The Microsoft Writing Style Guide {ms-style} and the Google developer documentation style guide {google-style}
+cover software documentation in depth. Both are large and change continuously online without a fixed version. A
+decision could not name a stable version, and a rule could change without notice. Both remain references.
+
+=== Standards for Information for Use
+
+ISO/IEC/IEEE 26514 {iso-26514} and IEC/IEEE 82079-1 {iec-82079-1} define processes and requirements for user
+information and instructions for use. They cover much more than language, and they are not freely available. Both
+remain references for the user documentation.
+
+=== No Rule
+
+Each author keeps a personal style. This costs nothing at first, but the mix of spelling, keywords, and sentence
+styles continues.
+
+== Further Reading
+
+* xref:08_concepts/technical-writing.adoc[]
+* {ksc-df-107}
+* {asd-ste100}
+* {adr-001}
+
+<<<

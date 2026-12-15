@@ -142,6 +142,7 @@ The project is a Maven Reactor with strict Hexagonal Architecture boundaries enf
 | 043 | `043_dcis-multi-tenancy-by-faction.adoc` |
 | 044 | `044_internationalization-with-resource-bundles.adoc` |
 | 045 | `045_file-based-articles.adoc` |
+| 046 | `046_technical-writing-style.adoc` |
 
 > This index MUST be kept in sync whenever an ADR is added, renamed, or superseded.
 
@@ -165,6 +166,7 @@ The project is a Maven Reactor with strict Hexagonal Architecture boundaries enf
 | Observability | `observability.adoc` |
 | RBAC | `rbac.adoc` |
 | Self-contained systems (SCS) | `scs.adoc` |
+| Technical writing | `technical-writing.adoc` |
 | WireMock | `wiremock.adoc` |
 | TORG data overview | `torg_data/index.adoc` |
 | Markup parser | `torg_data/markup-parser.adoc` |
@@ -193,4 +195,19 @@ The project is a Maven Reactor with strict Hexagonal Architecture boundaries enf
 5. Changes to torg-codex and codex-data need also update the changelog in torg-codex/src/main/resources/articles/changelog.md by adding the entries below the ""## Work in Progress" section. Before releasing the section needs to be renamed to the version number and the date of release.
 6. Use Conventional Commits for commit messages to ensure consistency and clarity in the changelog. Each commit message should follow the format: `<type>(<scope>): <description>`, where `<type>` is one of `feat`, `fix`, `chore`, `docs`, `style`, `refactor`, `perf`, or `test`. The `<scope>` is optional and can be used to indicate the area of the codebase affected by the change (e.g. dcis, codex, core). The `<description>` should be a brief summary of the change made.
 
-**Version**: 3.12.0 | **Base Ratified**: 2026-08-15 | **Last Amended**: 2026-12-15
+## 8. Language
+
+This section summarises the writing standard for technical documentation. The concept `docs/modules/arc42/pages/08_concepts/technical-writing.adoc` and ADR-046 (`docs/modules/arc42/pages/09_architecture_decisions/046_technical-writing-style.adoc`) define it in full. They decide every question that this section leaves open or unclear.
+
+1. **Scope:** English technical documentation MUST follow the concept: the arc42 pages including ADRs and concepts, the user documentation, `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, this constitution, the module and reader changelogs, and the `summary` and `description` texts of the OpenAPI contracts. Javadoc, code comments, commit messages, and pull request descriptions SHOULD follow it. The rules apply to new and changed text.
+2. **British English:** Write British English (en-GB), like the UI texts (ADR-044). Names and terms taken from code keep their spelling, for example `catalog`.
+3. **Words:** Choose short, common words: "use", not "utilise"; "before", not "prior to"; "A, B, or both", not "and/or". Do not claim more than a mechanism does.
+4. **Terms:** Use one term for one thing, and give each term one meaning. Write names from code, configuration, and the UI exactly as they appear, and code names in monospace. Explain an abbreviation at its first use unless it is well known, such as API, HTTP, or JSON.
+5. **Sentences:** Write one statement in each sentence. Aim for an average of 20 words or fewer, and split sentences that are longer than 30 words. Use active voice when the actor matters, commands for instructions, no more than three nouns in a row, and pronouns that cannot be misread.
+6. **Requirements:** Write the requirement keywords of BCP 14 (RFC 2119, RFC 8174) in capitals: MUST, MUST NOT, SHOULD, SHOULD NOT, and MAY. Make each requirement specific enough for a reviewer to check it.
+7. **Lists and instructions:** Give all items of a list the same form. Use numbered lists for steps and sequences, with one action in each step, in the order of execution. Write UI labels in bold as the UI shows them, and placeholders as `<name>`.
+8. **Numbers and dates:** Write counts from zero to nine in words, and values from code as numerals in monospace. Put a space between a value and its unit. Write dates as `YYYY-MM-DD` (ISO 8601), and times in UTC or with an offset.
+9. **Structure and references:** Write headings as short noun phrases in title case, and emphasise with bold only. Start each page with a short introduction. Link instead of copying text, and cite external sources only through the attributes of the shared bibliography. Wrap AsciiDoc source at about 120 characters, and place `include::partial$config.adoc[]` directly below the page title.
+10. **Commits:** Documentation changes, including style-only fixes, use the Conventional Commits type `docs`.
+
+**Version**: 3.13.0 | **Base Ratified**: 2026-08-15 | **Last Amended**: 2026-12-15

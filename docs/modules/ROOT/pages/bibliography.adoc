@@ -12,6 +12,9 @@ The bibliography is shared between all components of the whole {system} project.
 | [[agilemanifesto,AGILE]]AGILE
 | **K. B. et al., Ed.**, 'Manifesto for Agile Software Development'. 2001, [Online]. Available: https://agilemanifesto.org.
 
+| [[asd-ste100,ASD-STE100]]ASD-STE100
+| **ASD Simplified Technical English Maintenance Group (ASD STEMG)**, 'ASD-STE100 Simplified Technical English'. Issue 9. ASD, January 2025. Free official copy on request. [Online]. Available: https://www.asd-ste100.org/
+
 | [[baeldung01,BAELDUNG01]]BAELDUNG01
 | [Online]. Access Control Models. Available: https://www.baeldung.com/java-access-control-models.
 
@@ -27,6 +30,9 @@ The bibliography is shared between all components of the whole {system} project.
 | [[vernon-ddd-hexagonal,DDD-HEXAGONAL]]DDD-HEXAGONAL
 | **Vernon, Vaughn**, 'DDD and Hexagonal Architecture'. 17. Januar 2013, [Online]. Available: https://vaughnvernon.co/?p=879
 
+| [[ec-write-clearly,EC-WRITE-CLEARLY]]EC-WRITE-CLEARLY
+| **European Commission, Directorate-General for Translation**, 'How to write clearly'. Publications Office of the European Union, 2011. ISBN: 978-92-79-16957-1, DOI: 10.2782/29211. [Online]. Available: https://op.europa.eu/en/publication-detail/-/publication/c2dab20c-0414-408d-87b5-dd3c6e5dd9a5/language-en
+
 | [[richtlinie-barrierefreiheit,EU-BARRIEREFREIHEIT]]EU-BARRIEREFREIHEIT
 | 'Richtlinie (EU) 2016/2102 des Europäischen Parlaments und des Rates vom 26. Oktober 2016 über den barrierefreien Zugang zu den Websites und mobilen Anwendungen öffentlicher Stellen'. 2016, [Online]. Available: https://digital-strategy.ec.europa.eu/de/policies/web-accessibility-directive-standards-and-harmonisation.
 
@@ -39,17 +45,41 @@ The bibliography is shared between all components of the whole {system} project.
 | [[flexmark,FLEXMARK-JAVA]]FLEXMARK-JAVA
 | [Online]. flexmark-java — Java Markdown processor (CommonMark). Available: https://github.com/vsch/flexmark-java
 
+| [[google-style,GOOGLE-STYLE]]GOOGLE-STYLE
+| **Google**, 'Google developer documentation style guide'. Google for Developers, continuously updated, [Online]. Available: https://developers.google.com/style
+
+| [[govuk-style,GOVUK-STYLE]]GOVUK-STYLE
+| **Government Digital Service**, 'A to Z style guide'. GOV.UK content and publishing guidance, Open Government Licence v3.0, [Online]. Available: https://guidance.publishing.service.gov.uk/writing-to-gov-uk-standards/style-guides/a-to-z-style-guide/
+
+| [[iec-82079-1,IEC-82079-1]]IEC-82079-1
+| **IEC; IEEE**, 'IEC/IEEE 82079-1:2019 Preparation of information for use (instructions for use) of products — Part 1: Principles and general requirements'. Edition 2.0, May 2019. [Online]. Available: https://webstore.iec.ch/en/publication/29075
+
 | [[vernon-implementing-ddd,IMPLEMENTING-DDD]]IMPLEMENTING-DDD
 | **Vernon, Vaughn**, 'Implementing Domain-Driven Design'. Addison-Wesley Professional, 2013. ISBN: 978-0321834577
 
+| [[iso-24495-1,ISO-24495-1]]ISO-24495-1
+| **ISO**, 'ISO 24495-1:2023 Plain language — Part 1: Governing principles and guidelines'. Edition 1, June 2023. [Online]. Available: https://www.iso.org/standard/78907.html
+
+| [[iso-26514,ISO-26514]]ISO-26514
+| **ISO; IEC; IEEE**, 'ISO/IEC/IEEE 26514:2022 Systems and software engineering — Design and development of information for users'. Edition 1, January 2022. [Online]. Available: https://www.iso.org/standard/77451.html
+
+| [[iso-8601-1,ISO-8601-1]]ISO-8601-1
+| **ISO**, 'ISO 8601-1:2019 Date and time — Representations for information interchange — Part 1: Basic rules'. Edition 1, February 2019. [Online]. Available: https://www.iso.org/standard/70907.html
+
 | [[jte,JTE]]JTE
 | [Online]. JTE template engine documentation. Available: https://jte.gg
+
+| [[ksc-df-107,KSC-DF-107]]KSC-DF-107
+| **NASA John F. Kennedy Space Center, Engineering Directorate**, 'Technical Documentation Style Guide'. KSC-DF-107, Revision F, 2017-07-08. Approved for public release; distribution is unlimited. [Online]. Available: https://standards.nasa.gov/sites/default/files/standards/KSC/F/0/ksc-df-107_rev_f_07082017.pdf
 
 | [[liquibase,LIQUIBASE]]LIQUIBASE
 | [Online]. Liquibase — Database schema change management. Available: https://www.liquibase.org/documentation/index.html
 
 | [[liquibase-zddt,LIQUIBASE-ZDDT]]LIQUIBASE-ZDDT
 | [Online]. Liquibase: Zero Downtime Deployments. Available: https://www.liquibase.com/blog/zero-downtime-deployments
+
+| [[ms-style,MS-STYLE]]MS-STYLE
+| **Microsoft**, 'Microsoft Writing Style Guide'. Microsoft Learn, continuously updated, [Online]. Available: https://learn.microsoft.com/en-us/style-guide/welcome/
 
 | [[nygard-adr,NYGARD-ADR]]NYGARD-ADR
 | **Nygard, Michael**, 'Documenting Architecture Decisions'. Cognitect (formerly Relevance) blog, 15 November 2011, [Online]. Available: https://www.cognitect.com/blog/2011/11/15/documenting-architecture-decisions
@@ -63,11 +93,20 @@ The bibliography is shared between all components of the whole {system} project.
 | [[parks01,PARKS01]]PARKS01
 | 'API versioning: URL vs Header vs Media Type versioning'. lonti, [Online]. Available: https://www.lonti.com/blog/api-versioning-url-vs-header-vs-media-type-versioning
 
+| [[plain-guidelines,PLAIN-GUIDELINES]]PLAIN-GUIDELINES
+| **Plain Language Action and Information Network (PLAIN)**, 'Federal Plain Language Guidelines'. March 2011, Revision 1, May 2011. [Online]. Available (web version, archived PlainLanguage.gov repository): https://github.com/GSA/plainlanguage.gov/tree/main/_pages/guidelines
+
 | [[graca-ports-adapters,PORTS-ADAPTERS]]PORTS-ADAPTERS
 | **Graça, Herberto**, 'Ports & Adapters Architecture'. 14. September 2017, [Online]. Available: https://herbertograca.com/2017/09/14/ports-adapters-architecture/
 
 | [[ambler-sadalage-refactoring-db,REFACTORING-DB]]REFACTORING-DB
 | **Ambler, Scott W.; Sadalage, Pramod J.**, 'Refactoring Databases: Evolutionary Database Design'. Addison-Wesley Professional, 2006. ISBN: 978-0321293534
+
+| [[rfc2119,RFC2119]]RFC2119
+| **Bradner, S.**, 'Key words for use in RFCs to Indicate Requirement Levels'. RFC 2119, BCP 14, IETF, March 1997. [Online]. Available: https://www.rfc-editor.org/info/rfc2119
+
+| [[rfc8174,RFC8174]]RFC8174
+| **Leiba, B.**, 'Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words'. RFC 8174, BCP 14, IETF, May 2017. [Online]. Available: https://www.rfc-editor.org/info/rfc8174
 
 | [[sapl,SAPL]]SAPL
 | [Online]. The Streaming Attribute Policy Language and Engine. Available: https://sapl.io/
