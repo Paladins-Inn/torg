@@ -12,7 +12,7 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * A replica's watchdog found no heartbeat of a run within the stale timeout (ADR-023, amendment 2026-12-15).
+ * A replica's watchdog found no heartbeat of a run within the stale timeout (ADR-023).
  *
  * @param runId      sync run id
  * @param epoch      epoch of the run that went silent; ignored when a newer epoch already started

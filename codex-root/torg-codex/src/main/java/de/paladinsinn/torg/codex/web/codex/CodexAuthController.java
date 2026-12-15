@@ -189,7 +189,7 @@ public class CodexAuthController {
     }
 
     /**
-     * Cancels the running library sync of the session (ADR-023, amendment 2026-12-15): every publication role found
+     * Cancels the running library sync of the session (ADR-023): every publication role found
      * by it is removed at once, the worker stops with its next heartbeat.
      *
      * @param authentication current authentication
@@ -224,7 +224,7 @@ public class CodexAuthController {
     }
 
     /**
-     * Lets the browser resume an interrupted library sync (ADR-023, amendment 2026-12-15). The restart itself
+     * Lets the browser resume an interrupted library sync (ADR-023). The restart itself
      * happens in {@code LibrarySyncMergeFilter} before this handler runs; the handler answers with the pending
      * toasts.
      *

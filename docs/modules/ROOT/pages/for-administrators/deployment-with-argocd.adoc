@@ -373,8 +373,7 @@ management port serves the public health checks. The ingress routes `/actuator/h
 it directly. `/actuator/shutdown` is not routed through the ingress, but the shutdown endpoint the watcher calls is on
 the same port, so every workload in the cluster that can reach the pod can stop {system}; Kubernetes restarts it, with
 a brief outage for a single replica
-(xref:arc42:09_architecture_decisions/027_kubernetes-mounted-secret-configuration.adoc[ADR-027], amendment
-2026-12-15). Never add an ingress route for `/actuator/shutdown`.
+(xref:arc42:09_architecture_decisions/027_kubernetes-mounted-secret-configuration.adoc[ADR-027]). Never add an ingress route for `/actuator/shutdown`.
 
 Keep `metrics.enabled: true` and `service.enabled: true`; the chart rejects watcher combinations without a separate
 management port.
@@ -398,7 +397,7 @@ enabling `autoscaling`:
   on the cluster broker and activates the profile `messaging`. The replicas exchange the library sync state and the
   notifications over it
   (xref:arc42:09_architecture_decisions/023_async-library-sync-and-notifications.adoc[ADR-023],
-  xref:arc42:09_architecture_decisions/024_event-driven-user-notifications.adoc[ADR-024], amendments 2026-12-15).
+  xref:arc42:09_architecture_decisions/024_event-driven-user-notifications.adoc[ADR-024]).
 
 [source,yaml]
 ----

@@ -63,7 +63,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * End-to-end tests of the distributed library sync (ADR-023, amendment 2026-12-15) against a latched DriveThruRPG
+ * End-to-end tests of the distributed library sync (ADR-023) against a latched DriveThruRPG
  * stub: the worker never writes the session, so a gated publication stays censored until a request of the session
  * merged the published run state, and the reader's cancel censors it again at once (constitution, section V: actual
  * output differences between ownership states). A run whose heartbeats no longer arrive is interrupted after the

@@ -50,7 +50,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * detail/teaser views using deterministic latches (US1, FR-002, FR-003, FR-004, SC-002,
  * Constitution Principle V).
  *
- * <p>With the distributed library sync (ADR-023, amendment 2026-12-15) a batch reaches the session with the next
+ * <p>With the distributed library sync (ADR-023) a batch reaches the session with the next
  * heartbeat and the next request of the session; the context runs with a short heartbeat interval.</p>
  */
 @Import(de.paladinsinn.torg.codex.TestcontainersConfiguration.class)
@@ -250,8 +250,8 @@ class AsyncLibraryAccessTest {
     }
 
     /**
-     * Requests the Aysle spell with the session until a request merged the batch that unlocks it (ADR-023,
-     * amendment 2026-12-15): the worker publishes the batch with its next heartbeat, the request takes it over.
+     * Requests the Aysle spell with the session until a request merged the batch that unlocks it (ADR-023):
+     * the worker publishes the batch with its next heartbeat, the request takes it over.
      */
     private String awaitUnlockedDetail(final MockHttpSession session) throws Exception {
         long deadline = System.nanoTime() + WAIT_TIMEOUT_NANOS;

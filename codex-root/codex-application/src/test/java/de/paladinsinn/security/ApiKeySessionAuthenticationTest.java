@@ -256,7 +256,7 @@ class ApiKeySessionAuthenticationTest {
         Authentication result = subject.authenticateInteractive(API_KEY, null, request, response);
 
         assertThat(names(result.getAuthorities())).containsExactly("ROLE_DRIVETHRU_USER", "ROLE_core-rulebook");
-        assertThat(syncState()).as("the run continues (ADR-023, amendment 2026-12-15)").isSameAs(running);
+        assertThat(syncState()).as("the run continues (ADR-023)").isSameAs(running);
         assertThat(storedAuthentication()).isSameAs(result);
         assertThat(session.getId()).isNotEqualTo(sessionIdBefore);
         verify(synchronizer, never()).startRun(any(), any(), any(), any());

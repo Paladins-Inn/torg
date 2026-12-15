@@ -26,7 +26,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * The library sync worker and its heartbeat/watchdog scheduler run for a reader, never as the reader (constitution,
- * section II; ADR-023, amendment 2026-12-15): every task starts with an empty {@code SecurityContext} and leaves
+ * section II; ADR-023): every task starts with an empty {@code SecurityContext} and leaves
  * none behind, while the caller's other thread-local context is still propagated.
  */
 class NotificationConfigurationSyncTest {

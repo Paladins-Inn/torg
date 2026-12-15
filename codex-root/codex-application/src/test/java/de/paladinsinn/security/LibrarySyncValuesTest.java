@@ -17,7 +17,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Values of the distributed library sync (ADR-023, amendment 2026-12-15): timing defaults and validation, the status
+ * Values of the distributed library sync (ADR-023): timing defaults and validation, the status
  * helpers and the null handling of the cluster events.
  */
 class LibrarySyncValuesTest {

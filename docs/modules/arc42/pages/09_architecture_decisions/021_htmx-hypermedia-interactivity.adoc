@@ -35,13 +35,16 @@ In the legacy `torg-codex.com` implementation, interactive filtering worked by r
 
 == Decision
 
-We adopt **htmx** as the hypermedia-driven interactivity library for the {system} web UI, paired with server-side **JTE** full-page and fragment templates ({adr-010}) and styled with **Bootstrap 5** ({adr-020}):
+We adopt **htmx** as the hypermedia-driven interactivity library for the {system} web UI and the DCIS web UI, paired with server-side **JTE** full-page and fragment templates ({adr-010}) and styled with **Bootstrap 5** ({adr-020}):
 
 1. **Hypermedia Over the Wire**: Interactive UI controls (search inputs, filter checkboxes/selects, sort headers, pagination, and inline detail previews) use declarative `hx-*` attributes (`hx-get`, `hx-target`, `hx-swap`, `hx-trigger`, `hx-push-url`, `hx-indicator`) to request pre-rendered HTML fragments from Spring MVC web controllers in `torg-codex`.
 2. **Dual Full-Page & Fragment Rendering in JTE**: Web controllers inspect the `HX-Request` header. Standard browser navigation (bookmarks, initial page loads, refreshes) renders the complete JTE page layout; htmx partial requests render only the targeted JTE fragment (e.g., the filtered `<tbody>` and result counter) from the exact same controller logic and query parameters.
 3. **URL & History Synchronization**: Filter and navigation interactions synchronize query parameters with the browser address bar (`hx-push-url` / `hx-replace-url`) so every filtered tabular view and element detail page remains deep-linkable, bookmarkable, and back/forward-button friendly.
 4. **Zero Client-Side DRM or Markup Logic**: All data retrieval runs exclusively through `RestrictedCatalogQuery` / `CatalogQuery` ({adr-019}) and `CurrentUserCensorFactory` ({adr-010}) on the server. No catalog filtering, permission evaluation, or Markdown rendering is duplicated in JavaScript.
 5. **Dedicated Authentication Pages**: Login and logout use standard full-page HTTP form/redirect flows (`/login`, `/logout`) so session and Spring Security context transitions cleanly refresh the entire navigation and page state.
+6. **DCIS UI**: The DCIS UI follows the same rules: htmx partials for filters and paging, full-page versus fragment
+   responses, and bookmarkable URLs. The tenant is part of the path (`/operatives/+{faction}+/...`, {adr-043}), so
+   every state-changing or filtered view stays addressable.
 
 == Benefits for {system}
 
@@ -103,6 +106,20 @@ We adopt **htmx** as the hypermedia-driven interactivity library for the {system
 | Spring Boot MVC testability | Native MockMvc HTML assertions | Separate Playwright/Jest stack | Browser/JS test runner needed | MockMvc + Turbo MIME headers
 |===
 
+== Changelog
+
+The following table lists the changes of this ADR.
+
+.Changes of ADR-021
+[cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Date | Change
+| 2026-12-14
+| Extended the scope to the DCIS UI.
+| 2026-11-15
+| Decision accepted.
+|===
+
 == Further Reading
 
 * {adr-002}
@@ -111,14 +128,9 @@ We adopt **htmx** as the hypermedia-driven interactivity library for the {system
 * {adr-016}
 * {adr-019}
 * {adr-020}
+* {adr-043}
 * {scs}
 * https://htmx.org/docs/[htmx Documentation]
 * https://hypermedia.systems/[Hypermedia Systems]
-
-== Amendment (2026-12-14)
-
-The scope of this ADR is extended to the DCIS UI. The same rules apply: htmx partials for filters and paging, full page
-versus fragment responses, and bookmarkable URLs. The tenant is part of the path (`/operatives/{faction}/...`,
-{adr-043}), so every state-changing or filtered view stays addressable.
 
 <<<

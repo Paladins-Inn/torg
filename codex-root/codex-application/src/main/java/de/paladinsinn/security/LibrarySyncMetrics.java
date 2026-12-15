@@ -6,7 +6,7 @@
 package de.paladinsinn.security;
 
 /**
- * Meters of the distributed library sync (observability concept, ADR-023 amendment 2026-12-15). The Micrometer
+ * Meters of the distributed library sync (observability concept, ADR-023). The Micrometer
  * implementation lives in the application module; {@link #NONE} records nothing.
  */
 public interface LibrarySyncMetrics {

@@ -10,7 +10,7 @@ import de.paladinsinn.torg.codex.application.port.out.ClusterEvent;
 import java.util.Objects;
 
 /**
- * Cluster event: the reader signed out, so the session channel ends (ADR-024, amendment 2026-12-15).
+ * Cluster event: the reader signed out, so the session channel ends (ADR-024).
  *
  * <p>Every replica drops the channel's pending notifications and its authenticated registration and blocks late
  * notifications for it.</p>

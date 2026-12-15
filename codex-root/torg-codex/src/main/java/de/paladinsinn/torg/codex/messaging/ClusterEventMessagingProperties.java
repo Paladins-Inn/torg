@@ -8,7 +8,7 @@ package de.paladinsinn.torg.codex.messaging;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * Names of the cluster event topology on the broker (ADR-003, amendment 2026-12-15), bound from
+ * Names of the cluster event topology on the broker (ADR-003), bound from
  * {@code torg.codex.messaging}. All names derive from one prefix, so several instances (for example production and
  * a development instance) can share one vhost without sharing their cluster events. The bindings in
  * {@code application-messaging.yaml} use the same property.

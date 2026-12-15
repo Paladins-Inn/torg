@@ -358,7 +358,7 @@
         resumeIfInterrupted();
     }
 
-    // --- Library sync actions (ADR-023 amendment 2026-12-15) ---------------------------------
+    // --- Library sync actions (ADR-023) ------------------------------------------------------
     // An interrupted sync is restarted by the reader's own session: the browser sends one resume request per
     // interruption, the server restarts the run in that request. The cancel button stops a running sync.
     var SYNC_RESUME_URL = '/library/sync/resume';

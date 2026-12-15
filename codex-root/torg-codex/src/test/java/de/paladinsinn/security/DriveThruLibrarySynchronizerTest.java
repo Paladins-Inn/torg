@@ -60,7 +60,7 @@ import static org.mockito.Mockito.when;
 /**
  * Tests of {@link DriveThruLibrarySynchronizer} together with the in-process cluster delivery
  * ({@link LocalClusterEventPublisher}), the replica's {@link LibrarySyncRegistry} and the {@link LibrarySyncMergeFilter}
- * that takes the run over into the session in a request (ADR-023, amendment 2026-12-15): monotonic authority union,
+ * that takes the run over into the session in a request (ADR-023): monotonic authority union,
  * immutable principal/authentication/context replacement, partial failure retention, empty libraries, supersession
  * by a newer epoch, sign-out without ending the run, token-copy isolation, and executor rejection.
  */

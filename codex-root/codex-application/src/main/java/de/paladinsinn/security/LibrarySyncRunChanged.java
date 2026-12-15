@@ -8,8 +8,8 @@ package de.paladinsinn.security;
 import java.util.Objects;
 
 /**
- * Local (not replicated) signal that this replica's copy of a library sync run changed (ADR-023, amendment
- * 2026-12-15). Every replica raises it for the same cluster event, so consumers act per replica: the live sync
+ * Local (not replicated) signal that this replica's copy of a library sync run changed (ADR-023).
+ * Every replica raises it for the same cluster event, so consumers act per replica: the live sync
  * indicator pushes to the replica's own SSE streams.
  *
  * @param run            run after the change

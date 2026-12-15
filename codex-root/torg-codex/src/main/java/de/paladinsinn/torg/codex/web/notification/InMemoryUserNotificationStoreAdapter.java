@@ -26,8 +26,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 
 /**
- * This replica's concurrency-safe in-memory copy of the pending notifications per session channel (ADR-024,
- * amendment 2026-12-15).
+ * This replica's concurrency-safe in-memory copy of the pending notifications per session channel (ADR-024).
  *
  * <p>Every operation is idempotent, because the replicated store applies each change twice on the replica that made
  * it (at once, and again when its own cluster event comes back) and the broker may deliver events late:</p>

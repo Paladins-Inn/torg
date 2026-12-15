@@ -17,8 +17,8 @@ import tools.jackson.databind.json.JsonMapper;
 import java.util.Objects;
 
 /**
- * Sends cluster events to the exchange {@code torg-codex.events} through Spring Cloud Stream (ADR-003, amendment
- * 2026-12-15). Every replica, this one included, receives the event from the stream queue and republishes it as a
+ * Sends cluster events to the exchange {@code torg-codex.events} through Spring Cloud Stream (ADR-003).
+ * Every replica, this one included, receives the event from the stream queue and republishes it as a
  * local Spring event. The payload is never logged: it may carry customer ids.
  *
  * <p>A broker failure must not break the caller (a sync worker); it is logged as a data anomaly and the event is

@@ -61,7 +61,7 @@ class UserRequestClassificationTest {
 
     /**
      * Library routes complete with their own bounded route; the browser's automatic resume of an interrupted sync is
-     * a background control request (ADR-023, amendment 2026-12-15).
+     * a background control request (ADR-023).
      */
     @ParameterizedTest
     @CsvSource({

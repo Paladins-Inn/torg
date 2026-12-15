@@ -35,14 +35,20 @@ The codex UI has specific presentation requirements shaped by tabletop reference
 
 Notably, the legacy `torg-codex.com` frontend used an early pre-release of Bootstrap (`5.0.0-alpha2`) mixed with Bootstrap 4 data attributes and ad-hoc custom SVG icons.
 
+The Delphi Council Information System (DCIS, {adr-033}) also needs a browser UI in its own application module `dcis`.
+
 == Decision
 
-We adopt **Bootstrap 5** as the CSS and UI component framework, paired with **Bootstrap Icons** as the standard icon library for the {system} web UI:
+We adopt **Bootstrap 5** as the CSS and UI component framework, paired with **Bootstrap Icons** as the standard icon library for the {system} web UI and the DCIS web UI:
 
 1. **Bootstrap 5 (CSS + Vanilla JS Bundle)** provides the responsive grid, typography, navigation bar (`navbar`, `dropdown`, `collapse`), tabular layouts (`table`, `table-striped`, `table-hover`, `table-responsive`), form controls, cards, alerts, badges, and tooltips.
 2. **Bootstrap Icons** provides all UI iconography (via webfont CSS or inline/sprite SVGs), replacing ad-hoc Unicode glyphs and custom icon assets.
 3. **Static Delivery & One Shared Theme inside `torg-codex`**: Assets are packaged and served directly by the Spring Boot application (via Maven WebJars or versioned static resources under `codex/src/main/resources/static`). Both UI surfaces -- the reader and the `/admin` catalog-maintenance interface -- use the same **codex theme** (`themes/codex/codex.css`, CSS custom properties `--bs-*` for Torg cosm badges and clearance typography, see {adr-029}). Each surface keeps its own JTE layout shell (`codex/layout/page.jte`, `admin/layout/page.jte`); the admin shell only adds a small supplemental stylesheet (`themes/admin/admin.css`, scoped to `body.codex-admin-theme`) for editor-specific controls.
 4. **No jQuery and No Mandatory Node Build**: Only Bootstrap 5's native vanilla JavaScript bundle is used, keeping full compatibility with server-rendered JTE templates ({adr-010}) and hypermedia fragment updates ({adr-021}).
+5. **DCIS UI**: The DCIS (`dcis` module) follows the same rules for Bootstrap 5 and Bootstrap Icons as the Torg Codex.
+   It has its own JTE layout (`layout/page.jte`, sidebar, footer) and its own theme `themes/dcis/dcis.css`. The DCIS
+   MUST NOT use `codex.web`; it copies shared static helpers, such as `csrf.js`. Its texts come from resource bundles
+   ({adr-044}).
 
 == Benefits for {system}
 
@@ -98,6 +104,20 @@ We adopt **Bootstrap 5** as the CSS and UI component framework, paired with **Bo
 | JTE + sanitized Markdown fit | Native HTML & CSS classes | Verbose template markup | Good for simple pages only | Shadow DOM friction
 |===
 
+== Changelog
+
+The following table lists the changes of this ADR.
+
+.Changes of ADR-020
+[cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Date | Change
+| 2026-12-14
+| Extended the scope to the DCIS UI.
+| 2026-11-15
+| Decision accepted.
+|===
+
 == Further Reading
 
 * {adr-002}
@@ -105,15 +125,10 @@ We adopt **Bootstrap 5** as the CSS and UI component framework, paired with **Bo
 * {adr-010}
 * {adr-019}
 * {adr-021}
+* {adr-033}
+* {adr-044}
 * {scs}
 * https://getbootstrap.com/docs/5.3/[Bootstrap 5 Documentation]
 * https://icons.getbootstrap.com/[Bootstrap Icons]
-
-== Amendment (2026-12-14)
-
-The scope of this ADR is extended to the DCIS (`dcis` module): it has its own JTE layout (`layout/page.jte`, sidebar,
-footer) and its own theme `themes/dcis/dcis.css`, but follows the same rules as the Torg Codex for Bootstrap 5 and
-Bootstrap Icons. The DCIS must not use `codex.web`; shared static helpers (e.g. `csrf.js`) are copied. Texts come from
-resource bundles ({adr-044}).
 
 <<<

@@ -22,7 +22,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
 /**
- * Without the profile "messaging" cluster events stay in-process (ADR-003, amendment 2026-12-15).
+ * Without the profile "messaging" cluster events stay in-process (ADR-003).
  */
 class LocalClusterEventPublisherTest {
 

@@ -14,7 +14,7 @@ import java.util.Objects;
 
 /**
  * Immutable, token-free snapshot of a DriveThruRPG library lookup. Only a complete snapshot is cached; an incomplete
- * one lacks the pages DriveThruRPG did not deliver even after the retries (ADR-023, amendment 2026-12-15).
+ * one lacks the pages DriveThruRPG did not deliver even after the retries (ADR-023).
  *
  * @param productIds deterministically ordered, deduplicated positive DriveThruRPG product IDs
  * @param customerId upstream customer ID, or {@code null} when the library is empty

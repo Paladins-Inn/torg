@@ -13,7 +13,7 @@ import java.time.Instant;
 import java.util.Objects;
 
 /**
- * Finds library sync runs without heartbeat (ADR-023, amendment 2026-12-15). Every replica runs it every heartbeat
+ * Finds library sync runs without heartbeat (ADR-023). Every replica runs it every heartbeat
  * interval; a run that stays silent for the stale timeout is announced as {@link LibrarySyncInterrupted}, and the
  * next request (or the browser, signalled over SSE) of its session restarts it. A cancel request the worker never
  * confirms ends as cancelled the same way.

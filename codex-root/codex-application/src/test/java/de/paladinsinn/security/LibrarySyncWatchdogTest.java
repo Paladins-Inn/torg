@@ -25,7 +25,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * Unit tests for {@link LibrarySyncWatchdog} (ADR-023, amendment 2026-12-15): every run without heartbeat or cancel
+ * Unit tests for {@link LibrarySyncWatchdog} (ADR-023): every run without heartbeat or cancel
  * confirmation within the stale timeout is announced as interrupted to every replica, and a failing check never
  * stops the schedule.
  */

@@ -139,8 +139,8 @@ public interface DriveThruRPGClient {
      * @return paginated JSON:API collection document of ordered products
      */
     // Transient failures (timeouts, connection errors, 5xx, 429) are retried on the Spring bean after
-    // drivethru.library.load.page-retry-delay, at most drivethru.library.load.page-retries times (ADR-023, amendment
-    // 2026-12-15). Every attempt is measured on its own.
+    // drivethru.library.load.page-retry-delay, at most drivethru.library.load.page-retries times (ADR-023).
+    // Every attempt is measured on its own.
     @Retryable(
             includes = {ResourceAccessException.class, HttpServerErrorException.class,
                     HttpClientErrorException.TooManyRequests.class},

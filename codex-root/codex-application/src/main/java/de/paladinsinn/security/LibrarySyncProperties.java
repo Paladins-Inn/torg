@@ -11,7 +11,7 @@ import java.time.Duration;
 import java.util.UUID;
 
 /**
- * Timing of the distributed library sync (ADR-023, amendment 2026-12-15), bound from {@code drivethru.library.sync}.
+ * Timing of the distributed library sync (ADR-023), bound from {@code drivethru.library.sync}.
  *
  * @param heartbeatInterval how often a running worker reports its state (default 10 s)
  * @param staleTimeout      silence after which a run counts as interrupted (default 3 × heartbeat interval); must be

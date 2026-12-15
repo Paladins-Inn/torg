@@ -15,7 +15,7 @@ import java.util.UUID;
 
 /**
  * State of a library sync run as its worker reports it: the heartbeat, sent every heartbeat interval, and every status
- * change (ADR-023, amendment 2026-12-15).
+ * change (ADR-023).
  *
  * <p>It carries the complete set of codex ids the worker has found so far, so a replica that missed earlier events
  * is complete after one heartbeat. It carries no token and no session id.</p>

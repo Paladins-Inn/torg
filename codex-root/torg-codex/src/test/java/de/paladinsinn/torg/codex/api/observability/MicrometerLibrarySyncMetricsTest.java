@@ -23,7 +23,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Library sync meters (observability concept, "Library sync and session metrics"; ADR-023, amendment 2026-12-15):
+ * Library sync meters (observability concept, "Library sync and session metrics"; ADR-023):
  * active workers of this replica, finished runs by bounded reason, restarts, and stale runs counted once by the
  * replica whose watchdog interrupted a running epoch.
  */

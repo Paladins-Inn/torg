@@ -35,7 +35,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Unit tests of the library sync actions of {@link CodexAuthController} (ADR-023, amendment 2026-12-15):
+ * Unit tests of the library sync actions of {@link CodexAuthController} (ADR-023):
  * {@code POST /library/sync/cancel} cancels the session's running sync, {@code POST /library/sync/resume} answers the
  * browser's automatic resume (the restart itself happens in the merge filter). Both need a signed-in session and
  * answer htmx with the toast fragment, plain forms with a redirect to a safe referer.

@@ -37,21 +37,25 @@ Both applications also need the same developer-facing API documentation (Swagger
   Boot application module. Today these are `torg-codex` and `dcis`.
 . **Content.** The shared parent carries:
   * the BOM imports (`torg-root`, Spring Cloud, Spring Modulith, datasource-micrometer) and the security overrides of
-    transitive dependencies;
+    transitive dependencies. Spring Cloud is the release train 2026.0.0 (Spring Cloud Stream 5.1), which starts on
+    Spring Boot 4.2. It no longer contains Spring Cloud Contract, so the parent imports
+    `spring-cloud-contract-dependencies` 5.0.3 itself;
   * the common dependency set (persistence, security, observability, JTE and WebJars, Spring Modulith, test
-    libraries) and `springdoc-openapi-starter-webmvc-ui` for Swagger UI;
+    libraries), `springdoc-openapi-starter-webmvc-ui` for Swagger UI, and `spring-boot-starter-session-data-redis`
+    ({adr-027}) and `spring-cloud-starter-stream-rabbit` ({adr-003}) with their test support;
   * the compiler and annotation-processor setup (Lombok, MapStruct, configuration processor);
   * the build plugins (Failsafe, Hibernate enhancement, Spring Boot repackage without Lombok) and the JaCoCo
     plugin version in `pluginManagement`;
   * plugins that need module content, each in a profile that activates only when that content exists in the
     module being built (otherwise they fail or write stray files, e.g. for the parent POM itself):
     `jte-templates` (`src/main/jte`, JTE precompilation), `contract-tests` (`src/test/resources/contracts`,
-    Spring Cloud Contract) and `class-diagrams` (`src/main/java`, PlantUML class diagrams).
+    Spring Cloud Contract with the contract Maven plugin 5.0.3) and `class-diagrams` (`src/main/java`, PlantUML
+    class diagrams).
 . **Application POMs** declare only their own modules, the dependencies the parent does not have (e.g. the
   OAuth2 client of `dcis`) and settings specific to the module (e.g. the JaCoCo coverage gate and the Mockito
   agent of `dcis`, the PlantUML scan package).
-. **Amends {adr-036}.** `torg-codex` no longer uses Spring Boot's `spring-boot-starter-parent` directly; both
-  application modules use the shared parent. The aggregators stay as described in {adr-036}.
+. **Aggregators.** `torg-codex` no longer uses Spring Boot's `spring-boot-starter-parent` directly; both
+  application modules use the shared parent. {adr-036} records this, and the aggregators stay as described there.
 
 == Consequences
 
@@ -69,6 +73,8 @@ Both applications also need the same developer-facing API documentation (Swagger
   that validator pulled in, are dropped.
 * JUnit: Spring Boot 4.2 manages JUnit 6 (Jupiter 6.1); ArchUnit is used as `archunit-junit6` 1.5.x. Spring Cloud
   Contract keeps `testFramework` `JUNIT5`, which generates Jupiter tests that run on JUnit 6.
+* The applications exclude the auto-configurations of the Redis session store and of the RabbitMQ binder by default
+  and opt in through the profiles `redis` and `messaging`.
 * The JaCoCo coverage gate stays a module decision; the parent does not impose it.
 * Surefire and Failsafe remove the environment variables the applications read (`SPRING_PROFILES_*`,
   `SPRING_DATASOURCE_*`, `EDITORIAL_*`, `SSO_*`, `DISCORD_*`, …; property `torg.test.excluded-environment-variables`
@@ -80,13 +86,20 @@ Both applications also need the same developer-facing API documentation (Swagger
   `${skipTests}`; `-DskipITs` alone still skips only the integration tests.
 * Dependency rules, ArchUnit tests and module boundaries are unchanged.
 
-== Amendment (2026-12-15): Spring Cloud 2026.0 and optional infrastructure starters
+== Changelog
 
-* Spring Cloud 2026.0.0 (Spring Cloud Stream 5.1), the release train that starts on Spring Boot 4.2. It no longer
-  contains Spring Cloud Contract, so the parent imports `spring-cloud-contract-dependencies` 5.0.3 itself and uses the
-  contract Maven plugin 5.0.3.
-* The common dependency set carries `spring-boot-starter-session-data-redis` ({adr-027}) and
-  `spring-cloud-starter-stream-rabbit` ({adr-003}) with their test support. The applications exclude the matching
-  auto-configurations by default and opt in through the profiles `redis` and `messaging`.
+The following table lists the changes of this ADR.
+
+.Changes of ADR-039
+[cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Date | Change
+| 2026-12-16
+| Cross-ADR amendment wording replaced by a reference; the change is in ADR-036.
+| 2026-12-15
+| Moved to Spring Cloud 2026.0 and added the optional starters for the Redis session store and RabbitMQ.
+| 2026-12-14
+| Decision accepted.
+|===
 
 <<<

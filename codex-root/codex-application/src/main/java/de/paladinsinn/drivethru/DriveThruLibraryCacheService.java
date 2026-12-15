@@ -28,7 +28,7 @@ public class DriveThruLibraryCacheService {
 
     /**
      * Cache condition: an incomplete snapshot lacks pages DriveThruRPG did not deliver and is never cached, so the
-     * next sign-in loads the library again (ADR-023, amendment 2026-12-15).
+     * next sign-in loads the library again (ADR-023).
      */
     static final String INCOMPLETE = "!#result.complete()";
 

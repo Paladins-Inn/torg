@@ -51,30 +51,36 @@ be rebuilt with the reader UI stack ({adr-020}, {adr-021}).
 | `dcis-data` | JPA entities, Spring Data repository, MapStruct mapper, `JpaOperativePersistenceAdapter`,
   `@EnableDcisData` and the DCIS Liquibase changelog (`db/changelog/dcis.changelog-master.yaml`).
 | `dcis` | Spring Boot application (`DcisApplication`), wiring of use cases and adapters, security filter
-  chain. The UI is intentionally empty and follows in a later change.
+  chain, the web UI, and the REST API ({adr-043}, {adr-044}).
 |===
 . **Self-contained system.** DCIS owns its own database (tables `dcis_operative`,
-  `dcis_operative_history`) and shares no database or synchronous API with the Torg Codex (SCS concept).
+  `dcis_operative_history`) and shares no database or synchronous API with the Torg Codex (SCS concept). The
+  DCIS is multi-tenant by faction ({adr-043}).
 . **Shared Torg vocabulary.** `dcis-domain` depends on `codex-domain` only. It reuses
-  `ClearanceLevel` (the XP thresholds 0/50/200/500/1000 remain a DCIS rule; XP below 50 maps to ALPHA),
-  `CosmReference` (operatives reference the cosm of the Torg Codex catalog by id and name, default Core
-  Earth) and the new enum `SuccessState`. No other Torg Codex module may be used by DCIS.
+  `ClearanceLevel` (the XP thresholds 0/50/200/500/1000 remain a DCIS rule; XP below 50 maps to ALPHA)
+  and the new enum `SuccessState`. Operatives reference the cosm of the Torg Codex catalog; the cosm is stored as a
+  slug ({adr-041}). No other Torg Codex module may be used by DCIS.
 . **Torg core modules.** `torg-domain` (package `de.paladinsinn.torg.core.domain`) contains the
   framework-free dice (`T20`, `T20M`, `BD`) and the `BonusChart` ported from `kp-rpg-torg`, with an
   injectable `RandomGenerator` and corrected value ranges (1-20, 1-6). `torg-application`
   (`de.paladinsinn.torg.core.application`) is an intentionally empty skeleton for generic Torg use cases
   and framework adapters. `torg-observability` (`de.paladinsinn.torg.core.observability`) gives both systems the
   log field `sessionId` as a Spring Boot auto-configuration ({adr-022}); it depends on no logging backend, and its
-  functions are tested only in the module. None of the core modules may depend on DCIS or the Torg Codex.
+  functions are tested only in the module. Images are a shared function ({adr-042}). None of the core modules may
+  depend on DCIS or the Torg Codex.
 . **Module naming.** Each self-contained system uses its own module prefix: the Torg Codex modules are
-  `codex`, `codex-domain`, `codex-application` and `codex-data` (formerly `torg-codex*`), the DCIS
-  modules `dcis*`. The prefix `torg-` is reserved for the shared Torg core modules. Java packages
+  `codex-domain`, `codex-application` and `codex-data` (formerly `torg-codex*`) and the application module
+  `torg-codex` ({adr-036}), the DCIS modules `dcis*`. The prefix `torg-` is reserved for the shared Torg core
+  modules, the reactor root `torg-root`, and the Torg Codex application module `torg-codex`. Aggregators are named
+  `<system>-root`: `codex-root`, `core-root`, and `dcis-root` ({adr-036}). Java packages
   (`de.paladinsinn.torg.codex..`) and the product/deployment name `torg-codex` are unchanged.
 . **New Liquibase baseline.** The legacy changesets are dropped. The single expand changeset
   `2026-12-12-001-expand` creates the current schema; it is guarded by `LiquibaseChangelogGuardTest`
   in `dcis-data` ({adr-011}).
 . **Legacy UI removed.** The Thymeleaf controllers and templates are removed. Their use cases (listing,
-  creating, editing with field protection, retiring, deleting) are available as driving ports.
+  creating, editing with field protection, retiring, deleting) are available as driving ports. Players may change
+  the name, description, portrait, cosm, and occupation of their own operative, and deleting an operative
+  pseudonymises it ({adr-041}).
 . **Security.** The DCIS uses the Keycloak OIDC login (profile `sso`, realm `delphi-council`); the
   Keycloak `groups` claim is mapped to `ROLE_<GROUP>` ({adr-007}). Without a client registration the
   application fails closed (401). Kubernetes credentials come from mounted config trees ({adr-027}).
@@ -90,15 +96,29 @@ be rebuilt with the reader UI stack ({adr-020}, {adr-021}).
   deleting require the owner or a privileged caller.
 * The DCIS changelog is not yet registered in the external `db-updater`; until then the application
   applies it on start-up like the Torg Codex.
-* The UI, a REST API, the container image and the mapping of IdP identities to internal UUIDs
-  (data protection concept) are follow-up work.
+* The container image and the mapping of IdP identities to internal UUIDs (data protection concept) are follow-up
+  work. The UI and the REST API exist ({adr-043}, {adr-044}).
 * Consolidating the Torg Codex onto `torg-domain` is out of scope.
 
-== Amendment (2026-12-14)
+== Changelog
 
-Amended by {adr-041} and {adr-043}: players may change more than the name (name, description, portrait, cosm and
-occupation of their own operative), delete means pseudonymize, and the cosm is stored as a slug. The DCIS is
-multi-tenant by faction ({adr-043}); the UI and REST API listed above as follow-up work now exist ({adr-043},
-{adr-044}), and images are a shared function ({adr-042}).
+The following table lists the changes of this ADR.
+
+.Changes of ADR-033
+[cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Date | Change
+| 2026-12-14
+| Images are a shared function ({adr-042}).
+| 2026-12-14
+| The DCIS is multi-tenant by faction, and its UI and REST API exist ({adr-043}).
+| 2026-12-14
+| Players may change more fields than the name, deleting pseudonymises, and the cosm is stored as a slug
+  ({adr-041}).
+| 2026-12-13
+| The application module is named `torg-codex`, and aggregators are named `<system>-root` ({adr-036}).
+| 2026-12-12
+| Decision accepted.
+|===
 
 <<<

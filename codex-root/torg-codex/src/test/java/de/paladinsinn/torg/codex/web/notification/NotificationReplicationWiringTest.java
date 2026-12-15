@@ -39,7 +39,7 @@ import static org.springframework.security.test.web.servlet.setup.SecurityMockMv
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
 /**
- * Wiring of the notifications across replicas (ADR-024, amendment 2026-12-15): the replicating store with its
+ * Wiring of the notifications across replicas (ADR-024): the replicating store with its
  * {@code torg.codex.notifications.ttl} default, cluster events received from other replicas and the live library
  * sync indicator driven by the run registry.
  */

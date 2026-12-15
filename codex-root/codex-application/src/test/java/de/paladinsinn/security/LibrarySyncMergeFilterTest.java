@@ -49,7 +49,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
- * Unit tests for {@link LibrarySyncMergeFilter} (ADR-023, amendment 2026-12-15): a request takes a newer revision of
+ * Unit tests for {@link LibrarySyncMergeFilter} (ADR-023): a request takes a newer revision of
  * its library sync run over into the session (publication roles united, none once cancelled, customer id and the
  * worker's renewed token handed over), restarts interrupted runs and runs a warm registry does not know although they
  * are older than the stale timeout, and leaves every other request untouched.

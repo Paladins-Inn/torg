@@ -35,7 +35,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Parallel library page loading of {@link DriveThruRPGService} (ADR-023, amended 2026-12-13): sliding window,
+ * Parallel library page loading of {@link DriveThruRPGService} (ADR-023): sliding window,
  * in-order consumption, speculative pages behind the end, token renewal and the publisher filter.
  */
 @WireMockTest
@@ -124,7 +124,7 @@ class DriveThruRPGServiceParallelLoadTest {
 
     @Test
     void skipsAPageBeforeTheEndThatIsNotDeliveredAndReportsTheLibraryIncomplete() throws Exception {
-        // ADR-023, amendment 2026-12-15: an undelivered page no longer aborts the run; it counts as empty.
+        // ADR-023: an undelivered page no longer aborts the run; it counts as empty.
         stubPage(TOKEN, 1, true, 0, ULISSES, 1);
         stubPage(TOKEN, 2, true, 0, ULISSES, 2);
         stubUnavailablePage(3);

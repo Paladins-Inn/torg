@@ -12,7 +12,7 @@ import java.time.Clock;
 import java.util.Objects;
 
 /**
- * Collaborators of the distributed library sync (ADR-023, amendment 2026-12-15), bundled for the synchronizer.
+ * Collaborators of the distributed library sync (ADR-023), bundled for the synchronizer.
  *
  * @param clusterEvents port publishing states, cancel requests and interruptions to every replica
  * @param registry      this replica's copy of all runs

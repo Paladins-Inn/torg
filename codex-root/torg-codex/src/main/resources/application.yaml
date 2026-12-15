@@ -73,7 +73,7 @@ drivethru:
       executor:
         core-size: ${DRIVETHRU_LIBRARY_SYNC_THREADS:4}
         queue-capacity: ${DRIVETHRU_LIBRARY_SYNC_QUEUE:100}
-      # Distributed library sync (ADR-023, amendment 2026-12-15). The stale timeout defaults to 3 x the heartbeat
+      # Distributed library sync (ADR-023). The stale timeout defaults to 3 x the heartbeat
       # interval, the replay window of a starting replica to 4 x. The replica id is the pod name on Kubernetes.
       heartbeat-interval: ${DRIVETHRU_LIBRARY_SYNC_HEARTBEAT:10s}
       replica-id: ${POD_NAME:}
@@ -81,8 +81,8 @@ drivethru:
     load:
       parallel-requests: ${DRIVETHRU_LIBRARY_PARALLEL_REQUESTS:5}
       max-concurrent-requests: ${DRIVETHRU_LIBRARY_MAX_CONCURRENT_REQUESTS:20}
-      # A page that times out, cannot connect, or gets 5xx or 429 is retried after the delay (ADR-023, amendment
-      # 2026-12-15). A page that still fails counts as empty: the reader keeps the rest and is asked to sign in again.
+      # A page that times out, cannot connect, or gets 5xx or 429 is retried after the delay (ADR-023).
+      # A page that still fails counts as empty: the reader keeps the rest and is asked to sign in again.
       page-retries: ${DRIVETHRU_LIBRARY_PAGE_RETRIES:2}
       page-retry-delay: ${DRIVETHRU_LIBRARY_PAGE_RETRY_DELAY:20s}
       # Optional royaltyPublisherId filter as comma-separated list, e.g. 3444 for Ulisses Spiele
@@ -94,7 +94,7 @@ torg:
     notifications:
       sse-timeout: ${TORG_CODEX_NOTIFICATION_SSE_TIMEOUT:30m}
       # Pending toasts expire this long after their creation; idle channels and authenticated-channel
-      # registrations this long after their last activity (ADR-024, amendment 2026-12-15).
+      # registrations this long after their last activity (ADR-024).
       ttl: ${TORG_CODEX_NOTIFICATION_TTL:1h}
     web:
       cors:

@@ -54,7 +54,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * Real headless-browser test of the library sync actions in {@code /js/notifications.js}
  * ({@code postSyncAction}, {@code resumeIfInterrupted}, the {@code [data-sync-cancel]} click branch;
- * ADR-023 and ADR-024, amendments 2026-12-15). The page, the SSE stream and the sync endpoints are served by a
+ * ADR-023 and ADR-024). The page, the SSE stream and the sync endpoints are served by a
  * local stub server so the states can be driven deterministically; the real layout and the real sync
  * fragment templates are rendered.
  */

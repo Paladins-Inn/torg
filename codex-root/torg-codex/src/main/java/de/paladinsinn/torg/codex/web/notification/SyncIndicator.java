@@ -26,7 +26,7 @@ public enum SyncIndicator {
     FAILED,
     /** The DriveThruRPG session expired; the user has to sign in again. */
     REAUTH_REQUIRED,
-    /** The sync went silent and is being restarted (ADR-023, amendment 2026-12-15). */
+    /** The sync went silent and is being restarted (ADR-023). */
     INTERRUPTED,
     /** The reader cancelled the sync; the worker has not confirmed yet. */
     CANCELLING;

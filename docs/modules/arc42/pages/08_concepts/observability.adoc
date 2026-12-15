@@ -151,7 +151,7 @@ never upstream exception messages/causes. The standard meter observation handler
 authentication duration and count. Trace export remains disabled by default; enable the deployment's
 tracing exporter and sampling to retain these spans in the tracing backend.
 
-=== Library sync and session metrics ({adr-023}, amendment 2026-12-15)
+=== Library sync and session metrics ({adr-023})
 
 [cols="<.<4,<.<2,<.<6",options="header",frame="topbot",grid="rows"]
 |===

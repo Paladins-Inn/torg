@@ -20,7 +20,7 @@ import tools.jackson.databind.json.JsonMapper;
 import java.time.Clock;
 
 /**
- * Cluster events over RabbitMQ (ADR-003, amendment 2026-12-15); active with the profile {@code messaging}. Without
+ * Cluster events over RabbitMQ (ADR-003); active with the profile {@code messaging}. Without
  * the profile {@link LocalClusterEventPublisher} keeps the events in-process.
  */
 @Configuration(proxyBeanMethods = false)

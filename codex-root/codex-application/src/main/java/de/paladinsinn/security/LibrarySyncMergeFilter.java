@@ -24,7 +24,7 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * Takes the library sync state into the session of the request (ADR-023, amendment 2026-12-15).
+ * Takes the library sync state into the session of the request (ADR-023).
  *
  * <p>Runs in the reader security chain after the security context holder filter. For a session whose run is still
  * active it compares the session's revision with this replica's copy of the run; a newer revision becomes the

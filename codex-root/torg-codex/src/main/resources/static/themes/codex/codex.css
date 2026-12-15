@@ -407,7 +407,7 @@ a.entity-ref {
  * WCAG AA (4.5:1) on their background. INFO uses the gold of the separator line between
  * sidebar and content (--codex-brand-accent, #c99a3e) with the dark brand colour as text and
  * close button (--codex-brand-bg, #1b2432): about 6.1:1, 5.2:1 on the shaded header
- * (ADR-024, amendment 2026-12-15). SUCCESS and ERROR carry light text, WARNING dark text.
+ * (ADR-024). SUCCESS and ERROR carry light text, WARNING dark text.
  */
 .codex-toast-region,
 .admin-toast-region {
@@ -534,7 +534,7 @@ a.entity-ref {
     border-top: 1px solid var(--codex-rule);
 }
 .codex-notification-item {
-    /* INFO entries in the bell history carry the same gold as INFO toasts (ADR-024 amendment 2026-12-15). */
+    /* INFO entries in the bell history carry the same gold as INFO toasts (ADR-024). */
     border-left: 4px solid var(--codex-brand-accent);
 }
 .codex-notification-item-success { border-left-color: #146c43; }

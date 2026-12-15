@@ -18,7 +18,7 @@ import org.springframework.context.annotation.Profile;
 import java.time.Clock;
 
 /**
- * Wiring of the distributed library sync (ADR-023, amendment 2026-12-15): its timing, this replica's registry of the
+ * Wiring of the distributed library sync (ADR-023): its timing, this replica's registry of the
  * runs and the in-process cluster event publisher used without the profile {@code messaging}.
  */
 @Configuration(proxyBeanMethods = false)

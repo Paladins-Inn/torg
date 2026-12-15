@@ -46,10 +46,24 @@ different factions must be separated, but a single user may act in several facti
 
 == Consequences
 
-* {adr-033} is amended: the DCIS is tenant-aware; the "one tenant" assumption is gone.
+* {adr-033} records that the DCIS is tenant-aware; it no longer assumes one tenant.
 * There is no asynchronous processing yet; once there is, the tenant and security context propagation rule of the
   constitution (section II) applies.
 * Images ({adr-042}) and the reference lists are outside the tenant.
 * See the multi-tenancy concept for the operational rules.
+
+== Changelog
+
+The following table lists the changes of this ADR.
+
+.Changes of ADR-043
+[cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Date | Change
+| 2026-12-16
+| Cross-ADR amendment wording replaced by a reference; the change is in ADR-033.
+| 2026-12-14
+| Decision accepted.
+|===
 
 <<<

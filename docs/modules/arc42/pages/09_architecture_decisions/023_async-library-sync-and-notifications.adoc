@@ -26,6 +26,16 @@ Reader sign-in on Torg Codex authenticates against DriveThruRPG ({adr-007}, {adr
 
 At the same time, introducing asynchronous background state transitions and state-changing browser endpoints (`/login`, `/logout`, manual library reload, and notification acknowledgments) requires non-blocking user feedback across both the public reader UI and `/admin` layouts ({adr-020}, {adr-021}), standard browser CSRF/CORS protection, quantitative page latency telemetry, and structured request-boundary logs aligned with {adr-017} and {adr-022}.
 
+With the Redis session store ({adr-027}), every request works on its own copy of the session and saves it at the end
+of the request, and a horizontally scaled deployment runs several replicas. A worker that keeps the request's
+`HttpSession` and writes the owned publications into it after the request ended loses these writes with Spring
+Session. It only sees the session as it was at sign-in, and `WebUtils.getSessionMutex` no longer excludes concurrent
+requests.
+
+A single library page that DriveThruRPG answers too slowly must not cost the reader the whole library. On the dev
+instance, one of 38 pages exceeded the read timeout of 30 s; because any failed page aborted the run, the reader got no
+publications at all.
+
 == Decision
 
 We adopt an integrated architecture for asynchronous DriveThruRPG library synchronization, generic user notifications, digest-keyed caching, browser request protection, and request observability:
@@ -33,13 +43,26 @@ We adopt an integrated architecture for asynchronous DriveThruRPG library synchr
 1. **Asynchronous Post-Token Sign-In and Incremental Monotonic Entitlements**:
    * Reader `POST /login` synchronously validates the submitted API key via DriveThruRPG token exchange (`401` on invalid credentials, `503` on upstream unavailability, with zero background tasks started).
    * Once a valid token is obtained, the session is established immediately with free-tier (`core-rulebook`) access (or full cached entitlements on a cache hit) and redirects without awaiting `/order_products` pagination.
-   * Uncached library synchronization runs on a bounded `TaskExecutor` (`drivethruSyncExecutor`). Each completed batch bulk-resolves catalog publications and atomically replaces the immutable `DriveThruUserDetails` -> `ApiKeyAuthenticationToken` -> `SecurityContext` with the monotonic union of `ROLE_<codex-id>` authorities so all access checks continue through the single unified ownership mechanism ({adr-019}).
-   * *Amended 2026-12-13 -- parallel page loading:* `/order_products` exposes no page count (`links` carry only `self`, `prev` and `next`; `meta` only `itemsPerPage` and `currentPage`) and caps every page at 50 items regardless of the requested `pageSize`. A measured 1,843-item library (37 pages, 5-16 s per page) took 332 s sequentially, 103 s with 4 and 66 s with 8 concurrent requests, with identical results and no throttling (`429`). Therefore:
+   * Uncached library synchronization runs on a bounded `TaskExecutor` (`drivethruSyncExecutor`). Each completed batch bulk-resolves catalog publications into the monotonic union of `ROLE_<codex-id>` authorities. The worker publishes this union with its heartbeats (decision 7). A request merges it and atomically replaces the immutable `DriveThruUserDetails` -> `ApiKeyAuthenticationToken` -> `SecurityContext`, so all access checks continue through the single unified ownership mechanism ({adr-019}).
+   * *Parallel page loading:* `/order_products` exposes no page count (`links` carry only `self`, `prev` and `next`; `meta` only `itemsPerPage` and `currentPage`) and caps every page at 50 items regardless of the requested `pageSize`. A measured 1,843-item library (37 pages, 5-16 s per page) took 332 s sequentially, 103 s with 4 and 66 s with 8 concurrent requests, with identical results and no throttling (`429`). Therefore:
    ** Page 1 is fetched alone (`pageSize=50`) to learn `meta.itemsPerPage` and whether a `next` link exists. Further pages are fetched speculatively in a sliding window of at most `drivethru.library.load.parallel-requests` (default `5`) concurrent requests per run on the shared `drivethruPageExecutor` (at most `drivethru.library.load.max-concurrent-requests`, default `20`, requests to DriveThruRPG across all runs).
    ** Results are consumed strictly in ascending page order by the coordinating thread, which alone invokes the batch listener, deduplicates ids and builds the snapshot. Batch order, monotonic entitlement updates and the snapshot are therefore identical to sequential loading. The first page that is empty or has no `next` link ends the run; results (including errors) of speculatively requested pages behind it are discarded.
-   ** Worker threads only fetch; they never renew tokens. Before page 1 the access token is renewed when the `exp` claim of its JWT lies less than 10 minutes in the future (a failed early renewal keeps the current token). When a page in order is answered with `401`, the coordinator waits for all in-flight requests, renews the token once and re-requests the affected pages; a second `401` aborts with `NoValidTokenException`, as before. Any other failure aborts the run before the cache is written (changed by the amendment of 2026-12-15 on retried and skipped library pages).
+   ** Worker threads only fetch; they never renew tokens. Before page 1 the access token is renewed when the `exp` claim of its JWT lies less than 10 minutes in the future (a failed early renewal keeps the current token). When a page in order is answered with `401`, the coordinator waits for all in-flight requests, renews the token once and re-requests the affected pages; a second `401` aborts with `NoValidTokenException`.
+   ** *Retries:* `DriveThruRPGClient#getOrderProducts` carries Spring Framework's `@Retryable` (enabled with
+      `@EnableResilientMethods`). A timeout, a connection error, `5xx`, or `429` repeats the request after
+      `drivethru.library.load.page-retry-delay` (default 20 s), at most `drivethru.library.load.page-retries` times
+      (default 2). Every attempt is measured on its own (`drivethru.http.client.requests`). Other client errors are
+      not repeated.
+   ** *Fail-safe:* A page that DriveThruRPG still does not deliver counts as an empty page that has a next one: the
+      run goes on, and the snapshot is marked incomplete. A response that arrives but cannot be used still aborts the
+      run before the cache is written. Three undelivered pages in a row also abort the run, because DriveThruRPG is
+      then down rather than slow.
+   ** *Incomplete result:* An incomplete run ends as completed with the publications it found. The reader gets a
+      warning that not all of the library could be loaded, that some permissions may be missing, and that a new
+      sign-in in a few minutes loads the rest. An incomplete snapshot is never cached, so that sign-in loads the
+      library again. The metric `torg.codex.library.sync.ended` counts such runs with `reason=incomplete`.
    ** An optional publisher filter (`drivethru.library.load.publisher-ids`, a list of DriveThruRPG `royaltyPublisherId` values, empty = disabled, the default) drops library items of other publishers before they reach batches, snapshot and cache. It only narrows the input of the unchanged ownership resolution ({adr-019}); a misconfigured list can withhold entitlements and must contain every publisher whose products are mapped in the catalog (all Torg Eternity products, including Infiniverse community content, use `3444`).
-   * `GenerationAwareSecurityContextRepository` guards both worker batch writes and request-end `SecurityContext` saves with a per-run generation and batch counter so stale requests never overwrite newer batches, resurrect logged-out sessions, or supersede a newer login. Stateless `Authorization: ApiKey` requests on `/api/**` retain full single-request ownership resolution.
+   * `GenerationAwareSecurityContextRepository` guards request-end `SecurityContext` saves and sign-out with a per-run generation and batch counter so stale requests never overwrite newer batches, resurrect logged-out sessions, or supersede a newer login. Stateless `Authorization: ApiKey` requests on `/api/**` retain full single-request ownership resolution.
 2. **Key-Free Session Tokens and Refresh-Only Background Renewal**:
    * Active `HttpSession` state and background worker closures never retain the cleartext API key. Sessions store only `ApiKeyFingerprint` (lowercase hex SHA-256 of the stripped API key) and `DrivethruToken#sessionCopy()` (`applicationKey == null`).
    * Background synchronization and manual `POST /library/reload` renew expired access tokens exclusively via the refresh token (`/auth/refresh`). If renewal fails when no application key is present, existing session entitlements and valid cached snapshots remain intact, session sync status transitions to `REAUTH_REQUIRED`, and a sticky `error` toast prompts the user to sign in again.
@@ -48,13 +71,45 @@ We adopt an integrated architecture for asynchronous DriveThruRPG library synchr
    * Open browser pages subscribe to a session-derived Server-Sent Events (`SseEmitter`) stream (`GET /notifications/stream` and `GET /admin/notifications/stream`, `text/event-stream`, configurable `sse-timeout` defaulting to `30m`); a Spring `@EventListener` immediately pushes newly emitted JTE toast fragments to active emitters with zero periodic polling requests, backed by non-destructive session buffering + UUID acknowledgment (`POST .../notifications/ack`) and `sessionStorage` deduplication across redirects.
 4. **Digest-Keyed 12-Hour In-Memory Library Cache**:
    * Complete, token-free `DriveThruLibrarySnapshot` values are cached in a dedicated Caffeine cache (`"drivethru.library"`, configurable default `12h` expire-after-write, `1000` maximum entries) via Spring `@Cacheable` (normal load) and `@CachePut` (streaming reload) keyed exclusively by `libraryCacheKeyGenerator` (`ApiKeyFingerprint`), serialized per digest by `LibraryLoadCoordinator`.
-   * Failed, aborted, or superseded runs throw before normal return and never populate or overwrite valid cache entries. User sign-out terminates session entitlements immediately without evicting `"drivethru.library"`. Existing `"drivethru.product"` and `"drivethru.publisher"` caches keep their semantics unchanged.
+   * Failed, aborted, or superseded runs throw before normal return and never populate or overwrite valid cache entries. Incomplete and cancelled runs never fill the cache either. User sign-out terminates session entitlements immediately without evicting `"drivethru.library"`. Existing `"drivethru.product"` and `"drivethru.publisher"` caches keep their semantics unchanged.
 5. **Browser UI CSRF and Restrictive CORS Protection**:
    * Browser UI security enables `HttpSessionCsrfTokenRepository` with Spring Security's default XOR request handler and a composite session-ID + CSRF rotation strategy on login (clearing on logout), exempting only stateless `/api/**` endpoints. Deferred token resolution keeps anonymous catalog `GET` views session-free.
    * Restrictive UI CORS (`torg.codex.web.cors.allowed-origins`, empty/same-origin by default) rejects disallowed cross-origin browser requests with `403 Forbidden` prior to state mutation while leaving `/api/**` and `/actuator/**` CORS behavior unchanged.
 6. **Single User-Page Timing Metric and Tiered Request Boundary Logging**:
    * User-facing reader pages record invocation counts and handler durations under a single Micrometer timer `torg.codex.web.page` with identical bounded tag keys (`page`, `class`, `method`, `exception`) via `@Timed` (`management.observations.annotations.enabled=true`) on the seven controller page handlers plus explicit `LogoutTimingFilter` timing on `POST /logout` (`page=logout-submit`).
    * `UserRequestLoggingFilter` (ordered after `ServerHttpObservationFilter` and before `FilterChainProxy`) emits paired native ECS logs ({adr-017}, {adr-022}): `DEBUG` start and a completion for user requests (including `/api/**` and security-terminated `401`/`403`/logout outcomes) at `DEBUG` below status `400`, at `INFO` for the domain outcomes `4xx`, and at `WARN` for `5xx` and escaping exceptions, `TRACE` start and `TRACE` completion for automated toast SSE-stream/ack control requests, and zero logs for static assets or `/actuator/**`, never logging raw paths, query strings, credentials, tokens, fingerprints, or `ROLE_<codex-id>` sets.
+7. **Distributed Library Sync for Redis Sessions and Several Replicas**:
+   * *No session in the worker:* The worker never touches an `HttpSession` and runs with an empty `SecurityContext`.
+     The session keeps only the run id (`syncGenerationId` of `DriveThruSessionSyncState`), the API-key fingerprint,
+     and the key-free token. This replaces the session-based coordination: batch writes into the session, the session
+     mutex as lock between worker and requests, and supersession checks on the session.
+   * *Heartbeats:* Every `drivethru.library.sync.heartbeat-interval` (default 10 s), a scheduler publishes a heartbeat
+     with the complete set of codex ids found so far, the customer id, the owning replica, and an epoch. It does so
+     also while a DriveThruRPG call hangs and while a page waits for its retry, so the watchdog does not take the run
+     for stale. Status changes (completed, failed, sign-in required, cancelled) are published at once.
+   * *Cluster events:* These events are Spring events. With the profile `messaging`, they also travel over RabbitMQ
+     to every replica ({adr-003}). They carry no credentials and no session id.
+   * *Registry per replica:* Every replica keeps an in-memory copy of all runs, fed by the cluster events. A starting
+     replica reads the events of the last `replay-window` (default 4 × heartbeat); everything older is already in the
+     sessions. A replica forgets a run `registry-ttl` (default 2 h) after its last event. This setting MUST stay
+     longer than the session timeout (default 30 min); otherwise a session that never merged the final state restarts
+     the run with a full reload.
+   * *Merge filter:* A filter in the reader security chain merges newer run state into the request's
+     `SecurityContext` and saves it through `GenerationAwareSecurityContextRepository#saveExplicitAuthentication`,
+     always in the request thread. Merging is idempotent, so concurrent requests converge.
+   * *Watchdog:* A run without heartbeat for `stale-timeout` (default 3 × heartbeat) is marked interrupted on every
+     replica. The reader's browser (signalled over SSE) or the next request restarts the run in the request with the
+     session's token, with the next epoch. Concurrent restarts resolve deterministically: the smaller replica id wins.
+     A cancel request that the worker does not confirm within `stale-timeout` ends as cancelled. A late heartbeat of
+     the same epoch revives an interrupted run that no request has restarted yet, because the worker is still alive.
+   * *No implicit cancellation, explicit cancel:* Sign-out, a new sign-in with the same key (which attaches to the
+     running run), and a change of replica do not end a run. The reader can cancel a running sync
+     (`POST /library/sync/cancel`): the request removes all publication roles from the session at once, and the
+     worker confirms with its next heartbeat. An interrupted run has no worker left; every replica ends it when the
+     cancel request arrives, and the cancelling request reports it.
+   * *Metrics* (observability concept): `torg.codex.library.sync.active`, `torg.codex.library.sync.ended{reason}`
+     (`success`, `incomplete`, `failed`, `reauth-required`, `rejected`, `cancelled`, `stale`),
+     `torg.codex.library.sync.restarted`, `torg.codex.sessions.active`, and `torg.codex.sessions.active.auth{auth}`.
 
 == Benefits for {system}
 
@@ -67,13 +122,18 @@ We adopt an integrated architecture for asynchronous DriveThruRPG library synchr
 
 * **Handler-Scoped Page Metric**: Declarative `@Timed` measures controller handler execution (plus `LogoutFilter` on sign-out) rather than post-handler JTE template streaming; full HTTP lifecycle latency continues to be reported by Spring Boot's `http.server.requests`.
 * **Explicit Re-Sign-In After Refresh Expiry**: Because cleartext API keys are stripped from session state, manual library reloads after upstream refresh-token expiry cannot silently re-exchange the key and instead prompt the user to sign in again while preserving current session access.
+* **Delayed Unlocking Across Requests**: A batch reaches the reader with the next heartbeat and the next request of
+  the session, so publications unlock within one heartbeat interval plus one request instead of at once.
+* **Accepted Losses on Replica Failure**: Results not yet merged are lost when the replica running the worker dies;
+  the restart loads the library again. Access tokens the worker renews reach the session only when the merge happens
+  on its replica; otherwise, a later reload may ask the reader to sign in again.
 * **SSE Connection & Concurrency Discipline**: Open `SseEmitter` streams must be closed cleanly on logout, timeout, and session destruction, and session context updates, cache commits, and logout invalidation must coordinate strictly through `GenerationAwareSecurityContextRepository` and `LibraryLoadCoordinator` to avoid lost batches or stale cache writes.
 
 == Evaluated Options
 
 === Option 1: Token-First Session Login, Spring-Events + `SseEmitter` Notification Push, Digest-Keyed Caffeine Cache, Framework CSRF/CORS, and Single `@Timed` Page Meter (Selected)
 
-* **Pros**: Satisfies hexagonal boundaries ({adr-005}, {adr-015}), single DRM authority derivation ({adr-019}), Hypermedia/Bootstrap UI conventions ({adr-020}, {adr-021}), and Operations-First ECS logging ({adr-017}, {adr-022}) using standard Spring Boot capabilities with zero periodic browser polling, external brokers, or persistent tables.
+* **Pros**: Satisfies hexagonal boundaries ({adr-005}, {adr-015}), single DRM authority derivation ({adr-019}), Hypermedia/Bootstrap UI conventions ({adr-020}, {adr-021}), and Operations-First ECS logging ({adr-017}, {adr-022}) using standard Spring Boot capabilities with zero periodic browser polling and no persistent tables. A single replica needs no external broker; several replicas share the Redis session store ({adr-027}) and the cluster events over RabbitMQ ({adr-003}).
 * **Cons**: Requires careful generation tracking across concurrent servlet requests, `SseEmitter` registrations, and background workers.
 
 === Option 2: Synchronous Login with Cleartext API Key Retained in Session
@@ -86,8 +146,27 @@ We adopt an integrated architecture for asynchronous DriveThruRPG library synchr
 * **Pros**: Stateless short HTTP polls without long-lived `SseEmitter` connections; separate render vs. handler timers.
 * **Cons**: Continuous idle polling chatter from every open browser tab; adds multi-second notification latency; splits page latency across duplicate meter families.
 
+== Changelog
+
+The following table lists the changes of this ADR.
+
+.Changes of ADR-023
+[cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Date | Change
+| 2026-12-15
+| Added retries for library pages and the completion of runs with undelivered pages as incomplete.
+| 2026-12-15
+| Added the distributed library sync for Redis sessions and several replicas (decision 7).
+| 2026-12-13
+| Added the parallel loading of library pages.
+| 2026-11-16
+| Decision accepted.
+|===
+
 == Further Reading
 
+* {adr-003}
 * {adr-005}
 * {adr-007}
 * {adr-015}
@@ -97,76 +176,9 @@ We adopt an integrated architecture for asynchronous DriveThruRPG library synchr
 * {adr-021}
 * {adr-022}
 * {adr-024}
+* {adr-027}
 * xref:05_building_block_view/level2_drivethrurpg_security_userservice.adoc[]
 * xref:08_concepts/observability.adoc[]
 * xref:08_concepts/data-protection.adoc[]
-
-== Amendment (2026-12-15): distributed library sync for Redis sessions and several replicas
-
-With the Redis session store ({adr-027}) every request works on its own copy of the session and saves it at the end
-of the request, and a horizontally scaled deployment runs several replicas. The worker of decision 1 kept the
-request's `HttpSession` and wrote the owned publications into it after the request ended: with Spring Session these
-writes are lost, the worker only sees the session as it was at sign-in, and `WebUtils.getSessionMutex` no longer
-excludes concurrent requests. The synchronization therefore changes as follows; the rest of this ADR stays valid.
-
-* **The worker never touches an `HttpSession`** and runs with an empty `SecurityContext`. The session keeps only the
-  run id (`syncGenerationId` of `DriveThruSessionSyncState`), the API-key fingerprint and the key-free token.
-* **Heartbeats.** Every `drivethru.library.sync.heartbeat-interval` (default 10 s) a scheduler publishes a heartbeat
-  with the complete set of codex ids found so far, the customer id, the owning replica and an epoch — also while a
-  DriveThruRPG call hangs. Status changes (completed, failed, sign-in required, cancelled) are published at once.
-* **Cluster events.** These events are Spring events; with the profile `messaging` they also travel over RabbitMQ to
-  every replica ({adr-003}). They carry no credentials and no session id.
-* **Registry per replica.** Every replica keeps an in-memory copy of all runs, fed by the cluster events. A starting
-  replica reads the events of the last `replay-window` (default 4 × heartbeat); everything older is already in the
-  sessions. A replica forgets a run `registry-ttl` (default 2 h) after its last event; the setting must stay longer
-  than the session timeout (default 30 min), otherwise a session that never merged the final state restarts the run
-  with a full reload.
-* **Latency.** A batch reaches the reader with the next heartbeat and the next request of the session, so publications
-  unlock within one heartbeat interval plus one request instead of at once.
-* **Merge filter.** A filter in the reader security chain merges newer run state into the request's
-  `SecurityContext` and saves it through `GenerationAwareSecurityContextRepository#saveExplicitAuthentication` —
-  always in the request thread. Merging is idempotent, so concurrent requests converge.
-* **Watchdog.** A run without heartbeat for `stale-timeout` (default 3 × heartbeat) is marked interrupted on every
-  replica. The reader's browser (signalled over SSE) or the next request restarts it in the request with the
-  session's token, with the next epoch; concurrent restarts resolve deterministically (smaller replica id wins). A
-  cancel request the worker does not confirm within `stale-timeout` ends as cancelled. A late heartbeat of the same
-  epoch revives an interrupted run that no request has restarted yet: the worker is still alive.
-* **No implicit cancellation, explicit cancel.** Sign-out, a new sign-in with the same key (which attaches to the
-  running run) and a change of replica do not end a run. The reader can cancel a running sync
-  (`POST /library/sync/cancel`): the request removes all publication roles from the session at once and the worker
-  confirms with its next heartbeat. An interrupted run has no worker left; every replica ends it when the cancel
-  request arrives, and the cancelling request reports it. Cancelled runs never fill the library cache.
-* **Accepted losses.** Results not yet merged are lost when the replica running the worker dies; the restart loads the
-  library again. Access tokens the worker renews reach the session only when the merge happens on its replica;
-  otherwise a later reload may ask the reader to sign in again.
-* **Metrics** (observability concept): `torg.codex.library.sync.active`, `torg.codex.library.sync.ended{reason}`
-  (`success`, `incomplete`, `failed`, `reauth-required`, `rejected`, `cancelled`, `stale`),
-  `torg.codex.library.sync.restarted`, `torg.codex.sessions.active` and `torg.codex.sessions.active.auth{auth}`.
-
-This replaces the session-based coordination of decision 1 (batch writes into the session, the session mutex as lock
-between worker and requests, supersession checks on the session); `GenerationAwareSecurityContextRepository` keeps
-guarding request-end saves and sign-out.
-
-== Amendment (2026-12-15): retried and skipped library pages
-
-A library page that DriveThruRPG answers too slowly ended the whole run: "Any other failure aborts the run before the
-cache is written" (amendment of 2026-12-13). On the dev instance one of 38 pages exceeded the read timeout of 30 s, and
-the reader got no publications at all. This rule changes as follows; the rest of the parallel page loading stays
-valid.
-
-* **Retries.** `DriveThruRPGClient#getOrderProducts` carries Spring Framework's `@Retryable` (enabled with
-  `@EnableResilientMethods`). A timeout, a connection error, `5xx` or `429` repeats the request after
-  `drivethru.library.load.page-retry-delay` (default 20 s), at most `drivethru.library.load.page-retries` times
-  (default 2). Every attempt is measured on its own (`drivethru.http.client.requests`). Other client errors are not
-  repeated.
-* **Fail-safe.** A page that DriveThruRPG still does not deliver counts as an empty page that has a next one: the run
-  goes on and the snapshot is marked incomplete. A response that arrives but cannot be used still aborts the run, and
-  so do three undelivered pages in a row (DriveThruRPG is down rather than slow).
-* **Result.** An incomplete run ends as completed with the publications it found. The reader gets a warning that not
-  all of the library could be loaded, that some permissions may be missing, and that a new sign-in in a few minutes
-  loads the rest. An incomplete snapshot is never cached, so that sign-in loads the library again. The metric
-  `torg.codex.library.sync.ended` counts such runs with `reason=incomplete`.
-* **Heartbeats.** The heartbeat scheduler keeps reporting the run while a page waits for its retry, so the watchdog
-  does not take the run for stale.
 
 <<<

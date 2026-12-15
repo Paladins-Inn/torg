@@ -31,7 +31,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 /**
  * Verifies the retries of library pages declared with {@code @Retryable} on the {@link DriveThruRPGClient} bean and the
  * fail-safe of the library load: a page DriveThruRPG still does not deliver counts as empty, the snapshot is
- * incomplete and stays out of the library cache (ADR-012, ADR-023 amendment 2026-12-15).
+ * incomplete and stays out of the library cache (ADR-012, ADR-023).
  */
 @WireMockTest
 class DriveThruLibraryPageRetryTest {

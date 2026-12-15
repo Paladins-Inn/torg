@@ -16,7 +16,7 @@ import java.util.function.Consumer;
 
 /**
  * Receives the cluster events of all replicas from the stream queue and republishes each as a local Spring event
- * (ADR-003, amendment 2026-12-15). Receiving only updates in-memory state through the Spring event listeners; it is
+ * (ADR-003). Receiving only updates in-memory state through the Spring event listeners; it is
  * separated from HTTP handling.
  *
  * <p>Only classes below {@code de.paladinsinn.} that implement {@link ClusterEvent} are accepted. Unknown, foreign

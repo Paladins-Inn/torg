@@ -13,7 +13,7 @@ import java.util.Objects;
 
 /**
  * Pushes every status change of a library sync run live to the open reader pages of the run's session as a
- * {@code sync-status} SSE frame (ADR-023, ADR-024 decision 5, amendments 2026-12-15).
+ * {@code sync-status} SSE frame (ADR-023, ADR-024 decision 5).
  *
  * <p>The changes come from this replica's {@code LibrarySyncRegistry}, which every replica feeds from the cluster
  * events, so each replica pushes to its own SSE streams. The worker stays unaware of SSE and JTE. Progress that keeps

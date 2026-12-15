@@ -37,7 +37,7 @@ import static org.mockito.Mockito.mock;
 /**
  * The reader chain of {@link TorgCodexSecurityConfig} contains the {@link LibrarySyncMergeFilter} directly after the
  * {@link SecurityContextHolderFilter} when the distributed library sync beans are present, and omits it when one of
- * them is missing (ADR-023, amendment 2026-12-15). Without the sync beans the chain behaves as before.
+ * them is missing (ADR-023). Without the sync beans the chain behaves as before.
  */
 class TorgCodexSecurityConfigSyncFilterTest {
 

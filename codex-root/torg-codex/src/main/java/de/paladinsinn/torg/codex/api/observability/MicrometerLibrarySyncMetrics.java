@@ -22,7 +22,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * Micrometer meters of the distributed library sync (observability concept, ADR-023 amendment 2026-12-15):
+ * Micrometer meters of the distributed library sync (observability concept, ADR-023):
  * {@code torg.codex.library.sync.active} (workers on this replica), {@code torg.codex.library.sync.ended{reason}} and
  * {@code torg.codex.library.sync.restarted}. A stale run is counted by the replica whose watchdog announced it.
  */

@@ -25,8 +25,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Unit tests verifying {@link GenerationAwareSecurityContextRepository} protection against stale
- * request saves overwriting newer background batches (merged by another request, ADR-023 amendment
- * 2026-12-15), newer logins, or logged-out sessions.
+ * request saves overwriting newer background batches (merged by another request, ADR-023),
+ * newer logins, or logged-out sessions.
  */
 class GenerationAwareSecurityContextRepositoryTest {
 
@@ -63,7 +63,7 @@ class GenerationAwareSecurityContextRepositoryTest {
         SecurityContext loadedAtStart = repository.loadDeferredContext(slowGetReq).get();
         assertThat(principal(loadedAtStart).ownedCodexIds()).isEmpty();
 
-        // A concurrent request merges Batch 1 of the run (LibrarySyncMergeFilter, ADR-023 amendment 2026-12-15)
+        // A concurrent request merges Batch 1 of the run (LibrarySyncMergeFilter, ADR-023)
         // while slowGetReq is still rendering
         SecurityContext batchOneContext = contextWithBooks("424242", List.of("sourcebook-aysle"));
         MockHttpServletRequest mergingReq = new MockHttpServletRequest();

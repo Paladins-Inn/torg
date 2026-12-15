@@ -19,7 +19,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Configures parallel DriveThruRPG library page loading (ADR-023, amended 2026-12-13).
+ * Configures parallel DriveThruRPG library page loading (ADR-023).
  *
  * <pre>
  * drivethru:
@@ -34,7 +34,7 @@ import java.util.List;
  *
  * <p>The retries are declared with {@code @Retryable} on {@link de.paladinsinn.drivethru.client.DriveThruRPGClient}
  * and read the two properties through placeholders; a page that still fails counts as empty and marks the library
- * snapshot incomplete (ADR-023, amendment 2026-12-15).</p>
+ * snapshot incomplete (ADR-023).</p>
  */
 @Configuration
 @EnableConfigurationProperties(DriveThruLibraryLoadConfig.DriveThruLibraryLoadProperties.class)

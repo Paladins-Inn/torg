@@ -36,7 +36,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
- * Notification store shared by all replicas through cluster events (ADR-024, amendment 2026-12-15).
+ * Notification store shared by all replicas through cluster events (ADR-024).
  */
 class ReplicatingUserNotificationStoreTest {
 

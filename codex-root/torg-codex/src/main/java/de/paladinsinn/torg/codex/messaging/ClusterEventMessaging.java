@@ -6,8 +6,8 @@
 package de.paladinsinn.torg.codex.messaging;
 
 /**
- * Names shared by the publisher, the consumer and the binding configuration of the cluster events (ADR-003,
- * amendment 2026-12-15). The topology itself (exchange, stream queue, binding) is created by the Helm chart.
+ * Names shared by the publisher, the consumer and the binding configuration of the cluster events (ADR-003).
+ * The topology itself (exchange, stream queue, binding) is created by the Helm chart.
  */
 public final class ClusterEventMessaging {
 

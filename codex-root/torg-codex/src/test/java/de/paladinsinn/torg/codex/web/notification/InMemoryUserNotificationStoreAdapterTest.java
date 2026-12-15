@@ -24,7 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * This replica's idempotent, expiring copy of the pending notifications (ADR-024, amendment 2026-12-15).
+ * This replica's idempotent, expiring copy of the pending notifications (ADR-024).
  */
 class InMemoryUserNotificationStoreAdapterTest {
 

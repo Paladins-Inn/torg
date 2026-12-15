@@ -22,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Cluster events of the replicated notification store (ADR-024, amendment 2026-12-15): plain records that travel
+ * Cluster events of the replicated notification store (ADR-024): plain records that travel
  * as JSON over the broker.
  */
 class NotificationClusterEventsTest {

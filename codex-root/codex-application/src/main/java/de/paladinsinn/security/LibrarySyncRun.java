@@ -13,7 +13,7 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * A replica's view of one library sync run, built from the cluster events (ADR-023, amendment 2026-12-15).
+ * A replica's view of one library sync run, built from the cluster events (ADR-023).
  *
  * @param runId         sync run id
  * @param fingerprint   fingerprint of the API key the run belongs to

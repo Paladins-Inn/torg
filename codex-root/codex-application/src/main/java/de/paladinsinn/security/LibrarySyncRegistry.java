@@ -22,7 +22,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 
 /**
- * This replica's copy of all library sync runs, fed by the cluster events (ADR-023, amendment 2026-12-15).
+ * This replica's copy of all library sync runs, fed by the cluster events (ADR-023).
  *
  * <p>Every replica applies the same events in the same order (one broker stream, or in-process delivery), so all
  * copies converge. The rules:</p>

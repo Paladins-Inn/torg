@@ -78,8 +78,8 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
- * Unit tests for {@link DriveThruLibrarySynchronizer} with the distributed library sync (ADR-023, amendment
- * 2026-12-15; ADR-024): the worker never touches an {@code HttpSession}; it reports its run as
+ * Unit tests for {@link DriveThruLibrarySynchronizer} with the distributed library sync (ADR-023,
+ * ADR-024): the worker never touches an {@code HttpSession}; it reports its run as
  * {@link LibrarySyncState} cluster events (the start, heartbeats with every codex id found so far, exactly one final
  * state), stops on cancel requests and silently on newer epochs. Sessions take the state over in a request through
  * {@link LibrarySyncMergeFilter}, which several tests run to prove the effect on the session. The worker runs on a
@@ -545,7 +545,7 @@ class DriveThruLibrarySynchronizerTest {
         request(mergeFilter());
 
         assertThat(run().status())
-                .as("sign-out never ends a run (ADR-023, amendment 2026-12-15)")
+                .as("sign-out never ends a run (ADR-023)")
                 .isEqualTo(SyncStatus.REAUTH_REQUIRED);
         assertThat(session.getAttribute(CONTEXT_KEY)).as("the signed-out session is not resurrected").isNull();
         assertThat(session.getAttribute(DriveThruSessionSyncState.SYNC_STATE_KEY)).isNull();
@@ -571,7 +571,7 @@ class DriveThruLibrarySynchronizerTest {
 
     @Test
     void incompleteLibraryCompletesWithWhatWasFoundAndAsksToSignInAgain() throws NoValidTokenException {
-        // ADR-023, amendment 2026-12-15: pages DriveThruRPG did not deliver end the run as completed, not as failed.
+        // ADR-023: pages DriveThruRPG did not deliver end the run as completed, not as failed.
         when(driveThruRPGService.streamOwnedProductBatches(any(), any())).thenAnswer(invocation -> {
             LibraryBatchListener listener = invocation.getArgument(1);
             listener.onBatch(new DriveThruLibraryBatch(1, List.of(CORE_PRODUCT), CUSTOMER_ID));
@@ -671,7 +671,7 @@ class DriveThruLibrarySynchronizerTest {
         subject.startRun(generation, CHANNEL, FINGERPRINT, token(null));
 
         assertThat(run().status())
-                .as("an invalidated session never stops the run (ADR-023, amendment 2026-12-15)")
+                .as("an invalidated session never stops the run (ADR-023)")
                 .isEqualTo(SyncStatus.COMPLETED);
         MockHttpServletRequest late = new MockHttpServletRequest();
         late.setSession(session);

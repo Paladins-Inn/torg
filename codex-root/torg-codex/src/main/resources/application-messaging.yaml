@@ -1,4 +1,4 @@
-# RabbitMQ cluster events (ADR-003, amendment 2026-12-15), profile "messaging".
+# RabbitMQ cluster events (ADR-003), profile "messaging".
 # Follows the cluster manual "Messaging with Spring Boot": the application never declares anything. Vhost, user,
 # exchange "torg-codex.events", stream queue "torg-codex.cluster-events" and its binding come from the Helm chart /
 # Messaging Topology Operator; host, port, vhost and credentials come from the mounted configuration of the chart

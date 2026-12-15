@@ -52,7 +52,10 @@ We introduce a generic, event-driven asynchronous user notification subsystem bu
    * Because `EventSource` connections close and reopen across `302` redirects and full-page navigations, notifications remain buffered non-destructively per session channel (`<= 20` oldest items flushed on SSR `initialToasts` and initial SSE stream connect) until explicitly acknowledged.
    * `/js/notifications.js` deduplicates displayed notification UUIDs in `sessionStorage` and sends `POST /notifications/ack` (or `POST /admin/notifications/ack`) with a same-origin `X-CSRF-TOKEN` header only after Bootstrap Toast display succeeds.
    * Broadcasts mint a distinct notification UUID per recipient channel so one user acknowledging or closing a broadcast toast never dismisses it for other logged-in users.
-   * Active `SseEmitter`s are completed and channel state (including authenticated-channel registration) is cleared on logout (`POST /logout`) and `HttpSessionListener#sessionDestroyed`, with guards preventing late async events from recreating invalidated channels.
+   * Active `SseEmitter`s are completed and channel state (including authenticated-channel registration) is cleared at once on logout (`POST /logout`), with guards preventing late async events from recreating invalidated channels.
+   * Pending toasts expire `torg.codex.notifications.ttl` (default 1 h) after their creation; toasts of older sessions
+     are dropped. This expiry replaces the cleanup through `HttpSessionListener#sessionDestroyed`, which Spring
+     Session with `repository-type: default` does not deliver.
 
 4. **Severity Semantics, Surface Isolation, Security, and Logging**:
    * `INFO` and `SUCCESS` toasts auto-dismiss after `6000 ms` while remaining manually closeable; `WARNING` and `ERROR` toasts are sticky until explicitly closed.
@@ -60,10 +63,17 @@ We introduce a generic, event-driven asynchronous user notification subsystem bu
    * Reader and `/admin` controllers (`CodexNotificationController`, `AdminNotificationController`) remain strictly separated in `web.codex` and `web.admin` while sharing non-controller support/presentation types in `web.notification` mapped via MapStruct ({adr-014}).
    * SSE stream and acknowledgment requests are classified as background control traffic: logged at `TRACE` start/completion (never `DEBUG`/`INFO`) and excluded from `torg.codex.web.page` page timers ({adr-022}, {adr-023}).
 
-5. **Prominent Presentation, Notification History, and Library Sync Indicator** (amended 2026-12-13, because toasts were regularly overlooked):
-   * Toasts appear top-center over the content column (right of the desktop sidebar, below the mobile top bar) instead of the top-right corner. They use a solid severity-coloured surface (Bootstrap `text-bg-*` palette, WCAG AA text contrast) instead of the reader parchment, are wider, carry a stronger shadow, and slide in briefly (disabled under `prefers-reduced-motion`). Severity semantics and auto-dismiss timing (decision 4) are unchanged.
+5. **Prominent Presentation, Notification History, and Library Sync Indicator** (because toasts were regularly overlooked):
+   * Toasts appear top-center over the content column (right of the desktop sidebar, below the mobile top bar) instead of the top-right corner. They use a solid severity-coloured surface (Bootstrap `text-bg-*` palette, WCAG AA text contrast) instead of the reader parchment. `INFO` toasts use the gold of the separator line between sidebar and content (`--codex-brand-accent`) with dark text (WCAG AA) instead of blue. Toasts are wider, carry a stronger shadow, and slide in briefly (disabled under `prefers-reduced-motion`). Severity semantics and auto-dismiss timing (decision 4) are unchanged.
    * A bell control in the reader sidebar/mobile top bar (signed-in sessions only) and in the `/admin` sidebar/top bar lists the notifications shown in the current browser tab, with an unread counter that resets when the list is opened. The history lives client-side in `sessionStorage` (at most 20 entries, rendered via `textContent`, never `innerHTML`) and is cleared on any reader page rendered for a signed-out visitor, so it never outlives the sign-in in that tab and needs no server-side read state. The open list paints above content and toasts: because the sticky desktop sidebar forms its own stacking context, the sidebar is raised above the toast layer only while the list is open, so it never covers Bootstrap modals otherwise.
-   * A library sync indicator in the reader sidebar/mobile top bar shows the session's DriveThruRPG sync state: a "Loading library…" spinner while `RUNNING`, a "Library updated – Reload" button once a running sync completes (live only; pages rendered after completion already show the new library), and warning badges for `FAILED` and `REAUTH_REQUIRED`. Server-side rendering reads `DriveThruSessionSyncState` from the session; live changes are observed by a web-layer `HttpSessionAttributeListener` on that attribute and pushed as an `event: sync-status` frame (rendered JTE fragment) to the session's reader `SseEmitter`s, so `DriveThruLibrarySynchronizer` stays unaware of SSE and JTE.
+   * A library sync indicator in the reader sidebar/mobile top bar shows the session's DriveThruRPG sync state: a "Loading library…" spinner while `RUNNING`, a "Library updated – Reload" button once a running sync completes (live only; pages rendered after completion already show the new library), and warning badges for `FAILED` and `REAUTH_REQUIRED`. Server-side rendering reads `DriveThruSessionSyncState` from the session; live changes arrive as the sync status change events of decision 6 and are pushed as an `event: sync-status` frame (rendered JTE fragment) to the session's reader `SseEmitter`s, so `DriveThruLibrarySynchronizer` stays unaware of SSE and JTE. No `HttpSessionAttributeListener` is used.
+   * Every sync status change is announced as a toast: started, library updated, completed, failed, sign-in required,
+     interrupted and restarting, cancel requested, and cancelled.
+
+6. **Notifications Across Replicas**:
+   * Notifications (`UserNotificationPublished`), acknowledgements, and sync status changes travel as cluster events
+     ({adr-003}, {adr-023}), so a reader whose next request or SSE stream lands on another replica still gets them.
+   * Every replica keeps a copy of the pending toasts per channel and pushes to its local `SseEmitter`s.
 
 == Benefits for {system}
 
@@ -75,7 +85,10 @@ We introduce a generic, event-driven asynchronous user notification subsystem bu
 == Consequences and Challenges
 
 * **Long-Lived HTTP Connections**: Each signed-in open tab holds one asynchronous `SseEmitter` connection (`30m` default timeout with automatic browser `EventSource` reconnect while the session remains valid); reverse proxies should honor `X-Accel-Buffering: no`.
-* **In-Memory Single-Node Scope**: Active `SseEmitter` registries and session notification queues reside in JVM memory alongside `HttpSession`; multi-replica horizontal scaling would later require sticky sessions or an external event relay.
+* **In-Memory Scope per Replica**: Active `SseEmitter` registries and session notification queues reside in JVM
+  memory. Replicas that share the message broker keep a copy of the pending toasts per channel through the cluster
+  events (decision 6). Without the broker, the scope is a single node, and multi-replica horizontal scaling would
+  require sticky sessions or an external event relay.
 
 == Evaluated Options
 
@@ -94,8 +107,26 @@ We introduce a generic, event-driven asynchronous user notification subsystem bu
 * **Pros**: Full-duplex messaging channel.
 * **Cons**: Unnecessary protocol and dependency complexity (`spring-boot-starter-websocket`, client STOMP library) for unidirectional server-to-browser toast delivery and simple form-POST acknowledgments.
 
+== Changelog
+
+The following table lists the changes of this ADR.
+
+.Changes of ADR-024
+[cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Date | Change
+| 2026-12-15
+| Added notifications across replicas through cluster events, the expiry of pending toasts, a toast for every sync
+  status change, and gold `INFO` toasts.
+| 2026-12-13
+| Added the prominent toast presentation, the notification history, and the library sync indicator (decision 5).
+| 2026-11-16
+| Decision accepted.
+|===
+
 == Further Reading
 
+* {adr-003}
 * {adr-005}
 * {adr-014}
 * {adr-017}
@@ -104,21 +135,5 @@ We introduce a generic, event-driven asynchronous user notification subsystem bu
 * {adr-022}
 * {adr-023}
 * xref:08_concepts/observability.adoc[]
-
-== Amendment (2026-12-15): notifications across replicas
-
-* Notifications (`UserNotificationPublished`), acknowledgements and sync status changes travel as cluster events
-  ({adr-023}, amendment 2026-12-15), so a reader whose next request or SSE stream lands on another replica still gets
-  them. Every replica keeps a copy of the pending toasts per channel and pushes to its local `SseEmitter`s.
-* Pending toasts expire `torg.codex.notifications.ttl` (default 1 h) after their creation; toasts of older sessions are
-  dropped. This replaces the cleanup through `HttpSessionListener#sessionDestroyed`, which Spring Session with
-  `repository-type: default` does not deliver; sign-out still clears the channel at once.
-* The live library sync indicator of decision 5 is driven by these events; the `HttpSessionAttributeListener` is
-  removed.
-* Every sync status change is announced as a toast: started, library updated, completed, failed, sign-in required,
-  interrupted and restarting, cancel requested, cancelled.
-* `INFO` toasts use the gold of the separator line between sidebar and content (`--codex-brand-accent`) with dark
-  text (WCAG AA) instead of blue.
-* This lifts the "In-Memory Single-Node Scope" consequence for replicas that share the broker.
 
 <<<

@@ -12,7 +12,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import java.util.Objects;
 
 /**
- * Delivers cluster events in-process only, as Spring events (ADR-003, amendment 2026-12-15). Used without the
+ * Delivers cluster events in-process only, as Spring events (ADR-003). Used without the
  * profile {@code messaging}: local development, tests and deployments with a single replica.
  */
 public class LocalClusterEventPublisher implements ClusterEventPort {

@@ -22,7 +22,7 @@ import org.springframework.scheduling.TaskScheduler;
 import java.time.Clock;
 
 /**
- * Runtime of the distributed library sync (ADR-023, amendment 2026-12-15): the collaborators of the worker, the
+ * Runtime of the distributed library sync (ADR-023): the collaborators of the worker, the
  * sync meters and the watchdog, which every replica runs every heartbeat interval.
  */
 @Configuration(proxyBeanMethods = false)

@@ -13,7 +13,7 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * The reader cancelled a running library sync (ADR-023, amendment 2026-12-15). The worker stops at its next heartbeat
+ * The reader cancelled a running library sync (ADR-023). The worker stops at its next heartbeat
  * and confirms with {@link SyncStatus#CANCELLED}.
  *
  * @param runId       sync run id

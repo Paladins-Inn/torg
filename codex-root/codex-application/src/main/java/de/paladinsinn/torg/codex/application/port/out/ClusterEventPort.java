@@ -7,7 +7,7 @@ package de.paladinsinn.torg.codex.application.port.out;
 
 /**
  * Driven port publishing an event to every replica of the application, including the publishing one (ADR-003,
- * ADR-023, amendments 2026-12-15).
+ * ADR-023).
  *
  * <p>Each replica delivers a received event as a local application event, so consumers are ordinary event listeners
  * whether the event stayed in-process or travelled over the broker. Delivery may be asynchronous; consumers must be

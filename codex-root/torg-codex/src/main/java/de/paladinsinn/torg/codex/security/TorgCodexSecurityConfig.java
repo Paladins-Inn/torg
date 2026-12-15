@@ -187,7 +187,7 @@ public class TorgCodexSecurityConfig {
                 new ApiKeyAuthenticationFilter(authenticationManager);
         apiKeyFilter.setSessionAuthentication(sessionAuthentication);
 
-        // Distributed library sync (ADR-023, amendment 2026-12-15): the session takes the run state over in the
+        // Distributed library sync (ADR-023): the session takes the run state over in the
         // request thread, right after the security context is available and before header authentication.
         DriveThruLibrarySynchronizer librarySynchronizer = synchronizer.getIfAvailable();
         LibrarySyncRegistry runRegistry = syncRegistry.getIfAvailable();

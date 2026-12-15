@@ -34,8 +34,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 /**
- * Live library sync status pushes on status changes of this replica's run registry (ADR-024 decision 5,
- * amendment 2026-12-15). Successor of the former session attribute listener test: the change now arrives as a
+ * Live library sync status pushes on status changes of this replica's run registry (ADR-024 decision 5).
+ * Successor of the former session attribute listener test: the change now arrives as a
  * {@link LibrarySyncRunChanged} instead of a session attribute event.
  */
 class LibrarySyncStatusListenerTest {

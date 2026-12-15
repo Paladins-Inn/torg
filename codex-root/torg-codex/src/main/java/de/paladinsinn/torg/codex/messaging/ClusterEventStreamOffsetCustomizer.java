@@ -17,7 +17,7 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Lets a starting replica replay only the replay window of the stream queue (ADR-003, amendment 2026-12-15): the
+ * Lets a starting replica replay only the replay window of the stream queue (ADR-003): the
  * consumer argument {@code x-stream-offset} is the timestamp {@code now - replayWindow}. Older state is already in
  * the sessions. Other bindings stay untouched. The binder passes the
  * queue name as destination name and the group; the group is matched.

@@ -22,7 +22,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 /**
- * Notification store shared by all replicas (ADR-024, amendment 2026-12-15).
+ * Notification store shared by all replicas (ADR-024).
  *
  * <p>Every change is applied at once to this replica's in-memory copy, so the next request on this replica reads its
  * own writes, and is published as a cluster event ({@link NotificationEnqueued}, {@link NotificationsAcknowledged},

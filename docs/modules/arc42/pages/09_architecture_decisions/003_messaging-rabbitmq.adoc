@@ -1,5 +1,5 @@
 :adr-title: Asynchronous messaging
-:adr-state: Accepded
+:adr-state: Accepted
 :adr-date: 2024-10-06
 :adr-expires: ./.
 :adr-author: klenkes74
@@ -40,6 +40,22 @@ It can be easily provided and managed on k8s   via the operators provided by the
 
 The handling of **receiving** messages **has to** be separated from managing HTTP based synchronous communications.
 
+The Torg Codex uses the message broker for cluster events between its replicas:
+
+* The Torg Codex uses the cluster's shared RabbitMQ broker (cluster-gitops MADR-002) through Spring Cloud Stream and
+  its RabbitMQ binder (Spring Cloud 2026.0, {adr-039}). The binder is configured as the cluster manual prescribes: it
+  provisions nothing, because the application has no configure permission.
+* The microservice Helm chart (4.0.0) creates the topology as Messaging Topology Operator resources: the user, the
+  permission, the topic exchange `torg-codex.events`, the stream queue `torg-codex.cluster-events`, and the binding
+  `torg-codex.cluster.#`.
+* A stream queue fans every event out to all replicas without a queue per replica: each replica reads the stream
+  independently from an offset. This is how replicas of the same system share the library sync state and the
+  notifications ({adr-023}, {adr-024}).
+* Receiving stays separated from HTTP handling: the consumer only updates in-memory state that requests read
+  (package `de.paladinsinn.torg.codex.messaging`).
+* The profile `messaging` enables the cluster events. Without it, the events stay in-process (local development,
+  tests, one replica).
+
 
 == Consequences
 . Every SCS  **should** be split in at least three maven modules:
@@ -54,21 +70,23 @@ That way the model is shared between the http and messaging handling parts.
 Since this is within the SCS, it does not break the SCS architectural model but still fulfills the DRY principle.
 . The data transfer into the http handling part is done via the database used by the SCS.
   This adds to the latency to reach eventual consistency.
+. The replication between replicas of one system, such as the cluster events of the Torg Codex, needs no separate
+  Maven module for the messaging handling.
 
-== Amendment (2026-12-15): first use — cluster events of the Torg Codex
+== Changelog
 
-* The Torg Codex uses the cluster's shared RabbitMQ broker (cluster-gitops MADR-002) through Spring Cloud Stream and
-  its RabbitMQ binder (Spring Cloud 2026.0, {adr-039}), configured as the cluster manual prescribes: the binder
-  provisions nothing, because the application has no configure permission.
-* The topology — user, permission, topic exchange `torg-codex.events`, stream queue `torg-codex.cluster-events` and
-  the binding `torg-codex.cluster.#` — comes from the microservice Helm chart (4.0.0) as Messaging Topology Operator
-  resources.
-* A stream queue fans every event out to all replicas without a queue per replica: each replica reads the stream
-  independently from an offset. This is how replicas of the same system share the library sync state and the
-  notifications ({adr-023}, {adr-024}, amendments 2026-12-15).
-* Receiving stays separated from HTTP handling: the consumer only updates in-memory state that requests read
-  (package `de.paladinsinn.torg.codex.messaging`). This replication between replicas of one system needs no separate
-  Maven module.
-* The profile `messaging` enables it. Without it the events stay in-process (local development, tests, one replica).
+The following table lists the changes of this ADR.
+
+.Changes of ADR-003
+[cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Date | Change
+| 2026-12-16
+| State corrected to Accepted.
+| 2026-12-15
+| Added the first use: cluster events between the replicas of the Torg Codex.
+| 2024-10-06
+| Decision accepted.
+|===
 
 <<<

@@ -19,7 +19,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 
 /**
- * Collaborators of the library sync (ADR-023, amendment 2026-12-15): the required ones are checked, meters and clock
+ * Collaborators of the library sync (ADR-023): the required ones are checked, meters and clock
  * have defaults, and the default meters record nothing.
  */
 class LibrarySyncSupportTest {

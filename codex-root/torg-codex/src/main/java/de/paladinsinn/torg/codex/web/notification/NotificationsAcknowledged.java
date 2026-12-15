@@ -12,7 +12,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Cluster event: the reader acknowledged notifications of a session channel (ADR-024, amendment 2026-12-15).
+ * Cluster event: the reader acknowledged notifications of a session channel (ADR-024).
  *
  * <p>Every replica drops the notifications from its copy of the channel and remembers their ids, so a late or
  * repeated {@link NotificationEnqueued} for them does not show them again.</p>

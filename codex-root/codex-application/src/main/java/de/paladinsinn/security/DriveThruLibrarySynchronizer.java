@@ -46,7 +46,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Loads a reader's DriveThruRPG library in the background and spreads the result to every replica (FR-003, FR-004,
- * FR-006, FR-007, FR-009, FR-018, ADR-023 with amendment 2026-12-15, ADR-024).
+ * FR-006, FR-007, FR-009, FR-018, ADR-023, ADR-024).
  *
  * <p>The worker never touches an {@code HttpSession}. It reports its state as {@link LibrarySyncState} cluster
  * events: once at the start, every heartbeat interval with the complete set of codex ids found so far, and at once on
@@ -218,7 +218,7 @@ public class DriveThruLibrarySynchronizer {
 
     /**
      * Cancels the active run of the session at the reader's request: the session loses every publication role at
-     * once and its run counts as cancelled; the worker stops at its next heartbeat (ADR-023, amendment 2026-12-15).
+     * once and its run counts as cancelled; the worker stops at its next heartbeat (ADR-023).
      *
      * @param session           active HTTP session
      * @param channelId         session notification channel ID
@@ -478,8 +478,8 @@ public class DriveThruLibrarySynchronizer {
             return false;
         }
         if (!snapshot.complete()) {
-            // The run keeps what it found; the reader learns that a later sign-in loads the rest (ADR-023, amendment
-            // 2026-12-15). The incomplete snapshot is not cached.
+            // The run keeps what it found; the reader learns that a later sign-in loads the rest (ADR-023).
+            // The incomplete snapshot is not cached.
             support.metrics().ended(LibrarySyncMetrics.INCOMPLETE);
             log.atWarn()
                     .addKeyValue("event.action", "drivethru-sync-incomplete")

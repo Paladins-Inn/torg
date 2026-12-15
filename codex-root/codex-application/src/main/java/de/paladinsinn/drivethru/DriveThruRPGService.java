@@ -358,7 +358,7 @@ public class DriveThruRPGService {
      *
      * <p>A page DriveThruRPG does not deliver even after the client's retries counts as empty: the run
      * continues and returns an incomplete snapshot. Three such pages in a row end the run with an
-     * {@link AuthenticationServiceException} (ADR-023, amendment 2026-12-15).</p>
+     * {@link AuthenticationServiceException} (ADR-023).</p>
      *
      * @param token         valid DriveThruRPG session token (may be a key-free session copy)
      * @param batchListener callback receiving each page batch in ascending page order

@@ -73,7 +73,7 @@ public class NotificationConfiguration {
     }
 
     /**
-     * Notification store shared by all replicas (ADR-024, amendment 2026-12-15): changes go to this replica's
+     * Notification store shared by all replicas (ADR-024): changes go to this replica's
      * in-memory copy at once and to all replicas as cluster events; pending notifications, idle channels and
      * authenticated-channel registrations expire after {@code torg.codex.notifications.ttl}.
      *
@@ -125,7 +125,7 @@ public class NotificationConfiguration {
 
     /**
      * Pushes live library sync status changes of this replica's run registry to open reader pages (ADR-024
-     * decision 5, amendment 2026-12-15).
+     * decision 5).
      *
      * @param sseBroadcaster SSE broadcaster
      * @return listener on {@link de.paladinsinn.security.LibrarySyncRunChanged}
@@ -171,7 +171,7 @@ public class NotificationConfiguration {
 
     /**
      * Worker tasks keep the observation/MDC context of the caller but never its {@code SecurityContext}: the library
-     * sync runs for a reader, not as the reader (constitution, section II; ADR-023 amendment 2026-12-15).
+     * sync runs for a reader, not as the reader (constitution, section II; ADR-023).
      *
      * @param propagating decorator propagating the caller's thread-local context
      * @return decorator that additionally runs every task with an empty security context
@@ -188,7 +188,7 @@ public class NotificationConfiguration {
     }
 
     /**
-     * Scheduler of the library sync heartbeats and the watchdog (ADR-023, amendment 2026-12-15).
+     * Scheduler of the library sync heartbeats and the watchdog (ADR-023).
      *
      * @return scheduler with two threads
      */

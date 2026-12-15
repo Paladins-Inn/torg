@@ -71,6 +71,26 @@ Schema migrations are executed exclusively by the **`db-updater`** project, a de
 `db-updater` is the only component authorised to modify the database schema.
 It is executed as a Kubernetes Job *before* the new application version is rolled out.
 
+The changelogs of `codex-data` and `torg-images` are packaged into the image `torg-codex-db-update`. The image derives
+from the `db-updater` base image `quay.io/paladinsinn/db-updater`, as the `db-updater` documentation prescribes (entry
+point `/app/data/changelog.yaml`, run as a job before the rollout):
+
+* The bundle under `/app/data` is on the classpath. The changelogs need the Liquibase custom changes of `codex-data`
+  and include the changelog of `torg-images` from the classpath. Only the application's classpath layout preserves the
+  recorded changeset file names.
+* The GitHub workflow `torg-codex-db-update.yml` builds the public variant on every changelog change. It smoke-tests
+  the image against an empty PostgreSQL database in two runs; the check fails if the second run applies a changeset.
+  It pushes the image with the version of `torg-codex` to `quay.io/paladinsinn/torg-codex-db-update`.
+* The variant with the proprietary data loads ({adr-037}) is built and pushed only locally, to the private repository
+  `quay.io/klenkes74/torg-codex-db-update`. The cluster uses this variant.
+* The Helm chart `microservice` (from 3.1.0, `dbUpdate`) renders the job as an Argo CD `PreSync` hook. The GitOps
+  values switch it on for each application.
+* Until the job is switched on, the application keeps applying the same changelogs at startup. Both use the same file
+  names and the Liquibase lock, so either may run first.
+
+Details: xref:08_concepts/db-migrations.adoc#_packaging_and_running[Concept: Packaging and Running] and
+xref:07_deployment_view.adoc#_database_updater[Deployment View].
+
 The detailed rules, naming conventions, and worked examples are documented in
 xref:08_concepts/db-migrations.adoc[Concept: Zero-Downtime Database Migrations].
 
@@ -90,25 +110,18 @@ xref:08_concepts/db-migrations.adoc[Concept: Zero-Downtime Database Migrations].
 * The transition period (Phase 2) doubles the write load to the affected columns temporarily.
 * The `db-updater` job must succeed before the new application version can be deployed, adding a hard dependency to the pipeline.
 
-== Amendment 2026-12-15: packaging of the torg-codex changelogs
+== Changelog
 
-The changelogs of `codex-data` and `torg-images` are packaged into the image `torg-codex-db-update`, derived from the db-updater base image `quay.io/paladinsinn/db-updater`, as the db-updater documentation prescribes
-(entry point `/app/data/changelog.yaml`, run as job before the rollout).
+The following table lists the changes of this ADR.
 
-* The bundle under `/app/data` is put on the classpath, because the changelogs need the Liquibase custom changes of
-  `codex-data` and include the changelog of `torg-images` from the classpath, and because only the application's
-  classpath layout preserves the recorded changeset file names.
-* The GitHub workflow `torg-codex-db-update.yml` builds the public variant on every changelog change, smoke-tests it
-  against an empty PostgreSQL (two runs, the second must apply nothing) and pushes it with the version of
-  `torg-codex` to `quay.io/paladinsinn/torg-codex-db-update`. The variant with the proprietary data loads
-  ({adr-037}) is built and pushed only locally, to the private repository `quay.io/klenkes74/torg-codex-db-update`;
-  the cluster uses this one.
-* The job is rendered by the Helm chart `microservice` (from 3.1.0, `dbUpdate`) as Argo CD `PreSync` hook. It is
-  switched on per application in the GitOps values.
-* Until the job is switched on, the application keeps applying the same changelogs at startup.
-  Both use the same file names and the Liquibase lock, so either may run first.
-
-Details: xref:08_concepts/db-migrations.adoc#_packaging_and_running[Concept: Packaging and Running] and
-xref:07_deployment_view.adoc#_database_updater[Deployment View].
+.Changes of ADR-011
+[cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Date | Change
+| 2026-12-15
+| Added the packaging of the Torg Codex changelogs into the image `torg-codex-db-update`.
+| 2026-03-26
+| Decision accepted.
+|===
 
 <<<

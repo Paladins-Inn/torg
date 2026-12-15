@@ -23,7 +23,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Replication rules of the library sync registry (ADR-023, amendment 2026-12-15): epochs, owners, codex id union,
+ * Replication rules of the library sync registry (ADR-023): epochs, owners, codex id union,
  * cancellation, interruption, staleness and expiry.
  */
 class LibrarySyncRegistryTest {

@@ -1,7 +1,7 @@
-# Profile "redis" (ADR-027, amendments 2026-12-15): HTTP sessions in Redis (Spring Session). The microservice Helm
+# Profile "redis" (ADR-027): HTTP sessions in Redis (Spring Session). The microservice Helm
 # chart activates the profile and provides the connection (host, port, user, password config tree) in a second
 # application-redis.yaml (SPRING_CONFIG_ADDITIONAL_LOCATION). The library sync no longer writes into sessions outside
-# of requests (ADR-023 amendment), so the session store can be shared between replicas.
+# of requests (ADR-023), so the session store can be shared between replicas.
 spring:
   session:
     data:

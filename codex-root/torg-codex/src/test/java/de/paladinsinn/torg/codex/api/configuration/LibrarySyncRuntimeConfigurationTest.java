@@ -39,7 +39,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Wiring of the distributed library sync runtime (ADR-023, amendment 2026-12-15): sync meters only with a meter
+ * Wiring of the distributed library sync runtime (ADR-023): sync meters only with a meter
  * registry, the synchronizer's collaborators, and the watchdog scheduled every heartbeat interval.
  */
 class LibrarySyncRuntimeConfigurationTest {

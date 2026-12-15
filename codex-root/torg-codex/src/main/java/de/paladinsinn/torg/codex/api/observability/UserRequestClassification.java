@@ -57,7 +57,7 @@ public final class UserRequestClassification {
             return new Classification(RequestTier.USER_REQUEST, "auth", path);
         }
         if ("/library/sync/resume".equals(path)) {
-            // Sent by the browser itself when the sync indicator reports an interrupted sync (ADR-023 amendment).
+            // Sent by the browser itself when the sync indicator reports an interrupted sync (ADR-023).
             return new Classification(RequestTier.BACKGROUND_CONTROL, "library", path);
         }
         if ("/library/reload".equals(path) || path.startsWith("/library/")) {

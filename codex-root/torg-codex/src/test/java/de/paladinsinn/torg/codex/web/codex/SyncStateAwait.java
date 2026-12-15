@@ -21,7 +21,7 @@ import java.util.function.BooleanSupplier;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
 /**
- * Waits for the library sync state of a browser session (ADR-023, amendment 2026-12-15). The worker never writes the
+ * Waits for the library sync state of a browser session (ADR-023). The worker never writes the
  * session; a request of the session takes the run's state over in {@code LibrarySyncMergeFilter}. Waiting therefore
  * means performing reader requests with the session until the merged state shows.
  */

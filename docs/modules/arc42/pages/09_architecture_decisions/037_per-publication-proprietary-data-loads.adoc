@@ -1,6 +1,6 @@
 :adr-title: Per-Publication Proprietary Data Loads
-:adr-state: Proposed
-:adr-date: ./.
+:adr-state: Accepted
+:adr-date: 2026-12-16
 :adr-expires: ./.
 :adr-author: klenkes74
 :adr-body: klenkes74
@@ -92,5 +92,17 @@ New publications, such as Infiniverse titles, still need to be added to the cata
 * The CSV files must be kept in sync with the current schema when they are written. Later schema changes
   migrate the already-loaded rows like all other data.
 * The proprietary data is spread over several changelogs instead of one.
+
+== Changelog
+
+The following table lists the changes of this ADR.
+
+.Changes of ADR-037
+[cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Date | Change
+| 2026-12-16
+| Decision accepted.
+|===
 
 <<<
