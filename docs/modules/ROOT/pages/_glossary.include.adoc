@@ -6,7 +6,7 @@
 :gloss_hexagonal: xref:pandurart:ROOT:glossary.adoc#hexagonal-architecture[&uarr;Hexagonal Architecture]
 :gloss_principle-dry: xref:pandurart:ROOT:glossary.adoc#principle-dry[&uarr;DRY-Principle]
 :gloss_scs: xref:pandurart:ROOT:glossary.adoc#scs[&uarr;Self Contained System]
-:gloss_ports_adapters: xref:pandurart:ROOT:glossary.adocs#ports-and-adapters[&uarr;Ports and Adapters]
+:gloss_ports_adapters: xref:pandurart:ROOT:glossary.adoc#ports-and-adapters[&uarr;Ports and Adapters]
 :gloss_rpg: xref:pandurart:ROOT:glossary.adoc#rpg[&uarr;RPG (Role Playing Game)]
 :gloss_transclude: xref:pandurart:ROOT:glossary.adoc#transclude[&uarr;Transclude]
 :gloss_principle-solid: xref:pandurart:ROOT:glossary.adoc#principle-solid[&uarr;SOLID-Principle]

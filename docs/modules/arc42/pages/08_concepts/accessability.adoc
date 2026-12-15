@@ -11,7 +11,7 @@ Preliminary technical assessment of the public reader interface against WCAG 2.1
 |===
 |Assessment date |11 December 2026
 |Application |https://codex.torganized-play.org[https://codex.torganized-play.org]
-|Source repository |https://github.com/Paladins-Inn/torg-codex[Paladins-Inn/torg-codex]
+|Source repository |https://github.com/Paladins-Inn/torg[Paladins-Inn/torg]
 |Source revision inspected |`6f2afb4b2a99fbfb0cce006e2346f7bc34418432` (repository search result revision)
 |Scope |Public reader UI: home, category/filter/table, detail and sign-in templates; shared reader layout, navigation, notifications and reader CSS
 |Out of scope |Full administrative workflow, authenticated states requiring owner credentials, complete content corpus, third-party DriveThruRPG pages, full assistive-technology test campaign
@@ -599,7 +599,7 @@ A final conformance statement requires a complete evaluation of all relevant pag
 * W3C, WCAG 2.1 conformance requirements: https://www.w3.org/TR/WCAG21/#conformance[Conformance].
 * European Commission, Accessibility of websites and mobile applications: https://single-market-economy.ec.europa.eu/single-market/goods/european-standards/harmonised-standards/accessibility-websites-and-mobile-applications_en[overview of harmonised standards].
 * Torg Codex live site: https://codex.torganized-play.org/.
-* Torg Codex source repository: https://github.com/Paladins-Inn/torg-codex/.
+* Torg Codex source repository: https://github.com/Paladins-Inn/torg/.
 
 == 10. Limitations and reliance
 

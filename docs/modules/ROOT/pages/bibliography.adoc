@@ -27,11 +27,11 @@ The bibliography is shared between all components of the whole {system} project.
 | [[vernon-ddd-hexagonal,DDD-HEXAGONAL]]DDD-HEXAGONAL
 | **Vernon, Vaughn**, 'DDD and Hexagonal Architecture'. 17. Januar 2013, [Online]. Available: https://vaughnvernon.co/?p=879
 
-| [[vernon-implementing-ddd,IMPLEMENTING-DDD]]IMPLEMENTING-DDD
-| **Vernon, Vaughn**, 'Implementing Domain-Driven Design'. Addison-Wesley Professional, 2013. ISBN: 978-0321834577
-
-| [[richtlinie-barrierefreiheit,EU-BARIEREFREIHEIT]]EU-BARRIEREFREIHEIT
+| [[richtlinie-barrierefreiheit,EU-BARRIEREFREIHEIT]]EU-BARRIEREFREIHEIT
 | 'Richtlinie (EU) 2016/2102 des Europäischen Parlaments und des Rates vom 26. Oktober 2016 über den barrierefreien Zugang zu den Websites und mobilen Anwendungen öffentlicher Stellen'. 2016, [Online]. Available: https://digital-strategy.ec.europa.eu/de/policies/web-accessibility-directive-standards-and-harmonisation.
+
+| [[fowler-evodb,EVODB]]EVODB
+| **Fowler, Martin; Sadalage, Pramod J.**, 'Evolutionary Database Design'. martinfowler.com, [Online]. Available: https://martinfowler.com/articles/evodb.html
 
 | [[expand-contract-fowler,EXPAND-CONTRACT]]EXPAND-CONTRACT
 | **Fowler, Martin**, 'Expand Contract'. martinfowler.com, [Online]. Available: https://martinfowler.com/bliki/ExpandContract.html
@@ -39,8 +39,11 @@ The bibliography is shared between all components of the whole {system} project.
 | [[flexmark,FLEXMARK-JAVA]]FLEXMARK-JAVA
 | [Online]. flexmark-java — Java Markdown processor (CommonMark). Available: https://github.com/vsch/flexmark-java
 
-| [[fowler-evodb,EVODB]]EVODB
-| **Fowler, Martin; Sadalage, Pramod J.**, 'Evolutionary Database Design'. martinfowler.com, [Online]. Available: https://martinfowler.com/articles/evodb.html
+| [[vernon-implementing-ddd,IMPLEMENTING-DDD]]IMPLEMENTING-DDD
+| **Vernon, Vaughn**, 'Implementing Domain-Driven Design'. Addison-Wesley Professional, 2013. ISBN: 978-0321834577
+
+| [[jte,JTE]]JTE
+| [Online]. JTE template engine documentation. Available: https://jte.gg
 
 | [[liquibase,LIQUIBASE]]LIQUIBASE
 | [Online]. Liquibase — Database schema change management. Available: https://www.liquibase.org/documentation/index.html
@@ -48,23 +51,23 @@ The bibliography is shared between all components of the whole {system} project.
 | [[liquibase-zddt,LIQUIBASE-ZDDT]]LIQUIBASE-ZDDT
 | [Online]. Liquibase: Zero Downtime Deployments. Available: https://www.liquibase.com/blog/zero-downtime-deployments
 
-| [[fowler-parallel-change,PARALLEL-CHANGE]]PARALLEL-CHANGE
-| **Fowler, Martin**, 'ParallelChange'. martinfowler.com, [Online]. Available: https://martinfowler.com/bliki/ParallelChange.html
-
-| [[ambler-sadalage-refactoring-db,REFACTORING-DB]]REFACTORING-DB
-| **Ambler, Scott W.; Sadalage, Pramod J.**, 'Refactoring Databases: Evolutionary Database Design'. Addison-Wesley Professional, 2006. ISBN: 978-0321293534
-
-| [[jte,JTE]]JTE
-| [Online]. JTE template engine documentation. Available: https://jte.gg
+| [[nygard-adr,NYGARD-ADR]]NYGARD-ADR
+| **Nygard, Michael**, 'Documenting Architecture Decisions'. Cognitect (formerly Relevance) blog, 15 November 2011, [Online]. Available: https://www.cognitect.com/blog/2011/11/15/documenting-architecture-decisions
 
 | [[owasp-java-html,OWASP-JAVA-HTML]]OWASP-JAVA-HTML
 | [Online]. Java HTML Sanitizer (OWASP). Available: https://github.com/OWASP/java-html-sanitizer
 
-| [[graca-ports-adapters,PORTS-ADAPTERS]]PORTS-ADAPTERS
-| **Graça, Herberto**, 'Ports & Adapters Architecture'. 14. September 2017, [Online]. Available: https://herbertograca.com/2017/09/14/ports-adapters-architecture/
+| [[fowler-parallel-change,PARALLEL-CHANGE]]PARALLEL-CHANGE
+| **Fowler, Martin**, 'ParallelChange'. martinfowler.com, [Online]. Available: https://martinfowler.com/bliki/ParallelChange.html
 
 | [[parks01,PARKS01]]PARKS01
 | 'API versioning: URL vs Header vs Media Type versioning'. lonti, [Online]. Available: https://www.lonti.com/blog/api-versioning-url-vs-header-vs-media-type-versioning
+
+| [[graca-ports-adapters,PORTS-ADAPTERS]]PORTS-ADAPTERS
+| **Graça, Herberto**, 'Ports & Adapters Architecture'. 14. September 2017, [Online]. Available: https://herbertograca.com/2017/09/14/ports-adapters-architecture/
+
+| [[ambler-sadalage-refactoring-db,REFACTORING-DB]]REFACTORING-DB
+| **Ambler, Scott W.; Sadalage, Pramod J.**, 'Refactoring Databases: Evolutionary Database Design'. Addison-Wesley Professional, 2006. ISBN: 978-0321293534
 
 | [[sapl,SAPL]]SAPL
 | [Online]. The Streaming Attribute Policy Language and Engine. Available: https://sapl.io/

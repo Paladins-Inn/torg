@@ -7,6 +7,7 @@
 :adr-seq: 001
 :adr-short: ADR-{adr-seq}
 = {adr-short} -- {adr-title}
+include::partial$config.adoc[]
 
 
 
@@ -21,8 +22,6 @@
 | Valid from | {adr-date}
 | Expires | {adr-expires}
 |===
-
-include::partial$config.adoc[]
 
 
 == Context
@@ -39,7 +38,7 @@ discipline of architecture very important:
 
 
 == Decision
-We will document every architecture-level decision for DCIS and its core modules with an http://thinkrelevance.com/WordPress/2011/11/15/documenting-architecture-decisions[Architecture Decision Record].
+We will document every architecture-level decision for DCIS and its core modules with an Architecture Decision Record as described by Michael Nygard {nygard-adr}.
 These are a well structured, relatively lightweight way to capture architectural proposals. 
 They can serve as an artifact for discussion, and remain as an enduring record of the context and motivation of past decisions.
 

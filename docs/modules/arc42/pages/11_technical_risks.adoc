@@ -1,5 +1,4 @@
 = Risks and Technical Debts
-
 include::partial$config.adoc[]
 
 .Risks and technical debts
