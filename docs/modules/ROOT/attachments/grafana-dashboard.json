@@ -3041,7 +3041,7 @@
       },
       "gridPos": {
         "h": 8,
-        "w": 10,
+        "w": 12,
         "x": 6,
         "y": 20
       },
@@ -3169,8 +3169,8 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 4,
-        "x": 16,
+        "w": 3,
+        "x": 18,
         "y": 20
       },
       "targets": [
@@ -3264,7 +3264,11 @@
         "justifyMode": "center",
         "orientation": "auto",
         "wideLayout": true,
-        "showPercentChange": false
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 12,
+          "valueSize": 16
+        }
       },
       "description": "Consumers of the cluster event stream in RabbitMQ (${stream}) compared with the running application pods: red when fewer consumers than pods are subscribed, green when the numbers match, yellow when there are more consumers than pods."
     },
@@ -3278,8 +3282,8 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 4,
-        "x": 16,
+        "w": 3,
+        "x": 18,
         "y": 24
       },
       "targets": [
@@ -3330,7 +3334,11 @@
         "justifyMode": "center",
         "orientation": "auto",
         "wideLayout": true,
-        "showPercentChange": false
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 12,
+          "valueSize": 24
+        }
       },
       "description": "Messages that the cluster event stream (${stream}) holds. A stream keeps messages until its retention removes them, so the number is no backlog."
     },
@@ -3345,8 +3353,8 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 4,
-        "x": 20,
+        "w": 3,
+        "x": 21,
         "y": 20
       },
       "targets": [
@@ -3420,8 +3428,8 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 4,
-        "x": 20,
+        "w": 3,
+        "x": 21,
         "y": 24
       },
       "targets": [
