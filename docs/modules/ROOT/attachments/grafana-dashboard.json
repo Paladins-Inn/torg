@@ -3421,7 +3421,7 @@
       "id": 54,
       "type": "barchart",
       "title": "Redis reads",
-      "description": "Read accesses of Redis in the selected time range as one bar: hits in green on the left, misses in red on the right; the width of each part is its share of all reads.",
+      "description": "Read accesses of Redis in the selected time range as one bar: the share of hits in green on the left, the share of misses in red on the right. Each part shows its share in percent where it fits.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -3439,7 +3439,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "sum(increase(redis_keyspace_hits_total{namespace=\"torganized-play\", job=\"$job-redis\"}[$__range]))",
+          "expr": "100 * sum(increase(redis_keyspace_hits_total{namespace=\"torganized-play\", job=\"$job-redis\"}[$__range])) / ((sum(increase(redis_keyspace_hits_total{namespace=\"torganized-play\", job=\"$job-redis\"}[$__range])) + sum(increase(redis_keyspace_misses_total{namespace=\"torganized-play\", job=\"$job-redis\"}[$__range]))) > 0)",
           "legendFormat": "hits",
           "refId": "A",
           "instant": true,
@@ -3451,7 +3451,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "sum(increase(redis_keyspace_misses_total{namespace=\"torganized-play\", job=\"$job-redis\"}[$__range]))",
+          "expr": "100 * sum(increase(redis_keyspace_misses_total{namespace=\"torganized-play\", job=\"$job-redis\"}[$__range])) / ((sum(increase(redis_keyspace_hits_total{namespace=\"torganized-play\", job=\"$job-redis\"}[$__range])) + sum(increase(redis_keyspace_misses_total{namespace=\"torganized-play\", job=\"$job-redis\"}[$__range]))) > 0)",
           "legendFormat": "misses",
           "refId": "B",
           "instant": true,
@@ -3469,8 +3469,10 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
-          "decimals": 0,
+          "unit": "percent",
+          "decimals": 1,
+          "min": 0,
+          "max": 100,
           "color": {
             "mode": "palette-classic"
           },
@@ -3533,8 +3535,8 @@
       },
       "options": {
         "orientation": "horizontal",
-        "stacking": "percent",
-        "showValue": "always",
+        "stacking": "normal",
+        "showValue": "auto",
         "xField": "Time",
         "barWidth": 1,
         "groupWidth": 1,

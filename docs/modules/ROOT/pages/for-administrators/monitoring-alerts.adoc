@@ -247,8 +247,8 @@ number is no backlog.
 | Memory used by the Redis session store as share of its `maxmemory`: green up to 80 %, yellow up to 95 %, red above.
 
 | **Redis reads**
-| Read accesses of Redis in the selected time range as one bar: hits in green on the left, misses in red on the right.
-The width of each part is its share of all reads.
+| Read accesses of Redis in the selected time range as one bar: the share of hits in green on the left, the share of
+misses in red on the right. Each part shows its share in percent where it fits.
 
 | **<category>** (one graph for each category)
 | List views (blue) and detail views (orange) of the category per interval as stacked lines; the top line shows all
