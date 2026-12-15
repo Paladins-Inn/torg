@@ -20,3 +20,7 @@ Bugfixes and Chores (constitution, section 7); commits follow Conventional Commi
 * Spring Cloud 2025.1.1 → 2026.0.0 (Spring Cloud Stream 5.1.0). The release train no longer contains Spring Cloud
   Contract: the parent imports `spring-cloud-contract-dependencies` 5.0.3 separately, and the contract plugin uses the
   same version (5.0.2 → 5.0.3) (ADR-039).
+* The parent adds Jackson's Kotlin module (`tools.jackson.module:jackson-module-kotlin`, version from Spring Boot's
+  Jackson BOM). Kotlin reaches the applications through the OTLP exporter of `spring-boot-starter-opentelemetry`
+  (OkHttp is written in Kotlin); without the module Spring Cloud Function warned at every start. It adds
+  `kotlin-reflect` and only affects Kotlin classes.
