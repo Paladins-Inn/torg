@@ -132,17 +132,8 @@
       {
         "name": "category",
         "label": "Category",
-        "type": "query",
-        "datasource": {
-          "type": "prometheus",
-          "uid": "${datasource}"
-        },
-        "definition": "label_values(torg_codex_catalog_usage_category_total{namespace=\"torganized-play\", job=\"$job\"}, category)",
-        "query": {
-          "qryType": 1,
-          "query": "label_values(torg_codex_catalog_usage_category_total{namespace=\"torganized-play\", job=\"$job\"}, category)",
-          "refId": "PrometheusVariableQueryEditor-VariableQuery"
-        },
+        "type": "custom",
+        "query": "articles,cosms,decks,groups,vehicles,miracle-lists,miracles,perks,power-lists,powers,publications,races,shards,spell-lists,spells,tags,threats",
         "multi": true,
         "includeAll": true,
         "current": {
@@ -153,8 +144,98 @@
             "$__all"
           ]
         },
-        "refresh": 2,
-        "sort": 1,
+        "options": [
+          {
+            "text": "All",
+            "value": "$__all",
+            "selected": true
+          },
+          {
+            "text": "articles",
+            "value": "articles",
+            "selected": false
+          },
+          {
+            "text": "cosms",
+            "value": "cosms",
+            "selected": false
+          },
+          {
+            "text": "decks",
+            "value": "decks",
+            "selected": false
+          },
+          {
+            "text": "groups",
+            "value": "groups",
+            "selected": false
+          },
+          {
+            "text": "vehicles",
+            "value": "vehicles",
+            "selected": false
+          },
+          {
+            "text": "miracle-lists",
+            "value": "miracle-lists",
+            "selected": false
+          },
+          {
+            "text": "miracles",
+            "value": "miracles",
+            "selected": false
+          },
+          {
+            "text": "perks",
+            "value": "perks",
+            "selected": false
+          },
+          {
+            "text": "power-lists",
+            "value": "power-lists",
+            "selected": false
+          },
+          {
+            "text": "powers",
+            "value": "powers",
+            "selected": false
+          },
+          {
+            "text": "publications",
+            "value": "publications",
+            "selected": false
+          },
+          {
+            "text": "races",
+            "value": "races",
+            "selected": false
+          },
+          {
+            "text": "shards",
+            "value": "shards",
+            "selected": false
+          },
+          {
+            "text": "spell-lists",
+            "value": "spell-lists",
+            "selected": false
+          },
+          {
+            "text": "spells",
+            "value": "spells",
+            "selected": false
+          },
+          {
+            "text": "tags",
+            "value": "tags",
+            "selected": false
+          },
+          {
+            "text": "threats",
+            "value": "threats",
+            "selected": false
+          }
+        ],
         "hide": 0
       }
     ]
@@ -3723,6 +3804,113 @@
     },
     {
       "id": 59,
+      "type": "timeseries",
+      "title": "items",
+      "description": "Number of catalog retrievals per interval in this category: list views (torg_codex_catalog_usage_category_total, blue) and detail views (torg_codex_catalog_usage_detail_total, orange), stacked.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 6,
+        "x": 18,
+        "y": 29
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "sum(increase(torg_codex_catalog_usage_category_total{namespace=\"torganized-play\", job=\"$job\", category=\"items\"}[$__interval]))",
+          "legendFormat": "list views",
+          "refId": "A",
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "sum(increase(torg_codex_catalog_usage_detail_total{namespace=\"torganized-play\", job=\"$job\", category=\"items\"}[$__interval]))",
+          "legendFormat": "detail views",
+          "refId": "B",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 30,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            },
+            "axisPlacement": "auto",
+            "axisSoftMin": 0
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "decimals": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "A"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": [],
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "interval": "5m"
+    },
+    {
+      "id": 60,
       "type": "timeseries",
       "title": "${category}",
       "description": "Number of catalog retrievals per interval in this category: list views (torg_codex_catalog_usage_category_total, blue) and detail views (torg_codex_catalog_usage_detail_total, orange), stacked.",

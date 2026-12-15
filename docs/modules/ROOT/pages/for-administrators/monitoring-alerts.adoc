@@ -71,7 +71,8 @@ The dashboard has three variables:
 * **Datasource**: the Prometheus datasource.
 * **Instance**: the Prometheus `job` of {system}, `torg-codex-ng` or `torg-codex-ng-dev`. Change the values of the
   variable to the names of your releases.
-* **Category**: the catalog categories with their own retrieval graph (default: all).
+* **Category**: the catalog categories with a repeated retrieval graph, in a fixed order (default: all). `items` has
+  its own graph at the right end of the first row of the section and is not part of the variable.
 
 The queries select the namespace `torganized-play` and the container `microservice`. Adjust both if your
 installation uses other names.
@@ -80,10 +81,10 @@ The top row shows **CPU** on the left, the SLA gauges in the middle, and **Memor
 sections show the health of each pod with one line per pod, like the section **Server Health** of the CloudNativePG
 dashboard: **Application pods** for the pods of {system}, and **Database, Redis, and configuration watcher** for the
 PostgreSQL instances, the Redis session store, and the configuration watcher. The lines follow the pods that exist
-when the dashboard loads; scaling adds or removes lines. The next row
-shows the gauges of the database pool and of the sessions on top of each other on the left, the HTTP requests in the
-middle, and on the right the state of the cluster event stream and of Redis. The last row starts with a legend for the catalog graphs and the article views, followed by one small
-graph for each catalog category.
+when the dashboard loads; scaling adds or removes lines. The next row shows the gauges of the database pool and of
+the sessions on top of each other on the left, the HTTP requests in the middle, and on the right the state of the
+cluster event stream and of Redis. The last row starts with a legend for the catalog graphs, the article views, and
+the graph of `items`, followed by one small graph for each other catalog category.
 
 .Wireframe of the {system} dashboard, from top to bottom
 [plantuml, grafana-dashboard-wireframe, svg]
@@ -172,14 +173,20 @@ graph for each catalog category.
                                 changelog ████
                                 credits ██
                                 imprint █} | {<b>Article views
-                                              one line per article ~~~} | .
-    {<b>cosms
-     list + detail ~~} | {<b>decks
-                         list + detail ~~} | {<b>groups
-                                             list + detail ~~} | {<b>items
+                                              one line per article ~~~} | {<b>items
+                                                                           list + detail ~~}
+    {<b>articles
+     list + detail ~~} | {<b>cosms
+                         list + detail ~~} | {<b>decks
+                                             list + detail ~~} | {<b>groups
+                                                                 list + detail ~~}
+    {<b>vehicles
+     list + detail ~~} | {<b>miracle-lists
+                         list + detail ~~} | {<b>miracles
+                                             list + detail ~~} | {<b>perks
                                                                  list + detail ~~}
     {<b>…
-     one graph per category} | . | . | .
+     power-lists, powers, … threats} | . | . | .
   }
 }
 @endsalt
