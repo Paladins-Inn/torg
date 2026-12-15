@@ -474,7 +474,7 @@
           "fields": "",
           "values": false
         },
-        "orientation": "vertical",
+        "orientation": "horizontal",
         "showThresholdLabels": false,
         "showThresholdMarkers": true,
         "sizing": "auto",
@@ -650,7 +650,7 @@
           "fields": "",
           "values": false
         },
-        "orientation": "vertical",
+        "orientation": "horizontal",
         "showThresholdLabels": false,
         "showThresholdMarkers": true,
         "sizing": "auto",
@@ -826,7 +826,7 @@
           "fields": "",
           "values": false
         },
-        "orientation": "vertical",
+        "orientation": "horizontal",
         "showThresholdLabels": false,
         "showThresholdMarkers": true,
         "sizing": "auto",
@@ -1157,7 +1157,7 @@
           "fields": "",
           "values": false
         },
-        "orientation": "horizontal",
+        "orientation": "vertical",
         "showThresholdLabels": false,
         "showThresholdMarkers": true,
         "sizing": "auto",
@@ -1319,7 +1319,7 @@
           "fields": "",
           "values": false
         },
-        "orientation": "horizontal",
+        "orientation": "vertical",
         "showThresholdLabels": false,
         "showThresholdMarkers": true,
         "sizing": "auto",
