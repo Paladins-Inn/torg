@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.yaml.snakeyaml.Yaml;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
@@ -36,6 +37,13 @@ class LiquibaseChangelogGuardTest {
      */
     private static final String OPTIONAL_PROPRIETARY_DIRECTORY_PATTERN = "load/[^/]+/.+";
 
+    /**
+     * Data changesets of the catalog (ADR-037), such as the cross-publication corrections, stay in {@code changelog/} but
+     * are git-ignored like the proprietary loads. The master changelog includes them with {@code errorIfMissing: false};
+     * every file included that way is optional.
+     */
+    private static final Path MASTER_CHANGELOG = CHANGELOG_ROOT.resolve(Path.of("changelog", "db.changelog-master.yaml"));
+
     @Test
     void liquibaseYamlFilesMatchTheCapturedBaseline() throws Exception {
         Map<String, String> current = currentManifest();
@@ -53,8 +61,41 @@ class LiquibaseChangelogGuardTest {
         assertThat(isOptionalProprietary("changelog/db.changelog-master.yaml")).isFalse();
     }
 
+    @Test
+    void catalogDataChangesetsAreOptionalAndTheOthersAreNot() {
+        for (int sequence = 1; sequence <= 9; sequence++) {
+            assertThat(isOptionalProprietary("changelog/2026-12-15-%03d-migrate.yaml".formatted(sequence))).isTrue();
+        }
+        assertThat(isOptionalProprietary("changelog/2026-12-13-001-expand.yaml")).isFalse();
+    }
+
     private static boolean isOptionalProprietary(String file) {
-        return OPTIONAL_PROPRIETARY_FILE.equals(file) || file.matches(OPTIONAL_PROPRIETARY_DIRECTORY_PATTERN);
+        return OPTIONAL_PROPRIETARY_FILE.equals(file)
+                || file.matches(OPTIONAL_PROPRIETARY_DIRECTORY_PATTERN)
+                || optionallyIncludedChangelogs().contains(file);
+    }
+
+    /**
+     * Returns the files the master changelog includes with {@code errorIfMissing: false}, relative to {@link #CHANGELOG_ROOT}.
+     */
+    @SuppressWarnings("unchecked")
+    private static Set<String> optionallyIncludedChangelogs() {
+        Map<String, Object> master;
+        try {
+            master = new Yaml().load(Files.readString(MASTER_CHANGELOG));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        List<Map<String, Object>> entries = (List<Map<String, Object>>) master.getOrDefault("databaseChangeLog", List.of());
+        Set<String> optional = new TreeSet<>();
+        for (Map<String, Object> entry : entries) {
+            Map<String, Object> include = (Map<String, Object>) entry.get("include");
+            if (include != null && Boolean.FALSE.equals(include.get("errorIfMissing"))) {
+                Path resolved = Path.of("changelog").resolve(String.valueOf(include.get("file"))).normalize();
+                optional.add(resolved.toString().replace('\\', '/'));
+            }
+        }
+        return optional;
     }
 
     /**

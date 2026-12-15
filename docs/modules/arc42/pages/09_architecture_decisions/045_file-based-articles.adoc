@@ -52,8 +52,9 @@ any catalog text and is censored through the current user's `Censor` (`<IF:...>`
   `classpath*:articles/*.md` like a read-only table and caches the parsed list (Spring cache `articles`). Duplicate
   slugs or ids and files without valid front matter fail loudly. The driving port `ArticleQuery`
   (`ArticleQueryService`) lists by title and looks up by id or slug.
-. **Reader pages.** `CodexArticleController` serves `GET /articles/<slug>`; there is no `/articles` index. The footer
-  links the credits and the changelog directly. `UserRequestClassification` counts `/articles/**` as `reader-page`
+. **Reader pages.** `CodexArticleController` serves `GET /articles/<slug>`; there is no `/articles` index. The
+  "Reference" section of the reader sidebar links the changelog and the credits; the footer links the imprint
+  (`/articles/imprint`, legally required provider details). `UserRequestClassification` counts `/articles/**` as `reader-page`
   ({adr-040}).
 . **Read API unchanged.** `GET /api/articles` and `GET /api/articles/{id}` keep their paths, DTOs and ids and are not
   deprecated; `name` is the title, `clearanceLevel` is empty and `publications` is an empty list as before.

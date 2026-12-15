@@ -76,3 +76,89 @@ databaseChangeLog:
       # Proprietary per-publication data fix (ADR-037); absent in public checkouts.
       # noinspection YAMLSchemaValidation
       errorIfMissing: false
+  - include:
+      # Cross-publication catalog corrections (ADR-037): unique ids, publication assignments of reprints, weapon damage,
+      # vehicle weaponry, missing entries. They run after all data loads and are no-ops without the proprietary data.
+      file: 2026-12-15-003-migrate.yaml
+      relativeToChangelogFile: true
+      # Data changeset of the catalog (ADR-037): git-ignored, absent in public checkouts.
+      # noinspection YAMLSchemaValidation
+      errorIfMissing: false
+  - include:
+      file: 2026-12-15-004-migrate.yaml
+      relativeToChangelogFile: true
+      # Data changeset of the catalog (ADR-037): git-ignored, absent in public checkouts.
+      # noinspection YAMLSchemaValidation
+      errorIfMissing: false
+  - include:
+      file: 2026-12-15-005-migrate.yaml
+      relativeToChangelogFile: true
+      # Data changeset of the catalog (ADR-037): git-ignored, absent in public checkouts.
+      # noinspection YAMLSchemaValidation
+      errorIfMissing: false
+  - include:
+      file: 2026-12-15-006-migrate.yaml
+      relativeToChangelogFile: true
+      # Data changeset of the catalog (ADR-037): git-ignored, absent in public checkouts.
+      # noinspection YAMLSchemaValidation
+      errorIfMissing: false
+  - include:
+      file: 2026-12-15-007-migrate.yaml
+      relativeToChangelogFile: true
+      # Cross-publication correction with catalog content (ADR-037): git-ignored, absent in public checkouts.
+      # noinspection YAMLSchemaValidation
+      errorIfMissing: false
+  - include:
+      file: 2026-12-15-008-migrate.yaml
+      relativeToChangelogFile: true
+      # Cross-publication correction with catalog content (ADR-037): git-ignored, absent in public checkouts.
+      # noinspection YAMLSchemaValidation
+      errorIfMissing: false
+  - include:
+      file: ../load/material-free-rpg-day-special/material-free-rpg-day-special.yaml
+      relativeToChangelogFile: true
+      # Proprietary per-publication data load (ADR-037), after the corrections it builds on; absent in public checkouts.
+      # noinspection YAMLSchemaValidation
+      errorIfMissing: false
+  - include:
+      file: ../load/digital-nile-empire/digital-nile-empire.yaml
+      relativeToChangelogFile: true
+      # Proprietary supplement of a publication loaded by changeset 2 (ADR-037), after the corrections it builds on; absent in public checkouts.
+      # noinspection YAMLSchemaValidation
+      errorIfMissing: false
+  - include:
+      file: ../load/material-session-zero/material-session-zero.yaml
+      relativeToChangelogFile: true
+      # Proprietary per-publication data load (ADR-037), after the corrections it builds on; absent in public checkouts.
+      # noinspection YAMLSchemaValidation
+      errorIfMissing: false
+  - include:
+      file: ../load/campaign-operation-soft-sell/campaign-operation-soft-sell.yaml
+      relativeToChangelogFile: true
+      # Proprietary per-publication data load (ADR-037), after the corrections it builds on; absent in public checkouts.
+      # noinspection YAMLSchemaValidation
+      errorIfMissing: false
+  - include:
+      file: ../load/delphi-missions-pan-pacifica/delphi-missions-pan-pacifica.yaml
+      relativeToChangelogFile: true
+      # Proprietary per-publication data load (ADR-037), after the corrections it builds on; absent in public checkouts.
+      # noinspection YAMLSchemaValidation
+      errorIfMissing: false
+  - include:
+      file: ../load/delphi-missions-kanawa-operations/delphi-missions-kanawa-operations.yaml
+      relativeToChangelogFile: true
+      # Proprietary per-publication data load (ADR-037), after the corrections it builds on; absent in public checkouts.
+      # noinspection YAMLSchemaValidation
+      errorIfMissing: false
+  - include:
+      file: ../load/delphi-missions-gencon-adventures/delphi-missions-gencon-adventures.yaml
+      relativeToChangelogFile: true
+      # Proprietary per-publication data load (ADR-037), after the corrections it builds on; absent in public checkouts.
+      # noinspection YAMLSchemaValidation
+      errorIfMissing: false
+  - include:
+      file: 2026-12-15-009-migrate.yaml
+      relativeToChangelogFile: true
+      # Cross-publication correction with catalog content (ADR-037): git-ignored, absent in public checkouts.
+      # noinspection YAMLSchemaValidation
+      errorIfMissing: false

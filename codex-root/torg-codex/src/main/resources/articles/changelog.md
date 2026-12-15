@@ -9,6 +9,14 @@ id: b3a08d46-d21c-48f4-a733-db747f9051f3
 ## Version 1.3.1 (2026-12-15)
 * Fixed data loss that happened during the data migration from yaml based data to the new database.
 * Fixed wrongly classified entries during the data migration from yaml based data to the new database.
+* Added new publications (104 Threats, 3 Perks, 13 Items, 9 Vehicles, 2 Races, 1 Power List, 1 Spell List):
+  * Free RPG Day Special: 8 Threats, 6 Items
+  * Nile Empire Digital Only Set (supplement)
+  * Session Zero
+  * Pan-Pacifica - Operation Soft Sell: 50 Threats, 3 Perks, 3 Vehicles, 1 Races, 1 Power Lists
+  * Delphi Missions: Pan-Pacifica: 24 Threats, 6 Items, 5 Vehicles, 2 Shards
+  * Dr. Y and the Jiangshi & Kanawa Operations: 7 Threats, 1 Vehicles
+  * GenCon Adventures: 15 Threats, 1 Items
 
 ## Version 1.3.0 (2026-12-14)
 * Added discord bot. Invite the [Torg Codex Discord App](https://discord.com/oauth2/authorize?client_id=1581763075458203829) to ask questions via "/codex ". Try "/codex helm" for a list.

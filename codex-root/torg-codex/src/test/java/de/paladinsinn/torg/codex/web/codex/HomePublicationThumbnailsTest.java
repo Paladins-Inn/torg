@@ -25,6 +25,7 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
+import org.springframework.web.util.HtmlUtils;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -200,7 +201,8 @@ class HomePublicationThumbnailsTest {
         List<String> titles = new ArrayList<>();
         Matcher matcher = CARD_TITLE_PATTERN.matcher(sectionHtml);
         while (matcher.find()) {
-            titles.add(matcher.group(1).trim());
+            // titles are HTML-escaped in the page (e.g. "&amp;"); compare them with the plain publication names
+            titles.add(HtmlUtils.htmlUnescape(matcher.group(1).trim()));
         }
         return titles;
     }

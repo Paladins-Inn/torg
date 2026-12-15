@@ -69,6 +69,7 @@ The pod {system} contains the SCS application.
 The job _Database Initialization_ runs the database updater before the new application version is rolled out
 ({adr-011}).
 
+[#_database_updater]
 == Database Updater
 
 The database updater is the image `torg-codex-db-update`. It is derived from the db-updater base

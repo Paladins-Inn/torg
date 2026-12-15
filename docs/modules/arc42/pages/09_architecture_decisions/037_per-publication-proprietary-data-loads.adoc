@@ -56,9 +56,27 @@ New publications, such as Infiniverse titles, still need to be added to the cata
   holds data fixes. Such a directory carries no `torg_publication` rows, because the publication exists.
   Updates of existing rows are guarded by their old values in the `where` clause, so they are no-ops where they
   do not apply.
-. **Guard tests.** `LiquibaseChangelogGuardTest` treats every changelog below such a directory like
-  `load/torg-data-load.yaml`: its manifest entry and its changeset identities are checked only when the file
-  is present.
+. **Cross-publication corrections.** Corrections that span several publications (unique ids, publication assignments
+  of reprints, values the original import dropped, entries found missing by the PDF analysis) are regular dated
+  migrate changesets in `db/changelog/` (decision of 2026-12-15, first `2026-12-15-003-migrate` to
+  `2026-12-15-008-migrate`), included after the publication loads that existed when they were written. Publication
+  loads added later follow them in `db.changelog-master.yaml`, because they may assign entries the corrections created.
+  A book that prints a threat with other values
+  than the catalog gets its own entry named after the book (for example `TSE Assault Drone (RoP)`), and the book is
+  removed from the original entry. Perks of threats are stored as markup with entity references
+  (`<perk:slug>`, optionally followed by the printed details), so they render as links. Updates and assignment inserts are guarded and do
+  nothing where the proprietary data is absent; a changeset that inserts entries carries a precondition that marks it
+  as ran without changes on databases without catalog data. Since `2026-12-15-003-migrate`, catalog ids are unique
+  across all entity tables; corrections address entries by table and id.
+. **Data changesets of the catalog stay local.** Corrections and other data changesets of the catalog are git-ignored
+  like the per-publication directories and are never published, whether they carry catalog content (stat blocks, perks,
+  equipment, entries transcribed from the books) or only ids, assignments and guarded updates, which still reveal
+  values from the books (decision of 2026-12-15; today `2026-12-15-001-migrate` to `2026-12-15-009-migrate`). Such a
+  changeset keeps its path in `db/changelog/`, so its changeset identity does not change, and the master changelog
+  includes it with `errorIfMissing: false`, so a public checkout skips it.
+. **Guard tests.** `LiquibaseChangelogGuardTest` treats every changelog below such a directory, and every changelog
+  the master changelog includes with `errorIfMissing: false`, like `load/torg-data-load.yaml`: its manifest entry and
+  its changeset identities are checked only when the file is present.
 
 == Consequences
 

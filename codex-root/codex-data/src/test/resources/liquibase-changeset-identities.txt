@@ -20,3 +20,17 @@ load/alternative-home-rules/alternative-home-rules.yaml|alternative-home-rules-0
 load/alternative-home-rules/alternative-home-rules-002.yaml|alternative-home-rules-002|codex
 load/sourcebook-aysle/sourcebook-aysle.yaml|sourcebook-aysle-001|codex
 load/sourcebook-aysle/sourcebook-aysle-002.yaml|sourcebook-aysle-002|codex
+changelog/2026-12-15-003-migrate.yaml|2026-12-15-003-migrate|codex
+changelog/2026-12-15-004-migrate.yaml|2026-12-15-004-migrate|codex
+changelog/2026-12-15-005-migrate.yaml|2026-12-15-005-migrate|codex
+changelog/2026-12-15-006-migrate.yaml|2026-12-15-006-migrate|codex
+changelog/2026-12-15-007-migrate.yaml|2026-12-15-007-migrate|codex
+changelog/2026-12-15-008-migrate.yaml|2026-12-15-008-migrate|codex
+load/material-free-rpg-day-special/material-free-rpg-day-special.yaml|material-free-rpg-day-special-001|codex
+load/digital-nile-empire/digital-nile-empire.yaml|digital-nile-empire-001|codex
+load/material-session-zero/material-session-zero.yaml|material-session-zero-001|codex
+load/campaign-operation-soft-sell/campaign-operation-soft-sell.yaml|campaign-operation-soft-sell-001|codex
+load/delphi-missions-pan-pacifica/delphi-missions-pan-pacifica.yaml|delphi-missions-pan-pacifica-001|codex
+load/delphi-missions-kanawa-operations/delphi-missions-kanawa-operations.yaml|delphi-missions-kanawa-operations-001|codex
+load/delphi-missions-gencon-adventures/delphi-missions-gencon-adventures.yaml|delphi-missions-gencon-adventures-001|codex
+changelog/2026-12-15-009-migrate.yaml|2026-12-15-009-migrate|codex

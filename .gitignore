@@ -14,9 +14,23 @@ jte-classes/
 # Per-publication proprietary data loads (ADR-037)
 /codex-root/codex-data/src/main/resources/db/load/alternative-home-rules/
 /codex-root/codex-data/src/main/resources/db/load/sourcebook-aysle/
+/codex-root/codex-data/src/main/resources/db/load/material-free-rpg-day-special/
+/codex-root/codex-data/src/main/resources/db/load/digital-nile-empire/
+/codex-root/codex-data/src/main/resources/db/load/material-session-zero/
+/codex-root/codex-data/src/main/resources/db/load/campaign-operation-soft-sell/
+/codex-root/codex-data/src/main/resources/db/load/delphi-missions-pan-pacifica/
+/codex-root/codex-data/src/main/resources/db/load/delphi-missions-kanawa-operations/
+/codex-root/codex-data/src/main/resources/db/load/delphi-missions-gencon-adventures/
 # Data changesets of the catalog (ADR-037): local only, never published
 /codex-root/codex-data/src/main/resources/db/changelog/2026-12-15-001-migrate.yaml
 /codex-root/codex-data/src/main/resources/db/changelog/2026-12-15-002-migrate.yaml
+/codex-root/codex-data/src/main/resources/db/changelog/2026-12-15-003-migrate.yaml
+/codex-root/codex-data/src/main/resources/db/changelog/2026-12-15-004-migrate.yaml
+/codex-root/codex-data/src/main/resources/db/changelog/2026-12-15-005-migrate.yaml
+/codex-root/codex-data/src/main/resources/db/changelog/2026-12-15-006-migrate.yaml
+/codex-root/codex-data/src/main/resources/db/changelog/2026-12-15-007-migrate.yaml
+/codex-root/codex-data/src/main/resources/db/changelog/2026-12-15-008-migrate.yaml
+/codex-root/codex-data/src/main/resources/db/changelog/2026-12-15-009-migrate.yaml
 /node_modules/
 *.class
 *.log

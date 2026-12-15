@@ -1,3 +1,4 @@
+@import de.paladinsinn.torg.codex.domain.catalog.NavigationSection
 @param de.paladinsinn.torg.codex.web.codex.model.NavContextViewModel nav
 @param de.paladinsinn.torg.codex.web.notification.SyncIndicator syncIndicator = de.paladinsinn.torg.codex.web.notification.SyncIndicator.NONE
 
@@ -33,6 +34,18 @@
                                     </a>
                                 </li>
                             @endfor
+                            @if(group.section() == NavigationSection.REFERENCE)
+                                <li class="nav-item">
+                                    <a class="nav-link py-1" href="/articles/changelog">
+                                        <i class="bi bi-clock-history me-2"></i>Changelog
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link py-1" href="/articles/credits">
+                                        <i class="bi bi-award me-2"></i>Credits
+                                    </a>
+                                </li>
+                            @endif
                         </ul>
                     </div>
                 </div>

@@ -145,7 +145,7 @@ public class Threat extends TorgEntity {
     @Column(name = "item_id")
     private List<String> equipment = new ArrayList<>();
 
-    /** Slug ids of possessed perks. */
+    /** Possessed perks as markup: entity references {@code <perk:slug>}, optionally followed by printed details. */
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "torg_threat_perks", joinColumns = @JoinColumn(name = "threat_id"))
     @Column(name = "perk_id")

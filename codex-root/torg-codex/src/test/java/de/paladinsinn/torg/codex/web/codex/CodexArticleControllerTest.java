@@ -109,12 +109,30 @@ class CodexArticleControllerTest {
     }
 
     @Test
-    void theFooterLinksOnlyCreditsAndChangelog() throws Exception {
+    void theFooterLinksOnlyTheImprint() throws Exception {
         String html = mockMvc.perform(get("/articles/changelog")).andReturn().getResponse().getContentAsString();
         String footer = html.substring(html.indexOf("<footer"), html.indexOf("</footer>"));
 
-        assertThat(footer).contains("href=\"/articles/credits\"", "href=\"/articles/changelog\"")
-                .doesNotContain("href=\"/publications\"", "href=\"/articles\"", "href=\"/tags\"");
+        assertThat(footer).contains("href=\"/articles/imprint\"")
+                .doesNotContain("href=\"/articles/credits\"", "href=\"/articles/changelog\"",
+                        "href=\"/publications\"", "href=\"/articles\"", "href=\"/tags\"");
+    }
+
+    @Test
+    void theReferenceSectionOfTheSidebarLinksChangelogAndCredits() throws Exception {
+        String html = mockMvc.perform(get("/articles/changelog")).andReturn().getResponse().getContentAsString();
+        String reference = html.substring(html.indexOf("id=\"nav-section-reference\""));
+        reference = reference.substring(0, reference.indexOf("</ul>"));
+
+        assertThat(reference).contains("href=\"/articles/changelog\"", "href=\"/articles/credits\"");
+    }
+
+    @Test
+    void theImprintNamesTheLegallyRequiredDetails() throws Exception {
+        String html = mockMvc.perform(get("/articles/imprint")).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(html).contains("§ 5 DDG", "§ 18 Abs. 2 MStV", "mailto:");
     }
 
     @Test
