@@ -9,6 +9,9 @@ Bugfixes and Chores (constitution, section 7); commits follow Conventional Commi
 
 * SLO buckets `1500ms`, `2s`, `3s`, and `5s` for `http.server.requests` (previously `2s` and `3s`): the share of
   requests within the response time limits of US02 (1.5 s, 2 s, and 5 s) is now measurable.
+* Grafana dashboard for administrators (`docs/modules/ROOT/attachments/grafana-dashboard.json`): CPU, memory, the
+  Hikari pool, active sessions by sign-in, HTTP requests by status, catalog retrievals by category, and the response
+  time SLAs for web, API, and Discord.
 
 ## 1.4.0 (2026-12-15)
 
