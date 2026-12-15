@@ -118,9 +118,13 @@ logging:
 # The hand-written specifications stay the authoritative API contracts.
 springdoc:
   use-management-port: false
+  # Both are on without these switches, but springdoc then warns at every start that they are "enabled by default";
+  # stating them keeps Swagger UI and silences the warning.
   api-docs:
+    enabled: true
     path: /v3/api-docs
   swagger-ui:
+    enabled: true
     path: /swagger-ui.html
   paths-to-match:
     - /api/**
