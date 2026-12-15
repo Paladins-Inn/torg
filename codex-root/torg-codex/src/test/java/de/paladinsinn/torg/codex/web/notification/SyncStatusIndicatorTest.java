@@ -150,6 +150,10 @@ class SyncStatusIndicatorTest {
         assertThat(renderSync(SyncIndicator.FAILED)).contains("data-sync-state=\"failed\"", "Library sync failed");
         assertThat(renderSync(SyncIndicator.REAUTH_REQUIRED))
                 .contains("data-sync-state=\"reauth\"", "href=\"/login\"");
+        assertThat(renderSync(SyncIndicator.INTERRUPTED))
+                .contains("data-sync-state=\"interrupted\"", "spinner-border", "Library sync restarting");
+        assertThat(renderSync(SyncIndicator.CANCELLING))
+                .contains("data-sync-state=\"cancelling\"", "spinner-border", "Cancelling library sync");
     }
 
     @Test

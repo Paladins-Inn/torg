@@ -318,6 +318,15 @@ class ChoiceQuery {
 }
 
 
+interface ClusterEvent {
+}
+
+
+interface ClusterEventPort {
+	{method}  {abstract} +publish ( event : ClusterEvent ) : void
+}
+
+
 class CodexHomeOverview {
 	{field} -missingPublications : List
 	{field} -ownedPublications : List

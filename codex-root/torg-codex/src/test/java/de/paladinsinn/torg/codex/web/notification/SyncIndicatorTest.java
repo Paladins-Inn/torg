@@ -23,6 +23,14 @@ class SyncIndicatorTest {
     }
 
     @Test
+    void pageIndicatorShowsRestartAndCancellationOfTheDistributedSync() {
+        assertThat(SyncIndicator.forPage(SyncStatus.INTERRUPTED)).isEqualTo(SyncIndicator.INTERRUPTED);
+        assertThat(SyncIndicator.forPage(SyncStatus.CANCEL_REQUESTED)).isEqualTo(SyncIndicator.CANCELLING);
+        assertThat(SyncIndicator.forPage(SyncStatus.CANCELLED)).isEqualTo(SyncIndicator.NONE);
+        assertThat(SyncIndicator.forLiveChange(SyncStatus.CANCELLED)).isEqualTo(SyncIndicator.NONE);
+    }
+
+    @Test
     void liveIndicatorTurnsCompletionIntoReloadPrompt() {
         assertThat(SyncIndicator.forLiveChange(SyncStatus.COMPLETED)).isEqualTo(SyncIndicator.UPDATED);
         assertThat(SyncIndicator.forLiveChange(SyncStatus.RUNNING)).isEqualTo(SyncIndicator.RUNNING);

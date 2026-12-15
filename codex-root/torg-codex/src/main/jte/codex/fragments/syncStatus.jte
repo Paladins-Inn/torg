@@ -20,4 +20,12 @@
        href="/login">
         <i class="bi bi-key-fill me-1" aria-hidden="true"></i>Sign in again
     </a>
+@elseif(indicator == SyncIndicator.INTERRUPTED)
+    <span class="badge rounded-pill text-bg-warning codex-sync-badge" data-sync-state="interrupted">
+        <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>Library sync restarting…
+    </span>
+@elseif(indicator == SyncIndicator.CANCELLING)
+    <span class="badge rounded-pill text-bg-secondary codex-sync-badge" data-sync-state="cancelling">
+        <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>Cancelling library sync…
+    </span>
 @endif

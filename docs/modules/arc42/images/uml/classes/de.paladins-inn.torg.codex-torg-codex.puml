@@ -912,6 +912,15 @@ class ClearanceLevelConverter {
 }
 
 
+interface ClusterEvent {
+}
+
+
+interface ClusterEventPort {
+	{method}  {abstract} +publish ( event : ClusterEvent ) : void
+}
+
+
 class CodexArticleController {
 	{method} +article ( slug : String , authentication : Authentication , response : HttpServletResponse , model : Model ) : String
 }
@@ -3812,6 +3821,12 @@ enum Kind {
 }
 
 
+class LibrarySyncConfiguration {
+	{method} +librarySyncRegistry ( properties : LibrarySyncProperties ) : LibrarySyncRegistry
+	{method} +localClusterEventPublisher ( publisher : ApplicationEventPublisher ) : ClusterEventPort
+}
+
+
 class LibrarySyncStatusSessionListener {
 	{method} +attributeAdded ( event : HttpSessionBindingEvent ) : void
 	{method} +attributeReplaced ( event : HttpSessionBindingEvent ) : void
@@ -3873,6 +3888,12 @@ class ListPage {
 	{method} +nextPath () : String
 	{method} +query () : String
 	{method} +toString () : String
+}
+
+
+class LocalClusterEventPublisher {
+	{field} -publisher : ApplicationEventPublisher
+	{method} +publish ( event : ClusterEvent ) : void
 }
 
 
@@ -6241,7 +6262,9 @@ class Summary {
 
 
 enum SyncIndicator {
+	{field} +CANCELLING
 	{field} +FAILED
+	{field} +INTERRUPTED
 	{field} +NONE
 	{field} +REAUTH_REQUIRED
 	{field} +RUNNING
@@ -7717,6 +7740,7 @@ LinkedEntryViewModel *--  CatalogArea : targetArea
 Links "1" o-- "0..*"  Option : options
 ListPage "1" o-- "0..*"  Hit : hits
 ListPage *--  Chrome : chrome
+LocalClusterEventPublisher ..|>  ClusterEventPort
 Member *--  User : user
 Message "1" o-- "0..*"  Embed : embeds
 Message *--  AllowedMentions : allowedMentions

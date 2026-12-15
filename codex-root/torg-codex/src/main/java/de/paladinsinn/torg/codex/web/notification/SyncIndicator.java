@@ -25,7 +25,11 @@ public enum SyncIndicator {
     /** The sync failed; "Reload Library" retries it. */
     FAILED,
     /** The DriveThruRPG session expired; the user has to sign in again. */
-    REAUTH_REQUIRED;
+    REAUTH_REQUIRED,
+    /** The sync went silent and is being restarted (ADR-023, amendment 2026-12-15). */
+    INTERRUPTED,
+    /** The reader cancelled the sync; the worker has not confirmed yet. */
+    CANCELLING;
 
     /**
      * Maps the session's sync status to the indicator of a freshly rendered page.
@@ -41,7 +45,9 @@ public enum SyncIndicator {
             case RUNNING -> RUNNING;
             case FAILED -> FAILED;
             case REAUTH_REQUIRED -> REAUTH_REQUIRED;
-            case IDLE, COMPLETED -> NONE;
+            case INTERRUPTED -> INTERRUPTED;
+            case CANCEL_REQUESTED -> CANCELLING;
+            case IDLE, COMPLETED, CANCELLED -> NONE;
         };
     }
 

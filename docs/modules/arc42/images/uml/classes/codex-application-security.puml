@@ -250,6 +250,127 @@ class KeycloakEditorialPublicationRegistry {
 }
 
 
+class LibrarySyncCancelRequested {
+	{field} -fingerprint : ApiKeyFingerprint
+	{field} -requestedAt : Instant
+	{field} -runId : UUID
+	{method} +equals ( o : Object ) : boolean
+	{method} +fingerprint () : ApiKeyFingerprint
+	{method} +hashCode () : int
+	{method} +requestedAt () : Instant
+	{method} +runId () : UUID
+	{method} +toString () : String
+}
+
+
+class LibrarySyncInterrupted {
+	{field} -detectedAt : Instant
+	{field} -detectedBy : String
+	{field} -epoch : long
+	{field} -runId : UUID
+	{method} +detectedAt () : Instant
+	{method} +detectedBy () : String
+	{method} +epoch () : long
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +runId () : UUID
+	{method} +toString () : String
+}
+
+
+class LibrarySyncProperties {
+	{field} {static} +DEFAULT_HEARTBEAT_INTERVAL : Duration
+	{field} {static} +DEFAULT_REGISTRY_TTL : Duration
+	{field} {static} +REPLAY_HEARTBEATS : int
+	{field} {static} +STALE_HEARTBEATS : int
+	{field} -heartbeatInterval : Duration
+	{field} -registryTtl : Duration
+	{field} -replayWindow : Duration
+	{field} -replicaId : String
+	{field} -staleTimeout : Duration
+	{method}  {static} +defaults () : LibrarySyncProperties
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +heartbeatInterval () : Duration
+	{method} +registryTtl () : Duration
+	{method} +replayWindow () : Duration
+	{method} +replicaId () : String
+	{method} +staleTimeout () : Duration
+	{method} +toString () : String
+}
+
+
+class LibrarySyncRegistry {
+	{field} -clock : Clock
+	{field} -createdAt : Instant
+	{field} -runs : Cache
+	{method} +apply ( request : LibrarySyncCancelRequested ) : Outcome
+	{method} +apply ( interrupted : LibrarySyncInterrupted ) : Outcome
+	{method} +apply ( state : LibrarySyncState ) : Outcome
+	{method} +find ( runId : UUID ) : Optional
+	{method}  {static} -idsAfter ( status : SyncStatus , current : LibrarySyncRun , state : LibrarySyncState ) : List
+	{method} +isWarm ( staleTimeout : Duration ) : boolean
+	{method}  {static} -merge ( current : LibrarySyncRun , state : LibrarySyncState , now : Instant ) : LibrarySyncRun
+	{method}  {static} -newRun ( state : LibrarySyncState , now : Instant ) : LibrarySyncRun
+	{method} +size () : long
+	{method} +stale ( staleTimeout : Duration ) : List
+	{method}  {static} -statusAfter ( current : LibrarySyncRun , state : LibrarySyncState ) : SyncStatus
+	{method}  {static} -takeOver ( current : LibrarySyncRun , state : LibrarySyncState , now : Instant ) : LibrarySyncRun
+	{method}  {static} -union ( first : List , second : List ) : List
+	{method}  {static} -withStatus ( current : LibrarySyncRun , status : SyncStatus , ids : List , lastSeen : Instant ) : LibrarySyncRun
+}
+
+
+class LibrarySyncRun {
+	{field} -channelId : String
+	{field} -customerId : String
+	{field} -epoch : long
+	{field} -fingerprint : ApiKeyFingerprint
+	{field} -lastSeen : Instant
+	{field} -ownedCodexIds : List
+	{field} -owner : String
+	{field} -revision : long
+	{field} -runId : UUID
+	{method} +channelId () : String
+	{method} +customerId () : String
+	{method} +epoch () : long
+	{method} +equals ( o : Object ) : boolean
+	{method} +fingerprint () : ApiKeyFingerprint
+	{method} +hashCode () : int
+	{method} +lastSeen () : Instant
+	{method} +ownedCodexIds () : List
+	{method} +owner () : String
+	{method} +revision () : long
+	{method} +runId () : UUID
+	{method} +status () : SyncStatus
+	{method} +toString () : String
+}
+
+
+class LibrarySyncState {
+	{field} -channelId : String
+	{field} -customerId : String
+	{field} -epoch : long
+	{field} -fingerprint : ApiKeyFingerprint
+	{field} -ownedCodexIds : List
+	{field} -owner : String
+	{field} -runId : UUID
+	{field} -sentAt : Instant
+	{method} +channelId () : String
+	{method} +customerId () : String
+	{method} +epoch () : long
+	{method} +equals ( o : Object ) : boolean
+	{method} +fingerprint () : ApiKeyFingerprint
+	{method} +hashCode () : int
+	{method} +ownedCodexIds () : List
+	{method} +owner () : String
+	{method} +runId () : UUID
+	{method} +sentAt () : Instant
+	{method} +status () : SyncStatus
+	{method} +toString () : String
+}
+
+
 class NotLoggedInUserDetails {
 	{field} {static} -AUTHORITIES : List
 	{field} {static} +FREE_PRODUCT_ID : String
@@ -261,10 +382,20 @@ class NotLoggedInUserDetails {
 }
 
 
+enum Outcome {
+	{field} +CHANGED
+	{field} +REJECTED
+	{field} +UNCHANGED
+}
+
+
 enum SyncStatus {
+	{field} +CANCELLED
+	{field} +CANCEL_REQUESTED
 	{field} +COMPLETED
 	{field} +FAILED
 	{field} +IDLE
+	{field} +INTERRUPTED
 	{field} +REAUTH_REQUIRED
 	{field} +RUNNING
 }
@@ -277,6 +408,8 @@ ApiKeySessionAuthentication *--  GenerationAwareSecurityContextRepository : cont
 ApiKeySessionAuthentication -->  DriveThruLibrarySynchronizer : synchronizer
 DriveThruSessionSyncState *--  SyncStatus : status
 DriveThruUserDetails ..|>  DriveThruPublicationOwner
+LibrarySyncRun *--  SyncStatus : status
+LibrarySyncState *--  SyncStatus : status
 NotLoggedInUserDetails *--  NotLoggedInUserDetails : INSTANCE
 NotLoggedInUserDetails ..|>  DriveThruPublicationOwner
 
