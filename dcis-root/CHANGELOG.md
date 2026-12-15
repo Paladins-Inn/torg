@@ -11,6 +11,10 @@ Chores (constitution, section 7); commits follow Conventional Commits.
   a request carries the correlation id of the session (the `traceId` of its first request) or, without a session, the
   `traceId` of the request. Support finds all log lines of one user session; the HTTP session id is never logged.
 
+### Chores
+
+* Integration tests run against PostgreSQL 19 (`postgres:19-alpine`) instead of 17.
+
 ## Version 1.4.0 (2026-12-15)
 
 ### Chores

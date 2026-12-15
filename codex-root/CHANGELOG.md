@@ -21,6 +21,9 @@ Bugfixes and Chores (constitution, section 7); commits follow Conventional Commi
 * Request completion logs of `UserRequestLoggingFilter` follow the status (logging concept, ADR-022): successful
   requests at `DEBUG` (their volume is in `http.server.requests`), the domain outcomes `4xx` at `INFO`, and `5xx` and
   escaping exceptions at `WARN`. Production `INFO` logs no longer list every successful request.
+* Integration tests run against PostgreSQL 19 (`postgres:19-alpine`) instead of 17, like the production database
+  since 2026-12-15. `TestcontainersConfiguration` no longer takes the floating `postgres:latest`, and the CI check of
+  the `torg-codex-db-update` image uses the same image.
 
 ## 1.4.0 (2026-12-15)
 

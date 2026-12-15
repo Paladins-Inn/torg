@@ -38,7 +38,7 @@ class ProseListToMarkdownChangeIT {
 
     @Container
     @ServiceConnection
-    static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:17-alpine");
+    static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:19-alpine");
 
     @Autowired
     private JdbcTemplate jdbc;

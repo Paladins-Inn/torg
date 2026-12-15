@@ -18,7 +18,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class EntryTagSchemaIT {
 
     @Container
-    static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:17-alpine");
+    static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:19-alpine");
 
     @Test
     void assignmentsAreUniquePerEntryAndTagAndFollowTheirTag() throws Exception {

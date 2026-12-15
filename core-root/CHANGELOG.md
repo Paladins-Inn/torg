@@ -31,3 +31,4 @@ Bugfixes and Chores (constitution, section 7); commits follow Conventional Commi
   Jackson BOM). Kotlin reaches the applications through the OTLP exporter of `spring-boot-starter-opentelemetry`
   (OkHttp is written in Kotlin); without the module Spring Cloud Function warned at every start. It adds
   `kotlin-reflect` and only affects Kotlin classes.
+* The integration test of `torg-images` runs against PostgreSQL 19 (`postgres:19-alpine`) instead of 17.

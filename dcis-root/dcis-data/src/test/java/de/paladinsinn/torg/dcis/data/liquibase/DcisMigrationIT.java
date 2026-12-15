@@ -36,7 +36,7 @@ class DcisMigrationIT {
     private static final String CHANGELOG = "db/changelog/dcis.changelog-master.yaml";
 
     @Container
-    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine");
+    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:19-alpine");
 
     @Test
     void migratesOperativesOfTheOldSchema() throws Exception {

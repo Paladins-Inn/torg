@@ -26,7 +26,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class DeckSchemaIT {
 
     @Container
-    static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:17-alpine");
+    static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:19-alpine");
 
     private JdbcTemplate migrateSchemaOnly() throws Exception {
         DriverManagerDataSource source = new DriverManagerDataSource(

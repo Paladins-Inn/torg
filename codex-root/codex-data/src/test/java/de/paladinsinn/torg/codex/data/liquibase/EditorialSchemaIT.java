@@ -15,7 +15,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Testcontainers
 class EditorialSchemaIT {
     @Container
-    static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:17-alpine");
+    static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:19-alpine");
 
     @Test
     void freshAndUpgradedDatabasesAcceptLegacyWritersAndPreserveRows() throws Exception {

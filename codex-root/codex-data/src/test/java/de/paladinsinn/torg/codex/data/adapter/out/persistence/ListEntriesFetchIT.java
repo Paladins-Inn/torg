@@ -38,7 +38,7 @@ class ListEntriesFetchIT {
 
     @Container
     @ServiceConnection
-    static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:17-alpine");
+    static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:19-alpine");
 
     private final List<UUID> entries = List.of(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID());
 

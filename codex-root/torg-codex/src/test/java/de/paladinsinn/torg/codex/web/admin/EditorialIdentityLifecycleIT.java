@@ -50,7 +50,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @Testcontainers
 class EditorialIdentityLifecycleIT {
     @Container
-    static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:17-alpine");
+    static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:19-alpine");
     private static final String ISSUER = "https://editorial.test/realm", SUBJECT = "synthetic-editor";
     private Instant now = Instant.parse("2027-03-01T10:00:00Z");
 

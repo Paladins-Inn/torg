@@ -83,7 +83,7 @@ class PersistedDataSnapshotComparisonTest {
     @Container
     @ServiceConnection
     static PostgreSQLContainer<?> postgres =
-            new PostgreSQLContainer<>("postgres:17-alpine");
+            new PostgreSQLContainer<>("postgres:19-alpine");
 
     private final PersistenceEquivalenceHarness harness = new PersistenceEquivalenceHarness();
 

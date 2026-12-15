@@ -53,7 +53,7 @@ class LiquibaseImportIT {
     @Container
     @ServiceConnection
     static PostgreSQLContainer<?> postgres =
-            new PostgreSQLContainer<>("postgres:17-alpine");
+            new PostgreSQLContainer<>("postgres:19-alpine");
 
     // -----------------------------------------------------------------------
     // Liquibase tracking repositories

@@ -144,6 +144,15 @@
         </processorPath>
         <module name="torg-images" />
       </profile>
+      <profile name="Annotation profile for torg-observability" enabled="true">
+        <sourceOutputDir name="target/generated-sources/annotations" />
+        <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
+        <outputRelativeToContentRoot value="true" />
+        <processorPath useClasspath="false">
+          <entry name="$MAVEN_REPOSITORY$/org/projectlombok/lombok/1.18.48/lombok-1.18.48.jar" />
+        </processorPath>
+        <module name="torg-observability" />
+      </profile>
       <profile name="Annotation profile for de.paladins-inn:db-updater" enabled="true">
         <sourceOutputDir name="target/generated-sources/annotations" />
         <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
@@ -206,6 +215,7 @@
       <module name="torg-domain" options="-parameters" />
       <module name="torg-i18n" options="-parameters" />
       <module name="torg-images" options="-parameters -Amapstruct.defaultComponentModel=spring" />
+      <module name="torg-observability" options="-parameters" />
       <module name="torg-root" options="" />
       <module name="torganized-play" options="-parameters" />
     </option>
