@@ -48,8 +48,8 @@ Style Guide KSC-DF-107 {ksc-df-107}.
 . **Project changes.** The concept marks each project rule with [project]. The main changes are:
 * requirement keywords according to BCP 14 {rfc2119} {rfc8174} instead of "shall",
 * dates as `YYYY-MM-DD` according to ISO 8601 {iso-8601-1},
-* British English (en-GB) with -ise spellings, like the UI texts ({adr-044}); project terms from code, such as
-  "catalog", keep their spelling,
+* British English (en-GB), like the UI texts ({adr-044}), with -ise spellings and the serial (Oxford) comma;
+  project terms from code, such as "catalog", keep their spelling,
 * admonitions that are mapped to software risks,
 * a target for the sentence length and one action in each step.
 . **Scope.** Authors MUST apply the concept to these texts:

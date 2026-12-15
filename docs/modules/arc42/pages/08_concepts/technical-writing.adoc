@@ -121,8 +121,9 @@ Write: "Applied changesets MUST NOT change."
 
 == Series and Lists
 
-. Put a comma before "and" or "or" in a series of three or more items: "Liquibase, MapStruct, and Lombok". Use
-  semicolons between items that contain commas. [3.10]
+. Use the serial (Oxford) comma. Put a comma before "and" or "or" in a series of three or more items:
+  "Liquibase, MapStruct, and Lombok". The rule also applies in British English, although the GOV.UK style guide
+  {govuk-style} omits this comma. Use semicolons between items that contain commas. [3.10; project]
 . Place modifiers so that the reader knows which items they apply to. If necessary, repeat the preposition or split
   the sentence. [3.10.3]
 +
@@ -227,7 +228,7 @@ If more than one admonition applies, place the warning first, the caution second
 
 . Wrap AsciiDoc source lines at approximately 120 characters. [project]
 . Write British English (en-GB), like the UI texts in the resource bundles ({adr-044}). Use the -ise spelling:
-  "organise", "summarise". [project]
+  "organise", "summarise". Keep the serial (Oxford) comma, as Series and Lists requires. [project]
 . Keep the spelling of project terms that come from code, the API, or the UI, such as "catalog". [project]
 
 == Related Standards
@@ -250,7 +251,8 @@ understandable, and usable text.
 | {iec-82079-1} | Only referenced. It sets general requirements for the instructions for use of products.
 | {plain-guidelines} | Only referenced. Plain-language guidelines of the US federal government.
 | {ec-write-clearly} | Only referenced. Short plain-language guide of the European Commission.
-| {govuk-style} | Only referenced. Plain English style guide for GOV.UK content.
+| {govuk-style} | Only referenced. Plain English style guide for GOV.UK content. Its omission of the serial comma
+  does not apply.
 | {ms-style} | Only referenced. KSC-DF-107 bases its rules for computer interfaces (3.21) on the Microsoft Manual of
 Style, which this guide replaces.
 | {google-style} | Only referenced. Style guide for developer documentation.
