@@ -1,0 +1,7 @@
+# Test-only overrides, read by Spring Boot in addition to the application's application.yaml (classpath:/config/ wins).
+drivethru:
+  library:
+    load:
+      # Library pages are still retried (ADR-023, amendment 2026-12-15), but without the production wait of 20 s, which
+      # would exceed the time the tests wait for a sync to end.
+      page-retry-delay: 10ms
