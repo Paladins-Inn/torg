@@ -76,7 +76,11 @@ The dashboard has three variables:
 The queries select the namespace `torganized-play` and the container `microservice`. Adjust both if your
 installation uses other names.
 
-The top row shows **CPU** on the left, the SLA gauges in the middle, and **Memory** on the right. The second row
+The top row shows **CPU** on the left, the SLA gauges in the middle, and **Memory** on the right. Below it, two
+sections show the health of each pod with one line per pod, like the section **Server Health** of the CloudNativePG
+dashboard: **Application pods** for the pods of {system}, and **Database, Redis, and configuration watcher** for the
+PostgreSQL instances, the Redis session store, and the configuration watcher. The lines follow the pods that exist
+when the dashboard loads; scaling adds or removes lines. The next row
 shows the gauges of the database pool and of the sessions on top of each other on the left, and the HTTP requests on
 the right. The last row starts with a legend for the catalog graphs and the article views, followed by one small
 graph for each catalog category.
@@ -84,6 +88,15 @@ graph for each catalog category.
 [cols="1,3"]
 |===
 | Panel | Shows
+
+| **Application pods** (one line per pod)
+| Pod name; **Status** (`Up` when all containers are ready); **Restarts**; **Node**; **CPU** in cores; **Memory** as
+share of the memory limit (yellow from 75 %, red from 90 %); **DB pool** as share of Hikari connections in use (yellow
+from 70 %, red from 90 %); **Started**; **Version** (tag of the container image).
+
+| **Database, Redis, and configuration watcher** (one line per pod)
+| The same columns as for the application pods, with **Role** (`Primary` or `Replica` of the PostgreSQL cluster) and
+**Connections** (PostgreSQL backends or Redis clients) instead of the DB pool. Cells without a value show `–`.
 
 | **SLA web**, **SLA API**, **SLA Discord**
 | One column of gauges for each kind of request. Each column shows, from top to bottom, the share of requests answered

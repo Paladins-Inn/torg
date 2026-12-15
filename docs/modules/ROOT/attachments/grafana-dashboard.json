@@ -53,6 +53,64 @@
         "hide": 0
       },
       {
+        "name": "pod",
+        "label": "Application pods",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "definition": "query_result(max by (pod) (kube_pod_info{namespace=\"torganized-play\", pod=~\"$job-[0-9a-f]+-[a-z0-9]+\"}))",
+        "query": {
+          "qryType": 3,
+          "query": "query_result(max by (pod) (kube_pod_info{namespace=\"torganized-play\", pod=~\"$job-[0-9a-f]+-[a-z0-9]+\"}))",
+          "refId": "PrometheusVariableQueryEditor-VariableQuery"
+        },
+        "regex": "/pod=\"([^\"]+)\"/",
+        "multi": true,
+        "includeAll": true,
+        "current": {
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "refresh": 2,
+        "sort": 1,
+        "hide": 2
+      },
+      {
+        "name": "infra",
+        "label": "Database, Redis, and watcher pods",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "definition": "query_result(max by (pod) (kube_pod_info{namespace=\"torganized-play\", pod=~\"$job-([0-9]+|redis-[0-9]+|configuration-watcher-[0-9a-f]+-[a-z0-9]+)\"}))",
+        "query": {
+          "qryType": 3,
+          "query": "query_result(max by (pod) (kube_pod_info{namespace=\"torganized-play\", pod=~\"$job-([0-9]+|redis-[0-9]+|configuration-watcher-[0-9a-f]+-[a-z0-9]+)\"}))",
+          "refId": "PrometheusVariableQueryEditor-VariableQuery"
+        },
+        "regex": "/pod=\"([^\"]+)\"/",
+        "multi": true,
+        "includeAll": true,
+        "current": {
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "refresh": 2,
+        "sort": 1,
+        "hide": 2
+      },
+      {
         "name": "category",
         "label": "Category",
         "type": "query",
@@ -1006,7 +1064,7 @@
     {
       "id": 7,
       "type": "row",
-      "title": "Database, sessions, and traffic",
+      "title": "Application pods",
       "collapsed": false,
       "gridPos": {
         "h": 1,
@@ -1018,6 +1076,1604 @@
     },
     {
       "id": 8,
+      "type": "text",
+      "title": "Pod",
+      "transparent": true,
+      "gridPos": {
+        "h": 1,
+        "w": 3,
+        "x": 0,
+        "y": 10
+      },
+      "options": {
+        "mode": "markdown",
+        "content": ""
+      }
+    },
+    {
+      "id": 9,
+      "type": "text",
+      "title": "Status",
+      "transparent": true,
+      "gridPos": {
+        "h": 1,
+        "w": 2,
+        "x": 3,
+        "y": 10
+      },
+      "options": {
+        "mode": "markdown",
+        "content": ""
+      }
+    },
+    {
+      "id": 10,
+      "type": "text",
+      "title": "Restarts",
+      "transparent": true,
+      "gridPos": {
+        "h": 1,
+        "w": 2,
+        "x": 5,
+        "y": 10
+      },
+      "options": {
+        "mode": "markdown",
+        "content": ""
+      }
+    },
+    {
+      "id": 11,
+      "type": "text",
+      "title": "Node",
+      "transparent": true,
+      "gridPos": {
+        "h": 1,
+        "w": 3,
+        "x": 7,
+        "y": 10
+      },
+      "options": {
+        "mode": "markdown",
+        "content": ""
+      }
+    },
+    {
+      "id": 12,
+      "type": "text",
+      "title": "CPU (cores)",
+      "transparent": true,
+      "gridPos": {
+        "h": 1,
+        "w": 4,
+        "x": 10,
+        "y": 10
+      },
+      "options": {
+        "mode": "markdown",
+        "content": ""
+      }
+    },
+    {
+      "id": 13,
+      "type": "text",
+      "title": "Memory (% of limit)",
+      "transparent": true,
+      "gridPos": {
+        "h": 1,
+        "w": 3,
+        "x": 14,
+        "y": 10
+      },
+      "options": {
+        "mode": "markdown",
+        "content": ""
+      }
+    },
+    {
+      "id": 14,
+      "type": "text",
+      "title": "DB pool (% active)",
+      "transparent": true,
+      "gridPos": {
+        "h": 1,
+        "w": 3,
+        "x": 17,
+        "y": 10
+      },
+      "options": {
+        "mode": "markdown",
+        "content": ""
+      }
+    },
+    {
+      "id": 15,
+      "type": "text",
+      "title": "Started",
+      "transparent": true,
+      "gridPos": {
+        "h": 1,
+        "w": 2,
+        "x": 20,
+        "y": 10
+      },
+      "options": {
+        "mode": "markdown",
+        "content": ""
+      }
+    },
+    {
+      "id": 16,
+      "type": "text",
+      "title": "Version",
+      "transparent": true,
+      "gridPos": {
+        "h": 1,
+        "w": 2,
+        "x": 22,
+        "y": 10
+      },
+      "options": {
+        "mode": "markdown",
+        "content": ""
+      }
+    },
+    {
+      "id": 17,
+      "type": "text",
+      "title": "",
+      "transparent": true,
+      "gridPos": {
+        "h": 3,
+        "w": 3,
+        "x": 0,
+        "y": 11
+      },
+      "options": {
+        "mode": "html",
+        "content": "<table style=\"width:100%; height:100%; border:0px solid black;\"><td style=\"text-align:center; vertical-align:middle; border:0px solid black;\"><p style=\"font-size:1.1em;\">${pod}</p></td></table>"
+      },
+      "repeat": "pod",
+      "repeatDirection": "v"
+    },
+    {
+      "id": 18,
+      "type": "stat",
+      "title": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 2,
+        "x": 3,
+        "y": 11
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "min(kube_pod_container_status_ready{namespace=\"torganized-play\", pod=~\"${pod}\"})",
+          "legendFormat": "",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Down",
+                  "index": 0
+                },
+                "1": {
+                  "text": "Up",
+                  "index": 1
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "dark-red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "repeat": "pod",
+      "repeatDirection": "v"
+    },
+    {
+      "id": 19,
+      "type": "stat",
+      "title": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 2,
+        "x": 5,
+        "y": 11
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "sum(kube_pod_container_status_restarts_total{namespace=\"torganized-play\", pod=~\"${pod}\"})",
+          "legendFormat": "",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 5
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "repeat": "pod",
+      "repeatDirection": "v"
+    },
+    {
+      "id": 20,
+      "type": "stat",
+      "title": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 3,
+        "x": 7,
+        "y": 11
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "kube_pod_info{namespace=\"torganized-play\", pod=~\"${pod}\"}",
+          "legendFormat": "{{node}}",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "name",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "repeat": "pod",
+      "repeatDirection": "v"
+    },
+    {
+      "id": 21,
+      "type": "timeseries",
+      "title": "",
+      "description": "CPU usage of the pod in cores.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 4,
+        "x": 10,
+        "y": 11
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "sum(rate(container_cpu_usage_seconds_total{namespace=\"torganized-play\", pod=~\"${pod}\", container!=\"\", container!=\"POD\"}[$__rate_interval]))",
+          "legendFormat": "cores",
+          "refId": "A",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto",
+            "axisSoftMin": 0
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "decimals": 3
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": [],
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "repeat": "pod",
+      "repeatDirection": "v"
+    },
+    {
+      "id": 22,
+      "type": "gauge",
+      "title": "",
+      "description": "Working set of the pod as share of its memory limit.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 3,
+        "x": 14,
+        "y": 11
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "100 * sum(container_memory_working_set_bytes{namespace=\"torganized-play\", pod=~\"${pod}\", container!=\"\", container!=\"POD\"}) / sum(kube_pod_container_resource_limits{namespace=\"torganized-play\", pod=~\"${pod}\", resource=\"memory\"})",
+          "legendFormat": "memory",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 75
+              },
+              {
+                "color": "red",
+                "value": 90
+              }
+            ]
+          },
+          "decimals": 0,
+          "min": 0,
+          "max": 100
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "horizontal",
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true,
+        "sizing": "auto",
+        "minVizHeight": 20,
+        "minVizWidth": 20
+      },
+      "repeat": "pod",
+      "repeatDirection": "v"
+    },
+    {
+      "id": 23,
+      "type": "gauge",
+      "title": "",
+      "description": "Hikari connections in use as share of the pool size.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 3,
+        "x": 17,
+        "y": 11
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "100 * sum(hikaricp_connections_active{namespace=\"torganized-play\", pod=~\"${pod}\"}) / sum(hikaricp_connections_max{namespace=\"torganized-play\", pod=~\"${pod}\"})",
+          "legendFormat": "pool",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 70
+              },
+              {
+                "color": "red",
+                "value": 90
+              }
+            ]
+          },
+          "decimals": 0,
+          "min": 0,
+          "max": 100
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "horizontal",
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true,
+        "sizing": "auto",
+        "minVizHeight": 20,
+        "minVizWidth": 20
+      },
+      "repeat": "pod",
+      "repeatDirection": "v"
+    },
+    {
+      "id": 24,
+      "type": "stat",
+      "title": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 2,
+        "x": 20,
+        "y": 11
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "max(kube_pod_start_time{namespace=\"torganized-play\", pod=~\"${pod}\"}) * 1000",
+          "legendFormat": "",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "dateTimeFromNow",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "dark-blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "repeat": "pod",
+      "repeatDirection": "v"
+    },
+    {
+      "id": 25,
+      "type": "stat",
+      "title": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 2,
+        "x": 22,
+        "y": 11
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "max by (version) (label_replace(kube_pod_container_info{namespace=\"torganized-play\", pod=~\"${pod}\", container!~\".*exporter.*\"}, \"version\", \"$1\", \"image_spec\", \"[^@]*:([^:@]+)(@.*)?\"))",
+          "legendFormat": "{{version}}",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "dark-blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "name",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "repeat": "pod",
+      "repeatDirection": "v"
+    },
+    {
+      "id": 26,
+      "type": "row",
+      "title": "Database, Redis, and configuration watcher",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 14
+      },
+      "panels": []
+    },
+    {
+      "id": 27,
+      "type": "text",
+      "title": "Pod",
+      "transparent": true,
+      "gridPos": {
+        "h": 1,
+        "w": 3,
+        "x": 0,
+        "y": 15
+      },
+      "options": {
+        "mode": "markdown",
+        "content": ""
+      }
+    },
+    {
+      "id": 28,
+      "type": "text",
+      "title": "Status",
+      "transparent": true,
+      "gridPos": {
+        "h": 1,
+        "w": 2,
+        "x": 3,
+        "y": 15
+      },
+      "options": {
+        "mode": "markdown",
+        "content": ""
+      }
+    },
+    {
+      "id": 29,
+      "type": "text",
+      "title": "Role",
+      "transparent": true,
+      "gridPos": {
+        "h": 1,
+        "w": 2,
+        "x": 5,
+        "y": 15
+      },
+      "options": {
+        "mode": "markdown",
+        "content": ""
+      }
+    },
+    {
+      "id": 30,
+      "type": "text",
+      "title": "Restarts",
+      "transparent": true,
+      "gridPos": {
+        "h": 1,
+        "w": 2,
+        "x": 7,
+        "y": 15
+      },
+      "options": {
+        "mode": "markdown",
+        "content": ""
+      }
+    },
+    {
+      "id": 31,
+      "type": "text",
+      "title": "Node",
+      "transparent": true,
+      "gridPos": {
+        "h": 1,
+        "w": 2,
+        "x": 9,
+        "y": 15
+      },
+      "options": {
+        "mode": "markdown",
+        "content": ""
+      }
+    },
+    {
+      "id": 32,
+      "type": "text",
+      "title": "CPU (cores)",
+      "transparent": true,
+      "gridPos": {
+        "h": 1,
+        "w": 4,
+        "x": 11,
+        "y": 15
+      },
+      "options": {
+        "mode": "markdown",
+        "content": ""
+      }
+    },
+    {
+      "id": 33,
+      "type": "text",
+      "title": "Memory (% of limit)",
+      "transparent": true,
+      "gridPos": {
+        "h": 1,
+        "w": 3,
+        "x": 15,
+        "y": 15
+      },
+      "options": {
+        "mode": "markdown",
+        "content": ""
+      }
+    },
+    {
+      "id": 34,
+      "type": "text",
+      "title": "Connections",
+      "transparent": true,
+      "gridPos": {
+        "h": 1,
+        "w": 2,
+        "x": 18,
+        "y": 15
+      },
+      "options": {
+        "mode": "markdown",
+        "content": ""
+      }
+    },
+    {
+      "id": 35,
+      "type": "text",
+      "title": "Started",
+      "transparent": true,
+      "gridPos": {
+        "h": 1,
+        "w": 2,
+        "x": 20,
+        "y": 15
+      },
+      "options": {
+        "mode": "markdown",
+        "content": ""
+      }
+    },
+    {
+      "id": 36,
+      "type": "text",
+      "title": "Version",
+      "transparent": true,
+      "gridPos": {
+        "h": 1,
+        "w": 2,
+        "x": 22,
+        "y": 15
+      },
+      "options": {
+        "mode": "markdown",
+        "content": ""
+      }
+    },
+    {
+      "id": 37,
+      "type": "text",
+      "title": "",
+      "transparent": true,
+      "gridPos": {
+        "h": 3,
+        "w": 3,
+        "x": 0,
+        "y": 16
+      },
+      "options": {
+        "mode": "html",
+        "content": "<table style=\"width:100%; height:100%; border:0px solid black;\"><td style=\"text-align:center; vertical-align:middle; border:0px solid black;\"><p style=\"font-size:1.1em;\">${infra}</p></td></table>"
+      },
+      "repeat": "infra",
+      "repeatDirection": "v"
+    },
+    {
+      "id": 38,
+      "type": "stat",
+      "title": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 2,
+        "x": 3,
+        "y": 16
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "min(kube_pod_container_status_ready{namespace=\"torganized-play\", pod=~\"${infra}\"})",
+          "legendFormat": "",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Down",
+                  "index": 0
+                },
+                "1": {
+                  "text": "Up",
+                  "index": 1
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "dark-red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "repeat": "infra",
+      "repeatDirection": "v"
+    },
+    {
+      "id": 39,
+      "type": "stat",
+      "title": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 2,
+        "x": 5,
+        "y": 16
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "max(cnpg_pg_replication_in_recovery{namespace=\"torganized-play\", pod=~\"${infra}\"})",
+          "legendFormat": "",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Primary",
+                  "color": "green",
+                  "index": 0
+                },
+                "1": {
+                  "text": "Replica",
+                  "color": "blue",
+                  "index": 1
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "noValue": "–"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "repeat": "infra",
+      "repeatDirection": "v"
+    },
+    {
+      "id": 40,
+      "type": "stat",
+      "title": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 2,
+        "x": 7,
+        "y": 16
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "sum(kube_pod_container_status_restarts_total{namespace=\"torganized-play\", pod=~\"${infra}\"})",
+          "legendFormat": "",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 5
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "repeat": "infra",
+      "repeatDirection": "v"
+    },
+    {
+      "id": 41,
+      "type": "stat",
+      "title": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 2,
+        "x": 9,
+        "y": 16
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "kube_pod_info{namespace=\"torganized-play\", pod=~\"${infra}\"}",
+          "legendFormat": "{{node}}",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "name",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "repeat": "infra",
+      "repeatDirection": "v"
+    },
+    {
+      "id": 42,
+      "type": "timeseries",
+      "title": "",
+      "description": "CPU usage of the pod in cores.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 4,
+        "x": 11,
+        "y": 16
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "sum(rate(container_cpu_usage_seconds_total{namespace=\"torganized-play\", pod=~\"${infra}\", container!=\"\", container!=\"POD\"}[$__rate_interval]))",
+          "legendFormat": "cores",
+          "refId": "A",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "axisPlacement": "auto",
+            "axisSoftMin": 0
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "decimals": 3
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": [],
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "repeat": "infra",
+      "repeatDirection": "v"
+    },
+    {
+      "id": 43,
+      "type": "gauge",
+      "title": "",
+      "description": "Working set of the pod as share of its memory limit.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 3,
+        "x": 15,
+        "y": 16
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "100 * sum(container_memory_working_set_bytes{namespace=\"torganized-play\", pod=~\"${infra}\", container!=\"\", container!=\"POD\"}) / sum(kube_pod_container_resource_limits{namespace=\"torganized-play\", pod=~\"${infra}\", resource=\"memory\"})",
+          "legendFormat": "memory",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 75
+              },
+              {
+                "color": "red",
+                "value": 90
+              }
+            ]
+          },
+          "decimals": 0,
+          "min": 0,
+          "max": 100
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "horizontal",
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true,
+        "sizing": "auto",
+        "minVizHeight": 20,
+        "minVizWidth": 20
+      },
+      "repeat": "infra",
+      "repeatDirection": "v"
+    },
+    {
+      "id": 44,
+      "type": "stat",
+      "title": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 2,
+        "x": 18,
+        "y": 16
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "sum(cnpg_backends_total{namespace=\"torganized-play\", pod=~\"${infra}\"}) or sum(redis_connected_clients{namespace=\"torganized-play\", pod=~\"${infra}\"})",
+          "legendFormat": "",
+          "refId": "A",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "decimals": 0,
+          "noValue": "–"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "area",
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "repeat": "infra",
+      "repeatDirection": "v"
+    },
+    {
+      "id": 45,
+      "type": "stat",
+      "title": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 2,
+        "x": 20,
+        "y": 16
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "max(kube_pod_start_time{namespace=\"torganized-play\", pod=~\"${infra}\"}) * 1000",
+          "legendFormat": "",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "dateTimeFromNow",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "dark-blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "repeat": "infra",
+      "repeatDirection": "v"
+    },
+    {
+      "id": 46,
+      "type": "stat",
+      "title": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 3,
+        "w": 2,
+        "x": 22,
+        "y": 16
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "max by (version) (label_replace(kube_pod_container_info{namespace=\"torganized-play\", pod=~\"${infra}\", container!~\".*exporter.*\"}, \"version\", \"$1\", \"image_spec\", \"[^@]*:([^:@]+)(@.*)?\"))",
+          "legendFormat": "{{version}}",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "dark-blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "name",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "repeat": "infra",
+      "repeatDirection": "v"
+    },
+    {
+      "id": 47,
+      "type": "row",
+      "title": "Database, sessions, and traffic",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 19
+      },
+      "panels": []
+    },
+    {
+      "id": 48,
       "type": "gauge",
       "title": "Database connection pool (Hikari)",
       "description": "Connections of all pods: in use (active), open but unused (idle), and threads waiting for a connection (pending). The gauges end at the sum of the pool sizes. Pending above zero means the pool is too small.",
@@ -1029,7 +2685,7 @@
         "h": 4,
         "w": 6,
         "x": 0,
-        "y": 10
+        "y": 20
       },
       "targets": [
         {
@@ -1194,7 +2850,7 @@
       ]
     },
     {
-      "id": 9,
+      "id": 49,
       "type": "gauge",
       "title": "Active sessions by sign-in",
       "description": "Active HTTP sessions by sign-in kind; the gauges end at the number of all active sessions. A session with two sign-ins (for example DriveThruRPG and OIDC) counts in both. With the shared Redis session store every pod reports all sessions, so the panel takes the maximum over the pods, not the sum.",
@@ -1206,7 +2862,7 @@
         "h": 4,
         "w": 6,
         "x": 0,
-        "y": 14
+        "y": 24
       },
       "targets": [
         {
@@ -1356,7 +3012,7 @@
       ]
     },
     {
-      "id": 10,
+      "id": 50,
       "type": "timeseries",
       "title": "HTTP requests by status",
       "description": "Number of HTTP requests per interval by status code, all routes except /actuator/** and the notification streams. The lines are stacked, so the top line shows the total.",
@@ -1368,7 +3024,7 @@
         "h": 8,
         "w": 18,
         "x": 6,
-        "y": 10
+        "y": 20
       },
       "targets": [
         {
@@ -1485,7 +3141,7 @@
       "interval": "5m"
     },
     {
-      "id": 11,
+      "id": 51,
       "type": "row",
       "title": "Catalog retrievals and article views",
       "collapsed": false,
@@ -1493,19 +3149,19 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 18
+        "y": 28
       },
       "panels": []
     },
     {
-      "id": 12,
+      "id": 52,
       "type": "text",
       "title": "Legend",
       "gridPos": {
         "h": 5,
         "w": 6,
         "x": 0,
-        "y": 19
+        "y": 29
       },
       "options": {
         "mode": "markdown",
@@ -1518,7 +3174,7 @@
       }
     },
     {
-      "id": 13,
+      "id": 53,
       "type": "bargauge",
       "title": "Articles",
       "description": "Views of each file-based article in the selected time range. The colours match the lines of \"Article views\".",
@@ -1530,7 +3186,7 @@
         "h": 5,
         "w": 4,
         "x": 6,
-        "y": 19
+        "y": 29
       },
       "targets": [
         {
@@ -1586,7 +3242,7 @@
       }
     },
     {
-      "id": 14,
+      "id": 54,
       "type": "timeseries",
       "title": "Article views",
       "description": "Number of views of each file-based article per interval; the legend is the panel \"Articles\" on the left.",
@@ -1598,7 +3254,7 @@
         "h": 5,
         "w": 8,
         "x": 10,
-        "y": 19
+        "y": 29
       },
       "targets": [
         {
@@ -1651,7 +3307,7 @@
       "interval": "5m"
     },
     {
-      "id": 15,
+      "id": 55,
       "type": "timeseries",
       "title": "${category}",
       "description": "Number of catalog retrievals per interval in this category: list views (torg_codex_catalog_usage_category_total, blue) and detail views (torg_codex_catalog_usage_detail_total, orange), stacked.",
@@ -1663,7 +3319,7 @@
         "h": 5,
         "w": 6,
         "x": 0,
-        "y": 24
+        "y": 34
       },
       "targets": [
         {
