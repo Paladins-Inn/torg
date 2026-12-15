@@ -9,8 +9,13 @@
 #   quay.io/klenkes74/torg-codex-db-update:<version>   the FULL database updater, built by
 #                                                      codex-root/codex-data/src/main/docker/build-full-image.sh
 #
-# <version> is the version of codex-root/torg-codex/pom.xml. The database updater contains licensed catalog content
-# (ADR-037); its repository is therefore fixed to the private one and not taken from the environment.
+# <version> is the version of codex-root/torg-codex/pom.xml.
+#
+# Both images contain licensed content of this working copy: the application jar bundles the gated publication
+# assets (gated/, ADR-031) and the proprietary catalog loads (db/load/ of codex-data, ADR-037), and the database
+# updater bundles the catalog loads. Both repositories are PRIVATE and fixed here, not taken from the environment.
+# The public application image quay.io/paladinsinn/torg-codex is built by the GitHub workflow torg-codex-container.yml
+# from a checkout without the git-ignored files.
 #
 # Both images are built before the first push, so a failed build never leaves only one of them in the registry.
 # The script does not log in: without `podman login quay.io` the push fails.

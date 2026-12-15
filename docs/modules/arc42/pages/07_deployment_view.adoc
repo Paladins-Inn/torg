@@ -69,6 +69,16 @@ The pod {system} contains the SCS application.
 The job _Database Initialization_ runs the database updater before the new application version is rolled out
 ({adr-011}).
 
+*Application image variants* (same tag, separate repositories):
+
+* *Public:* `quay.io/paladinsinn/torg-codex`, built by the GitHub workflow `torg-codex-container.yml`. The CI
+  checkout has no git-ignored files, so the image contains neither the proprietary catalog loads nor the gated
+  publication assets (`gated/`, {adr-031}).
+* *Full:* `quay.io/klenkes74/torg-codex-ng`, a private repository. Built and pushed only locally with
+  `codex-root/torg-codex/build-and-push-images.sh`. The application jar of a complete working copy contains the
+  proprietary catalog loads (`db/load/` in `codex-data`) and the gated publication assets. The cluster deployment
+  uses this variant.
+
 [#_database_updater]
 == Database Updater
 
