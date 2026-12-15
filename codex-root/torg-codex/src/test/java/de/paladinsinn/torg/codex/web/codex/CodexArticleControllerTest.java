@@ -66,6 +66,19 @@ class CodexArticleControllerTest {
     }
 
     @Test
+    void theArticleSitsOnTheParchmentCardSoItsInkStaysReadableOverTheMarble() throws Exception {
+        String html = mockMvc.perform(get("/articles/changelog")).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        String article = html.substring(html.indexOf("<article"), html.indexOf("</article>"));
+
+        // ADR-029: only .card (and friends) carry paper.png and the dark-ink palette; bare content
+        // inherits the light-on-marble body colors, so the rendered prose would be dark on dark blue.
+        assertThat(article).startsWith("<article class=\"codex-article card ")
+                .contains("<div class=\"card-body", "<h1 class=\"h2 mb-0\">Changelog</h1>",
+                        "<div class=\"codex-prose\">", "Version 1.3.1 (2026-12-15)");
+    }
+
+    @Test
     void articleTextIsCensoredByTheCallersProducts() throws Exception {
         String anonymous = mockMvc.perform(get("/articles/drm-article")).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();

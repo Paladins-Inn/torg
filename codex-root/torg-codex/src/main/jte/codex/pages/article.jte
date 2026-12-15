@@ -8,10 +8,12 @@
         </ol>
     </nav>
 
-    <article class="codex-article">
-        <header class="pb-3 mb-4 border-bottom">
-            <h1 class="h2 mb-0">${model.title()}</h1>
-        </header>
-        @template.codex.fragments.richText(content = model.content())
+    <article class="codex-article card border-0 shadow-sm mb-4">
+        <div class="card-body p-4">
+            <header class="pb-3 mb-4 border-bottom">
+                <h1 class="h2 mb-0">${model.title()}</h1>
+            </header>
+            @template.codex.fragments.richText(content = model.content())
+        </div>
     </article>
 `)
