@@ -17,7 +17,7 @@
 
   <groupId>de.paladins-inn.torg.codex</groupId>
   <artifactId>torg-codex</artifactId>
-  <version>1.4.0-SNAPSHOT</version>
+  <version>1.4.0</version>
 
   <name>torg-codex</name>
   <description>torg-codex web application</description>
@@ -31,19 +31,19 @@
     <dependency>
       <groupId>de.paladins-inn.torg.codex</groupId>
       <artifactId>codex-domain</artifactId>
-      <version>1.4.0-SNAPSHOT</version>
+      <version>1.4.0</version>
     </dependency>
 
     <dependency>
       <groupId>de.paladins-inn.torg.codex</groupId>
       <artifactId>codex-application</artifactId>
-      <version>1.4.0-SNAPSHOT</version>
+      <version>1.4.0</version>
     </dependency>
 
     <dependency>
       <groupId>de.paladins-inn.torg.codex</groupId>
       <artifactId>codex-data</artifactId>
-      <version>1.4.0-SNAPSHOT</version>
+      <version>1.4.0</version>
     </dependency>
 
     <!-- Shared image function (ADR-042): GET /images/{id} and POST ${torg.images.upload-path} -->

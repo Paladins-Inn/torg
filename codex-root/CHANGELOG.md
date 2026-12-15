@@ -3,7 +3,7 @@
 All notable changes of the Torg Codex modules. Each version has the subsections Breaking Features, Features,
 Bugfixes and Chores (constitution, section 7); commits follow Conventional Commits.
 
-## Work in Progress
+## 1.4.0 (2026-12-15)
 
 ### Features
 
@@ -47,7 +47,7 @@ Bugfixes and Chores (constitution, section 7); commits follow Conventional Commi
 
 ### Chores
 
-* Version 1.4.0-SNAPSHOT.
+* Version 1.4.0.
 * Spring Cloud 2026.0.0 with Spring Cloud Stream; the RabbitMQ and binder auto-configurations are excluded by
   default, profile-expression documents in `application.yaml` select the exclusions for `redis`, `messaging` and
   both.
