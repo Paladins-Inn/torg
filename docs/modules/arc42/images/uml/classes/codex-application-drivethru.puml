@@ -43,6 +43,7 @@ class DriveThruLibraryCacheProperties {
 
 
 class DriveThruLibraryCacheService {
+	{field} {static} ~INCOMPLETE : String
 	{field} -cacheManager : CacheManager
 	{method} +findCachedLibrary ( fingerprint : ApiKeyFingerprint ) : Optional
 	{method} +loadLibrary ( fingerprint : ApiKeyFingerprint , token : DrivethruToken ) : DriveThruLibrarySnapshot
@@ -53,6 +54,8 @@ class DriveThruLibraryCacheService {
 
 class DriveThruLibraryLoadConfig {
 	{field} {static} ~DEFAULT_MAX_CONCURRENT_REQUESTS : int
+	{field} {static} ~DEFAULT_PAGE_RETRIES : int
+	{field} {static} ~DEFAULT_PAGE_RETRY_DELAY : Duration
 	{field} {static} ~DEFAULT_PARALLEL_REQUESTS : int
 	{field} {static} +PAGE_EXECUTOR : String
 	{method} +drivethruPageExecutor ( properties : DriveThruLibraryLoadProperties ) : ThreadPoolTaskExecutor
@@ -61,20 +64,25 @@ class DriveThruLibraryLoadConfig {
 
 class DriveThruLibraryLoadProperties {
 	{field} +maxConcurrentRequests : int
+	{field} +pageRetries : int
+	{field} +pageRetryDelay : Duration
 	{field} +parallelRequests : int
 	{field} +publisherIds : List
 }
 
 
 class DriveThruLibrarySnapshot {
+	{field} -complete : boolean
 	{field} -customerId : String
 	{field} -loadedAt : Instant
 	{field} -productIds : List
+	{method} +complete () : boolean
 	{method} +customerId () : String
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
 	{method} +loadedAt () : Instant
 	{method}  {static} +of ( productIds : Collection , customerId : String , loadedAt : Instant ) : DriveThruLibrarySnapshot
+	{method}  {static} +of ( productIds : Collection , customerId : String , loadedAt : Instant , complete : boolean ) : DriveThruLibrarySnapshot
 	{method} +productIds () : List
 	{method} +toString () : String
 }
@@ -152,6 +160,7 @@ class DriveThruRPGService {
 	{field} {static} -NO_FILTERS : int
 	{field} {static} -SEQUENTIAL : int
 	{field} {static} -TOKEN_REFRESH_MARGIN : Duration
+	{field} {static} -UNAVAILABLE_PAGES_ABORTING_THE_RUN : int
 	{field} {static} -log : Logger
 	{field} -pageExecutor : Executor
 	{field} -parallelRequests : int

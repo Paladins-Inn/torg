@@ -15,10 +15,14 @@ import de.paladinsinn.drivethru.resource.JsonApiDocument;
 import de.paladinsinn.drivethru.token.DrivethruToken;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.resilience.annotation.Retryable;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.HttpServerErrorException;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.service.annotation.GetExchange;
 import org.springframework.web.service.annotation.HttpExchange;
 import org.springframework.web.service.annotation.PostExchange;
@@ -134,6 +138,14 @@ public interface DriveThruRPGClient {
      * @param getFilters {@code 0} = omit taxonomy filters, {@code 1} = include taxonomy filters
      * @return paginated JSON:API collection document of ordered products
      */
+    // Transient failures (timeouts, connection errors, 5xx, 429) are retried on the Spring bean after
+    // drivethru.library.load.page-retry-delay, at most drivethru.library.load.page-retries times (ADR-023, amendment
+    // 2026-12-15). Every attempt is measured on its own.
+    @Retryable(
+            includes = {ResourceAccessException.class, HttpServerErrorException.class,
+                    HttpClientErrorException.TooManyRequests.class},
+            maxRetriesString = "${drivethru.library.load.page-retries:2}",
+            delayString = "${drivethru.library.load.page-retry-delay:20s}")
     @GetExchange(value = "/order_products?library=true", accept = JSON_API_MEDIA_TYPE)
     JsonApiCollectionDocument<OwnedProduct> getOrderProducts(
             @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization,

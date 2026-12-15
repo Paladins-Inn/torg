@@ -41,7 +41,16 @@ Bugfixes and Chores (constitution, section 7); commits follow Conventional Commi
   loses the publication roles of the run at once, the worker confirms with its next heartbeat; cancelled runs never
   fill the library cache.
 * Sync metrics `torg.codex.library.sync.active` (workers on this replica), `torg.codex.library.sync.ended{reason}`
-  (`success`, `failed`, `reauth-required`, `rejected`, `cancelled`, `stale`) and `torg.codex.library.sync.restarted`.
+  (`success`, `incomplete`, `failed`, `reauth-required`, `rejected`, `cancelled`, `stale`) and
+  `torg.codex.library.sync.restarted`.
+* Retried and skipped library pages (ADR-023, amendment 2026-12-15): `@Retryable` on
+  `DriveThruRPGClient#getOrderProducts` (Spring Framework, `@EnableResilientMethods`) repeats a page after a timeout,
+  a connection error, `5xx` or `429` after `drivethru.library.load.page-retry-delay` (default 20 s,
+  `DRIVETHRU_LIBRARY_PAGE_RETRY_DELAY`), at most `drivethru.library.load.page-retries` times (default 2,
+  `DRIVETHRU_LIBRARY_PAGE_RETRIES`). A page that still fails counts as empty: the run completes with the publications
+  it found, warns the reader that some permissions may be missing and to sign in again in a few minutes, and the
+  incomplete snapshot is not cached. A response that cannot be used and three undelivered pages in a row still fail
+  the run.
 * `application-redis.yaml`: with the profile `redis` the Torg Codex keeps its sessions in the Redis session store
   (`save-mode: on-set-attribute`, `flush-mode: on-save`, `repository-type: default`).
 

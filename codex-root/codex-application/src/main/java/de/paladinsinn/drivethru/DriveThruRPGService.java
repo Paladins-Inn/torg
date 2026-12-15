@@ -50,6 +50,10 @@ public class DriveThruRPGService {
     private static final int NO_FILTERS = 0;
     private static final int SEQUENTIAL = 1;
     private static final Duration TOKEN_REFRESH_MARGIN = Duration.ofMinutes(10);
+    /**
+     * Unavailable library pages in a row that end the run: DriveThruRPG is down rather than slow for one page.
+     */
+    private static final int UNAVAILABLE_PAGES_ABORTING_THE_RUN = 3;
 
     private record OrderProductPage(List<OwnedProduct> products, boolean hasNext, int pageSize) {
     }
@@ -60,11 +64,27 @@ public class DriveThruRPGService {
      * @param page         successfully fetched page, or {@code null}
      * @param unauthorized {@code true} when DriveThruRPG answered {@code 401}
      * @param failure      any other failure, or {@code null}
+     * @param unavailable  {@code true} when the failure is DriveThruRPG not delivering the page (after the client's
+     *                     retries), which the run survives by skipping the page
      */
     private record PageOutcome(
             OrderProductPage page,
             boolean unauthorized,
-            RuntimeException failure) {
+            RuntimeException failure,
+            boolean unavailable) {
+    }
+
+    /**
+     * DriveThruRPG did not deliver a library page: transport failure, timeout, or an error status other than
+     * {@code 401} and {@code 403}, after the client's retries.
+     */
+    private static final class LibraryPageUnavailableException extends AuthenticationServiceException {
+
+        private static final long serialVersionUID = 1L;
+
+        LibraryPageUnavailableException() {
+            super("DriveThruRPG library service unavailable.");
+        }
     }
 
     private final DriveThruRPGClient client;
@@ -328,7 +348,7 @@ public class DriveThruRPGService {
 
     /**
      * Streams the JSON:API library pages, invoking {@code batchListener} for each non-empty page in
-     * ascending page order and returning a complete, immutable, deduplicated snapshot on completion.
+     * ascending page order and returning an immutable, deduplicated snapshot on completion.
      *
      * <p>Page 1 is fetched alone; further pages are requested speculatively in a sliding window of at
      * most {@code parallelRequests} concurrent requests. Only the calling thread consumes results,
@@ -336,9 +356,13 @@ public class DriveThruRPGService {
      * The first page that is empty or has no {@code next} link ends the run; outcomes of pages behind
      * it are discarded (ADR-023).</p>
      *
+     * <p>A page DriveThruRPG does not deliver even after the client's retries counts as empty: the run
+     * continues and returns an incomplete snapshot. Three such pages in a row end the run with an
+     * {@link AuthenticationServiceException} (ADR-023, amendment 2026-12-15).</p>
+     *
      * @param token         valid DriveThruRPG session token (may be a key-free session copy)
      * @param batchListener callback receiving each page batch in ascending page order
-     * @return complete, deduplicated library snapshot
+     * @return deduplicated library snapshot, incomplete when pages were skipped
      * @throws NoValidTokenException if the token expires and cannot be renewed
      */
     public DriveThruLibrarySnapshot streamOwnedProductBatches(
@@ -356,6 +380,8 @@ public class DriveThruRPGService {
         int nextToProcess = 1;
         int pageSize = DEFAULT_PAGE_SIZE;
         boolean renewed = false;
+        final List<Integer> skippedPages = new ArrayList<>();
+        int unavailableInARow = 0;
         while (true) {
             // Until page 1 told us the effective page size and whether more pages exist, nothing is speculative.
             int window = nextToProcess == 1 ? SEQUENTIAL : parallelRequests;
@@ -379,8 +405,15 @@ public class DriveThruRPGService {
                 continue;
             }
             if (outcome.failure() != null) {
-                throw outcome.failure();
+                if (!outcome.unavailable() || ++unavailableInARow >= UNAVAILABLE_PAGES_ABORTING_THE_RUN) {
+                    throw outcome.failure();
+                }
+                // Skipped like an empty page that has a next one: whatever follows is still loaded.
+                skippedPages.add(nextToProcess);
+                nextToProcess++;
+                continue;
             }
+            unavailableInARow = 0;
             OrderProductPage currentPage = outcome.page();
             List<Integer> pageIds = currentPage.products().stream()
                     .filter(this::matchesPublisherFilter)
@@ -410,7 +443,14 @@ public class DriveThruRPGService {
             nextToProcess++;
         }
         log.debug("Collected all owned product ids. total={}", collectedIds.size());
-        return DriveThruLibrarySnapshot.of(collectedIds, resolvedCustomerId, Instant.now());
+        if (!skippedPages.isEmpty()) {
+            log.atWarn()
+                    .addKeyValue("event.action", "drivethru-library-incomplete")
+                    .addKeyValue("skippedPages", skippedPages.toString())
+                    .addKeyValue("productCount", collectedIds.size())
+                    .log("DriveThruRPG library loaded without the pages DriveThruRPG did not deliver.");
+        }
+        return DriveThruLibrarySnapshot.of(collectedIds, resolvedCustomerId, Instant.now(), skippedPages.isEmpty());
     }
 
     // -------------------------------------------------------------------------
@@ -419,11 +459,13 @@ public class DriveThruRPGService {
 
     private PageOutcome fetchOutcome(final DrivethruToken token, final int page, final int pageSize) {
         try {
-            return new PageOutcome(fetchOrderProductPage(token, page, pageSize, EXCLUDE_ARCHIVED), false, null);
+            return new PageOutcome(fetchOrderProductPage(token, page, pageSize, EXCLUDE_ARCHIVED), false, null, false);
         } catch (final HttpClientErrorException.Unauthorized e) {
-            return new PageOutcome(null, true, null);
+            return new PageOutcome(null, true, null, false);
+        } catch (final LibraryPageUnavailableException e) {
+            return new PageOutcome(null, false, e, true);
         } catch (final RuntimeException e) {
-            return new PageOutcome(null, false, e);
+            return new PageOutcome(null, false, e, false);
         }
     }
 
@@ -477,7 +519,7 @@ public class DriveThruRPGService {
         } catch (final RestClientException e) {
             logUpstreamFailure("library-fetch", "/order_products", page, e);
             logServiceWarning("DriveThruRPG library request failed.", e);
-            throw new AuthenticationServiceException("DriveThruRPG library service unavailable.");
+            throw new LibraryPageUnavailableException();
         }
         if (document == null || document.getData() == null) {
             log.atDebug()

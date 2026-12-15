@@ -37,7 +37,7 @@ We adopt an integrated architecture for asynchronous DriveThruRPG library synchr
    * *Amended 2026-12-13 -- parallel page loading:* `/order_products` exposes no page count (`links` carry only `self`, `prev` and `next`; `meta` only `itemsPerPage` and `currentPage`) and caps every page at 50 items regardless of the requested `pageSize`. A measured 1,843-item library (37 pages, 5-16 s per page) took 332 s sequentially, 103 s with 4 and 66 s with 8 concurrent requests, with identical results and no throttling (`429`). Therefore:
    ** Page 1 is fetched alone (`pageSize=50`) to learn `meta.itemsPerPage` and whether a `next` link exists. Further pages are fetched speculatively in a sliding window of at most `drivethru.library.load.parallel-requests` (default `5`) concurrent requests per run on the shared `drivethruPageExecutor` (at most `drivethru.library.load.max-concurrent-requests`, default `20`, requests to DriveThruRPG across all runs).
    ** Results are consumed strictly in ascending page order by the coordinating thread, which alone invokes the batch listener, deduplicates ids and builds the snapshot. Batch order, monotonic entitlement updates and the snapshot are therefore identical to sequential loading. The first page that is empty or has no `next` link ends the run; results (including errors) of speculatively requested pages behind it are discarded.
-   ** Worker threads only fetch; they never renew tokens. Before page 1 the access token is renewed when the `exp` claim of its JWT lies less than 10 minutes in the future (a failed early renewal keeps the current token). When a page in order is answered with `401`, the coordinator waits for all in-flight requests, renews the token once and re-requests the affected pages; a second `401` aborts with `NoValidTokenException`, as before. Any other failure aborts the run before the cache is written.
+   ** Worker threads only fetch; they never renew tokens. Before page 1 the access token is renewed when the `exp` claim of its JWT lies less than 10 minutes in the future (a failed early renewal keeps the current token). When a page in order is answered with `401`, the coordinator waits for all in-flight requests, renews the token once and re-requests the affected pages; a second `401` aborts with `NoValidTokenException`, as before. Any other failure aborts the run before the cache is written (changed by the amendment of 2026-12-15 on retried and skipped library pages).
    ** An optional publisher filter (`drivethru.library.load.publisher-ids`, a list of DriveThruRPG `royaltyPublisherId` values, empty = disabled, the default) drops library items of other publishers before they reach batches, snapshot and cache. It only narrows the input of the unchanged ownership resolution ({adr-019}); a misconfigured list can withhold entitlements and must contain every publisher whose products are mapped in the catalog (all Torg Eternity products, including Infiniverse community content, use `3444`).
    * `GenerationAwareSecurityContextRepository` guards both worker batch writes and request-end `SecurityContext` saves with a per-run generation and batch counter so stale requests never overwrite newer batches, resurrect logged-out sessions, or supersede a newer login. Stateless `Authorization: ApiKey` requests on `/api/**` retain full single-request ownership resolution.
 2. **Key-Free Session Tokens and Refresh-Only Background Renewal**:
@@ -139,11 +139,34 @@ excludes concurrent requests. The synchronization therefore changes as follows; 
 * **Accepted losses.** Results not yet merged are lost when the replica running the worker dies; the restart loads the
   library again. Access tokens the worker renews reach the session only when the merge happens on its replica;
   otherwise a later reload may ask the reader to sign in again.
-* **Metrics** (observability concept): `torg.codex.library.sync.active`, `torg.codex.library.sync.ended{reason}`,
+* **Metrics** (observability concept): `torg.codex.library.sync.active`, `torg.codex.library.sync.ended{reason}`
+  (`success`, `incomplete`, `failed`, `reauth-required`, `rejected`, `cancelled`, `stale`),
   `torg.codex.library.sync.restarted`, `torg.codex.sessions.active` and `torg.codex.sessions.active.auth{auth}`.
 
 This replaces the session-based coordination of decision 1 (batch writes into the session, the session mutex as lock
 between worker and requests, supersession checks on the session); `GenerationAwareSecurityContextRepository` keeps
 guarding request-end saves and sign-out.
+
+== Amendment (2026-12-15): retried and skipped library pages
+
+A library page that DriveThruRPG answers too slowly ended the whole run: "Any other failure aborts the run before the
+cache is written" (amendment of 2026-12-13). On the dev instance one of 38 pages exceeded the read timeout of 30 s, and
+the reader got no publications at all. This rule changes as follows; the rest of the parallel page loading stays
+valid.
+
+* **Retries.** `DriveThruRPGClient#getOrderProducts` carries Spring Framework's `@Retryable` (enabled with
+  `@EnableResilientMethods`). A timeout, a connection error, `5xx` or `429` repeats the request after
+  `drivethru.library.load.page-retry-delay` (default 20 s), at most `drivethru.library.load.page-retries` times
+  (default 2). Every attempt is measured on its own (`drivethru.http.client.requests`). Other client errors are not
+  repeated.
+* **Fail-safe.** A page that DriveThruRPG still does not deliver counts as an empty page that has a next one: the run
+  goes on and the snapshot is marked incomplete. A response that arrives but cannot be used still aborts the run, and
+  so do three undelivered pages in a row (DriveThruRPG is down rather than slow).
+* **Result.** An incomplete run ends as completed with the publications it found. The reader gets a warning that not
+  all of the library could be loaded, that some permissions may be missing, and that a new sign-in in a few minutes
+  loads the rest. An incomplete snapshot is never cached, so that sign-in loads the library again. The metric
+  `torg.codex.library.sync.ended` counts such runs with `reason=incomplete`.
+* **Heartbeats.** The heartbeat scheduler keeps reporting the run while a page waits for its retry, so the watchdog
+  does not take the run for stale.
 
 <<<

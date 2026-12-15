@@ -19,6 +19,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.resilience.annotation.EnableResilientMethods;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.support.RestClientAdapter;
 import org.springframework.web.service.invoker.HttpServiceProxyFactory;
@@ -38,6 +39,7 @@ import java.util.function.Supplier;
  */
 @Configuration
 @EnableConfigurationProperties(DriveThruProperties.class)
+@EnableResilientMethods
 @Slf4j
 public class DriveThruRPGClientConfig {
 

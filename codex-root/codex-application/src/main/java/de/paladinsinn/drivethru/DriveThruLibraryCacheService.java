@@ -26,6 +26,12 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class DriveThruLibraryCacheService {
 
+    /**
+     * Cache condition: an incomplete snapshot lacks pages DriveThruRPG did not deliver and is never cached, so the
+     * next sign-in loads the library again (ADR-023, amendment 2026-12-15).
+     */
+    static final String INCOMPLETE = "!#result.complete()";
+
     private final DriveThruRPGService driveThruRPGService;
     private final CacheManager cacheManager;
 
@@ -40,7 +46,8 @@ public class DriveThruLibraryCacheService {
      */
     @Cacheable(
             cacheNames = DriveThruLibraryCacheConfig.LIBRARY_CACHE,
-            keyGenerator = "libraryCacheKeyGenerator")
+            keyGenerator = "libraryCacheKeyGenerator",
+            unless = INCOMPLETE)
     public DriveThruLibrarySnapshot loadLibrary(
             final ApiKeyFingerprint fingerprint,
             final DrivethruToken token) throws NoValidTokenException {
@@ -50,7 +57,7 @@ public class DriveThruLibraryCacheService {
     }
 
     /**
-     * Streams batches from DriveThruRPG and updates the cached snapshot only upon normal completion.
+     * Streams batches from DriveThruRPG and updates the cached snapshot only upon normal completion of a complete load.
      *
      * @param fingerprint normalized API-key SHA-256 fingerprint
      * @param token       validated DriveThruRPG token
@@ -60,7 +67,8 @@ public class DriveThruLibraryCacheService {
      */
     @CachePut(
             cacheNames = DriveThruLibraryCacheConfig.LIBRARY_CACHE,
-            keyGenerator = "libraryCacheKeyGenerator")
+            keyGenerator = "libraryCacheKeyGenerator",
+            unless = INCOMPLETE)
     public DriveThruLibrarySnapshot reloadLibraryStreaming(
             final ApiKeyFingerprint fingerprint,
             final DrivethruToken token,
@@ -81,7 +89,8 @@ public class DriveThruLibraryCacheService {
      */
     @CachePut(
             cacheNames = DriveThruLibraryCacheConfig.LIBRARY_CACHE,
-            keyGenerator = "libraryCacheKeyGenerator")
+            keyGenerator = "libraryCacheKeyGenerator",
+            unless = INCOMPLETE)
     public DriveThruLibrarySnapshot reloadLibraryStreaming(
             final ApiKeyFingerprint fingerprint,
             final DrivethruToken token,

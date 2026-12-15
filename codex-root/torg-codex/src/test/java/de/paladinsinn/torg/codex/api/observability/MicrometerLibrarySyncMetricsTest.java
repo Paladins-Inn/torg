@@ -33,7 +33,8 @@ class MicrometerLibrarySyncMetricsTest {
     private static final Instant NOW = Instant.parse("2026-12-15T10:00:00Z");
     private static final ApiKeyFingerprint KEY = ApiKeyFingerprint.of("metrics-key");
     private static final long EPOCH = 100L;
-    private static final List<String> REASONS = List.of(LibrarySyncMetrics.SUCCESS, LibrarySyncMetrics.FAILED,
+    private static final List<String> REASONS = List.of(LibrarySyncMetrics.SUCCESS, LibrarySyncMetrics.INCOMPLETE,
+            LibrarySyncMetrics.FAILED,
             LibrarySyncMetrics.REAUTH_REQUIRED, LibrarySyncMetrics.REJECTED, LibrarySyncMetrics.CANCELLED,
             LibrarySyncMetrics.STALE);
 

@@ -26,6 +26,7 @@ import java.util.Base64;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.*;
@@ -63,8 +64,10 @@ class DriveThruRPGServiceParallelLoadTest {
     }
 
     @AfterEach
-    void tearDown() {
-        executor.shutdownNow();
+    void tearDown() throws InterruptedException {
+        // A run that ends early leaves speculative page requests in flight; they must not reach the next test's journal.
+        executor.shutdown();
+        assertThat(executor.awaitTermination(10, TimeUnit.SECONDS)).isTrue();
     }
 
     @Test
@@ -108,19 +111,90 @@ class DriveThruRPGServiceParallelLoadTest {
     }
 
     @Test
-    void abortsWhenAPageBeforeTheEndFails() {
+    void reportsACompleteLibraryWhenEveryPageArrives() throws Exception {
+        stubPage(TOKEN, 1, true, 0, ULISSES, 1);
+        stubPage(TOKEN, 2, false, 0, ULISSES, 2);
+
+        DriveThruLibrarySnapshot snapshot = service(PARALLEL, List.of())
+                .streamOwnedProductBatches(token(TOKEN), batch -> { });
+
+        assertThat(snapshot.productIds()).containsExactly(1, 2);
+        assertThat(snapshot.complete()).isTrue();
+    }
+
+    @Test
+    void skipsAPageBeforeTheEndThatIsNotDeliveredAndReportsTheLibraryIncomplete() throws Exception {
+        // ADR-023, amendment 2026-12-15: an undelivered page no longer aborts the run; it counts as empty.
         stubPage(TOKEN, 1, true, 0, ULISSES, 1);
         stubPage(TOKEN, 2, true, 0, ULISSES, 2);
-        stubFor(get(urlPathEqualTo(LIBRARY_PATH)).atPriority(1)
-                .withHeader("Authorization", equalTo(TOKEN))
-                .withQueryParam("page", equalTo("3"))
-                .willReturn(aResponse().withStatus(503)));
+        stubUnavailablePage(3);
         stubPage(TOKEN, 4, false, 0, ULISSES, 4);
         List<DriveThruLibraryBatch> batches = new ArrayList<>();
 
+        DriveThruLibrarySnapshot snapshot = service(PARALLEL, List.of())
+                .streamOwnedProductBatches(token(TOKEN), batches::add);
+
+        assertThat(batches).extracting(DriveThruLibraryBatch::pageNumber).containsExactly(1, 2, 4);
+        assertThat(snapshot.productIds()).containsExactly(1, 2, 4);
+        assertThat(snapshot.complete()).isFalse();
+    }
+
+    @Test
+    void skipsAnUndeliveredFirstPageAndLoadsTheRest() throws Exception {
+        stubUnavailablePage(1);
+        stubPage(TOKEN, 2, false, 0, ULISSES, 2);
+
+        DriveThruLibrarySnapshot snapshot = service(PARALLEL, List.of())
+                .streamOwnedProductBatches(token(TOKEN), batch -> { });
+
+        assertThat(snapshot.productIds()).containsExactly(2);
+        assertThat(snapshot.complete()).isFalse();
+    }
+
+    @Test
+    void endsTheRunWhenThreePagesInARowAreNotDelivered() {
+        stubPage(TOKEN, 1, true, 0, ULISSES, 1);
+        stubUnavailablePage(2);
+        stubUnavailablePage(3);
+        stubUnavailablePage(4);
+        stubPage(TOKEN, 5, false, 0, ULISSES, 5);
+        List<DriveThruLibraryBatch> batches = new ArrayList<>();
+
         assertThatThrownBy(() -> service(PARALLEL, List.of()).streamOwnedProductBatches(token(TOKEN), batches::add))
-                .isInstanceOf(AuthenticationServiceException.class);
-        assertThat(batches).extracting(DriveThruLibraryBatch::pageNumber).containsExactly(1, 2);
+                .isInstanceOf(AuthenticationServiceException.class)
+                .hasMessage("DriveThruRPG library service unavailable.");
+        assertThat(batches).extracting(DriveThruLibraryBatch::pageNumber).containsExactly(1);
+    }
+
+    @Test
+    void countsUndeliveredPagesInARowOnlyUntilTheNextDeliveredPage() throws Exception {
+        stubPage(TOKEN, 1, true, 0, ULISSES, 1);
+        stubUnavailablePage(2);
+        stubUnavailablePage(3);
+        stubPage(TOKEN, 4, true, 0, ULISSES, 4);
+        stubUnavailablePage(5);
+        stubUnavailablePage(6);
+        stubPage(TOKEN, 7, false, 0, ULISSES, 7);
+
+        DriveThruLibrarySnapshot snapshot = service(PARALLEL, List.of())
+                .streamOwnedProductBatches(token(TOKEN), batch -> { });
+
+        assertThat(snapshot.productIds()).containsExactly(1, 4, 7);
+        assertThat(snapshot.complete()).isFalse();
+    }
+
+    @Test
+    void stillAbortsWhenADeliveredPageIsUnusable() {
+        stubPage(TOKEN, 1, true, 0, ULISSES, 1);
+        stubFor(get(urlPathEqualTo(LIBRARY_PATH)).atPriority(1)
+                .withHeader("Authorization", equalTo(TOKEN))
+                .withQueryParam("page", equalTo("2"))
+                .willReturn(library("{\"meta\":{\"itemsPerPage\":2}}")));
+        stubPage(TOKEN, 3, false, 0, ULISSES, 3);
+
+        assertThatThrownBy(() -> service(PARALLEL, List.of()).streamOwnedProductBatches(token(TOKEN), batch -> { }))
+                .isInstanceOf(AuthenticationServiceException.class)
+                .hasMessage("Invalid DriveThruRPG library response.");
     }
 
     @Test
@@ -273,6 +347,13 @@ class DriveThruRPGServiceParallelLoadTest {
                 .withHeader("Authorization", equalTo(token))
                 .withQueryParam("page", equalTo(String.valueOf(page)))
                 .willReturn(library(page(page, hasNext, items)).withFixedDelay(delayMillis)));
+    }
+
+    private static void stubUnavailablePage(final int page) {
+        stubFor(get(urlPathEqualTo(LIBRARY_PATH)).atPriority(1)
+                .withHeader("Authorization", equalTo(TOKEN))
+                .withQueryParam("page", equalTo(String.valueOf(page)))
+                .willReturn(aResponse().withStatus(503)));
     }
 
     private static String page(final int page, final boolean hasNext, final String... items) {

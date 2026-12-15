@@ -35,7 +35,8 @@ public class MicrometerLibrarySyncMetrics implements LibrarySyncMetrics {
     /** Counter of restarted runs. */
     public static final String RESTARTED = "torg.codex.library.sync.restarted";
 
-    private static final List<String> REASONS = List.of(SUCCESS, FAILED, REAUTH_REQUIRED, REJECTED, CANCELLED, STALE);
+    private static final List<String> REASONS =
+            List.of(SUCCESS, INCOMPLETE, FAILED, REAUTH_REQUIRED, REJECTED, CANCELLED, STALE);
 
     private final AtomicInteger active = new AtomicInteger();
     private final Map<String, Counter> ended;

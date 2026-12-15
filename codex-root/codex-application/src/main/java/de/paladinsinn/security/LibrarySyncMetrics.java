@@ -13,6 +13,8 @@ public interface LibrarySyncMetrics {
 
     /** Reason of a run that loaded the whole library. */
     String SUCCESS = "success";
+    /** Reason of a run that finished without the library pages DriveThruRPG did not deliver. */
+    String INCOMPLETE = "incomplete";
     /** Reason of a run that failed. */
     String FAILED = "failed";
     /** Reason of a run whose DriveThruRPG token could not be renewed. */

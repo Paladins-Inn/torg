@@ -14,6 +14,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -27,7 +28,13 @@ import java.util.List;
  *       parallel-requests: 5          # concurrent page requests per library run
  *       max-concurrent-requests: 20   # concurrent page requests across all runs
  *       publisher-ids: []             # royaltyPublisherId filter, empty = disabled
+ *       page-retries: 2               # retries of a page after a timeout, connection error, 5xx or 429
+ *       page-retry-delay: 20s         # delay before each retry
  * </pre>
+ *
+ * <p>The retries are declared with {@code @Retryable} on {@link de.paladinsinn.drivethru.client.DriveThruRPGClient}
+ * and read the two properties through placeholders; a page that still fails counts as empty and marks the library
+ * snapshot incomplete (ADR-023, amendment 2026-12-15).</p>
  */
 @Configuration
 @EnableConfigurationProperties(DriveThruLibraryLoadConfig.DriveThruLibraryLoadProperties.class)
@@ -38,6 +45,8 @@ public class DriveThruLibraryLoadConfig {
 
     static final int DEFAULT_PARALLEL_REQUESTS = 5;
     static final int DEFAULT_MAX_CONCURRENT_REQUESTS = 20;
+    static final int DEFAULT_PAGE_RETRIES = 2;
+    static final Duration DEFAULT_PAGE_RETRY_DELAY = Duration.ofSeconds(20);
 
     /**
      * Library loading properties bound from {@code drivethru.library.load}.
@@ -55,6 +64,12 @@ public class DriveThruLibraryLoadConfig {
 
         /** DriveThruRPG {@code royaltyPublisherId} values to keep; empty disables the filter. */
         private List<Integer> publisherIds = new ArrayList<>();
+
+        /** Retries of a library page after a timeout, a connection error, {@code 5xx} or {@code 429}. */
+        private int pageRetries = DEFAULT_PAGE_RETRIES;
+
+        /** Delay before each retry of a library page. */
+        private Duration pageRetryDelay = DEFAULT_PAGE_RETRY_DELAY;
     }
 
     /**

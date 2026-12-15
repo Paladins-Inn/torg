@@ -79,7 +79,12 @@ class DriveThruRPGConfigurationTest {
             assertThat(loaded.customerId()).isEqualTo(CUSTOMER_ID);
             assertThat(cached).isEqualTo(loaded);
             assertThat(coordinator.findCached(fingerprint)).contains(loaded);
-            verify(PAGES, getRequestedFor(urlPathEqualTo(LIBRARY_PATH)));
+            // The second load comes from the cache: every library page was fetched once. Speculative requests behind
+            // the end may still be in flight, so only the pages of the library are counted.
+            for (int page = 1; page <= PAGES; page++) {
+                verify(1, getRequestedFor(urlPathEqualTo(LIBRARY_PATH))
+                        .withQueryParam("page", equalTo(String.valueOf(page))));
+            }
         });
     }
 

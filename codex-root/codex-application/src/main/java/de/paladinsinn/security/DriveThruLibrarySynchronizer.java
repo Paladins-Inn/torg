@@ -64,6 +64,10 @@ public class DriveThruLibrarySynchronizer {
     public static final String SYNC_COMPLETE_TITLE = "Library Sync Complete";
     public static final String SYNC_COMPLETE_MESSAGE =
             "All purchased DriveThruRPG publications have been loaded and are now available.";
+    public static final String SYNC_INCOMPLETE_TITLE = "Library Partly Loaded";
+    public static final String SYNC_INCOMPLETE_MESSAGE =
+            "Not all of your library could be loaded from DriveThruRPG, so some permissions may be missing. "
+            + "Please sign in again in a few minutes.";
     public static final String SYNC_FAILED_TITLE = "Library Sync Failed";
     public static final String SYNC_FAILED_MESSAGE =
             "Could not finish loading your DriveThruRPG library. Use Reload Library to retry.";
@@ -401,7 +405,8 @@ public class DriveThruLibrarySynchronizer {
             run.customerId(snapshot.customerId());
             ensureActive(run);
             // The heartbeat may confirm a cancel request between the last check and the completion.
-            observation.lowCardinalityKeyValue("outcome", complete(run, snapshot) ? "success" : "cancelled");
+            String outcome = snapshot.complete() ? "success" : "incomplete";
+            observation.lowCardinalityKeyValue("outcome", complete(run, snapshot) ? outcome : "cancelled");
         } catch (RunCancelledException cancelled) {
             observation.lowCardinalityKeyValue("outcome", "cancelled");
             confirmCancel(run);
@@ -471,6 +476,21 @@ public class DriveThruLibrarySynchronizer {
     private boolean complete(final Run run, final DriveThruLibrarySnapshot snapshot) {
         if (!finish(run, SyncStatus.COMPLETED)) {
             return false;
+        }
+        if (!snapshot.complete()) {
+            // The run keeps what it found; the reader learns that a later sign-in loads the rest (ADR-023, amendment
+            // 2026-12-15). The incomplete snapshot is not cached.
+            support.metrics().ended(LibrarySyncMetrics.INCOMPLETE);
+            log.atWarn()
+                    .addKeyValue("event.action", "drivethru-sync-incomplete")
+                    .addKeyValue("productCount", snapshot.productIds().size())
+                    .log("DriveThruRPG background library synchronization completed without some library pages.");
+            publishIfPresent(run.channelId(), UserNotificationRequested.warning(
+                    run.channelId(),
+                    SYNC_INCOMPLETE_TITLE,
+                    SYNC_INCOMPLETE_MESSAGE,
+                    NotificationAction.reloadCurrentPage("Reload page")));
+            return true;
         }
         support.metrics().ended(LibrarySyncMetrics.SUCCESS);
         log.atInfo()

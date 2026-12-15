@@ -84,6 +84,8 @@ class DriveThruLibrarySynchronizer {
 	{field} {static} +SYNC_COMPLETE_TITLE : String
 	{field} {static} +SYNC_FAILED_MESSAGE : String
 	{field} {static} +SYNC_FAILED_TITLE : String
+	{field} {static} +SYNC_INCOMPLETE_MESSAGE : String
+	{field} {static} +SYNC_INCOMPLETE_TITLE : String
 	{field} {static} +SYNC_RESTARTED_MESSAGE : String
 	{field} {static} +SYNC_RESTARTED_TITLE : String
 	{field} {static} +SYNC_STARTED_MESSAGE : String
@@ -311,6 +313,7 @@ class LibrarySyncMergeFilter {
 interface LibrarySyncMetrics {
 	{field} {static} +CANCELLED : String
 	{field} {static} +FAILED : String
+	{field} {static} +INCOMPLETE : String
 	{field} {static} +REAUTH_REQUIRED : String
 	{field} {static} +REJECTED : String
 	{field} {static} +STALE : String

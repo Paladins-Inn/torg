@@ -81,6 +81,10 @@ drivethru:
     load:
       parallel-requests: ${DRIVETHRU_LIBRARY_PARALLEL_REQUESTS:5}
       max-concurrent-requests: ${DRIVETHRU_LIBRARY_MAX_CONCURRENT_REQUESTS:20}
+      # A page that times out, cannot connect, or gets 5xx or 429 is retried after the delay (ADR-023, amendment
+      # 2026-12-15). A page that still fails counts as empty: the reader keeps the rest and is asked to sign in again.
+      page-retries: ${DRIVETHRU_LIBRARY_PAGE_RETRIES:2}
+      page-retry-delay: ${DRIVETHRU_LIBRARY_PAGE_RETRY_DELAY:20s}
       # Optional royaltyPublisherId filter as comma-separated list, e.g. 3444 for Ulisses Spiele
       # (Torg Eternity incl. Infiniverse). Empty (default) keeps the whole library.
       publisher-ids: ${DRIVETHRU_LIBRARY_PUBLISHER_IDS:}

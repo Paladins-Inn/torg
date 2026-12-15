@@ -132,8 +132,9 @@ tracing exporter and sampling to retain these spans in the tracing backend.
 
 | `torg.codex.library.sync.ended`
 | Counter
-| Finished runs; tag `reason`: `success`, `failed`, `reauth-required`, `rejected` (executor full), `cancelled`
-  (by the reader), `stale` (no heartbeat within the stale timeout).
+| Finished runs; tag `reason`: `success`, `incomplete` (library pages DriveThruRPG did not deliver even after the
+  retries, see {adr-023}), `failed`, `reauth-required`, `rejected` (executor full), `cancelled` (by the reader),
+  `stale` (no heartbeat within the stale timeout).
 
 | `torg.codex.library.sync.restarted`
 | Counter

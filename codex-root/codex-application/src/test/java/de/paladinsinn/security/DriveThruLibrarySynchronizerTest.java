@@ -570,6 +570,31 @@ class DriveThruLibrarySynchronizerTest {
     }
 
     @Test
+    void incompleteLibraryCompletesWithWhatWasFoundAndAsksToSignInAgain() throws NoValidTokenException {
+        // ADR-023, amendment 2026-12-15: pages DriveThruRPG did not deliver end the run as completed, not as failed.
+        when(driveThruRPGService.streamOwnedProductBatches(any(), any())).thenAnswer(invocation -> {
+            LibraryBatchListener listener = invocation.getArgument(1);
+            listener.onBatch(new DriveThruLibraryBatch(1, List.of(CORE_PRODUCT), CUSTOMER_ID));
+            heartbeat();
+            return DriveThruLibrarySnapshot.of(List.of(CORE_PRODUCT), CUSTOMER_ID, NOW, false);
+        });
+
+        subject.startRun(generation, CHANNEL, FINGERPRINT, token(null));
+
+        LibrarySyncState completed = lastState();
+        assertThat(completed.status()).isEqualTo(SyncStatus.COMPLETED);
+        assertThat(completed.ownedCodexIds()).containsExactly(CORE);
+        assertThat(run().status()).isEqualTo(SyncStatus.COMPLETED);
+        verify(metrics).ended(LibrarySyncMetrics.INCOMPLETE);
+        verify(metrics, never()).ended(LibrarySyncMetrics.SUCCESS);
+        verify(heartbeatFuture).cancel(false);
+        assertThat(events).containsExactly(startedEvent(), UserNotificationRequested.warning(CHANNEL,
+                DriveThruLibrarySynchronizer.SYNC_INCOMPLETE_TITLE, DriveThruLibrarySynchronizer.SYNC_INCOMPLETE_MESSAGE,
+                NotificationAction.reloadCurrentPage("Reload page")));
+        assertThat(recorder.lastOutcome()).isEqualTo("incomplete");
+    }
+
+    @Test
     void upstreamFailureAfterSupersessionOrInvalidationIsIgnored() throws NoValidTokenException {
         streamAnswer(invocation -> {
             takeOver(generation, NOW_MILLIS + 1, SMALLER_REPLICA);
