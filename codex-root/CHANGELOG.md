@@ -18,6 +18,12 @@ Bugfixes and Chores (constitution, section 7); commits follow Conventional Commi
 * Reader views of the file-based articles are counted per article as `torg.codex.article.views{slug}` (ADR-045).
   Only existing articles are counted, so the tag values stay bounded by the article files.
 
+### Bugfixes
+
+* `SyncActionsBrowserTest` no longer fails at random: the cancel test waits until `notifications.js` is loaded before
+  it clicks **Cancel sync**. Before, the click could come while the page was still loading its scripts and had no
+  click handler.
+
 ### Chores
 
 * Request completion logs of `UserRequestLoggingFilter` follow the status (logging concept, ADR-022): successful

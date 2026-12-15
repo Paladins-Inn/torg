@@ -124,6 +124,8 @@ class SyncActionsBrowserTest {
         startServer(toastHtml);
 
         try (CdpSession cdp = launchHeadlessChrome(chrome, baseUrl() + "/page?state=running")) {
+            // notifications.js opens the stream on DOMContentLoaded, so its click handler is registered by then.
+            assertThat(streamConnected.await(TIMEOUT_SECONDS, TimeUnit.SECONDS)).isTrue();
             awaitJsTrue(cdp, "document.querySelector('[data-sync-cancel]') !== null");
 
             cdp.evalString("document.querySelector('[data-sync-cancel]').click(); 'clicked'");
