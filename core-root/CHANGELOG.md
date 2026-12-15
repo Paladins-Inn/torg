@@ -10,3 +10,13 @@ Bugfixes and Chores (constitution, section 7); commits follow Conventional Commi
 * `spring-boot-starter-parent` carries `spring-boot-starter-session-data-redis` (and its test starter) for an
   optional Redis session store (ADR-027). Applications exclude its auto-configuration in `application.yaml` and opt
   in per application.
+* `spring-boot-starter-parent` carries Spring Cloud Stream with the RabbitMQ binder
+  (`spring-cloud-starter-stream-rabbit`, tests: `spring-cloud-stream-test-binder`, Testcontainers RabbitMQ) for
+  asynchronous messaging between the replicas of an application (ADR-003). Applications exclude the RabbitMQ and binder
+  auto-configurations in `application.yaml` and opt in with a profile.
+
+### Chores
+
+* Spring Cloud 2025.1.1 → 2026.0.0 (Spring Cloud Stream 5.1.0). The release train no longer contains Spring Cloud
+  Contract: the parent imports `spring-cloud-contract-dependencies` 5.0.3 separately, and the contract plugin uses the
+  same version (5.0.2 → 5.0.3) (ADR-039).

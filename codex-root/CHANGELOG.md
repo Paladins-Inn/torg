@@ -5,7 +5,25 @@ Bugfixes and Chores (constitution, section 7); commits follow Conventional Commi
 
 ## Work in Progress
 
+### Features
+
+* Cluster events between replicas (ADR-003, ADR-023 amendment): the port `ClusterEventPort` delivers events to every
+  replica. Without the profile `messaging` they stay in-process; with it they travel as JSON over Spring Cloud Stream
+  (RabbitMQ binder) through the exchange `<prefix>.events` and the stream queue `<prefix>.cluster-events`. The
+  application provisions nothing on the broker; a starting replica reads only the replay window (default 4 ×
+  heartbeat). The prefix comes from `TORG_CODEX_MESSAGING_PREFIX` (default `torg-codex`).
+* Replicated library sync registry (`LibrarySyncRegistry`): every replica keeps the state of all running library
+  syncs from the cluster events (heartbeat interval `DRIVETHRU_LIBRARY_SYNC_HEARTBEAT`, default 10 s; stale timeout
+  3 ×; replica id from `POD_NAME`).
+* Session gauges `torg.codex.sessions.active` and `torg.codex.sessions.active.auth{auth=free-tier|api-key|oidc}`;
+  with the profile `redis` they count the sessions in the shared session store.
+
 ### Chores
+
+* Version 1.4.0-SNAPSHOT.
+* Spring Cloud 2026.0.0 with Spring Cloud Stream; the RabbitMQ and binder auto-configurations are excluded by
+  default, profile-expression documents in `application.yaml` select the exclusions for `redis`, `messaging` and
+  both.
 
 * Redis session store prepared but switched off (ADR-027): `application.yaml` excludes the Spring Session and
   Spring Data Redis auto-configurations that the shared parent now brings. The Torg Codex keeps its sessions in the
