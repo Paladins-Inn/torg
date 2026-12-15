@@ -54,6 +54,12 @@ Bugfixes and Chores (constitution, section 7); commits follow Conventional Commi
 * `application-redis.yaml`: with the profile `redis` the Torg Codex keeps its sessions in the Redis session store
   (`save-mode: on-set-attribute`, `flush-mode: on-save`, `repository-type: default`).
 
+### Bugfixes
+
+* A browser that closes a page with an open notification stream no longer causes `ERROR` logs:
+  `CodexExceptionAdvice` handles `AsyncRequestNotUsableException` at `DEBUG` and renders no error page into the
+  unusable response.
+
 ### Chores
 
 * Version 1.4.0.

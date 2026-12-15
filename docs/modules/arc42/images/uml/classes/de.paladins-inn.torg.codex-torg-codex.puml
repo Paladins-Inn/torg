@@ -1024,6 +1024,7 @@ class CodexEntryDetailController {
 
 class CodexExceptionAdvice {
 	{field} {static} -log : Logger
+	{method} +handleDisconnectedClient ( exception : AsyncRequestNotUsableException , request : HttpServletRequest , response : HttpServletResponse ) : void
 	{method} +handleUnexpectedException ( exception : Exception , request : HttpServletRequest , response : HttpServletResponse , authentication : Authentication , model : Model ) : String
 }
 
