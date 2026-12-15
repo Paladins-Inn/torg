@@ -81,8 +81,8 @@ sections show the health of each pod with one line per pod, like the section **S
 dashboard: **Application pods** for the pods of {system}, and **Database, Redis, and configuration watcher** for the
 PostgreSQL instances, the Redis session store, and the configuration watcher. The lines follow the pods that exist
 when the dashboard loads; scaling adds or removes lines. The next row
-shows the gauges of the database pool and of the sessions on top of each other on the left, and the HTTP requests on
-the right. The last row starts with a legend for the catalog graphs and the article views, followed by one small
+shows the gauges of the database pool and of the sessions on top of each other on the left, the HTTP requests in the
+middle, and the state of the cluster event stream on the right. The last row starts with a legend for the catalog graphs and the article views, followed by one small
 graph for each catalog category.
 
 [cols="1,3"]
@@ -132,6 +132,16 @@ are stacked, so the top line shows the total.
 | On the left, the views of each file-based article in the selected time range; it serves as legend for the graph on
 the right, which shows one line for each article. Both use the same colour for an article. The counter
 `torg_codex_article_views_total` exists from version 1.5.0 on.
+
+| **Cluster event stream**
+| Consumers of the cluster event stream in RabbitMQ (`torg-codex.cluster-events`, `torg-codex-dev.cluster-events` for
+`torg-codex-ng-dev`) compared with the running application pods: red (`Consumers missing`) when fewer consumers than
+pods are subscribed, green (`All pods subscribed`) when the numbers match, yellow (`Extra consumers`) when there are
+more consumers than pods.
+
+| **Messages in the stream**
+| Messages that the cluster event stream holds. A stream keeps messages until its retention removes them, so the
+number is no backlog.
 
 | **<category>** (one graph for each category)
 | List views (blue) and detail views (orange) of the category per interval as stacked lines; the top line shows all

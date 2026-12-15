@@ -53,6 +53,25 @@
         "hide": 0
       },
       {
+        "name": "stream",
+        "label": "Cluster event stream",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "definition": "query_result(label_replace(label_replace(vector(1), \"job\", \"$job\", \"\", \"\"), \"queue\", \"torg-codex$1.cluster-events\", \"job\", \"torg-codex-ng(-dev)?\"))",
+        "query": {
+          "qryType": 3,
+          "query": "query_result(label_replace(label_replace(vector(1), \"job\", \"$job\", \"\", \"\"), \"queue\", \"torg-codex$1.cluster-events\", \"job\", \"torg-codex-ng(-dev)?\"))",
+          "refId": "PrometheusVariableQueryEditor-VariableQuery"
+        },
+        "regex": "/queue=\"([^\"]+)\"/",
+        "current": {},
+        "refresh": 1,
+        "hide": 2
+      },
+      {
         "name": "pod",
         "label": "Application pods",
         "type": "query",
@@ -3022,7 +3041,7 @@
       },
       "gridPos": {
         "h": 8,
-        "w": 18,
+        "w": 14,
         "x": 6,
         "y": 20
       },
@@ -3142,6 +3161,181 @@
     },
     {
       "id": 51,
+      "type": "stat",
+      "title": "Cluster event stream",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 20,
+        "y": 20
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "max(rabbitmq_detailed_queue_consumers{vhost=\"torganized-play\", queue=\"${stream}\"}) - sum(kube_pod_status_phase{namespace=\"torganized-play\", pod=~\"$job-[0-9a-f]+-[a-z0-9]+\", phase=\"Running\"})",
+          "legendFormat": "",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "mappings": [
+            {
+              "type": "range",
+              "options": {
+                "from": -1000000,
+                "to": -0.5,
+                "result": {
+                  "text": "Consumers missing",
+                  "color": "red",
+                  "index": 0
+                }
+              }
+            },
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "All pods subscribed",
+                  "color": "green",
+                  "index": 1
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 0.5,
+                "to": 1000000,
+                "result": {
+                  "text": "Extra consumers",
+                  "color": "yellow",
+                  "index": 2
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "yellow",
+                "value": 1
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "noValue": "No stream"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "description": "Consumers of the cluster event stream in RabbitMQ (${stream}) compared with the running application pods: red when fewer consumers than pods are subscribed, green when the numbers match, yellow when there are more consumers than pods."
+    },
+    {
+      "id": 52,
+      "type": "stat",
+      "title": "Messages in the stream",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 20,
+        "y": 24
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "max(rabbitmq_detailed_queue_messages{vhost=\"torganized-play\", queue=\"${stream}\"})",
+          "legendFormat": "",
+          "refId": "A",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "area",
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "description": "Messages that the cluster event stream (${stream}) holds. A stream keeps messages until its retention removes them, so the number is no backlog."
+    },
+    {
+      "id": 53,
       "type": "row",
       "title": "Catalog retrievals and article views",
       "collapsed": false,
@@ -3154,7 +3348,7 @@
       "panels": []
     },
     {
-      "id": 52,
+      "id": 54,
       "type": "text",
       "title": "Legend",
       "gridPos": {
@@ -3174,7 +3368,7 @@
       }
     },
     {
-      "id": 53,
+      "id": 55,
       "type": "bargauge",
       "title": "Articles",
       "description": "Views of each file-based article in the selected time range. The colours match the lines of \"Article views\".",
@@ -3242,7 +3436,7 @@
       }
     },
     {
-      "id": 54,
+      "id": 56,
       "type": "timeseries",
       "title": "Article views",
       "description": "Number of views of each file-based article per interval; the legend is the panel \"Articles\" on the left.",
@@ -3307,7 +3501,7 @@
       "interval": "5m"
     },
     {
-      "id": 55,
+      "id": 57,
       "type": "timeseries",
       "title": "${category}",
       "description": "Number of catalog retrievals per interval in this category: list views (torg_codex_catalog_usage_category_total, blue) and detail views (torg_codex_catalog_usage_detail_total, orange), stacked.",
