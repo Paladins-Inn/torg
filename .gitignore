@@ -6,6 +6,11 @@ target/
 ### jte ###
 jte-classes/
 ### Proprietary information ###
+# PDFs (sourcebooks, adventures, analysis sources) are never committed, wherever they lie in the tree.
+# Only the Contributor License Agreement referenced by CONTRIBUTING.md stays versioned.
+*.pdf
+*.PDF
+!/KES Corporate Contributor License Agreement (2019-12-31).pdf
 /codex-root/codex-data/src/main/resources/db/load/*.csv
 /codex-root/codex-data/src/main/resources/db/load/*.yaml
 !/codex-root/codex-data/src/main/resources/db/load/torg-free-load.yaml
