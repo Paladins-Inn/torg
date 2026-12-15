@@ -19,7 +19,7 @@ LABEL org.opencontainers.image.title="torg-codex-db-update" \
       org.opencontainers.image.description="Liquibase changelogs of the Torg Codex database, applied by db-updater" \
       org.opencontainers.image.version="${VERSION}" \
       org.opencontainers.image.vendor="Paladins Inn" \
-      org.opencontainers.image.source="https://github.com/Paladins-Inn/torg-codex" \
+      org.opencontainers.image.source="https://github.com/Paladins-Inn/torg" \
       org.opencontainers.image.licenses="AGPL-3.0-or-later" \
       org.opencontainers.image.base.name="${DB_UPDATER_IMAGE}"
 

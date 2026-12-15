@@ -74,6 +74,8 @@ Bugfixes and Chores (constitution, section 7); commits follow Conventional Commi
   the Torg Codex keeps its sessions in the servlet container.
 * Session classes `ApiKeyAuthenticationToken`, `DrivethruToken` and `DriveThruResource` declare a fixed
   `serialVersionUID`, so serialized sessions stay readable across releases.
+* The source repository moved to https://github.com/Paladins-Inn/torg: the `org.opencontainers.image.source` labels
+  of the `torg-codex` and `torg-codex-db-update` images and the accessibility concept point there.
 
 ## 1.3.1 (2026-12-15)
 

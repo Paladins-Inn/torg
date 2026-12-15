@@ -2,7 +2,7 @@ FROM dhi.io/amazoncorretto:25-alpine3.24
 
 LABEL org.opencontainers.image.title="torg-codex" \
       org.opencontainers.image.vendor="Paladins Inn" \
-      org.opencontainers.image.source="https://github.com/Paladins-Inn/torg-codex" \
+      org.opencontainers.image.source="https://github.com/Paladins-Inn/torg" \
       org.opencontainers.image.licenses="AGPL-3.0-or-later"
 
 ENV TZ=UTC

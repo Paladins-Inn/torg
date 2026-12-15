@@ -3,7 +3,7 @@
 All notable changes of the DCIS modules. Each version has the subsections Breaking Features, Features, Bugfixes and
 Chores (constitution, section 7); commits follow Conventional Commits.
 
-## Work in Progress
+## Version 1.4.0 (2026-12-15)
 
 ### Chores
 
@@ -13,3 +13,5 @@ Chores (constitution, section 7); commits follow Conventional Commits.
   auto-configurations that the shared parent now brings; sessions stay in the servlet container.
 * Messaging switched off: `application.yaml` also excludes the RabbitMQ and Spring Cloud Stream auto-configurations
   of the shared parent (Spring Cloud 2026.0.0); DCIS opens no broker connection.
+* The source repository moved to https://github.com/Paladins-Inn/torg: the `org.opencontainers.image.source` label of
+  the `dcis` image points there.
