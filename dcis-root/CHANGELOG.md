@@ -7,6 +7,8 @@ Chores (constitution, section 7); commits follow Conventional Commits.
 
 ### Chores
 
+* The container starts the JVM with `-Dio.netty.transport.noNative=true`: Netty (Lettuce, Reactor Netty) uses its Java
+  transport and loads no native library, so Java 25 no longer warns about restricted `System::loadLibrary` calls.
 * Redis session store switched off (ADR-027): `application.yaml` excludes the Spring Session and Spring Data Redis
   auto-configurations that the shared parent now brings; sessions stay in the servlet container.
 * Messaging switched off: `application.yaml` also excludes the RabbitMQ and Spring Cloud Stream auto-configurations

@@ -63,6 +63,8 @@ Bugfixes and Chores (constitution, section 7); commits follow Conventional Commi
 ### Chores
 
 * Version 1.4.0.
+* The container starts the JVM with `-Dio.netty.transport.noNative=true`: Netty (Lettuce, Reactor Netty) uses its Java
+  transport and loads no native library, so Java 25 no longer warns about restricted `System::loadLibrary` calls.
 * Spring Cloud 2026.0.0 with Spring Cloud Stream; the RabbitMQ and binder auto-configurations are excluded by
   default, profile-expression documents in `application.yaml` select the exclusions for `redis`, `messaging` and
   both.
