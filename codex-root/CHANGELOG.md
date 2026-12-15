@@ -15,6 +15,8 @@ Bugfixes and Chores (constitution, section 7); commits follow Conventional Commi
 * Grafana dashboard for administrators (`docs/modules/ROOT/attachments/grafana-dashboard.json`): CPU, memory, the
   Hikari pool, active sessions by sign-in, HTTP requests by status, catalog retrievals by category, and the response
   time SLAs for web, API, and Discord.
+* Reader views of the file-based articles are counted per article as `torg.codex.article.views{slug}` (ADR-045).
+  Only existing articles are counted, so the tag values stay bounded by the article files.
 
 ### Chores
 

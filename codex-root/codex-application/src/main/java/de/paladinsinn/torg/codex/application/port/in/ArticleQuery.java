@@ -41,4 +41,12 @@ public interface ArticleQuery {
      * @return the article, or empty if none has this slug
      */
     Optional<Article> findBySlug(String slug);
+
+    /**
+     * Opens an article for a reader: finds it by its slug and reports the view, if the article exists.
+     *
+     * @param slug the slug, i.e. the file name without extension
+     * @return the article, or empty if none has this slug
+     */
+    Optional<Article> viewBySlug(String slug);
 }

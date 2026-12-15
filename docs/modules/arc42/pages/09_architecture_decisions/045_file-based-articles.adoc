@@ -55,7 +55,9 @@ any catalog text and is censored through the current user's `Censor` (`<IF:...>`
 . **Reader pages.** `CodexArticleController` serves `GET /articles/<slug>`; there is no `/articles` index. The
   "Reference" section of the reader sidebar links the changelog and the credits; the footer links the imprint
   (`/articles/imprint`, legally required provider details). `UserRequestClassification` counts `/articles/**` as `reader-page`
-  ({adr-040}).
+  ({adr-040}). The page opens an article through `ArticleQuery.viewBySlug`, which reports every view of an existing
+  article to the driven port `ArticleViewObserver`. `ArticleViewObservabilityAdapter` counts it as
+  `torg.codex.article.views\{slug}`; unknown slugs are not counted, so the tag values stay bounded by the files.
 . **Read API unchanged.** `GET /api/articles` and `GET /api/articles/{id}` keep their paths, DTOs and ids and are not
   deprecated; `name` is the title, `clearanceLevel` is empty and `publications` is an empty list as before.
 . **Editorial writes retired.** `POST /api/admin/catalog/articles`, `PATCH /api/admin/catalog/articles/{id}` and
@@ -75,6 +77,7 @@ any catalog text and is censored through the current user's `Censor` (`<IF:...>`
 == Consequences
 
 * A changelog entry is a normal source change of `changelog.md`, reviewed and released with the code.
+* Article views are measured per article. A new article file adds one time series as soon as a reader opens it.
 * Articles can no longer be edited in the admin editor; the editorial categories shrink to 16, the catalog areas
   to 17.
 * API clients keep working with the same ids. Clients writing articles through the admin API get `410` and have to

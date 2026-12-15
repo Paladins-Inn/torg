@@ -254,6 +254,14 @@ caller identity, credentials, or `ROLE_<codex-id>` authorities:
   - `torg.codex.catalog.usage.family.grouping`
   - `torg.codex.catalog.usage.family.detail`
 
+=== Article views ({adr-045})
+
+Reader views of the file-based articles are counted as `torg.codex.article.views\{slug}`
+(`torg_codex_article_views_total` in Prometheus). `ArticleQuery.viewBySlug` reports the view of an existing article
+through `ArticleViewObserver`; `ArticleViewObservabilityAdapter` registers one counter per slug on its first view.
+Unknown slugs end in the not-found page and are not counted, so the tag values stay bounded by the article files. The
+counter records no caller identity. The read API `/api/articles` does not count as a view.
+
 === Editorial operations ({adr-025}, {adr-026})
 
 Both admin surfaces (`/admin` browser pages and `/api/admin`) call the same decorated use cases

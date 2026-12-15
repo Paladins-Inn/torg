@@ -49,6 +49,7 @@ interface ArticleQuery {
 	{method}  {abstract} +findAll () : List
 	{method}  {abstract} +findById ( id : UUID ) : Optional
 	{method}  {abstract} +findBySlug ( slug : String ) : Optional
+	{method}  {abstract} +viewBySlug ( slug : String ) : Optional
 }
 
 
@@ -57,11 +58,17 @@ class ArticleQueryService {
 	{method} +findAll () : List
 	{method} +findById ( id : UUID ) : Optional
 	{method} +findBySlug ( slug : String ) : Optional
+	{method} +viewBySlug ( slug : String ) : Optional
 }
 
 
 interface ArticleRepositoryPort {
 	{method}  {abstract} +findAll () : List
+}
+
+
+interface ArticleViewObserver {
+	{method}  {abstract} +articleViewed ( slug : String ) : void
 }
 
 
@@ -1503,7 +1510,9 @@ AccessPorts *--  CallerProductsPort : reader
 AccessPorts *--  EditorialPermissionsPort : editorial
 AllAuthenticatedUsers ..|>  NotificationTarget
 ArticleQueryService *--  ArticleRepositoryPort : repository
+ArticleQueryService *--  ArticleViewObserver : viewObserver
 ArticleQueryService ..|>  ArticleQuery
+ArticleViewObserver *--  ArticleViewObserver : NO_OP
 Builder *--  EditorialPermissionsPort : permissions
 ByUuid ..|>  PublicationFilter
 CatalogBrowseResult "1" o-- "0..*"  FacetOption : availableCosms

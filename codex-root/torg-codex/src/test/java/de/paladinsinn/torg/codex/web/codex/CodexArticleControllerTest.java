@@ -5,6 +5,9 @@
 
 package de.paladinsinn.torg.codex.web.codex;
 
+import de.paladinsinn.torg.codex.api.observability.ArticleViewObservabilityAdapter;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -46,11 +49,31 @@ class CodexArticleControllerTest {
     @Autowired
     private WebApplicationContext webApplicationContext;
 
+    @Autowired
+    private MeterRegistry meterRegistry;
+
     private MockMvc mockMvc;
 
     @BeforeEach
     void setUp() {
         mockMvc = MockMvcBuilders.webAppContextSetup(webApplicationContext).apply(springSecurity()).build();
+    }
+
+    @Test
+    void eachOpenedArticleCountsAsAViewOfItsSlugButAnUnknownSlugDoesNot() throws Exception {
+        double before = articleViews("credits");
+
+        mockMvc.perform(get("/articles/credits")).andExpect(status().isOk());
+        mockMvc.perform(get("/articles/no-such-article")).andExpect(status().isNotFound());
+
+        assertThat(articleViews("credits")).isEqualTo(before + 1);
+        assertThat(meterRegistry.find(ArticleViewObservabilityAdapter.VIEW_COUNTER).tag("slug", "no-such-article")
+                .counter()).isNull();
+    }
+
+    private double articleViews(final String slug) {
+        Counter counter = meterRegistry.find(ArticleViewObservabilityAdapter.VIEW_COUNTER).tag("slug", slug).counter();
+        return counter == null ? 0 : counter.count();
     }
 
     @Test

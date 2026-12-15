@@ -118,7 +118,7 @@ class Article {
 
 
 class ArticleConfiguration {
-	{method} ~articleQuery ( repository : ArticleRepositoryPort ) : ArticleQuery
+	{method} ~articleQuery ( repository : ArticleRepositoryPort , viewObserver : ArticleViewObserver ) : ArticleQuery
 }
 
 
@@ -169,6 +169,7 @@ interface ArticleQuery {
 	{method}  {abstract} +findAll () : List
 	{method}  {abstract} +findById ( id : UUID ) : Optional
 	{method}  {abstract} +findBySlug ( slug : String ) : Optional
+	{method}  {abstract} +viewBySlug ( slug : String ) : Optional
 }
 
 
@@ -177,6 +178,7 @@ class ArticleQueryService {
 	{method} +findAll () : List
 	{method} +findById ( id : UUID ) : Optional
 	{method} +findBySlug ( slug : String ) : Optional
+	{method} +viewBySlug ( slug : String ) : Optional
 }
 
 
@@ -206,6 +208,18 @@ class ArticleViewModel {
 	{method} +nav () : NavContextViewModel
 	{method} +title () : String
 	{method} +toString () : String
+}
+
+
+class ArticleViewObservabilityAdapter {
+	{field} {static} +VIEW_COUNTER : String
+	{field} -registry : MeterRegistry
+	{method} +articleViewed ( slug : String ) : void
+}
+
+
+interface ArticleViewObserver {
+	{method}  {abstract} +articleViewed ( slug : String ) : void
 }
 
 
@@ -7578,11 +7592,14 @@ ArticleDetailDto *--  ClearanceLevel : clearanceLevel
 ArticleMapperImpl -->  TorgMappingSupport : torgMappingSupport
 ArticleMapperImpl ..|>  ArticleMapper
 ArticleQueryService *--  ArticleRepositoryPort : repository
+ArticleQueryService *--  ArticleViewObserver : viewObserver
 ArticleQueryService ..|>  ArticleQuery
 ArticleSummaryDto "1" o-- "0..*"  PublicationRefDto : publications
 ArticleSummaryDto *--  ClearanceLevel : clearanceLevel
 ArticleViewModel *--  NavContextViewModel : nav
 ArticleViewModel *--  SanitizedHtml : content
+ArticleViewObservabilityAdapter ..|>  ArticleViewObserver
+ArticleViewObserver *--  ArticleViewObserver : NO_OP
 AttributeGroupViewModel "1" o-- "0..*"  AttributeItem : items
 AttributeItem *--  SanitizedHtml : markupValue
 Attributes "1" o-- "0..*"  AttributeField : fields

@@ -34,7 +34,7 @@ public class CodexArticleController {
             final Authentication authentication,
             final HttpServletResponse response,
             final Model model) {
-        return articles.findBySlug(slug)
+        return articles.viewBySlug(slug)
                 .map(article -> {
                     response.setHeader(HttpHeaders.CACHE_CONTROL, "private, no-store");
                     model.addAttribute("model", viewMapper.toArticleViewModel(article, authentication));
