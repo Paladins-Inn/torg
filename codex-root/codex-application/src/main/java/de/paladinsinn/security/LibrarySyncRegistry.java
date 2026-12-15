@@ -19,6 +19,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
 
 /**
  * This replica's copy of all library sync runs, fed by the cluster events (ADR-023, amendment 2026-12-15).
@@ -34,7 +35,8 @@ import java.util.concurrent.atomic.AtomicReference;
  *   <li>An interruption applies only to the epoch that went silent.</li>
  * </ul>
  * <p>Staleness uses the time this replica received an event, so clock differences between replicas do not matter.
- * Runs expire {@code registry-ttl} after their last event.</p>
+ * Runs expire {@code registry-ttl} after their last event. After every change the registry raises a
+ * {@link LibrarySyncRunChanged} for the consumers on this replica.</p>
  */
 public class LibrarySyncRegistry {
 
@@ -53,15 +55,29 @@ public class LibrarySyncRegistry {
     private final Cache<UUID, LibrarySyncRun> runs;
     private final Clock clock;
     private final Instant createdAt;
+    private final Consumer<LibrarySyncRunChanged> changeListener;
 
     /**
-     * Creates an empty registry.
+     * Creates an empty registry without change listener.
      *
      * @param ttl   time a run is kept after its last event
      * @param clock clock for receipt times and expiry
      */
     public LibrarySyncRegistry(final Duration ttl, final Clock clock) {
+        this(ttl, clock, change -> { });
+    }
+
+    /**
+     * Creates an empty registry.
+     *
+     * @param ttl            time a run is kept after its last event
+     * @param clock          clock for receipt times and expiry
+     * @param changeListener receives every change after it was applied (outside the registry's locks)
+     */
+    public LibrarySyncRegistry(final Duration ttl, final Clock clock,
+                               final Consumer<LibrarySyncRunChanged> changeListener) {
         this.clock = Objects.requireNonNull(clock, "clock");
+        this.changeListener = Objects.requireNonNull(changeListener, "changeListener");
         this.runs = Caffeine.newBuilder()
                 .expireAfterWrite(Objects.requireNonNull(ttl, "ttl"))
                 .ticker(() -> TimeUnit.MILLISECONDS.toNanos(clock.millis()))
@@ -79,7 +95,9 @@ public class LibrarySyncRegistry {
     public Outcome apply(final LibrarySyncState state) {
         Instant now = clock.instant();
         AtomicReference<Outcome> outcome = new AtomicReference<>(Outcome.UNCHANGED);
-        runs.asMap().compute(state.runId(), (id, current) -> {
+        AtomicReference<SyncStatus> previous = new AtomicReference<>();
+        LibrarySyncRun result = runs.asMap().compute(state.runId(), (id, current) -> {
+            previous.set(current == null ? null : current.status());
             if (current == null) {
                 outcome.set(Outcome.CHANGED);
                 return newRun(state, now);
@@ -108,7 +126,7 @@ public class LibrarySyncRegistry {
             }
             return next;
         });
-        return outcome.get();
+        return notifyIfChanged(outcome.get(), result, previous.get(), state);
     }
 
     /**
@@ -121,7 +139,9 @@ public class LibrarySyncRegistry {
     public Outcome apply(final LibrarySyncCancelRequested request) {
         Instant now = clock.instant();
         AtomicReference<Outcome> outcome = new AtomicReference<>(Outcome.UNCHANGED);
-        runs.asMap().compute(request.runId(), (id, current) -> {
+        AtomicReference<SyncStatus> previous = new AtomicReference<>();
+        LibrarySyncRun result = runs.asMap().compute(request.runId(), (id, current) -> {
+            previous.set(current == null ? null : current.status());
             if (current == null) {
                 outcome.set(Outcome.CHANGED);
                 return new LibrarySyncRun(request.runId(), request.fingerprint(), null, "", 0L,
@@ -142,7 +162,7 @@ public class LibrarySyncRegistry {
             outcome.set(Outcome.CHANGED);
             return withStatus(current, next, List.of(), now);
         });
-        return outcome.get();
+        return notifyIfChanged(outcome.get(), result, previous.get(), request);
     }
 
     /**
@@ -154,7 +174,9 @@ public class LibrarySyncRegistry {
     @EventListener
     public Outcome apply(final LibrarySyncInterrupted interrupted) {
         AtomicReference<Outcome> outcome = new AtomicReference<>(Outcome.UNCHANGED);
-        runs.asMap().computeIfPresent(interrupted.runId(), (id, current) -> {
+        AtomicReference<SyncStatus> previous = new AtomicReference<>();
+        LibrarySyncRun result = runs.asMap().computeIfPresent(interrupted.runId(), (id, current) -> {
+            previous.set(current.status());
             if (current.epoch() != interrupted.epoch()) {
                 return current;
             }
@@ -168,7 +190,7 @@ public class LibrarySyncRegistry {
             }
             return current;
         });
-        return outcome.get();
+        return notifyIfChanged(outcome.get(), result, previous.get(), interrupted);
     }
 
     /**
@@ -214,6 +236,14 @@ public class LibrarySyncRegistry {
     public long size() {
         runs.cleanUp();
         return runs.estimatedSize();
+    }
+
+    private Outcome notifyIfChanged(final Outcome outcome, final LibrarySyncRun run, final SyncStatus previous,
+                                    final Object cause) {
+        if (outcome == Outcome.CHANGED) {
+            changeListener.accept(new LibrarySyncRunChanged(run, previous, cause));
+        }
+        return outcome;
     }
 
     private static LibrarySyncRun newRun(final LibrarySyncState state, final Instant now) {

@@ -3822,7 +3822,7 @@ enum Kind {
 
 
 class LibrarySyncConfiguration {
-	{method} +librarySyncRegistry ( properties : LibrarySyncProperties ) : LibrarySyncRegistry
+	{method} +librarySyncRegistry ( properties : LibrarySyncProperties , publisher : ApplicationEventPublisher ) : LibrarySyncRegistry
 	{method} +localClusterEventPublisher ( publisher : ApplicationEventPublisher ) : ClusterEventPort
 }
 

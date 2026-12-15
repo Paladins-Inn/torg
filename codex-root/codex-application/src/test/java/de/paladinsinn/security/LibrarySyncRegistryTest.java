@@ -15,10 +15,12 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Replication rules of the library sync registry (ADR-023, amendment 2026-12-15): epochs, owners, codex id union,
@@ -34,12 +36,57 @@ class LibrarySyncRegistryTest {
     private MutableClock clock;
     private LibrarySyncRegistry registry;
     private UUID runId;
+    private final List<LibrarySyncRunChanged> changes = new ArrayList<>();
 
     @BeforeEach
     void setUp() {
         clock = new MutableClock(Instant.parse("2026-12-15T10:00:00Z"));
-        registry = new LibrarySyncRegistry(TTL, clock);
+        registry = new LibrarySyncRegistry(TTL, clock, changes::add);
         runId = UUID.randomUUID();
+    }
+
+    @Test
+    void everyChangeIsSignalledWithThePreviousStatusAndItsCause() {
+        LibrarySyncState first = state("pod-a", 100L, SyncStatus.RUNNING, List.of("core"), null);
+        registry.apply(first);
+        registry.apply(state("pod-a", 100L, SyncStatus.RUNNING, List.of("core"), null));
+        LibrarySyncCancelRequested cancel = cancel(KEY);
+        registry.apply(cancel);
+        LibrarySyncInterrupted silent = new LibrarySyncInterrupted(runId, 100L, "pod-b", clock.instant());
+        registry.apply(silent);
+        registry.apply(silent);
+
+        assertThat(changes).hasSize(3);
+        assertThat(changes.get(0).previousStatus()).isNull();
+        assertThat(changes.get(0).statusChanged()).isTrue();
+        assertThat(changes.get(0).cause()).isSameAs(first);
+        assertThat(changes.get(1).previousStatus()).isEqualTo(SyncStatus.RUNNING);
+        assertThat(changes.get(1).run().status()).isEqualTo(SyncStatus.CANCEL_REQUESTED);
+        assertThat(changes.get(1).cause()).isSameAs(cancel);
+        assertThat(changes.get(2).previousStatus()).isEqualTo(SyncStatus.CANCEL_REQUESTED);
+        assertThat(changes.get(2).run().status()).isEqualTo(SyncStatus.CANCELLED);
+        assertThat(changes.get(2).cause()).isSameAs(silent);
+    }
+
+    @Test
+    void aChangeOfCodexIdsAloneKeepsTheStatus() {
+        registry.apply(state("pod-a", 100L, SyncStatus.RUNNING, List.of("core"), null));
+        registry.apply(state("pod-a", 100L, SyncStatus.RUNNING, List.of("aysle"), null));
+
+        assertThat(changes).hasSize(2);
+        assertThat(changes.get(1).statusChanged()).isFalse();
+        assertThat(changes.get(1).run().ownedCodexIds()).containsExactly("core", "aysle");
+    }
+
+    @Test
+    void theDefaultRegistryHasNoListenerAndTheSignalRequiresItsValues() {
+        LibrarySyncRegistry silentRegistry = new LibrarySyncRegistry(TTL, clock);
+        assertThat(silentRegistry.apply(state("pod-a", 100L, SyncStatus.RUNNING, List.of(), null)))
+                .isEqualTo(Outcome.CHANGED);
+        assertThatThrownBy(() -> new LibrarySyncRegistry(TTL, clock, null)).hasMessage("changeListener");
+        LibrarySyncRun run = silentRegistry.find(runId).orElseThrow();
+        assertThatThrownBy(() -> new LibrarySyncRunChanged(null, null, "cause")).hasMessage("run");
+        assertThatThrownBy(() -> new LibrarySyncRunChanged(run, null, null)).hasMessage("cause");
     }
 
     @Test

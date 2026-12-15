@@ -26,14 +26,17 @@ import java.time.Clock;
 public class LibrarySyncConfiguration {
 
     /**
-     * This replica's copy of all library sync runs.
+     * This replica's copy of all library sync runs. Every change is raised as a local
+     * {@link de.paladinsinn.security.LibrarySyncRunChanged} event.
      *
      * @param properties sync timing
+     * @param publisher  Spring event publisher for the change signals
      * @return registry fed by the cluster events
      */
     @Bean
-    public LibrarySyncRegistry librarySyncRegistry(final LibrarySyncProperties properties) {
-        return new LibrarySyncRegistry(properties.registryTtl(), Clock.systemUTC());
+    public LibrarySyncRegistry librarySyncRegistry(final LibrarySyncProperties properties,
+                                                   final ApplicationEventPublisher publisher) {
+        return new LibrarySyncRegistry(properties.registryTtl(), Clock.systemUTC(), publisher::publishEvent);
     }
 
     /**

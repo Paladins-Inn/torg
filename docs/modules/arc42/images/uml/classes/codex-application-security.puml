@@ -301,6 +301,7 @@ class LibrarySyncProperties {
 
 
 class LibrarySyncRegistry {
+	{field} -changeListener : Consumer
 	{field} -clock : Clock
 	{field} -createdAt : Instant
 	{field} -runs : Cache
@@ -312,6 +313,7 @@ class LibrarySyncRegistry {
 	{method} +isWarm ( staleTimeout : Duration ) : boolean
 	{method}  {static} -merge ( current : LibrarySyncRun , state : LibrarySyncState , now : Instant ) : LibrarySyncRun
 	{method}  {static} -newRun ( state : LibrarySyncState , now : Instant ) : LibrarySyncRun
+	{method} -notifyIfChanged ( outcome : Outcome , run : LibrarySyncRun , previous : SyncStatus , cause : Object ) : Outcome
 	{method} +size () : long
 	{method} +stale ( staleTimeout : Duration ) : List
 	{method}  {static} -statusAfter ( current : LibrarySyncRun , state : LibrarySyncState ) : SyncStatus
@@ -343,6 +345,18 @@ class LibrarySyncRun {
 	{method} +revision () : long
 	{method} +runId () : UUID
 	{method} +status () : SyncStatus
+	{method} +toString () : String
+}
+
+
+class LibrarySyncRunChanged {
+	{field} -cause : Object
+	{method} +cause () : Object
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +previousStatus () : SyncStatus
+	{method} +run () : LibrarySyncRun
+	{method} +statusChanged () : boolean
 	{method} +toString () : String
 }
 
@@ -409,6 +423,8 @@ ApiKeySessionAuthentication -->  DriveThruLibrarySynchronizer : synchronizer
 DriveThruSessionSyncState *--  SyncStatus : status
 DriveThruUserDetails ..|>  DriveThruPublicationOwner
 LibrarySyncRun *--  SyncStatus : status
+LibrarySyncRunChanged *--  LibrarySyncRun : run
+LibrarySyncRunChanged *--  SyncStatus : previousStatus
 LibrarySyncState *--  SyncStatus : status
 NotLoggedInUserDetails *--  NotLoggedInUserDetails : INSTANCE
 NotLoggedInUserDetails ..|>  DriveThruPublicationOwner
