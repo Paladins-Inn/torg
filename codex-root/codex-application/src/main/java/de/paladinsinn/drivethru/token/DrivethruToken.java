@@ -14,6 +14,7 @@ import lombok.Getter;
 import lombok.Setter;
 import lombok.ToString;
 
+import java.io.Serial;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -26,12 +27,18 @@ import java.util.regex.Pattern;
 
 /**
  * An access token for the DriveThruRPG API.
+ *
+ * <p>Its key-free {@link #sessionCopy()} is stored in the HTTP session: the fixed {@code serialVersionUID} keeps
+ * stored sessions readable across releases (ADR-027).</p>
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
 @Getter
 @Setter
 @ToString(doNotUseGetters = true, onlyExplicitlyIncluded = true)
 public class DrivethruToken extends DriveThruResource {
+
+    @Serial
+    private static final long serialVersionUID = 1L;
 
     private static final int JWT_PARTS = 3;
     private static final Pattern JWT_EXP = Pattern.compile("\"exp\"\\s*:\\s*(\\d{1,12})");

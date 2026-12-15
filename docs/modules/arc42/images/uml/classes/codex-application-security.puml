@@ -14,6 +14,7 @@ class ApiKeyAuthenticationFilter {
 class ApiKeyAuthenticationToken {
 	{field} -credentials : Object
 	{field} -principal : Object
+	{field} {static} -serialVersionUID : long
 	{method}  {static} +authenticated ( userDetails : DriveThruUserDetails ) : ApiKeyAuthenticationToken
 	{method} +eraseCredentials () : void
 	{method}  {static} +unauthenticated ( apiKey : String ) : ApiKeyAuthenticationToken

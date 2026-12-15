@@ -178,6 +178,7 @@ class DriveThruRPGService {
 
 
 class DriveThruResource {
+	{field} {static} -serialVersionUID : long
 }
 
 
@@ -198,6 +199,7 @@ class DrivethruToken {
 	{field} +localTime : LocalDateTime
 	{field} +refreshToken : String
 	{field} +refreshTokenTTL : Long
+	{field} {static} -serialVersionUID : long
 	{field} +serverTime : LocalDateTime
 	{field} -subject : String
 	{method} +accessTokenExpiry () : Optional

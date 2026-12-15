@@ -5,12 +5,20 @@
 
 package de.paladinsinn.security;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
+
+import java.io.Serial;
 /**
  * Spring Security token for DriveThruRPG API-key based authentication.
  * Unauthenticated: principal = raw API key (String).
  * Authenticated: principal = DriveThruUserDetails, credentials cleared.
+ *
+ * <p>Stored in the HTTP session: the fixed {@code serialVersionUID} keeps stored sessions readable across releases
+ * (ADR-027).</p>
  */
 public class ApiKeyAuthenticationToken extends AbstractAuthenticationToken {
+    @Serial
+    private static final long serialVersionUID = 1L;
+
     private final Object principal;
     private Object credentials;
     /**
