@@ -82,7 +82,7 @@ dashboard: **Application pods** for the pods of {system}, and **Database, Redis,
 PostgreSQL instances, the Redis session store, and the configuration watcher. The lines follow the pods that exist
 when the dashboard loads; scaling adds or removes lines. The next row
 shows the gauges of the database pool and of the sessions on top of each other on the left, the HTTP requests in the
-middle, and the state of the cluster event stream on the right. The last row starts with a legend for the catalog graphs and the article views, followed by one small
+middle, and on the right the state of the cluster event stream and of Redis. The last row starts with a legend for the catalog graphs and the article views, followed by one small
 graph for each catalog category.
 
 .Wireframe of the {system} dashboard, from top to bottom
@@ -154,7 +154,14 @@ graph for each catalog category.
                 {<b>Messages in the stream
                  59 ~~~
                  .}
-              }
+              } | {#
+                    {<b>Redis memory
+                     ( 0.8 % of maxmemory )
+                     green / yellow / red}
+                    {<b>Redis reads
+                     [hits ███████████|█ misses]
+                     .}
+                  }
   }
   .
   <b>▾ Catalog retrievals and article views
@@ -235,6 +242,13 @@ more consumers than pods.
 | **Messages in the stream**
 | Messages that the cluster event stream holds. A stream keeps messages until its retention removes them, so the
 number is no backlog.
+
+| **Redis memory**
+| Memory used by the Redis session store as share of its `maxmemory`: green up to 80 %, yellow up to 95 %, red above.
+
+| **Redis reads**
+| Read accesses of Redis in the selected time range as one bar: hits in green on the left, misses in red on the right.
+The width of each part is its share of all reads.
 
 | **<category>** (one graph for each category)
 | List views (blue) and detail views (orange) of the category per interval as stacked lines; the top line shows all

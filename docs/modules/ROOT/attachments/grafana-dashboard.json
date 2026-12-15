@@ -3041,7 +3041,7 @@
       },
       "gridPos": {
         "h": 8,
-        "w": 14,
+        "w": 10,
         "x": 6,
         "y": 20
       },
@@ -3170,7 +3170,7 @@
       "gridPos": {
         "h": 4,
         "w": 4,
-        "x": 20,
+        "x": 16,
         "y": 20
       },
       "targets": [
@@ -3279,7 +3279,7 @@
       "gridPos": {
         "h": 4,
         "w": 4,
-        "x": 20,
+        "x": 16,
         "y": 24
       },
       "targets": [
@@ -3336,6 +3336,217 @@
     },
     {
       "id": 53,
+      "type": "gauge",
+      "title": "Redis memory",
+      "description": "Memory used by Redis as share of its maxmemory: green up to 80 %, yellow up to 95 %, red above.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 20,
+        "y": 20
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "100 * max(redis_memory_used_bytes{namespace=\"torganized-play\", job=\"$job-redis\"}) / max(redis_memory_max_bytes{namespace=\"torganized-play\", job=\"$job-redis\"})",
+          "legendFormat": "memory",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 80
+              },
+              {
+                "color": "red",
+                "value": 95
+              }
+            ]
+          },
+          "decimals": 1,
+          "min": 0,
+          "max": 100,
+          "noValue": "no Redis"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto",
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true,
+        "sizing": "auto",
+        "minVizHeight": 40,
+        "minVizWidth": 40
+      }
+    },
+    {
+      "id": 54,
+      "type": "barchart",
+      "title": "Redis reads",
+      "description": "Read accesses of Redis in the selected time range as one bar: hits in green on the left, misses in red on the right; the width of each part is its share of all reads.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 20,
+        "y": 24
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "sum(increase(redis_keyspace_hits_total{namespace=\"torganized-play\", job=\"$job-redis\"}[$__range]))",
+          "legendFormat": "hits",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "sum(increase(redis_keyspace_misses_total{namespace=\"torganized-play\", job=\"$job-redis\"}[$__range]))",
+          "legendFormat": "misses",
+          "refId": "B",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "transformations": [
+        {
+          "id": "joinByField",
+          "options": {
+            "byField": "Time",
+            "mode": "outer"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "fillOpacity": 90,
+            "lineWidth": 0,
+            "gradientMode": "none",
+            "axisPlacement": "hidden",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "hits"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "misses"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Time"
+            },
+            "properties": [
+              {
+                "id": "custom.axisPlacement",
+                "value": "hidden"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "orientation": "horizontal",
+        "stacking": "percent",
+        "showValue": "always",
+        "xField": "Time",
+        "barWidth": 1,
+        "groupWidth": 1,
+        "fullHighlight": false,
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 0,
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 55,
       "type": "row",
       "title": "Catalog retrievals and article views",
       "collapsed": false,
@@ -3348,7 +3559,7 @@
       "panels": []
     },
     {
-      "id": 54,
+      "id": 56,
       "type": "text",
       "title": "Legend",
       "gridPos": {
@@ -3368,7 +3579,7 @@
       }
     },
     {
-      "id": 55,
+      "id": 57,
       "type": "bargauge",
       "title": "Articles",
       "description": "Views of each file-based article in the selected time range. The colours match the lines of \"Article views\".",
@@ -3436,7 +3647,7 @@
       }
     },
     {
-      "id": 56,
+      "id": 58,
       "type": "timeseries",
       "title": "Article views",
       "description": "Number of views of each file-based article per interval; the legend is the panel \"Articles\" on the left.",
@@ -3501,7 +3712,7 @@
       "interval": "5m"
     },
     {
-      "id": 57,
+      "id": 59,
       "type": "timeseries",
       "title": "${category}",
       "description": "Number of catalog retrievals per interval in this category: list views (torg_codex_catalog_usage_category_total, blue) and detail views (torg_codex_catalog_usage_detail_total, orange), stacked.",
