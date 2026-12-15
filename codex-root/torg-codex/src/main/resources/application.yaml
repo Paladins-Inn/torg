@@ -136,12 +136,12 @@ management:
       enabled: true
   # SLO histogram buckets (observability concept): 1.5 s, 2 s and 5 s are the response time limits of US02, 2 s is
   # also the warning for every request, 3 s is the Discord deadline (US05). Only these boundaries plus +Inf are
-  # exported, not a full percentile histogram.
+  # exported, not a full percentile histogram. The meter names are map keys; the brackets keep their dots.
   metrics:
     distribution:
       slo:
-        http.server.requests: 1500ms, 2s, 3s, 5s
-        torg.codex.discord.interactions: 3s
+        "[http.server.requests]": 1500ms, 2s, 3s, 5s
+        "[torg.codex.discord.interactions]": 3s
   otlp:
     metrics:
       export:

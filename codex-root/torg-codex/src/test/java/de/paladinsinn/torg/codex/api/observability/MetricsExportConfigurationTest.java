@@ -52,7 +52,8 @@ class MetricsExportConfigurationTest {
 
     /**
      * The response time SLA US02 (1.5 s, 2 s, 5 s) and the Discord deadline of US05 (3 s) need these buckets in
-     * {@code http_server_requests_seconds_bucket}; a request of 1.7 s lies between the first two boundaries.
+     * {@code http_server_requests_seconds_bucket}; a request of 1.7 s lies between the first two boundaries. Discord
+     * interactions export the 3 s deadline as well.
      */
     @Test
     void exportsTheResponseTimeSloBucketsOfUs02AndUs05() {
@@ -71,6 +72,10 @@ class MetricsExportConfigurationTest {
                             .contains("http_server_requests_seconds_bucket{le=\"3.0\"} 1")
                             .contains("http_server_requests_seconds_bucket{le=\"5.0\"} 1")
                             .contains("http_server_requests_seconds_bucket{le=\"+Inf\"} 1");
+
+                    Timer.builder("torg.codex.discord.interactions").register(registry).record(Duration.ofMillis(2500));
+                    assertThat(registry.scrape())
+                            .contains("torg_codex_discord_interactions_seconds_bucket{le=\"3.0\"} 1");
                 });
     }
 }
