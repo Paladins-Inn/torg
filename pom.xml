@@ -37,7 +37,8 @@
   <properties>
     <java.version>25</java.version>
     <datasource-micrometer.version>2.2.1</datasource-micrometer.version>
-    <spring-cloud.version>2025.1.1</spring-cloud.version>
+    <spring-cloud.version>2026.0.0</spring-cloud.version>
+    <spring-cloud-contract.version>5.0.3</spring-cloud-contract.version>
     <spring-modulith.version>2.0.6</spring-modulith.version>
     <archunit.version>1.5.1</archunit.version>
     <jacoco.version>0.8.14</jacoco.version>
@@ -121,6 +122,14 @@
         <groupId>org.springframework.cloud</groupId>
         <artifactId>spring-cloud-dependencies</artifactId>
         <version>${spring-cloud.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+      <!-- Spring Cloud 2026.0 no longer ships Spring Cloud Contract in its release train (ADR-039). -->
+      <dependency>
+        <groupId>org.springframework.cloud</groupId>
+        <artifactId>spring-cloud-contract-dependencies</artifactId>
+        <version>${spring-cloud-contract.version}</version>
         <type>pom</type>
         <scope>import</scope>
       </dependency>

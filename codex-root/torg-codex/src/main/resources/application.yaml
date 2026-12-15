@@ -3,14 +3,23 @@ spring:
     group:
       k8s:
       - editorial
-  # Redis session store (Spring Session, ADR-027) is off: sessions stay in the servlet container. The background
-  # library sync (ADR-023) writes into the live session outside of requests and is not ready for Redis sessions.
+  # Optional infrastructure is off by default (ADR-027, ADR-003, ADR-039): the Redis session store (sessions stay in
+  # the servlet container; the background library sync of ADR-023 is not ready for Redis sessions yet) and the
+  # RabbitMQ cluster events (Spring Cloud Stream; no broker connection, no bindings, no binder health).
   autoconfigure:
     exclude:
     - org.springframework.boot.session.autoconfigure.SessionAutoConfiguration
     - org.springframework.boot.session.data.redis.autoconfigure.SessionDataRedisAutoConfiguration
     - org.springframework.boot.data.redis.autoconfigure.DataRedisAutoConfiguration
     - org.springframework.boot.data.redis.autoconfigure.DataRedisReactiveAutoConfiguration
+    - org.springframework.boot.rabbitmq.autoconfigure.RabbitAutoConfiguration
+    - org.springframework.boot.rabbitmq.autoconfigure.health.RabbitHealthContributorAutoConfiguration
+    - org.springframework.boot.rabbitmq.autoconfigure.metrics.RabbitMetricsAutoConfiguration
+    - org.springframework.cloud.stream.config.BindingServiceConfiguration
+    - org.springframework.cloud.stream.function.FunctionConfiguration
+    - org.springframework.cloud.stream.config.BindersHealthIndicatorAutoConfiguration
+    - org.springframework.cloud.stream.config.ChannelsEndpointAutoConfiguration
+    - org.springframework.cloud.stream.config.BindingsEndpointAutoConfiguration
   application:
     name: torg-codex
     version: "@project.version@"

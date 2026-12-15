@@ -63,7 +63,8 @@
     <java.version>25</java.version>
     <datasource-micrometer.version>2.2.1</datasource-micrometer.version>
     <mapstruct.version>1.6.3</mapstruct.version>
-    <spring-cloud.version>2025.1.1</spring-cloud.version>
+    <spring-cloud.version>2026.0.0</spring-cloud.version>
+    <spring-cloud-contract.version>5.0.3</spring-cloud-contract.version>
     <spring-modulith.version>2.0.6</spring-modulith.version>
     <archunit.version>1.5.1</archunit.version>
     <!-- JSON Schema engine (Jackson 3, OpenAPI 3.0 dialect) behind the contract tests' OpenApiContract helper. -->
@@ -105,6 +106,14 @@
         <groupId>org.springframework.cloud</groupId>
         <artifactId>spring-cloud-dependencies</artifactId>
         <version>${spring-cloud.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+      <!-- Spring Cloud 2026.0 no longer ships Spring Cloud Contract in its release train (ADR-039). -->
+      <dependency>
+        <groupId>org.springframework.cloud</groupId>
+        <artifactId>spring-cloud-contract-dependencies</artifactId>
+        <version>${spring-cloud-contract.version}</version>
         <type>pom</type>
         <scope>import</scope>
       </dependency>
@@ -201,6 +210,12 @@
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-session-data-redis</artifactId>
+    </dependency>
+    <!-- Cluster events over the shared RabbitMQ broker (ADR-003): excluded in each application.yaml, opted in by the
+         profile "messaging". -->
+    <dependency>
+      <groupId>org.springframework.cloud</groupId>
+      <artifactId>spring-cloud-starter-stream-rabbit</artifactId>
     </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>
@@ -413,6 +428,16 @@
       <artifactId>testcontainers-postgresql</artifactId>
       <scope>test</scope>
     </dependency>
+    <dependency>
+      <groupId>org.testcontainers</groupId>
+      <artifactId>testcontainers-rabbitmq</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.cloud</groupId>
+      <artifactId>spring-cloud-stream-test-binder</artifactId>
+      <scope>test</scope>
+    </dependency>
     <!-- Validates live requests/responses against the hand-written OpenAPI contracts (feature 005, ADR-006). Replaces
          swagger-request-validator, whose swagger-core 2.x (Jackson 2) clashes with springdoc's swagger-core 3 (ADR-039). -->
     <dependency>
@@ -614,7 +639,7 @@
           <plugin>
             <groupId>org.springframework.cloud</groupId>
             <artifactId>spring-cloud-contract-maven-plugin</artifactId>
-            <version>5.0.2</version>
+            <version>${spring-cloud-contract.version}</version>
             <extensions>true</extensions>
             <configuration>
               <!-- JUNIT5 = generate Jupiter tests; they run on the JUnit 6 platform managed by Spring Boot 4.2
