@@ -11,6 +11,8 @@ include::05_building_block_view/_nav.adoc[]
 ** xref:07_deployment_view.adoc[]
 ** Appendix
 include::08_concepts/_nav.adoc[]
-include::09_architecture_decisions/_nav.adoc[]
+*** xref:09_architecture_decisions/index.adoc[]
 *** xref:10_quality_requirements.adoc[]
 *** xref:11_technical_risks.adoc[]
+*** Changerequests and Change Specifications
+include::specs/_nav.adoc[]

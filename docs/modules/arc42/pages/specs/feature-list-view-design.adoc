@@ -1,0 +1,150 @@
+= List View Design
+include::partial$config.adoc[]
+
+This page describes the design of the improved list views of the Torg Codex: a compact catalog filter, pagination of
+long tables, list detail pages that show their members as a table, and the Discord option `subarea`. It records the
+reasons, the scope, the chosen approach, and the decisions. Builders use it to plan and to implement the work.
+
+== Intent
+
+Readers browse the catalog mostly through tables. Three problems make this harder than necessary:
+
+* The filter panel takes much vertical space, even when a reader does not filter. On wide screens, the cosm and
+  clearance facets stand below each other.
+* Long tables render all entries at once.
+* The detail page of a spell list, a miracle list, a power list, or a perk group shows its members as plain links.
+  The reader can neither sort nor filter them, and a perk group detail page is the only place where a perk group
+  and its perks appear together.
+
+In Discord, `/codex list` lists all entries of an area. A player cannot list the members of one list, such as the
+spells of the list "Cantrips".
+
+== Goals
+
+. The filter panel collapses. The search field stays visible. Wide screens show the cosm and clearance facets side by
+  side.
+. A table with more than `250` entries is paginated. The reader chooses the page size, and the choice applies to all
+  tables of the session.
+. The detail page of a list area keeps its description at the top and shows the members below it in the standard
+  category table. The filter of the list is fixed to the shown list and hidden.
+. `/codex list` gets the optional option `subarea`. With it, the command lists the members of one list.
+
+== Non-Goals
+
+* Tag detail pages do not get a member table. Tags span several areas.
+* The REST API does not change.
+* Discord does not paginate. The existing limits of a Discord embed apply.
+
+== Anti-Goals
+
+The work fails, even if it technically works, if one of these happens:
+
+* List detail pages get a second, separate table implementation instead of sharing the category fragments.
+* A member table or the Discord option reads catalog entries without `RestrictedCatalogQuery` ({adr-019}).
+
+== Constraints
+
+* Filtered tables keep their state in the URL, and controllers render a fragment for htmx requests ({adr-021}).
+* The reader UI uses Bootstrap 5 and works without JavaScript where possible ({adr-020}, {adr-021}).
+* Censoring depends only on the `ROLE_<codex-id>` authorities of the security context ({adr-019}).
+* Sessions are Spring Sessions in Redis, serialised with Java serialisation ({adr-027}).
+* The reader routes are registered per catalog area ({adr-040}).
+* Tests cover all code with 100 % line and branch coverage. Tests of gated content show an output difference
+  between two ownership states (constitution, section VIII).
+
+== Approaches
+
+The main design question is how a list detail page shows its member table. The following table compares the three
+approaches that were considered.
+
+.Approaches for the Member Table
+[cols="<.<1h,<.<3a,<.<3a", options="header", frame="topbot", grid="rows"]
+|===
+| Approach | Description | Assessment
+| A: detail page renders the table
+| The detail page renders the filter panel and the results fragment of the member area. Filters, sorting, and the
+  page stay on the detail URL, for example `/spell-lists/cantrips?sort=name`. For htmx requests, the detail route
+  renders only the results fragment.
+| Chosen. Bookmarks and the back button work, the page works without JavaScript, and one request renders the page.
+| B: detail page loads the table later
+| The detail page loads `/spells?list=cantrips` through htmx after the page has loaded.
+| Rejected. The filter state is not in the URL of the page ({adr-021}), the table needs JavaScript, and the page
+  needs two requests.
+| C: link to the filtered category
+| The detail page links to `/spells?list=cantrips`.
+| Rejected. The members are not on the same page as the description.
+|===
+
+== Decisions
+
+=== Filter Panel
+
+* The facets are inside a native `<details>` element. Its `<summary>` shows **Filters** and the number of active facet
+  and tag values. The search field, the loading indicator, and **Reset** stay outside and always visible.
+* The panel is open when at least one facet or tag value is active, for example after opening a shared link.
+* The native element works without JavaScript and has native keyboard and screen-reader support. Bootstrap's
+  collapse would need JavaScript to open.
+* htmx responses update the count with an out-of-band swap. Full pages render the count only once.
+* Facet blocks with up to six options, the tags, and the cosms use half the width from the `md` breakpoint. The
+  clearance block comes first and the cosm block second, so that both stand side by side.
+
+=== Pagination
+
+* A table with `250` entries or fewer shows all entries without pagination.
+* A table with more than `250` entries shows one page. The page sizes are `50`, `100`, `250`, `500`, `1000`, and
+  **All**. The default is `100`.
+* The URL parameters are `page` (starting at `1`) and `size`. Sorting, filtering, and searching return to page `1` and
+  keep the size.
+* A valid `size` is stored in the HTTP session as the attribute `torg.codex.catalog.pageSize`. Without `size`, the
+  table uses the stored value, otherwise `100`. Reading without a size choice creates no session.
+* A page number beyond the last page shows the last page.
+* The web adapter slices the sorted and filtered entries. The application layer returns all matching entries, as
+  before.
+
+=== List Detail Pages
+
+* The list areas and their member areas are: spell list and spell, miracle list and miracle, power list and power,
+  perk group and perk. `CatalogArea.memberArea()` states this mapping.
+* `CatalogBrowseQuery.browseMembers` returns the members of one list through `RestrictedCatalogQuery`. It records no
+  usage.
+* The member table starts sorted by name. The curated order of a list is not used.
+* The facet options of a member table come only from the members of the list.
+* Every request of a list detail page counts as one view of the list, also each sort, filter, or page request of
+  its table. It does not count as a view of the member area.
+* The list detail page shows a heading with the name of the member area, the status region for screen readers, the
+  filter panel, and the results. The former link list of the members is removed.
+
+=== Discord
+
+* `/codex list` gets the optional option `subarea` with autocomplete. It suggests the lists of the chosen area that
+  the user may read.
+* With `subarea`, the command lists the members of the list. It counts one view of the list.
+* For an area without members, and for `cosm` with a member area without cosms, the command answers with a private
+  hint. Spells, miracles, and powers have no cosms.
+* The list title names the list and the number of members. The title links to the list detail page in the web
+  reader.
+
+== Work Packages
+
+The following table lists the work packages in their order. Each package is one commit after the approval of the
+project owner.
+
+.Work Packages
+[cols="<.<1h,<.<4a,<.<2a", options="header", frame="topbot", grid="rows"]
+|===
+| Package | Content | Depends on
+| 1 | Collapsible filter panel with side-by-side cosm and clearance | --
+| 1b | Pagination above `250` entries with a session-wide page size | 1
+| 2a | `CatalogArea.memberArea()` and `CatalogBrowseQuery.browseMembers` | --
+| 2 | List detail pages with the member table | 1, 1b, 2a
+| 3 | Discord option `subarea` | 2a
+|===
+
+Each package updates the affected ADRs (with a changelog row, {adr-001}), concepts, quality requirements, the user
+documentation, and the changelogs.
+
+== Left to the Builder
+
+* The markup and the CSS of the pagination bar, within Bootstrap 5 and the reader theme ({adr-029}).
+* The window of page numbers in the pagination bar.
+* The wording of the Discord hints and of the screen-reader announcements.
