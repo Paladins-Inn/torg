@@ -134,12 +134,13 @@ management:
   observations:
     annotations:
       enabled: true
-  # SLO histogram buckets for latency alerts (observability concept): 2 s warning for every request, 3 s Discord
-  # deadline. Only these boundaries plus +Inf are exported, not a full percentile histogram.
+  # SLO histogram buckets (observability concept): 1.5 s, 2 s and 5 s are the response time limits of US02, 2 s is
+  # also the warning for every request, 3 s is the Discord deadline (US05). Only these boundaries plus +Inf are
+  # exported, not a full percentile histogram.
   metrics:
     distribution:
       slo:
-        http.server.requests: 2s, 3s
+        http.server.requests: 1500ms, 2s, 3s, 5s
         torg.codex.discord.interactions: 3s
   otlp:
     metrics:

@@ -320,9 +320,14 @@ groups:
           description: "Entries are hidden from every caller (fail-closed DRM). Fix the catalog data."
 ----
 
-* Latency: `http.server.requests` (both applications) and `torg.codex.discord.interactions` export SLO histogram
-  buckets (`management.metrics.distribution.slo`: `2s`, `3s` resp. `3s`), i.e. `*_seconds_bucket{le="2.0"|"3.0"|"+Inf"}`
-  per route, not a full percentile histogram. The number of requests slower than a threshold is
+* Latency: `http.server.requests` and `torg.codex.discord.interactions` export SLO histogram buckets
+  (`management.metrics.distribution.slo`) per route, not a full percentile histogram. The Torg Codex exports
+  `1500ms`, `2s`, `3s`, and `5s` for `http.server.requests`, i.e. `le="1.5"|"2.0"|"3.0"|"5.0"|"+Inf"`: 1.5 s, 2 s,
+  and 5 s are the limits of the response time requirement US02, and 3 s is the Discord deadline of US05. The DCIS
+  exports `2s` and `3s`, and `torg.codex.discord.interactions` exports `3s`. Spring Boot parses only whole
+  numbers in a duration, so 1.5 s is written as `1500ms`. The share of requests within a limit is
+  `bucket{le=limit} / count`; the Grafana dashboard of the administrator guide shows it for web, API, and Discord.
+  The number of requests slower than a threshold is
   `count - bucket{le=threshold}`. Discord drops interaction answers after three seconds (critical); every request
   slower than two seconds is a warning. The SSE notification streams are long-lived by design and `/actuator/**` is
   infrastructure, so both are excluded. The ready-to-use `PrometheusRule` is attached to the administrator guide

@@ -3,6 +3,9 @@ title: "Changelog"
 id: b3a08d46-d21c-48f4-a733-db747f9051f3
 ---
 
+## Work in Progress
+* The operators now measure whether the Codex answers within the promised response times.
+
 ## Version 1.4.0 (2026-12-15)
 * Sign-ins can be kept outside the application, so they survive restarts and work on every server of the Codex.
 * The source code moved to [github.com/Paladins-Inn/torg](https://github.com/Paladins-Inn/torg).

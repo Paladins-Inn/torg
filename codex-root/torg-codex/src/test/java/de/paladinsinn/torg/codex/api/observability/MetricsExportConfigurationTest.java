@@ -1,6 +1,8 @@
 package de.paladinsinn.torg.codex.api.observability;
 
 import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
+import io.micrometer.prometheusmetrics.PrometheusMeterRegistry;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.micrometer.metrics.actuate.endpoint.MetricsEndpoint;
@@ -11,6 +13,8 @@ import org.springframework.boot.micrometer.metrics.autoconfigure.export.promethe
 import org.springframework.boot.micrometer.metrics.autoconfigure.export.prometheus.PrometheusScrapeEndpoint;
 import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+
+import java.time.Duration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -43,6 +47,30 @@ class MetricsExportConfigurationTest {
                             "management.tracing.export.otlp.enabled", Boolean.class)).isFalse();
                     assertThat(context.getEnvironment().getProperty(
                             "management.logging.export.otlp.enabled", Boolean.class)).isFalse();
+                });
+    }
+
+    /**
+     * The response time SLA US02 (1.5 s, 2 s, 5 s) and the Discord deadline of US05 (3 s) need these buckets in
+     * {@code http_server_requests_seconds_bucket}; a request of 1.7 s lies between the first two boundaries.
+     */
+    @Test
+    void exportsTheResponseTimeSloBucketsOfUs02AndUs05() {
+        new ApplicationContextRunner()
+                .withInitializer(new ConfigDataApplicationContextInitializer())
+                .withConfiguration(AutoConfigurations.of(
+                        MetricsAutoConfiguration.class,
+                        PrometheusMetricsExportAutoConfiguration.class))
+                .run(context -> {
+                    PrometheusMeterRegistry registry = context.getBean(PrometheusMeterRegistry.class);
+                    Timer.builder("http.server.requests").register(registry).record(Duration.ofMillis(1700));
+
+                    assertThat(registry.scrape())
+                            .contains("http_server_requests_seconds_bucket{le=\"1.5\"} 0")
+                            .contains("http_server_requests_seconds_bucket{le=\"2.0\"} 1")
+                            .contains("http_server_requests_seconds_bucket{le=\"3.0\"} 1")
+                            .contains("http_server_requests_seconds_bucket{le=\"5.0\"} 1")
+                            .contains("http_server_requests_seconds_bucket{le=\"+Inf\"} 1");
                 });
     }
 }

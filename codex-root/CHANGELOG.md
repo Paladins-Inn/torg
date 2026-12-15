@@ -3,6 +3,13 @@
 All notable changes of the Torg Codex modules. Each version has the subsections Breaking Features, Features,
 Bugfixes and Chores (constitution, section 7); commits follow Conventional Commits.
 
+## Work in Progress
+
+### Features
+
+* SLO buckets `1500ms`, `2s`, `3s`, and `5s` for `http.server.requests` (previously `2s` and `3s`): the share of
+  requests within the response time limits of US02 (1.5 s, 2 s, and 5 s) is now measurable.
+
 ## 1.4.0 (2026-12-15)
 
 ### Features
