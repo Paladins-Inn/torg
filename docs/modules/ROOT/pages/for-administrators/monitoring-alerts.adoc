@@ -66,18 +66,29 @@ Download the dashboard of {system} for Grafana: xref:attachment$grafana-dashboar
 Import it in Grafana, or provide it as a ConfigMap with the label `grafana_dashboard: "1"` if your Grafana runs the
 dashboard sidecar of its Helm chart.
 
-The dashboard has two variables:
+The dashboard has three variables:
 
 * **Datasource**: the Prometheus datasource.
 * **Instance**: the Prometheus `job` of {system}, `torg-codex-ng` or `torg-codex-ng-dev`. Change the values of the
   variable to the names of your releases.
+* **Category**: the catalog categories with their own retrieval graph (default: all).
 
 The queries select the namespace `torganized-play` and the container `microservice`. Adjust both if your
 installation uses other names.
 
+The top row shows **CPU** on the left, the SLA gauges in the middle, and **Memory** on the right. The rows below show
+the database pool and the sessions as gauges, the HTTP requests, and one small graph for each catalog category.
+
 [cols="1,3"]
 |===
 | Panel | Shows
+
+| **SLA web**, **SLA API**, **SLA Discord**
+| One column of gauges for each kind of request. Each column shows, from top to bottom, the share of requests answered
+within 1.5 s (target 95 %), 2 s (target 90 %), and 5 s (target 100 %) in the selected time range (US02). A gauge is
+green from the target, yellow up to 5 percentage points below it, and red below that. Web means all routes except
+`/api/**`, `/discord/**`, `/actuator/**`, and the notification streams. Without requests in the time range, a gauge
+shows `no requests`.
 
 | **CPU**
 | CPU usage per pod in cores, with the request, the limit, and the CPU target of the HorizontalPodAutoscaler (80 % of
@@ -87,23 +98,20 @@ the request).
 | Working set and used JVM heap per pod, with the request and the limit.
 
 | **Database connection pool (Hikari)**
-| Connections in use (`active`), open but unused (`idle`), threads waiting for a connection (`pending`), and the pool
-size (`max`), summed over all pods.
+| One gauge each for connections in use (`active`), open but unused (`idle`), and threads waiting for a connection
+(`pending`), summed over all pods. The gauges end at the sum of the pool sizes. `pending` is red as soon as a thread
+waits.
 
 | **Active sessions by sign-in**
-| Active sessions by sign-in kind, stacked: free tier, DriveThruRPG, and OIDC. A session with two sign-ins counts in
-both kinds.
+| One gauge each for the active sessions of the free tier, DriveThruRPG, and OIDC. The gauges end at the number of all
+active sessions. A session with two sign-ins counts in both kinds.
 
 | **HTTP requests by status**
 | Number of HTTP requests per interval by status code, without `/actuator/**` and the notification streams.
 
-| **Catalog retrievals by category**
-| Number of list and detail views of the catalog per interval by category.
-
-| **SLA web**, **SLA API**, **SLA Discord**
-| Share of requests answered within the limits of US02 and US05 over a sliding window of one hour. Web means all
-routes except `/api/**`, `/discord/**`, `/actuator/**`, and the notification streams. The dashed lines mark 90 % and
-95 %.
+| **<category>** (one graph for each category)
+| Number of list and detail views of the category per interval.
 |===
 
-The SLA panels show gaps while no requests arrive.
+The 1.5 s and 5 s gauges need the buckets `le="1.5"` and `le="5.0"`. Right after an update to a version that exports
+them, the gauges show too low values until the selected time range lies completely after the update.
