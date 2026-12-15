@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+#
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Builds and pushes the torg-codex images of a release from this working copy:
+#
+#   quay.io/klenkes74/torg-codex-ng:<version>          the application (Dockerfile next to this script)
+#   quay.io/klenkes74/torg-codex-db-update:<version>   the FULL database updater, built by
+#                                                      codex-root/codex-data/src/main/docker/build-full-image.sh
+#
+# <version> is the version of codex-root/torg-codex/pom.xml. The database updater contains licensed catalog content
+# (ADR-037); its repository is therefore fixed to the private one and not taken from the environment.
+#
+# Both images are built before the first push, so a failed build never leaves only one of them in the registry.
+# The script does not log in: without `podman login quay.io` the push fails.
+#
+# Usage: build-and-push-images.sh
+
+set -euo pipefail
+
+[[ $# -eq 0 ]] || { echo "usage: $0" >&2; exit 2; }
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+APP_IMAGE="quay.io/klenkes74/torg-codex-ng"
+DB_UPDATE_IMAGE="quay.io/klenkes74/torg-codex-db-update"
+
+cd "${ROOT}"
+
+./mvnw --batch-mode --no-transfer-progress -pl :torg-codex -am install -DskipTests
+
+VERSION="$(./mvnw -B -q help:evaluate -f codex-root/torg-codex/pom.xml -Dexpression=project.version -DforceStdout)"
+
+podman build -f codex-root/torg-codex/Dockerfile -t "${APP_IMAGE}:${VERSION}" codex-root/torg-codex
+
+# --skip-build: the Maven run above has already built codex-data and torg-images. The script takes the version from
+# the same pom.xml, so both images get the same tag.
+IMAGE="${DB_UPDATE_IMAGE}" CONTAINER_TOOL=podman \
+  codex-root/codex-data/src/main/docker/build-full-image.sh --skip-build
+
+podman push "${APP_IMAGE}:${VERSION}"
+podman push "${DB_UPDATE_IMAGE}:${VERSION}"
+
+echo "Pushed ${APP_IMAGE}:${VERSION} and ${DB_UPDATE_IMAGE}:${VERSION}"

@@ -26,6 +26,10 @@ Bugfixes and Chores (constitution, section 7); commits follow Conventional Commi
 
 ### Chores
 
+* `codex-root/torg-codex/build-and-push-images.sh` builds a release locally in one run: `./mvnw install -DskipTests`
+  for `torg-codex` and its modules, the application image `quay.io/klenkes74/torg-codex-ng:<version>`, and the full
+  database updater `quay.io/klenkes74/torg-codex-db-update:<version>` with `build-full-image.sh`. It pushes both
+  images only after both builds succeeded, so the registry never holds only one of them.
 * Request completion logs of `UserRequestLoggingFilter` follow the status (logging concept, ADR-022): successful
   requests at `DEBUG` (their volume is in `http.server.requests`), the domain outcomes `4xx` at `INFO`, and `5xx` and
   escaping exceptions at `WARN`. Production `INFO` logs no longer list every successful request.

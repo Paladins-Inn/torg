@@ -113,6 +113,8 @@ migrated by the application and by the updater share one changeset history.
 * *Full:* `quay.io/klenkes74/torg-codex-db-update` (`<version>`), a private repository. Built and pushed only locally
   from a complete working copy with `codex-root/codex-data/src/main/docker/build-full-image.sh --push`. It
   additionally contains the git-ignored proprietary catalog loads. The cluster deployment uses this variant.
+  `codex-root/torg-codex/build-and-push-images.sh` runs the Maven build, builds this variant and the application
+  image `quay.io/klenkes74/torg-codex-ng` with the same version, and pushes both after both builds succeeded.
 
 The version is the version of `codex-root/torg-codex/pom.xml`.
 
