@@ -1,4 +1,4 @@
-:adr-001: xref:arc42:page$09_architecture_decisions/001_using-adrs.adoc[&uparrow;ADR-001]
+:adr-001: xref:arc42:page$09_architecture_decisions/001_technical-writing-and-adrs.adoc[&uparrow;ADR-001]
 :adr-002: xref:arc42:page$09_architecture_decisions/002_spring-boot.adoc[&uparrow;ADR-002]
 :adr-003: xref:arc42:page$09_architecture_decisions/003_messaging-rabbitmq.adoc[&uparrow;ADR-003]
 :adr-004: xref:arc42:page$09_architecture_decisions/004_sql-data-store.adoc[&uparrow;ADR-004]
@@ -43,4 +43,3 @@
 :adr-043: xref:arc42:page$09_architecture_decisions/043_dcis-multi-tenancy-by-faction.adoc[&uparrow;ADR-043]
 :adr-044: xref:arc42:page$09_architecture_decisions/044_internationalization-with-resource-bundles.adoc[&uparrow;ADR-044]
 :adr-045: xref:arc42:page$09_architecture_decisions/045_file-based-articles.adoc[&uparrow;ADR-045]
-:adr-046: xref:arc42:page$09_architecture_decisions/046_technical-writing-style.adoc[&uparrow;ADR-046]

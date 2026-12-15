@@ -1,5 +1,4 @@
 *** xref:09_architecture_decisions/index.adoc[]
-**** xref:09_architecture_decisions/046_technical-writing-style.adoc[]
 **** xref:09_architecture_decisions/045_file-based-articles.adoc[]
 **** xref:09_architecture_decisions/044_internationalization-with-resource-bundles.adoc[]
 **** xref:09_architecture_decisions/043_dcis-multi-tenancy-by-faction.adoc[]
@@ -44,4 +43,4 @@
 **** xref:09_architecture_decisions/004_sql-data-store.adoc[]
 **** xref:09_architecture_decisions/003_messaging-rabbitmq.adoc[]
 **** xref:09_architecture_decisions/002_spring-boot.adoc[]
-**** xref:09_architecture_decisions/001_using-adrs.adoc[]
+**** xref:09_architecture_decisions/001_technical-writing-and-adrs.adoc[]

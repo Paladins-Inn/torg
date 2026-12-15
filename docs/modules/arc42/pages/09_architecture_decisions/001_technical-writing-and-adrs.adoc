@@ -1,10 +1,10 @@
-:adr-title: Technical Writing Style Based on KSC-DF-107
+:adr-title: Technical Writing and Architecture Decision Records
 :adr-state: Accepted
 :adr-date: 2026-12-15
 :adr-expires: ./.
 :adr-author: klenkes74
 :adr-body: klenkes74
-:adr-seq: 046
+:adr-seq: 001
 :adr-short: ADR-{adr-seq}
 = {adr-short} -- {adr-title}
 include::partial$config.adoc[]
@@ -19,6 +19,9 @@ include::partial$config.adoc[]
 | Valid from | {adr-date}
 | Expires | {adr-expires}
 |===
+
+This ADR sets the rules for the documentation of {system}. The first part defines the technical writing style. The
+chapter <<architecture-decision-records>> defines how the project records and changes architecture decisions.
 
 == Context
 
@@ -70,7 +73,7 @@ Style Guide KSC-DF-107 {ksc-df-107}.
 * texts in other languages.
 . **Existing text.** The rules apply to new text and to changed text. Authors MUST bring each paragraph that they
   change in line with the concept. Authors SHOULD NOT rewrite unchanged text only for its style, so that diffs stay
-  small. The text of accepted ADRs stays as it is ({adr-001}); new amendment sections follow the concept.
+  small. Accepted ADRs change as the chapter <<architecture-decision-records>> describes.
 . **Commit type.** Commits that change documentation MUST use the Conventional Commits type `docs`. This also
   applies to commits that only fix the style.
 . **Verification.** Reviewers check in-scope changes against the concept. Rules that the concept writes as targets,
@@ -87,6 +90,57 @@ Style Guide KSC-DF-107 {ksc-df-107}.
   style.
 * Reviews take more effort at first.
 * A prose linter could check part of the rules later. This needs a separate decision.
+
+[[architecture-decision-records]]
+== Architecture Decision Records
+
+This chapter defines how the project records architecture decisions and how it changes them.
+
+=== Context
+
+DCIS has several very explicit goals that make the practice and
+discipline of architecture very important:
+
+* We want to think deeply about all our architectural decisions, exploring all alternatives and making a careful, considered, well-researched choice.
+* We want to be as transparent as possible in our decision-making process.
+* We don't want decisions to be made unilaterally in a vacuum.
+  Specifically, we want to give our steering group the opportunity to review every major decision.
+* Despite being a geographically and temporally distributed team, we want our contributors to have a strong shared understanding of the technical rationale behind decisions.
+* We want to be able to revisit prior decisions to determine fairly if they still make sense, and if the motivating circumstances or conditions have changed.
+
+=== Decision
+
+We will document every architecture-level decision for DCIS and its core modules with an Architecture Decision Record as described by Michael Nygard {nygard-adr}.
+These are a well structured, relatively lightweight way to capture architectural proposals.
+They can serve as an artifact for discussion, and remain as an enduring record of the context and motivation of past decisions.
+
+The workflow will be:
+
+. A developer creates an ADR document outlining an approach for a particular question or problem. The ADR has an initial status of "proposed."
+. The developers and steering group discuss the ADR.
+  During this period, the ADR should be updated to reflect additional context, concerns raised, and proposed changes.
+. Once consensus is reached, ADR can be transitioned to either an "accepted" or "rejected" state.
+. Only after an ADR is accepted should implementing code be committed to the master branch of the relevant project/module.
+. **Changes.** Authors change an accepted ADR in place. They edit the context, the decision, or the consequences
+  directly, so that the ADR always states the decision that is valid now. An ADR MUST NOT contain amendment
+  sections.
+. **Changelog.** Each change MUST add one row to the `Changelog` section of the ADR. The section is the last one
+  before the references (`Further Reading` or `References`); an ADR without references ends with it. One sentence
+  introduces a table with the title `.Changes of ADR-<NNN>` and two columns: **Date** as `YYYY-MM-DD` and **Change**
+  as one short sentence. The table uses `[cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]`, like
+  every table of the documentation (concept xref:08_concepts/technical-writing.adoc[Technical Writing]). The rows
+  are in reverse date order: authors add the newest row at the top, directly below the header.
+. **Replacement.** If a later decision replaces an ADR completely, authors create a new ADR. The new ADR references
+  the old one. The state of the old ADR points to the new one, and its changelog records the replacement.
+
+=== Consequences
+
+. Developers must write an ADR and submit it for review before selecting an approach to any architectural decision -- that is, any decision that affects the way DCIS or an DCIS application is put together at a high level.
+. We will have a concrete artifact around which to focus discussion, before finalizing decisions.
+. If we follow the process, decisions will be made deliberately, as a group.
+. The master branch of our repositories will reflect the high-level consensus of the steering group.
+. We will have a useful persistent record of why the system is the way it is.
+. Each ADR states only the decision that is valid now. Its changelog and the Git history show how it changed.
 
 == Rejected Alternatives
 
@@ -124,11 +178,34 @@ remain references for the user documentation.
 Each author keeps a personal style. This costs nothing at first, but the mix of spelling, keywords, and sentence
 styles continues.
 
+=== Amendment Sections
+
+An accepted ADR could stay unchanged and collect amendment sections at its end. Readers would then have to combine
+the original decision with every amendment to know what applies. A changelog table keeps this history in short form,
+and the ADR text states only the decision that is valid now.
+
+== Changelog
+
+The following table lists the changes of this ADR.
+
+.Changes of ADR-001
+[cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Date | Change
+| 2026-12-16
+| ADR-046 becomes ADR-001; the former ADR-001 becomes the chapter Architecture Decision Records. ADRs change in
+  place with a changelog instead of amendment sections.
+| 2026-12-15
+| Technical writing style based on KSC-DF-107 (former ADR-046).
+| 2024-10-04
+| Architecture decisions are recorded as ADRs (former ADR-001, "Using ADR to record architectural decisions").
+|===
+
 == Further Reading
 
 * xref:08_concepts/technical-writing.adoc[]
 * {ksc-df-107}
 * {asd-ste100}
-* {adr-001}
+* {nygard-adr}
 
 <<<

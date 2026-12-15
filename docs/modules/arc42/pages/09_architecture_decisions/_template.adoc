@@ -33,4 +33,17 @@ include::partial$config.adoc[]
 == Consequences
 
 
+== Changelog
+
+The following table lists the changes of this ADR ({adr-001}).
+
+.Changes of ADR-XXX
+[cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Date | Change
+| YYYY-MM-DD
+| Decision accepted.
+|===
+
+
 <<<

@@ -2,7 +2,7 @@
 include::partial$config.adoc[]
 
 This concept sets the writing rules for the English technical documentation of {system}. The goal is text that is
-clear, unambiguous, and short. {adr-046} makes the rules binding and defines the texts that they apply to.
+clear, unambiguous, and short. {adr-001} makes the rules binding and defines the texts that they apply to.
 
 == Basis and Markers
 
@@ -213,6 +213,8 @@ Write: "Locale Resolution"
 . Use a table only for data with two or more columns. Otherwise, use a list. [3.18]
 . Give each table and diagram a unique title as a noun phrase in title case. [3.17, 3.18]
 . Put the unit in parentheses at the end of a column heading: "Timeout (s)". [3.18]
+. Format each AsciiDoc table with `frame="topbot"` and `grid="rows"`. Align every column left and at the top
+  (`<.<`), for example `[cols="<.<1h,<.<4a", frame="topbot", grid="rows"]`. [project]
 . Use the same terms in diagrams as in the running text. [3.17]
 . Choose the admonition by the risk, as the following list describes. Place it directly after the paragraph that it
   concerns; in a procedure, place it before the step that it concerns. Keep it short but complete. [3.20; project]

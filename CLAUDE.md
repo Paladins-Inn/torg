@@ -87,7 +87,7 @@ The project is a Maven Reactor with strict Hexagonal Architecture boundaries enf
 
 ## 3. Workflow & Quality Gates
 
-1. **ADRs First:** Architectural changes require an accepted ADR in `docs/modules/arc42/pages/09_architecture_decisions` before merging implementation code (ADR-001).
+1. **ADRs First:** Architectural changes require an accepted ADR in `docs/modules/arc42/pages/09_architecture_decisions` before merging implementation code (ADR-001). Accepted ADRs change in place; each change adds a row to the `Changelog` section of the ADR, and ADRs contain no amendment sections (ADR-001).
 2. **Incremental & Buildable:** Every task/commit MUST leave the multi-module Maven reactor compiling and passing `./mvnw clean verify`.
 3. **Documentation Sync:** Keep `docs/modules/arc42` aligned with code and ADR changes.
 4. **Mandatory ADR Lookup:** The summaries in Section 2 are not a substitute for the ADRs themselves. Before touching module boundaries, security/censoring, persistence/migrations, REST/OpenAPI contracts, or the markup pipeline, the AI agent MUST open and read the full, current text of the relevant ADR(s) under `docs/modules/arc42/pages/09_architecture_decisions/<NNN>_*.adoc` — do not rely solely on this file's paraphrase. If no ADR covers the decision at hand, a new ADR MUST be drafted there (using `_template.adoc`) before implementation proceeds.
@@ -99,7 +99,7 @@ The project is a Maven Reactor with strict Hexagonal Architecture boundaries enf
 
 | ADR | File |
 | :-- | :--- |
-| 001 | `001_using-adrs.adoc` |
+| 001 | `001_technical-writing-and-adrs.adoc` |
 | 002 | `002_spring-boot.adoc` |
 | 003 | `003_messaging-rabbitmq.adoc` |
 | 004 | `004_sql-data-store.adoc` |
@@ -144,7 +144,6 @@ The project is a Maven Reactor with strict Hexagonal Architecture boundaries enf
 | 043 | `043_dcis-multi-tenancy-by-faction.adoc` |
 | 044 | `044_internationalization-with-resource-bundles.adoc` |
 | 045 | `045_file-based-articles.adoc` |
-| 046 | `046_technical-writing-style.adoc` |
 
 > This index MUST be kept in sync whenever an ADR is added, renamed, or superseded.
 
@@ -199,7 +198,7 @@ The project is a Maven Reactor with strict Hexagonal Architecture boundaries enf
 
 ## 8. Language
 
-This section summarises the writing standard for technical documentation. The concept `docs/modules/arc42/pages/08_concepts/technical-writing.adoc` and ADR-046 (`docs/modules/arc42/pages/09_architecture_decisions/046_technical-writing-style.adoc`) define it in full. They decide every question that this section leaves open or unclear.
+This section summarises the writing standard for technical documentation. The concept `docs/modules/arc42/pages/08_concepts/technical-writing.adoc` and ADR-001 (`docs/modules/arc42/pages/09_architecture_decisions/001_technical-writing-and-adrs.adoc`) define it in full. They decide every question that this section leaves open or unclear.
 
 1. **Scope:** English technical documentation MUST follow the concept: the arc42 pages including ADRs and concepts, the user documentation, `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, this constitution, the module and reader changelogs, and the `summary` and `description` texts of the OpenAPI contracts. Javadoc, code comments, commit messages, and pull request descriptions SHOULD follow it. The rules apply to new and changed text.
 2. **British English:** Write British English (en-GB), like the UI texts (ADR-044). Always use the serial (Oxford) comma: "A, B, and C". Names and terms taken from code keep their spelling, for example `catalog`.
@@ -212,4 +211,4 @@ This section summarises the writing standard for technical documentation. The co
 9. **Structure and references:** Write headings as short noun phrases in title case, and emphasise with bold only. Start each page with a short introduction. Link instead of copying text, and cite external sources only through the attributes of the shared bibliography. Wrap AsciiDoc source at about 120 characters, and place `include::partial$config.adoc[]` directly below the page title.
 10. **Commits:** Documentation changes, including style-only fixes, use the Conventional Commits type `docs`.
 
-**Version**: 3.14.0 | **Base Ratified**: 2026-08-15 | **Last Amended**: 2026-12-15
+**Version**: 3.15.0 | **Base Ratified**: 2026-08-15 | **Last Amended**: 2026-12-16
