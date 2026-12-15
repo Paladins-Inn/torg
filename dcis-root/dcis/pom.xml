@@ -63,6 +63,12 @@
       <artifactId>torg-i18n</artifactId>
       <version>1.0.0-SNAPSHOT</version>
     </dependency>
+    <!-- Log field sessionId: session correlation id or traceId (ADR-022) -->
+    <dependency>
+      <groupId>de.paladins-inn.torg.core</groupId>
+      <artifactId>torg-observability</artifactId>
+      <version>1.0.0-SNAPSHOT</version>
+    </dependency>
     <dependency>
       <groupId>de.paladins-inn.torg.core</groupId>
       <artifactId>torg-test-support</artifactId>

@@ -28,6 +28,8 @@ Without a binding logging policy, developers tend to log based on what helped th
 
 Roland T. Lichti's articles https://www.lichti.de/Software/2017-01-03-logging-in-java.html[_Logging in Java_ (2017)] and https://www.lichti.de/Software/2021-05-24-logging-in-java-ii.html[_Logging in Java II_ (2021)] establish a clear operational model for Java applications that complements our structured logging setup.
 
+Support also needs to correlate log lines. Micrometer Tracing with Brave writes `traceId` and `spanId` into the SLF4J MDC, and the ECS output writes every MDC entry as a field ({adr-017}). These fields follow one request. To reconstruct what one user did, for example a sign-in followed by a failed library sync, support needs a field for the whole session. The HTTP session id cannot serve as that field: anyone who reads it can take over the session while it is valid, on every replica when the Redis session store is active ({adr-027}).
+
 == Decision
 
 We adopt a binding **Operations-First Logging Policy** across all modules of {system} (detailed in xref:08_concepts/logging-policy.adoc[Logging Policy for Operations and Support]):
@@ -41,7 +43,14 @@ We adopt a binding **Operations-First Logging Policy** across all modules of {sy
    * **`DEBUG`** — *Execution flow for 2nd-level support* (at minimum service entry in addition to completion), disabled by default in production.
    * **`TRACE`** — *Full step-by-step execution trace for 3rd-level / vendor support*, enabled only temporarily for deep diagnostics.
 4. **Dedicated Business Logger**: When dedicated business, governance, or audit logging (*fachliches Logging*) is needed separately from technical operational logs, use a named SLF4J logger (`"business"`), restricted to `ERROR`, `INFO`, and `DEBUG`.
-5. **Zero Sensitive Data**: Credentials, API keys, tokens, and caller product-ownership authorities (`ROLE_<codex-id>`) MUST NEVER appear in log messages or structured fields at any severity level.
+5. **Zero Sensitive Data**: Credentials, API keys, tokens, the HTTP session id and any value derived from it, and caller product-ownership authorities (`ROLE_<codex-id>`) MUST NEVER appear in log messages or structured fields at any severity level.
+6. **Correlation Fields**: Every log line of an HTTP request in the Torg Codex and the DCIS carries `traceId`, `spanId`, and `sessionId`:
+   * A request without a trace gets a new trace with the span `http-request`.
+   * With a session, `sessionId` is the **session correlation id**: the `traceId` of the first request of the session. The session keeps it as attribute `torg.observability.session-correlation-id`, so it stays the same on every replica until the session ends. A session that is created during a request (sign-in, OIDC redirect, CSRF token) keeps the `traceId` of that request.
+   * Without a session, `sessionId` is the `traceId` of the request.
+   * Worker threads that a request starts carry the `sessionId` of that request through context propagation.
+   * The correlation id is not derived from the HTTP session id and cannot be used to take over a session. It MUST NOT be used as a metric tag.
+7. **Shared Correlation Module**: The core module `torg-observability` implements the correlation fields for both applications. Its auto-configuration `TorgObservabilityAutoConfiguration` registers `SessionCorrelationFilter` with the servlet filter order `-110`: after the observation filter and Spring Session, before the request logging and Spring Security. `SessionIdThreadLocalAccessor` hands `sessionId` over to worker threads. The module depends on SLF4J only, not on a logging backend. Its functions MUST be tested only in the module; the applications MUST NOT make their tests depend on `sessionId`, `traceId`, or `spanId`.
 
 == Benefits for {system}
 
@@ -49,11 +58,15 @@ We adopt a binding **Operations-First Logging Policy** across all modules of {sy
 * **Clear Support Escalation Tiers**: 1st-level/ops (`ERROR`/`WARN`/`INFO`), 2nd-level support (`DEBUG`), and 3rd-level maintainers (`TRACE`) each have a well-defined verbosity level that can be toggled at runtime via Spring Boot Actuator loggers without redeploying.
 * **Low Production Noise & Cost**: Suppressing developer debug noise and restricting high-frequency endpoints from verbose `INFO` start/end logging keeps ECS JSON ingestion lean while usage counters track traffic quantitatively.
 * **Clean Separation of Technical vs. Domain Logs**: Optional `"business"` logger routing supports governance or audit needs without cluttering technical class loggers.
+* **Session-Level Diagnosis**: Filtering by `sessionId` shows all requests of one user session across replicas, filtering by `traceId` shows one request, without ever exposing the HTTP session id.
 
 == Consequences and Challenges
 
 * **Code Review & Test Discipline**: Controllers, exception handlers, and authentication flows (including `/login`, DRM `Teaser`, and `NotFound` handlers in `torg-codex`) must be verified so that user/domain errors never log at `WARN` or `ERROR`.
 * **Developer Habit Shift**: Developers must rely on IDE breakpoints and unit/integration tests rather than leaving `log.info` / `log.warn` breadcrumbs in production paths.
+* **Pseudonymous Correlation Id**: `sessionId` links all requests of one person. It is pseudonymous personal data and follows the retention of the logs (xref:08_concepts/data-protection.adoc[]).
+* **Requests Only**: Log lines outside a request, such as start-up, schedulers, and message consumers, have no `sessionId` unless a request started their thread. Signing out ends the session; the next session gets a new correlation id.
+* **Both Session Stores**: The DCIS keeps sessions in the servlet container, the Torg Codex keeps them in Redis with the profile `redis`. The correlation id works the same way for both.
 
 == Evaluated Options
 
@@ -76,9 +89,12 @@ We adopt a binding **Operations-First Logging Policy** across all modules of {sy
 
 * xref:08_concepts/logging-policy.adoc[]
 * xref:08_concepts/observability.adoc[]
+* xref:08_concepts/data-protection.adoc[]
 * {adr-013}
 * {adr-017}
 * {adr-019}
+* {adr-027}
+* {adr-033}
 * https://www.lichti.de/Software/2017-01-03-logging-in-java.html[Roland T. Lichti: Logging in Java (2017)]
 * https://www.lichti.de/Software/2021-05-24-logging-in-java-ii.html[Roland T. Lichti: Logging in Java II (2021)]
 

@@ -7,11 +7,20 @@ Bugfixes and Chores (constitution, section 7); commits follow Conventional Commi
 
 ### Features
 
+* Log field `sessionId` from the core module `torg-observability` (ADR-022): every log line of
+  a request carries the correlation id of the session (the `traceId` of its first request) or, without a session, the
+  `traceId` of the request. Support finds all log lines of one user session; the HTTP session id is never logged.
 * SLO buckets `1500ms`, `2s`, `3s`, and `5s` for `http.server.requests` (previously `2s` and `3s`): the share of
   requests within the response time limits of US02 (1.5 s, 2 s, and 5 s) is now measurable.
 * Grafana dashboard for administrators (`docs/modules/ROOT/attachments/grafana-dashboard.json`): CPU, memory, the
   Hikari pool, active sessions by sign-in, HTTP requests by status, catalog retrievals by category, and the response
   time SLAs for web, API, and Discord.
+
+### Chores
+
+* Request completion logs of `UserRequestLoggingFilter` follow the status (logging concept, ADR-022): successful
+  requests at `DEBUG` (their volume is in `http.server.requests`), the domain outcomes `4xx` at `INFO`, and `5xx` and
+  escaping exceptions at `WARN`. Production `INFO` logs no longer list every successful request.
 
 ## 1.4.0 (2026-12-15)
 

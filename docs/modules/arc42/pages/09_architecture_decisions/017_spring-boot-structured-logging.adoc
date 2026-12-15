@@ -43,6 +43,12 @@ Continue using Lombok `@Slf4j` and the SLF4J fluent key-value API. Structured
 application fields must be present in emitted JSON, not only in in-memory log
 events. Logs must not disclose credentials or caller ownership data.
 
+Every SLF4J MDC entry appears as a field of the ECS output. Log lines of an HTTP
+request carry the correlation fields `traceId` and `spanId` (Micrometer Tracing
+with Brave) and `sessionId` (core module `torg-observability`), see {adr-022}.
+`sessionId` is the correlation id of the session or, without a session, the
+`traceId`; it is never the HTTP session id.
+
 Remove any Logstash-specific encoder dependencies and custom encoder configuration
 when implementing this decision; do not introduce them where absent. No external
 Logstash encoder is required to send the resulting JSON to an ingestion pipeline.
@@ -55,7 +61,9 @@ the structured JSON requirement, monitoring, and alerting remain unchanged.
 
 * Logging format configuration is owned by Spring Boot rather than a separate encoder.
 * Production JSON-output tests must verify required structured fields and exclusion
-  of sensitive caller data.
+  of sensitive caller data. They verify the application's own fields and do not
+  depend on `traceId`, `spanId`, or `sessionId`: `torg-observability` tests these
+  fields itself ({adr-022}).
 * Existing ingestion pipelines must accept the ECS field names; the application
   must not assume the former encoder's output schema.
 * The domain DRM implementation plan includes configuration, dependency inspection,

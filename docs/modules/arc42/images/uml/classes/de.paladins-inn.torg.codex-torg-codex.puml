@@ -5988,6 +5988,19 @@ class SessionChannel {
 }
 
 
+class SessionCorrelationFilter {
+	{field} {static} +MDC_KEY : String
+	{field} {static} +SESSION_ATTRIBUTE : String
+	{field} {static} +SPAN_NAME : String
+	{field} -tracer : Tracer
+	{method} -correlate ( request : HttpServletRequest , response : HttpServletResponse , filterChain : FilterChain , traceId : String ) : void
+	{method}  {static} -correlationIdOf ( session : HttpSession , traceId : String ) : String
+	{method} #doFilterInternal ( request : HttpServletRequest , response : HttpServletResponse , filterChain : FilterChain ) : void
+	{method}  {static} -rememberForNewSession ( request : HttpServletRequest , traceId : String ) : void
+	{method}  {static} -restore ( previous : String ) : void
+}
+
+
 class SessionCounts {
 	{field} -apiKey : long
 	{field} -freeTier : long
@@ -6001,6 +6014,15 @@ class SessionCounts {
 	{method} +plus ( kind : SessionKind ) : SessionCounts
 	{method} +toString () : String
 	{method} +total () : long
+}
+
+
+class SessionIdThreadLocalAccessor {
+	{field} {static} +KEY : String
+	{method} +getValue () : String
+	{method} +key () : Object
+	{method} +setValue () : void
+	{method} +setValue ( value : String ) : void
 }
 
 
@@ -7117,6 +7139,12 @@ class TorgMarkupService {
 }
 
 
+class TorgObservabilityAutoConfiguration {
+	{field} {static} +FILTER_ORDER : int
+	{method} ~sessionCorrelationFilterRegistration ( tracer : Tracer ) : FilterRegistrationBean
+}
+
+
 class Unavailable {
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
@@ -7256,6 +7284,7 @@ class UserRequestClassification {
 class UserRequestLoggingFilter {
 	{field} {static} -log : Logger
 	{method}  {static} -buildCompletionEvent ( builder : LoggingEventBuilder , action : String , method : String , route : String , statusCode : int , durationMs : long ) : LoggingEventBuilder
+	{method}  {static} -completionLevel ( statusCode : int ) : Level
 	{method} #doFilterInternal ( request : HttpServletRequest , response : HttpServletResponse , filterChain : FilterChain ) : void
 	{method}  {static} -logCompletion ( request : HttpServletRequest , classification : Classification , method : String , statusCode : int , startedNanos : long ) : void
 	{method}  {static} -logStart ( classification : Classification , method : String ) : void

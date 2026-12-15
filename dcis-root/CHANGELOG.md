@@ -3,6 +3,14 @@
 All notable changes of the DCIS modules. Each version has the subsections Breaking Features, Features, Bugfixes and
 Chores (constitution, section 7); commits follow Conventional Commits.
 
+## Work in Progress
+
+### Features
+
+* Log field `sessionId` from the core module `torg-observability` (ADR-022): every log line of
+  a request carries the correlation id of the session (the `traceId` of its first request) or, without a session, the
+  `traceId` of the request. Support finds all log lines of one user session; the HTTP session id is never logged.
+
 ## Version 1.4.0 (2026-12-15)
 
 ### Chores

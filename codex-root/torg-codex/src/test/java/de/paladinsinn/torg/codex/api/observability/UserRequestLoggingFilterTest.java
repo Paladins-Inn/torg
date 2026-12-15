@@ -40,7 +40,9 @@ class UserRequestLoggingFilterTest {
     private static final int HTTP_OK = 200;
     private static final int HTTP_NO_CONTENT = 204;
     private static final int HTTP_FORBIDDEN = 403;
+    private static final int HTTP_NOT_FOUND = 404;
     private static final int HTTP_INTERNAL_ERROR = 500;
+    private static final int HTTP_SERVICE_UNAVAILABLE = 503;
 
     private final UserRequestLoggingFilter filter = new UserRequestLoggingFilter();
     private final Logger logger = (Logger) LoggerFactory.getLogger(UserRequestLoggingFilter.class);
@@ -99,14 +101,42 @@ class UserRequestLoggingFilterTest {
         assertThat(started.toString() + completed.toString())
                 .doesNotContain("drm-spell-aysle", "secret-query");
 
-        // Production INFO mode omits DEBUG start and emits exactly one INFO completion
+        // Production INFO mode omits the DEBUG start and the DEBUG completion of successful requests; a domain
+        // outcome (4xx) still gets exactly one INFO completion
         appender.list.clear();
         logger.setLevel(Level.INFO);
         filter.doFilter(new MockHttpServletRequest("GET", "/api/spells"), new MockHttpServletResponse(),
                 (r, s) -> r.setAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE, "/api/spells"));
+        assertThat(appender.list).isEmpty();
+        MockHttpServletResponse notFound = new MockHttpServletResponse();
+        filter.doFilter(new MockHttpServletRequest("GET", "/api/spells/unknown"), notFound,
+                (r, s) -> notFound.setStatus(HTTP_NOT_FOUND));
         assertThat(appender.list).singleElement()
                 .extracting(ILoggingEvent::getLevel)
                 .isEqualTo(Level.INFO);
+    }
+
+    @Test
+    void logsSuccessfulCompletionsAtDebugAndServerErrorsAtWarn() throws Exception {
+        logger.setLevel(Level.DEBUG);
+        filter.doFilter(new MockHttpServletRequest("GET", "/"), new MockHttpServletResponse(), (r, s) -> { });
+        MockHttpServletResponse failed = new MockHttpServletResponse();
+        filter.doFilter(new MockHttpServletRequest("GET", "/spells"), failed,
+                (r, s) -> failed.setStatus(HTTP_INTERNAL_ERROR));
+
+        assertThat(appender.list).extracting(ILoggingEvent::getLevel)
+                .containsExactly(Level.DEBUG, Level.DEBUG, Level.DEBUG, Level.WARN);
+        assertThat(appender.list.get(3).getKeyValuePairs()).extracting(kv -> kv.key, kv -> kv.value)
+                .contains(tuple("event.action", "user-request-completed"),
+                        tuple("http.response.status_code", HTTP_INTERNAL_ERROR));
+
+        // A technical failure stays visible in production INFO mode
+        appender.list.clear();
+        logger.setLevel(Level.INFO);
+        MockHttpServletResponse unavailable = new MockHttpServletResponse();
+        filter.doFilter(new MockHttpServletRequest("GET", "/spells"), unavailable,
+                (r, s) -> unavailable.setStatus(HTTP_SERVICE_UNAVAILABLE));
+        assertThat(appender.list).singleElement().extracting(ILoggingEvent::getLevel).isEqualTo(Level.WARN);
     }
 
     @Test
@@ -179,7 +209,7 @@ class UserRequestLoggingFilterTest {
             listener.onComplete(new AsyncEvent(asyncCtx, asyncReq, asyncRes));
         }
         assertThat(appender.list).hasSize(2);
-        assertThat(appender.list.get(1).getLevel()).isEqualTo(Level.INFO);
+        assertThat(appender.list.get(1).getLevel()).isEqualTo(Level.DEBUG);
 
         // Escaping exception logs completion once with status 500
         appender.list.clear();
@@ -190,6 +220,7 @@ class UserRequestLoggingFilterTest {
         })).isInstanceOf(ServletException.class);
 
         assertThat(appender.list).hasSize(2);
+        assertThat(appender.list.get(1).getLevel()).isEqualTo(Level.WARN);
         assertThat(appender.list.get(1).getKeyValuePairs()).extracting(kv -> kv.key, kv -> kv.value)
                 .contains(tuple("http.response.status_code", HTTP_INTERNAL_ERROR));
     }

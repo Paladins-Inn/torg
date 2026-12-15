@@ -27,6 +27,7 @@
     <module>torg-test-support</module>
     <module>torg-images</module>
     <module>torg-i18n</module>
+    <module>torg-observability</module>
     <module>spring-boot-starter-parent</module>
   </modules>
 </project>

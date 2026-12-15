@@ -39,7 +39,8 @@ include::partial$config.adoc[]
   Discord-Bot als Interactions-Adapter (`discord..`, nur mit Profil `discord`, {adr-038}; siehe
   xref:05_building_block_view/level2_discord-adapter.adoc[]) sowie
   `CatalogQueryConfiguration` und `CatalogBrowseConfiguration` bereit. Die Transaktionsgrenze
-  (`@Transactional(readOnly = true)`) für Lesezugriffe liegt an dieser eingehenden Grenze.
+  (`@Transactional(readOnly = true)`) für Lesezugriffe liegt an dieser eingehenden Grenze. Das Logfeld `sessionId`
+  liefert das Kernmodul `torg-observability`.
 | Java 25, Spring Boot 4, JTE, Bootstrap 5, htmx, MapStruct
 
 
@@ -54,11 +55,11 @@ include::partial$config.adoc[]
 | Eigenständiges Self-Contained System für die Operatives des Torganized Play mit eigener Datenbank;
   nutzt aus dem Torg Codex nur `codex-domain`. Das Modul `dcis` stellt nun eine mandantenfähige (Fraktion = Mandant,
   {adr-043}) Web-UI (`dcis.web`, JTE) und eine REST-API (`dcis.api`) bereit und nutzt `torg-application`,
-  `torg-images` und `torg-i18n`. Siehe xref:05_building_block_view/level2_dcis.adoc[].
+  `torg-images`, `torg-i18n` und `torg-observability`. Siehe xref:05_building_block_view/level2_dcis.adoc[].
 | Java 25, Spring Boot 4, JPA, Liquibase, JTE, Bootstrap 5, htmx
 
 
-3+h| Level 1: Neue Kernmodule in core-root ({adr-042}, {adr-044})
+3+h| Level 1: Neue Kernmodule in core-root ({adr-022}, {adr-042}, {adr-044})
 
 | [[bb-torg-images,torg-images]] **core-root: torg-images**
 | Gemeinsame Bildfunktion (Hexagon-Adapter): JPA-Entität `ImageEntity` (Tabelle `torg_image`), Persistenz-Adapter,
@@ -72,6 +73,15 @@ include::partial$config.adoc[]
   (`MessageLocalizer`, `SlugLabels`); Auto-Konfiguration `TorgI18nAutoConfiguration`. Keine Abhängigkeit zu
   `codex*`- oder `dcis-*`-Modulen.
 | Java 25, Spring Web MVC, JTE
+
+| [[bb-torg-observability,torg-observability]] **core-root: torg-observability**
+| Log-Korrelation ({adr-022}): `SessionCorrelationFilter` schreibt für jeden Request das Logfeld
+  `sessionId` in den MDC, mit Session die Korrelations-ID der Session (die `traceId` ihres ersten Requests), sonst die
+  `traceId`. Requests ohne Trace bekommen einen neuen Trace mit dem Span `http-request`.
+  `SessionIdThreadLocalAccessor` gibt `sessionId` an Worker-Threads weiter. Auto-Konfiguration
+  `TorgObservabilityAutoConfiguration`; Filter-Order `-110`. Keine Abhängigkeit zu einem Logging-Backend und zu
+  `codex*`- oder `dcis-*`-Modulen. Die Funktion wird nur im Modul getestet.
+| Java 25, Spring Web, SLF4J, Micrometer Tracing, context-propagation
 
 | [[bb-torg-test-support,torg-test-support]] **core-root: torg-test-support**
 | Nur im Test-Scope: `OpenApiContract` (Vertragstests) und `ResourceBundleCompleteness` (Prüfung der i18n-Bundles).

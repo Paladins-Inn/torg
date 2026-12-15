@@ -179,6 +179,19 @@ Exemptions are listed in section <<section-concepts-private-data>>.
 In `torg-codex` ({adr-023}), the cleartext DriveThruRPG Application Key is **never** stored in `HttpSession` state, background worker closures, or cache keys: active sessions and the 12-hour in-memory `"drivethru.library"` cache retain only a non-reversible lowercase hex SHA-256 digest (`ApiKeyFingerprint`) plus a session-safe token copy (`DrivethruToken.sessionCopy()`) whose `applicationKey` is `null`.
 Keys, bearer/refresh tokens, digests, session identifiers, and `ROLE_<codex-id>` ownership sets are never displayed or emitted in logs or metrics.
 
+=== Session Correlation Id in Logs ({adr-022})
+
+The HTTP session id stays excluded from logs and metrics, and so does any digest of it.
+Instead, every log line of a request in the Torg Codex and the DCIS carries the field `sessionId`.
+With a session, it holds the session correlation id: the `traceId` of the first request of the session, stored as a session attribute.
+Without a session, it holds the `traceId` of the request.
+
+* The correlation id is not derived from the session id and cannot be used to take over a session.
+* It is pseudonymous personal data, because it links all requests of one person.
+  It is kept only as long as the logs and is deleted with them.
+* It appears only in log lines, never in metric tags, span tags, the audit log, or the UI.
+* Signing out ends the session, and the next session gets a new correlation id.
+
 == Browser Session, CSRF, and CORS Protection ({adr-023}, {adr-024})
 
 All state-changing browser requests across both the reader UI and `/admin` surfaces (`POST /login`, `POST /logout`, `POST /library/reload`, `POST /notifications/ack`, `POST /admin/notifications/ack`, and future `/admin` forms) enforce:

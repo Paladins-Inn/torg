@@ -63,7 +63,9 @@ be rebuilt with the reader UI stack ({adr-020}, {adr-021}).
   framework-free dice (`T20`, `T20M`, `BD`) and the `BonusChart` ported from `kp-rpg-torg`, with an
   injectable `RandomGenerator` and corrected value ranges (1-20, 1-6). `torg-application`
   (`de.paladinsinn.torg.core.application`) is an intentionally empty skeleton for generic Torg use cases
-  and framework adapters. Neither may depend on DCIS or the Torg Codex.
+  and framework adapters. `torg-observability` (`de.paladinsinn.torg.core.observability`) gives both systems the
+  log field `sessionId` as a Spring Boot auto-configuration ({adr-022}); it depends on no logging backend, and its
+  functions are tested only in the module. None of the core modules may depend on DCIS or the Torg Codex.
 . **Module naming.** Each self-contained system uses its own module prefix: the Torg Codex modules are
   `codex`, `codex-domain`, `codex-application` and `codex-data` (formerly `torg-codex*`), the DCIS
   modules `dcis*`. The prefix `torg-` is reserved for the shared Torg core modules. Java packages

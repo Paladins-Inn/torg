@@ -40,9 +40,40 @@ does not prove that the configured output preserves structured fields.
   "log.level": "INFO",
   "log.logger": "com.example.MyService",
   "message": "User successfully created",
-  "event.action": "user-created"
+  "event.action": "user-created",
+  "traceId": "6b2183efae4e7fb1702aa6c989c19e8d",
+  "spanId": "702aa6c989c19e8d",
+  "sessionId": "6b2183cd03a1e9f4b7c2d8e5f6a10b3c"
 }
 ----
+
+[#correlation-of-requests-and-sessions]
+=== Correlation of Requests and Sessions ({adr-022})
+
+Every log line of an HTTP request in the Torg Codex and the DCIS carries `traceId`, `spanId`, and `sessionId`. The
+fields come from the SLF4J MDC, which the ECS output writes as top-level fields ({adr-017}). The rules for the fields
+are in xref:08_concepts/logging-policy.adoc#correlation-fields[Correlation Fields].
+
+* **`traceId` and `spanId`** come from Micrometer Tracing with Brave. `ServerHttpObservationFilter` starts the trace of
+  a request. If a request has no trace, `SessionCorrelationFilter` starts one with the span `http-request`.
+* **`sessionId`** comes from the core module `torg-observability`:
+  - With a session, it is the session correlation id: the `traceId` of the first request of the session, stored as
+    session attribute `torg.observability.session-correlation-id`. A session that is created during a request (sign-in,
+    OIDC redirect, CSRF token) keeps the `traceId` of that request.
+  - Without a session, it is the `traceId` of the request.
+  - The HTTP session id is never logged.
+* **Filter order**: `SessionCorrelationFilter` (`-110`, auto-configuration `TorgObservabilityAutoConfiguration`) runs
+  after `ServerHttpObservationFilter` (`HIGHEST_PRECEDENCE + 1`) and Spring Session's `SessionRepositoryFilter`
+  (`HIGHEST_PRECEDENCE + 50`). It runs before `UserRequestLoggingFilter` (`-105`) and Spring Security's
+  `FilterChainProxy` (`-100`), so the request boundary logs already carry `sessionId`.
+* **Worker threads**: `SessionIdThreadLocalAccessor` registers `sessionId` for context propagation. Executors with
+  `ContextPropagatingTaskDecorator`, such as `drivethruSyncExecutor` and `drivethruSyncScheduler`, carry it next to
+  the observation, but never the security context.
+* **Outside requests**: start-up, schedulers, and message consumers have no session and no `sessionId`.
+* **Tests**: `torg-observability` tests the field. The applications do not make their tests depend on `traceId`,
+  `spanId`, or `sessionId`.
+
+To follow a user session, filter the logs by `sessionId`. To follow one request, filter by `traceId`.
 
 === Catalog entries without product assignment (DRM)
 
@@ -166,11 +197,11 @@ It contains no principal, API key, token or owned-product list.
   Every series shares the identical bounded tag-key set `{page, class, method, exception}` (`torg_codex_web_page_seconds_*` in Prometheus). Notification SSE/ack endpoints, static assets, `/actuator/**`, `/api/**`, and pre-dispatch CSRF/CORS `403` rejections are excluded. Handler-level `@Timed` measures controller execution (excluding post-handler JTE streaming; `http.server.requests` covers full HTTP lifecycle latency).
 * **Request Boundary Logging (`UserRequestLoggingFilter`)**:
   Ordered after `ServerHttpObservationFilter` and before Spring Security's `FilterChainProxy`, emitting one start and one final-status completion log per logical request:
-  - **User requests** (reader UI, `/admin/**`, `/api/**`, security-terminated `401`/`403`/logout): `DEBUG` `event.action=user-request-started` (`http.route` = bounded category `reader-page|admin-page|api|auth|library|discord|gated|api-docs|unmatched`; `reader-page` is only `/`, `/decks/**` and the registered catalog categories, every unknown path is `unmatched`) and `INFO` `event.action=user-request-completed` (`http.route` = matched Spring MVC route template or bounded fallback, `http.response.status_code`, `durationMs`, `traceId`/`spanId`).
+  - **User requests** (reader UI, `/admin/**`, `/api/**`, security-terminated `401`/`403`/logout): `DEBUG` `event.action=user-request-started` (`http.route` = bounded category `reader-page|admin-page|api|auth|library|discord|gated|api-docs|unmatched`; `reader-page` is only `/`, `/decks/**` and the registered catalog categories, every unknown path is `unmatched`) and `event.action=user-request-completed` at `DEBUG` below status `400`, at `INFO` for the domain outcomes `4xx`, and at `WARN` for `5xx` and escaping exceptions (`http.route` = matched Spring MVC route template or bounded fallback, `http.response.status_code`, `durationMs`, `traceId`/`spanId`).
   - **Background notification controls** (`/notifications/{stream,ack}`, `/admin/notifications/{stream,ack}`): `TRACE` start and `TRACE` completion (`AsyncListener` on SSE completion) so open browser tabs generate zero `DEBUG`/`INFO` noise.
   - **Excluded** (`/actuator/**`, `/webjars/**`, `/themes/**`, `/js/**`, `/css/**`, `/images/**`, `/favicon.ico`): zero boundary logs.
   - **Reader catalog routes** are an allowlist ({adr-040}): `CatalogRouteRegistrar` registers `GET /<slug>` (`CodexCategoryController`) and `GET /<slug>/{identifier}` (`CodexEntryDetailController`) for every slug and alias of `CatalogArea`. There is no catch-all with reserved prefixes; the `uri` tag of `http.server.requests` is a bounded, stable template per category (`/spells`, `/spells/{identifier}`), and unknown paths end in Spring's resource handler (`uri=/**`) with the reader's not-found page for browsers.
-  - Raw request URIs, slugs, UUIDs, query parameters, form fields, headers, session IDs, tokens, API-key digests, and `ROLE_<codex-id>` sets are never logged. Domain outcomes (`401`, `403` teaser/CSRF, `404`) complete at `INFO`, never `WARN` or `ERROR` ({adr-022}).
+  - Raw request URIs, slugs, UUIDs, query parameters, form fields, headers, HTTP session IDs, tokens, API-key digests, and `ROLE_<codex-id>` sets are never logged. Both boundary logs carry the correlation fields `traceId`, `spanId`, and `sessionId` (see <<correlation-of-requests-and-sessions>>). Domain outcomes (`401`, `403` teaser/CSRF, `404`) complete at `INFO`, never `WARN` or `ERROR` ({adr-022}).
 
 Library reads request 50 products per page: DriveThruRPG caps every page at 50 items regardless of the
 requested `pageSize` (measured 2026-12-13); the client still honours `meta.itemsPerPage` if the server
@@ -363,7 +394,7 @@ The observability setup is composed of the following components:
 [cols="1,2",options="header"]
 |===
 | Component  | Technology
-| Logging    | Spring Boot native structured logging + Logback + ECS JSON
+| Logging    | Spring Boot native structured logging + Logback + ECS JSON; correlation fields `traceId`, `spanId`, `sessionId` (`torg-observability`)
 | Monitoring | Spring Boot Actuator + Micrometer + Prometheus
 | Alerting   | Prometheus Alert Rules + Alertmanager
 |===

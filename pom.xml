@@ -43,7 +43,7 @@
     <archunit.version>1.5.1</archunit.version>
     <jacoco.version>0.8.14</jacoco.version>
     <core.version>1.0.0-SNAPSHOT</core.version>
-    <torg-codex.version>1.4.0</torg-codex.version>
+    <torg-codex.version>1.5.0-SNAPSHOT</torg-codex.version>
     <dcis.version>2.0.0-SNAPSHOT</dcis.version>
     <!-- Environment variables the applications read. Surefire and Failsafe remove them from the forked test JVM so
          a developer's local configuration (e.g. a .env file loaded by the IDE) cannot change test results
@@ -87,6 +87,11 @@
       <dependency>
         <groupId>de.paladins-inn.torg.core</groupId>
         <artifactId>torg-i18n</artifactId>
+        <version>${core.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>de.paladins-inn.torg.core</groupId>
+        <artifactId>torg-observability</artifactId>
         <version>${core.version}</version>
       </dependency>
       <dependency>

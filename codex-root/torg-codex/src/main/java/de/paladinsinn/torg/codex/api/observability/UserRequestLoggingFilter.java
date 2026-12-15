@@ -15,6 +15,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
+import org.slf4j.event.Level;
 import org.slf4j.spi.LoggingEventBuilder;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -25,9 +26,11 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Lifecycle-aware servlet filter emitting paired native ECS request boundary logs: {@code DEBUG}
- * start and {@code INFO} completion for user requests, {@code TRACE} start and {@code TRACE}
- * completion for background notification SSE/ack controls, and zero logs for assets or actuator
- * probes (US4, T054, FR-015, FR-016, SC-006, ADR-017, ADR-022, ADR-023).
+ * start and a completion whose level follows the status for user requests ({@code DEBUG} below
+ * {@code 400}, {@code INFO} for the domain outcomes {@code 4xx}, {@code WARN} for {@code 5xx} and
+ * escaping exceptions), {@code TRACE} start and {@code TRACE} completion for background
+ * notification SSE/ack controls, and zero logs for assets or actuator probes (US4, T054, FR-015,
+ * FR-016, SC-006, ADR-017, ADR-022, ADR-023).
  */
 @Slf4j
 public class UserRequestLoggingFilter extends OncePerRequestFilter {
@@ -152,11 +155,24 @@ public class UserRequestLoggingFilter extends OncePerRequestFilter {
             return;
         }
 
-        if (!log.isInfoEnabled()) {
+        Level level = completionLevel(statusCode);
+        if (!log.isEnabledForLevel(level)) {
             return;
         }
-        buildCompletionEvent(log.atInfo(), "user-request-completed", method, route, statusCode, durationMs)
+        buildCompletionEvent(log.atLevel(level), "user-request-completed", method, route, statusCode, durationMs)
                 .log("User request completed.");
+    }
+
+    /**
+     * Successful requests are routine and only counted by {@code http.server.requests}; {@code 4xx} are domain
+     * outcomes (invalid key, DRM teaser, unknown slug) and never {@code WARN}; {@code 5xx} disrupted a single request
+     * technically (logging concept, ADR-022).
+     */
+    private static Level completionLevel(final int statusCode) {
+        if (statusCode >= HttpStatus.INTERNAL_SERVER_ERROR.value()) {
+            return Level.WARN;
+        }
+        return statusCode >= HttpStatus.BAD_REQUEST.value() ? Level.INFO : Level.DEBUG;
     }
 
     private static LoggingEventBuilder buildCompletionEvent(

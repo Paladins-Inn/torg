@@ -188,8 +188,10 @@ Seitennummer, Seitengroesse, Ergebnisanzahl und `hasNext`. Der Provider nennt mi
 Die Token-Antwort wird nur durch Vorhandenseinsmerkmale wie `accessTokenPresent`
 beschrieben. API-Key, Tokens, Antwortinhalt, Header und rohe Exceptions werden
 nicht ausgegeben; auch vollstaendige Request-URLs mit Query-Parametern bleiben
-ausgeschlossen. Bei vorhandener Tracing-Konfiguration gehoeren die Ereignisse
-anhand der `traceId` zum selben Login-Versuch.
+ausgeschlossen. Die Ereignisse gehoeren anhand der `traceId` zum selben Login-Versuch;
+fehlt ein Trace, legt `torg-observability` einen an. Ueber die `sessionId` lassen sich
+alle Anmeldeversuche und Folge-Requests derselben Session finden ({adr-022}); die
+HTTP-Session-ID selbst wird nie protokolliert.
 
 Kein allgemeines HTTP-Wire-Logging aktivieren: Die Authentifizierungs-URL enthaelt
 den Application Key als Query-Parameter. Produktions-Logging bleibt standardmaessig

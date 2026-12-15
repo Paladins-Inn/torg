@@ -7,6 +7,13 @@ Bugfixes and Chores (constitution, section 7); commits follow Conventional Commi
 
 ### Features
 
+* New module `torg-observability` (ADR-022): the auto-configuration
+  `TorgObservabilityAutoConfiguration` registers `SessionCorrelationFilter` (servlet filter order `-110`) in servlet
+  applications with a Micrometer `Tracer`. It writes the log field `sessionId` to the MDC: the correlation id of the
+  session (the `traceId` of its first request, stored in the session) or, without a session, the `traceId` of the
+  request. A request without a trace gets a new trace with the span `http-request`. `SessionIdThreadLocalAccessor`
+  hands `sessionId` over to worker threads through context propagation. The HTTP session id is never logged. The
+  module has no dependency on a logging backend.
 * `spring-boot-starter-parent` carries `spring-boot-starter-session-data-redis` (and its test starter) for an
   optional Redis session store (ADR-027). Applications exclude its auto-configuration in `application.yaml` and opt
   in per application.

@@ -16,7 +16,7 @@ Once software runs in staging or production, Operations, 2nd-level support, 3rd-
 3. **Structured ECS JSON Output ({adr-017})**: Production console (and optional file) output uses Spring Boot native structured logging (`logging.structured.format.console=ecs`). Context values are attached via the SLF4J 2 fluent API (`log.atInfo().addKeyValue(...)`) so central log aggregation can filter and correlate events without regex parsing.
 4. **Domain Outcomes Are Never `WARN` or `ERROR`**: Expected domain/business outcomes (*fachliche Fehler*)—such as invalid credentials on `/login`, unowned-product `403` purchase teasers ({adr-019}), or `404` requests for unknown slugs/UUIDs—must **never** be logged at `WARN` or `ERROR`. They are logged at `INFO` (or `DEBUG` on high-frequency endpoints).
 5. **Volume Control on `INFO`**: Keep `INFO` volume minimal so real transactions stand out. Where call frequency permits, start and end of a use case or external call may be logged; when call frequency is high (such as interactive table filtering), log at most the **completion** (or defer routine read acknowledgements to `DEBUG` while metrics record the volume).
-6. **Strict Data Protection ({adr-007}, {adr-019})**: Logs at *any* level (including `DEBUG` and `TRACE`) must never contain API keys, bearer/OIDC tokens, passwords, session secrets, or a caller's owned-product set (`ROLE_<codex-id>`).
+6. **Strict Data Protection ({adr-007}, {adr-019})**: Logs at *any* level (including `DEBUG` and `TRACE`) must never contain API keys, bearer/OIDC tokens, passwords, session secrets such as the HTTP session id or a digest of it, or a caller's owned-product set (`ROLE_<codex-id>`). The session correlation id `sessionId` is not a session secret and is allowed (see <<correlation-fields>>).
 
 == Log Levels and 24/7 Operational Impact
 
@@ -92,6 +92,42 @@ Conventions for the `business` logger:
 * Emits low-volume, high-value domain lifecycle events (for example, successful account/library synchronization or administrative catalog updates).
 * Uses only **`ERROR`**, **`INFO`**, and **`DEBUG`** severities.
 * Uses the same Spring Boot native ECS JSON structured output ({adr-017}) and obeys the same credential/privacy exclusions.
+
+[#correlation-fields]
+== Correlation Fields
+
+Every log line of an HTTP request carries three correlation fields ({adr-022}). They appear as
+top-level fields of the ECS output because they live in the SLF4J MDC ({adr-017}).
+
+[cols="1,3,3", options="header"]
+|===
+| Field | Content | Use
+
+| `traceId`
+| Id of the trace of the request (Micrometer Tracing with Brave). A request without a trace gets a new trace with the
+span `http-request`.
+| All log lines of one request, across all threads that the request uses.
+
+| `spanId`
+| Id of the current span within the trace.
+| One step of a request, for example the DriveThruRPG sign-in.
+
+| `sessionId`
+| With a session: the session correlation id, which is the `traceId` of the first request of the session. Without a
+session: the `traceId` of the request.
+| All log lines of one user session, on every replica, until the session ends.
+|===
+
+Rules for `sessionId`:
+
+* It is never the HTTP session id and never derived from it. The HTTP session id stays excluded (rule 6).
+* It is pseudonymous personal data: it links the requests of one person. It is kept only as long as the logs.
+* It MUST NOT be used as a metric tag or in any other place than log lines.
+* Worker threads that a request starts carry the `sessionId` of that request. Log lines outside a request, such as
+  start-up, schedulers, and message consumers, have no `sessionId`.
+* Signing out ends the session; the next session gets a new `sessionId`.
+* The core module `torg-observability` provides the field to the Torg Codex and the DCIS. Its tests cover the field;
+  the applications do not test it.
 
 == References
 
