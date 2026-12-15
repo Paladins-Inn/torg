@@ -73,7 +73,7 @@ The resulting data flow at startup:
 ** An ingress controller.
    The chart uses the ingress class `traefik` by default (`ingress.className`).
 ** A CNI that enforces Kubernetes NetworkPolicies.
-   The management port must be reachable only from watcher pods; no other policy may grant broader access.
+   The chart's policy keeps the management port open for public health checks (<<configuration-watcher>>).
 * A container image of {system} in a registry the cluster can pull from (see <<step-image>>).
 * A configured Keycloak realm with the editorial clients, as described in xref:for-administrators/editorial-keycloak-setup.adoc[].
   You need the values for the five `EDITORIAL_*` variables from
@@ -234,8 +234,9 @@ The blocks in detail:
 | `service` exposes the HTTP port 8080.
   `metrics.enabled` moves Spring Boot Actuator to its own port 8081 (`MANAGEMENT_SERVER_PORT`) and points the
   startup, readiness and liveness probes at it.
-  `exposeMetrics` must remain `false` with the watcher enabled.
-  The generated NetworkPolicy restricts management access, including metrics, to watcher pods.
+  The ingress routes `/actuator/health` to the management port, `exposeMetrics: true` also `/actuator/prometheus`
+  and `/actuator/metrics`.
+  The generated NetworkPolicy keeps the management port, including health and metrics, open for health checks.
 
 | `ingress`, `tls`
 | Ingress for `codex.torganized-play.org`; certificate from the `ClusterIssuer` `letsencrypt-prod`.
@@ -366,15 +367,17 @@ The watcher uses the HTTP `shutdown` strategy and the chart's management port (8
 `MANAGEMENT_ENDPOINT_SHUTDOWN_ACCESS=unrestricted` only when the watcher is enabled; the `k8s` profile otherwise
 keeps shutdown disabled. The application security chain denies management operations on the public application port.
 
-The generated NetworkPolicy allows application traffic on 8080 but permits management-port access only from watcher
-pods in the same namespace. A NetworkPolicy-enforcing CNI is mandatory. Kubernetes NetworkPolicies are additive;
-remove any broader management-port allowances. Do not expose shutdown through ingress or allow arbitrary
-monitoring workloads to that port without separately securing shutdown. Node-originated kubelet probes remain
-available; privileged `kubectl port-forward` also requires trusted operator access.
+The generated NetworkPolicy keeps the application port 8080 and the management port 8081 open to all sources: the
+management port serves the public health checks. The ingress routes `/actuator/health` to it, with
+`metrics.exposeMetrics: true` also `/actuator/prometheus` and `/actuator/metrics`; kubelet probes and Prometheus reach
+it directly. `/actuator/shutdown` is not routed through the ingress, but the shutdown endpoint the watcher calls is on
+the same port, so every workload in the cluster that can reach the pod can stop {system}; Kubernetes restarts it, with
+a brief outage for a single replica
+(xref:arc42:09_architecture_decisions/027_kubernetes-mounted-secret-configuration.adoc[ADR-027], amendment
+2026-12-15). Never add an ingress route for `/actuator/shutdown`.
 
-Keep `metrics.enabled: true`, `service.enabled: true` and `metrics.exposeMetrics: false`; the chart rejects unsafe
-watcher combinations. Metrics scraping is restricted by the same policy. The chart's public management health
-route is also blocked by the policy; use kubelet probes and trusted port-forwarding.
+Keep `metrics.enabled: true` and `service.enabled: true`; the chart rejects watcher combinations without a separate
+management port.
 
 The default 120000 ms delay allows projected Secret volumes to update. Increase it if your cluster's projection
 delay is longer. A single application replica has a brief outage during restart; multiple replicas may receive
@@ -570,7 +573,7 @@ Verify that the application container's restart count increases and that the adm
   Missing CloudNativePG metadata inheritance leaves its generated Secrets unwatched (<<watcher-metadata>>).
 
 | Watcher cannot call shutdown
-| Check management port, `metrics.exposeMetrics: false`, endpoint access and the generated NetworkPolicy.
+| Check management port, endpoint access and the generated NetworkPolicy.
   A broader restrictive policy on watcher egress may also block the request.
 
 | No TLS certificate
