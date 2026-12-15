@@ -54,6 +54,8 @@ import static jakarta.servlet.http.HttpServletResponse.*;
 @EnableConfigurationProperties(OAuth2ResourceServerProperties.class)
 @lombok.RequiredArgsConstructor
 public class EditorialSecurityConfig {
+    /** Session attribute holding the editorial (OIDC) security context; read by the session gauges. */
+    public static final String EDITORIAL_CONTEXT_KEY = "EDITORIAL_SECURITY_CONTEXT";
     private static final String START = "/admin/oauth2/authorization/editorial";
     private static final String WWW_AUTHENTICATE = "WWW-Authenticate";
     private static final String EDITORS = "/api/admin/editors";
@@ -167,7 +169,7 @@ public class EditorialSecurityConfig {
             return disabled(http, SC_FORBIDDEN);
         }
         var context = new HttpSessionSecurityContextRepository();
-        context.setSpringSecurityContextKey("EDITORIAL_SECURITY_CONTEXT");
+        context.setSpringSecurityContextKey(EDITORIAL_CONTEXT_KEY);
         var cache = new HttpSessionRequestCache();
         cache.setSessionAttrName("EDITORIAL_SAVED_REQUEST");
         cache.setRequestMatcher(req -> "GET".equals(req.getMethod()));
