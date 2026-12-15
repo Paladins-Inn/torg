@@ -78,7 +78,8 @@ installation uses other names.
 
 The top row shows **CPU** on the left, the SLA gauges in the middle, and **Memory** on the right. The second row
 shows the gauges of the database pool and of the sessions on top of each other on the left, and the HTTP requests on
-the right. The last row has one small graph for each catalog category.
+the right. The last row starts with a legend for the catalog graphs and the article views, followed by one small
+graph for each catalog category.
 
 [cols="1,3"]
 |===
@@ -111,8 +112,17 @@ active sessions. A session with two sign-ins counts in both kinds.
 | Number of HTTP requests per interval by status code, without `/actuator/**` and the notification streams. The lines
 are stacked, so the top line shows the total.
 
+| **Legend**
+| Colours of the catalog graphs: blue for list views (category pages), orange for detail views (single entries).
+
+| **Articles**, **Article views**
+| On the left, the views of each file-based article in the selected time range; it serves as legend for the graph on
+the right, which shows one line for each article. Both use the same colour for an article. The counter
+`torg_codex_article_views_total` exists from version 1.5.0 on.
+
 | **<category>** (one graph for each category)
-| Number of list and detail views of the category per interval.
+| List views (blue) and detail views (orange) of the category per interval as stacked lines; the top line shows all
+retrievals of the category.
 |===
 
 The 1.5 s and 5 s gauges need the buckets `le="1.5"` and `le="5.0"`. Right after an update to a version that exports

@@ -1487,7 +1487,7 @@
     {
       "id": 11,
       "type": "row",
-      "title": "Catalog retrievals by category",
+      "title": "Catalog retrievals and article views",
       "collapsed": false,
       "gridPos": {
         "h": 1,
@@ -1499,17 +1499,37 @@
     },
     {
       "id": 12,
-      "type": "timeseries",
-      "title": "${category}",
-      "description": "Number of catalog retrievals per interval in this category: list views (torg_codex_catalog_usage_category_total) and detail views (torg_codex_catalog_usage_detail_total) together.",
+      "type": "text",
+      "title": "Legend",
+      "gridPos": {
+        "h": 5,
+        "w": 6,
+        "x": 0,
+        "y": 19
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "🟦 **List views**: category pages\n\n🟧 **Detail views**: single entries\n\nThe two lines of a category are stacked, so the top line shows all retrievals.",
+        "code": {
+          "language": "plaintext",
+          "showLineNumbers": false,
+          "showMiniMap": false
+        }
+      }
+    },
+    {
+      "id": 13,
+      "type": "bargauge",
+      "title": "Articles",
+      "description": "Views of each file-based article in the selected time range. The colours match the lines of \"Article views\".",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
       },
       "gridPos": {
         "h": 5,
-        "w": 6,
-        "x": 0,
+        "w": 4,
+        "x": 6,
         "y": 19
       },
       "targets": [
@@ -1519,8 +1539,76 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "sum(increase({namespace=\"torganized-play\", job=\"$job\", category=\"$category\", __name__=~\"torg_codex_catalog_usage_(category|detail)_total\"}[$__interval]))",
-          "legendFormat": "retrievals",
+          "expr": "sum by (slug) (increase(torg_codex_article_views_total{namespace=\"torganized-play\", job=\"$job\"}[$__range]))",
+          "legendFormat": "{{slug}}",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "min": 0,
+          "color": {
+            "mode": "palette-classic-by-name"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "valueMode": "color",
+        "namePlacement": "left",
+        "showUnfilled": true,
+        "sizing": "auto",
+        "minVizHeight": 16,
+        "minVizWidth": 8,
+        "maxVizHeight": 300
+      }
+    },
+    {
+      "id": 14,
+      "type": "timeseries",
+      "title": "Article views",
+      "description": "Number of views of each file-based article per interval; the legend is the panel \"Articles\" on the left.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 8,
+        "x": 10,
+        "y": 19
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "sum by (slug) (increase(torg_codex_article_views_total{namespace=\"torganized-play\", job=\"$job\"}[$__interval]))",
+          "legendFormat": "{{slug}}",
           "refId": "A",
           "range": true
         }
@@ -1529,9 +1617,9 @@
         "defaults": {
           "unit": "short",
           "custom": {
-            "drawStyle": "bars",
-            "lineWidth": 1,
-            "fillOpacity": 80,
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 10,
             "showPoints": "never",
             "spanNulls": false,
             "stacking": {
@@ -1542,11 +1630,118 @@
             "axisSoftMin": 0
           },
           "color": {
-            "mode": "palette-classic"
+            "mode": "palette-classic-by-name"
           },
           "decimals": 0
         },
         "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": [],
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "interval": "5m"
+    },
+    {
+      "id": 15,
+      "type": "timeseries",
+      "title": "${category}",
+      "description": "Number of catalog retrievals per interval in this category: list views (torg_codex_catalog_usage_category_total, blue) and detail views (torg_codex_catalog_usage_detail_total, orange), stacked.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 6,
+        "x": 0,
+        "y": 24
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "sum(increase(torg_codex_catalog_usage_category_total{namespace=\"torganized-play\", job=\"$job\", category=\"$category\"}[$__interval]))",
+          "legendFormat": "list views",
+          "refId": "A",
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "sum(increase(torg_codex_catalog_usage_detail_total{namespace=\"torganized-play\", job=\"$job\", category=\"$category\"}[$__interval]))",
+          "legendFormat": "detail views",
+          "refId": "B",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 30,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            },
+            "axisPlacement": "auto",
+            "axisSoftMin": 0
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "decimals": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "A"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
