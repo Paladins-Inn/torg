@@ -5,6 +5,12 @@ from the Conventional Commits (ADR-048). The entries up to the first automated r
 
 ## 1.0.0 (Changes Recorded by Hand Before the Release Automation)
 
+### Breaking Features
+
+* `core-root` has the parent `torg-parent` instead of `torg-root` and a version of its own (ADR-048). The versions of
+  its modules come from the new BOM `torg-core-bom`. Modules with Java sources run Checkstyle and the JaCoCo coverage
+  gate as before; the plugin versions are now the ones of Spring Boot 4.2.
+
 ### Features
 
 * New module `torg-observability` (ADR-022): the auto-configuration

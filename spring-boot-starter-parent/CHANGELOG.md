@@ -17,3 +17,4 @@ Uses Spring Boot 4.2.0.
   level of the repository. It is a release component of its own (ADR-048).
 * The shared parent no longer imports the BOM `torg-root`. The applications `torg-codex` and `dcis` import it
   themselves, so the parent knows no versions of the components of this repository.
+* Modules with Java sources run Checkstyle, as with `torg-parent` (ADR-048).

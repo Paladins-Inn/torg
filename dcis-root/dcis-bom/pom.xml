@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  ~ Copyright (c) 2026 Roland T. Lichti
+  ~ SPDX-License-Identifier: AGPL-3.0-or-later
+  -->
+
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <!-- Bill of materials (ADR-048): only the versions of the modules of dcis-root. It has no parent, so an import brings
+       nothing else. It has the version of its component and is released with it. -->
+  <groupId>de.paladins-inn.torg.dcis</groupId>
+  <artifactId>dcis-bom</artifactId>
+  <version>2.0.0-SNAPSHOT</version>
+  <packaging>pom</packaging>
+  <name>dcis-bom</name>
+  <description>Versions of the DCIS modules (dcis-*).</description>
+
+  <properties>
+    <torg.deploy.skip.dcis>false</torg.deploy.skip.dcis>
+    <maven.deploy.skip>${torg.deploy.skip.dcis}</maven.deploy.skip>
+  </properties>
+
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>de.paladins-inn.torg.dcis</groupId>
+        <artifactId>dcis-domain</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>de.paladins-inn.torg.dcis</groupId>
+        <artifactId>dcis-application</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>de.paladins-inn.torg.dcis</groupId>
+        <artifactId>dcis-data</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>de.paladins-inn.torg.dcis</groupId>
+        <artifactId>dcis-data-test</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>de.paladins-inn.torg.dcis</groupId>
+        <artifactId>dcis-data-open</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+</project>

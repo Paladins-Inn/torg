@@ -28,7 +28,8 @@
     },
     {
       "type": "chore",
-      "section": "Chores"
+      "section": "Chores",
+      "hidden": true
     },
     {
       "type": "docs",
@@ -62,6 +63,28 @@
     }
   ],
   "packages": {
+    "torg-parent": {
+      "release-type": "maven",
+      "component": "torg-parent",
+      "release-as": "1.0.0",
+      "extra-files": [
+        {
+          "type": "xml",
+          "path": "/core-root/pom.xml",
+          "xpath": "/*[local-name()='project']/*[local-name()='parent']/*[local-name()='version']"
+        },
+        {
+          "type": "xml",
+          "path": "/codex-root/pom.xml",
+          "xpath": "/*[local-name()='project']/*[local-name()='parent']/*[local-name()='version']"
+        },
+        {
+          "type": "xml",
+          "path": "/dcis-root/pom.xml",
+          "xpath": "/*[local-name()='project']/*[local-name()='parent']/*[local-name()='version']"
+        }
+      ]
+    },
     "spring-boot-starter-parent": {
       "release-type": "maven",
       "component": "spring-boot-starter-parent",
@@ -86,8 +109,23 @@
       "extra-files": [
         {
           "type": "xml",
-          "path": "/pom.xml",
-          "xpath": "/*[local-name()='project']/*[local-name()='properties']/*[local-name()='core.version']"
+          "path": "/codex-root/pom.xml",
+          "xpath": "//*[local-name()='properties']/*[local-name()='core.version']"
+        },
+        {
+          "type": "xml",
+          "path": "/codex-root/torg-codex/pom.xml",
+          "xpath": "//*[local-name()='properties']/*[local-name()='core.version']"
+        },
+        {
+          "type": "xml",
+          "path": "/dcis-root/pom.xml",
+          "xpath": "//*[local-name()='properties']/*[local-name()='core.version']"
+        },
+        {
+          "type": "xml",
+          "path": "/dcis-root/dcis/pom.xml",
+          "xpath": "//*[local-name()='properties']/*[local-name()='core.version']"
         }
       ]
     },
@@ -98,22 +136,20 @@
       "extra-files": [
         {
           "type": "xml",
-          "path": "/pom.xml",
-          "xpath": "/*[local-name()='project']/*[local-name()='properties']/*[local-name()='torg-codex.version']"
+          "path": "/dcis-root/pom.xml",
+          "xpath": "//*[local-name()='properties']/*[local-name()='codex.version']"
+        },
+        {
+          "type": "xml",
+          "path": "/dcis-root/dcis/pom.xml",
+          "xpath": "//*[local-name()='properties']/*[local-name()='codex.version']"
         }
       ]
     },
     "dcis-root": {
       "release-type": "maven",
       "component": "dcis",
-      "release-as": "2.0.0",
-      "extra-files": [
-        {
-          "type": "xml",
-          "path": "/pom.xml",
-          "xpath": "/*[local-name()='project']/*[local-name()='properties']/*[local-name()='dcis.version']"
-        }
-      ]
+      "release-as": "2.0.0"
     }
   }
 }

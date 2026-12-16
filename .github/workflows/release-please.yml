@@ -1,6 +1,7 @@
 # Release automation (ADR-048): release-please reads the Conventional Commits on main and keeps one release pull
 # request for each release component (release-please-config.json):
 #
+#   torg-parent                 tag torg-parent/v<version>
 #   spring-boot-starter-parent  tag spring-boot-starter-parent/v<version>
 #   core-root                   tag core/v<version>
 #   codex-root                  tag codex/v<version>

@@ -1,0 +1,299 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  ~ Copyright (c) 2026 Roland T. Lichti
+  ~ SPDX-License-Identifier: AGPL-3.0-or-later
+  -->
+
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <packaging>pom</packaging>
+
+  <groupId>de.paladins-inn.torg</groupId>
+  <artifactId>torg-parent</artifactId>
+  <version>1.0.0-SNAPSHOT</version>
+  <name>torg-parent</name>
+  <description>Build parent of the components core-root, codex-root, and dcis-root and of the private repository
+    torg-data-closed (ADR-048): versions of third-party libraries, test setup, coverage gate, and Checkstyle. It knows
+    no versions of the components; their BOMs torg-core-bom, codex-bom, and dcis-bom do.</description>
+
+
+  <url/>
+  <licenses>
+    <license/>
+  </licenses>
+  <developers>
+    <developer/>
+  </developers>
+  <scm>
+    <connection/>
+    <developerConnection/>
+    <tag/>
+    <url/>
+  </scm>
+  <properties>
+    <java.version>25</java.version>
+    <!-- The same compiler and encoding defaults as Spring Boot's spring-boot-starter-parent, so torg-parent and the
+         shared parent spring-boot-starter-parent build alike (ADR-048). -->
+    <maven.compiler.release>${java.version}</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
+    <datasource-micrometer.version>2.2.1</datasource-micrometer.version>
+    <spring-cloud.version>2026.0.0</spring-cloud.version>
+    <spring-cloud-contract.version>5.0.3</spring-cloud-contract.version>
+    <spring-modulith.version>2.0.6</spring-modulith.version>
+    <archunit.version>1.5.1</archunit.version>
+    <jacoco.version>0.8.14</jacoco.version>
+    <!-- Environment variables the applications read. Surefire and Failsafe remove them from the forked test JVM so
+         a developer's local configuration (e.g. a .env file loaded by the IDE) cannot change test results
+         (constitution Principle VIII: tests must not rely on external state). One line without blanks:
+         Maven splits the value at commas but does not trim the entries. -->
+    <torg.test.excluded-environment-variables>SPRING_PROFILES_ACTIVE,SPRING_PROFILES_INCLUDE,SPRING_DATASOURCE_URL,SPRING_DATASOURCE_USERNAME,SPRING_DATASOURCE_PASSWORD,DCIS_DATASOURCE_URL,DCIS_DATASOURCE_USERNAME,DCIS_DATASOURCE_PASSWORD,EDITORIAL_ISSUER,EDITORIAL_BROWSER_CLIENT_ID,EDITORIAL_BROWSER_CLIENT_SECRET,EDITORIAL_API_AUDIENCE,EDITORIAL_PROTECTION_CLIENT_SECRET,SSO_ISSUER,SSO_CLIENT_ID,SSO_CLIENT_SECRET,SSO_API_AUDIENCE,SSO_SCOPES,SSO_GROUP_CLAIM,SSO_USERNAME_ATTRIBUTE,DISCORD_APPLICATION_ID,DISCORD_BOT_TOKEN,DISCORD_PUBLIC_KEY,DRIVETHRU_LIBRARY_CACHE_MAX_SIZE,DRIVETHRU_LIBRARY_CACHE_TTL,DRIVETHRU_LIBRARY_MAX_CONCURRENT_REQUESTS,DRIVETHRU_LIBRARY_PAGE_RETRIES,DRIVETHRU_LIBRARY_PAGE_RETRY_DELAY,DRIVETHRU_LIBRARY_PARALLEL_REQUESTS,DRIVETHRU_LIBRARY_PUBLISHER_IDS,DRIVETHRU_LIBRARY_SYNC_HEARTBEAT,DRIVETHRU_LIBRARY_SYNC_QUEUE,DRIVETHRU_LIBRARY_SYNC_THREADS,HTTP_PORT,LOG_FILE,POD_NAME,TORG_CODEX_ARTICLES_LOCATION,TORG_CODEX_PUBLIC_BASE_URL,TORG_CODEX_WEB_CORS_ALLOWED_ORIGINS,TORG_CODEX_MESSAGING_PREFIX,TORG_CODEX_NOTIFICATION_SSE_TIMEOUT,TORG_CODEX_NOTIFICATION_TTL,TORG_CODEX_DISCORD_COMMANDS_PER_MINUTE,TORG_CODEX_DISCORD_HELP_URL,TORG_CODEX_DISCORD_PUBLIC_CHANNEL_CARDS</torg.test.excluded-environment-variables>
+    <!-- -DskipTests skips the integration tests too. Failsafe 3.6+ (managed by Spring Boot 4.2) no longer reads the
+         skipTests user property, only skipITs and maven.test.skip; skipITs therefore defaults to skipTests.
+         -DskipITs alone still skips only the integration tests (the command line wins over POM properties). -->
+    <skipTests>false</skipTests>
+    <skipITs>${skipTests}</skipITs>
+    <!-- Release component torg-parent (ADR-048). The components and torg-data-closed override maven.deploy.skip;
+         the workflow maven-packages.yml sets torg.deploy.skip.torg-parent for a release version that GitHub Packages
+         already holds. -->
+    <torg.deploy.skip.torg-parent>false</torg.deploy.skip.torg-parent>
+    <maven.deploy.skip>${torg.deploy.skip.torg-parent}</maven.deploy.skip>
+  </properties>
+
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-dependencies</artifactId>
+        <version>4.2.0</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+      <dependency>
+        <groupId>org.springframework.cloud</groupId>
+        <artifactId>spring-cloud-dependencies</artifactId>
+        <version>${spring-cloud.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+      <!-- Spring Cloud 2026.0 no longer ships Spring Cloud Contract in its release train (ADR-039). -->
+      <dependency>
+        <groupId>org.springframework.cloud</groupId>
+        <artifactId>spring-cloud-contract-dependencies</artifactId>
+        <version>${spring-cloud-contract.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+      <dependency>
+        <groupId>net.ttddyy.observation</groupId>
+        <artifactId>datasource-micrometer-bom</artifactId>
+        <version>${datasource-micrometer.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+      <dependency>
+        <groupId>org.springframework.modulith</groupId>
+        <artifactId>spring-modulith-bom</artifactId>
+        <version>${spring-modulith.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+      <dependency>
+        <groupId>com.tngtech.archunit</groupId>
+        <artifactId>archunit-junit6</artifactId>
+        <version>${archunit.version}</version>
+        <scope>test</scope>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+
+  <build>
+    <pluginManagement>
+      <plugins>
+        <!-- The plugin versions that Spring Boot 4.2 manages for spring-boot-starter-parent. -->
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-clean-plugin</artifactId>
+          <version>3.5.0</version>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-resources-plugin</artifactId>
+          <version>3.5.0</version>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-compiler-plugin</artifactId>
+          <version>3.16.0</version>
+          <configuration>
+            <parameters>true</parameters>
+          </configuration>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-jar-plugin</artifactId>
+          <version>3.5.1</version>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-install-plugin</artifactId>
+          <version>3.2.0</version>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-deploy-plugin</artifactId>
+          <version>3.2.0</version>
+        </plugin>
+        <!-- Tests run without the application environment variables (see torg.test.excluded-environment-variables). -->
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-surefire-plugin</artifactId>
+          <version>3.6.1</version>
+          <configuration>
+            <excludedEnvironmentVariables>${torg.test.excluded-environment-variables}</excludedEnvironmentVariables>
+          </configuration>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-failsafe-plugin</artifactId>
+          <version>3.6.1</version>
+          <configuration>
+            <excludedEnvironmentVariables>${torg.test.excluded-environment-variables}</excludedEnvironmentVariables>
+          </configuration>
+        </plugin>
+        <plugin>
+          <groupId>org.jacoco</groupId>
+          <artifactId>jacoco-maven-plugin</artifactId>
+          <version>${jacoco.version}</version>
+        </plugin>
+      </plugins>
+    </pluginManagement>
+
+    <plugins>
+      <!-- Coverage gate of every module, as in spring-boot-starter-parent (constitution Principle VIII, ADR-039,
+           ADR-048): 100 % line, branch, and method coverage. The prepare-agent execution provides the @{argLine} that
+           Surefire and Failsafe use, so the report covers unit and integration tests. A module without classes has
+           nothing to check. -->
+      <plugin>
+        <groupId>org.jacoco</groupId>
+        <artifactId>jacoco-maven-plugin</artifactId>
+        <configuration>
+          <excludes>
+            <!-- Precompiled JTE templates are generated code. -->
+            <exclude>**/Jte*Generated*.class</exclude>
+            <!-- MapStruct implementations are generated code (ADR-014). -->
+            <exclude>**/*MapperImpl.class</exclude>
+          </excludes>
+        </configuration>
+        <executions>
+          <execution>
+            <id>jacoco-prepare-agent</id>
+            <goals>
+              <goal>prepare-agent</goal>
+            </goals>
+          </execution>
+          <execution>
+            <id>jacoco-report</id>
+            <phase>verify</phase>
+            <goals>
+              <goal>report</goal>
+            </goals>
+          </execution>
+          <execution>
+            <id>jacoco-check</id>
+            <phase>verify</phase>
+            <goals>
+              <goal>check</goal>
+            </goals>
+            <configuration>
+              <haltOnFailure>true</haltOnFailure>
+              <rules>
+                <rule>
+                  <element>BUNDLE</element>
+                  <limits>
+                    <limit>
+                      <counter>LINE</counter>
+                      <value>COVEREDRATIO</value>
+                      <minimum>1.00</minimum>
+                    </limit>
+                    <limit>
+                      <counter>BRANCH</counter>
+                      <value>COVEREDRATIO</value>
+                      <minimum>1.00</minimum>
+                    </limit>
+                    <limit>
+                      <counter>METHOD</counter>
+                      <value>COVEREDRATIO</value>
+                      <minimum>1.00</minimum>
+                    </limit>
+                  </limits>
+                </rule>
+              </rules>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <!-- Integration tests (*IT) run in every module, as Spring Boot's parent binds them. -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-failsafe-plugin</artifactId>
+        <executions>
+          <execution>
+            <goals>
+              <goal>integration-test</goal>
+              <goal>verify</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+
+  <profiles>
+    <!-- Checkstyle for modules with Java sources, as in spring-boot-starter-parent. -->
+    <profile>
+      <id>checkstyle</id>
+      <activation>
+        <file>
+          <exists>${project.basedir}/src/main/java</exists>
+        </file>
+      </activation>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-checkstyle-plugin</artifactId>
+            <version>3.6.0</version>
+            <configuration>
+              <configLocation>kaiserpfalz/checkstyle.xml</configLocation>
+              <propertyExpansion>
+                org.checkstyle.sun.suppressionfilter.config=${maven.multiModuleProjectDirectory}/checkstyle-suppressions.xml
+              </propertyExpansion>
+              <sourceDirectories>
+                <sourceDirectory>${project.basedir}/src/main/java</sourceDirectory>
+              </sourceDirectories>
+              <testSourceDirectories>
+                <testSourceDirectory>${project.basedir}/src/test/java</testSourceDirectory>
+              </testSourceDirectories>
+            </configuration>
+            <dependencies>
+              <dependency>
+                <groupId>de.kaiserpfalz-edv.commons</groupId>
+                <artifactId>kp-checkstyle</artifactId>
+                <version>4.0.13</version>
+              </dependency>
+            </dependencies>
+            <executions>
+              <execution>
+                <phase>process-sources</phase>
+                <goals>
+                  <goal>check</goal>
+                </goals>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
+</project>

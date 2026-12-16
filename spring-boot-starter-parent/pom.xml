@@ -770,5 +770,50 @@
         </plugins>
       </build>
     </profile>
+    <!-- Checkstyle for modules with Java sources, as in torg-parent. -->
+    <profile>
+      <id>checkstyle</id>
+      <activation>
+        <file>
+          <exists>${project.basedir}/src/main/java</exists>
+        </file>
+      </activation>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-checkstyle-plugin</artifactId>
+            <version>3.6.0</version>
+            <configuration>
+              <configLocation>kaiserpfalz/checkstyle.xml</configLocation>
+              <propertyExpansion>
+                org.checkstyle.sun.suppressionfilter.config=${maven.multiModuleProjectDirectory}/checkstyle-suppressions.xml
+              </propertyExpansion>
+              <sourceDirectories>
+                <sourceDirectory>${project.basedir}/src/main/java</sourceDirectory>
+              </sourceDirectories>
+              <testSourceDirectories>
+                <testSourceDirectory>${project.basedir}/src/test/java</testSourceDirectory>
+              </testSourceDirectories>
+            </configuration>
+            <dependencies>
+              <dependency>
+                <groupId>de.kaiserpfalz-edv.commons</groupId>
+                <artifactId>kp-checkstyle</artifactId>
+                <version>4.0.13</version>
+              </dependency>
+            </dependencies>
+            <executions>
+              <execution>
+                <phase>process-sources</phase>
+                <goals>
+                  <goal>check</goal>
+                </goals>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
   </profiles>
 </project>

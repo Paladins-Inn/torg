@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  ~ Copyright (c) 2026 Roland T. Lichti
+  ~ SPDX-License-Identifier: AGPL-3.0-or-later
+  -->
+
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <!-- Bill of materials (ADR-048): only the versions of the modules of codex-root. It has no parent, so an import brings
+       nothing else. It has the version of its component and is released with it. -->
+  <groupId>de.paladins-inn.torg.codex</groupId>
+  <artifactId>codex-bom</artifactId>
+  <version>1.5.0-SNAPSHOT</version>
+  <packaging>pom</packaging>
+  <name>codex-bom</name>
+  <description>Versions of the Torg Codex modules (codex-*).</description>
+
+  <properties>
+    <torg.deploy.skip.codex>false</torg.deploy.skip.codex>
+    <maven.deploy.skip>${torg.deploy.skip.codex}</maven.deploy.skip>
+  </properties>
+
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>de.paladins-inn.torg.codex</groupId>
+        <artifactId>codex-domain</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>de.paladins-inn.torg.codex</groupId>
+        <artifactId>codex-application</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>de.paladins-inn.torg.codex</groupId>
+        <artifactId>codex-data</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>de.paladins-inn.torg.codex</groupId>
+        <artifactId>codex-data-test</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>de.paladins-inn.torg.codex</groupId>
+        <artifactId>codex-data-open</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+</project>

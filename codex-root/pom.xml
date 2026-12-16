@@ -9,9 +9,9 @@
 
   <parent>
     <groupId>de.paladins-inn.torg</groupId>
-    <artifactId>torg-root</artifactId>
+    <artifactId>torg-parent</artifactId>
     <version>1.0.0-SNAPSHOT</version>
-    <relativePath>../pom.xml</relativePath>
+    <relativePath>../torg-parent/pom.xml</relativePath>
   </parent>
 
   <groupId>de.paladins-inn.torg.codex</groupId>
@@ -23,6 +23,7 @@
     application torg-codex (ADR-005, ADR-033)</description>
 
   <modules>
+    <module>codex-bom</module>
     <module>codex-domain</module>
     <module>codex-application</module>
     <module>codex-data</module>
@@ -35,5 +36,27 @@
          release version in GitHub Packages already. -->
     <torg.deploy.skip.codex>false</torg.deploy.skip.codex>
     <maven.deploy.skip>${torg.deploy.skip.codex}</maven.deploy.skip>
+    <!-- Version of core-root that this component uses; release-please updates it with each release of core-root. -->
+    <core.version>1.0.0-SNAPSHOT</core.version>
   </properties>
+
+  <!-- The versions of the modules of this component and of core-root come from their BOMs (ADR-048). -->
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>de.paladins-inn.torg.codex</groupId>
+        <artifactId>codex-bom</artifactId>
+        <version>${project.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+      <dependency>
+        <groupId>de.paladins-inn.torg.core</groupId>
+        <artifactId>torg-core-bom</artifactId>
+        <version>${core.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
 </project>

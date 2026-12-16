@@ -7,6 +7,12 @@ Commits (ADR-048). The entries up to the first automated release were written by
 
 ### Breaking Features
 
+* `dcis-root` has the parent `torg-parent` instead of `torg-root` (ADR-048). The versions of its modules come from the
+  new BOM `dcis-bom`, the versions of the core and Torg Codex modules from `torg-core-bom` and `codex-bom` in the
+  versions `core.version` and `codex.version`. `dcis` imports the three BOMs instead of `torg-root`. Every module runs
+  the JaCoCo coverage gate and Failsafe, as `dcis` does; Checkstyle reports the findings of `dcis` without failing the
+  build until they are fixed.
+
 * The application `dcis` no longer migrates the database at startup (ADR-047): `liquibase-core` left its runtime
   classpath, and `application.yaml` has no `spring.liquibase` properties. The database updater applies the schema
   before every rollout. The master `db/changelog/dcis-app.changelog-master.yaml` of the application is gone; its

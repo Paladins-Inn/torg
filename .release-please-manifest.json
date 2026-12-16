@@ -1,4 +1,5 @@
 {
+  "torg-parent": "0.0.0",
   "spring-boot-starter-parent": "4.2.0",
   "core-root": "0.0.0",
   "codex-root": "1.4.0",

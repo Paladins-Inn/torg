@@ -1,15 +1,16 @@
 # Publishes the public Maven artefacts that the private repository Paladins-Inn/torg-data-closed builds against
 # (ADR-047) to GitHub Packages of this repository, https://maven.pkg.github.com/Paladins-Inn/torg:
 #
-# * the data modules codex-data-open and dcis-data-open, and everything they need from this reactor (Maven -am);
+# * the data modules codex-data-open and dcis-data-open, and everything they need from this reactor (Maven -am),
+#   including the build parent torg-parent;
+# * the BOMs torg-core-bom, codex-bom, and dcis-bom (ADR-048);
 # * the shared parent spring-boot-starter-parent (ADR-039).
 #
-# The published POMs are flattened (ADR-048): they have no parent and name the resolved versions of their
-# dependencies. torg-root, the build parent of the reactor, is never published.
+# torg-root, the aggregator of the reactor, is never published.
 #
 # The versions of the POMs decide what is published: snapshots on every run, a release version once. GitHub Packages
-# refuses to overwrite a release version, so the job skips a release component (core, codex, dcis, or the shared
-# parent) whose release version GitHub Packages already holds. This happens between the merge of a release pull
+# refuses to overwrite a release version, so the job skips a release component (torg-parent, core, codex, dcis, or
+# the shared parent) whose release version GitHub Packages already holds. This happens between the merge of a release pull
 # request and the merge of the following snapshot pull request of release-please (release-please.yml).
 #
 # No POM of this repository holds a distributionManagement: the deploy target exists only in this workflow. The
@@ -26,6 +27,7 @@ on:
       - 'core-root/**'
       - 'dcis-root/**'
       - 'spring-boot-starter-parent/**'
+      - 'torg-parent/**'
       - 'pom.xml'
       - '.mvn/**'
       - 'mvnw'
@@ -43,7 +45,7 @@ env:
   MAVEN_ARGS: -Dmaven.build.cache.enabled=false
   PACKAGES_ID: github-torg
   PACKAGES_URL: https://maven.pkg.github.com/${{ github.repository }}
-  DATA_MODULES: ':codex-data-open,:dcis-data-open'
+  DATA_MODULES: ':codex-data-open,:dcis-data-open,:torg-core-bom,:codex-bom,:dcis-bom'
 
 jobs:
   deploy:
@@ -73,7 +75,7 @@ jobs:
         server-password: GITHUB_TOKEN
 
     # For every release component: is its version a release that GitHub Packages already holds? The POM of the
-    # component root (or of the shared parent) stands for the whole component.
+    # component root (or of a parent) stands for the whole component.
     - name: Find published release versions
       id: published
       run: |
@@ -86,6 +88,7 @@ jobs:
             && echo "::notice::$3 ${version} is already published; this run skips it."
         }
         FLAGS=""
+        published :torg-parent de/paladins-inn/torg torg-parent && FLAGS="${FLAGS} -Dtorg.deploy.skip.torg-parent=true"
         published :core-root de/paladins-inn/torg/core core-root && FLAGS="${FLAGS} -Dtorg.deploy.skip.core=true"
         published :codex-root de/paladins-inn/torg/codex codex-root && FLAGS="${FLAGS} -Dtorg.deploy.skip.codex=true"
         published :dcis-root de/paladins-inn/torg/dcis dcis-root && FLAGS="${FLAGS} -Dtorg.deploy.skip.dcis=true"
