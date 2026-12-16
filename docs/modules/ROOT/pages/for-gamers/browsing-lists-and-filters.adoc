@@ -34,3 +34,21 @@ To remove all filters and the search text, click **Reset**.
 
 TIP: The address of the page contains your search and your filters. Bookmark it or share it to return to the same
 list later.
+
+== Long Lists
+
+A list with more than 250 entries shows one page of entries. Below the list, a bar shows which entries you see, for
+example "Showing 101–200 of 612", and links to the other pages:
+
+* The arrows go to the first, the previous, the next, and the last page.
+* The numbers go to the pages around the current page. The current page is highlighted.
+* **Entries per page** sets how many entries one page shows: 50, 100, 250, 500, 1000, or **All**. Without a choice,
+  a page shows 100 entries.
+
+Your choice of **Entries per page** applies to all lists until you close the browser or are inactive for some time.
+If you do not choose a size, the Codex stores nothing for you.
+
+When you search, filter, or sort, the list goes back to the first page and keeps your page size. Lists with 250
+entries or fewer show all entries and no bar.
+
+TIP: The address of the page contains the page number. Bookmark it to return to the same page later.

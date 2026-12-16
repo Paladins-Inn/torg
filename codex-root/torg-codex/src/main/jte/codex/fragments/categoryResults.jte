@@ -3,16 +3,25 @@
 
 @param de.paladinsinn.torg.codex.web.codex.model.TableViewModel model
 
+!{var pagination = model.pagination();}
 !{var resultAnnouncement = model.matchingCount() == 0
         ? "No matching entries found for the selected criteria."
-        : "Showing " + model.matchingCount() + " of " + model.totalAccessibleCount()
-                + " accessible " + model.area().displayName().toLowerCase() + ".";}
+        : pagination != null
+                ? "Showing " + pagination.from() + " to " + pagination.to() + " of " + model.matchingCount()
+                        + " accessible " + model.area().displayName().toLowerCase() + "."
+                : "Showing " + model.matchingCount() + " of " + model.totalAccessibleCount()
+                        + " accessible " + model.area().displayName().toLowerCase() + ".";}
 
 <div class="card shadow-sm" data-announce="${resultAnnouncement}">
     <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2 py-2">
         <div class="d-flex flex-wrap align-items-center gap-2 small text-muted">
             <span>
-                Showing <strong>${model.matchingCount()}</strong> of <strong>${model.totalAccessibleCount()}</strong>
+                @if(pagination != null)
+                    Showing <strong>${pagination.from()}&ndash;${pagination.to()}</strong> of
+                    <strong>${model.matchingCount()}</strong>
+                @else
+                    Showing <strong>${model.matchingCount()}</strong> of <strong>${model.totalAccessibleCount()}</strong>
+                @endif
                 accessible ${model.area().displayName().toLowerCase()}
             </span>
             @if(model.publicationFilter() != null)
@@ -148,5 +157,8 @@
                 </tbody>
             </table>
         </div>
+    @endif
+    @if(pagination != null)
+        @template.codex.fragments.pagination(pagination = pagination)
     @endif
 </div>

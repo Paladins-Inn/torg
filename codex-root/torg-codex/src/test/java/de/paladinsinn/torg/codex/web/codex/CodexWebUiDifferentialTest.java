@@ -90,13 +90,13 @@ class CodexWebUiDifferentialTest {
         }
 
         // 1. Anonymous vs. Aysle Owner table listing
-        String anonTable = mockMvc.perform(get(area.canonicalPath()))
+        String anonTable = mockMvc.perform(get(area.canonicalPath()).param("size", "all"))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         assertThat(anonTable).contains(">" + coreName + "</a>")
                 .doesNotContain(aysleName, thirdName, ">" + unassignedName + "</a>");
 
-        String ownerTable = mockMvc.perform(get(area.canonicalPath()).with(AYSLE_OWNER))
+        String ownerTable = mockMvc.perform(get(area.canonicalPath()).param("size", "all").with(AYSLE_OWNER))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         assertThat(ownerTable).contains(">" + coreName + "</a>", ">" + aysleName + "</a>")

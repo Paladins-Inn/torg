@@ -45,6 +45,17 @@ We adopt **htmx** as the hypermedia-driven interactivity library for the {system
 6. **DCIS UI**: The DCIS UI follows the same rules: htmx partials for filters and paging, full-page versus fragment
    responses, and bookmarkable URLs. The tenant is part of the path (`/operatives/+{faction}+/...`, {adr-043}), so
    every state-changing or filtered view stays addressable.
+7. **Pagination of Catalog Tables**: A catalog table with `250` matching entries or fewer shows all entries. A longer
+   table shows one page, and a bar below the table links to the other pages. The web adapter slices the sorted and
+   filtered entries; the application layer returns all matching entries.
+* The URL parameters are `page` (starting at `1`) and `size` (`50`, `100`, `250`, `500`, `1000`, or `all`). Page
+  links and the page-size selector use `hx-get` on `#catalog-results` with `hx-push-url="true"`, so each page is
+  bookmarkable. Without JavaScript, the page links are plain links, and the selector is a small GET form.
+* A valid `size` is stored in the HTTP session as the attribute `torg.codex.catalog.pageSize` ({adr-027}), so the
+  choice applies to all catalog tables of the session. Without `size`, a table uses the stored value, otherwise `100`.
+  A request without a valid `size` creates no session.
+* Sort, filter, and search URLs carry no `page`, so they return to the first page and keep the page size. A page
+  number beyond the last page shows the last page, and a number below `1` or an invalid value shows the first page.
 
 == Benefits for {system}
 
@@ -114,6 +125,8 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-16
+| Catalog tables with more than `250` matching entries are paginated, with a page size for the whole session.
 | 2026-12-14
 | Extended the scope to the DCIS UI.
 | 2026-11-15

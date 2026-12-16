@@ -613,6 +613,25 @@ class CatalogFilterCriteria {
 }
 
 
+class CatalogPageRequest {
+	{field} {static} +ALL : String
+	{field} {static} +DEFAULT_SIZE : String
+	{field} {static} +SIZES : List
+	{field} {static} +THRESHOLD : int
+	{field} -explicitSize : boolean
+	{field} -page : int
+	{field} -size : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +explicitSize () : boolean
+	{method} +hashCode () : int
+	{method}  {static} +isValidSize ( size : String ) : boolean
+	{method} +limit ( matching : int ) : int
+	{method} +page () : int
+	{method} +size () : String
+	{method} +toString () : String
+}
+
+
 interface CatalogPersistencePort {
 	{method}  {abstract} +findAll () : List
 	{method} +findAllById ( ids : Collection ) : List
@@ -1095,9 +1114,12 @@ class CodexOverviewService {
 
 
 class CodexViewMapper {
+	{field} {static} -PAGE_WINDOW : int
 	{method} -buildCategoryUrl ( basePath : String , criteria : CatalogFilterCriteria , publicationParam : String , sortKey : String , dir : SortDirection ) : String
 	{method} -buildDetailViewModel ( nav : NavContextViewModel , rawDescriptor : CatalogCategoryDescriptor , entry : CatalogEntry , canonicalSlug : String , cosmLabels : Map , embeddedReferences : Map , publications : List ) : DetailViewModel
+	{method} -buildPageUrl ( basePath : String , criteria : CatalogFilterCriteria , publicationParam : String , page : int , size : String ) : String
 	{method} -buildSortUrl ( basePath : String , criteria : CatalogFilterCriteria , nextSortKey : String , nextDir : SortDirection ) : String
+	{method} -categoryUrlBuilder ( basePath : String , criteria : CatalogFilterCriteria , publicationParam : String , sortKey : String , dir : SortDirection ) : UriComponentsBuilder
 	{method}  {static} -isExternalUrl ( value : String ) : boolean
 	{method} +isSignedIn ( authentication : Authentication ) : boolean
 	{method} -mapPublications ( codexIds : Set , resolvedPublications : List ) : List
@@ -1110,6 +1132,7 @@ class CodexViewMapper {
 	{method} +toHomeViewModel ( overview : CodexHomeOverview , authentication : Authentication ) : HomeViewModel
 	{method} +toNavContext ( activeArea : CatalogArea , authentication : Authentication ) : NavContextViewModel
 	{method} +toNotFoundViewModel ( activeArea : CatalogArea , title : String , message : String , authentication : Authentication ) : NotFoundViewModel
+	{method} -toPagination ( area : CatalogArea , criteria : CatalogFilterCriteria , pageRequest : CatalogPageRequest , page : int , totalPages : int , from : int , to : int , matching : int ) : PaginationViewModel
 	{method} -toPublicationCard ( pub : Publication , detailPath : String , owned : boolean ) : PublicationCard
 	{method} -toPublicationCards ( area : CatalogArea , entries : List , authentication : Authentication ) : List
 	{method}  {static} -toPublicationDeckGroups ( contributions : List ) : List
@@ -1117,6 +1140,7 @@ class CodexViewMapper {
 	{method} -toRequiredProductTiles ( requiredProducts : List ) : List
 	{method} -toTableRow ( area : CatalogArea , descriptor : CatalogCategoryDescriptor , resolved : ResolvedEntry , cosmLabels : Map , censor : Censor ) : TableRowViewModel
 	{method} +toTableViewModel ( result : CatalogBrowseResult , authentication : Authentication ) : TableViewModel
+	{method} +toTableViewModel ( result : CatalogBrowseResult , authentication : Authentication , pageRequest : CatalogPageRequest ) : TableViewModel
 	{method} +toTeaserViewModel ( teaserResult : ReferenceTeaser , authentication : Authentication ) : TeaserViewModel
 	{method} +toTeaserViewModel ( teaserResult : RestrictedTeaser , authentication : Authentication ) : TeaserViewModel
 	{method}  {static} -toThumbnail ( pub : Publication ) : PublicationThumbnailViewModel
@@ -4626,6 +4650,49 @@ class Page {
 }
 
 
+class PageLink {
+	{field} -current : boolean
+	{field} -number : int
+	{field} -url : String
+	{method} +current () : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +number () : int
+	{method} +toString () : String
+	{method} +url () : String
+}
+
+
+class PaginationViewModel {
+	{field} -actionPath : String
+	{field} -firstUrl : String
+	{field} -from : int
+	{field} -lastUrl : String
+	{field} -nextUrl : String
+	{field} -page : int
+	{field} -previousUrl : String
+	{field} -to : int
+	{field} -total : int
+	{field} -totalPages : int
+	{method} +actionPath () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +firstUrl () : String
+	{method} +from () : int
+	{method} +hashCode () : int
+	{method} +lastUrl () : String
+	{method} +nextUrl () : String
+	{method} +page () : int
+	{method} +pageLinks () : List
+	{method} +previousUrl () : String
+	{method} +sizeOptions () : List
+	{method} +stateParams () : List
+	{method} +to () : int
+	{method} +toString () : String
+	{method} +total () : int
+	{method} +totalPages () : int
+}
+
+
 class Perk {
 	{field} +contradiction : boolean
 	{field} +cosms : Set
@@ -5509,6 +5576,17 @@ enum Purpose {
 }
 
 
+class QueryParam {
+	{field} -name : String
+	{field} -value : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +name () : String
+	{method} +toString () : String
+	{method} +value () : String
+}
+
+
 class Race {
 	{field} +abilities : String
 	{field} +attributeLimits : Map
@@ -6196,6 +6274,19 @@ class ShardSummaryDto {
 }
 
 
+class SizeOption {
+	{field} -label : String
+	{field} -selected : boolean
+	{field} -value : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +label () : String
+	{method} +selected () : boolean
+	{method} +toString () : String
+	{method} +value () : String
+}
+
+
 enum SortDirection {
 	{field} +ASC
 	{field} +DESC
@@ -6571,6 +6662,7 @@ class TableViewModel {
 	{method} +headers () : List
 	{method} +matchingCount () : int
 	{method} +nav () : NavContextViewModel
+	{method} +pagination () : PaginationViewModel
 	{method} +publicationCards () : List
 	{method} +publicationFilter () : PublicationFilterStatus
 	{method} +rows () : List
@@ -7639,6 +7731,7 @@ CatalogEntryReference ..|>  ProductBoundEntry
 CatalogFilterCriteria "1" o-- "0..*"  GroupingDimension : groupings
 CatalogFilterCriteria *--  PublicationFilter : publication
 CatalogFilterCriteria *--  SortDirection : direction
+CatalogPageRequest *--  CatalogPageRequest : DEFAULT
 CatalogQueryConfiguration "1" o-- "0..*"  EditorialPermissionsPort : editorialProvider
 CatalogQueryConfiguration *--  CallerProductsPort : callerProducts
 CatalogQueryConfiguration *--  CatalogAccessObserver : observer
@@ -8067,6 +8160,9 @@ Option "1" o-- "0..*"  Option : options
 Options "1" o-- "0..*"  Option : options
 OwnedProducts *--  OwnedProducts : ANONYMOUS
 Page "1" o-- "0..*"  Summary : items
+PaginationViewModel "1" o-- "0..*"  PageLink : pageLinks
+PaginationViewModel "1" o-- "0..*"  QueryParam : stateParams
+PaginationViewModel "1" o-- "0..*"  SizeOption : sizeOptions
 Perk *--  ClearanceLevel : clearanceLevel
 Perk --|>  TorgEntity
 Perk ..|>  ProductBoundEntry
@@ -8291,6 +8387,7 @@ TableViewModel "1" o-- "0..*"  TableRowViewModel : rows
 TableViewModel *--  CatalogArea : area
 TableViewModel *--  FilterPanelViewModel : filterPanel
 TableViewModel *--  NavContextViewModel : nav
+TableViewModel *--  PaginationViewModel : pagination
 TableViewModel *--  PublicationFilterStatus : publicationFilter
 Tag *--  ClearanceLevel : clearanceLevel
 Tag --|>  TorgEntity

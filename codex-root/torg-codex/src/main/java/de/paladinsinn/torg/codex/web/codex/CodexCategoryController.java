@@ -44,7 +44,7 @@ public class CodexCategoryController {
     /**
      * Lists a catalog category, or answers the htmx table update.
      *
-     * @param queryParams    filter, sort and search parameters
+     * @param queryParams    filter, sort, search, and page parameters
      * @param authentication caller
      * @param request        routed request ({@code /<slug-or-alias>})
      * @param response       response
@@ -75,7 +75,8 @@ public class CodexCategoryController {
                 .log("Browsing catalog category");
 
         CatalogBrowseResult result = browseQuery.browse(area, criteria);
-        model.addAttribute("model", viewMapper.toTableViewModel(result, authentication));
+        model.addAttribute("model", viewMapper.toTableViewModel(result, authentication,
+                CatalogPaging.resolve(queryParams, request)));
 
         response.setHeader(HttpHeaders.VARY, "HX-Request");
         response.setHeader(HttpHeaders.CACHE_CONTROL, "private, no-store");

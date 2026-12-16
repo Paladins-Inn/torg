@@ -185,6 +185,10 @@ With the Redis session store every replica reports the same cluster-wide session
 dashboards and alerts use `max` over the replicas for the session gauges and `sum` for
 `torg.codex.library.sync.active`. No run ids, fingerprints, customer ids or channel ids are used as tags.
 
+A reader without a sign-in gets a session only through an explicit choice of the page size of the catalog tables
+(session attribute `torg.codex.catalog.pageSize`, {adr-021}). Such a session holds no security context, so it counts
+as `free-tier`; the page size adds no tag values. Reading catalog tables without this choice creates no session.
+
 Before any token request, authentication writes an `INFO` event
 `event.action=drivethru-auth-started` to the ECS JSON console stream (file logging is restricted to `dev`/`test` profiles), within the authentication trace scope.
 It contains no principal, API key, token or owned-product list.

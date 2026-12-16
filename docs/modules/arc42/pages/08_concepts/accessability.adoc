@@ -148,6 +148,17 @@ meaning. htmx result updates replace the badge with an out-of-band swap. The bad
 count is still announced only through `#catalog-status`.
 ====
 
+[NOTE]
+.Pagination (2026-12-16)
+====
+A table with more than `250` matching entries shows one page ({adr-021}). The `data-announce` text then names the
+shown slice, for example "Showing 101 to 200 of 612 accessible perks.", and `#catalog-status` announces it after each
+page change. The bar below the table is a `<nav aria-label="Pagination">`. The link of the shown page carries
+`aria-current="page"`, the arrow links have the names "First page", "Previous page", "Next page", and "Last page", and
+the page-size selector has the visible label **Entries per page**. Without JavaScript, the page links are plain links
+and the selector is a GET form with an **Apply** button.
+====
+
 === A11Y-02: Expose the active sort state on the table header
 
 [cols="1,3"]

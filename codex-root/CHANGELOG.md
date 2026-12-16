@@ -28,6 +28,11 @@ Bugfixes and Chores (constitution, section 7); commits follow Conventional Commi
   lists, power lists, and perk groups, it lists the readable members of one list through
   `CatalogBrowseQuery.browseMembers`; the title names the list and links to its detail page. The lookup of the list
   counts one view of the list. Other areas, and `cosm` for spells, miracles, or powers, get a private hint.
+* Catalog tables and the publication tiles with more than `250` matching entries are paginated in the web adapter
+  (ADR-021): URL parameters `page` and `size` (`50`, `100`, `250`, `500`, `1000`, `all`; default `100`), a bar with
+  page links and an **Entries per page** selector, and htmx page updates with `hx-push-url`. A valid `size` is stored
+  as session attribute `torg.codex.catalog.pageSize` and applies to all tables of the session (ADR-027); reading
+  without a size choice creates no session.
 
 ### Bugfixes
 

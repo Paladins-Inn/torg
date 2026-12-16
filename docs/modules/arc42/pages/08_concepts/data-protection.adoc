@@ -197,6 +197,7 @@ Without a session, it holds the `traceId` of the request.
 All state-changing browser requests across both the reader UI and `/admin` surfaces (`POST /login`, `POST /logout`, `POST /library/reload`, `POST /notifications/ack`, `POST /admin/notifications/ack`, and future `/admin` forms) enforce:
 
 * **Anti-Forgery (CSRF) Protection**: `HttpSessionCsrfTokenRepository` with Spring Security's BREACH-resistant `XorCsrfTokenRequestAttributeHandler`. Tokens rotate on login, clear on logout, and are rendered only on pages containing state-changing controls so anonymous catalog browsing remains session-free. Stateless `/api/**` REST endpoints remain CSRF-exempt.
+  The only exception to session-free browsing is an explicit page-size choice in a catalog table ({adr-021}): it creates a session that holds only the chosen size (`torg.codex.catalog.pageSize`), no personal data, and ends with the session timeout.
 * **Restrictive Browser UI CORS**: Controlled via `torg.codex.web.cors.allowed-origins` (empty by default, permitting same-origin requests only and rejecting disallowed cross-origin requests with `403 Forbidden` prior to state mutation). Deployments behind reverse TLS proxies MUST configure `server.request.header.forwarded.strategy: framework` (Spring Boot 4.2 name; the former `server.forward-headers-strategy` is deprecated) so same-origin scheme/host/port detection reflects the external client origin accurately.
 
 . Discord users of the bot ({adr-038}).

@@ -35,6 +35,9 @@ import de.paladinsinn.torg.codex.web.codex.model.AttributeGroupViewModel.Attribu
 import de.paladinsinn.torg.codex.web.codex.model.DetailViewModel.DetailHeader;
 import de.paladinsinn.torg.codex.web.codex.model.DetailViewModel.PublicationContentTile;
 import de.paladinsinn.torg.codex.web.codex.model.FilterPanelViewModel.GroupingFacetGroup;
+import de.paladinsinn.torg.codex.web.codex.model.PaginationViewModel.PageLink;
+import de.paladinsinn.torg.codex.web.codex.model.PaginationViewModel.QueryParam;
+import de.paladinsinn.torg.codex.web.codex.model.PaginationViewModel.SizeOption;
 import de.paladinsinn.torg.codex.web.codex.model.HomeViewModel.CategoryCard;
 import de.paladinsinn.torg.codex.web.codex.model.HomeViewModel.PublicationCard;
 import de.paladinsinn.torg.codex.web.codex.model.TableViewModel.ColumnHeaderViewModel;
@@ -64,6 +67,9 @@ import java.util.*;
 @Component
 @RequiredArgsConstructor
 public class CodexViewMapper {
+
+    /** Number of page links on each side of the shown page in the pagination bar. */
+    private static final int PAGE_WINDOW = 2;
 
     private final CurrentUserCensorFactory censorFactory;
 
@@ -113,8 +119,24 @@ public class CodexViewMapper {
         return new HomeViewModel(nav, cards, owned, missing, roundedPercent);
     }
 
-    @SuppressWarnings("unchecked")
+    /** Maps a browse result to the first page with the default page size. */
     public TableViewModel toTableViewModel(final CatalogBrowseResult result, final Authentication authentication) {
+        return toTableViewModel(result, authentication, CatalogPageRequest.DEFAULT);
+    }
+
+    /**
+     * Maps a browse result to a table view model. With more than {@link CatalogPageRequest#THRESHOLD} matching
+     * entries, only the requested page is mapped and the model carries a pagination bar; a page beyond the last page
+     * shows the last page.
+     *
+     * @param result         sorted and filtered browse result
+     * @param authentication caller (nullable)
+     * @param pageRequest    requested page and page size
+     * @return the table view model
+     */
+    @SuppressWarnings("unchecked")
+    public TableViewModel toTableViewModel(final CatalogBrowseResult result, final Authentication authentication,
+                                           final CatalogPageRequest pageRequest) {
         CatalogArea area = result.area();
         CatalogFilterCriteria criteria = result.appliedCriteria();
         CatalogCategoryDescriptor<CatalogEntry> descriptor =
@@ -169,8 +191,21 @@ public class CodexViewMapper {
                 .map(col -> toColumnHeader(area, col, criteria))
                 .toList();
 
+        List<ResolvedEntry> entries = result.entries();
+        int matching = entries.size();
+        PaginationViewModel pagination = null;
+        if (matching > CatalogPageRequest.THRESHOLD) {
+            int limit = pageRequest.limit(matching);
+            int totalPages = (matching + limit - 1) / limit;
+            int page = Math.min(pageRequest.page(), totalPages);
+            int from = (page - 1) * limit;
+            int to = Math.min(from + limit, matching);
+            pagination = toPagination(area, criteria, pageRequest, page, totalPages, from + 1, to, matching);
+            entries = entries.subList(from, to);
+        }
+
         Censor censor = censorFactory.create();
-        List<TableRowViewModel> rows = result.entries().stream()
+        List<TableRowViewModel> rows = entries.stream()
                 .map(resolved -> toTableRow(area, descriptor, resolved, cosmLabels, censor))
                 .toList();
 
@@ -180,10 +215,71 @@ public class CodexViewMapper {
                 filterPanel,
                 headers,
                 rows,
-                rows.size(),
+                matching,
                 result.totalAccessibleInCategory(),
                 pubStatus,
-                toPublicationCards(area, result.entries(), authentication));
+                toPublicationCards(area, entries, authentication),
+                pagination);
+    }
+
+    /** Builds the pagination bar; page links repeat {@code size} only if the reader chose it in this request. */
+    private PaginationViewModel toPagination(
+            final CatalogArea area,
+            final CatalogFilterCriteria criteria,
+            final CatalogPageRequest pageRequest,
+            final int page,
+            final int totalPages,
+            final int from,
+            final int to,
+            final int matching) {
+        String basePath = area.canonicalPath();
+        String publicationParam = toPublicationParam(criteria.publication());
+        String size = pageRequest.explicitSize() ? pageRequest.size() : null;
+        List<PageLink> links = new ArrayList<>();
+        for (int number = Math.max(1, page - PAGE_WINDOW); number <= Math.min(totalPages, page + PAGE_WINDOW);
+             number++) {
+            links.add(new PageLink(number, buildPageUrl(basePath, criteria, publicationParam, number, size),
+                    number == page));
+        }
+        List<QueryParam> stateParams = new ArrayList<>();
+        categoryUrlBuilder(basePath, criteria, publicationParam, criteria.sortKey(), criteria.direction())
+                .build().getQueryParams()
+                .forEach((name, values) -> values.forEach(value -> stateParams.add(new QueryParam(name, value))));
+        List<SizeOption> sizes = CatalogPageRequest.SIZES.stream()
+                .map(value -> new SizeOption(value, CatalogPageRequest.ALL.equals(value) ? "All" : value,
+                        value.equals(pageRequest.size())))
+                .toList();
+        boolean first = page == 1;
+        boolean last = page == totalPages;
+        return new PaginationViewModel(
+                from,
+                to,
+                matching,
+                page,
+                totalPages,
+                first ? null : buildPageUrl(basePath, criteria, publicationParam, 1, size),
+                first ? null : buildPageUrl(basePath, criteria, publicationParam, page - 1, size),
+                last ? null : buildPageUrl(basePath, criteria, publicationParam, page + 1, size),
+                last ? null : buildPageUrl(basePath, criteria, publicationParam, totalPages, size),
+                List.copyOf(links),
+                basePath,
+                List.copyOf(stateParams),
+                sizes);
+    }
+
+    private String buildPageUrl(
+            final String basePath,
+            final CatalogFilterCriteria criteria,
+            final String publicationParam,
+            final int page,
+            final String size) {
+        UriComponentsBuilder builder = categoryUrlBuilder(
+                basePath, criteria, publicationParam, criteria.sortKey(), criteria.direction());
+        builder.queryParam("page", page);
+        if (size != null) {
+            builder.queryParam("size", size);
+        }
+        return builder.encode().toUriString();
     }
 
     public DetailViewModel toDetailViewModel(
@@ -563,6 +659,19 @@ public class CodexViewMapper {
             final String publicationParam,
             final String sortKey,
             final SortDirection dir) {
+        return categoryUrlBuilder(basePath, criteria, publicationParam, sortKey, dir).encode().toUriString();
+    }
+
+    /**
+     * Builds the URL of a table state without {@code page} and {@code size}: sorting, filtering, and searching
+     * return to the first page and keep the page size of the session.
+     */
+    private UriComponentsBuilder categoryUrlBuilder(
+            final String basePath,
+            final CatalogFilterCriteria criteria,
+            final String publicationParam,
+            final String sortKey,
+            final SortDirection dir) {
         UriComponentsBuilder builder = UriComponentsBuilder.fromPath(basePath);
         if (!criteria.query().isEmpty()) {
             builder.queryParam("q", criteria.query());
@@ -583,7 +692,7 @@ public class CodexViewMapper {
         }
         builder.queryParam("sort", sortKey);
         builder.queryParam("dir", dir.paramValue());
-        return builder.encode().toUriString();
+        return builder;
     }
 
     private static String toPublicationParam(final PublicationFilter filter) {

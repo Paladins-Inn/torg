@@ -120,6 +120,8 @@ The Discord user id of the bot is personal data: it is kept only in memory with 
 !90%!2s
 !5%!5s
 !===
+Long catalog tables keep within these times because a table with more than `250` matching entries renders only one
+page, by default `100` entries ({adr-021}).
 
 |[[US03,Accessible (US03)]] **US03**
 |The system should be as accessible as possible.

@@ -20,11 +20,13 @@ import java.util.List;
  * @param area                 browsed catalog area
  * @param filterPanel          filter form state and facet options
  * @param headers              table column headers with sort URLs
- * @param rows                 matching accessible table rows
- * @param matchingCount         count of rows matching current criteria
+ * @param rows                 accessible table rows of the shown page
+ * @param matchingCount         count of entries matching current criteria (all pages)
  * @param totalAccessibleCount  count of accessible entries in this category before filtering
  * @param publicationFilter     active publication filter display state (nullable when none)
- * @param publicationCards      publication tiles replacing the table in the publication overview (empty otherwise)
+ * @param publicationCards      publication tiles of the shown page replacing the table in the publication overview
+ *                              (empty otherwise)
+ * @param pagination            pagination bar ({@code null} when all matching entries are shown without one)
  */
 public record TableViewModel(
         NavContextViewModel nav,
@@ -35,10 +37,26 @@ public record TableViewModel(
         int matchingCount,
         int totalAccessibleCount,
         PublicationFilterStatus publicationFilter,
-        List<PublicationCard> publicationCards) {
+        List<PublicationCard> publicationCards,
+        PaginationViewModel pagination) {
 
     public TableViewModel {
         publicationCards = publicationCards == null ? List.of() : List.copyOf(publicationCards);
+    }
+
+    /** Creates a table that shows all matching entries without a pagination bar. */
+    public TableViewModel(
+            final NavContextViewModel nav,
+            final CatalogArea area,
+            final FilterPanelViewModel filterPanel,
+            final List<ColumnHeaderViewModel> headers,
+            final List<TableRowViewModel> rows,
+            final int matchingCount,
+            final int totalAccessibleCount,
+            final PublicationFilterStatus publicationFilter,
+            final List<PublicationCard> publicationCards) {
+        this(nav, area, filterPanel, headers, rows, matchingCount, totalAccessibleCount, publicationFilter,
+                publicationCards, null);
     }
 
     /**
