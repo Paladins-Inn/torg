@@ -210,7 +210,7 @@ from 70 %, red from 90 %); **Started**; **Version** (tag of the container image)
 within 1.5 s (target 95 %), 2 s (target 90 %), and 5 s (target 100 %) in the selected time range (US02). A gauge is
 green from the target, yellow up to 5 percentage points below it, and red below that. Web means all routes except
 `/api/**`, `/discord/**`, `/actuator/**`, and the notification streams. Without requests in the time range, a gauge
-shows `no requests`.
+of **SLA web** shows 100 %, and a gauge of **SLA API** or **SLA Discord** shows `no requests`.
 
 | **CPU**
 | CPU usage per pod in cores, with the request, the limit, and the CPU target of the HorizontalPodAutoscaler (80 % of
