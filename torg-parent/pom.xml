@@ -17,12 +17,33 @@
     no versions of the components; their BOMs torg-core-bom, codex-bom, and dcis-bom do.</description>
 
 
-  <url/>
+  <url>https://docs.paladins-inn.de</url>
+
+  <organization>
+    <name>Paladins Inn</name>
+    <url>https://www.paladins-inn.de</url>
+  </organization>
   <licenses>
-    <license/>
+    <license>
+      <name>GNU Affero General Public License v3.0</name>
+      <url>https://www.gnu.org/licenses/agpl-3.0.html</url>
+      <distribution>repo</distribution>
+    </license>
   </licenses>
   <developers>
-    <developer/>
+    <developer>
+      <id>klenkes74</id>
+      <name>Roland T. Lichti</name>
+      <url>https://www.lichti.de</url>
+      <organization>Paladins Inn</organization>
+      <organizationUrl>https://www.paladins-inn.de</organizationUrl>
+      <timezone>Europe/Berlin</timezone>
+      <roles>
+        <role>lead</role>
+        <role>maintainer</role>
+        <role>developer</role>
+      </roles>
+    </developer>
   </developers>
   <scm>
     <connection/>
