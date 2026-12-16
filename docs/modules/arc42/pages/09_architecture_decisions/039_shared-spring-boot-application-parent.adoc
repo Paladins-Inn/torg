@@ -33,8 +33,12 @@ Both applications also need the same developer-facing API documentation (Swagger
 == Decision
 
 . **Shared parent.** `core-root/spring-boot-starter-parent` (`de.paladins-inn.torg.core:spring-boot-starter-parent`,
-  packaging `pom`, parent Spring Boot's `spring-boot-starter-parent`, same version) is the parent of every Spring
-  Boot application module. Today these are `torg-codex` and `dcis`.
+  packaging `pom`, parent Spring Boot's `spring-boot-starter-parent`) is the parent of every Spring Boot application
+  module. Today these are `torg-codex` and `dcis`.
+. **Version.** The shared parent has a SemVer version of its own, starting with `5.0.0-SNAPSHOT`. It is independent of
+  the Spring Boot version and of the versions of `core-root`, `codex-root`, and `dcis-root`. The changelog of each
+  release names the Spring Boot version it uses. A changed parent MUST get a new version, because a published release
+  version is never overwritten.
 . **Content.** The shared parent carries:
   * the BOM imports (`torg-root`, Spring Cloud, Spring Modulith, datasource-micrometer) and the security overrides of
     transitive dependencies. Spring Cloud is the release train 2026.0.0 (Spring Cloud Stream 5.1), which starts on
@@ -100,6 +104,9 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-16
+| Project owner decision: the shared parent has a SemVer version of its own, starting with `5.0.0-SNAPSHOT`, instead
+of the Spring Boot version. The changelog names the Spring Boot version of each release.
 | 2026-12-16
 | Follows {adr-047}: Liquibase only in test scope, with test data from `<system>-data-test`.
 | 2026-12-16

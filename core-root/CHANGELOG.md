@@ -5,6 +5,11 @@ Bugfixes and Chores (constitution, section 7); commits follow Conventional Commi
 
 ## Work in Progress
 
+### Breaking Features
+
+* `spring-boot-starter-parent` has a SemVer version of its own, `5.0.0-SNAPSHOT`, instead of the Spring Boot version
+  `4.2.0` (ADR-039). It uses Spring Boot 4.2.0. Modules that inherit it change their parent version.
+
 ### Features
 
 * New module `torg-observability` (ADR-022): the auto-configuration
