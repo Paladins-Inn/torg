@@ -156,24 +156,8 @@
               </resources>
             </configuration>
           </execution>
-          <execution>
-            <id>image-lib</id>
-            <phase>package</phase>
-            <goals>
-              <goal>copy-resources</goal>
-            </goals>
-            <configuration>
-              <outputDirectory>${project.build.directory}/image/schema/lib</outputDirectory>
-              <resources>
-                <resource>
-                  <directory>${project.build.directory}</directory>
-                  <includes>
-                    <include>${project.build.finalName}.jar</include>
-                  </includes>
-                </resource>
-              </resources>
-            </configuration>
-          </execution>
+          <!-- No jar in the schema image: DCIS has no Liquibase custom changes, and a jar with db/ inside would make the
+               database updater find every changelog twice ("Found 2 files with the path"). -->
           <execution>
             <id>image-dockerfile</id>
             <phase>package</phase>
