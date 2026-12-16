@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Copyright (c) 2026 Roland T. Lichti -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<!-- BPMN model of the concept "Release Workflow" (08_concepts/release-workflow.adoc). Edit it with a BPMN modeller such as bpmn.io; Kroki renders it. -->
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="defs_release-build" targetNamespace="https://paladins-inn.de/torg">
+  <bpmn:collaboration id="collab_release-build">
+    <bpmn:participant id="pool_release-build" name="Release Build" processRef="proc_release-build" />
+  </bpmn:collaboration>
+  <bpmn:process id="proc_release-build" isExecutable="false">
+    <bpmn:laneSet id="lanes_release-build">
+      <bpmn:lane id="lane_release-build_dev" name="Developer">
+        <bpmn:flowNodeRef>rb_hold</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>rb_hold_end</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="lane_release-build_rm" name="Release manager">
+        <bpmn:flowNodeRef>rb_start</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>rb_announce</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>rb_split1</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>rb_review</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>rb_merge</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>rb_closed</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="lane_release-build_gh" name="GitHub.com">
+        <bpmn:flowNodeRef>rb_split2</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>rb_tag</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>rb_packages</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>rb_images</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>rb_snapshot</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>rb_snapshot_end</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>rb_packages_end</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="lane_release-build_quay" name="quay.io">
+        <bpmn:flowNodeRef>rb_store</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>rb_closed_store</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>rb_end</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="rb_start" name="Release decided"><bpmn:outgoing>f_rb_start_rb_announce</bpmn:outgoing></bpmn:startEvent>
+    <bpmn:task id="rb_announce" name="Announce the release"><bpmn:incoming>f_rb_start_rb_announce</bpmn:incoming><bpmn:outgoing>f_rb_announce_rb_split1</bpmn:outgoing></bpmn:task>
+    <bpmn:parallelGateway id="rb_split1" name=""><bpmn:incoming>f_rb_announce_rb_split1</bpmn:incoming><bpmn:outgoing>f_rb_split1_rb_hold</bpmn:outgoing><bpmn:outgoing>f_rb_split1_rb_review</bpmn:outgoing></bpmn:parallelGateway>
+    <bpmn:task id="rb_hold" name="Hold pushes to main until the snapshot pull request is merged"><bpmn:incoming>f_rb_split1_rb_hold</bpmn:incoming><bpmn:outgoing>f_rb_hold_rb_hold_end</bpmn:outgoing></bpmn:task>
+    <bpmn:endEvent id="rb_hold_end" name="Pushes held"><bpmn:incoming>f_rb_hold_rb_hold_end</bpmn:incoming></bpmn:endEvent>
+    <bpmn:task id="rb_review" name="Review the release pull request: version and changelog"><bpmn:incoming>f_rb_split1_rb_review</bpmn:incoming><bpmn:outgoing>f_rb_review_rb_merge</bpmn:outgoing></bpmn:task>
+    <bpmn:task id="rb_merge" name="Merge the release pull request"><bpmn:incoming>f_rb_review_rb_merge</bpmn:incoming><bpmn:outgoing>f_rb_merge_rb_split2</bpmn:outgoing></bpmn:task>
+    <bpmn:parallelGateway id="rb_split2" name=""><bpmn:incoming>f_rb_merge_rb_split2</bpmn:incoming><bpmn:outgoing>f_rb_split2_rb_tag</bpmn:outgoing><bpmn:outgoing>f_rb_split2_rb_packages</bpmn:outgoing><bpmn:outgoing>f_rb_split2_rb_images</bpmn:outgoing></bpmn:parallelGateway>
+    <bpmn:task id="rb_tag" name="release-please: tag &lt;component&gt;/v&lt;version&gt; and GitHub release"><bpmn:incoming>f_rb_split2_rb_tag</bpmn:incoming><bpmn:outgoing>f_rb_tag_rb_snapshot</bpmn:outgoing></bpmn:task>
+    <bpmn:task id="rb_packages" name="maven-packages.yml: publish the release artefacts"><bpmn:incoming>f_rb_split2_rb_packages</bpmn:incoming><bpmn:outgoing>f_rb_packages_rb_packages_end</bpmn:outgoing></bpmn:task>
+    <bpmn:task id="rb_images" name="Image workflows: build, test, and push the release images"><bpmn:incoming>f_rb_split2_rb_images</bpmn:incoming><bpmn:outgoing>f_rb_images_rb_store</bpmn:outgoing></bpmn:task>
+    <bpmn:task id="rb_snapshot" name="release-please: open the snapshot pull request"><bpmn:incoming>f_rb_tag_rb_snapshot</bpmn:incoming><bpmn:outgoing>f_rb_snapshot_rb_snapshot_end</bpmn:outgoing></bpmn:task>
+    <bpmn:endEvent id="rb_snapshot_end" name="Next development phase"><bpmn:incoming>f_rb_snapshot_rb_snapshot_end</bpmn:incoming></bpmn:endEvent>
+    <bpmn:endEvent id="rb_packages_end" name="Release artefacts published"><bpmn:incoming>f_rb_packages_rb_packages_end</bpmn:incoming></bpmn:endEvent>
+    <bpmn:task id="rb_store" name="Store &lt;version&gt;, -&lt;sha&gt;, latest"><bpmn:incoming>f_rb_images_rb_store</bpmn:incoming><bpmn:outgoing>f_rb_store_rb_closed</bpmn:outgoing></bpmn:task>
+    <bpmn:task id="rb_closed" name="Pin the released versions in torg-data-closed and start its data workflows"><bpmn:incoming>f_rb_store_rb_closed</bpmn:incoming><bpmn:outgoing>f_rb_closed_rb_closed_store</bpmn:outgoing></bpmn:task>
+    <bpmn:task id="rb_closed_store" name="Store the closed data images in quay.io/klenkes74"><bpmn:incoming>f_rb_closed_rb_closed_store</bpmn:incoming><bpmn:outgoing>f_rb_closed_store_rb_end</bpmn:outgoing></bpmn:task>
+    <bpmn:endEvent id="rb_end" name="Release published"><bpmn:incoming>f_rb_closed_store_rb_end</bpmn:incoming></bpmn:endEvent>
+    <bpmn:sequenceFlow id="f_rb_start_rb_announce" sourceRef="rb_start" targetRef="rb_announce" />
+    <bpmn:sequenceFlow id="f_rb_announce_rb_split1" sourceRef="rb_announce" targetRef="rb_split1" />
+    <bpmn:sequenceFlow id="f_rb_split1_rb_hold" sourceRef="rb_split1" targetRef="rb_hold" />
+    <bpmn:sequenceFlow id="f_rb_hold_rb_hold_end" sourceRef="rb_hold" targetRef="rb_hold_end" />
+    <bpmn:sequenceFlow id="f_rb_split1_rb_review" sourceRef="rb_split1" targetRef="rb_review" />
+    <bpmn:sequenceFlow id="f_rb_review_rb_merge" sourceRef="rb_review" targetRef="rb_merge" />
+    <bpmn:sequenceFlow id="f_rb_merge_rb_split2" sourceRef="rb_merge" targetRef="rb_split2" />
+    <bpmn:sequenceFlow id="f_rb_split2_rb_tag" sourceRef="rb_split2" targetRef="rb_tag" />
+    <bpmn:sequenceFlow id="f_rb_split2_rb_packages" sourceRef="rb_split2" targetRef="rb_packages" />
+    <bpmn:sequenceFlow id="f_rb_split2_rb_images" sourceRef="rb_split2" targetRef="rb_images" />
+    <bpmn:sequenceFlow id="f_rb_tag_rb_snapshot" sourceRef="rb_tag" targetRef="rb_snapshot" />
+    <bpmn:sequenceFlow id="f_rb_snapshot_rb_snapshot_end" sourceRef="rb_snapshot" targetRef="rb_snapshot_end" />
+    <bpmn:sequenceFlow id="f_rb_packages_rb_packages_end" sourceRef="rb_packages" targetRef="rb_packages_end" />
+    <bpmn:sequenceFlow id="f_rb_images_rb_store" sourceRef="rb_images" targetRef="rb_store" />
+    <bpmn:sequenceFlow id="f_rb_store_rb_closed" sourceRef="rb_store" targetRef="rb_closed" />
+    <bpmn:sequenceFlow id="f_rb_closed_rb_closed_store" sourceRef="rb_closed" targetRef="rb_closed_store" />
+    <bpmn:sequenceFlow id="f_rb_closed_store_rb_end" sourceRef="rb_closed_store" targetRef="rb_end" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="diagram_release-build">
+    <bpmndi:BPMNPlane id="plane_release-build" bpmnElement="collab_release-build">
+      <bpmndi:BPMNShape id="pool_release-build_di" bpmnElement="pool_release-build" isHorizontal="true"><dc:Bounds x="0" y="0" width="2190" height="660" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="lane_release-build_dev_di" bpmnElement="lane_release-build_dev" isHorizontal="true"><dc:Bounds x="30" y="0" width="2160" height="110" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="lane_release-build_rm_di" bpmnElement="lane_release-build_rm" isHorizontal="true"><dc:Bounds x="30" y="110" width="2160" height="110" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="lane_release-build_gh_di" bpmnElement="lane_release-build_gh" isHorizontal="true"><dc:Bounds x="30" y="220" width="2160" height="330" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="lane_release-build_quay_di" bpmnElement="lane_release-build_quay" isHorizontal="true"><dc:Bounds x="30" y="550" width="2160" height="110" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="rb_start_di" bpmnElement="rb_start"><dc:Bounds x="137" y="147" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="100" y="187" width="110" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="rb_announce_di" bpmnElement="rb_announce"><dc:Bounds x="270" y="125" width="150" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="rb_split1_di" bpmnElement="rb_split1"><dc:Bounds x="510" y="140" width="50" height="50" /><bpmndi:BPMNLabel><dc:Bounds x="480" y="194" width="110" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="rb_hold_di" bpmnElement="rb_hold"><dc:Bounds x="650" y="15" width="150" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="rb_hold_end_di" bpmnElement="rb_hold_end"><dc:Bounds x="897" y="37" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="860" y="77" width="110" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="rb_review_di" bpmnElement="rb_review"><dc:Bounds x="650" y="125" width="150" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="rb_merge_di" bpmnElement="rb_merge"><dc:Bounds x="840" y="125" width="150" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="rb_split2_di" bpmnElement="rb_split2"><dc:Bounds x="1080" y="360" width="50" height="50" /><bpmndi:BPMNLabel><dc:Bounds x="1050" y="329" width="110" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="rb_tag_di" bpmnElement="rb_tag"><dc:Bounds x="1220" y="235" width="150" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="rb_packages_di" bpmnElement="rb_packages"><dc:Bounds x="1220" y="345" width="150" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="rb_images_di" bpmnElement="rb_images"><dc:Bounds x="1220" y="455" width="150" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="rb_snapshot_di" bpmnElement="rb_snapshot"><dc:Bounds x="1410" y="235" width="150" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="rb_snapshot_end_di" bpmnElement="rb_snapshot_end"><dc:Bounds x="1657" y="257" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="1620" y="297" width="110" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="rb_packages_end_di" bpmnElement="rb_packages_end"><dc:Bounds x="1467" y="367" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="1430" y="407" width="110" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="rb_store_di" bpmnElement="rb_store"><dc:Bounds x="1410" y="565" width="150" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="rb_closed_di" bpmnElement="rb_closed"><dc:Bounds x="1600" y="125" width="150" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="rb_closed_store_di" bpmnElement="rb_closed_store"><dc:Bounds x="1790" y="565" width="150" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="rb_end_di" bpmnElement="rb_end"><dc:Bounds x="2037" y="587" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="2000" y="627" width="110" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="f_rb_start_rb_announce_di" bpmnElement="f_rb_start_rb_announce"><di:waypoint x="173" y="165" /><di:waypoint x="270" y="165" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_rb_announce_rb_split1_di" bpmnElement="f_rb_announce_rb_split1"><di:waypoint x="420" y="165" /><di:waypoint x="510" y="165" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_rb_split1_rb_hold_di" bpmnElement="f_rb_split1_rb_hold"><di:waypoint x="535" y="140" /><di:waypoint x="535" y="55" /><di:waypoint x="650" y="55" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_rb_hold_rb_hold_end_di" bpmnElement="f_rb_hold_rb_hold_end"><di:waypoint x="800" y="55" /><di:waypoint x="897" y="55" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_rb_split1_rb_review_di" bpmnElement="f_rb_split1_rb_review"><di:waypoint x="560" y="165" /><di:waypoint x="650" y="165" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_rb_review_rb_merge_di" bpmnElement="f_rb_review_rb_merge"><di:waypoint x="800" y="165" /><di:waypoint x="840" y="165" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_rb_merge_rb_split2_di" bpmnElement="f_rb_merge_rb_split2"><di:waypoint x="990" y="165" /><di:waypoint x="1035" y="165" /><di:waypoint x="1035" y="385" /><di:waypoint x="1080" y="385" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_rb_split2_rb_tag_di" bpmnElement="f_rb_split2_rb_tag"><di:waypoint x="1105" y="360" /><di:waypoint x="1105" y="275" /><di:waypoint x="1220" y="275" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_rb_split2_rb_packages_di" bpmnElement="f_rb_split2_rb_packages"><di:waypoint x="1130" y="385" /><di:waypoint x="1220" y="385" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_rb_split2_rb_images_di" bpmnElement="f_rb_split2_rb_images"><di:waypoint x="1105" y="410" /><di:waypoint x="1105" y="495" /><di:waypoint x="1220" y="495" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_rb_tag_rb_snapshot_di" bpmnElement="f_rb_tag_rb_snapshot"><di:waypoint x="1370" y="275" /><di:waypoint x="1410" y="275" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_rb_snapshot_rb_snapshot_end_di" bpmnElement="f_rb_snapshot_rb_snapshot_end"><di:waypoint x="1560" y="275" /><di:waypoint x="1657" y="275" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_rb_packages_rb_packages_end_di" bpmnElement="f_rb_packages_rb_packages_end"><di:waypoint x="1370" y="385" /><di:waypoint x="1467" y="385" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_rb_images_rb_store_di" bpmnElement="f_rb_images_rb_store"><di:waypoint x="1370" y="495" /><di:waypoint x="1390" y="495" /><di:waypoint x="1390" y="605" /><di:waypoint x="1410" y="605" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_rb_store_rb_closed_di" bpmnElement="f_rb_store_rb_closed"><di:waypoint x="1560" y="605" /><di:waypoint x="1580" y="605" /><di:waypoint x="1580" y="165" /><di:waypoint x="1600" y="165" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_rb_closed_rb_closed_store_di" bpmnElement="f_rb_closed_rb_closed_store"><di:waypoint x="1750" y="165" /><di:waypoint x="1770" y="165" /><di:waypoint x="1770" y="605" /><di:waypoint x="1790" y="605" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_rb_closed_store_rb_end_di" bpmnElement="f_rb_closed_store_rb_end"><di:waypoint x="1940" y="605" /><di:waypoint x="2037" y="605" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

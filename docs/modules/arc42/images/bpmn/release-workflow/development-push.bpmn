@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Copyright (c) 2026 Roland T. Lichti -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<!-- BPMN model of the concept "Release Workflow" (08_concepts/release-workflow.adoc). Edit it with a BPMN modeller such as bpmn.io; Kroki renders it. -->
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="defs_development-push" targetNamespace="https://paladins-inn.de/torg">
+  <bpmn:collaboration id="collab_development-push">
+    <bpmn:participant id="pool_development-push" name="Development Push" processRef="proc_development-push" />
+  </bpmn:collaboration>
+  <bpmn:process id="proc_development-push" isExecutable="false">
+    <bpmn:laneSet id="lanes_development-push">
+      <bpmn:lane id="lane_development-push_dev" name="Developer">
+        <bpmn:flowNodeRef>dp_start</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>dp_pull</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>dp_change</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>dp_local</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>dp_push</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>dp_fix</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>dp_fix_end</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="lane_development-push_rm" name="Release manager">
+        <bpmn:flowNodeRef>dp_decide</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>dp_decide_end</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="lane_development-push_gh" name="GitHub.com">
+        <bpmn:flowNodeRef>dp_split</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>dp_packages</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>dp_images</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>dp_rp</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>dp_packages_end</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>dp_green</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>dp_imgpush</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="lane_development-push_quay" name="quay.io">
+        <bpmn:flowNodeRef>dp_store</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>dp_store_end</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="dp_start" name="Change needed"><bpmn:outgoing>f_dp_start_dp_pull</bpmn:outgoing></bpmn:startEvent>
+    <bpmn:task id="dp_pull" name="Pull main"><bpmn:incoming>f_dp_start_dp_pull</bpmn:incoming><bpmn:outgoing>f_dp_pull_dp_change</bpmn:outgoing></bpmn:task>
+    <bpmn:task id="dp_change" name="Change code, tests, and docs"><bpmn:incoming>f_dp_pull_dp_change</bpmn:incoming><bpmn:outgoing>f_dp_change_dp_local</bpmn:outgoing></bpmn:task>
+    <bpmn:task id="dp_local" name="Build and test the affected aggregator locally"><bpmn:incoming>f_dp_change_dp_local</bpmn:incoming><bpmn:outgoing>f_dp_local_dp_push</bpmn:outgoing></bpmn:task>
+    <bpmn:task id="dp_push" name="Commit (Conventional Commits, sign-off) and push to main"><bpmn:incoming>f_dp_local_dp_push</bpmn:incoming><bpmn:outgoing>f_dp_push_dp_split</bpmn:outgoing></bpmn:task>
+    <bpmn:parallelGateway id="dp_split" name=""><bpmn:incoming>f_dp_push_dp_split</bpmn:incoming><bpmn:outgoing>f_dp_split_dp_packages</bpmn:outgoing><bpmn:outgoing>f_dp_split_dp_images</bpmn:outgoing><bpmn:outgoing>f_dp_split_dp_rp</bpmn:outgoing></bpmn:parallelGateway>
+    <bpmn:task id="dp_packages" name="maven-packages.yml: publish snapshots to GitHub Packages"><bpmn:incoming>f_dp_split_dp_packages</bpmn:incoming><bpmn:outgoing>f_dp_packages_dp_packages_end</bpmn:outgoing></bpmn:task>
+    <bpmn:task id="dp_images" name="Image workflows with changed inputs: build, test, smoke-test"><bpmn:incoming>f_dp_split_dp_images</bpmn:incoming><bpmn:outgoing>f_dp_images_dp_green</bpmn:outgoing></bpmn:task>
+    <bpmn:task id="dp_rp" name="release-please.yml: update the release pull requests"><bpmn:incoming>f_dp_split_dp_rp</bpmn:incoming><bpmn:outgoing>f_dp_rp_dp_decide</bpmn:outgoing></bpmn:task>
+    <bpmn:endEvent id="dp_packages_end" name="Snapshots published"><bpmn:incoming>f_dp_packages_dp_packages_end</bpmn:incoming></bpmn:endEvent>
+    <bpmn:exclusiveGateway id="dp_green" name="Checks green?"><bpmn:incoming>f_dp_images_dp_green</bpmn:incoming><bpmn:outgoing>f_dp_green_dp_imgpush</bpmn:outgoing><bpmn:outgoing>f_dp_green_dp_fix</bpmn:outgoing></bpmn:exclusiveGateway>
+    <bpmn:task id="dp_imgpush" name="Push the images"><bpmn:incoming>f_dp_green_dp_imgpush</bpmn:incoming><bpmn:outgoing>f_dp_imgpush_dp_store</bpmn:outgoing></bpmn:task>
+    <bpmn:task id="dp_store" name="Store &lt;version&gt;-SNAPSHOT, -&lt;sha&gt;, latest"><bpmn:incoming>f_dp_imgpush_dp_store</bpmn:incoming><bpmn:outgoing>f_dp_store_dp_store_end</bpmn:outgoing></bpmn:task>
+    <bpmn:endEvent id="dp_store_end" name="Snapshot images available"><bpmn:incoming>f_dp_store_dp_store_end</bpmn:incoming></bpmn:endEvent>
+    <bpmn:task id="dp_fix" name="Fix the failure in a new commit"><bpmn:incoming>f_dp_green_dp_fix</bpmn:incoming><bpmn:outgoing>f_dp_fix_dp_fix_end</bpmn:outgoing></bpmn:task>
+    <bpmn:endEvent id="dp_fix_end" name="Next push"><bpmn:incoming>f_dp_fix_dp_fix_end</bpmn:incoming></bpmn:endEvent>
+    <bpmn:task id="dp_decide" name="Check the release pull requests and decide on a release"><bpmn:incoming>f_dp_rp_dp_decide</bpmn:incoming><bpmn:outgoing>f_dp_decide_dp_decide_end</bpmn:outgoing></bpmn:task>
+    <bpmn:endEvent id="dp_decide_end" name="Release planned"><bpmn:incoming>f_dp_decide_dp_decide_end</bpmn:incoming></bpmn:endEvent>
+    <bpmn:sequenceFlow id="f_dp_start_dp_pull" sourceRef="dp_start" targetRef="dp_pull" />
+    <bpmn:sequenceFlow id="f_dp_pull_dp_change" sourceRef="dp_pull" targetRef="dp_change" />
+    <bpmn:sequenceFlow id="f_dp_change_dp_local" sourceRef="dp_change" targetRef="dp_local" />
+    <bpmn:sequenceFlow id="f_dp_local_dp_push" sourceRef="dp_local" targetRef="dp_push" />
+    <bpmn:sequenceFlow id="f_dp_push_dp_split" sourceRef="dp_push" targetRef="dp_split" />
+    <bpmn:sequenceFlow id="f_dp_split_dp_packages" sourceRef="dp_split" targetRef="dp_packages" />
+    <bpmn:sequenceFlow id="f_dp_split_dp_images" sourceRef="dp_split" targetRef="dp_images" />
+    <bpmn:sequenceFlow id="f_dp_split_dp_rp" sourceRef="dp_split" targetRef="dp_rp" />
+    <bpmn:sequenceFlow id="f_dp_packages_dp_packages_end" sourceRef="dp_packages" targetRef="dp_packages_end" />
+    <bpmn:sequenceFlow id="f_dp_images_dp_green" sourceRef="dp_images" targetRef="dp_green" />
+    <bpmn:sequenceFlow id="f_dp_green_dp_imgpush" sourceRef="dp_green" targetRef="dp_imgpush" name="yes" />
+    <bpmn:sequenceFlow id="f_dp_green_dp_fix" sourceRef="dp_green" targetRef="dp_fix" name="no" />
+    <bpmn:sequenceFlow id="f_dp_fix_dp_fix_end" sourceRef="dp_fix" targetRef="dp_fix_end" />
+    <bpmn:sequenceFlow id="f_dp_imgpush_dp_store" sourceRef="dp_imgpush" targetRef="dp_store" />
+    <bpmn:sequenceFlow id="f_dp_store_dp_store_end" sourceRef="dp_store" targetRef="dp_store_end" />
+    <bpmn:sequenceFlow id="f_dp_rp_dp_decide" sourceRef="dp_rp" targetRef="dp_decide" />
+    <bpmn:sequenceFlow id="f_dp_decide_dp_decide_end" sourceRef="dp_decide" targetRef="dp_decide_end" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="diagram_development-push">
+    <bpmndi:BPMNPlane id="plane_development-push" bpmnElement="collab_development-push">
+      <bpmndi:BPMNShape id="pool_development-push_di" bpmnElement="pool_development-push" isHorizontal="true"><dc:Bounds x="0" y="0" width="2190" height="660" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="lane_development-push_dev_di" bpmnElement="lane_development-push_dev" isHorizontal="true"><dc:Bounds x="30" y="0" width="2160" height="110" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="lane_development-push_rm_di" bpmnElement="lane_development-push_rm" isHorizontal="true"><dc:Bounds x="30" y="110" width="2160" height="110" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="lane_development-push_gh_di" bpmnElement="lane_development-push_gh" isHorizontal="true"><dc:Bounds x="30" y="220" width="2160" height="330" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="lane_development-push_quay_di" bpmnElement="lane_development-push_quay" isHorizontal="true"><dc:Bounds x="30" y="550" width="2160" height="110" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="dp_start_di" bpmnElement="dp_start"><dc:Bounds x="137" y="37" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="100" y="77" width="110" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="dp_pull_di" bpmnElement="dp_pull"><dc:Bounds x="270" y="15" width="150" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="dp_change_di" bpmnElement="dp_change"><dc:Bounds x="460" y="15" width="150" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="dp_local_di" bpmnElement="dp_local"><dc:Bounds x="650" y="15" width="150" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="dp_push_di" bpmnElement="dp_push"><dc:Bounds x="840" y="15" width="150" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="dp_split_di" bpmnElement="dp_split"><dc:Bounds x="1080" y="360" width="50" height="50" /><bpmndi:BPMNLabel><dc:Bounds x="1050" y="329" width="110" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="dp_packages_di" bpmnElement="dp_packages"><dc:Bounds x="1220" y="235" width="150" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="dp_images_di" bpmnElement="dp_images"><dc:Bounds x="1220" y="345" width="150" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="dp_rp_di" bpmnElement="dp_rp"><dc:Bounds x="1220" y="455" width="150" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="dp_packages_end_di" bpmnElement="dp_packages_end"><dc:Bounds x="1657" y="257" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="1620" y="297" width="110" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="dp_green_di" bpmnElement="dp_green"><dc:Bounds x="1460" y="360" width="50" height="50" /><bpmndi:BPMNLabel><dc:Bounds x="1430" y="414" width="110" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="dp_imgpush_di" bpmnElement="dp_imgpush"><dc:Bounds x="1600" y="345" width="150" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="dp_store_di" bpmnElement="dp_store"><dc:Bounds x="1790" y="565" width="150" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="dp_store_end_di" bpmnElement="dp_store_end"><dc:Bounds x="2037" y="587" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="2000" y="627" width="110" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="dp_fix_di" bpmnElement="dp_fix"><dc:Bounds x="1410" y="15" width="150" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="dp_fix_end_di" bpmnElement="dp_fix_end"><dc:Bounds x="1657" y="37" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="1620" y="77" width="110" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="dp_decide_di" bpmnElement="dp_decide"><dc:Bounds x="1790" y="125" width="150" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="dp_decide_end_di" bpmnElement="dp_decide_end"><dc:Bounds x="2037" y="147" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="2000" y="187" width="110" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="f_dp_start_dp_pull_di" bpmnElement="f_dp_start_dp_pull"><di:waypoint x="173" y="55" /><di:waypoint x="270" y="55" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_dp_pull_dp_change_di" bpmnElement="f_dp_pull_dp_change"><di:waypoint x="420" y="55" /><di:waypoint x="460" y="55" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_dp_change_dp_local_di" bpmnElement="f_dp_change_dp_local"><di:waypoint x="610" y="55" /><di:waypoint x="650" y="55" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_dp_local_dp_push_di" bpmnElement="f_dp_local_dp_push"><di:waypoint x="800" y="55" /><di:waypoint x="840" y="55" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_dp_push_dp_split_di" bpmnElement="f_dp_push_dp_split"><di:waypoint x="990" y="55" /><di:waypoint x="1035" y="55" /><di:waypoint x="1035" y="385" /><di:waypoint x="1080" y="385" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_dp_split_dp_packages_di" bpmnElement="f_dp_split_dp_packages"><di:waypoint x="1105" y="360" /><di:waypoint x="1105" y="275" /><di:waypoint x="1220" y="275" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_dp_split_dp_images_di" bpmnElement="f_dp_split_dp_images"><di:waypoint x="1130" y="385" /><di:waypoint x="1220" y="385" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_dp_split_dp_rp_di" bpmnElement="f_dp_split_dp_rp"><di:waypoint x="1105" y="410" /><di:waypoint x="1105" y="495" /><di:waypoint x="1220" y="495" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_dp_packages_dp_packages_end_di" bpmnElement="f_dp_packages_dp_packages_end"><di:waypoint x="1370" y="275" /><di:waypoint x="1657" y="275" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_dp_images_dp_green_di" bpmnElement="f_dp_images_dp_green"><di:waypoint x="1370" y="385" /><di:waypoint x="1460" y="385" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_dp_green_dp_imgpush_di" bpmnElement="f_dp_green_dp_imgpush"><di:waypoint x="1510" y="385" /><di:waypoint x="1600" y="385" /><bpmndi:BPMNLabel><dc:Bounds x="1516" y="367" width="40" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_dp_green_dp_fix_di" bpmnElement="f_dp_green_dp_fix"><di:waypoint x="1485" y="360" /><di:waypoint x="1485" y="95" /><bpmndi:BPMNLabel><dc:Bounds x="1491" y="342" width="40" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_dp_fix_dp_fix_end_di" bpmnElement="f_dp_fix_dp_fix_end"><di:waypoint x="1560" y="55" /><di:waypoint x="1657" y="55" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_dp_imgpush_dp_store_di" bpmnElement="f_dp_imgpush_dp_store"><di:waypoint x="1750" y="385" /><di:waypoint x="1770" y="385" /><di:waypoint x="1770" y="605" /><di:waypoint x="1790" y="605" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_dp_store_dp_store_end_di" bpmnElement="f_dp_store_dp_store_end"><di:waypoint x="1940" y="605" /><di:waypoint x="2037" y="605" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_dp_rp_dp_decide_di" bpmnElement="f_dp_rp_dp_decide"><di:waypoint x="1370" y="495" /><di:waypoint x="1580" y="495" /><di:waypoint x="1580" y="165" /><di:waypoint x="1790" y="165" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_dp_decide_dp_decide_end_di" bpmnElement="f_dp_decide_dp_decide_end"><di:waypoint x="1940" y="165" /><di:waypoint x="2037" y="165" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

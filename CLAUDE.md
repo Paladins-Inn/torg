@@ -177,6 +177,7 @@ The project is a Maven Reactor with strict Hexagonal Architecture boundaries enf
 | Self-contained systems (SCS) | `scs.adoc` |
 | Technical writing | `technical-writing.adoc` |
 | Testing and test data | `testing.adoc` |
+| Release workflow (development push, release build, next development phase) | `release-workflow.adoc` |
 | WireMock | `wiremock.adoc` |
 | TORG data overview | `torg_data/index.adoc` |
 | Markup parser | `torg_data/markup-parser.adoc` |
@@ -220,4 +221,4 @@ This section summarises the writing standard for technical documentation. The co
 9. **Structure and references:** Write headings as short noun phrases in title case, and emphasise with bold only. Start each page with a short introduction. Link instead of copying text, and cite external sources only through the attributes of the shared bibliography. Wrap AsciiDoc source at about 120 characters, and place `include::partial$config.adoc[]` directly below the page title.
 10. **Commits:** Documentation changes, including style-only fixes, use the Conventional Commits type `docs`.
 
-**Version**: 3.24.0 | **Base Ratified**: 2026-08-15 | **Last Amended**: 2026-12-16
+**Version**: 3.25.0 | **Base Ratified**: 2026-08-15 | **Last Amended**: 2026-12-16

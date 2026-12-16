@@ -1,0 +1,199 @@
+= Release Workflow
+include::partial$config.adoc[]
+
+This concept describes how a change travels from a developer to the published artefacts and images, how a release
+is built, and how the next development phase starts. {adr-048} decides the release automation with release-please,
+and {adr-047} decides the data images. The process diagrams use BPMN, and Kroki renders them. Their sources lie in
+`images/bpmn/release-workflow/` of this module.
+
+== Roles
+
+Every diagram has one lane for each of the following roles.
+
+.Roles of the Release Workflow
+[cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Role | Tasks
+
+| Developer
+| Changes code, tests, and documentation. Pushes Conventional Commits with sign-off to `main` and fixes failed
+checks in a new commit.
+
+| Release manager
+| Decides when a component is released. Merges the release pull requests and the snapshot pull requests, changes
+`release-please-config.json` after a first release, and starts the workflows of the private repository
+`torg-data-closed`.
+
+| GitHub.com
+| Runs the workflows of the repositories `Paladins-Inn/torg` and `Paladins-Inn/torg-data-closed`, holds the Maven
+artefacts in GitHub Packages, and holds the tags and the GitHub releases.
+
+| quay.io
+| Stores the container images: the public images in the namespace `paladinsinn` and the images with protected
+content in the private namespace `klenkes74`.
+|===
+
+== Versions, Tags, and Images
+
+The repository has five release components: `torg-parent`, `spring-boot-starter-parent`, `core-root`, `codex-root`,
+and `dcis-root` ({adr-048}). Each component has its own version, its own tag `<component>/v<version>`, and its own
+changelog. Between two releases, a component has the next patch version with the suffix `-SNAPSHOT`, for example
+`1.5.1-SNAPSHOT` after the release `1.5.0`. release-please sets every version, including the version files
+`<module>-version.properties` of the data modules. Nobody changes a version of this repository by hand.
+
+Every image workflow tags an image with the version of its module, with the version and the short commit SHA, and
+with `latest`. A snapshot build therefore pushes tags such as `1.5.1-SNAPSHOT`, `1.5.1-SNAPSHOT-<sha>`, and
+`latest`.
+
+.Images and Their Workflows
+[cols="<.<3m,<.<3a,<.<2a,<.<2a", options="header", frame="topbot", grid="rows"]
+|===
+| Image | Workflow | Start | Protected content
+
+| quay.io/paladinsinn/torg-codex
+| `torg-codex-container.yml`
+| push to `main`
+| no
+
+| quay.io/paladinsinn/dcis
+| `dcis-container.yml`
+| push to `main`
+| no
+
+| quay.io/paladinsinn/codex-data-schema +
+quay.io/paladinsinn/codex-data-open
+| `codex-data-images.yml`
+| push to `main`
+| no
+
+| quay.io/paladinsinn/dcis-data-schema +
+quay.io/paladinsinn/dcis-data-open
+| `dcis-data-images.yml`
+| push to `main`
+| no
+
+| quay.io/klenkes74/codex-data-closed
+| `codex-data-closed.yml` (`torg-data-closed`)
+| manual only
+| yes
+
+| quay.io/klenkes74/dcis-data-closed
+| `dcis-data-closed.yml` (`torg-data-closed`)
+| manual only
+| yes, once DCIS has protected data
+|===
+
+The workflow `maven-packages.yml` publishes the Maven artefacts that `torg-data-closed` builds against to GitHub
+Packages. It publishes snapshots on every run and a release version once.
+
+Each workflow of `Paladins-Inn/torg` starts only for changes of its inputs. Its path filter lists the main sources
+and POMs of the modules that it builds, its Dockerfile, the parents, the BOMs, and the build setup. A change of tests,
+data modules of other systems, or documentation starts no image build.
+
+== Development Push
+
+During development, every push to `main` publishes snapshots. The following diagram shows the flow.
+
+.Development Push
+[bpmn, release-workflow-development-push, svg]
+----
+include::image$bpmn/release-workflow/development-push.bpmn[]
+----
+
+The developer works in the following steps:
+
+. Pull `main`.
+. Change the code, the tests, and the documentation. A change of `torg-codex` or `codex-data` also gets an entry in
+  the reader changelog `articles/changelog.md`.
+. Build and test the affected aggregator locally, for example `codex-root`. The full reactor build is not needed for
+  every push.
+. Commit with a Conventional Commit message and a sign-off, and push to `main`.
+
+GitHub.com then runs the workflows whose path filters match:
+
+* `maven-packages.yml` publishes the snapshots to GitHub Packages.
+* The image workflows build the images, run their checks and smoke tests, and push the snapshot images to quay.io.
+* `release-please.yml` updates the release pull request of every component that the commit changes.
+
+If a check fails, the developer fixes the failure in a new commit on `main`. The release manager reads the release
+pull requests and decides when a component is released.
+
+The commit type decides the next version: `fix` raises the patch version, `feat` the minor version, and `!` or a
+`BREAKING CHANGE:` footer the major version. `chore`, `docs`, `style`, `refactor`, `test`, `build`, and `ci` start no
+release ({adr-048}).
+
+== Release Build
+
+A release turns the release pull request of a component into a tagged version with published artefacts and images.
+The following diagram shows the flow.
+
+.Release Build
+[bpmn, release-workflow-release-build, svg]
+----
+include::image$bpmn/release-workflow/release-build.bpmn[]
+----
+
+The release manager works in the following steps:
+
+. Announce the release. From now on, the developers hold their pushes to `main` until the snapshot pull request is
+  merged.
+. Review the release pull request: the new version and the changelog entry. No check runs on a release pull
+  request, because release-please creates it with the `GITHUB_TOKEN` of its run ({adr-048}).
+. Merge the release pull request. Release components that others depend on come first, because a release MUST NOT
+  depend on a `-SNAPSHOT` version: `torg-parent`, `spring-boot-starter-parent`, `core-root`, `codex-root`, and then
+  `dcis-root`.
+. After the public data images of the release exist, set the released versions in `torg-data-closed`: the
+  properties `codex.version` and `dcis.version`, the versions of the closed data modules, and their version files.
+  These versions are set by hand, and a guard checks that the version file matches the POM.
+. Start the workflows `codex-data-closed.yml` and `dcis-data-closed.yml` of `torg-data-closed` with the input
+  `image`. They build the closed data images `FROM` the open data images of the same version and push them to the
+  private namespace `klenkes74`.
+
+The merge of the release pull request is a push to `main` by a user, so GitHub.com starts the usual workflows with
+the release version:
+
+* release-please creates the tag `<component>/v<version>` and the GitHub release, and it opens the snapshot pull
+  request.
+* `maven-packages.yml` publishes the release artefacts to GitHub Packages.
+* The image workflows build, check, and push the release images to quay.io.
+
+== Preparation of the Next Development Phase
+
+After a release, the snapshot pull request moves the component to the next patch `-SNAPSHOT`. Developers can then
+pull `main` and continue to work until the next release. The following diagram shows the flow.
+
+.Preparation of the Next Development Phase
+[bpmn, release-workflow-next-development-phase, svg]
+----
+include::image$bpmn/release-workflow/next-development-phase.bpmn[]
+----
+
+The release manager works in the following steps:
+
+. Review the snapshot pull request. It sets the next patch `-SNAPSHOT` version in the POMs of the component, in the
+  version properties that other components use, and in the version files of the data modules.
+. After the first release of a component, remove its entry `release-as` from `release-please-config.json` and push
+  the change ({adr-048}). Otherwise, release-please proposes the same version again.
+. Merge the snapshot pull request. GitHub.com publishes the new snapshots and builds the snapshot images.
+. Announce the end of the release. The developers pull `main` and continue with the development push.
+
+== Rules
+
+* Developers MUST NOT push to `main` between the merge of a release pull request and the merge of its snapshot pull
+  request. A push that changes the inputs of an image builds this image again with the release version and overwrites
+  its tags with other content. `maven-packages.yml` skips the release version, so the Maven artefacts and the images
+  would differ.
+* The release manager MUST merge the snapshot pull request directly after the release.
+* The release manager MUST remove the entry `release-as` of a component after its first release ({adr-048}).
+* Nobody changes a version of `Paladins-Inn/torg` by hand. In `torg-data-closed`, the release manager sets the
+  versions by hand.
+* Images with protected content MUST be pushed only to the private namespace `quay.io/klenkes74` ({adr-047}).
+* Every workflow pins its actions to a full commit SHA, with the version as a comment. Dependabot proposes the
+  updates.
+
+== Further Reading
+
+* {adr-047}
+* {adr-048}
+* xref:08_concepts/db-migrations.adoc[Database Migrations]
+* xref:08_concepts/testing.adoc[Testing]

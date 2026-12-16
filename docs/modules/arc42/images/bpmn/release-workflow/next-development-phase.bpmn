@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Copyright (c) 2026 Roland T. Lichti -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<!-- BPMN model of the concept "Release Workflow" (08_concepts/release-workflow.adoc). Edit it with a BPMN modeller such as bpmn.io; Kroki renders it. -->
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="defs_next-development-phase" targetNamespace="https://paladins-inn.de/torg">
+  <bpmn:collaboration id="collab_next-development-phase">
+    <bpmn:participant id="pool_next-development-phase" name="Preparation of the Next Development Phase" processRef="proc_next-development-phase" />
+  </bpmn:collaboration>
+  <bpmn:process id="proc_next-development-phase" isExecutable="false">
+    <bpmn:laneSet id="lanes_next-development-phase">
+      <bpmn:lane id="lane_next-development-phase_dev" name="Developer">
+        <bpmn:flowNodeRef>np_pull</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>np_continue</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>np_end</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="lane_next-development-phase_rm" name="Release manager">
+        <bpmn:flowNodeRef>np_review</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>np_first</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>np_release_as</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>np_join</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>np_merge</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>np_announce</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="lane_next-development-phase_gh" name="GitHub.com">
+        <bpmn:flowNodeRef>np_start</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>np_split</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>np_packages</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>np_packages_end</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>np_images</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="lane_next-development-phase_quay" name="quay.io">
+        <bpmn:flowNodeRef>np_store</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>np_store_end</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="np_start" name="Snapshot pull request opened"><bpmn:outgoing>f_np_start_np_review</bpmn:outgoing></bpmn:startEvent>
+    <bpmn:task id="np_review" name="Review the snapshot pull request"><bpmn:incoming>f_np_start_np_review</bpmn:incoming><bpmn:outgoing>f_np_review_np_first</bpmn:outgoing></bpmn:task>
+    <bpmn:exclusiveGateway id="np_first" name="First release of the component?"><bpmn:incoming>f_np_review_np_first</bpmn:incoming><bpmn:outgoing>f_np_first_np_release_as</bpmn:outgoing><bpmn:outgoing>f_np_first_np_join</bpmn:outgoing></bpmn:exclusiveGateway>
+    <bpmn:task id="np_release_as" name="Remove release-as from release-please-config.json and push"><bpmn:incoming>f_np_first_np_release_as</bpmn:incoming><bpmn:outgoing>f_np_release_as_np_join</bpmn:outgoing></bpmn:task>
+    <bpmn:exclusiveGateway id="np_join" name=""><bpmn:incoming>f_np_first_np_join</bpmn:incoming><bpmn:incoming>f_np_release_as_np_join</bpmn:incoming><bpmn:outgoing>f_np_join_np_merge</bpmn:outgoing></bpmn:exclusiveGateway>
+    <bpmn:task id="np_merge" name="Merge the snapshot pull request"><bpmn:incoming>f_np_join_np_merge</bpmn:incoming><bpmn:outgoing>f_np_merge_np_split</bpmn:outgoing></bpmn:task>
+    <bpmn:parallelGateway id="np_split" name=""><bpmn:incoming>f_np_merge_np_split</bpmn:incoming><bpmn:outgoing>f_np_split_np_packages</bpmn:outgoing><bpmn:outgoing>f_np_split_np_images</bpmn:outgoing><bpmn:outgoing>f_np_split_np_announce</bpmn:outgoing></bpmn:parallelGateway>
+    <bpmn:task id="np_packages" name="maven-packages.yml: publish the new snapshots"><bpmn:incoming>f_np_split_np_packages</bpmn:incoming><bpmn:outgoing>f_np_packages_np_packages_end</bpmn:outgoing></bpmn:task>
+    <bpmn:endEvent id="np_packages_end" name="Snapshots published"><bpmn:incoming>f_np_packages_np_packages_end</bpmn:incoming></bpmn:endEvent>
+    <bpmn:task id="np_images" name="Image workflows: build and push the snapshot images"><bpmn:incoming>f_np_split_np_images</bpmn:incoming><bpmn:outgoing>f_np_images_np_store</bpmn:outgoing></bpmn:task>
+    <bpmn:task id="np_store" name="Store &lt;next&gt;-SNAPSHOT, -&lt;sha&gt;, latest"><bpmn:incoming>f_np_images_np_store</bpmn:incoming><bpmn:outgoing>f_np_store_np_store_end</bpmn:outgoing></bpmn:task>
+    <bpmn:endEvent id="np_store_end" name="Snapshot images available"><bpmn:incoming>f_np_store_np_store_end</bpmn:incoming></bpmn:endEvent>
+    <bpmn:task id="np_announce" name="Announce the end of the release"><bpmn:incoming>f_np_split_np_announce</bpmn:incoming><bpmn:outgoing>f_np_announce_np_pull</bpmn:outgoing></bpmn:task>
+    <bpmn:task id="np_pull" name="Pull main"><bpmn:incoming>f_np_announce_np_pull</bpmn:incoming><bpmn:outgoing>f_np_pull_np_continue</bpmn:outgoing></bpmn:task>
+    <bpmn:task id="np_continue" name="Continue the development (development push)"><bpmn:incoming>f_np_pull_np_continue</bpmn:incoming><bpmn:outgoing>f_np_continue_np_end</bpmn:outgoing></bpmn:task>
+    <bpmn:endEvent id="np_end" name="Development phase open"><bpmn:incoming>f_np_continue_np_end</bpmn:incoming></bpmn:endEvent>
+    <bpmn:sequenceFlow id="f_np_start_np_review" sourceRef="np_start" targetRef="np_review" />
+    <bpmn:sequenceFlow id="f_np_review_np_first" sourceRef="np_review" targetRef="np_first" />
+    <bpmn:sequenceFlow id="f_np_first_np_release_as" sourceRef="np_first" targetRef="np_release_as" name="yes" />
+    <bpmn:sequenceFlow id="f_np_first_np_join" sourceRef="np_first" targetRef="np_join" name="no" />
+    <bpmn:sequenceFlow id="f_np_release_as_np_join" sourceRef="np_release_as" targetRef="np_join" />
+    <bpmn:sequenceFlow id="f_np_join_np_merge" sourceRef="np_join" targetRef="np_merge" />
+    <bpmn:sequenceFlow id="f_np_merge_np_split" sourceRef="np_merge" targetRef="np_split" />
+    <bpmn:sequenceFlow id="f_np_split_np_packages" sourceRef="np_split" targetRef="np_packages" />
+    <bpmn:sequenceFlow id="f_np_split_np_images" sourceRef="np_split" targetRef="np_images" />
+    <bpmn:sequenceFlow id="f_np_split_np_announce" sourceRef="np_split" targetRef="np_announce" />
+    <bpmn:sequenceFlow id="f_np_packages_np_packages_end" sourceRef="np_packages" targetRef="np_packages_end" />
+    <bpmn:sequenceFlow id="f_np_images_np_store" sourceRef="np_images" targetRef="np_store" />
+    <bpmn:sequenceFlow id="f_np_store_np_store_end" sourceRef="np_store" targetRef="np_store_end" />
+    <bpmn:sequenceFlow id="f_np_announce_np_pull" sourceRef="np_announce" targetRef="np_pull" />
+    <bpmn:sequenceFlow id="f_np_pull_np_continue" sourceRef="np_pull" targetRef="np_continue" />
+    <bpmn:sequenceFlow id="f_np_continue_np_end" sourceRef="np_continue" targetRef="np_end" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="diagram_next-development-phase">
+    <bpmndi:BPMNPlane id="plane_next-development-phase" bpmnElement="collab_next-development-phase">
+      <bpmndi:BPMNShape id="pool_next-development-phase_di" bpmnElement="pool_next-development-phase" isHorizontal="true"><dc:Bounds x="0" y="0" width="2190" height="660" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="lane_next-development-phase_dev_di" bpmnElement="lane_next-development-phase_dev" isHorizontal="true"><dc:Bounds x="30" y="0" width="2160" height="110" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="lane_next-development-phase_rm_di" bpmnElement="lane_next-development-phase_rm" isHorizontal="true"><dc:Bounds x="30" y="110" width="2160" height="220" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="lane_next-development-phase_gh_di" bpmnElement="lane_next-development-phase_gh" isHorizontal="true"><dc:Bounds x="30" y="330" width="2160" height="220" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="lane_next-development-phase_quay_di" bpmnElement="lane_next-development-phase_quay" isHorizontal="true"><dc:Bounds x="30" y="550" width="2160" height="110" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="np_start_di" bpmnElement="np_start"><dc:Bounds x="137" y="367" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="100" y="407" width="110" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="np_review_di" bpmnElement="np_review"><dc:Bounds x="270" y="125" width="150" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="np_first_di" bpmnElement="np_first"><dc:Bounds x="510" y="140" width="50" height="50" /><bpmndi:BPMNLabel><dc:Bounds x="480" y="109" width="110" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="np_release_as_di" bpmnElement="np_release_as"><dc:Bounds x="650" y="235" width="150" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="np_join_di" bpmnElement="np_join"><dc:Bounds x="890" y="140" width="50" height="50" /><bpmndi:BPMNLabel><dc:Bounds x="860" y="194" width="110" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="np_merge_di" bpmnElement="np_merge"><dc:Bounds x="1030" y="125" width="150" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="np_split_di" bpmnElement="np_split"><dc:Bounds x="1270" y="360" width="50" height="50" /><bpmndi:BPMNLabel><dc:Bounds x="1240" y="329" width="110" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="np_packages_di" bpmnElement="np_packages"><dc:Bounds x="1410" y="345" width="150" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="np_packages_end_di" bpmnElement="np_packages_end"><dc:Bounds x="1657" y="367" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="1620" y="407" width="110" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="np_images_di" bpmnElement="np_images"><dc:Bounds x="1410" y="455" width="150" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="np_store_di" bpmnElement="np_store"><dc:Bounds x="1600" y="565" width="150" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="np_store_end_di" bpmnElement="np_store_end"><dc:Bounds x="1847" y="587" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="1810" y="627" width="110" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="np_announce_di" bpmnElement="np_announce"><dc:Bounds x="1410" y="125" width="150" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="np_pull_di" bpmnElement="np_pull"><dc:Bounds x="1600" y="15" width="150" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="np_continue_di" bpmnElement="np_continue"><dc:Bounds x="1790" y="15" width="150" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="np_end_di" bpmnElement="np_end"><dc:Bounds x="2037" y="37" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="2000" y="77" width="110" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="f_np_start_np_review_di" bpmnElement="f_np_start_np_review"><di:waypoint x="173" y="385" /><di:waypoint x="221" y="385" /><di:waypoint x="221" y="165" /><di:waypoint x="270" y="165" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_np_review_np_first_di" bpmnElement="f_np_review_np_first"><di:waypoint x="420" y="165" /><di:waypoint x="510" y="165" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_np_first_np_release_as_di" bpmnElement="f_np_first_np_release_as"><di:waypoint x="535" y="190" /><di:waypoint x="535" y="275" /><di:waypoint x="650" y="275" /><bpmndi:BPMNLabel><dc:Bounds x="541" y="194" width="40" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_np_first_np_join_di" bpmnElement="f_np_first_np_join"><di:waypoint x="560" y="165" /><di:waypoint x="890" y="165" /><bpmndi:BPMNLabel><dc:Bounds x="566" y="147" width="40" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_np_release_as_np_join_di" bpmnElement="f_np_release_as_np_join"><di:waypoint x="800" y="275" /><di:waypoint x="845" y="275" /><di:waypoint x="845" y="165" /><di:waypoint x="890" y="165" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_np_join_np_merge_di" bpmnElement="f_np_join_np_merge"><di:waypoint x="940" y="165" /><di:waypoint x="1030" y="165" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_np_merge_np_split_di" bpmnElement="f_np_merge_np_split"><di:waypoint x="1180" y="165" /><di:waypoint x="1225" y="165" /><di:waypoint x="1225" y="385" /><di:waypoint x="1270" y="385" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_np_split_np_packages_di" bpmnElement="f_np_split_np_packages"><di:waypoint x="1320" y="385" /><di:waypoint x="1410" y="385" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_np_split_np_images_di" bpmnElement="f_np_split_np_images"><di:waypoint x="1295" y="410" /><di:waypoint x="1295" y="495" /><di:waypoint x="1410" y="495" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_np_split_np_announce_di" bpmnElement="f_np_split_np_announce"><di:waypoint x="1295" y="360" /><di:waypoint x="1295" y="165" /><di:waypoint x="1410" y="165" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_np_packages_np_packages_end_di" bpmnElement="f_np_packages_np_packages_end"><di:waypoint x="1560" y="385" /><di:waypoint x="1657" y="385" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_np_images_np_store_di" bpmnElement="f_np_images_np_store"><di:waypoint x="1560" y="495" /><di:waypoint x="1580" y="495" /><di:waypoint x="1580" y="605" /><di:waypoint x="1600" y="605" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_np_store_np_store_end_di" bpmnElement="f_np_store_np_store_end"><di:waypoint x="1750" y="605" /><di:waypoint x="1847" y="605" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_np_announce_np_pull_di" bpmnElement="f_np_announce_np_pull"><di:waypoint x="1560" y="165" /><di:waypoint x="1580" y="165" /><di:waypoint x="1580" y="55" /><di:waypoint x="1600" y="55" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_np_pull_np_continue_di" bpmnElement="f_np_pull_np_continue"><di:waypoint x="1750" y="55" /><di:waypoint x="1790" y="55" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_np_continue_np_end_di" bpmnElement="f_np_continue_np_end"><di:waypoint x="1940" y="55" /><di:waypoint x="2037" y="55" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
