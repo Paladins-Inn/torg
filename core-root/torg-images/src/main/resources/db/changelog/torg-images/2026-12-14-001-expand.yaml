@@ -2,6 +2,8 @@ databaseChangeLog:
   - changeSet:
       id: 2026-12-14-001-expand
       author: codex
+      # Version label (ADR-047): the version of torg-images that ships the changeset.
+      labels: torg-images-1.0.0
       # Stable logical path: the changelog is shipped inside the torg-images jar and included by several
       # applications, so its identity must not depend on the including file or the classpath location.
       logicalFilePath: db/changelog/torg-images/2026-12-14-001-expand.yaml
