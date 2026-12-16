@@ -182,9 +182,13 @@ The following table compares the options for building protected data.
   cases of `<system>-application` directly, without HTTP, so these two modules MAY depend on `<system>-application`.
   Censoring and DRM of the API and the UI are tested only with synthetic data.
 . **No protected text in public repositories.** A public repository MUST NOT contain a string longer than 30
-  characters that comes from protected data. Names that the free tier displays as teasers are public listings, like
-  the titles and product identifiers of publications, and do not count as protected. The recurring leak check in
-  `torg-data-closed` excludes them.
+  characters that comes from protected data. Titles and product identifiers of publications and names that the free
+  tier displays as teasers are public listings and do not count as protected. A card deck is a publication, so the
+  names of card decks are titles. Real quotes from protected publications stay forbidden.
+. **Leak check.** The recurring leak check in `torg-data-closed` searches the public repositories for such strings.
+  It excludes the public listings. It ignores markup structure: HTML tags, their attributes, and paths such as the
+  icon path of a game token. It has an allowlist of coincidental common phrases, and each entry states why the phrase
+  is not a quote. The allowlist MUST NOT contain real quotes from protected publications.
 . **Schema baseline.** The schema of the Torg Codex is squashed into one new changeset in `codex-data`, 
   `db/changelog/2026-12-17-001-baseline.yaml` (with a `.sql` file) with author `codex`. It is generated from the
   schema of the production database. It excludes `torg_image`, which stays with the changelog of `torg-images`
@@ -228,8 +232,7 @@ The following table compares the options for building protected data.
   `valueClobFile` for updates).
 . **Full-text rule.** The generator processes every text that a load reads from a file of its own as AsciiDoc. These
   files are the full-text files and the CLOB files of the open and closed loads. Every line is followed by an empty
-  line, also the last one. The middle dot `·` (U+00B7), the dot operator `⋅` (U+22C5), and the literal `\cdot` are
-  replaced by `*`.
+  line, also the last one. The bullet `•` (U+2022) is replaced by `*`.
 
 .Open and Closed Rows
 [cols="<.<2h,<.<5a", options="header", frame="topbot", grid="rows"]
@@ -365,11 +368,16 @@ The following table lists the changes of this ADR ({adr-001}).
 |===
 | Date | Change
 | 2026-12-16
+| Project owner decision: the full-text rule replaces the bullet `•` (U+2022) with `*`, not the middle dot. The
+row of option C3 is corrected. A card deck is a publication, so the names of card decks count as titles and are
+public listings. The leak check ignores markup structure and has an allowlist of coincidental common phrases with a
+reason for each entry. Real quotes stay forbidden.
+| 2026-12-16
 | Project owner decision: option C3 replaces C2. The project owner sets up the databases `torg-codex-ng` and
 `torg-codex-ng-dev` anew from the new chain. They hold no runtime data, so nothing has to be kept. The chain has no
 `MARK_RAN` precondition and no `sqlCheck`, and the contract changeset `2026-12-17-002-contract` is removed, because the
 baseline never creates `torg_article`. The scope checks count rows and no longer compare the data with the old
-production database. The generator applies a full-text rule (AsciiDoc line breaks, `*` for the middle dot).
+production database. The generator applies a full-text rule (AsciiDoc line breaks, `*` for the bullet `•`).
 | 2026-12-16
 | Project owner decision: the schema of the Torg Codex is squashed into one baseline changeset, and the point
 "Stable paths" is replaced. Every changeset of the new chain has the precondition `MARK_RAN` for databases that the

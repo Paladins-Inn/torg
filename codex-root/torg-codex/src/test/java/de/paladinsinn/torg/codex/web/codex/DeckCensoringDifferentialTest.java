@@ -35,9 +35,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /**
  * The constitution's Principle VIII censoring proof for decks (ADR-032): three ownership states on
- * the same multi-publication deck ({@code aysle-cosm}, spanning {@code deck-core} cards 01-10,
- * {@code deck-aysle} cards 11-20, and the Infiniverse booster {@code IE-AY01}-{@code IE-AY10})
- * produce different, not merely differently-labelled, output. Byte-identical archives across
+ * the same multi-publication deck of the synthetic base data ({@code syn-cosm-deck}, spanning {@code syn-deck-core}
+ * cards 01-03, {@code syn-deck-aysle} cards 04-06, and the booster {@code syn-deck-booster} cards
+ * {@code SYN01}-{@code SYN02}, ADR-047) produce different, not merely differently-labelled, output. Byte-identical archives across
  * ownership states would be a DRM defect, not an acceptable outcome.
  */
 @Import(de.paladinsinn.torg.codex.TestcontainersConfiguration.class)
@@ -45,9 +45,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class DeckCensoringDifferentialTest {
 
     private static final RequestPostProcessor DECK_CORE_OWNER = user("drm-deck-core-owner")
-            .authorities(List.of(new SimpleGrantedAuthority("ROLE_deck-core")));
+            .authorities(List.of(new SimpleGrantedAuthority("ROLE_syn-deck-core")));
     private static final RequestPostProcessor DECK_AYSLE_OWNER = user("drm-deck-aysle-owner")
-            .authorities(List.of(new SimpleGrantedAuthority("ROLE_deck-aysle")));
+            .authorities(List.of(new SimpleGrantedAuthority("ROLE_syn-deck-aysle")));
     private static final RequestPostProcessor STRANGER = user("drm-deck-stranger")
             .authorities(List.of(new SimpleGrantedAuthority("ROLE_sourcebook-tharkold")));
 
@@ -68,44 +68,43 @@ class DeckCensoringDifferentialTest {
         String decksHtml = mockMvc.perform(get("/decks"))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
-        assertThat(decksHtml).doesNotContain("aysle-cosm/cards-webp.zip");
+        assertThat(decksHtml).doesNotContain("syn-cosm-deck/cards-webp.zip");
 
-        mockMvc.perform(get("/decks/aysle-cosm"))
+        mockMvc.perform(get("/decks/syn-cosm-deck"))
                 .andExpect(status().isForbidden());
 
-        mockMvc.perform(get("/decks/aysle-cosm/cards-webp.zip"))
+        mockMvc.perform(get("/decks/syn-cosm-deck/cards-webp.zip"))
                 .andExpect(status().isForbidden())
                 .andExpect(content().string(""));
-        mockMvc.perform(get("/decks/aysle-cosm/cards-jpg.zip"))
+        mockMvc.perform(get("/decks/syn-cosm-deck/cards-jpg.zip"))
                 .andExpect(status().isForbidden())
                 .andExpect(content().string(""));
-        mockMvc.perform(get("/decks/aysle-cosm/foundry-sdf.zip"))
+        mockMvc.perform(get("/decks/syn-cosm-deck/foundry-sdf.zip"))
                 .andExpect(status().isForbidden())
                 .andExpect(content().string(""));
     }
 
     @Test
     void readerOwningOneOfThreeSourcePublicationsIsForbiddenTheWholeDeckTeaserNamingAllThree() throws Exception {
-        String teaserHtml = mockMvc.perform(get("/decks/aysle-cosm").with(STRANGER))
+        String teaserHtml = mockMvc.perform(get("/decks/syn-cosm-deck").with(STRANGER))
                 .andExpect(status().isForbidden())
                 .andReturn().getResponse().getContentAsString();
-        assertThat(teaserHtml).contains("deck-core", "deck-aysle", "infiniverse-jay-rutley-booster-aysle");
+        assertThat(teaserHtml).contains("syn-deck-core", "syn-deck-aysle", "syn-deck-booster");
     }
 
     @Test
     void deckCoreOwnerSeesOnlyDeckCoreCardsInTheGalleryAndTheZip() throws Exception {
-        String galleryHtml = mockMvc.perform(get("/decks/aysle-cosm").with(DECK_CORE_OWNER))
+        String galleryHtml = mockMvc.perform(get("/decks/syn-cosm-deck").with(DECK_CORE_OWNER))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
-        assertThat(galleryHtml).contains("/gated/deck-core/decks/aysle-cosm/01.webp");
-        assertThat(galleryHtml).doesNotContain("/gated/deck-aysle/decks/aysle-cosm/11.webp")
-                .doesNotContain("ie-ay01.webp");
+        assertThat(galleryHtml).contains("/gated/syn-deck-core/decks/syn-cosm-deck/01.webp");
+        assertThat(galleryHtml).doesNotContain("/gated/syn-deck-aysle/decks/syn-cosm-deck/04.webp")
+                .doesNotContain("syn01.webp");
 
         List<String> entries = zipEntryNames(DECK_CORE_OWNER);
         assertThat(entries).containsExactlyInAnyOrder(
-                "aysle-cosm/01.webp", "aysle-cosm/02.webp", "aysle-cosm/03.webp", "aysle-cosm/04.webp",
-                "aysle-cosm/05.webp", "aysle-cosm/06.webp", "aysle-cosm/07.webp", "aysle-cosm/08.webp",
-                "aysle-cosm/09.webp", "aysle-cosm/10.webp", "aysle-cosm/back-deck-core.webp", "README.txt");
+                "syn-cosm-deck/01.webp", "syn-cosm-deck/02.webp", "syn-cosm-deck/03.webp",
+                "syn-cosm-deck/back-syn-deck-core.webp", "README.txt");
     }
 
     @Test
@@ -128,7 +127,7 @@ class DeckCensoringDifferentialTest {
     }
 
     private byte[] downloadZipBytes(final RequestPostProcessor auth) throws Exception {
-        MvcResult started = mockMvc.perform(get("/decks/aysle-cosm/cards-webp.zip").with(auth))
+        MvcResult started = mockMvc.perform(get("/decks/syn-cosm-deck/cards-webp.zip").with(auth))
                 .andExpect(request().asyncStarted())
                 .andReturn();
         MockHttpServletResponse response = mockMvc.perform(asyncDispatch(started))

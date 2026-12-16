@@ -1,10 +1,11 @@
 # Builds the database updater of the Torg Codex - the db-updater base image (quay.io/paladinsinn/db-updater)
-# plus the Liquibase changelogs of codex-data and torg-images - smoke-tests it against an empty PostgreSQL and
+# plus the Liquibase changelogs of codex-data, codex-data-open, and torg-images - smoke-tests it against an empty PostgreSQL and
 # pushes it to quay.io/paladinsinn/torg-codex-db-update, tagged with the version from codex-root/torg-codex/pom.xml.
 #
-# This is the PUBLIC variant: the proprietary catalog loads (ADR-037) are git-ignored and never part of a CI build.
-# The full variant is built and pushed only locally (quay.io/klenkes74/torg-codex-db-update, private repository) with
-# codex-root/codex-data/src/main/docker/build-full-image.sh.
+# This is the PUBLIC variant: schema master and open data (master codex-open.changelog-master.yaml). The closed data
+# lives in the private repository torg-data-closed (ADR-047); the full variant is built and pushed only locally
+# (quay.io/klenkes74/torg-codex-db-update, private repository) with tools/build-full-image.sh of the private
+# repository torg-data-closed.
 #
 # This workflow uses actions that are not certified by GitHub.
 # They are provided by a third-party and are governed by
@@ -21,7 +22,7 @@ on:
       # the POMs on the way to the root, and the build setup of the reactor (ADR-036). Other changes below core-root/
       # do not change the image and skip this build.
       - 'codex-root/codex-data/src/main/resources/db/**'
-      - 'codex-root/codex-data/src/main/java/de/paladinsinn/torg/codex/data/migration/**'
+      - 'codex-root/codex-data-open/src/main/resources/db/**'
       - 'codex-root/codex-data/src/main/docker/**'
       - 'core-root/torg-images/src/main/resources/db/**'
       - 'codex-root/torg-codex/pom.xml'
@@ -37,7 +38,7 @@ on:
     branches: [ "main" ]
     paths:
       - 'codex-root/codex-data/src/main/resources/db/**'
-      - 'codex-root/codex-data/src/main/java/de/paladinsinn/torg/codex/data/migration/**'
+      - 'codex-root/codex-data-open/src/main/resources/db/**'
       - 'codex-root/codex-data/src/main/docker/**'
       - 'core-root/torg-images/src/main/resources/db/**'
       - 'codex-root/torg-codex/pom.xml'
@@ -115,8 +116,8 @@ jobs:
         echo "SHORT_SHA=$(git rev-parse --short HEAD)" >> "$GITHUB_ENV"
 
     # Unit tests include LiquibaseChangelogGuardTest (applied changesets are immutable).
-    - name: Build codex-data and torg-images
-      run: ./mvnw package -U --batch-mode --no-transfer-progress -pl :codex-data,:torg-images -am
+    - name: Build codex-data, codex-data-open, and torg-images
+      run: ./mvnw package -U --batch-mode --no-transfer-progress -pl :codex-data,:codex-data-open,:torg-images -am
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -159,7 +160,7 @@ jobs:
         # The changesets must carry the file names the application records; anything else would make
         # Liquibase re-run them against databases migrated by the application.
         UNEXPECTED=$(psql -At -c "SELECT filename FROM databasechangelog
-          WHERE filename !~ '^db/(changelog|load)/' OR filename LIKE '%torg-codex.changelog-master%'")
+          WHERE filename !~ '^db/(changelog|load)/' OR filename LIKE '%changelog-master%'")
         if [ -n "${UNEXPECTED}" ]; then
           echo "unexpected changelog file names:"; echo "${UNEXPECTED}"; exit 1
         fi

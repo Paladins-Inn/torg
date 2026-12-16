@@ -27,6 +27,8 @@
     <module>codex-domain</module>
     <module>codex-application</module>
     <module>codex-data</module>
+    <module>codex-data-test</module>
+    <module>codex-data-open</module>
     <module>torg-codex</module>
   </modules>
 </project>

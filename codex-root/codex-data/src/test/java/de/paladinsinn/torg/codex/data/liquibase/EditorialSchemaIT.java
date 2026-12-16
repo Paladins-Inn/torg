@@ -12,39 +12,37 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/**
+ * The editorial columns {@code editorial_revision} and {@code slug_seed} of the schema master (ADR-047): writers that
+ * do not know them still work, and rows stay unchanged when the schema master runs again on a database it built.
+ */
 @Testcontainers
 class EditorialSchemaIT {
+    private static final String SCHEMA_MASTER = "db/changelog/codex-schema.changelog-master.yaml";
     @Container
     static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:19-alpine");
 
     @Test
-    void freshAndUpgradedDatabasesAcceptLegacyWritersAndPreserveRows() throws Exception {
-        var root = source("public");
-        var admin = new JdbcTemplate(root);
-        for (String schema : new String[]{"fresh", "upgraded"}) {
-            admin.execute("create schema " + schema);
-            var source = source(schema);
-            var jdbc = new JdbcTemplate(source);
-            UUID old = UUID.randomUUID();
-            if (schema.equals("upgraded")) {
-                migrate(source, "db/changelog/torg-data-entity.yaml");
-                migrate(source, "db/changelog/data-fix-lists.yaml");
-                insertLegacy(jdbc, old);
-            }
-            migrate(source, "liquibase/catalog-schema-only.yaml");
-            if (schema.equals("upgraded")) assertLegacy(jdbc, old);
-            UUID after = UUID.randomUUID();
-            insertLegacy(jdbc, after);
-            assertLegacy(jdbc, after);
-            assertThat(jdbc.queryForObject("""
-                    select count(*) from information_schema.columns where table_schema=current_schema()
-                    and column_name='editorial_revision' and is_nullable='NO' and data_type='bigint'
-                    """, Integer.class)).isEqualTo(17);
-            assertThat(jdbc.queryForObject("""
-                    select count(*) from information_schema.columns where table_schema=current_schema()
-                    and column_name='slug_seed' and is_nullable='YES'
-                    """, Integer.class)).isEqualTo(17);
-        }
+    void freshDatabaseAcceptsLegacyWritersAndPreservesRows() throws Exception {
+        var source = source("public");
+        var jdbc = new JdbcTemplate(source);
+        migrate(source, SCHEMA_MASTER);
+        UUID before = UUID.randomUUID();
+        insertLegacy(jdbc, before);
+        migrate(source, SCHEMA_MASTER);
+        assertLegacy(jdbc, before);
+        UUID after = UUID.randomUUID();
+        insertLegacy(jdbc, after);
+        assertLegacy(jdbc, after);
+        // 14 product-bound areas, publications, and tags; the baseline never creates torg_article.
+        assertThat(jdbc.queryForObject("""
+                select count(*) from information_schema.columns where table_schema=current_schema()
+                and column_name='editorial_revision' and is_nullable='NO' and data_type='bigint'
+                """, Integer.class)).isEqualTo(16);
+        assertThat(jdbc.queryForObject("""
+                select count(*) from information_schema.columns where table_schema=current_schema()
+                and column_name='slug_seed' and is_nullable='YES'
+                """, Integer.class)).isEqualTo(16);
     }
 
     private static void insertLegacy(JdbcTemplate jdbc, UUID id) {

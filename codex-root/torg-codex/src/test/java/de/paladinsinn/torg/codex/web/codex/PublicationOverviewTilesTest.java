@@ -34,7 +34,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /**
  * Publication overview as tiles like on the homepage: publisher logo (Ulisses Spiele / Infiniverse), the
- * DriveThruRPG "owned" marker, no visible codex id, and the clickable store link on the detail page.
+ * DriveThruRPG "owned" marker, no visible codex id, and the clickable store link on the detail page. The publications
+ * are synthetic base data of {@code codex-data-test} (ADR-047): a Ulisses publication with the store product of the
+ * library fixtures, and a third-party publication.
  */
 @Import(de.paladinsinn.torg.codex.TestcontainersConfiguration.class)
 @SpringBootTest
@@ -43,8 +45,8 @@ class PublicationOverviewTilesTest {
     private static final RequestPostProcessor LIVING_LAND_OWNER = user("tiles-living-land-owner")
             .authorities(List.of(new SimpleGrantedAuthority("ROLE_sourcebook-living-land")));
 
-    private static final String LIVING_LAND = "Living Land Sourcebook";
-    private static final String BONEYARD = "The Boneyard";
+    private static final String LIVING_LAND = "SYN Living Land Sourcebook";
+    private static final String BONEYARD = "SYN Third Product";
 
     @Autowired
     private WebApplicationContext webApplicationContext;
@@ -78,7 +80,7 @@ class PublicationOverviewTilesTest {
         assertThat(tile(html, BONEYARD))
                 .contains("publication-tile-logo-infiniverse")
                 .contains("aria-label=\"Infiniverse\"")
-                .contains("Kevin Elmore")
+                .contains("SYN Third Party Press")
                 .doesNotContain("publication-tile-logo-ulisses");
     }
 
@@ -89,7 +91,7 @@ class PublicationOverviewTilesTest {
         assertThat(html).doesNotContain("Codex ID");
         assertThat(visibleText(html))
                 .doesNotContain("sourcebook-living-land")
-                .doesNotContain("infiniverse-kevin-elmore-the-boneyard");
+                .doesNotContain("syn-third-product");
     }
 
     @Test
@@ -105,7 +107,7 @@ class PublicationOverviewTilesTest {
 
     @Test
     void htmxSearchUpdatesRenderTilesToo() throws Exception {
-        String html = render(get("/publications").param("q", "Boneyard").header("HX-Request", "true")
+        String html = render(get("/publications").param("q", "Third Product").header("HX-Request", "true")
                 .header("HX-Target", "catalog-results"));
 
         assertThat(html).doesNotContain("<html").contains("publication-tile").contains(BONEYARD)

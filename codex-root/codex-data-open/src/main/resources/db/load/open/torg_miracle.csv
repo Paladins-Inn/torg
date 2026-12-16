@@ -1,0 +1,195 @@
+id,name,clearance_level,axiom,casting_time,dn_level,dn_text,range,duration,text,editorial_revision,slug_seed
+"004ff669-27dd-4aed-8f03-2eccaa1ba8de","Treeskin",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"00f87932-2f98-4594-b736-a58bfcea4770","Breathe Fire",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"0138d1a2-f0d7-4a06-af8a-107b3acf5fec","Penance",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"025e07a6-4a9b-4383-aaaa-62bbfcd9cf3a","Shali's Blessing",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"04255fb5-8a98-4267-9f34-9b0d89a3fdab","Unlife",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"072c4806-b418-42f8-9431-0e97ecdeaf70","Rood Awakening",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"089e5833-82bf-4a27-88b1-cee248b50187","Balancing Act",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"0fc12ff2-ebac-4c34-80f7-76747c0830ca","Cybercommunion",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"143cd870-4657-4222-b002-13979e0ea780","Strength of the Righteous",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"158ec7f4-a13b-4102-b6c7-eaf5fa6743ee","Ride Beast",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"1edc24ca-e387-4b95-84c8-2c70f2910ac5","Osiris´ Judgement",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"20b027c6-0957-4700-86d2-3970c91d3b4e","Lanala's Embrace",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"223e6b80-2ca0-4e6b-ad42-8824b68b4071","Mend Corpse",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"29ee5a84-c628-427a-aede-0dc1a56f36fb","Battle Vigil",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"2fb82beb-d35e-429f-86e1-c9491b5305ac","Grasping Vines",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"32c9abfc-c728-4108-a783-7b30ee42b0c5","Commune with Spirits","α","5","1 minute","CHALLENGING","","5 meters","5 minutes","This miracle allows the invoker to talk to whatever spirits are appropriate to his mythos. A Christian might speak to the restless shades while a Sioux shaman communes with nature spirits.
+Invoking the dialogue assumes the character is in a place where the spirit should be present - a church for saints, a stream for water spirits, a great tree for a nature spirit, etc. If not and the mythos allows communication with the spirits outside their usual domain, the caster suffers a −4 penalty. The Game Master may also decide it's just not possible in certain situations—there are likely no earth spirits aboard an airplane, for example.
+Spirits know different things depending on the type, and see things from their perspective. They are not omniscient and generally only have knowledge of subjects directly connected to their former life for the dead or their local area for animal spirits and the like. Unlike the *speak with dead* spell, this miracle compels the spirit to tell only truth — though it may be vague or difficult to understand as the Game Master sees fit.
+The chosen may ask a single question with a Standard success. Once contacted, spirits are unavailable again for a scene.
+**Successlevel:**
+• **Good:** Two questions
+• **Outstanding:** Three questions","0",NULL
+"32f58b93-aca8-4f50-91c1-ab64cf138374","Blind",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"35feb1e0-4fcd-4228-8d8c-79ed72444f3f","Ward Cold",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"36dc4489-7c33-47ff-80aa-bead05d9f493","Wings of Light",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"39aab695-94da-4f9a-a4f5-d81f3e841286","Command Undead",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"3ae2651b-f7b0-401e-b8b3-b1181647d844","Soothe","α","7","1 action","STANDARD","","5 meters","Instant","*Soothe* sends out a refreshing wave of energy to the invoker and allies in range. Those affected instantly recover 2 [shock].
+**Successlevel:**
+• **Good:** The affected recover 3 [shock]
+• **Outstanding:** The affected recover 4 [shock]","0",NULL
+"3d41a41d-0140-477b-8626-a144e427c5ba","Summon Storm",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"4339096a-522c-4492-b0f5-6ddd6b08987c","Reboot Device",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"43b80b73-212b-4b14-b75a-0599d1bf31af","Bloodlust",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"4622de88-d7c0-4af5-9bff-b946fe2d4aa6","Call Animals","α","8","1 minute","STANDARD","","1 kilometer","1 hour","The blessed of many religions find comfort in nature's beasts. This miracle draws them from the area, if they exist there (GM's call). Once completed the creatures arrive on the invoker's next turn.
+Calling such creatures doesn't mean control, however. That must be done via *commune with animals* (below). Those who want to run with the beasts must take care that they are not eaten by them.
+A Standard success summons a flock of sparrows, a few foxes or cats, etc., or a single large creature such as a wolf, bear, or crocodile. The miracle worker doesn't have to see the animals to call them.
+**Successlevel:**
+• **Good:** The caster can summon 1 [BD] of crocodiles, wolves, lions, or similar size creatures
+• **Outstanding:** The caster can summon 2 [BD] of the creatures listed under a Good success, or a single Large or Very Large creature such as a dragon or tyrannosaurus rex (in the Living Land). Remember, *call animals* doesn't grant control, however!","0",NULL
+"46ea7424-083f-45a2-8d4c-3b2e22b0a1c4","Wither","α","16","1 action","","Target's faith or Spirit","5 meters","Instant","This dark miracle drains the life force of any living thing it touches.
+With a successful *faith* roll, the invocation causes 12 damage that ignores all physical armor. *Wither* works only on living things—it has no effect on objects, constructs, undead, etc.
+**Successlevel:**
+• **Good:** Damage +1 [BD]
+• **Outstanding:** Damage +2 [BD]","0",NULL
+"476032d6-eb15-410e-bb8f-fc0a49e37db0","Uncounted Spears",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"4b3eda09-7476-4f85-8dcf-9dae5bd20a3b","Healing","α","10","1 action","STANDARD","","Touch","Instant","Perhaps the most important ability a chosen one brings to a band of Storm Knights is her ability to heal. Whether she's patching up her teammate's [wound] or winning over injured villagers, *healing* is a critical skill.
+The invoker's total is modified by the target's [wound] penalties (as well as the caster's if he happens to be [wound]ed). A success heals 1 [wound], all [shock], and removes KO.
+*Healing* may only be attempted on a single individual once per scene—choose wisely! If Maru is injured in a fight and healed by Father Damien, he won't be able to heal her again until the next scene. He could still use *first aid* on her, and may use *healing* on his other comrades.
+**Successlevel:**
+• **Good:** 2 [wound] are healed
+• **Outstanding:** 3 [wound] are healed","0",NULL
+"4b8f7be0-4093-45f8-b084-c46c72a4374f","Cure Disease","α","10","1 minute","EASY","","Touch","Instant","*Cure disease* eradicates any sort of malignant condition, infection, or malady. This doesn't heal the victim of any damage she's already sustained, it simply removes the disease or illness and stops any future symptoms.
+A character may only attempt to *cure disease* once for each particular malady, per person. The same person may attempt to cure a new disease on the same patient, should he contract one.
+A Standard success cures common ailments like colds. Additional successes are required for more advanced diseases.
+**Successlevel:**
+• **Good:** Flu, pneumonia, most infections caused by non-supernatural creatures
+• **Outstanding:** AIDS, cancer, or infections caused by supernatural creatures","0",NULL
+"530817fb-f34b-4e8d-9983-a3cafd8dfcf8","Meditation",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"540e8c07-0541-4960-b25a-98687ad95b0b","Pass Without Trace",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"58f95232-0f0d-49df-afeb-619e34cffa0f","Holo Savant",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"59257ed2-a776-4157-b0df-4ac64fb63529","Net Damnation",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"5a5de0ac-0fbe-406a-bd69-cf8b63dfae4c","Contort",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"5e14008f-3832-4208-9544-edd6bc21bfe5","Flame Aura",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"5f635891-16ad-4845-9443-a03b4934a44a","Curse","α","9","1 action","","Target's faith or Spirit","25 meters","3 rounds","*Curse* diminishes a foe's luck, challenging his faith in the very forces that drive him, whether they be religious, personal, or otherwise.
+A *cursed* individual suffers a −1 penalty to all skill or attribute totals. Powerful casters can Multi-Target to affect large numbers of the faithless.
+**Successlevel:**
+• **Good:** −2 penalty
+• **Outstanding:** –3 penalty","0",NULL
+"5fa2bdb3-3181-44f9-bb2a-b87e11d794d8","Plague",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"6081e86f-940e-44c4-9ccf-958118119967","Resurrect",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"609801cf-d086-4606-a16a-9c10d0a78df9","Banish","α","9","1 action","","Target's willpower or Spirit","5 meters radius","Instant","*Banish* repels spirits, ghosts, or other ethereal beings back to whatever nether realm they came from. The invoker should not linger in such haunted places, however, for even *banished* spirits can return!
+Compare the invoker's *faith* total to the *willpower* or *Spirit* of every such entity within five meters of the caster. Creatures affected fade into nothing for 15 minutes.
+**Successlevel:**
+• **Good:** Affected entities are banished for one hour
+• **Outstanding:** Affected entities are banished for one day","0",NULL
+"60e18472-61b0-4f9d-a4ca-2111ca289d06","Drain Life",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"64033718-6fee-4be4-a8de-f7a62be44eb7","Snake Staff",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"65900558-c813-4ca5-9ae7-5c555e19760b","Touch of Time",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"65ca80b4-c361-4604-a81e-40ffad3b96c0","Palan's Staff",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"65cd49d0-c0c7-4bca-9ebe-cc7ab5ba8290","Thrice Cursed",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"6650ac76-b4db-4d3b-b433-72edceb8d9fa","Paralyze",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"679e3bc1-7f29-4144-a0b4-7ed0bf9eecbe","Preserve",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"69a21558-298e-410f-b639-a13d2b9d8cb7","Infernal Judgment",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"6a34ecf0-1b11-4972-865c-480ea2933f61","Pronouncement of Doom",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"6a779d70-e026-44ab-b162-df3ce1975792","Elmiir's Assistance",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"70f88b7f-52df-4188-8853-6d487215ba86","Theosis",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"75cfe954-cffd-42e3-bb81-f17143a7612b","Break Storm",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"7ace9771-a6cc-4f2f-aab3-1ca94768feb5","Thrice Damned",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"7c6facfe-b1f7-4a64-a43d-e7cc61234633","Dream",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"7d09d751-ce02-4f6a-8e68-fb2fcaa832c2","Salt Suffering","α","18","1 action","","Target's dodge or Dexterity","5 meters","Instant","Salt suffering draws the salt out of a living creature's body. The base damage is 10, but ignores any Armor.
+**Successlevel:**
+• **Good:** Damage +1 [BD]
+• **Outstanding:** Damage +2 [BD] and target is Fatigued for one round","0",NULL
+"7e7915a0-6a64-4c13-b616-772c9e7bb636","Wings of the Hawk",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"821a0502-811a-4f53-8b4e-f2d2ce17cd80","Hunter's Ear",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"82ccc48c-aa7c-4fa1-b32f-91e8b82dbcbd","Invoke Lanala",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"831a2cde-00ef-4082-a1c0-a6843f80a5a2","Fanaticism",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"858fc132-71d0-4040-bfbc-be5b741654ae","Bless","α","9","1 action","STANDARD","","5 meters radius","3 rounds","*Bless* surrounds and infuses the caster and his allies with spiritual energy that boosts their physical or mental abilities. The priest chooses any one attribute and calls on his deity to enhance it. ""May the Lord give us the might of Daniel in the Lion's Den!"" increases *Strength*, for example. Or ""May Vishnu grant you clarity!"" might enhance *Mind*.
+If successful, every ally in range adds +1 to that attribute. Increasing *Strength* or *Spirit* does not increase the derived statistics of Toughness and [shock], however.
+**Successlevel:**
+• **Good:** Duration increases to 1 minute
+• **Outstanding:** As Good, and the attribute increases by +2","0",NULL
+"870ec3f0-4396-4a98-99eb-29f427b28694","Summon Aengel",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"8da42ffb-a06f-4674-86e7-6635447d3b72","Raise Dead Things",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"8da588b0-3300-4908-ae72-ae01bbbc58fe","Conjure Poison",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"8f752f72-4870-46cb-b81f-45ac51f3396b","Incognito",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"94f4fb3d-e956-41dd-ba5e-9c4dfbda60e1","Word of the Gods",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"96cc5ba3-8d90-4d91-a418-acbda3c232fa","Enhance Energy Weapon",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"971a84e2-2f3f-478d-a020-e47b9c238138","Turn Undead",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"972a13ed-954a-40fb-93c5-f839d4e2e85e","Prophecy",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"9b779b78-00db-4bf3-bc04-059c8b03635a","Cleanse",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"a0735b3f-09b3-4d20-92cd-17d5bd56bfd6","Computer Empathy",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"a29fa81b-1333-4939-a39d-e0dfbc03ce1e","Regenerate",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"a80ce429-0c77-4b06-aa98-2717aa21bb7b","Animate Mummy",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"a81e15c6-d713-497d-b067-80c27f1dd899","Sundew",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"aa5e48d0-f7f0-4f82-b58f-4df0c94c4be0","Animal Rage",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"ab229d71-84b2-4473-be00-7203a83646c5","Captivate",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"ab3989cf-e262-4e84-bab7-cd13ba26ee42","Ward Magic",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"ace2694d-8b6e-4f41-8e4d-53fa28b18019","First Strike",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"ad881c8e-733c-410d-bb8c-3eff992fed32","Sins of the Flesh",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"af2183f6-86f0-4c23-83a3-077baab81664","Pillar of Salt",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"b0fa19b1-0d3c-4689-b9e3-66b2940e035a","Scarab Swarm",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"b23e3184-4bde-4f4c-bb60-dbcb335058a3","Purge Magic",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"b3451893-b4cd-4987-a247-9a0e3af1668f","Bounty","α","10","3 minutes","EASY","","10 meters","Permanent","*Bounty* multiplies a single meal of food and water so that more may partake. The food also becomes more succulent and nutritious. A Standard success doubles the available food.
+Invoking the *bounty* requires a prayer of about three minutes. Additional success increases the amount of food, as shown below. Once the miracle is invoked, the caster cannot invoke it again until that food is consumed.
+A caster with *bounty* virtually ensures survival tests for food and water, but doesn't help with shelter if that's a concern.
+**Successlevel:**
+• **Good:** ×3 the available food
+• **Outstanding:** ×5 the available food","0",NULL
+"b42a1175-a068-4e33-86b5-87fbf786c9d8","Doom",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"b5adc35e-09c4-43f4-a8a3-bb384263293f","Bone Blades",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"bd6b1e8f-869c-48d7-b146-baf1d9a361ea","Node Scrambler",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"c053ac4f-ed69-4ab9-bbe5-2d061ca515e7","Holy Water",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"c062f085-d862-426a-b44e-5f17596e7852","Shape Plant",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"c3f334a6-5ea0-47a0-8206-ed54c23585e3","Ward Enemy","α","8","1 action","STANDARD","","5 meter radius","Concentration [concentration]","*Ward enemy* protects the faithful from supernatural beings that prey on or seek to harm humanity.
+To cast, the invoker must brandish a holy symbol, recite prayers, or otherwise clearly call on the source of his power, making him an obvious target for the taunts of spirits, demons, or other antagonists likely to be affected.
+While the ward is active, all allies within five meters add +1 to their defenses versus supernaturally evil creatures and their attacks. The bonus counts toward both physical and interaction defenses.
+**Special:** This miracle may be attempted without the Miracles Perk if the *faith* prerequisite is met.
+**Successlevel:**
+• **Good:** Those protected add +2 to all defenses
+• **Outstanding:** As the Good result, and supernaturally evil creatures who *fail* an attack against any of the protected individuals are Stymied [stymied]","0",NULL
+"cc252377-bde3-4494-8be5-1a7e5b3cb9b0","Control Animal",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"cd8caf89-444d-4001-bdf3-3014c0e3369d","Ash Cloud",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"cf3b1b34-a9e2-441c-b65e-f3cdc7661c12","Bless Missile",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"d501b05f-78bf-4e39-8a61-a9314fe9842e","Break Curse",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"d867d548-e491-46fb-b947-8f71c8e95a59","Ward Flames",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"de470de0-c3c1-40c9-984b-85fc33863ed3","Commune with Animals","α","6","1 action","STANDARD","","10 meters","5 minutes","Speaking with beasts is a rare but ancient tradition in certain cultures. Most animals are very simpleminded and can only communicate basic ideas. Most can only count to about three and cannot understand human speech. They can communicate whether people they encountered spoke happily, calmly, angrily, etc., however.
+The miracle affects all animals of the same type in Range, all wolves, all ravens, etc. *Commune with animals* doesn't summon the beasts, however. They must be present or attracted somehow, such as by the *call animals* miracle.
+**Successlevel:**
+• **Good:** The animal also obeys basic commands if instructed, as long as it doesn't recklessly endanger its life
+• **Outstanding:** The animal obeys basic commands even if it means danger or certain death","0",NULL
+"debf074a-36be-4631-be72-238ef2757e94","Crucifixion",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"e3263870-57d9-4586-9ede-65619d5974fb","Lightning Strike","α","16","See below","","Target's dodge or Dexterity","100 meters","Instant","*Lightning strike* is a rare display of divine wrath. To invoke it, the blessed individual spends one entire turn doing nothing but castigating a single foe. The caller must be able to see his foe when the miracle begins, and may only take simple actions during this turn.
+While the lightning builds, tendrils of holy power, storm clouds, and arcs of electricity gather around the invoker. If he is injured during this time, he must make a *willpower* or *Spirit* test, see **Concentration [concentration]**, 197.
+On his next turn, he may use an action to complete the invocation and make his *faith* test. If successful, the target is struck by a bolt of lightning that causes 20 damage, AP 4.
+There is no penalty for range, cover, or darkness. Perks and other spells, miracles, powers, or supernatural abilities apply normally.
+*Lightning strike* may only be used once per scene— such forces do not lend their attention lightly!
+**Successlevel:**
+• **Good:** Damage +1 [BD]
+• **Outstanding:** Damage +2 [BD]","0",NULL
+"e40aee58-4b09-4dab-8c60-f58abd0ef815","Sculpt Bone",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"e4b34961-eb0d-4024-8112-e4448604c404","Recall Spirit",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"e4dabd57-f019-4462-8738-4d75340d55f1","Part the Sea",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"e6e6d3f9-f33b-4bfd-8455-3e75ab29ba0d","Hellfire","α","16","1 action","","Target's dodge or Dexterity","5 meters","Instant","*Hellfire* projects a gout of flame from the invoker's outstretched palm. The flames deal 13 fire damage.
+**Successlevel:**
+• **Good:** Damage +1 [BD]
+• **Outstanding:** Damage +2 [BD]","0",NULL
+"e6f48e58-fd16-40f0-b55e-a7df33c48ada","Enhance Drone",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"e8f1e7dd-ba6a-482e-846b-413e77ee93f4","Crisis of Faith",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"ec6bd155-3109-46a3-9e81-a1708b4be42f","Strike","α","12","1 action","STANDARD","","Touch","3 rounds","Sometimes even the most peaceful of the chosen must pick up the staff. This powerful miracle makes sure that staff packs a punch. *Strike* affects a single melee or missile weapon, no Multi-Targeting is allowed.
+*Strike* increases the damage value of a weapon by +1. It doesn't matter if the weapon is ranged or designed for melee—its base damage is still increased. *Strike* must be cast on a weapon, not ammunition.
+A weapon blessed with *strike* counts as magical for purposes of affecting foes with the Ethereal or similar abilities that generally ignore normal weapons.
+**Successlevel:**
+• **Good:** Damage +2
+• **Outstanding:** Damage +3","0",NULL
+"ecf12fe3-a99b-4abf-b810-781794b9c79f","Sandstorm",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"ef8c8e1c-65b5-4a4b-ab4c-0479af21d52b","FortLite",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"f0ae35d3-4422-4248-8fea-fec14e66e965","Kill",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"f10cadae-c003-43bf-8ab8-66d27cd967fb","Cure Poison",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"f21a9193-361d-43ab-bcbd-f1287d46789e","Earthquake",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"f33677ec-ccc2-47d8-a979-d1ca3052c477","Blinding Dust",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"f38606bc-bb74-4ce4-8548-3bd3d72b0dc4","Fear of God",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"f45dd3a8-6c10-4088-87a0-f42354810150","Death Shout",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"f6cee875-dbc3-4dcc-85db-08abd2fbaf0b","Summon Drone",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"fa0af316-4c0a-4a11-8763-0f731586e82a","Sicken",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"fdbd921d-f75e-4091-806c-32393f7e19a9","Empower Ankh",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"fe0895c1-3c4e-48d9-a7a3-488ec9d9fe7d","Repel","α","10","1 action","STANDARD","","5 meters","Instant","Sometimes a holy champion simply needs to clear a path through his foes or humble a nonbeliever with a visible display of otherworldly might.
+*Repel* summons an invisible force radiating out from the caster in a circle that pushes away all hostile characters and creatures (allies are unaffected).
+The force has *Strength* equal to the invoker's *faith* and affects those enemies of equal or lesser Strength. Those affected are pushed back five meters and Stymied [stymied].
+**Successlevel:**
+• **Good:** The effective *Strength* is equal to *faith* +2
+• **Outstanding:** As a Good result, and the foes are Very Stymied [stymied2]","0",NULL
+"fe466dbf-f0ae-470c-9aee-66e4066e852d","Yin and Yang",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"ffc00d03-d7ce-4384-a8d6-e34330cfb330","Walk on Water",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL

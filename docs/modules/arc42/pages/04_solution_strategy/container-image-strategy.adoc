@@ -55,7 +55,7 @@ The following table lists the images of the Torg Codex today.
 | Smoke test of the workflow
 
 | Full database updater
-| `codex-root/codex-data/src/main/docker/build-full-image.sh`
+| `tools/build-full-image.sh` of `torg-data-closed`
 | `quay.io/klenkes74/torg-codex-db-update` (private)
 | All changelogs and data loads, including the proprietary ones
 | `PreSync` job in the cluster
@@ -394,7 +394,7 @@ The following table lists the build scripts and files that change.
 | Replaced by the image builds of `codex-data` and `codex-data-open`
 
 | `build-full-image.sh` and the `Dockerfile` of the database updater
-| `codex-root/codex-data/src/main/docker/`, Maven build of `:codex-data,:torg-images`
+| `tools/` of `torg-data-closed` and `codex-root/codex-data/src/main/docker/`, Maven build of `:codex-data,:torg-images`
 | Replaced by the workflow of `codex-data-closed` in `torg-data-closed`
 
 | `build-and-push-images.sh`

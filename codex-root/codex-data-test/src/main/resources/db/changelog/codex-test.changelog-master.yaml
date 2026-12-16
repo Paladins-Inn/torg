@@ -1,0 +1,10 @@
+# Test master changelog of the Torg Codex (ADR-047): the schema master of codex-data, followed by the synthetic base
+# data of codex-data-test in the final schema. Only tests use it. A guard checks that it includes the schema
+# changesets completely and in order.
+databaseChangeLog:
+  - include:
+      file: codex-schema.changelog-master.yaml
+      relativeToChangelogFile: true
+  - include:
+      file: ../testdata/codex-testdata.yaml
+      relativeToChangelogFile: true

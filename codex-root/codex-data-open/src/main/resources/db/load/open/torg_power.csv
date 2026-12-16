@@ -1,0 +1,157 @@
+id,name,clearance_level,axiom,casting_time,dn_level,dn_text,range,duration,text,enhancements,limitations,editorial_revision,slug_seed
+"11617dbf-c5ae-40ee-bbf3-58624db5d922","Clarity","α","23","1 action","","Target's willpower or Mind","5 meters","Instant","*Clarity* removes all harmful psionic influences from a subject, effectively acting as *dispel magic* for psychic effects. It can be used to eject a *clairvoyant* or *mind controller*, clear *confusion*, or restore *altered memories*.
+**Success Levels:**
+• **Good:** The recipient's willpower increases by +2 for the next minute
+• **Outstanding:** The recipient's willpower increases by +4 for the next hour","","","0",NULL
+"126aa51e-849e-4fb4-ac6d-e137e50915a6","Clairvoyance","α","23","1 action","","Target's willpower or Mind","100 kilometers","Concentration [concentration]","*Clairvoyance* allows a psychic to see through another's eyes. The psi must have line of sight to the target when the power is activated, but doesn't need visibility to maintain the connection. With a standard success, the victim knows she's being observed. Those unfamiliar with psionics may not understand that there's a voyeur in their minds, but definitely know they're being observed.
+**Success Levels:**
+• **Good:** The psi can hear through the target's ears
+• **Outstanding:** The target doesn't realize the power is active","","","0",NULL
+"1486fdad-fd87-4960-b568-888f3fe6c2c0","Wipe Memory",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"170b237f-0966-401d-8009-22a3d1212957","Deja Vu",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"2ab1a649-04ee-4e78-b950-23af3668c64d","Dissipate Energy",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"2e7a4518-9322-464a-8bd9-277b53959abe","Wallrunner",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"342c18ab-2a1c-40b9-a344-fa95ded0db9d","Mind Control","α","25","1 action","","Target's willpower or Mind","50 meters","Concentration [concentration]","*Mind control* is a sinister power that allows the psionicist to inhabit and control another person's body. The psi can only direct this power at a single target. After establishing control, the psi may use her actions to move and act with the target's body—or both by using Multi-Actions. The victim may be made to perform actions using his own skills and abilities, but may not be forced to spend [possibilities].
+A controlled target must sacrifice an entire turn to attempt to break free—he may take no other actions whether he's successful or not. To break free, the target tests *willpower* or *Mind* against the psionicist's *telepathy* skill. If successful, the power ends.
+Once a victim breaks free, she may not be subject to *any* other *mind control* for the rest of the scene.
+**Success Levels:**
+• **Good:** The target suffers a −1 penalty on attempts to break free
+• **Outstanding:** The target suffers a –2 penalty on attempts to break free","","","0",NULL
+"369791d5-9f80-4288-9286-56b81cf97e24","Strangle","α","22","1 action","","Target's willpower or Mind","50 meters","Concentration [concentration]","Invisible but deadly, strangle is a frightening technique where a telekinetic squeezes blood vessels or organs inside a foe.
+Victims of the attack suffer 2 [shock].
+**Success Levels:**
+• **Good:** The attack causes 3 [shock]
+• **Outstanding:** The attack causes 4 [shock] and the target is Stymied [stymied]","","","0",NULL
+"36b24df6-5fd6-43d6-87e9-084658807c3e","Inflict Joy",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"36b38f30-9eac-407b-b3db-3c6ab29edd9a","Fulgurkinesis",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"3a7ca058-1073-4990-95c2-1ee6d6f7f3e6","Empower Id",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"468c87fd-ebf6-4285-9c57-48f31a76a316","Disguise Reality",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"46f2315c-37a1-4f3a-98a5-91f30c8e24ab","Invigorate",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"49b58dee-0dfc-44a1-aa04-123e04fed679","Change Sound",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"4a8a5c41-4870-4152-bc50-13ae485a1d7e","Mind Sense","α","21","1 action","EASY","","50 meters","Concentration [concentration]","*Mind sense* reveals the presence of any and all sapient creatures within the psi's range. A basic success reveals the number of contacts and whether they are of human or animal intelligence. Additional successes increase the Range and the information provided. Subjects don't need to be within line of sight, only within range.
+**Success Levels:**
+• **Good:** Range of 100 meters and the subject's general status: excited, passive, or hostile
+• **Outstanding:** The subjects' general intentions or surface thoughts are detected as well. This includes any psionic potential or activity","","","0",NULL
+"4b543119-47ca-4972-810f-84b50581442d","Alter Object",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"4e1fc523-4716-4a03-9ed4-4fbfdaeac9d5","Datakinesis",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"564cfb48-f171-418a-9f7b-241265185f11","Synergy",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"56c7fc1a-76b0-476f-80ee-9526accb7aa1","Psychic Deception",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"58d8ff7d-caf7-47c5-ab13-dbc19e8d47b9","Reshape Reality",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"5bdf4998-e1af-4ab0-99b2-787cf55c4b45","Hound",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"5e8e4d03-00d4-4997-90e4-3934ba3241fd","Updraft",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"68066888-72a8-4a03-bde6-d610d8904a3e","Read Mind","α","23","1 round","","Target's willpower or Mind","10 meters","1 minute","All psis consider this an intrusive power and a violation of sentient rights. Whether one actually *cares* about that or not is another matter, and of course some Storm Knights may feel they have no choice in the most dire situations.
+A Standard success detects surface thoughts and emotions, but the target knows something is happening. If he's familiar with psionic powers, he knows his thoughts are being read. Only one *read mind* may be be attempted on a particular target per scene. Additionally, if the target is *reality*-rated they always know that someone is trying to read their mind and the test is a contest instead.
+Successlevel:
+• **Good:** Important memories are detected and the target doesn't know he's being scanned
+• **Outstanding:** The target's mind is an open book. If the target doesn't know something, however, due to a repressed memory or even brain damage, the psi only picks up that something is missing","","","0",NULL
+"6f21ffad-bd82-4173-b203-f8445c1d42e4","Ancestral Weapon",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"7824674d-d982-43ff-a239-2a7373e12eda","Restore Spirit",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"7b25b8ac-da25-4de8-8236-1950ab533e46","Psychometry","α","22","1 minute","STANDARD","","Touch","Concentration [concentration]","The psychic can read strong emotions or mental images that cling to an object. She must handle the object and concentrate for a minute to get any impressions at all.
+On a Standard success the psionicist sees images of how the object was generally used in the past. Note that this provides the combination for keypads or safes, and shows an unfamiliar psi how to use otherwise alien devices.
+**Success Levels:**
+• **Good:** The psi sees images of any unusual or intense uses of the object, especially crimes
+• **Outstanding:** The psi gains a clear picture of all the object's notable owners, and how each used it","","","0",NULL
+"7d1573d2-929a-4bb7-a23a-3d0efd128da6","Pyrokinetic Storm",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"7e2b72d4-7c6e-4fb8-b7ca-9f0598826b13","Alter Memory","α","23","1 action","","Target's willpower or Mind","10 meters","Permanent","Worse than reading an unwilling target's mind is rearranging the memories inside. Most psis use it to make a guard forget they saw them or even remove a traumatic incident from a battle-scarred mind.
+A Standard success can alter memories from within the last five minutes. Additional successes can affect earlier thoughts (see below).
+The psi can implant false memories as well, but if an event is implausible, the victim gets a new chance to resist by making a *willpower* or *Mind* test against the psi's *telepathy*. If successful, he sees the implanted memory for what it is. This may only be attempted once per memory.
+See <power:clarity> to recover altered memories.
+**Success Levels:**
+• **Good:** The psi can alter memories from the last hour
+• **Outstanding:** The psi can alter memories from the last week","","","0",NULL
+"7f26841f-36a6-4c1c-bd2d-bb35bbec2413","Foreshadow","α","21","1 action","VERY_HARD","","Self","Instant","The psychically sensitive witness constant possible futures. Sorting through them in a world rich in Possibilities is difficult, but occasionally useful—and life-saving—information can be gleaned.
+If *foreshadow* is successful, the psi may look at the next three cards in the Drama Deck but may not rearrange them.
+**Success Levels:**
+• **Good:** The character may look at and rearrange the top three cards of the Drama Deck
+• **Outstanding:** The character may look at and rearrange the top three cards. He may also discard one of them if he chooses","","","0",NULL
+"7f5cbc0f-68fa-4970-a38a-96bf0d689b1e","Mind Surge",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"8288afba-df2f-4619-bd15-df9172a875df","Atrophy",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"86200b3a-0cf1-4136-8090-bd690877111f","Summon Eidolon",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"86dc7bbe-6e0b-405a-9fd0-4f7e2b6c6929","Celerity",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"874e7164-c7e0-4265-bdab-4b08eb544808","Psionic Static",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"90a0af99-8069-4962-a162-099f95af336d","Confusion","α","23","1 action","","Target's willpower or Mind","50 meters","3 rounds","*Confusion* sends out a wave of psychic energy that confounds foes. The power targets enemies within a Large Blast Radius. Those who are affected suffer a -1 penalty to all actions.
+**Success Levels:**
+• **Good:** Those affected suffer a −2 penalty
+• **Outstanding:** The victims are Vulnerable [vulnerable] as well","","","0",NULL
+"9b819700-6968-43d1-959c-f43697468d23","Aversion",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"9c2a742e-cabc-4913-b25e-2790b9175a28","Mend","α","24","1 hour","STANDARD","","Self","Instant","Psionics with this power can increase their biological self-awareness to such a point that they can actually heal injuries they've suffered.
+An hour of rest and a successful test of *kinesis* removes a [wound]. If the test is failed or the psi doesn't heal all of her [wound], she may simply try again, though each test requires the full hour.
+**Success Levels:**
+• **Good:** The psi heals 2 [wound]
+• **Outstanding:** The psi heals 3 [wound]","","","0",NULL
+"9fb53ad2-c653-46c7-ae2e-8b92407f517e","Telekinetic Strike",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"a6f54f27-43a4-4b2c-8bcf-f492f8a81258","Anticipate",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"a9ef3831-e853-4832-a39c-cd30934757e6","Minor Telekinesis",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"aaddd29d-61a5-4faf-82b9-27756dfd7527","Energize","α","20","1 action","CHALLENGING","","Self","3 rounds","The psi builds up psychic energy and channels it through his nervous system, granting him increased *Strength* and *Dexterity* for the Duration of the power.
+This ability is highly taxing, however. As soon as the power ends, the psi suffers 2 [shock] and a −2 penalty to *Strength* and *Dexterity* for the next minute.
+A Standard success increases *Strength* and *Dexterity* by +1.
+**Success Levels:**
+• **Good:** Strength and Dexterity increase +2
+• **Outstanding:** Strength and Dexterity increase +2 and the psionicist doesn't suffer a penalty after the duration ends","","","0",NULL
+"ab0fc7d5-9ca5-4c0a-a220-9ff2dc5d47f7","Heat Shield",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"b0f43a24-eb66-4f23-b802-95c25fc40916","Relieve Pain",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"b1b49e6e-0220-4a7d-a943-b7852360219a","Psychic Blade",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"b342e06f-3a80-432c-8694-16326bf45cc1","Thicken Air",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"b3ea3f37-24ca-46b1-a973-e8a32e19472c","Awakened Mind",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"b823e888-5850-473b-81cc-0da972323608","Restoration",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"bf985dda-73d5-487a-b3f8-f9289cc926fd","Compelling Voice",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"c58fb7cb-b102-4074-abac-4fa78461faac","Clairsentience",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"c71b054b-ae1f-499d-aab9-be75c0265709","Psychic Shield","α","23","1 action","STANDARD","","Self","Concentration [concentration]","*Psychic shield* protects the psi and anyone else he chooses within a five-meter radius from psionic attacks. Psionic abilities attempting to affect the shielded minds suffer a –2 penalty.
+*Psychic shield* only works against direct attacks or effects such as *pyrokinesis* or *mind blast*. It cannot stop a bench thrown with *telekinesis* from harming someone inside, but it does protect them from being grabbed by *telekinesis* itself.
+**Success Levels:**
+• **Good:** The penalty is increased to –4
+• **Outstanding:** The penalty is increased to –6","","","0",NULL
+"c771e246-15b6-4034-b7ac-a5f505019fc8","Pyrokinesis","α","22","1 action","","Target's dodge or Dexterity","25 meters","Instant","""Firestarters"" cause the very air itself to burst into flame, and can channel it into destructive blasts.
+The attack doesn't suffer any Range penalties, but concealment, Multi-Targeting and the like are considered normally. If the *kinesis* total equals or exceeds the target's *dodge* or *Dexterity*, he's hit for 14 fire damage.
+**Success Levels:**
+• **Good:** +1 [BD] damage
+• **Outstanding:** +2 [BD] damage","","","0",NULL
+"ca04dbe9-8aaa-4211-9dc1-025c30ae9169","Mind Blast","α","25","1 action","","Target's willpower or Mind","50 meters","Instant","Those who specialize in *kinesis* are best known for carnage and mayhem, but telepaths are not to be trifled with, either. *Mind blast* casts a wave of psychic energy at the psi's foes that can stun the weak-willed. The power is unaffected by armor unless it has psychic protection somehow—consider only the target's basic Toughness.
+Success causes 10 non-lethal damage.
+**Success Levels:**
+• **Good:** +1 [BD] damage
+• **Outstanding:** +2 [BD] damage","","","0",NULL
+"cedbc00a-f2fe-4a1a-9e8b-763014d7dc6d","Telekinetic Blast",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"cf6f609d-eb81-49a7-94a4-1c37b3028ea7","Telepathy","α","22","1 action","EASY","","1 kilometer","Concentration [concentration]","Sending and receiving thoughts is considered the most basic power of any officially trained psi, such as those who work for Core Earth's government agencies.
+A Standard success allows the psi to keep up to four other minds in contact as long as she continues to concentrate. It may not use the Multi-Target option.
+The psi must be able to see those she wants to contact if they are unfamiliar to her.
+Unconscious characters cannot be reached.
+If the target is unwilling to be contacted via *telepathy*, the DN is his *willpower* or *Mind* instead. Even if communication is established with an unwilling target, it doesn't allow the psi to read thoughts, only to communicate and hear thoughts intentionally projected by the target.
+**Success Levels:**
+• **Good:** The psi can connect up to 10 minds (including her own)
+• **Outstanding:** The psi can connect up to 20 minds (including her own)","","","0",NULL
+"d16e5d9a-f20d-48b1-b6ea-68630294cf7f","Environmental Adaptation",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"d32d0082-5c4c-41c6-aa35-5e5afa290f02","Sonic Scream",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"dc3d5693-a364-488f-b1a6-7cfd3f2ee182","Cloud Mind","α","23","1 action","","Target's willpower or Mind","10 meters","Concentration [concentration]","Much like the old *Shadow* character from the pulp serials, a psi with this ability can alter others' brainwaves so that she is essentially invisible.
+Once activated, the character is unseen to the target or targets as long as she remains silent or doesn't otherwise attract attention.
+Anyone with reason to believe a hidden individual is present may make a *willpower* or *Mind* test as a simple action to detect them. The DN is the psi's *telepathy* skill. If successful, the psionicist becomes visible to that particular target.
+**Success Levels:**
+• **Good:** Even if the psionicist is revealed, affected targets suffer a −4 visibility penalty against the character so long as the power is maintained
+• **Outstanding:** The character cannot be seen by affected targets even if they realize she's there. Attacks against her suffer a –6 penalty","","","0",NULL
+"dc8d66f4-7256-4255-aabd-b0b64bfd5b96","Telekinetic Barrier","α","23","1 action","STANDARD","","Self","Concentration [concentration]","The psionicist wards off incoming attacks with a barrier of raw telekinetic energy.
+Successful activation adds +1 to all the caster's defenses (*dodge*, *melee* combat, and *unarmed combat*). The bonus follows normal **Stacking** rules, so a character with an actual shield inside a *telekinetic barrier* benefits only from whichever is highest.
+**Success Levels:**
+• **Good:** The bonus is increased to +2
+• **Outstanding:** The bonus is increased to +3","","","0",NULL
+"de9a7c30-7871-470e-a74e-c374426e0c68","Copycat","α","23","1 action","","Target's willpower or Mind","25 meters","3 rounds","When a psi needs to learn something in a hurry, she can simply take it from someone else's mind! Copycat allows her to borrow a number of skill adds from a target, either willing or unwilling.
+The psi must choose a target and the skill to be copied before making her *telepathy* roll. If the target doesn't happen to have that skill, there's no effect. A Standard success grants her one skill add and she is no longer considered unskilled.
+**Success Levels:**
+• **Good:** The psi can copy up to 3 adds
+• **Outstanding:** The psi can copy up to 5 adds","","","0",NULL
+"e199dafd-ee5b-46d3-bc09-17b60639d1ea","Mnemonist",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"e430cbec-7a18-41fd-8012-80378ffa4586","Stall in Time",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"e5916e42-5521-4f34-87a6-15edac231b63","Shift Fate",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"ead8f08a-2932-40c9-902f-15367d5d4fa8","Swap Consciousness",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"eff62a79-108b-4f17-b8a7-5674cfe2d896","Manipulate Possibilities",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"f011cf1f-f85d-49ee-8da3-9b35694913bb","Telekinesis","α","25","1 action","EASY","","25 meters","Concentration [concentration]","Telekinesis allows a psi to move objects with her mind. The psi's *Spirit* is her *Strength* once activated, but she continues to use her own skills as usual. If she wishes to grab a creature, she must use the Grappling rules as normal.
+A psi can move up to two objects at one time (including herself to ""fly""). She must be able to lift the combined weight of the objects, and they move up to her walking speed. In Good and Outstanding results replace Mind with Spirit.
+Successlevel:
+• **Good:** Range of 50 meters and add +2 to the power's effective *Strength*
+• **Outstanding:** Range of 50 meters and add +4 to the power's effective *Strength*","","","0",NULL
+"f2ad2a4d-f960-55cb-80c5-e91b658b22d1","Teleport",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"f72bc2c0-a6e1-48cf-a881-ebc4d4a75477","Biodensity",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"f7d55691-7154-4b5f-8b95-8e0b72b78c38","Awareness","α","19","1 action","STANDARD","","10 meters radius","Concentration [concentration]","*Awareness* senses strong impressions of future danger, increasing her and her allies' defenses while she maintains concentration [concentration]. A success adds +1 to the psi's physical defenses, and those of all her companions in range. It does *not* increase interaction defenses.
+**Success Levels:**
+• **Good:**The psi's and allies' physical defenses are increased by +2.
+• **Outstanding:** As a Good result, plus the Range is increased to 20 meters.","","","0",NULL
+"fbb7631e-5c17-485b-b125-9befd69f5b2e","Flash Freeze",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL

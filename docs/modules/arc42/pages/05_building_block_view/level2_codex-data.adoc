@@ -1,8 +1,10 @@
 = Level 2: Building Blocks of codex-data
 include::partial$config.adoc[]
 
-The module `codex-data` is the data layer of the {system} system.
-It encapsulates the persistence, the data and event adapters, and the markup processing.
+The module `codex-data` is the persistence layer of the {system} system.
+It encapsulates the persistence adapters and the schema changelogs, and it holds no data ({adr-047}).
+The data lives in the modules `codex-data-test` and `codex-data-open` (see <<_data_modules_and_images>>) and, for the
+protected data, in `codex-data-closed` of the private repository `torg-data-closed`.
 As specified in {adr-015}, the DriveThruRPG and API key integration belongs to the module `codex-application`.
 
 == Overview Diagram
@@ -103,12 +105,10 @@ The following table describes the classes and interfaces of the data model.
   There is intentionally no foreign key to a cosm or a perk, so that unknown slugs are kept without loss.
 
 | Liquibase changesets
-| Base schema: `torg-data-entity.yaml`. +
-  Data imports: `torg-free-load.yaml` (open data) belongs to `codex-data-open`, and `torg-data-load.yaml`
-  (protected data) belongs to `codex-data-closed` ({adr-047}). +
-  Later data correction: `data-fix-lists.yaml`. It normalises cosm slugs, creates and fills the reference
-  collections, converts fully encoded prose lists with `ProseListToMarkdownChange`, and finally removes the old
-  scalar columns.
+| The schema master `db/changelog/codex-schema.changelog-master.yaml` includes the baseline
+  `2026-12-17-001-baseline.yaml` (with its `.sql` file), the contract changeset `2026-12-17-002-contract.yaml`
+  (drops `torg_article`), and the changelog of `torg-images` ({adr-042}). The data modules include the schema master
+  completely and in the same order, and a guard in each of them checks this order. The module has no data loads.
 |===
 
 == Mapping to the REST API
@@ -119,3 +119,90 @@ comma-separated names in alphabetical order with `id = null`. Unknown cosm slugs
 
 Unlocking perks are not resolved to display names. Several values appear in the existing string field, sorted
 alphabetically and separated by commas.
+
+[#_data_modules_and_images]
+== Data Modules and Images
+
+{adr-047} splits the data of the {system} system into modules. Each module has one purpose, and only the database
+updater applies its changelogs. The following table lists the modules and the images that they build.
+
+.Modules and Images of the Torg Codex Data
+[cols="<.<2h,<.<5a,<.<3a",options="header",frame="topbot",grid="rows"]
+|===
+| Module | Content | Image
+
+| `codex-data`
+| Persistence adapters, schema changelogs, and the schema master. `liquibase-core` has the scope `provided`, so the
+  application jar cannot migrate.
+| `quay.io/paladinsinn/codex-data-schema`: `/schema/db/` (the changelogs of `codex-data` and `torg-images`) and
+  `/schema/lib/codex-data.jar` (the classes of `codex-data`, without a second copy of the changelogs).
+
+| `codex-data-test`
+| Synthetic test data, the test master changelog, synthetic articles, and the checks of their scope. Other modules use
+  it in scope `test` only.
+| None.
+
+| `codex-data-open`
+| The open master `codex-open.changelog-master.yaml` and the open loads `2026-12-17-003-migrate.yaml`: the
+  publications, the tags, the fully open entries (their products include `core-rulebook`), the teaser rows of all
+  other entries (only their name, slug, and products), the child and link rows of the fully open entries, and the
+  free-tier text of censored values. It also holds the credits article `credits.md`. Decks are closed data and are not
+  part of it.
+| `quay.io/paladinsinn/codex-data-open`: `/data/db/` (the master, the load changeset, the CSV files, and the CLOB
+  files), `/data/articles/credits.md`, and `/data/torg-data.yaml` (the data version and the compatible schema
+  versions).
+|===
+
+The checks of `codex-data-open` run against a database that the open master builds. They call the use cases of
+`codex-application` with the persistence adapters of `codex-data` for an anonymous caller, without HTTP and without
+the web layer. The following table lists them.
+
+.Checks of `codex-data-open`
+[cols="<.<3h,<.<7a",options="header",frame="topbot",grid="rows"]
+|===
+| Check | Purpose
+
+| `OpenMasterOrderGuardTest`
+| The open master includes the changesets of the schema master completely and in the same order. The open load
+  `2026-12-17-003-migrate` follows after the last schema changeset.
+
+| `OpenDataChangelogGuardTest`
+| Every changelog and data file matches a manifest of SHA-256 checksums, and every recorded changeset identity still
+  exists. The list of identities is append-only.
+
+| `OpenDataScopeIT`
+| The row counts of every table, the number of fully open and teaser rows of every entry table, the teaser columns, and
+  the rule that child and link rows exist only under fully open entries. The schema has no `torg_article`, and no deck
+  is loaded.
+
+| `FreeTierReadingIT`
+| An anonymous caller reads every fully open entry in full and every teaser row as a teaser only. No entry lacks
+  products, and no list refers to an entry that the caller cannot read.
+
+| `OpenDataImportIT`
+| The multi-valued references are normalised, the encoded prose lists are repaired, the cosm filter finds every cosm
+  assignment, the open master is idempotent, and the publication Torg Alternatives is a public listing.
+
+| `CreditsArticleTest`
+| The credits article has a front matter with a valid `id` and a `title`, and its slug and `id` differ from the
+  articles `changelog` and `imprint` of the application.
+|===
+
+The checks do not test the censoring itself. Synthetic data tests the censoring ({adr-047}).
+
+=== Building the Images
+
+The GitHub workflow `codex-data-images.yml` builds and checks both images, and it pushes their snapshots from the
+branch `main` to Quay.io. It follows these steps:
+
+. Run `./mvnw verify` for `codex-data` and `codex-data-open` with their dependencies, without the build cache.
+. Run the scripts `stage-schema-image.sh` (in `codex-data`) and `stage-open-image.sh` (in `codex-data-open`). They
+  copy the files that Git tracks into the build contexts `codex-data/target/docker/schema` and
+  `codex-data-open/target/docker`.
+. Build the images from the `Dockerfile`s of the modules. Both images are built `FROM scratch`.
+. Copy the content of both images into two directories. Run the database updater against an empty PostgreSQL service
+  with these directories as `/schema` and `/data`, and with the open master. The updater must apply four changesets,
+  and a second run must apply none.
+. Push the tags `<version>`, `<version>-<sha>`, and `latest`.
+
+The closed data image `codex-data-closed` is built `FROM` the open image in the private repository `torg-data-closed`.

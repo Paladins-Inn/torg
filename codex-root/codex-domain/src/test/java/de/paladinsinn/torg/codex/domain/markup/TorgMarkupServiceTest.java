@@ -83,7 +83,7 @@ class TorgMarkupServiceTest {
     @Test
     void fullPipeline_realWorldExcerpt() {
         String input = """
-                <IF:sourcebook-tharkold>**Tharkold:** You may spend a Tharkold Possibility to re-roll [BD] of damage.</IF>""";
+                <IF:sourcebook-tharkold>Invented rule for **Tharkold:** a hero rolls [BD] twice and keeps the higher.</IF>""";
         String result = service.render(input, Set.of("sourcebook-tharkold"));
         assertTrue(result.contains("<strong>Tharkold:</strong>"));
         assertTrue(result.contains("game-token-bd"));

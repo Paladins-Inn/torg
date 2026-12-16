@@ -256,8 +256,7 @@ openImage <-- closedImage : FROM
   It is repeatable and writes byte-identical output. The production export it reads is never committed.
 * **Full-text rule.** The generator processes every text that a load reads from a file of its own as AsciiDoc. These
   files are the full-text files and the CLOB files of the open and closed loads. Every line is followed by an empty
-  line, also the last one. The middle dot `·` (U+00B7), the dot operator `⋅` (U+22C5), and the literal `\cdot` are
-  replaced by `*`.
+  line, also the last one. The bullet `•` (U+2022) is replaced by `*`.
 * **Old files go away.** The old changelogs, the old load files, and the custom changes `EncodedListTokenizer` and
   `ProseListToMarkdownChange` are removed. Their tests stay until the project owner has approved the list in the
   section "Tests to Move or Convert".
@@ -313,8 +312,10 @@ updater job for DCIS follows when DCIS is rolled out through GitOps. The synthet
   smoke tests during a deployment use production data.
 * **No protected text in public repositories.** A recurring check in the CI of `torg-data-closed` searches the public
   repository for strings longer than 30 characters from the protected data. Titles and product identifiers of
-  publications and the names that the free tier displays as teasers are public listings and do not count as
-  protected.
+  publications (card decks included) and the names that the free tier displays as teasers are public listings and do
+  not count as protected. The check ignores markup structure: HTML tags, their attributes, and paths such as the icon
+  path of a game token. It has an allowlist of coincidental common phrases, and each entry states why the phrase is
+  not a quote. Real quotes from protected publications stay forbidden.
 
 === Images and Database Updater
 

@@ -1,0 +1,28 @@
+id,name,clearance_level,major,abilities,text,perk_text,editorial_revision,slug_seed
+"02f05d8f-af09-4ccd-9899-fa5d842fd841","Keefee",NULL,"false",NULL,NULL,NULL,"0",NULL
+"037bd375-36f3-5772-8553-3c2d9dbdc3b8","Kadandran",NULL,"false",NULL,NULL,NULL,"0",NULL
+"1c257459-74b8-4184-9c18-fced943db9b8","The Race",NULL,"false",NULL,NULL,NULL,"0",NULL
+"3317dd53-0528-4ccb-bf28-bdcc8ba6d301","Minotaur",NULL,"false",NULL,NULL,NULL,"0",NULL
+"39d00fb9-7cd5-4bc7-b737-d2953d36f82e","Human","","true","","","","0",NULL
+"5ebcbf4f-1307-4a4b-b560-d64a4a48debf","Ground Sloth",NULL,"false",NULL,NULL,NULL,"0",NULL
+"600b3550-ce1b-4427-b1df-cd4075465e77","Alraune",NULL,"false",NULL,NULL,NULL,"0",NULL
+"6d412a9d-0c3e-40f4-9019-e16e41a49ce3","Centaur",NULL,"false",NULL,NULL,NULL,"0",NULL
+"6ee2393a-8c4b-4c3e-8bdf-84f8421aaf07","Aspirant",NULL,"false",NULL,NULL,NULL,"0",NULL
+"6f1d9aa4-46c8-4f4e-9542-27680c5bd88e","Artifical Intelligence",NULL,"false",NULL,NULL,NULL,"0",NULL
+"7b90c0e5-b19e-4b89-bdaf-c194a47b211f","Dwarf","","true","• **Darkvision:** Dwarves ignore up to four points of darkness penalties (see page 122)
+• **Size:** Dwarves cannot wear armor or clothing designed for normal humans or elves—it must be tailored to their squat form","Uthorion's rampage through the Land Between devastated the hardy dwarves. Fell beasts and dark magic ravaged their armies and collapsed their cities.
+The most veteran dwarven warriors died in furious last stands to allow the younger heroes to lead the survivors to the surface, retreating in humiliation before the unstoppable onslaught.
+The remaining dwarves sheltered their injured and children in conclaves around Aysle and pledged a grim quest. They formed the Order of the Dragon and vowed to destroy Uthorion, his lieutenants, and all those who served him. Every last one. They would have their vengeance.
+Dwarves of Aysle have a grim and cynical sense of humor, laced with the inevitability of their own demise—which most hope will be a literal blaze of glory.
+Dwarven males wear long beards. Once they took great pride in their grooming and intricate braiding, but most in the Order of the Dragon now go ""shaggy"" until the shame of their defeat is avenged. Female dwarves do the same with their hair, forgoing their braids until they've reclaimed their pride.
+Most dwarves of Aysle wear masks or closed helms to hide the pain of their loss. In happier times, their armor was replete with intricate designs depicting the greatest of their legends and history. Now their armor is almost exclusively decorated with images of fierce dragons, spikes, weapons, and skulls.
+Dwarves can live to be 800 years old.","Dwarves of Aysle were once a content if insular folk. Since Uthorion's Rage and their people's near-total destruction, they have become relentless avengers.
+The stout dwarves of Aysle continue their quest for vengeance and an honorable death as a race. Although their situation is no less dire, the infectious hope of Core Earth has served as a reprieve and allowed pockets of dwarves to thrive and recover parts of their culture and technology thought lost. Some of these pockets are fractious, but no dwarf is willing to fight with another while Uthorion still lives.","0",NULL
+"7c0996b6-1546-4c83-a945-f28e577d42bf","Canine",NULL,"false",NULL,NULL,NULL,"0",NULL
+"8903074c-3cc3-4c5b-b0fe-73f12171d369","Stalenger",NULL,"false",NULL,NULL,NULL,"0",NULL
+"af66c3d3-026b-4550-97bf-7628bd173912","Lobizón",NULL,"false",NULL,NULL,NULL,"0",NULL
+"bd083629-d28b-4fb7-affc-60ad51d606fc","Minor Demon",NULL,"false",NULL,NULL,NULL,"0",NULL
+"c3612189-5f0b-5c56-a8b3-9038ae298257","Larendi",NULL,"false",NULL,NULL,NULL,"0",NULL
+"e9c72e4a-1bf1-48ee-ad61-c3b4a3c26ad8","Weird Science Robot",NULL,"false",NULL,NULL,NULL,"0",NULL
+"ea19b231-595b-4dfa-9f08-e42567ec3d76","Satyr",NULL,"false",NULL,NULL,NULL,"0",NULL
+"f95717df-c60d-5980-8383-4b52f2488e89","Harpy",NULL,"false",NULL,NULL,NULL,"0",NULL

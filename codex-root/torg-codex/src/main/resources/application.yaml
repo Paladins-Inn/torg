@@ -91,6 +91,11 @@ drivethru:
 
 torg:
   codex:
+    articles:
+      # Directory with further articles besides classpath*:articles/*.md, as a Spring resource location; in the
+      # cluster the mounted data image: file:/data/articles/ (ADR-045, ADR-047). Empty or missing directory: only
+      # the articles of the class path.
+      location: ${TORG_CODEX_ARTICLES_LOCATION:}
     notifications:
       sse-timeout: ${TORG_CODEX_NOTIFICATION_SSE_TIMEOUT:30m}
       # Pending toasts expire this long after their creation; idle channels and authenticated-channel

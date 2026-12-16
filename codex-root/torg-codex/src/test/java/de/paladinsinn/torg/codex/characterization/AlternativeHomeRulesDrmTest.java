@@ -30,15 +30,16 @@ import static org.springframework.security.test.web.servlet.setup.SecurityMockMv
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
 /**
- * Product-ownership DRM of the per-publication data load "Torg Alternatives" (ADR-019, ADR-037,
- * constitution Principle V test-adequacy rule): its perks and threats are readable only by owners of
- * {@code infiniverse-alternatives-home-rules}. Runs only where the proprietary catalog data is present.
+ * Product-ownership DRM of a publication that only its owners may read (ADR-019, ADR-037, constitution Principle V
+ * test-adequacy rule): its perks and threats are readable only by owners of the synthetic third product
+ * {@code syn-third-product}. The entries and the publication are synthetic base data of {@code codex-data-test}
+ * (ADR-047); before, the test used the proprietary data load "Torg Alternatives".
  */
 @Import(de.paladinsinn.torg.codex.TestcontainersConfiguration.class)
 @SpringBootTest
 class AlternativeHomeRulesDrmTest {
 
-    private static final String PRODUCT = "infiniverse-alternatives-home-rules";
+    private static final String PRODUCT = "syn-third-product";
 
     private static final RequestPostProcessor OWNER = user("alternatives-owner")
             .authorities(List.of(new SimpleGrantedAuthority("ROLE_" + PRODUCT)));
@@ -53,7 +54,6 @@ class AlternativeHomeRulesDrmTest {
 
     @BeforeEach
     void setUp() {
-        ProprietaryCatalogData.assumePresent();
         mockMvc = MockMvcBuilders.webAppContextSetup(webApplicationContext)
                 .apply(springSecurity())
                 .build();
@@ -71,7 +71,7 @@ class AlternativeHomeRulesDrmTest {
         assertThat(json(anonymous)).doesNotContainKey("text");
         assertThat(json(anonymous).get("requiredProducts")).isEqualTo(List.of(Map.of(
                 "codexId", PRODUCT,
-                "publication", Map.of("id", publicationId(), "title", "Torg Alternatives"))));
+                "publication", Map.of("id", publicationId(), "title", "SYN Third Product"))));
         assertThat(owned.getStatus()).isEqualTo(200);
         assertThat(json(owned)).containsEntry("id", id);
         assertThat(String.valueOf(json(owned).get("text"))).isNotBlank();
@@ -89,7 +89,9 @@ class AlternativeHomeRulesDrmTest {
 
     private String entryId(String table, String owner) {
         return jdbcTemplate.queryForObject(
-                "SELECT " + owner + "::text FROM " + table + " WHERE product = ? ORDER BY 1 LIMIT 1",
+                "SELECT " + owner + "::text FROM " + table + " t WHERE product = ? AND NOT EXISTS (SELECT 1 FROM "
+                        + table + " o WHERE o." + owner + " = t." + owner + " AND o.product <> t.product) "
+                        + "ORDER BY 1 LIMIT 1",
                 String.class, PRODUCT);
     }
 

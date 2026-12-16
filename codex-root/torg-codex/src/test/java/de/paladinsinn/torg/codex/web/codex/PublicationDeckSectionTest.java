@@ -22,7 +22,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * Guards the publication detail page's deck section (ADR-032): decks a publication contributes to
  * are listed grouped by deck type with correct per-publication card counts, visible to an
- * anonymous reader, and without card art or card codes.
+ * anonymous reader, and without card art or card codes. It uses the synthetic decks of {@code codex-data-test}
+ * (ADR-047).
  */
 @Import(de.paladinsinn.torg.codex.TestcontainersConfiguration.class)
 @SpringBootTest
@@ -42,20 +43,20 @@ class PublicationDeckSectionTest {
 
     @Test
     void publicationContributingToMultipleDeckTypesListsThemGroupedWithCardCountsEvenWhenSignedOut() throws Exception {
-        String html = mockMvc.perform(get("/publications/deck-core"))
+        String html = mockMvc.perform(get("/publications/syn-deck-core"))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
 
         assertThat(html).contains("Card Decks");
         assertThat(html).contains("Cosm Deck", "Drama Deck", "Destiny Deck");
-        assertThat(html).contains("Core Earth - Destiny Deck", "Aysle - Cosm Deck", "Core Earth - Drama Deck");
-        assertThat(html).contains("10 cards");
-        assertThat(html).contains("href=\"/decks/aysle-cosm\"");
+        assertThat(html).contains("SYN Destiny Deck", "SYN Cosm Deck", "SYN Drama Deck");
+        assertThat(html).contains("3 cards");
+        assertThat(html).contains("href=\"/decks/syn-cosm-deck\"");
     }
 
     @Test
     void deckSectionNeverExposesCardArtOrCardCodes() throws Exception {
-        String html = mockMvc.perform(get("/publications/deck-core"))
+        String html = mockMvc.perform(get("/publications/syn-deck-core"))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
 
@@ -67,7 +68,7 @@ class PublicationDeckSectionTest {
 
     @Test
     void publicationContributingToNoDeckOmitsTheSection() throws Exception {
-        String html = mockMvc.perform(get("/publications/core-rulebook"))
+        String html = mockMvc.perform(get("/publications/syn-third-product"))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
 

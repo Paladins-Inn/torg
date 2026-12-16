@@ -20,7 +20,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Verifies the {@code torg_deck}/{@code torg_deck_card} DDL shape (ADR-032) in isolation, against
- * {@code liquibase/catalog-schema-only.yaml} rather than the full data load.
+ * the schema master {@code db/changelog/codex-schema.changelog-master.yaml}, which holds no data.
  */
 @Testcontainers
 class DeckSchemaIT {
@@ -33,7 +33,7 @@ class DeckSchemaIT {
                 postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());
         SpringLiquibase migration = new SpringLiquibase();
         migration.setDataSource(source);
-        migration.setChangeLog("classpath:liquibase/catalog-schema-only.yaml");
+        migration.setChangeLog("classpath:db/changelog/codex-schema.changelog-master.yaml");
         migration.afterPropertiesSet();
         return new JdbcTemplate(source);
     }

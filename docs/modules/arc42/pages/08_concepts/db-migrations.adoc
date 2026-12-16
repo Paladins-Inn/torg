@@ -280,7 +280,7 @@ files with the column type `CLOB` for loads, and `valueClobFile` for updates.
 
 The generator processes every text that a load reads from a file of its own as AsciiDoc. These files are the full-text
 files and the CLOB files of the open and closed loads. Every line is followed by an empty line, also the last one. The
-middle dot `·` (U+00B7), the dot operator `⋅` (U+22C5), and the literal `\cdot` are replaced by `*`.
+bullet `•` (U+2022) is replaced by `*`.
 
 == 📚 Further Reading and References
 

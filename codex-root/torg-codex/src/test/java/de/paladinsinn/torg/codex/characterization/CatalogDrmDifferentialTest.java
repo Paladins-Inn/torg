@@ -123,7 +123,8 @@ class CatalogDrmDifferentialTest {
         assertThat(response.getStatus()).isEqualTo(403);
         Map<String, Object> aysleProduct = new LinkedHashMap<>();
         aysleProduct.put("codexId", "sourcebook-aysle");
-        aysleProduct.put("publication", Map.of("id", DrmSeedArea.AYSLE_PUBLICATION.toString(), "title", "Aysle Sourcebook"));
+        aysleProduct.put("publication", Map.of("id", DrmSeedArea.AYSLE_PUBLICATION.toString(),
+                "title", DrmSeedArea.AYSLE_PUBLICATION_TITLE));
         Map<String, Object> thirdProduct = new LinkedHashMap<>();
         thirdProduct.put("codexId", "drm-third-product");
         thirdProduct.put("publication", null);

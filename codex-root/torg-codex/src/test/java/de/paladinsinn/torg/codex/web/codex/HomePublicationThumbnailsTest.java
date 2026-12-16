@@ -50,7 +50,9 @@ class HomePublicationThumbnailsTest {
     private static final RequestPostProcessor LIVING_LAND_OWNER = user("thumb-living-land-owner")
             .authorities(List.of(new SimpleGrantedAuthority("ROLE_sourcebook-living-land")));
 
-    private static final int DRAMA_DECK_PRODUCT_ID = 287803;
+    /** The synthetic publication {@code syn-deck-core} of {@code codex-data-test} (ADR-047). */
+    private static final String DECK_CORE = "SYN Deck Core";
+    private static final int DECK_CORE_PRODUCT_ID = 990004;
     private static final Pattern MISSING_SECTION_PATTERN = Pattern.compile(
             "<section[^>]*aria-labelledby=\"missing-books-heading\"[^>]*>(.*?)</section>",
             Pattern.DOTALL);
@@ -104,18 +106,18 @@ class HomePublicationThumbnailsTest {
                 .toList();
         assertThat(extractCardTitles(anonSection)).containsExactlyElementsOf(expectedMissingNames);
         assertThat(extractCardTitles(signedInSection))
-                .doesNotContain("Living Land Sourcebook")
-                .contains("Drama Deck");
+                .doesNotContain("SYN Living Land Sourcebook")
+                .contains(DECK_CORE);
 
-        String anonDramaCard = extractCardContaining(anonSection, "Drama Deck");
-        String signedInDramaCard = extractCardContaining(signedInSection, "Drama Deck");
-        assertThumbnailImage(anonDramaCard, "Drama Deck", DRAMA_DECK_PRODUCT_ID);
-        assertThumbnailImage(signedInDramaCard, "Drama Deck", DRAMA_DECK_PRODUCT_ID);
+        String anonDramaCard = extractCardContaining(anonSection, DECK_CORE);
+        String signedInDramaCard = extractCardContaining(signedInSection, DECK_CORE);
+        assertThumbnailImage(anonDramaCard, DECK_CORE, DECK_CORE_PRODUCT_ID);
+        assertThumbnailImage(signedInDramaCard, DECK_CORE, DECK_CORE_PRODUCT_ID);
 
         assertThat(anonDramaCard).contains("Ulisses Spiele");
-        assertThat(anonDramaCard).contains("https://www.drivethrurpg.com/product/" + DRAMA_DECK_PRODUCT_ID);
+        assertThat(anonDramaCard).contains("https://www.drivethrurpg.com/product/" + DECK_CORE_PRODUCT_ID);
         assertSingleDetailLinkAndSeparateStoreLink(
-                anonDramaCard, "Drama Deck", "/publications/deck-core", DRAMA_DECK_PRODUCT_ID);
+                anonDramaCard, DECK_CORE, "/publications/syn-deck-core", DECK_CORE_PRODUCT_ID);
     }
 
     @Test

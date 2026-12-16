@@ -1,0 +1,15 @@
+# Schema baseline of the Torg Codex (ADR-047): the production schema of 2026-12-16 as one changeset. It replaces the
+# retired old chain; the databases are rebuilt from the new chain, so the baseline always runs on an empty database.
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-17-001-baseline
+      author: codex
+      comment: Creates the schema of the Torg Codex without torg_image (torg-images changelog) and torg_article.
+      changes:
+        - sqlFile:
+            path: 2026-12-17-001-baseline.sql
+            relativeToChangelogFile: true
+            encoding: UTF-8
+            splitStatements: true
+            stripComments: true
+            endDelimiter: ;

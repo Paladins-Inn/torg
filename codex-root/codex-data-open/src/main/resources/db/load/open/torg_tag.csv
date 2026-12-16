@@ -1,0 +1,26 @@
+id,name,clearance_level,parent_id,editorial_revision,slug_seed
+"0f062d0a-68d0-412b-a3c2-03c58ce67e46","Thratchen","","dc08158e-edc4-43b7-b84f-a3bdd96843c5","0",NULL
+"0f29567e-5c0f-451b-9f69-74a247c3361d","Construct","","e399e2bc-cc6e-421c-b1db-8e8332a720f0","0",NULL
+"134b660d-92c0-4454-9b73-039a8281d64c","Thrall","",NULL,"0",NULL
+"1ccb73a2-548f-4965-bdac-5f59157480c9","Delphi Council","","4da7d2b3-07a1-40f0-be76-8e24990ac879","0",NULL
+"31f17212-f633-4ef8-aa8c-337a36914e92","Volkov","","dc08158e-edc4-43b7-b84f-a3bdd96843c5","0",NULL
+"37200846-92dd-469a-8a4c-2f08bb62e464","Saber Company","","6c52647c-a366-4ad3-9370-e06f2c67ea5f","0",NULL
+"3f02449a-f6ec-4dd9-abc6-9f4bfb6bc7b9","Blasted Land Raiders","","4da7d2b3-07a1-40f0-be76-8e24990ac879","0",NULL
+"48308109-ea70-4fb2-a983-0b61005d0400","Technodemon","","f4dedc86-9847-41f5-9292-0038f44d54fd","0",NULL
+"4a8f885f-b8c7-472a-9905-f6027f993413","Storm Knight","","c3eb2c4c-b772-4aae-b780-f3b9c2445954","0",NULL
+"4da7d2b3-07a1-40f0-be76-8e24990ac879","Organization","",NULL,"0",NULL
+"5008d208-2edf-46ba-917f-7b027801a53a","Jezrael","","dc08158e-edc4-43b7-b84f-a3bdd96843c5","0",NULL
+"6e4df901-d45a-4308-bda4-37e68fd804e5","Civilian","",NULL,"0",NULL
+"6f001608-9b47-4f33-bea4-8a7fe46d106f","Mutants","",NULL,"0",NULL
+"786bf8ef-a889-49fc-94b5-84a7b65349f3","Alternative Home Rules","","7c04b05c-20a8-41ad-a75b-4f37eae9e24b","0",NULL
+"78fef611-b526-4165-8906-ef37eedb97c4","Geography","",NULL,"0",NULL
+"7c04b05c-20a8-41ad-a75b-4f37eae9e24b","Homebrew","",NULL,"0",NULL
+"94d0e8a3-fd2b-4026-8aec-a3d4ea525a41","Resistance","","4da7d2b3-07a1-40f0-be76-8e24990ac879","0",NULL
+"9657398f-572f-4bb1-8164-f01e7b56a7e7","Ukraine","","78fef611-b526-4165-8906-ef37eedb97c4","0",NULL
+"bdc33763-0b1e-44e8-a73d-03d277ef66d8","Tharkold Faction","","4da7d2b3-07a1-40f0-be76-8e24990ac879","0",NULL
+"dac14aea-5adf-4bfc-8a58-f790bb17002d","Dragon","","f4dedc86-9847-41f5-9292-0038f44d54fd","0",NULL
+"dc90b68d-94fc-4f72-8e91-3fc0ac416d63","Mexx","","4da7d2b3-07a1-40f0-be76-8e24990ac879","0",NULL
+"e399e2bc-cc6e-421c-b1db-8e8332a720f0","Species","",NULL,"0",NULL
+"e72bc5bc-9017-46ab-aadd-6378dc80ff5c","Occultech Construct","","0f29567e-5c0f-451b-9f69-74a247c3361d","0",NULL
+"f3574460-fc5a-474f-a249-c0fd9c62dcc7","Strah","","0f062d0a-68d0-412b-a3c2-03c58ce67e46","0",NULL
+"f4dedc86-9847-41f5-9292-0038f44d54fd","Race","","e399e2bc-cc6e-421c-b1db-8e8332a720f0","0",NULL

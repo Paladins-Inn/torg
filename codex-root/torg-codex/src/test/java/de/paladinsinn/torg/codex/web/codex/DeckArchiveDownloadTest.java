@@ -36,7 +36,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Guards {@link DeckDownloadController} (ADR-032) against the real, committed deck seed data:
+ * Guards {@link DeckDownloadController} (ADR-032) against the synthetic decks of {@code codex-data-test} (ADR-047):
  * correct headers for all three formats, a valid SDF manifest, and {@code 403}/{@code 404} for a
  * denied or unknown deck.
  */
@@ -45,7 +45,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class DeckArchiveDownloadTest {
 
     private static final RequestPostProcessor AYSLE_CORE_OWNER = user("deck-download-owner")
-            .authorities(List.of(new SimpleGrantedAuthority("ROLE_deck-core")));
+            .authorities(List.of(new SimpleGrantedAuthority("ROLE_syn-deck-core")));
 
     @Autowired
     private WebApplicationContext webApplicationContext;
@@ -67,36 +67,36 @@ class DeckArchiveDownloadTest {
 
     @Test
     void ownerDownloadsTheWebpZipWithCorrectHeadersAndOnlyOwnedCards() throws Exception {
-        MockHttpServletResponse response = download("/decks/aysle-cosm/cards-webp.zip", AYSLE_CORE_OWNER);
+        MockHttpServletResponse response = download("/decks/syn-cosm-deck/cards-webp.zip", AYSLE_CORE_OWNER);
 
         assertThat(response.getContentType()).isEqualTo("application/zip");
         assertThat(response.getHeader(HttpHeaders.CONTENT_DISPOSITION))
-                .isEqualTo("attachment; filename=\"torg-codex-aysle-cosm-webp.zip\"");
+                .isEqualTo("attachment; filename=\"torg-codex-syn-cosm-deck-webp.zip\"");
         assertThat(response.getHeader(HttpHeaders.CACHE_CONTROL)).isEqualTo("no-store");
         assertThat(response.getHeader(HttpHeaders.CONTENT_LENGTH)).isNull();
 
         List<String> entryNames = entryNamesOf(response.getContentAsByteArray());
-        assertThat(entryNames).contains("aysle-cosm/01.webp", "aysle-cosm/back-deck-core.webp", "README.txt");
-        assertThat(entryNames).noneMatch(name -> name.contains("11.webp") || name.contains("ie-ay"));
+        assertThat(entryNames).contains("syn-cosm-deck/01.webp", "syn-cosm-deck/back-syn-deck-core.webp", "README.txt");
+        assertThat(entryNames).noneMatch(name -> name.contains("04.webp") || name.contains("syn01"));
     }
 
     @Test
     void ownerDownloadsTheJpgZipWithTheJpgFilenameSuffixAndOnlyJpgEntries() throws Exception {
-        MockHttpServletResponse response = download("/decks/aysle-cosm/cards-jpg.zip", AYSLE_CORE_OWNER);
+        MockHttpServletResponse response = download("/decks/syn-cosm-deck/cards-jpg.zip", AYSLE_CORE_OWNER);
 
         assertThat(response.getHeader(HttpHeaders.CONTENT_DISPOSITION))
-                .isEqualTo("attachment; filename=\"torg-codex-aysle-cosm-jpg.zip\"");
+                .isEqualTo("attachment; filename=\"torg-codex-syn-cosm-deck-jpg.zip\"");
         List<String> entryNames = entryNamesOf(response.getContentAsByteArray());
-        assertThat(entryNames).contains("aysle-cosm/01.jpg");
+        assertThat(entryNames).contains("syn-cosm-deck/01.jpg");
         assertThat(entryNames).noneMatch(name -> name.endsWith(".webp"));
     }
 
     @Test
     void ownerDownloadsAValidFoundrySdfArchive() throws Exception {
-        MockHttpServletResponse response = download("/decks/aysle-cosm/foundry-sdf.zip", AYSLE_CORE_OWNER);
+        MockHttpServletResponse response = download("/decks/syn-cosm-deck/foundry-sdf.zip", AYSLE_CORE_OWNER);
 
         assertThat(response.getHeader(HttpHeaders.CONTENT_DISPOSITION))
-                .isEqualTo("attachment; filename=\"torg-codex-aysle-cosm-foundry-sdf.zip\"");
+                .isEqualTo("attachment; filename=\"torg-codex-syn-cosm-deck-foundry-sdf.zip\"");
 
         String deckYaml = null;
         List<String> entryNames;
@@ -130,7 +130,7 @@ class DeckArchiveDownloadTest {
     void readerOwningNoneOfTheSourcePublicationsIsForbiddenWithAnEmptyBody() throws Exception {
         RequestPostProcessor stranger = user("deck-download-stranger")
                 .authorities(List.of(new SimpleGrantedAuthority("ROLE_sourcebook-tharkold")));
-        mockMvc.perform(get("/decks/aysle-cosm/cards-webp.zip").with(stranger))
+        mockMvc.perform(get("/decks/syn-cosm-deck/cards-webp.zip").with(stranger))
                 .andExpect(status().isForbidden())
                 .andExpect(header().doesNotExist(HttpHeaders.CONTENT_DISPOSITION));
     }

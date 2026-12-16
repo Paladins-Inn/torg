@@ -1,0 +1,303 @@
+id,name,clearance_level,axiom,casting_time,dn_level,dn_text,range,duration,text,editorial_revision,slug_seed
+"00d87674-1747-4496-9a1b-1150494c3542","Electromagnetic Pulse","α","14","1 action","STANDARD","","50 meters","Instant","*EMP* was developed by the rebels of the Cyberpapacy to thwart Malraux's ubiquitous agents. The spell channels a wave of electromagnetic energy into the target, playing havoc and potentially frying any electronics.
+All electronic or electric devices carried by the target are disabled for a round. Nile Empire Weird Science devices may be affected at the GM's discretion.
+**Successlevel:**
+• **Good:** All electronic devices are disabled for one minute
+• **Outstanding:** The devices are disabled for the duration of the Scene","0",NULL
+"00f52f56-a5d6-4d34-9594-c5dca1608bd1","Demonic Strength",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"011fd83c-b52f-457f-8249-ee2b1b8b6aa3","Calling the Quarters",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"03d00092-8cec-4f4d-8356-7d1bd842cfbe","Dropsy",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"04c6cf1b-fe6b-4f7f-b2e7-7c037855a987","Mage Hands","α","9","1 action","STANDARD","or a target's dodge or Dexterity","25 meters","Concentration [concentration]","The wizard can manipulate items as if she had a pair of invisible hands that can reach up to 25 meters distant. The hands are extensions of her own—her real hands must be free as she makes appropriate hand motions, and she can't lift herself any more easily than she could with her own hands.
+The hands' *Strength* is equal to her *Spirit*, but they use her skills. If her hands wield a sword, for example, she uses her *melee combat* as usual.
+**Successlevel:**
+• **Good:** The hands' *Strength* is equal to her *Spirit* +1
+• **Outstanding:** The hands' *Strength* is equal to her *Spirit* +2","0",NULL
+"056ea22b-3bbf-449d-bcc1-d63552ad8c55","Entropy",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"05923e89-cb6e-4791-a75a-96d58bdf335c","Discern Lies",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"0bcf6bb9-5497-4f18-8a1c-41cf83672c16","Pathfinder","α","7","1 minute","STANDARD","","50 meters","Concentration [concentration]","*Pathfinder* allows a magician to sense the direction and distance to an object, location, or being. The success level determines the spell's maximum range of detection.
+**Successlevel:**
+• **Good:** Range of 500 meters
+• **Outstanding:** Range of 1 kilometer","0",NULL
+"0c7d86a0-9c91-4c9a-bb60-5aef4f9e3a10","Images of Isis",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"0d9d9655-b474-4bfd-b89f-fb0e94fd171f","Enhance","α","10","1 action","","Target's attribute","40 meters","3 rounds","This spell enhances a single attribute of the caster or an ally by +1. Multiple allies may be enhanced at the same time so long as all are within range and the caster uses the Multi-Target option. The DN is the attribute to be affected—the better someone's ability, the harder it is to improve on it. Different attributes may be increased with separate castings.
+If the caster increases *Strength* or *Spirit*, it does *not* increase Toughness or [shock]. Mages pantomime some aspect of the attribute to be increased while casting—cracking their knuckles to improve *Dexterity*, flexing their muscles to enhance *Strength*, and so on.
+**Successlevel:**
+• **Good:** The attribute is enhanced by +2
+• **Outstanding:** The attribute is enhanced by +3","0",NULL
+"0e49f42d-b9f4-4a99-b5b9-fef284c7f002","Death Haunt",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"0f303756-c69c-4c39-afd4-36831eb80219","Scry","α","8","1 minute","","Target's willpower or Spirit","500 kilometers","Concentration [concentration]","*Scry* allows a prying caster to peek in on a subject from afar. This spell targets a single person, and requires a vestige of that individual—fingernail clippings, a lock of hair, a vial of blood, etc.—in order to work. Without such materials the spell automatically fails. Those with secrets to protect closely guard or destroy such residue.
+A Standard success grants a view of the target from directly above. The mage sees and hears anything within five meters, but nothing outside that range is visible or audible. Thus it may not be clear exactly where the target is located, only what he is currently doing. Anyone viewed or heard by the spell intuitively feels that he's being watched, but isn't certain how.
+**Successlevel:**
+• **Good:** The observable area increases to 25 meters
+• **Outstanding:** The target viewed and heard is no longer aware of being observed","0",NULL
+"1014f953-80a6-48f9-a1e7-f3283a3ecac5","Dancing Sword",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"11f57178-9f3c-444f-9a45-9a5f428cafaa","Will-o'-the-Wisp",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"143614b1-60b2-43ee-a5dc-129bfb016187","Holo-Man",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"1743ca3e-8b96-4739-92f1-f6764d07d8a7","Animal Spy Network",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"2376df37-afc7-4313-8b06-469cf975fbdf","Without a Trace",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"24aa04ff-064d-421f-b13c-00756e575925","Nightmare Aegis",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"27296594-6a38-4b4e-b12f-b02a41069dbf","Glamor",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"27b6ee3b-ec38-40b6-9392-b8bb285b628a","Animate Skeleton",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"28c84abc-ffd2-4ab0-8923-8ea98b9cfa7c","Eye Scry",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"2ae6356f-5a77-4b72-947f-983932df14cb","Bind Host",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"2af219c4-0cd9-474e-93e7-47ef81ebf86b","Animal's Eyes",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"2aff82cf-7fa5-4c3b-85a2-5df2c85a8ca2","True Light",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"2c6670ad-47f4-43bd-8c7d-d4aa43fbc3d5","Water Breathing",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"2d9701a1-bfd0-435c-b977-92a7ac572485","Earth Barrier",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"2df81144-3bb9-43ad-857c-f8e17d0432d4","Possibility Shadows","α","15","1 minute","CHALLENGING","","Touch","5 minutes","*Possibility shadows* allows a caster to ask reality itself a question. To do so, he must first cast a deep shadow on a surface, concentrate on a question or topic for one minute, and finally invoke the spell.
+If successful, his shadow (or another's if casting for someone else) takes on a life of its own, forming other objects, creatures, or individuals, and reveals a vague clue about the chosen topic.
+Of course the future isn't set, so the information granted is a ""best guess"" (as determined by the GM), and is likely to change based on other events.
+Once conjured, the shadow does not appear to the same conjurer again this scene.
+**Successlevel:**
+• **Good:** The shadow answers two questions
+• **Outstanding:** The shadow answers three questions","0",NULL
+"3162bd74-2082-426f-8803-3e826a9e19ba","Shrink",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"316fd9f0-48c3-4e56-9284-b286fb185e8c","Arcane CSI",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"31b22534-f8a7-499b-809d-bbaa08a9d0d8","Overdrive",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"3206daaa-5fcf-43f8-b942-6605d57a8455","Forced Burst",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"3268b029-ec92-475f-b881-54aede1cc58c","Detect Undead",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"34250440-1b25-447c-a335-98fb9f4e4c17","Summon Technodemon",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"35521822-0f63-4c60-b9d8-c929a0546049","Multiple Images",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"35608840-3e2d-4b14-a5af-5d937c39d1fd","Electromagnetic Blast",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"35f02576-ed13-468a-8976-6e3ccd3670c8","Silence",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"39f15dc5-f252-4464-bb5f-3a61c101f69e","Detect Traps",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"3c1f8d41-9aad-4d79-b884-cb040a0cf627","Cast Out",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"3d446f38-edd8-4e2c-a9ba-9dfc1fa5a02a","Armor","α","14","1 action","STANDARD","","Touch","Concentration [concentration]","*Armor* infuses the caster's skin (or an ally's if desired) with protective energies that grants her Armor +1. This is one of the most common spells among Delphi Council mages due to the constant danger they find themselves in.
+**Successlevel:**
+• **Good:** The spell provides +2 Armor
+• **Outstanding:** The spell provides +3 Armor","0",NULL
+"3d9650ed-41bd-47d2-8f7b-27eade2bad04","Mage Dark","α","13","1 action","STANDARD","","50 meters","Concentration [concentration]","*Mage dark* fills a five-meter radius with total darkness. Everything within the affected area is shrouded in Pitch Black (–6) conditions.
+If cast on an area of existing *mage light*, it drowns it out and consumes it.
+See the **Darkness** penalties on page 122 for more information.
+**Successlevel:**
+• **Good:** Radius of 10 meters
+• **Outstanding:** Characters who normally ignore darkness penalties are affected as well","0",NULL
+"3ddf0011-50f1-401f-9277-3ce39717ba98","Lifehacker",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"3e39abcf-bb03-4163-9098-6447248126c3","Boiling Blood",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"3ea87806-9260-4c0b-b456-a5e942e3c1ce","Detect Fake Currency",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"3eaa6e11-8711-4fec-9ade-0b7f8f0ab1f2","Cyberharmony",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"3f7a60df-3410-417b-8aae-a9e0f7e2e7c0","Stun","α","12","1 action","","Target's willpower or Spirit","50 meters","Instant","A wave of arcane energy overwhelms a group of foes. It affects everyone within a Large Blast area (see page 122). This is an Area Affect spell and may not Multi-Target.
+Any target affected becomes Very Stymied [stymied2]. Stun only works on living beings, so undead, constructs, or animated objects are unaffected.
+**Successlevel:**
+• **Good:** Affected targets may not move on their next turn
+• **Outstanding:** Affected targets lose their entire next turn","0",NULL
+"3fd59516-d6b3-4f39-a041-83d740121edd","Bind Entity",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"40261273-6890-4ab6-9750-57a2d555d581","Fix Object",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"40ed7e30-b568-4de2-9e79-2641b8469ac9","Bolster Will",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0","bolster-wil"
+"425a3571-09bc-4f4f-81aa-91ec5356f9d3","Hard-Light Double",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"478a7e57-9ec9-480c-9d4f-0b62bead0ef2","Terror",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"48fbc271-76bc-4448-86e6-f1ec9a38bc16","Neutralize Traps",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"49146348-73ab-42ce-8cab-b5dbbe004032","Lights Out",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"49df0027-c79e-4b88-b2a8-b334e320b628","Subjugate Technology",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"4a27addc-2c24-4382-b423-5b7d8815448c","Vision of Harm",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"4bf121e3-8f4e-4ea6-a894-eea801304876","Inspire",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"4e288a82-ccec-466a-aba8-435ff5765bc3","Identify Magic Item",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"4f1ba218-a003-4bae-a48e-9bfe9510c316","Pestilence",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"5070d695-e1bd-410b-b0da-220db69a0295","Shadow Constriction",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"53074760-b917-42b0-9984-defafc88fe9c","Booming Voice",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"53a560cb-b89c-4be3-9303-dd9e188adb14","Siren Song",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"548ff5fd-ef4b-4dda-88d3-51fb970708d6","Kill Machine",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"5553169d-ef42-4b75-bc55-664a51979879","Alarm","α","11","1 minute","STANDARD","","Self","1 day","*Alarm* creates an immobile and invisible 10-meter diameter circle around the wizard, who also whispers a password while casting. If anyone without the proper password enters the area, the spell emits a warning in the wizard's voice that continues until someone speaks the password or it expires. This makes surprise attacks impossible.
+The wizard's warning may be as loud as he can generate with his own voice.
+**Successlevel:**
+**Good:** If the wizard chooses, Duration is increased up to one week and the circle may be expanded to 100 meters.
+• **Outstanding:** As Good, the *alarm* can be silent if the wizard chooses, and he knows if it's been triggered no matter how far away he is","0",NULL
+"567396a9-f267-4a42-83aa-e7c4e077b12e","Wildsong",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"56a9854d-b1ee-4448-bfa3-ae01428790d5","Vision of Doom",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"5afaa1ba-5515-4020-be2d-b7f07619a9c4","Flesh Armor",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"5d1029f7-e975-40e8-a1c8-0be11544b82d","Phantasm",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"5ea4ad4e-ebcd-4743-a6a2-e88d0e95f09c","Monkey's Paw",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"65981e65-d26d-44e9-b050-489686af3e18","Invisibility","α","17","1 action","CHALLENGING","","Self","Concentration [concentration]","*Invisibility* not only protects a mage from angry foes, but is also useful for spies and saboteurs. This spell makes the wizard and anything she carries at the time of casting barely visible. If an item leaves her person, it becomes visible.
+Once invisible, she adds +2 to *stealth*, and once spotted, attacks against her are made at −2. *Invisibility* only affects sight, so creatures that don't rely on sight aren't affected. Similarly, getting wet, walking across a loud surface, or hit with a visible marker of some kind, might negate the spell's benefits (GM's call).
+*Invisibility* doesn't stack with other visibility penalties—take the highest available.
+**Successlevel:**
+• **Good:** The *stealth* bonus increases to +4 and the penalty to hit becomes –4
+• **Outstanding:** The *stealth* bonus increases to +6 and the penalty to hit becomes –6","0",NULL
+"66d15fc1-3933-4fb5-a3c9-584c89206639","Against all Odds",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"67211c48-31bb-4b86-8c76-ddbe3533beaf","Sound Vision",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"67908cee-60bc-4475-861f-842efe26c826","Mystic Shield",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"6812b60e-45ee-46d6-af9b-35627b7a8bda","Wall of Force",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"68c20991-5965-42b3-b45a-9e581cbb29aa","Create Node",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"6cdbaf76-1b10-4e92-898a-0c779f880c47","Mechanical Trap",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"6d7084f5-44a1-414e-866c-5d7aab385697","Shield","α","14","1 action","STANDARD","","Self","Concentration [concentration]","The *shield* spell helps Storm Knight spellcasters survive their battles with the High Lords' minions.
+A successful casting adds +1 to all the caster's physical defenses (*dodge*, *melee combat*, and *unarmed combat*). The bonus follows normal **Stacking** rules, so a *shield* spell cast on a character with a real shield gets whichever bonus is best.
+**Successlevel:**
+• **Good:** The bonus is increased to +2
+• **Outstanding:** The bonus is increased to +3","0",NULL
+"71109c2c-87b1-400a-a730-88d41d7f2126","Sudden Death",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"7215bc0d-8393-4073-8874-882d8cc779c3","Law of Return",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"731e71a9-7171-4a5c-b5af-3b818c27efe5","Chilling Darkness",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"75e36764-6109-4671-975a-f7e9ab2d7aac","Mystic Darts",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"777efab8-cf51-4240-a7e8-732393bad261","Truth of the Flesh",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"77faf6fa-84f4-4d9b-830f-50171ef6ea90","Diorama",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"7abebb40-8946-4220-a1bc-ff98de64995d","Inferno",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"7f61501e-67da-42bf-9023-2ed18041d093","Dark Bargain",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"7f9c3e7b-e2ae-4ff2-894d-ed1a626373c7","Animal Sense",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"80d60887-0577-4b9c-bddd-c79f5d7de6d3","Ice Burst",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"81c3b602-52c5-4a32-b19e-3b7e17277a4a","Grow",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"827d0583-71e5-40b4-b454-e86ae252fe9e","Portal","α","14","1 action","HARD","","50 meters","Instant","With a brisk incantation and a broad gesture the mage opens two connected portals. One appears right next to the caster, and the other anywhere within 50 meters. Whatever enters one portal emerges from the other in the same instant. The portals only exist for a few seconds before disappearing.
+*Portal* has applications for both movement and combat. The caster may simply add 50 meters to his movement when using the spell. If used in a chase it allows the mage to gain steps using the *apportation* skill rather than *Dexterity*. A failure to achieve the spell's DN counts as a failure for backlash, regardless of the DN to gain a step.
+In combat, the caster may use a Multi-Action to reach through and attack a foe adjacent to the other portal. The connection goes both ways: a grappled enemy may be pulled back through to the caster's side or a waiting [waiting] opponent may strike through the portal back at the caster on the other side. The portal closes once the current side finishes their actions.
+**Successlevel:**
+• **Good:** Thanks to excellent timing adjacent allies may also move through the portal or attack adjacent foes. Waiting [waiting] enemies can't attack through the portal
+• **Outstanding:** The portal appears in exactly the right spot. Attacks against a target adjacent to the other end gain a +4 bonus for catching the foe Flat-Footed","0",NULL
+"855f29a5-ecb6-4a66-aaa2-8733c1ccc5ef","Mage Retreat",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"85e92ef4-5c53-492b-a3b8-4c0eda6ef7d5","Protective Circle","α","9","1 minute","CHALLENGING","","A two-meter diameter circle","Concentration [concentration], or when the circle is crossed or broken","Occultists in Orrorsh and treacherous thralls in Tharkold make frequent use of this spell when dealing with the deadly demons of their cosms.
+To employ a *protective circle*, the caster draws a visible, one-meter-radius circle in chalk, blood, salt, or other material, then embellishes it with arcane runes. Once drawn, and for as long as the caster maintains Concentration [concentration], supernatural beings may not cross the border. They may speak and otherwise interact across the border normally, but any supernatural powers (such as spells or special abilties) suffer a –2 penalty.
+If another force or being breaks the circle's drawn boundary the spell ends.
+**Successlevel:**
+• **Good:** The penalty is increased to –4
+• **Outstanding:** The being's supernatural abilities cannot cross the boundary","0",NULL
+"89ce78fe-9659-4661-9d4a-d2f32e34545e","Hack Construct",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"8acc384a-f1d9-4ac7-8a9b-d4083f391755","Summon Aishan",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"8b9bd779-b7bb-4f52-b801-338a8f0a00e7","HoloDeck",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"8c9be95e-30fd-4284-92f1-8f57d22122ee","True Darkness",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"8d405c1d-4ae4-4ec3-9786-0785c5b5c48a","Impaling Limb",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"8e267e6b-a7f7-4f06-ac47-bf34b9a5e0b7","Flash Cube",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"91533ea7-abfe-4220-81c5-d0ce8ea11dcf","Slow","α","10","1 action","","Target's willpower or Spirit","20 meters","3 rounds","*Slow* decreases a living being's speed and makes it more difficult for him to do multiple things at once. The caster points at his target in slow motion.
+The target's Speed is decreased by 25% and the target is Stymied [stymied]. Speed refers to the target's personal walking, running, climbing, swimming, or flying speed. *Slow* doesn't affect machines or devices of any type.
+**Successlevel:**
+• **Good:** Speed is decreased by 50% and the target may not run
+• **Outstanding:** Speed is decreased by 75% and the target loses his next turn (he might get another via a Flurry or similar ability, however)","0",NULL
+"930dee10-9bdb-4d71-a502-bd232afacb84","Sudden Burial",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"937b7830-5563-4adb-9ba9-bf0526b59da0","Alpha",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"953d1134-7e7f-4647-8165-a24f3bc75743","Little Frog",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"977c4dbc-a38d-4961-a86b-613b6a12a469","Block Scrying",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"97826af7-98ae-4764-8c14-7336c6b7c7f3","Agony",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"9b1e0c0b-5f88-4d5d-8258-c91870e601a0","Diminish","α","10","1 action","","Target's willpower or Spirit","40 meters","3 rounds","*Diminish* reduces one of the opponent's attributes (chosen when the spell is cast) and related skills by −2. Separate castings may affect multiple attributes.
+Spellcasters mime an action related to the affected attribute while casting—sneering to reduce *Spirit*, pretending to stumble if reducing *Dexterity*, etc.
+Reducing *Strength* or *Spirit* does *not* reduce Toughness or [shock].
+**Successlevel:**
+• **Good:** The penalty is increased to −4
+• **Outstanding:** As Good and the target cannot roll again on 20s when using the affected attribute and all its related skills","0",NULL
+"9d22600a-c085-4ff2-bf37-7b22e3856745","Know Pain",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"9e5fc198-3556-436a-b751-9742cf8bf91f","One by Four by Nine",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"9e7f480b-bcbb-484f-be69-3111410a91f0","Hack Security Feed",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"a02b7454-b3c8-4c18-ab9c-0843e9a7fda6","Gain Language","α","10","1 minute","EASY","","Touch","Concentration [concentration]","*Gain language* allows the wizard to read, write, and speak any language she chooses as if she had +1 add in the language skill.
+**Successlevel:**
+• **Good:** +2 skill adds instead
+• **Outstanding:** +3 skill adds instead","0",NULL
+"a102faf6-afc8-489a-8a5a-0f7f355ada47","Transfer CorruptiOn",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"a24fda1c-9cc4-4e24-8064-830d57831f0b","Focus",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"a467c3de-5296-4ec5-a165-502c9f256263","Light",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"a55ef4e3-9dce-4654-bc66-28bdc00a318b","Skeletal Barrier",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"a8681ac1-a5ac-40f9-a436-0a4fd63f3c2e","Magical Trap",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"a91942b9-518d-42cb-8245-96ad3dbe129a","Heroes",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"aadcab05-0a20-404b-83b1-e25d10ee3324","Inner Berserker",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"ab5449df-d9f0-47d0-bce8-90a58e2b8d6f","Energy Shield",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"ac1dbb5d-28bb-4304-aa05-2be6d208f591","Detect Magic","α","6","1 action","STANDARD","","25 meters","Concentration [concentration]","The caster sees a faint outline or aura around anything under the effects of magic: enchanted objects, people with spells on them, and even mages maintaining spells on others. A Standard success detects the presence of any magic within range and the type of magic (*alteration*, *apportation*, *conjuration*, or *divination*) involved in each aura.
+**Successlevel:**
+• **Good:** The range of detection increases to 50 meters. If the spellcaster responsible for an effect is also within Range subtle bands of energy connect him to the target of the spell
+• **Outstanding:** As a Good success, plus the exact spell or enchantment generating each aura is revealed. If the caster chooses to *dispel* any of the detected effects, her *dispel magic* test is Favored as long as she maintains Concentration [concentration] on *detect magi*","0",NULL
+"afb276e6-a379-45c3-bb76-2d073da19f8f","Blue Bands of Bastet",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"afd01699-4f0f-4bf0-be30-3a00a55dc62b","Scrambler","α","9","1 action","STANDARD","","50 meters radius","10 minutes","Used primarily in the watchdog regime of the Cyberpapacy, *scrambler* obscures everyone in the affected area from all security and surveillance systems.
+Captured video and voices become blurry and unidentifiable to such devices, and targeting bonuses from smart ammunition and augmented reality HUDs are negated.
+**Successlevel:**
+• **Good:** The Range is increased to a 100-meter radius
+• **Outstanding:** The caster's video and voice are completely erased and the duration increases to an last hour","0",NULL
+"b3a5346c-61e0-4b17-bec0-97db352acfe8","Autumnal Slumber",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"b5540741-2e27-4bc1-946e-e0e241959b50","Lucky Charm",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"b55adee0-0a82-45f4-9ab9-048209e70dd8","Sound Cloud",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"b9c36461-4479-49c3-9ad8-d140ac05b39d","Link Chart",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"bbdd4b1a-3132-4f20-90d8-23f09c9cab56","Map Building",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"bc4eb58e-86ca-4681-82d1-6e31961e5f51","Heighten Backlash",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"bc526bc7-5029-4862-a154-9d0c134ec6b4","Piercing Eyes",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"bcf0973f-4cf4-4858-8369-e576b29c961a","Haste","α","10","1 action","STANDARD","","Touch","3 rounds","*Haste* increases the ability of the target to maximize his actions, effectively letting him do or concentrate on more things at once. The recipient ignores the first two points of Multi-Action penalties and can perform three simple actions each round instead of two.
+**Successlevel:**
+• **Good:** The Duration increases to one minute
+• **Outstanding:** As Good, plus the recipient ignores the first four points of Multi-Action penalties","0",NULL
+"be1a255c-7b65-4086-8bac-724b51a7abde","Time Crunch",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"be2d7f3e-658f-468c-a4e1-fa026ebae308","Hologram",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"be46322f-830f-44a9-9c5f-03361be0930d","Open Lock","α","8","1 action","EASY","","Touch","Instant","Merchants and others with riches to protect detest this simple spell. It works on normal or electronic locks. With it and sufficient skill, a mage may open any lock with up to a −4 penalty (see **Lockpicking**, page 80).
+**Successlevel:**
+• **Good:** Opens heavy or electronic locks with a penalty up to –6
+• **Outstanding:** Opens any lock silently and avoids any alarms or wards placed on it. Note that some very powerful ""seals"" are not necessarily ""locks,"" however","0",NULL
+"bf4a2366-d8e9-4cfa-b4e1-7ae05d297129","Dispel Magic","α","9","1 action","","The caster's willpower or Spirit","25 meters","Instant","*Dispel magic* ends one or more spell effects currently affecting a target. It works *only* on cast spells—not magic items, relics, or other enchanted devices.
+To *dispel*, the caster chooses one or more targets (using the Multi-Target option) and makes her *alteration* roll. A Standard success ends one spell's effects on that target (caster's choice).
+*Dispel magic* must be used on the *recipient* of a spell—not the person who actually cast it. It still uses the original caster's *willpower* or *Spirit*, however.
+**Successlevel:**
+• **Good:** The effects of two spells on the target end
+• **Outstanding:** The effects of all spells on the target end","0",NULL
+"c041f20c-4cb7-4f04-9864-f8b88c37820a","Absorb Magic",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"c102bf3b-7535-44d9-b281-6a31ce1a3176","Elemental Bullets",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"c2df4279-3bda-4082-8594-a002d54d36bf","Wall of Stone",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"c60fd733-6a83-4c13-8e5d-085405bc4861","Harmonic Wave",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"c9118b8c-12b0-4fe0-9998-28dde91adca0","Madness",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"cbb90944-c956-496c-8159-4362ff211381","Corporeal Diffraction",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"cbfa6c13-dd3c-479f-be3b-207e080d0664","Possibility Rend","α","15","1 action","","Target's willpower or Spirit","Touch","Instant","The rare offensive use of *divination*, this spell scans through a single target's possible futures and destroys them!
+The game effect is to drain a *reality*-rated target of 1 [possibility]. An Ord disconnects [disconnect] and counts as drained of all Possibility Energy. This spell may not Multi-Target.
+**Successlevel:**
+• **Good:** The target is also Stymied [stymied] or Vulnerable [vulnerable], caster's choice
+• **Outstanding:** As a Good result, and a *reality*-rated target loses 2 [possibilities]","0",NULL
+"cde08c28-5461-4e1b-80b2-b3f9830c43ce","Disguise","α","12","1 action","STANDARD","","Touch","10 minutes","This spell may only be cast once per day.
+*Disguise* gives a caster (or an ally if desired) the physical appearance of another, including clothing, weapons, and other normal accessories. Items created as part of the disguise are useless beyond looking the part.
+The *disguise* may copy a specific person if the caster has seen him or her (or a high-quality painting or photo). *Disguise* only covers the physical appearance of the target—interaction may still require *persuasion* tests or the like.
+The disguised individual stays the same mass, but can appear as a different gender, ethnicity, or even race (such as an elf or a dwarf). Once the spell is cast the mage no longer needs to be within range to maintain it.
+**Successlevel:**
+• **Good:** The Duration is increased to the rest of the scene
+• **Outstanding:** The *disguise* mimics the target's voice as well. It doesn't grant the target new languages, however!","0",NULL
+"d184dcc9-37a7-4614-8ab1-0e338085ec84","Occultech Blast",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"d2c2e774-c1ba-4ce8-973b-dd3d4415c757","Contemplation",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"d2eeca87-6d03-47f9-af05-09d832043106","Fly","α","14","1 action","CHALLENGING","","Self","Concentration [concentration]","While this spell does not allow a mage to soar like a hawk, it does provide slow if reliable flight for a short while. Once cast, the wizard may *fly* at a maximum speed of 50 meters per round. Flying more than *Dexterity* meters counts as running (page 114).
+The mage may haul whatever weight she could normally carry. A heavy load drops the maximum speed by half and causes the flier 1 [shock] each round.
+**Successlevel:**
+• **Good:** The caster may move maximum speed without suffering a –2
+• **Outstanding:** The caster's maximum speed is increased to 100 meters per round","0",NULL
+"d976705f-79e2-45a4-accd-29dd8a7af03d","Glowstick",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"da3e09fe-6134-4b87-ace5-18dc557c55e6","Distraction",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"da451541-0976-4179-af0b-4b1462d7e9f2","Whirlwind",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"da83baaf-1eaf-4147-b52c-44afed0ec3fd","Birdswarm",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"dac7238a-dc87-4d5e-9464-683b93f5652b","Peak Performance",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"db586923-41ae-4ae3-a305-3e913e081484","Portent",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"dd52a49e-4708-4845-9b77-2e9a5085aa98","Messenger Hawk",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"dd739e03-f34f-48c1-8b71-6f99577dd3f0","Figment",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"dec8907f-d68f-4cfa-91cb-303841fa459e","Fear","α","10","1 action","","Target's willpower or Spirit","50 meters","Instant","The *fear* spell creates a wave of terror affecting enemies within a Large Blast (see Area Effect, page 122). Affected targets become Stymied [stymied]. Note that as an Area Effect attack there's no Multi-Targeting penalty, but also no option to add extra targets.
+Targets immune to fear effects are also immune to this spell.
+**Successlevel:**
+• **Good:** Affected targets become Very Stymied [stymied2]
+• **Outstanding:** Affected targets become Very Stymied [stymied2] and suffer 2 [shock]","0",NULL
+"e01df5ab-40b2-49ca-9a16-8732883c96da","Astral Form",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"e171e0da-fb75-4986-bec8-8a0e03dc534a","Hailstorm",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"e391ce2c-d7a1-463f-ac16-23d6ffb8b5e2","Teleport",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"e4450393-5339-42e3-b5a7-2e8128b27ac5","Tap Ley Line",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"e5186231-da19-4b3d-813c-993b5868f3ef","Foresight",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"e69b67b9-a690-47f0-9bf5-4fceda6d617f","Ghost Form",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"eb80bd74-f965-431a-9de4-61ac270501a5","Summon Elemental",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"ee37bc1d-6556-49cf-844a-67dfbb32348b","Start Fire",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"ee8e2f91-aa39-4056-b893-2a3861e7bab9","Mage Light","α","13","1 action","EASY","","50 meters","Concentration [concentration]","The converse of *mage dark*, *mage light* fills a five-meter radius with bright, scintillating light. All darkness penalties within the radius are negated, including any existing instances of *mage dark*.
+Any characters or creatures who were in Dark or Pitch Black conditions prior to casting are dazzled and automatically Stymied [stymied].
+**Successlevel:**
+• **Good:** Radius of 10 meters
+• **Outstanding:** Dazzled victims are Very Stymied [stymied2]","0",NULL
+"f05a78c6-b668-4713-b00c-fd26eebe403a","Calculate Weakness",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"f18e1cae-2605-40d9-be26-56477cad3b28","Create Zombie",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"f29ef0e5-3b40-4f88-b269-56b64b9646bb","Plant Shackles",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"f2e30a98-fac5-4f1a-9ff0-7fb9af1c1296","Control Projection",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"f45f3f9f-ebed-4b43-a27e-b8f186eeaf18","Hold Animal",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"f4dbf240-2804-4a4c-828c-eac59279d77c","Flesh Link",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"f5e501d1-7235-48c8-8424-481822824d62","Lightning","α","14","1 action","","Target's dodge or Dexterity","100 meters","Instant","This powerful attack spell calls forth a bolt of lightning strong enough to harm even the great dragons of Aysle. The damage of the bolt is 16 and it ignores 4 points of armor. This spell may not use the Multi-Target option.
+**Successlevel:**
+• **Good:** Damage +1 [BD]
+• **Outstanding:** +2 [BD]","0",NULL
+"f69030e0-7d78-489d-b7ca-fd48ba69ba9e","Bullet","α","8","1 action","","Target's dodge or Dexterity","100 meters","Instant","This spell hurls a small but dangerous projectile, such as a slug of metal or a coin, at a target for 13 damage. The magician makes the motion of hurling, flicking, slinging, or propelling the projectile at the target, then releases it at his foe. The *apportation* total must exceed the *Dexterity* or *dodge* of the target character in order to hit.
+There is no penalty for Range, but all other modifiers (and options such as Multi-Targeting) for attacks are figured normally.
+**Successlevel:**
+• **Good:** Damage +1 [BD]
+• **Outstanding:** Damage +2 [BD]","0",NULL
+"f79b24ee-5cf8-442f-b762-23b5b1ca4cc9","Inner Barbarian",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"f8559243-f1e9-4d89-b471-cd0ac9bc6193","Violence Hex",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"f966a217-a7a6-4b55-8631-2a61a4f1e8cb","Detect Curse",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"f9b78bd2-a1dd-4f80-a1ff-7763ad27021d","Fireball","α","14","1 action","","Target's dodge or Dexterity","50 meters","Instant","*Fireball* conjures a sphere of white-hot magical flame. The caster shapes and controls the fireball, then hurls it at his target where it explodes in a Medium Blast Radius for 14 fire damage (see **Fire**, page 136).
+There is no penalty for Range, and this is a single ball of fire, no Multi-Targeting is available.
+**Successlevel:**
+• **Good:** Damage +1 [BD]
+• **Outstanding:** Damage +2 [BD]","0",NULL
+"fc015a00-3314-497d-ae98-bbf4471ee488","Repel Curse",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"fc974fb8-a87a-48f0-90d1-49a9d9888988","Find Things",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"fca51b9b-e57a-429c-b854-521e15b4ca1a","Speak with Dead","α","12","1 minute","STANDARD","","Touch","5 minutes","To cast this loathsome spell, the occultist manipulates the corpse's jaws while beseeching the spirit that once resided inside to speak. The spirit retains its former consciousness–it knows it's dead, may refuse to speak, is subject to *persuasion*, etc.
+A particular corpse may only be questioned once per scene.
+**Successlevel:**
+• **Good:** The corpse may only speak the truth, but may still refuse to answer
+• **Outstanding:** The corpse must answer any questions truthfully, to the best of its knowledge","0",NULL
+"fe7c48e9-11b2-4bab-bf47-d20219f93216","Keen Blade",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
+"fe8e0939-a6ba-4605-885c-b84b4498ee70","Playful Wind",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL

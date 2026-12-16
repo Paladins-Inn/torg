@@ -5,3 +5,9 @@ drivethru:
       # Library pages are still retried (ADR-023), but without the production wait of 20 s, which
       # would exceed the time the tests wait for a sync to end.
       page-retry-delay: 10ms
+
+# The tests build their database at startup with the test master changelog of codex-data-test (test scope): the
+# schema and the synthetic base data (ADR-047). The application itself never migrates its database.
+spring:
+  liquibase:
+    change-log: classpath:db/changelog/codex-test.changelog-master.yaml

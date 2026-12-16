@@ -1,21 +1,6 @@
 databaseChangeLog:
-  # Test-only changelog: builds the real catalog schema (including the applied schema
-  # changes of data-fix-lists.yaml) without loading any catalog data. Used by
-  # CatalogDataFixMigrationIT to seed its own rows before executing the data correction.
+  # Test-only changelog: builds the schema of the Torg Codex without any data, through the schema master of
+  # codex-data (ADR-047). The parent pom copies it to the tests of the applications (liquibase.resource.path), where
+  # the editorial tests seed their own rows on top of it.
   - include:
-      file: classpath:db/changelog/torg-data-entity.yaml
-  - include:
-      file: classpath:db/changelog/data-fix-lists.yaml
-  - include:
-      file: classpath:db/changelog/2026-11-29-001-expand.yaml
-  - include:
-      file: classpath:db/changelog/2026-12-11-001-expand.yaml
-  - include:
-      file: classpath:db/changelog/2026-12-12-001-expand.yaml
-  - include:
-      file: classpath:db/changelog/2026-12-13-001-expand.yaml
-  # Shared image function (ADR-042); only present where torg-images is on the classpath.
-  - include:
-      file: classpath:db/changelog/torg-images/torg-images.changelog.yaml
-      # noinspection YAMLSchemaValidation
-      errorIfMissing: false
+      file: classpath:db/changelog/codex-schema.changelog-master.yaml

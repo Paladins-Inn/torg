@@ -16,7 +16,7 @@ DriveThruRPG stand-in (WireMock) 8089, application 8080 (override with `PG_PORT`
 
 1. Check that no other session builds: `pgrep -af plexus-classworlds`, then `/proc/<pid>/cwd` (IDE Air or IDEA
    processes are not builds).
-2. Build once (offline, no tests, only the needed modules; also assembles the open-data changelog bundle and the
+2. Build once (offline, no tests, only the needed modules; also assembles the schema and open-data changelog bundle and the
    local updater image `localhost/torg-codex-db-update:local`):
    `.claude/skills/run-torg-codex/torg-local.sh build`
 3. Start everything: `.claude/skills/run-torg-codex/torg-local.sh up` (about one minute). Or step by step: `infra`,
@@ -45,7 +45,7 @@ DriveThruRPG stand-in (WireMock) 8089, application 8080 (override with `PG_PORT`
   `local-token-<name>`), one library mapping (matches that `Authorization` token, serves `__files/library-<name>.json`),
   and that file with the owned `productId`s. Unknown keys and tokens get 401 from the low-priority fallbacks. To add a
   reader, copy the three files of `local-core-only` and change the name and the ids. Product ids come from
-  `codex-data/src/main/resources/db/load/torg_publication_product_ids.csv` (open data): `216248` core-rulebook,
+  `codex-data-open/src/main/resources/db/load/open/torg_publication_product_ids.csv` (open data): `216248` core-rulebook,
   `284210` sourcebook-aysle, `287803` deck-core. Mappings are read at container start.
 - **Editors/admins** (profile `editorial`, ADR-025): Keycloak OIDC. The stand-in is `ghcr.io/navikt/mock-oauth2-server`
   with issuer `http://localhost:8180/torg`; the application is configured with `EDITORIAL_ISSUER`,
@@ -64,19 +64,20 @@ DriveThruRPG stand-in (WireMock) 8089, application 8080 (override with `PG_PORT`
 
 `torg-local.sh db` is independent of the application; select it with `DB_PREP`:
 
-- `updater` (default): the generic `db-updater` with the changelog bundle of `codex-data` and `torg-images`, built
-  from the working copy by `assemble-changelog-bundle.sh` (public bundle: only git-tracked or new files, so the
-  git-ignored protected data never gets in). This is the cluster mechanism of ADR-047 (a `PreSync` job), and the
-  application starts with `SPRING_LIQUIBASE_ENABLED=false`.
-- `app`: the application migrates itself at startup (still possible today, `codex-data` carries `liquibase-core`).
-  Use it when the updater image cannot be built.
+- `updater` (default): the generic `db-updater` with the changelog bundle of `codex-data` (schema master
+  `codex-schema.changelog-master.yaml`), `torg-images`, and `codex-data-open` (open data), run with the open master
+  `codex-open.changelog-master.yaml`. `assemble-changelog-bundle.sh` builds it from the working copy (only
+  git-tracked or new files). This is the cluster mechanism of ADR-047 (a `PreSync` job); the application never
+  migrates its database, because it contains no `liquibase-core`.
 - `none`: reuse an existing database.
 
-After ADR-047 is fully implemented, `codex-data` holds only the schema and the data comes from `codex-data-open`
-(and `codex-data-test` for synthetic data). Then only the `db` step changes: run
-`quay.io/paladinsinn/db-updater` with the schema image `quay.io/paladinsinn/codex-data-schema` mounted at `/schema`
-and `quay.io/paladinsinn/codex-data-open` at `/data` (see `testing.adoc`, "Database Updater Job"), or the build of the
-modules in the working copy. `DB_PREP=app` then disappears; `build`, `infra`, `app`, and `login` stay as they are.
+The open data holds every catalog entry that the free tier shows; entries of other products are present only with
+their teaser fields (id, name, slug, products). Owners of other products therefore see teasers, not content.
+
+When the images of ADR-047 exist, only the `db` step changes: run `quay.io/paladinsinn/db-updater` with the schema
+image `quay.io/paladinsinn/codex-data-schema` mounted at `/schema` and `quay.io/paladinsinn/codex-data-open` at
+`/data` (see `testing.adoc`, "Database Updater Job"), or the build of the modules in the working copy. `build`,
+`infra`, `app`, and `login` stay as they are.
 Never use the local image `quay.io/klenkes74/torg-codex-db-update` (full, protected data).
 
 ## Not started

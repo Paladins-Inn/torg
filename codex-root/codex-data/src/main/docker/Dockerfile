@@ -1,10 +1,10 @@
 # Database updater of the Torg Codex: the db-updater base image (https://github.com/Paladins-Inn/db-updater)
-# plus the Liquibase changelogs of codex-data and torg-images. It runs once per rollout as Kubernetes job or
+# plus the Liquibase changelogs of codex-data, codex-data-open, and torg-images. It runs once per rollout as Kubernetes job or
 # init container, before the new application version starts (ADR-011, arc42 chapter 7).
 #
 # Build context: the assembled changelog bundle codex-root/codex-data/target/db-updater, after
-#   ./mvnw -pl :codex-data,:torg-images -am package
-#   codex-root/codex-data/src/main/docker/assemble-changelog-bundle.sh [--with-proprietary]
+#   ./mvnw -pl :codex-data,:codex-data-open,:torg-images -am package
+#   codex-root/codex-data/src/main/docker/assemble-changelog-bundle.sh [--closed <codex-data-closed resources>]
 #   docker build -f codex-root/codex-data/src/main/docker/Dockerfile codex-root/codex-data/target/db-updater
 #
 # Configuration at runtime (environment, see db-updater): SPRING_DATASOURCE_URL, SPRING_DATASOURCE_USERNAME,
@@ -23,8 +23,7 @@ LABEL org.opencontainers.image.title="torg-codex-db-update" \
       org.opencontainers.image.licenses="AGPL-3.0-or-later" \
       org.opencontainers.image.base.name="${DB_UPDATER_IMAGE}"
 
-# The bundle is the classpath root /app/data: the changesets keep the file names the application records
-# (db/changelog/..., db/load/...), and the Liquibase custom change classes of codex-data can be loaded.
+# The bundle is the classpath root /app/data: the changesets keep their file names (db/changelog/..., db/load/...).
 COPY --chown=1000:1000 --chmod=0555 . /app/data/
 
 ENV SPRING_LIQUIBASE_CHANGE_LOG=classpath:changelog.yaml

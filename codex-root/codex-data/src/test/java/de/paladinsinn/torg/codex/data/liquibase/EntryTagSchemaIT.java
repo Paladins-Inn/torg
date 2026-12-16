@@ -26,7 +26,7 @@ class EntryTagSchemaIT {
                 postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());
         SpringLiquibase migration = new SpringLiquibase();
         migration.setDataSource(source);
-        migration.setChangeLog("classpath:liquibase/catalog-schema-only.yaml");
+        migration.setChangeLog("classpath:db/changelog/codex-schema.changelog-master.yaml");
         migration.afterPropertiesSet();
         JdbcTemplate jdbc = new JdbcTemplate(source);
         UUID tag = UUID.randomUUID();

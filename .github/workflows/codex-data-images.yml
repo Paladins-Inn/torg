@@ -1,0 +1,216 @@
+# Builds the data images of the Torg Codex (ADR-047) and pushes their snapshots to
+#   quay.io/paladinsinn/codex-data-schema  (schema changelogs of codex-data and torg-images, /schema)
+#   quay.io/paladinsinn/codex-data-open    (open master changelog, open data, and the credits article, /data)
+# tagged with the version from the POM of the module that builds the image.
+#
+# Before it pushes, the workflow runs the data checks of codex-data-open (./mvnw verify), extracts the content of both
+# images, and runs the database updater against an empty PostgreSQL with the schema and the open master. The closed
+# data image codex-data-closed is built in the private repository torg-data-closed from the open image of the same
+# version; this workflow holds no token for it.
+#
+# This workflow uses actions that are not certified by GitHub.
+# They are provided by a third-party and are governed by
+# separate terms of service, privacy policy, and support
+# documentation.
+
+name: codex-data Images
+
+on:
+  push:
+    branches: [ "main" ]
+    paths:
+      # Only the inputs of the images: the modules codex-data and codex-data-open, the changelogs of the core module
+      # torg-images, and the build setup of the reactor (ADR-036). Other changes skip this build.
+      - 'codex-root/codex-data/**'
+      - 'codex-root/codex-data-open/**'
+      - 'core-root/torg-images/src/main/resources/db/**'
+      - 'pom.xml'
+      - '.mvn/**'
+      - 'mvnw'
+      - '.github/workflows/codex-data-images.yml'
+  pull_request:
+    branches: [ "main" ]
+    paths:
+      - 'codex-root/codex-data/**'
+      - 'codex-root/codex-data-open/**'
+      - 'core-root/torg-images/src/main/resources/db/**'
+      - 'pom.xml'
+      - '.mvn/**'
+      - 'mvnw'
+      - '.github/workflows/codex-data-images.yml'
+  workflow_dispatch:
+
+env:
+  REGISTRY: quay.io
+  SCHEMA_IMAGE: paladinsinn/codex-data-schema
+  OPEN_IMAGE: paladinsinn/codex-data-open
+  # Every Maven call builds fully and stores nothing in the build cache: the runner starts with an empty cache, and the
+  # images must come from a full build (CONTRIBUTING.md, section "Scoped and Cached Builds").
+  MAVEN_ARGS: -Dmaven.build.cache.enabled=false
+  SCHEMA_DOCKERFILE: codex-root/codex-data/src/main/docker/schema/Dockerfile
+  OPEN_DOCKERFILE: codex-root/codex-data-open/src/main/docker/Dockerfile
+  SCHEMA_CONTEXT: codex-root/codex-data/target/docker/schema
+  OPEN_CONTEXT: codex-root/codex-data-open/target/docker
+  # Generic database updater (ADR-047); the smoke test runs it like the Kubernetes job does, with both images mounted.
+  DB_UPDATER_IMAGE: quay.io/paladinsinn/db-updater:latest
+
+jobs:
+  build-test-push:
+    name: Build, Smoke-Test & Push
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    services:
+      postgres:
+        image: docker.io/library/postgres:19-alpine
+        env:
+          POSTGRES_DB: torgcodex
+          POSTGRES_USER: torgcodex
+          POSTGRES_PASSWORD: torgcodex
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U torgcodex -d torgcodex"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v7
+      with:
+        fetch-depth: 0
+
+    - name: Set up JDK 25
+      uses: actions/setup-java@v6
+      with:
+        java-version: '25'
+        distribution: 'temurin'
+        cache: maven
+
+    - name: Set up Maven Settings
+      uses: s4u/maven-settings-action@v4.1.0
+      with:
+        servers: |
+          [
+            { "id": "nvdApi", "username": "klenkes74", "password": "${{ secrets.NVD_API_KEY }}"},
+            { "id": "torganized-play-commons", "username": "${{ secrets.ARTIFACTSTORE_USER }}", "password": "${{ secrets.ARTIFACTSTORE_PASSWORD }}"}
+          ]
+
+    # The versions are evaluated inside the reactor, because the shared parent imports the BOM torg-root, which exists
+    # only in the reactor. The schema has the version of codex-data, the data image the version of codex-data-open.
+    - name: Get Versions
+      run: |
+        SCHEMA_VERSION=$(./mvnw -B -q help:evaluate -pl :codex-data -Dexpression=project.version -DforceStdout)
+        DATA_VERSION=$(./mvnw -B -q help:evaluate -pl :codex-data-open -Dexpression=project.version -DforceStdout)
+        SCHEMA_VERSIONS=$(./mvnw -B -q help:evaluate -pl :codex-data-open -Dexpression=torg.data.schema-versions -DforceStdout)
+        echo "SCHEMA_VERSION=${SCHEMA_VERSION}" >> "$GITHUB_ENV"
+        echo "DATA_VERSION=${DATA_VERSION}" >> "$GITHUB_ENV"
+        echo "SCHEMA_VERSIONS=${SCHEMA_VERSIONS}" >> "$GITHUB_ENV"
+        echo "SHORT_SHA=$(git rev-parse --short HEAD)" >> "$GITHUB_ENV"
+
+    # verify runs the guards and the data checks of codex-data-open (Testcontainers) and the schema tests of codex-data.
+    - name: Build and check codex-data and codex-data-open
+      run: ./mvnw verify -U --batch-mode --no-transfer-progress -pl :codex-data,:codex-data-open -am
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+    - name: Stage the build contexts
+      run: |
+        codex-root/codex-data/src/main/docker/stage-schema-image.sh
+        codex-root/codex-data-open/src/main/docker/stage-open-image.sh
+
+    - name: Build the schema image
+      run: |
+        docker build \
+          --build-arg "VERSION=${SCHEMA_VERSION}" \
+          -f "${SCHEMA_DOCKERFILE}" \
+          -t "${REGISTRY}/${SCHEMA_IMAGE}:${SCHEMA_VERSION}" \
+          -t "${REGISTRY}/${SCHEMA_IMAGE}:${SCHEMA_VERSION}-${SHORT_SHA}" \
+          -t "${REGISTRY}/${SCHEMA_IMAGE}:latest" \
+          "${SCHEMA_CONTEXT}"
+
+    - name: Build the open data image
+      run: |
+        docker build \
+          --build-arg "VERSION=${DATA_VERSION}" --build-arg "SCHEMA_VERSIONS=${SCHEMA_VERSIONS}" \
+          -f "${OPEN_DOCKERFILE}" \
+          -t "${REGISTRY}/${OPEN_IMAGE}:${DATA_VERSION}" \
+          -t "${REGISTRY}/${OPEN_IMAGE}:${DATA_VERSION}-${SHORT_SHA}" \
+          -t "${REGISTRY}/${OPEN_IMAGE}:latest" \
+          "${OPEN_CONTEXT}"
+
+    # The images are FROM scratch and hold no program, so the smoke test copies their content out of a stopped
+    # container and mounts the two directories at /schema and /data like the image volumes of the job.
+    - name: Smoke-test against an empty database
+      env:
+        PGHOST: localhost
+        PGUSER: torgcodex
+        PGPASSWORD: torgcodex
+        PGDATABASE: torgcodex
+      run: |
+        WORK="${RUNNER_TEMP}/image-content"
+        mkdir -p "${WORK}/schema" "${WORK}/data"
+        extract() {
+          container=$(docker create "${REGISTRY}/$1" /unused)
+          docker cp "${container}:$2/." "${WORK}$2"
+          docker rm "${container}" > /dev/null
+        }
+        extract "${SCHEMA_IMAGE}:${SCHEMA_VERSION}" /schema
+        extract "${OPEN_IMAGE}:${DATA_VERSION}" /data
+        ls -R "${WORK}/schema" | head -n 30
+        test -f "${WORK}/data/articles/credits.md"
+        test -f "${WORK}/data/torg-data.yaml"
+        test -f "${WORK}/schema/lib/codex-data.jar"
+
+        run_updater() {
+          docker run --rm --network host \
+            -v "${WORK}/schema:/schema:ro" -v "${WORK}/data:/data:ro" \
+            -e SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/torgcodex \
+            -e SPRING_DATASOURCE_USERNAME=torgcodex \
+            -e SPRING_DATASOURCE_PASSWORD=torgcodex \
+            -e SPRING_LIQUIBASE_CHANGE_LOG=classpath:db/changelog/codex-open.changelog-master.yaml \
+            --entrypoint java "${DB_UPDATER_IMAGE}" \
+            -XX:MaxRAMPercentage=75.0 -Dfile.encoding=UTF-8 -Duser.timezone=UTC \
+            -Dloader.path=/schema,/data -cp /app.jar \
+            org.springframework.boot.loader.launch.PropertiesLauncher --update-database
+        }
+        applied() { psql -At -c "SELECT count(*) FROM databasechangelog"; }
+
+        run_updater
+        FIRST=$(applied)
+        echo "changesets applied by the first run: ${FIRST}"
+        test "${FIRST}" = "4"
+        test "$(psql -At -c "SELECT to_regclass('public.torg_spell') IS NOT NULL")" = "t"
+        test "$(psql -At -c "SELECT to_regclass('public.torg_image') IS NOT NULL")" = "t"
+        test "$(psql -At -c "SELECT to_regclass('public.torg_article') IS NULL")" = "t"
+        test "$(psql -At -c "SELECT count(*) FROM torg_publication")" -gt 0
+        # Decks are closed data (ADR-047).
+        test "$(psql -At -c "SELECT count(*) FROM torg_deck")" = "0"
+
+        # The changesets must carry the file names of the new chain.
+        UNEXPECTED=$(psql -At -c "SELECT filename FROM databasechangelog
+          WHERE filename !~ '^db/changelog/' OR filename LIKE '%changelog-master%'")
+        if [ -n "${UNEXPECTED}" ]; then
+          echo "unexpected changelog file names:"; echo "${UNEXPECTED}"; exit 1
+        fi
+
+        run_updater
+        test "$(applied)" = "${FIRST}"
+
+    - name: Login to Quay.io
+      if: github.event_name != 'pull_request'
+      uses: docker/login-action@v4
+      with:
+        registry: quay.io
+        username: ${{ secrets.QUAY_ORG_USER }}
+        password: ${{ secrets.QUAY_ORG_TOKEN }}
+
+    - name: Push the schema image
+      if: github.event_name != 'pull_request'
+      run: docker push --all-tags "${REGISTRY}/${SCHEMA_IMAGE}"
+
+    - name: Push the open data image
+      if: github.event_name != 'pull_request'
+      run: docker push --all-tags "${REGISTRY}/${OPEN_IMAGE}"

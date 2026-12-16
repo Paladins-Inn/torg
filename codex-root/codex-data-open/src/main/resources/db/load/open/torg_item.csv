@@ -1,0 +1,1030 @@
+id,name,clearance_level,type,axiom_tech,axiom_magic,price,bonus,ammo,range,features,additional_features,text,editorial_revision,slug_seed,price_money,price_influence
+"0020793e-0811-4afa-9e12-16e6914d7faf","Grit!",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"00382cf4-8340-4aab-9304-c000bccafa66","Delphi Council Survival Kit (Living Land)",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"0077b782-3d0d-4766-b3c6-e1e26940aa7d","Protective Ankh +2",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"0111d864-5b02-4be7-b197-d9f6ae1c19a9","UltraCAD Catalog",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"012bacc8-a946-4cfe-b5fa-bc8cef73ed57","M18 Claymore Mine","","HEAVY_WEAPON","22","","1000 (15)","19","","","MEDIUM_BLAST","","A block of C4 surrounded by ball bearings or other fragments. Usually set off by a trip-wire or manually detonated from a remote trigger. Claymore mines are built to shape the blast and fragments into a Medium Blast from the device. The device may be easily carried, and only takes an action to plant.","0",NULL,"1000","15"
+"0139426a-10be-4c94-ae19-7e1b66b9f30b","Digan Grid Jack",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"01fac02c-241e-4fba-ad1e-adb94c423902","Bean Bag","","SPECIAL_AMMUNITION","22","","50 (8)","","2","","","","These shells may be loaded into any shotgun. They expand into bags that hit with enough force to stagger most opponents and knock the wind out of them. Bean bag rounds deal nonlethal damage and Stymie any foe they hit.","0",NULL,"50","8"
+"02415bdc-03df-42e6-abda-7de6540c08c9","Flash Burst",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"024ec3bf-9720-4c95-83c9-22385d52e706","Winged Boots",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"0286cb3d-8509-4e2c-895b-13cedf5b654f","Crystal Ball",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"02936ced-32b9-4170-b2f3-62748bdcc535","Ayslish Wheel-lock","","FIREARM","14","","150 (11)","13","1","5/10/20","RELOAD","","An early form of firearm, the wheel-lock uses a spring mechanism to generate sparks when the trigger is pulled. The sparks ignite the black powder and the weapon is fired, assuming that all the involved components are dry and working properly. Must use black powder ammunition (page 158). In Aysle, dwarves are generally the only people who use wheel-locks.","0",NULL,"150","11"
+"02a5bc69-fa80-4579-979b-bab28fa3d997","Potion of Climbing",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"0376613c-39c6-4851-8eb1-0cd347b26f9b","Technodemon Claw Gauntlet",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"03c80bd2-f137-48e9-acf8-b63a6da3efad","Longsword","","MELEE_WEAPON","9","","120 (10)","3","","","","","","0",NULL,"120","10"
+"03e2776b-1d88-4203-82a1-5e9b41948bd4","Blunderbuss","","FIREARM","14","","250 (12)","14","1","5/10/15","RELOAD","","A flintlock musket with a wide brass barrel and flared muzzle, the blunderbuss does not have good range but it scatters shot very effectively in that short range. Because it is a black-powder-load weapon, it has the additional benefit that just about any metal scrap could be used for shot if lead pellets are not available. Thanks to the wide scatter pattern of a blunderbuss it counts as a shotgun (see page 126), and a single shot may hit two or three targets (standard Multi-Targeting penalties apply) if they are close together.","0",NULL,"250","12"
+"04218ab7-6512-448e-93a7-b59af8ac2d2d","Hazard Tent",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"042b5f02-9021-443c-a2cc-9a4c0d9bbcf1","SC Kyogo 144 SMG","","FIREARM","24","","400 (13)","13","45","20/40/80","SHORT_BURST","","A lightweight submachine gun from Pan-Pacifica, the Kyogo is unusually accurate for a submachine gun and is quite popular due to its exceptional range and damage.","0",NULL,"400","13"
+"043da75b-f5ff-4c66-a85e-416d354c122e","Dazzler Torch",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"046188cd-606a-42df-a7a1-4c748ab05671","Ocarina",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"04b56fdf-05e9-4ba8-80b5-7740c836cde2","Kocha MG",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"04fc33af-d50d-441a-9143-7f2dcce25b90","Radiation Detector","","GENERAL_GEAR","21","","120 (11)","","","","","","Also known as a Geiger counter. When switched on it automatically alerts the user of dangerous radiation levels. Grants a +4 bonus to find items that are more radioactive than the background area.","0",NULL,"120","11"
+"0574bf89-3dd1-4ac7-a54a-785aa05ba049","Emperor Cobra Venom",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"059e441f-fe83-4a8b-9751-7cddf737be12","Claw Hammer",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"05e5ecd4-018c-4c87-b290-d82819eb60d4","Bone Knife","","MELEE_WEAPON","3","","5 (4)","1","","","SMALL; FRAGILE","","The simplest stabbing weapon, usually little more than a handhold and a short shaft with a sharpened point.","0",NULL,"5","4"
+"0653d2e2-ccc7-4e21-bd0d-2dbc82158261","Sata'chlar",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"06aea229-9ef3-4032-87c9-e4acce1b3911","MemMax",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"0706788d-79c5-4caf-a5a2-b69427301f61","Plexiflex Sheathing","","ARMOR","24","","450 (13)","3","","","","may be concealed under clothing","A series of clasps, cups, and form-fitting plates that fasten onto various parts of the wearer's body. Those who prefer subtlety strap sheathing under loose clothing. Some East Asian street gangs have taken to decorating the pieces and wearing them atop their clothing like sports padding.","0","plexiflex-sheating","450","13"
+"072813e8-1ada-4a23-8fb9-e26b82efbd68","TSE Drone Controller",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"074070f7-e8c7-4534-8bcd-0557224c76e5","Accordion",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"07489857-0c2c-4251-b920-31a0b48a61f7","Trading Gems","","GENERAL_GEAR","1","","100 (10)","","","","","","","0",NULL,"100","10"
+"0753ce02-611e-41b1-9110-7cb78485aef8","Bomb (100 Pound)",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"075c9268-4b0d-49bf-8637-06ba322e9f5e","Tribal Tattoos","","GENERAL_GEAR","4","","250 (12)","","","","","","","0",NULL,"250","12"
+"077ff357-5918-42c7-9ae5-9c8fc0d3d526","Armor Piercing","","SPECIAL_AMMUNITION","20","","150 (11)","","50","","","","First available at Tech 20, armorpiercing rounds, AP for short, are designed to reduce the effectiveness of armor.
+Against armored targets, AP ammunition reduces armor adds by two points (to no lower than zero). Against unarmored targets, AP ammunition has no extra effect.","0",NULL,"150","11"
+"084d8ff5-7cbd-401b-a22a-5eeeb83512eb","Lance",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"087afa62-1ee6-46c9-84cc-6a8829039a6a","Elixir of Strength",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"08990845-b313-4372-91a9-009483612b29","Caltrops","","GENERAL_GEAR","14","","40 (8)","","","","","","A batch of scattered spikes that always land with a point upwards, designed to impale feet and tires. Once deployed as a simple action maneuver interactions become Favored around the spikes.","0",NULL,"40","8"
+"08a97807-5e5d-4b67-bac5-987c7f9c55e5","Mim Obliterater",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"090006f8-a1e5-41e7-beb8-4d1faf104e74","Solium Sword",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"090de9b6-9659-4b4d-bceb-e2062cdfa4da","Vav Razor Wings",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"093d1a77-bf57-427a-893b-f34c38729234","Trigon Dicers",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"0983b446-4421-4ee9-a676-573c76fb16d4","Saiga-12 Shotgun",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"09856349-7bd6-4fe3-93a1-250ed81ec7fc","PrimeHealth",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"09884914-49f7-5f2a-b85e-098d568b8fb3","Shark Canister",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"0997340e-2002-4999-81c6-e1f50ffd3c37","Hammerless Revolver",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"099d93ca-76f3-40a7-a16f-1cb245bb9d40","NeuroTox",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"0aeb4136-88e3-425e-8f02-d78b0bd6f628","125mm Tank Gun","","HEAVY_WEAPON","21","","550000 (28)","30","1","1000/3000/5000","MEDIUM_BLAST","","The standard armament of the ubiquitous Soviet-era T-72 tank found throughout the world as well as the US M1A1. Almost always uses KEP ammunition for use against heavily armored targets.","0",NULL,"550000","28"
+"0b22dfc2-63bd-5551-bebd-03206e6de6fa","Baseball Bat",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"0b83bbcb-3a76-4cb3-a0e6-95ae7e95d361","Mind Control Helmet",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"0bbd7ae4-a018-44f7-a55d-01215e2c9c2b","Gravana Juice",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"0c49258b-1656-435a-98b1-e3ab294a60da","Stab Vest","","ARMOR","23","","200 (11)","3","","","TORSO","","Lighter and more comfortable than a ballistic vest, and designed more to stop slashing and piercing weapons. Still somewhat effective against bullets.","0",NULL,"200","11"
+"0cbf4013-9ec1-44fb-b680-b149640ad1e2","Mitigating -6",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"0d83e8f6-80f7-469e-bda0-22066d0b3fc1","Bull Whip","","MELEE_WEAPON","8","","40 (8)","2","","","REACH_3","","","0",NULL,"40","8"
+"0de72677-3ebd-4765-9f00-ffc3a7c0ed48","Nylon Rope, 10 meters","","GENERAL_GEAR","22","","25 (7)","","","","","","","0",NULL,"25","7"
+"0df4101b-3b87-43e1-9e60-c755230b8175","Deflection Belt and Glove",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"0df604af-9147-43d9-b931-e594fc999534","StackHolder",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"0e45f060-7321-45d9-9131-fa6beedaff0b","Silencer","","WEAPON_UPGRADE","21","","60 (9)","","","","","","A silencer is a tube or baffle added to the barrel of a weapon that suppresses the amount of noise it makes when fired. This lowers the damage value of the firearm by two, but reduces the sound of most weapons by enough that firing doesn't automatically give away a hidden character's position. Silenced weapons can only be fired out to Medium range.","0",NULL,"60","9"
+"0e63c89b-1a40-4454-a6c4-09cb6245307a","Oil of Etherealness",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"0ee6ad2b-5527-49b8-9b12-19efdc953a24","Potion of Water Breathing",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"0f00dde5-6b5f-479d-94bb-8e7a597f7a87","Chop Shop Tool Kit",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"10cdefaf-ede2-468c-8a46-bc4e07e0ab9d","Skill +2",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"10e3ec49-4539-478b-824c-be9a2f9227ee","Voice Activated Earbud",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"10f2f268-596b-42b8-adc0-707beae4fa52","Tribal Paint","","GENERAL_GEAR","4","","25 (7)","","","","","","","0",NULL,"25","7"
+"1161dbc0-6b5a-488c-bb7e-2c1ba1175962","Potion of Growth",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"118653c7-91c8-41c0-8ee4-838f51c45623","Chain Barding",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"120bc59a-8c87-488d-8828-99a194e9d2bc","7.92 KAR",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"123a675e-8f10-4773-b4a0-2fe6b1b2fbcf","Stone Axe","","MELEE_WEAPON","2","","15 (6)","2","","","STAGGER; FRAGILE","","","0",NULL,"15","6"
+"124e725b-dffa-4481-bdce-f6d1a65784bb","Tracer Patch","","WEAPON_UPGRADE","25","","350 (13)","","","","","","A small swath of fabric that clings to anything it is placed against, and alters its color and texture to become visually undetectable. Any attuned device can locate the patch so long as it's within wireless broadcast range.","0",NULL,"350","13"
+"12957307-a1cf-4bb0-a825-43d69a730efe","Spider Grips",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"12a11b2b-a9e8-45ce-986b-edf87591b1c4","Frag Grenade","","MISSILE_WEAPON","20","","50 (9)","16","","10/20/30","MEDIUM_BLAST","","Pulling the pin on this spherical grenade allows the safety handle to pop free, arming the grenade, unless the handle is manually held in place. The fuse has a normal duration of seven seconds and has a Medium Blast radius.","0",NULL,"50","9"
+"12a9d077-abd7-4b69-8756-f0ca388e9c0c","Singing Crystal",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"12c63cce-a216-4d4b-a81e-8a3ab8bad4b2","Microphone",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"12e63c78-a22f-4a66-ac0c-251e62ad92d9","Digan Grip Feet",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"13411845-1d11-48b8-9bc6-83a33bcce337","Handcuffs/Speedcuffs","","GENERAL_GEAR","19","","50 (9)","","","","","","Sometimes called speedcuffs. Attaching handcuffs requires a Good Grapple result (see page 123). A cuffed target's hands are restrained [restrained] until the cuffs are unlocked or broken — Toughness 18 or a Heroic (DN 18) Strength test.","0",NULL,"50","9"
+"13a8089d-65c6-4762-9d58-b85b682cb00f","Projectile Deflector",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"13b39bf7-240c-581a-89f2-46baed4d8be0","Scroll of Possibility Shadows",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"13c838b9-6fae-4562-bd4f-13381677c273","Night-vision Goggles","","GENERAL_GEAR","22","","500 (14)","","","","","","Ignore up to four points of Darkness penalties. Trick becomes Favored against the wearer if the foe is wielding a light source.","0",NULL,"500","14"
+"13d49eb5-438e-4e80-8ba3-1bb3112f8adc","Augmented Reality HUD","","GENERAL_GEAR","26","","900 (15)","","","","","","A projection into one or both eyes analyzes and labels combat threats and anything the user stares at. The HUD gives the character +1 to dodge and makes *find* tests Favored.","0",NULL,"900","15"
+"1408bbea-e78a-47bc-a74e-4c4b8160eee5","Fire Elixir",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"142d0800-074a-4730-9b5b-4f160be8b91e","Nimble Boots","","GENERAL_GEAR","5","13","4500 (18)","","","","","","These supple leather boots add 2 meters to the wearer's Movement speed and make *stealth* tests Favored.","0",NULL,"4500","18"
+"1442c618-f78d-420a-a917-cbd4839eb9b2","Thaumaturgical Wards",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"146c7b4a-c47c-4880-a5e9-7d283cf1269f","Brut Distended Jaw",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"14bbeacc-ca2c-45cf-9f91-41025f258ebb","Wall-Walker",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"14c61102-401d-4f58-887d-1efd5020a716","Wounding",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"15a071e4-23ab-4847-8137-a173a6d30c0a","Returning",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"15eb7367-c9dc-4941-9e0f-5cf9ef4e513a","Barrett M82","","FIREARM","23","","1200 (15)","16","10","100/500/1000","BULKY","","Fires a whopping .50-caliber round that can penetrate brick walls and retain enough energy to kill a person on the other side. The Barrett has a semi-automatic firing mechanism and heavy recoil suppression. It is almost always fired braced with its bipod.","0",NULL,"1200","15"
+"160f0401-9033-4fc6-a08b-5dd3a32f087b","JoltGlove",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"1623f7b5-20ea-4efb-a4e7-46d47c411add","Aquatic Package",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"16f638a1-b4f8-4010-a035-8b0cf957f51b","Plundell Special",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"17995dd5-2a14-45b2-8946-5d23e8e60aaf","Focus Ankh",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"18043969-20f3-4fe1-8569-11d32fbef880","Silver Ammunition",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"182cbf89-934d-4cd4-a021-2b651cef7da7","Khopesh",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"182dc2d7-57d7-4769-a38d-544ca1a35cab","Cyprium Chain",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"18689e2a-fbf7-5ab2-a868-b33cdfca7aa7","Scroll of Speak with Dead",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"1892f319-90cc-4fa6-ae0b-93c617de7f1b","Beast Saddle",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"18dad88b-c6c4-4c27-a863-d43b6d43438c","Bomb (4000 Pound)",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"198b3725-ef05-4577-b08c-9dc85c72f8c0","GWI GodMeeter","","FIREARM","26","","450 (13)","15","25","10/25/40","","","The most common sidearm in use by the Church Police. It's a high caliber and very loud firearm. Like other GWI weapons it has a limited artificial intelligence built in—not to assist with firing but to disable functions and preach at miscreants if the weapon falls into the wrong hands. The gun is also capable of selecting between different types of ammunition by vocal command if more than one type is loaded.","0",NULL,"450","13"
+"1a2b10d1-ad3e-4771-94a0-674ea4edc444","Image Inducer",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"1aafebf1-613f-45eb-9a73-c24983c647e3","CyberHam Synthivoice",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"1b1d3b76-292c-4759-9a37-c27a33359bc3","Circlet of Protection","","ARMOR","9","23","15000 (21)","2","","","ARCANE; FULL_BODY","","This silver armband counts as +2 Full Body Armor.","0",NULL,"15000","21"
+"1b4f0f39-539a-4a88-b926-0284ac47885a","Slaying Arrow",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"1b581374-eafa-4a0b-a377-57cb0c16667a","MAS Tear Gas Grenade",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"1c60d520-5030-4fcc-b01b-d94e1f7a53b0","Targeting Scope","","WEAPON_UPGRADE","16","","100 (10)","","","","","","Targeting scopes are lowpowered telescopes that let the firer see distant targets better. When combined with the Aim [aim] option the character ignores the first two points of Range penalties for an attack.","0",NULL,"100","10"
+"1c6d7b01-39a7-43b0-a22c-76077d41641c","Silverscale Cloak",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"1cf51e27-f0b5-460c-994f-56e64b32fbee","Flares","","GENERAL_GEAR","20","","5 (4)","","","","","","","0",NULL,"5","4"
+"1d845ff7-d4a9-4f64-b6b5-d922daa1383f","Screecher","","HEAVY_WEAPON","24","","25000 (22)","18","","-/50/100","LARGE_BLAST","","Sonic crowd control device deployed along contamination zones to keep crowds at bay. The ultrasound frequency causes nausea and extreme discomfort to anyone not wearing special protective headsets. The weapon's damage is non-lethal.","0",NULL,"25000","22"
+"1d975be2-f246-44e5-877f-81a1c141ed84","Multi-Crossbow","","MISSILE_WEAPON","17","","250 (12)","13","3","10/20/40","RELOAD","","These Victorian contraptions usually have multiple sets of arms or spring mechanisms that redraw and cock the crossbow while feeding a new bolt into the chamber.","0",NULL,"250","12"
+"1d9e556b-9118-45a2-9dd8-702533aa6f75","CyberHam Scanner",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"1dfa981e-3af4-41e1-aca6-40109e2e4a40","MAS Storm Shotgun","","FIREARM","26","","500 (13)","15","30","15/30/45","SHORT_BURST","","A fully automatic shotgun used by the Church Police of the Cyberpapacy. The storm gun fires its projectiles at great velocities, giving it superior range capabilities. It's a brutal weapon reserved for when the Church wishes to make a particular statement.","0",NULL,"500","13"
+"1dfe5cb2-761f-4342-938c-af02d7c8345d","Turtle Shell Shield (Standard)",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"1e05bd7a-2458-448f-9c42-c0973ddb142c","TSE Assault Drone",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"1e21f739-cffc-48cb-847c-2efcb4cced40","SpiritChip",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"1e2cb66e-cdff-4bf3-bb25-c4283cbbbb7b","Baihu Arms",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"1e4d2351-9214-4f76-8ae8-9aeeb22b0a2f","Hrockt-Shoot Shield",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"1f00530a-16bb-4d0d-9344-a3fbbe753640","Leather Barding",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"1f1d60d6-4b92-44fb-b5f8-05d8df984cbe","DataStack Grenade",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"1f1ffd61-9f23-4ea5-adb2-76b40e286193","Potion of Flight",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"1f3a15a1-0069-4784-946b-3bb39a6159be","Skill +3",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"1f3a9a2c-29eb-4322-b0ed-ea818b891134","Giant's Club",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"1f42b254-e16c-43a5-9a8d-40dcd496a2e3","Aesthetic Mods",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"1fa11e94-0dd8-484a-a059-e73a6517f1d2","Kesta Hive",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"1fa86430-ddfa-451a-9db6-b2529f1dcf9c","Occulted Lenses",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"1ff85441-1c9a-48c3-99eb-5d072ac5f979","Enhanced Mobility",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"20361512-dbc3-4461-ac68-3b025cbd3217","InstaWhiff",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"20f00cde-4018-4be0-b4fe-87212b2eff17","Mosin's Rifle",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"21958658-ad0f-4798-be18-6f574dedd71f","Healing Draught",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"21a9f70b-2081-4fe3-a74c-288afef22746","Alph Eliminator",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"21cf5f2d-fa56-41f6-a179-d79aa4a0e5ca","Arlington Assassin",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"225af487-9712-4960-81ec-f55b4adef6be","GloMarker",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"23b66afd-a3c7-43d1-a876-df1f6ccc239f","Hazmat Suit",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"24186338-21c3-40d5-aeec-3e5a327324e1","Bronze Machete",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"2429d130-fa67-4dbd-bcd5-0903b5c8ee51","Chameleon Plates",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"24384cdc-2848-484c-975d-83dd5d0d01e6","Hexxer MK IV",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"247faebb-b836-4e7d-84a5-2e59040ed411","Talgar Spore",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"249226a2-acf6-4cad-9430-30e1b6037e96","Ballroom Attire",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"24ac8c64-a98d-4393-8070-b69a67f92e20","QuickJaw",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"24e7da85-d13f-4d2e-9d04-95accf9c083c","Shield Ring",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"25210ee1-2236-4d65-9e04-94bc10b36ed4","Protective Ankh +1",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"25546d38-c3ed-4947-9c4b-530b5806d305","Beledun Mucus",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"25850ae7-b8ef-4a9f-88c6-960d0faa706d","Battle Axe","","MELEE_WEAPON","9","","200 (11)","3","","","","","A sharp, broad metal head attached to a wooden shaft, battle axes are most commonly used as melee weapons.","0",NULL,"200","11"
+"26238e6e-879b-4a25-9d4f-8b8154828f7c","Jade Orb",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"26cdd504-55ce-4363-92ed-fc7c36591529","Silver Cudgel",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"271adde8-f3c6-47f7-884b-1d07113627c8","TSE Taster",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"278316fc-1fa7-4ce7-821b-91177276a3c9","VR Kit",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"27a02814-94aa-46b1-bed9-38fe3b638253","TL EMP Grenade",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"282fc0e9-2744-4b7b-ac10-97b6841460b5","Compte's ShocKnucks",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"286e9262-02d4-4886-8add-bb329c92df8b","Umbrella",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"28e3319e-b6b4-4df2-8d55-9727e8b26d02","Armor Upgrade",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"29127c61-8648-4a32-bdbe-b92619c04329","15 Pound Light Field Gun",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"29344d4e-730b-4de3-a2c7-72ff09f0987a","War Boomerang","","MISSILE_WEAPON","5","","40 (8)","+1","","5/10/15","","returns when thrown","These heavy throwing sticks can be hurled in such a way as to follow a curved flight path. It returns to the thrower ready for another toss after a miss—except on a Mishap!","0",NULL,"40","8"
+"294869fb-5115-4247-b22d-795783e54080","UltraCAD Bricks",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"296bba3c-a19d-4fb6-98a4-df8b29651dfb","Ray-Gun Pistol",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"29a108b3-4d44-4887-a5bf-a456e0650292","Darajen Venom",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"2a331810-09a7-462a-8f7d-7bde27f7ce4a","Digan Tentacle Extension",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"2a3b2e73-5062-43d5-be60-763afca78d6f","Lightning-Proof",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"2a50a5b8-0d0d-44c2-b8af-e853b6ff5d09","Lighting Drone",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"2a537ed5-52a7-434d-ab12-7f0dafbf9f09","Alph Pulverizer","","ENERGY_WEAPON","25","","8000 (19)","17","3","20/40/80","PAINFUL; BULKY","","Many technodemons have blaster weapons similar to the Pulverizer installed in an arm. Its beam scours armor and flesh, stripping it one layer at a time. This rare weapon is a salvaged version converted to be carried like a rifle. The weapon recharges by siphoning pain from the user, which costs an action and deals 2 [shock] each time the magazine is reloaded without a dock.","0",NULL,"8000","19"
+"2a5947a1-7ea0-4069-a0b6-7c547bca1dff","Respect",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"2a70dd5f-debc-422a-a5f5-31fb7b5492e6","Brass Horn",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"2b1ff41a-f0c5-48aa-a531-3b2b6acb3ac3","Flametar",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"2b820116-da15-4bab-900e-b3e058216ced","Stinger AA","","HEAVY_WEAPON","23","","50000 (23)","26","1","-/4000/-","MEDIUM_BLAST","","A self-guided missile designed for use against low-flying aircraft, the Stinger missile comes in a disposable tube that is fitted to the reusable launching unit, and may be carried into position and fired by a single person.
+The firer uses an action to aim [aim] at the target and rolls *heavy weapons*. A standard success gains a lockon, and the missile may be fired with another action. A Good success gives a +2 when the missile is fired, and an Outstanding success increases the bonus to +4. The firer may continue trying to lock-on hoping for the full +4 to the *heavy weapons* skill once the missile is finally fired.
+The pilot of the target vessel may make an Active Defense roll to avoid the missile, and adds +4 to his roll if he has anti-missile countermeasures such as chaff or jammers.","0",NULL,"50000","23"
+"2ba31643-a278-4bd1-8e22-c0ff0d95965a","Aurel Blade",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"2bfcc5e4-a721-419f-9466-2cb831692cce","Circlet of Minthod",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"2c071ad7-3516-4b0c-aec9-00b69ca4c14e","Brut Cerebral Enhancer",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"2c74b61c-3959-4d3d-8738-61cfde331686","Large Shield","","SHIELD","9","","250 (120)","3","","","","may not move and attack unless *Strength* 11+","Sometimes called a tower shield, it is up to two meters tall and requires *Strength* of 9 or higher to wield effectively. A character may not move and attack while using such a shield. Particularly strong characters (*Strength* 11+) may move and attack normally.","0",NULL,"250","120"
+"2c9734a7-6047-46f0-90fa-df9ae02f76f4","Electric Ammo",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"2d17439a-c7ba-4cc3-8ad0-91a74f2bac07","Bullet-Resistant Tires",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"2d2e3b50-2126-4957-bcae-3f9e0836bfd2","Blowing Horn",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"2da06911-728a-407c-9e3d-ce9005392911","Giant Wasp Venom",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"2db52b00-65a8-4574-9955-bf940363b64a","Lightning Sheath",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"2dc837e2-9ea3-46ea-9636-e7f3fbff9855","Crushed Crystals",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"2dd1e163-9582-45bf-88c1-cbe4b608d7f0","Halberd","","MELEE_WEAPON","10","","350 (12)","4","","","TWO_HANDED; REACH_2","","A polearm slightly over two meters in length with a large axe-blade mounted at one end with a spike for puncturing armor opposing it. Some also have a long thrusting point on the end of the pole for chopping and thrusting attacks.","0",NULL,"350","12"
+"2df46c77-e7f2-581e-93ef-af54af232d2a","Scroll of Multiple Images",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"2e00f1e1-df09-4784-84e7-8296f687b4b3","Life Lance",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"2e16c620-eb21-46a6-af5d-8f88900e48bb","24-pounder Cannon",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"2e25b16a-ee67-55bd-8147-b656b5419e8f","Trident Speargun",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"2e4ded25-725c-4668-87c2-9f2e5f6344cc","Spectacles","","GENERAL_GEAR","16","","80 (10)","","","","","","","0",NULL,"80","10"
+"2e7fd205-de58-4232-aff4-59a8f8c3242e","Axe Guitar",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"2eb66997-1ba6-4df3-b811-b4a2a3ae91a0","Hellfire Anti-Tank","","HEAVY_WEAPON","22","","70000 (24)","29","1","2000/10000/12000","MEDIUM_BLAST","","Designed expressly to be fired from the US Army's Apache helicopter, the Hellfire is a laser-guided missile. This weapon requires a lock-on, so the user must Aim [aim] before firing. The Hellfire uses HEAT ammunition for its standard missile.","0",NULL,"70000","24"
+"2edba299-8829-48e9-9330-d13e448b869c","Chod Stitcher Unit","","OCCULTECH","25","12","8000 (19)","","","","","gain +1 [wound], [wound] deal +2 [shock]","This ghoulish device is built into the subject's back. When the cyborg suffers damage, long arms extend and begin painfully stapling cuts closed. The result grants the cyborg an extra [wound] overall, but each time he suffers a [wound] he takes an extra 2 [shock] as the Stitcher goes to work.","0",NULL,"8000","19"
+"2ef1d8ee-48b9-4e98-9283-c169d6150ca6","Radiation Pills","","CONSUMABLE","25","","350 (13)","","","","","","Each pill eliminates one [wound] caused by radiation.","0",NULL,"350","13"
+"2f08f17b-756b-4429-8e33-7a8ab3b97b0a","Salted Whip",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"2f1f71ea-5335-4a5f-8f81-0d9955d8047f",".45 Colt Automatic","","FIREARM","20","","250 (12)","14","7","10/25/40","","","Actually a semiautomatic pistol, the .45 auto was the standard US military sidearm for almost 70 years. It's a heavy pistol with a lot of recoil but with excellent stopping power. The weapon is a favorite of the ""mystery men"" who operate in the Nile Empire.","0",NULL,"250","12"
+"2f5d4b52-6d74-4305-bc49-288ea1272cf7","Potion of Force Resistance",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"2f7c5f80-1d76-43f6-999f-5513e11f4545","GWI Reflec Armor","","ARMOR","26","","250 (12)","2","","","","+2 to *dodge* vs. energy weapons","Light, glittery, clothlike hybrid material designed to refract and redistribute energy. Reflec comes in various colors. It refracts light, which usually surrounds the armor in a dazzling corona, adding its armor rating to the wearer's dodge against all energy weapons.","0",NULL,"250","12"
+"2f83fc72-e659-4aca-bf8c-9d7851017394","Mim-8 Rifle",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"2fb037e9-9ad0-5924-aff7-71ce9a2404c3","Scroll of Birdswarm",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"2fc2281c-3181-4ad5-a707-84083e4ed1f1","2.75-inch Rockets","","HEAVY_WEAPON","20","","2000 (16)","25","","500/1000/2500","LONG_BURST","","Commonly found on combat helicopters. Depending on the launcher, rockets may use Rapid Fire to overwhelm the target.","0",NULL,"2000","16"
+"301661be-4129-492d-b708-82181c0250c1","KEP (Kinetic Energy Penetrator)","","SPECIAL_AMMUNITION","22","","","","","","","","Fires a depleted uranium or other heavy metal dart at a high muzzle velocity, dealing damage solely through massive kinetic energy. Ignores 10 points of armor from vehicles. Requires Tech 22.","0",NULL,NULL,NULL
+"303e6568-321a-4718-b11f-5b47ab1441dd","GWI HallowMesh",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"3052559e-dda4-4913-ba58-6e2f2c8cfd92","Primitive Bow",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"3132b8c6-33b1-459f-986f-39367095d21b","BioSquirt",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"31712d86-e57e-4605-a386-97c9e039182a","The Beasts Journal",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"318f7fa2-af99-4a26-9e0d-ec1e770e54b8","Rawhide Sandals",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"31bd683d-e6e7-4c34-b372-4bfd3c2d88c0","Ironclad Armour",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"31d8a6cd-f289-492c-a6cb-7e4d13f4a6d6","Revolving Rifle",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"3201fb82-d8e7-4658-9266-ea4769b958ba","SafeSack",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"321ff190-dbea-4ee8-95fb-a8d7ccfef640","Garrote",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"324fa306-82e5-4f18-b36f-980241a72111","GWI God's Fire Plasma Cannon","","HEAVY_WEAPON","26","","","28","","50/100/500","BULKY; SMALL_BLAST; FIRE","","A heavier version of the <item:gwi-gods-fire-plasma> for use on vehicles with essentially unlimited ammunition from the tank's power plant.","0",NULL,NULL,NULL
+"325f6a0c-c047-4c0e-9e55-77686dbbedad","Magic Tent Stakes",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"32ce6b4f-eac5-44c4-a914-b22d2b73175e",".308 Hunting Rifle","","FIREARM","21","","300 (12)","14","10","80/160/320","","","This is a common breechloading hunting rifle found throughout the world, and in particular the United States. It was most often used for deer hunting before the invasion.","0",NULL,"300","12"
+"335e8a46-ec79-4ae8-bf10-5baa5bbc5daf","C-6 (300g)","","HEAVY_WEAPON","22","","400 (13)","20","","","SMALL_BLAST","","A chemical explosive with the consistency of putty or modeling clay, plastique can be molded easily and is very stable. It cannot be set off by any amount of impact and only extreme levels of heat (over 500 degrees Celsius) might set it off otherwise. Plastique is portable, and triggered electrically, usually by a small batterypowered timer/detonator. The damage values and blast radius values are for a 300-gram amount of the explosive.
+Add +1 damage for each additional 300 grams of plastique, up to a maximum of three kilograms. Every three kilograms beyond that increases the Blast area by one size.","0",NULL,"400","13"
+"33804ad8-f9cd-4076-b3bd-7399c4454426","F1 Grenade",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"33a7f40c-9144-4b99-ba41-7c6e5b3757b2","Compte's Rocket Jumpers",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"33b3b9df-2668-490b-80ab-249a2e8acbcc","Air Strike",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"33cd9736-b951-41f7-b71c-b2af943c3041","Alph Blaster",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"33d7a00a-8783-42b2-8040-3eefe83ebe07","Thav Radiation Filter MK II","","OCCULTECH","25","12","2000 (17)","","","","","[wound] from radiation heal normally","","0",NULL,"2000","17"
+"33fabeb6-a6e3-4e37-a706-0c525d3e10f2","Potion of Spirit",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"342b2d36-e012-42ed-9ec3-8268d15a3d22","TSE CyberDriver",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"3442b93e-b6fd-4da9-8831-c39f04fb37cc","InstaGel",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"345dc3a2-7321-4431-a288-9262de689e34","Scent Masking",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"3464280c-a42e-45c9-ad51-763f3571cfb5","Shield +1",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"34ef5da5-8b7f-4e0f-80bd-ce1a2239fb6b","Junk Cannon",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"34fc869c-c15e-4848-b947-67ef1f91c76c","Darkbringer",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"352b0ea6-0d5c-4ff7-878d-6cf1aff7160a","HereticChip",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"35728e3c-956c-45f5-bc72-c24eed761657","Compte's DeTox",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"35873b40-4480-4efc-86ec-12c498cc2981","Light Crossbow","","MISSILE_WEAPON","9","","150 (11)","12","1","10/25/40","","","A crossbow consists of a bow attached to a wooden stock, which allows the weapon to be kept cocked without any effort. Some require the firer to cock the bow manually, while others use cranks or pulleys which allow for much stronger pulls and thus more power than the firer might be able to manage with his *Strength*.","0",NULL,"150","11"
+"35fb4b7a-d6b3-40dd-a76a-d371ff42e35f","Life Vest",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"35fcfd80-3487-477e-af0a-d21e4382cfde","Impala Chaingun","","FIREARM","24","","20000 (21)","15","20","100/500/1000","HEAVY_BURST; BULKY","","","0",NULL,"20000","21"
+"3638c6c7-8c2f-4cca-a528-cc97fb6140b9","Grapnel Gun",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"376f7ed2-4af0-4309-b276-4cee42f0fe75","Stone Club",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"37e79ad9-c3e1-448e-8234-1b548a56e9d6","Flute",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"37eead7c-831b-4f60-af7f-4e916c98e5c7","Fortified 1",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"38079c69-735e-41dd-8761-ef01aabc58e4","TSE Shield Drone",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"387bab44-b89c-4283-a46d-3ff1bd6bb3c5","GWI Sanctuary Shield",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"39687f9b-bc8e-4dbc-868d-c5e3c39dd212","Luck Charm",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"399110e6-2d6c-418c-aad5-f25ebf6df7e5","Remington 870","","FIREARM","22","","200 (11)","14","7","10/20/30","","","A popular pump-action shotgun available in a variety of gauges. Numerous add-ons and special shells are available for the police and paramilitary markets.","0",NULL,"200","11"
+"39b5fc92-2809-4d11-ba4c-32e9483eba4d","Buzz Saws",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"39dc80d7-b0a1-4eea-a300-b6aee4538abe","MemChip",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"3a4fe8c8-22c4-4a44-a59d-890937300c9b","MP-443 Grach",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"3a5b0853-acdb-4d4c-ae0b-e20639fd315b","Heavy Cuirass","","ARMOR","15","","250 (12)","3","","","FATIGUES; TORSO","","","0",NULL,"250","12"
+"3a9959bf-2731-4678-8a31-17239485722d","Notebook","","GENERAL_GEAR","15","","1 (0)","","","","","","","0",NULL,"1","0"
+"3ac76ae1-06fe-41dd-aa75-4ef16f5800b3","Brut Circuitspy",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"3ac95fc8-275b-4e62-abd2-f65d355149aa","Automatic Spectacle Cap",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"3ae88f32-e238-4936-8746-01c7e60a90f8","Potion of Lightning Breath",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"3af18d76-d106-4151-bb2f-fd156fd23824","Gas Mask","","GENERAL_GEAR","19","","175 (12)","","","","","","The wearer is immune to inhaled poisons and toxins, but suffers a −2 penalty on find tests due to the bulky head wear.","0",NULL,"175","12"
+"3b4dd1e3-3b63-42e1-b800-4845c5c8333d","Elven Chain","","ARMOR","12","","500 (13)","3","","","TORSO","","","0",NULL,"500","13"
+"3b70dc47-9ae5-416c-824c-3d494a776559","Saber","","MELEE_WEAPON","16","","150 (11)","3","","","","","","0",NULL,"150","11"
+"3c35bd19-0903-4a72-aef9-3a9bf638f080","Box Cutter",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"3c4aa827-5fb0-4f00-b626-8bd54d5a327d","Patriot Arms Minigun",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"3c4be011-dd8b-4510-950e-fae4c05cbc0e","Bomb (1000 Pound)",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"3c6492de-4a13-477c-bb93-878782c39c3a","Cyprium Sword",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"3c8312be-e9de-4e39-9929-47448960d004","GWI GodLight Laser","","ENERGY_WEAPON","26","","350 (12)","14","5","50/100/500","SMALL","","Small enough to be mounted on a person's wrist with an appropriate holder. Like its larger cousin the GodBeam Laser, this compact device always counts as having a built-in laser sight.","0",NULL,"350","12"
+"3d52278d-4327-4e65-847c-408b3fd836b5","Lucky Ankh",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"3d7d1bd2-5d35-497c-ba61-c8505d3e487a","Amulet of Hiding",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"3d9a4e0f-74bb-4fa2-b57b-08b659162414","Rocket Pack",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"3db3db05-242d-4486-8c7a-f6e798feac6b","Circlet of Command","","GENERAL_GEAR","9","23","10000 (20)","","","","ARCANE","","While wearing this silvery band the character may play Destiny cards into someone else's Action Pool.","0",NULL,"10000","20"
+"3db80f60-a200-4bcf-beeb-778cd43d1d65","C-9 (300g)","","HEAVY_WEAPON","22","","1000 (15)","23","","","SMALL_BLAST","","A chemical explosive with the consistency of putty or modeling clay, plastique can be molded easily and is very stable. It cannot be set off by any amount of impact and only extreme levels of heat (over 500 degrees Celsius) might set it off otherwise. Plastique is portable, and triggered electrically, usually by a small batterypowered timer/detonator. The damage values and blast radius values are for a 300-gram amount of the explosive.
+Add +1 damage for each additional 300 grams of plastique, up to a maximum of three kilograms. Every three kilograms beyond that increases the Blast area by one size.","0",NULL,"1000","15"
+"3dcafb2a-bbd8-4fe1-91d1-4122b226e47f","Iron Sheen Potion",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"3e0c74f9-e561-42bd-89fb-178147d552cf","Scroll (Min Skill 12)",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"3e0fd9b0-4b5b-4429-bb53-e318597ddf30","TrousaTent",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"3e1fb8f2-51d1-4872-bee1-b7b60085ea46","Junk Armor (Vehicle)",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"3e66fa7f-86b0-4ae4-a3e8-983d784d0197","Mitigating -2",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"3e85615d-f5f0-49ee-9a92-3a8976c02a4f","Ceremonial Breastplate",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"3eff6d87-4437-4469-92eb-412b965f4b0e","UltraCAD Printer",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"3f67cc68-c683-4bb2-aed8-d518d31161ce","Gaze of Ra Beam",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"3f9e8e9c-7070-492f-b803-27549e8fc1f2","Scale Mail",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"3feeb36a-cd34-4275-93cb-85bd428a5f26","MultiThread",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"40046d1d-dce1-4787-9d40-cee703fee21e","Redthorn Arrowhead",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"4008bf56-fdaf-482e-8aef-71853080376c","Blow Gun","","MISSILE_WEAPON","3","","5 (4)","+0","","10/20/30","","","A long tube that a dart or other small projectile fits into. The user blows into the tube to propel the dart. Blow gun projectiles are small and deal limited damage, but may be coated with poisons or toxins.","0",NULL,"5","4"
+"403c5e80-e831-4c41-9af9-52bd99388496","CephaloBlok",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"40aa71be-01e6-49b9-9a39-6cb344b174c9","Mobile Phone","","GENERAL_GEAR","23","","300 (13)","","","","","","Applications like GPS and a flashlight are included. Most cellphones require signal boosting towers to get signal, so in low technology areas a phone may still not have reception. Reality storms play havoc with signals as well.","0",NULL,"300","13"
+"40c71020-b7b9-4741-9fbd-d943312a6089",".450 Nitro Express","","FIREARM","18","","400 (13)","15","2","40/80/160","BULKY","","A double-barreled rifle with a massive cartridge designed for large game such as elephants, or the monsters of Gaea. The stock was a metal plate so it could be braced against a tree rather than the hunter's shoulder. The second barrel was meant for emergencies, such as a charging beast tough enough to survive the first shot.","0",NULL,"400","13"
+"410009eb-2304-4d3b-b903-556f608c026e","105mm Tank Gun","","HEAVY_WEAPON","20","","500000 (28)","29","1","1000/2500/4000","MEDIUM_BLAST","","","0",NULL,"500000","28"
+"4105c851-298a-4897-ad06-f56f51afb066","15mm Sentry Gun","","HEAVY_WEAPON","24","","250000 (27)","22","200","50/1000/2000","LONG_BURST","","State of the art self-propelled turret, sometimes called ""Rovers"" by security troops that employ them. Rovers obey voice commands, shuffle into position on mechanized legs, and fire on any unfriendly movement in the zone they are set to watch. Friendly targets are designated through IFF bracelets, face, and voice recognition, but Rovers are notoriously twitchy. A *heavy weapons* or *profession (demolitions)* test sets the Autogun and its targeting parameters, after which it attacks on its own with a *heavy weapons* skill of 10. Kanawa hasn't offered the Autogun on the market yet, but captured and modified turrets are already appearing on the black market.","0",NULL,"250000","27"
+"41b33eb9-33b9-4842-bd31-2f5c89d6e41e","TSE Clamp",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"41cbb788-b5eb-4c47-8939-b2823cce2060","Diffrax Vest",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"41fa6b26-badd-4170-b832-0983e1fae4af","FrostGard",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"4283dbb9-ba87-42b8-843a-c70ac71b7c33","Divination Wand",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"42a3ad51-bca7-4fe7-9633-19e3ba214e3c","Zan Slashers","","OCCULTECH","25","12","500 (13)","","","","","deal Strength +2 damage","Slashers are long blades housed in the forearms or fingers which extend when needed. The blades are sturdy and sharp, causing *Strength* +2 damage. Slashers use *melee weapons* for attacks.","0",NULL,"500","13"
+"431d2bbf-fea0-4929-ac62-952990f08d08","KK08 Pistol",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"4349c13b-1350-41a7-b1e1-e3d53ea9d7a2","CyberEucarist",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"43e42af1-8f57-453d-9d2d-22d5507072d3","Bracelets of Missile Repulsion",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"443dffab-bd27-4c8c-85a7-556f0a43b012","Talking Drum",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"44fdedec-de16-4584-87d7-1a7c9689c80f","Ointment of Invisibility","","CONSUMABLE","","13","2000 (16)","","","","","","Applying this scintillating gel takes one minute, but makes the character and her equipment transparent (–6 to see or attack) for the remainder of the scene.","0",NULL,"2000","16"
+"45e73c9f-87fa-4353-acb0-de29d6e60bf1","Xanit Algae",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"45e9f989-15f0-58a3-8b2f-446fe3ea0c28","Scroll of Open Lock",NULL,"SCROLL","9","13","750 (14)",NULL,NULL,NULL,"",NULL,"As the <spell:open-lock> spell. The scroll fades after one use.","0",NULL,"750","14"
+"4634f04a-2fa8-48d4-afb3-429592095fa7","Potion of Dexterity",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"4653a68c-d99d-4c05-86d3-67fced4f1fae","Sinosec Viper 9mm",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"469ba76e-0740-4336-9c70-0a128dd522ae","HalfShell",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"46b70049-6152-4d74-9e52-604987f616ca","Plate Mail","","ARMOR","12","","600 (14)","3","","","FATIGUES; FULL_BODY","","Early plate mail is heavy and hot, but still offers excellent protection against most contemporary weapons. Wearing plate is considered a sign of prestige among the nobles of Aysle.","0",NULL,"600","14"
+"4706713f-c4e6-4954-a9fe-542cb1456264","Scroll of Sharpness","","SCROLL","9","13","1500 (16)","","","","","","Test *alteration* to give an edged weapon Armor Piercing 4 (ignore four points of armor) for the rest of the scene.","0",NULL,"1500","16"
+"479105f1-19d2-4b7b-aadf-8fc88e9f0ab8","HardPlas Arm","","CYBERWARE","26","","5000 (18)","","","","","+1 to *Strength* tests and melee damage, +2 Armor on limb","One of the hero's arms is replaced by a cybernetic version. It increases *Strength* tests by +1 and has +2 Armor on that limb only. The arm's Armor protects the character's torso if he takes an Active Defense. The *Strength* increase applies only to tests and attacks made with that limb.","0",NULL,"5000","18"
+"47a82999-af03-4fc5-84d7-fb27d88d4898","Hypersense Bandanas (Sixth Sense)",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"47a95abb-3109-485d-b626-3fa6b196e854","Onslaught Cannon",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"4837b6d4-72bb-4dcd-a412-e0b93238b2e0","Sacellum Charm",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"48436e30-f83a-4792-b170-a89cc1d24388","Potion of Ice Resistance",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"4847714a-2191-4a40-ac68-bb73162a55bb","HUD Scope",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"4897845b-4a81-4aba-9012-13d1b73ad7bf","Trigon EMP Shield",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"48f07cb2-d0cd-48d8-8a15-145f4b2c8bf9","Treeskin Potion",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"4972b7dd-21b2-4ae5-900f-537ab11e609f","TL PureSight Glasses",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"49c804e6-1ff5-4a9a-9340-c36c6b24ab83","Scroll (Min Skill 18)",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"4a0ac697-a576-41de-93ac-a9b3dfa9dc3a","IriMesh Clothing","","ARMOR","24","","250 (12)","2","","","","","A light textile woven by nano-machines. IriMesh looks and feels similar to silk, but with even more tensile strength. IriMesh can be worn at elegant banquets without looking out of place, and doesn't raise security concerns at checkpoints.","0",NULL,"250","12"
+"4a5af914-cb08-4281-9e35-b87f5ef1b3c8","Taser","","MISSILE_WEAPON","22","","150 (11)","12","","2/4/6","PAINFUL; STAGGER; NON_LETHAL","","A small, spring-loaded device that fires electrodes at a target, usually via compressed air. It has very short range, but delivers a powerful electrical jolt to the target. A taser generates [shock] normally, but doesn't deal the associated [wound]. A hit target automatically suffers a Very Stymied [stymied2] result from uncontrollable muscle spasms.","0",NULL,"150","11"
+"4ac2ecd9-ef52-4c30-9490-f39562d7b9e5","Naturnus",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"4b50d4a4-a269-46bb-8c5b-530a40c59903","Electric Longbow","","MISSILE_WEAPON","24","","150 (11)","13","","20/40/80","DAZING","","Material memory alters the elastic properties of the bow, and electronically increases the force of the release. Arrowheads usually include the same technology as an electric katana, just on a smaller scale.","0",NULL,"150","11"
+"4b8551c8-7a42-470d-b383-c999f40aae1e","Typewriter, Portable","","GENERAL_GEAR","19","","80 (10)","","","","","","","0",NULL,"80","10"
+"4b87ec10-1963-41c9-9fe7-c3195ebba289","Shrapnel Shells","","SPECIAL_AMMUNITION","17","","","","","","","","Sometimes called scattershot or fragmentation rounds. Lower Tech versions used fuses, while Tech 23 and beyond use sensors to detonate at the right altitude, showering highspeed shell fragments or flechettes across the Blast area. Damage drops –2, reducing effectiveness against armored targets, but the weapon gains a Medium Blast area of effect.","0",NULL,NULL,NULL
+"4b956b1c-a08c-474d-8c04-74f9e8b47901","Banehood",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"4b9d6f21-ace8-4b59-9c49-13ed4b7c2c7f","ActChip",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"4ba73032-597c-4def-b771-fc8fed455ec9","GM-94 Launcher","","FIREARM","23","","1500 (16)","16","3","50/100/200","MEDIUM_BLAST","","A pump-action grenade launcher used by Russian special forces and security forces. Designed for fragmentation grenades or offensive grenades (found under Missile Weapons and Explosives), it delivers them at much greater range. It has also proven adept at launching salvaged technodemon explosives.","0",NULL,"1500","16"
+"4bb97f0d-d0e2-4ac8-8ea4-df8695b4cfab","Digan CyberArm","","OCCULTECH","25","12","8000 (19)","","","","","+2 Strength with that arm","Digan constructions are bulky but powerful, and this modular replacement arm is no exception. It increases *Strength* tests and damage by +2 , and has +3 Armor on that limb only. The arm's Armor protects the character's torso if he takes an Active Defense. The *Strength* increase applies only to tests and attacks made with that limb.","0",NULL,"8000","19"
+"4bca2906-ede6-49c5-81be-e5db6870a74b","Turtle Shell Shield (Outstanding)",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"4c3d5270-9fb2-4aaa-be62-25750b4b9ec8","Zan Endoskeleton MK III","","OCCULTECH","25","12","10000 (20)","","","","","+4 Armor, Full Body, concealed under skin","A popular modification among thralls who prioritize efficiency over their humanity. Armor is grafted atop all the bones in the cyborg's body, especially around the skull and ribcage. The cyborg's skin appears normal, but any damage reveals the individual is as much robot as flesh now. The conversion adds +4 Armor and counts as Full Body protection.","0",NULL,"10000","20"
+"4c4a4fdc-fa5e-4c21-830e-f44a2614e51a","Leather Jerkin","","ARMOR","8","","100 (10)","1","","","TORSO","","Animal hides tanned or boiled to a stiffer, more durable finish, then reinforced with studs or stitched seams. Found in some form in every cosm.","0",NULL,"100","10"
+"4c9daa19-7f40-4254-8a1c-cf81fd09bf7b","Compte's Spring Foot",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"4caf3176-b067-4fbf-bcee-0c1b71b7ca84","Wall Crawlers","","GENERAL_GEAR","24","","400 (13)","","","","","","The fibers of these boots and gloves temporarily bond with materials they are pressed against. Even slick surfaces like smooth glass become DN 10 to scale.","0",NULL,"400","13"
+"4cd60474-b88a-4f6a-9ff6-805988dc39fe","DAW Software",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"4ce6b7cd-1ef7-4c2b-a1a5-c33a61335ce6","Psychokinetic Energy Reader",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"4d46a3a9-03eb-4648-ae3c-758439c4a944","Glock 9mm","","FIREARM","22","","250 (12)","13","15","10/25/40","","","A recoil-operated 9mm semiautomatic. Notable for its large, doublestacked ammo magazine.","0",NULL,"250","12"
+"4dc21f8f-a9f4-42a6-af48-084e5baded4c","Climbing Gear","","GENERAL_GEAR","22","","100 (10)","","","","","","Climbing gear and safety measures take several minutes to set up, but once done the character may use Dexterity in place of Strength to climb.","0",NULL,"100","10"
+"4dc937ea-9d97-4593-87db-4a6ce8a9a3b3","Shot","","SPECIAL_AMMUNITION","14","","30 (7)","","10","","","","In place of a solid slug the weapon fires a cluster of small projectiles across a spread pattern. Shot may only be fired from smooth-bore weapons, and is considered the default round for shotguns. Like Shotguns (page 126) the shot grants a +2 bonus to hit any target within Close range, but −2 at Long range. Shot becomes practical at Tech 14, and remains popular far beyond that.","0",NULL,"30","7"
+"4dd37c0f-c29d-4adb-9527-7734c918e6a1","Shield of Faith",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"4e026807-9061-4f8e-bb73-b2879fe10094","CSI EyeKill MK IV","","CYBERWARE","26","","2000 (16)","","","","","ignore 2 points of Range penalties with SmartGun attachment","The EyeKill projects a low intensity laser beam onto a target visible to the user. When linked to a weapon via a SmartGun attachment (see page 142), it eliminates the first 2 points of Range penalties.","0",NULL,"2000","16"
+"4e9749ae-af45-433b-bb77-eea52cbc4eca","UltraTat",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"4ea28b2b-cc3d-4701-b0e8-dd886ecff942","Ring of Shrinking",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"4f352d40-f6d5-4859-b13b-40834832b31a","Chain Mail","","ARMOR","10","","300 (12)","2","","","FATIGUES","","","0",NULL,"300","12"
+"4f3a8972-d610-4003-a7a4-3ae23a39a0bb","Hypersense Bandanas (Super-Hearing)",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"4f6983f4-463a-4b84-b70c-614f6c3f0203","Dynamite Stick","","HEAVY_WEAPON","17","","20 (6)","13","","5/10/15","MEDIUM_BLAST","","Nitroglycerine stabilized in a neutralizing material such as clay or sawdust, dynamite is exceptionally stable and normally only set off by another explosion, usually a blasting cap or detonator. Dynamite sticks with a fuse have the blasting cap included in the stick, and may be carried or thrown by a Storm Knight.
+Add +1 to the damage for each additional stick of dynamite in a bundle, up to a maximum of six sticks. Anyone can throw a stick of dynamite, but setting it up for maximum effect is a use of the *profession (demolitions)* skill.
+Old sticks can be very dangerous because the nitroglycerine ""sweats"" out of the stick and any sharp shock might set it off. Nitroglycerine itself can be found at Tech Axiom 18. It has the same cost and effects as a stick of dynamite but is similarly detonated by any impact.","0",NULL,"20","6"
+"4f78f2b0-161e-4b1a-8266-c4833d4a1ffd","Combat Helmet",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"4fa511b2-99f6-4bc9-b6b1-4a9114835f1c","Dance!",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"4fb35c2a-28a4-4b58-a6ab-ab2ebb712d2e","Shielding Ankh",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"4fb6a9a9-b453-40c7-8679-eeb179c982b4","Silver Chalice",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"4ffdabf2-c1c4-4e86-b04a-41f505abf707","Fire-Proof",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"500d2b83-189c-44da-8599-f084f04a6708","Slap Patch","","CONSUMABLE","25","","350 (13)","","","","","","A strip of vat-grown skin that fuses with damaged flesh it comes in contact with. Using an action and a slap patch immediately heals 1 [wound].","0",NULL,"350","13"
+"501f36dd-a6fe-4ebc-8dbf-43f731130b60","Filter Mask","","GENERAL_GEAR","24","","60 (9)","","","","","","Advanced microfibers screen particles from the air, making the wearer immune to inhaled poisons and toxins.","0",NULL,"60","9"
+"503120d3-28b0-42d6-b297-e2b9ca0a1ff9","Offensive Grenade","","MISSILE_WEAPON","23","","250 (12)","17","","10/20/30","SMALL_BLAST","","high-tech grenade developed by the Kanawa corporation, it has not seen much export due to problems with long-range Contradictions. It is a small cylinder with a timer knob on the top. The timer can be set from one to 60 seconds. Intended for use while advancing. The Small Blast radius is less than the more familiar fragmentation grenade.","0",NULL,"250","12"
+"5089c97d-aa1d-4f0d-a1ff-ad439e6f7e1d","KSVK Anti-Material",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"508ebb4d-a843-4a51-acf6-0e197b5086e3","Smoker",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"51463f93-a516-47fc-9a99-64a6c3f20ea9","Ice-Proof",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"516dd74d-f173-402e-bff4-03e4eab79ce9","Punt Gun",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"517c3ab0-413a-441d-ad33-307f7386bc2e","Discord",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"51e1a4be-5e21-44e5-9f01-068257559e93","Bone Razor",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"52438682-c334-497a-876c-8bb897e16b87","Spell Component Bag","","GENERAL_GEAR","8","","75 (10)","","","","","","","0",NULL,"75","10"
+"524aee01-920c-4ff0-9d62-e3c651c33ad5","Forcefield Belt",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"525e4244-4aaa-4a1c-af35-3c5525d6b40e","Mechanical Leg",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"52633623-d464-488e-8e7e-7612cc9adef0","Hypersense Goggles (Dark-Sight)",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"53979016-fb06-4258-966f-49ec70976244","Punt Gun (Guide to Monster Hunters)",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"542a1d7d-6c9d-4655-9785-4bbf16e77eeb","KittyClaws",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"547069dc-b052-4ac6-90a5-093bf9f0f460","M4 carbine/M-16","","FIREARM","23","","300 (12)","13","30","50/100/200","LONG_BURST","","A modern variant of the ubiquitous M-16 assault rifle, the M-4 is light, compact, and used by military and police organizations across the globe. In game terms, its performance is near enough to the M-16 assault rifle that the two may be used interchangeably. It's chambered for a relatively small 5.56mm round. The M-4's normal rate of fire is a Short Burst. Older versions like the M-16 may Long Burst, but newer models dispense with that option completely.","0",NULL,"300","12"
+"547f793f-4c52-4fc6-a0b5-71945ab7a4ac","Bayonet",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"54913c6a-d306-4746-8038-c36edfbffb05","Shield +2",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"54abdabf-086b-42a4-bcbe-446a8949bd47","Staff (Skill 12)",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"54cbb4d0-8cfd-426c-b740-90acae0220d6","TSE LeTres",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"55027bc2-ad1b-4890-99ab-7a9542920e86","Drowner",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"55359a7a-d591-46f0-8a96-c57764edff85","Bronze Armor",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"55f6fc90-bc61-53e7-8667-f3421dca5892","IR Visor",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"560e3efb-a812-4dd7-80e7-b290d1791cdf","Daggerdraw Gloves",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"567720bc-e7c0-4f5b-9b05-a3b26f6995f9","Kabuto HUD",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"576a05cd-ace1-4ef1-bf6d-c4fdefb40928","Water Purifier",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"5778080c-0711-454d-9c99-d4424e51427e","Alph Weapon Dock","","OCCULTECH","25","12","1000 (15)","","","","","reload an Alph weapon for 1 [shock]","Alph energy weapons run on energy clips which are often in short supply in the Blasted Land. The weapon dock allows the cyborg to power Alph weapons with his own bioenergy. Reloading the ammo for any connected Alph weapon costs an action and deals 1 [shock] to the character.","0",NULL,"1000","15"
+"57bc5704-d157-40dd-a12c-b4ca10cdfcc0","Semi-Formal Attire",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"57c17218-94a5-4965-aa63-2cbd0eac87cc","Trigon Slicers",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"57e68e34-91fb-489a-8fda-38e77eedb25a","Potion of Mind",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"5865f2a0-1b69-437d-ab70-69184d234b89",".30 Caliber MG","","HEAVY_WEAPON","20","","8000 (19)","15","","500/1000/2000","LONG_BURST","","","0",NULL,"8000","19"
+"59648e57-52ec-4c77-b104-2a6c99fbe8d7","FlexiMax",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"5a0f3efa-d9fe-437e-abdf-433e9ed815c4","Blessed Ammunition",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"5a5b4187-73c9-404f-be49-6da783b7e97f","Dagger","","MELEE_WEAPON","8","","25 (7)","1","","","SMALL","","short-bladed weapon between 15 and 30 centimeters in length. Daggers can be easily concealed and drawn in close quarters.","0",NULL,"25","7"
+"5ad784a4-def7-4fc1-aa7a-54d18b5d88df","Net Launcher","","MISSILE_WEAPON","25","","100 (10)","5","","5/10/15","SMALL_BLAST","","A weighted net fits into a tube launcher powered by a tightly wound torsion spring. A mechanical engine is needed to wind the spring or recover the net after it's been launched. The net acts just like a Grappling attempt (page 123), with a hit dealing −2 damage. A Good hit restrains the target temporarily and does full damage. An Outstanding hit restrains and Stymies [stymied] the target. Technodemons often employ a special version of this weapon that deploys a net with the same properties as a pain gauntlet.","0",NULL,"100","10"
+"5b17d475-fd6d-4a06-8606-38aaff91896b","Flashlight","","GENERAL_GEAR","20","","10 (5)","","","","","","","0",NULL,"10","5"
+"5bb3e980-7577-4183-81e5-81df2d7eae5f","Compte's Endoboost",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"5c0f496e-a9d2-4968-b6d3-219cafb035d3","Spiked Plates","","ARMOR","12","","400 (12)","2","","","FATIGUES","bonus adds to unarmed Damage","A hodgepodge of metal plates with sharpened protruding barbs, nails, and blades. The spikes add the armor's bonus to *grappling tests* when Grappling (see page 123) or resisting a grapple.","0",NULL,"400","12"
+"5c9614df-64eb-4cf4-953b-11c0fbcc1ccb","Far-Reaching",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"5cf62d57-4760-44d6-95b0-9f3c476c1473","Sunglasses","","GENERAL_GEAR","20","","25 (7)","","","","","","","0",NULL,"25","7"
+"5e716888-8a58-4280-99c8-2a3921b79e88","Levitator",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"5f385c53-df1c-4639-938b-426de3caffee","Alph Plasma Whip",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"5f626906-36a5-4a55-b93b-0cb5a81f5aaf","Anyong Security",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"5f6fb6c4-e2f4-4d8c-b67b-ad0f223b60da","Chainsaw","","MELEE_WEAPON","22","","150 (11)","14","","","UNWIELDY","","A small gas or electric motor powers a toothed chain that circles a guide-bar. When revved, the chain tears away at anything it touches. It deals a straight damage value rather than adding to *Strength*.","0",NULL,"150","11"
+"5f7d6b13-1968-4c58-8ca9-0b981cbcf6ee","Hrockt-Root Club",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"60928281-bdcb-4773-9a04-e08b9148a36b","Hypersense Bandanas (Super-Scent)",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"609e23c5-53c4-4c06-8bbe-325abe560340","SureGrip",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"6104eb33-069c-43f6-a55d-edbf6e8d087e","Trigon Body Plating","","CYBERWARE","26","","6000 (17)","","","","FULL_BODY","+2 Armor, Full Body, concealed under skin","This subdermal armor is grafted throughout the patient's body, increasing overall durability. It adds +2 Armor, and provides Full Body coverage. Note that body plating is armor, so it doesn't stack with any worn armor—just take the highest value for a location.","0",NULL,"6000","17"
+"612d53fb-527d-4ac9-82c9-da341a24fc0e","Walkie-Talkie","","GENERAL_GEAR","20","","50 (9)","","","","","","","0",NULL,"50","9"
+"61340c65-61f7-5eac-9284-3771efcd7a3d","Scroll of Mystic Darts",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"613f2fa7-1288-4001-9585-34002037da92","Poison Antidote",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0","poison-of-antidote",NULL,NULL
+"6204e2a9-abc6-4ad2-89a7-cb6707c00202","Mim Poison Bladder",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"6206bbe6-412a-45fa-8ec7-9dd7b53aea44","Ghost Lantern",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"623c120c-a1d2-4abe-8bdd-7f3dce58238d","Blowpipe-Flute",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"625ccc4d-c776-4ff7-a5e4-5c51497a9ad6","SpringSpurs",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"62795594-389b-4408-8a97-0457c2e7ecde","TSE HUD",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"62da9941-b60b-4137-ad8f-826035842695","Ganesh Talisman",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"631766f1-a3dd-4299-8345-fbdc3fb21a8b","Philosopher's Dust",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"632ad1fc-48f3-490c-8910-6cc4ae0e4d69","Harpoon Lever",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"6342411a-eec3-40c0-91df-325b40c0bc16","HardPlas Legs",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"63578ff9-76e5-452f-8be2-2fe3844d10b3","Small Shield","","SHIELD","9","","100 (10)","1","","","","","Usually little more than a rounded piece of wood affixed to the warrior's arm with a strap.","0",NULL,"100","10"
+"63e7bc30-0284-40a8-bb98-9f453876aef5","Steracalla Bulbs",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"647a6c5b-47c9-4ebe-83d3-e17b7262d924","Scroll (Min Skill 10)",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"64c6e851-f47a-4740-b85d-7ba8ae5ff22f","Staff","","MELEE_WEAPON","5","","25 (7)","2","","","TWO_HANDED","","A staff can be a very effective weapon in trained hands. Staves are also often seen as walking sticks and overlooked as weapons.","0",NULL,"25","7"
+"64e47655-c066-462e-9c64-7dd173752032","Disguise Potion",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"65160031-3552-4a48-b1cb-5bbff13bcb3b","Shali's Cap",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"652bc55f-47ba-4377-a546-105f7f9c4c8c","Zing!",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"6572aa89-8109-4319-88b4-92322d40e9f7","Silver Dagger",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"65b6106b-7180-4c91-a154-28edfaa57762","Brownie Chain",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"65bd1276-e168-43fa-843c-4d15a6b4f16f","Sunshine Liquor (1 mickey)",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"666feddb-40e3-58a1-aa4c-02ef313262b6","Scroll of Alarm",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"66c19777-ed4b-488d-a7b6-53584cab4956","TSE Transonic",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"674b1016-ad04-4f79-94d6-71399122b1ef","Snap2!",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"6786fcbd-318d-462e-8ae0-c5eaba90d10c","MAS God's Wrath",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"682541ad-1dea-404e-a948-d7ae0cc08036","Canopic Jar",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"686edaba-4567-43d0-b371-94726211ad9f","QuikStep",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"68969a31-fde2-406d-85f9-3a082d74bcb2","Climbing Gloves","","GENERAL_GEAR","5","23","20000 (21)","","","","ARCANE","","These elbow-length leather gloves cling to stone, eliminating 6 points of penalties for any test to climb walls or cliffs.","0",NULL,"20000","21"
+"68d20ce1-5e7c-43ef-a865-dfa153836c57","ExtraGrip",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"6906b011-f4ad-4300-bf58-738f7fb25ff4","Exploding Gum",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"69193a58-4289-4758-8e12-f5e8b39758e6","Thompson 1928","","FIREARM","20","","400 (13)","14","50","15/30/60","LONG_BURST","","The ""Tommy gun"" was made famous during the gangster era of Prohibition in the United States. A heavy weapon, the Thompson fires .45 caliber ammunition and is brutally efficient at close range thanks to its high rate of fire. A 20-round magazine was available, though more people are familiar with the 50-round drum. Ammo ratings are provided for both the clip and drum. The Thompson cannot be fired on single shot, only Short and Long Burst.","0",NULL,"400","13"
+"694579f7-8a9e-4ae6-861f-3ee88852e3e0","Bulletproof Vest",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"69938a75-3a15-44f9-aab6-92bc9212a598","Ring Armor",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"69975011-feb0-497c-888a-06b340a554bc","Jewelry","","GENERAL_GEAR","9","","500 (14)","","","","","","","0",NULL,"500","14"
+"69c3e4ec-6189-4d81-bc42-2873d712a9f4","Boneforged Spear",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"69e733ea-61c1-4c6d-90e6-4da8c2cc0699","Alchemy Kit","","GENERAL_GEAR","17","","200 (12)","","","","","","","0",NULL,"200","12"
+"6a081fc9-9b77-432d-89b0-20d7008a8a56","Compte's Adrenal Booster",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"6ac00283-08b2-465e-8003-b41f22cd2301","Telegraph Modem",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"6ac9fd5f-d6d8-46ff-8ab4-efa10fd8cf1c","Mask Maker",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"6b680e2f-6022-5ec0-bb1d-82ad1c6d5cab","Power Dagger",NULL,"MELEE_WEAPON","26",NULL,"220 (11)","2",NULL,NULL,"SMALL",NULL,"Sometimes known as a plasma dagger, pressing a control button on the hilt activates a laser or plasma energy field around the blade, increasing its effectiveness. The weapon can be used as a regular dagger with the power off.","0",NULL,"220","11"
+"6b6cbd9f-0155-4c33-a82e-89313608a25e","Winch Ballista",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"6b6fcce4-eda8-43a0-8471-f1f342e9cd4c","Solium Longbow",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"6b878c13-033b-4525-a50f-b9086de9de1b","Armored Briefcase","","GENERAL_GEAR","24","","200 (12)","","","","","","Fingerprint and voice-locked, this stylish accessory is Very Hard (−6) to break into. Destroying it (Toughness 10) likely also destroys its contents.","0",NULL,"200","12"
+"6c07c9b9-22a9-4f36-b133-505baa6d890c","Flash Grenade",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"6c0dfaa1-acc5-45ff-b776-98fca0a4ab18","Cyberpapal Vestment",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"6ca7b8c3-149e-4cee-af3e-a87b343922f1","Apportation Wand",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"6cb751b9-76f7-4afd-88bc-be958b4879eb","Boombox",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"6cdc3fec-d793-4193-b8bd-7be35e926ecb","120mm Tank Gun","","HEAVY_WEAPON","21","","550000 (28)","29","1","1000/3000/5000","MEDIUM_BLAST","","","0",NULL,"550000","28"
+"6cde36ee-97a0-4895-b83f-b6febfe97350","Leg Hold Trap, Bear",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"6cfb9e07-eba0-4996-8192-61d64952efd5","Mitigating -4",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"6d113584-6d13-43aa-80b5-b893161dd938","Binoculars","","GENERAL_GEAR","19","","30 (8)","","","","","","","0",NULL,"30","8"
+"6d3efe61-db95-4942-b0ad-1ea8010373f8","Furs",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"6d965760-07c2-4b4b-8b8f-a97b7f1318ae","Base of Operations",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"6da14d2c-b242-4699-b696-58e3c28f8288","Ayslish Cannon","","HEAVY_WEAPON","14","","2000 (16)","20","1","100/250/500","RELOAD","","Similar in size to the 12-pound cannons of Core Earth's 15th century, cannons have only recently been used in any great number by the Ayslish. Dwarves usually stylize the cannons to resemble dragons or other monsters.","0",NULL,"2000","16"
+"6da95f59-1656-4d1c-8148-c70efe24b93a","Flamers",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"6dd6a67d-d8f4-45f6-a41c-2da15490a51f","TSE Hardlight Drone Emitter",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"6e31b760-2818-47bc-9780-ecb8405e9987","Scuba Gear",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"6e44b2f6-74ca-4137-8709-27e6b9eaa8ee","Ballistic/Kevlar Vest","","ARMOR","22","","250 (12)","4","","","TORSO; FATIGUES","","Also known as bulletproof vests or Kevlar armor. Made of synthetic material designed to catch and stop bullets as they spin into different protective layers.","0",NULL,"250","12"
+"6e9ec71b-f17b-4a1c-b1a0-bcc594eed905","Mist Generator",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"6f013b24-7f88-5d30-9fbb-4d7fd061989e","Scroll of Animal's Eyes",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"6f093180-ceb4-46ac-9e2a-a36f12f4b1a6","Spike Dropper",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"6f3d17c0-31a1-47c2-9625-697e8ea6c684","Mim Shredder Mine","","HEAVY_WEAPON","25","","5000 (18)","25","1","","MEDIUM_BLAST","","This technodemon device is dreaded in Tharkold, and is sometimes called the Carousel of Death. The mine itself fires a spinning warhead up into the air, and mono-filament threads lance out in every direction, lacerating flesh and armor. The operation makes an annoying buzzing sound that humans compare to the sound alarm clocks make.
+The mine can be carried by a person, set with just an action, or even thrown into position to activate it. It triggers based on sound. It will listen for movement all around it, and detonate when it calculates the most targets are within its radius. A very difficult (−6) *stealth* test allows someone to sneak through the mine's radius without waking it up.","0",NULL,"5000","18"
+"6f804536-a9ec-4ce7-a1ca-090347442e81","Vav Toxin Suppressor","","OCCULTECH","25","12","3000 (18)","","","","","test to eliminate poison after 3 rounds","Filters throughout the subject's blood vessels work to screen any identified poisons. The cyborg tests *Strength* to recover from the effects of poison every three rounds, rather than once a minute.","0",NULL,"3000","18"
+"6fe05a90-2358-4bb6-84b5-391621172ab9","Fire Support Team",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"70002355-78da-4d40-9c07-821d07c7e00f","Tea Party Accessories",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"700953bb-1956-4f05-9b4e-8ba283b69275","CyberHam Translator",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"70236eef-d989-4f33-a773-f91fafd2da6e","Potion of Inner Barbarian",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"7031fde4-5cb6-4363-9a0f-d5d9711cac31","Attribute +1",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"704e5e82-a4c2-45fe-aa4f-01932706ec8f","Hologram Clasp","","GENERAL_GEAR","26","","750 (15)","","","","","","A worn device that creates a mirror image of the wearer a few meters away. Ranged attacks against the wearer suffer a –2 penalty when the device is active.","0",NULL,"750","15"
+"70dfa194-06f9-4caa-b6ac-39f2e341b621","Cold Weather Gear",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"710e5e55-31e4-436d-a3b2-81931c127c54","Diffrax Plate","","ARMOR","25","","500 (13)","3","","","FATIGUES","bonus adds to *dodge* vs energy weapons","Black metallic armor cobbled together from energy-diffusing salvage. It resembles obsidian, and energy skitters across its surface, sizzling and popping until it coalesces and re-emerges projected at some different angle.","0",NULL,"500","13"
+"7123e78a-8b36-4ce1-b3fe-c7452f09e933","Compound Bow","","MISSILE_WEAPON","22","","150 (11)","13","","20/40/80","","","A further extension of the composite bow, the compound bow uses pulleys and cables instead of elastic materials to reduce the amount of strength required to pull and hold the bow while applying more force to the arrow when it's released. Compound bows can be quickly adjusted to different draw strengths.","0",NULL,"150","11"
+"7143be07-dfd7-44ad-84e6-eeea80399cbf","Pepperbox Pistol",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"7182ac2c-2926-4bf3-8eee-ce1fc51d6a32","Climate Cloak",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"718d25f2-7200-4a75-8fb8-83dd1f2147b2","Staff (Skill 14)",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"72412dd5-eea6-45a0-a7e4-d6d78e205400","Invisibility Cloak",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"72f88919-63dc-47e6-891b-fd17b1aae271","Fortified 3",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"734afe08-3472-4163-8c9f-a39d30eccf2a","Holy Vestment of Shali",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"7357050a-621e-4eeb-b3ee-4719d4c1d8e8","Shatterer",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"7375d8a8-c9e8-44b9-858a-c8b7932e3c2d","GWI GodSmite",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"73db92d5-601b-430b-87ad-32bc57adf6b7","Chaingun Upgrade",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"73f7bdee-af96-46c1-9311-3e1827781553","Boneforged Shield",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"740f7e74-1365-4cb4-9973-320f83a3f8be","Bug",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"74330779-289b-415f-beec-f44ddb7b9b47","20mm Cannon","","HEAVY_WEAPON","20","","250000 (22)","22","","500/2000/4000","LONG_BURST","","","0",NULL,"250000","22"
+"745da58e-91cb-4afa-a1ab-10e510371ce1","Foothold Trap",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"7462e7ce-9a34-429a-86a8-2f5228db40b7","Radio Receiver","","GENERAL_GEAR","18","","50 (9)","","","","","","","0",NULL,"50","9"
+"74b94d41-fcbb-49f8-9c56-269161d60c05","FoxEars",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"74ef2f1d-e025-4c05-b4c6-47eae157acba","Decision Hat",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"75218381-961d-4d2d-9193-567e138b9f0d","CyberHam Fingerprint Mimic","","CYBERWARE","26","","1000 (15)","","","","","fools fingerprint scans (per finger)","","0",NULL,"1000","15"
+"7553d4d5-3dc7-44f4-99f8-b54d593d3f7e","Sacellum Shield",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"75e740c4-8c9a-41a9-b9ba-f7f008b2c4ac","Schmeisser MP-40","","FIREARM","20","","350 (12)","13","32","10/25/40","SHORT_BURST","","A German 9mm submachine gun from World War II, it is a cutting edge weapon for Tech 20. The weapons of the Nile Empire bear a striking resemblance to this model, and have the same statistics. Likewise, it's extremely popular in the Nile Empire's black markets.","0",NULL,"350","12"
+"760d4ad9-f9fa-4c59-a9de-f1ab61cc6660","Regeneration Serum (5 vials)",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"7616b5ee-7a9e-4033-aa8b-4fed89fa5ad9","Hexxer MK II","","CYBERWARE","26","","5000 (18)","","","","","- ignored [shock] becomes a casting bonus
+- requires <item:hexxer-mk-1>","An upgrade to the hexxer stores the energy from Backlash and allows the warlock or witch to actually *use* it in powering her own spells.
+After a spellcaster suffers Backlash, the hexxer MK II works like a MK I above, negating half the [shock] from a failed spell. In addition, the amount of [shock] negated is automatically applied as a bonus on the character's next spellcasting test. The energy dissipates after one minute (six rounds), so it must be used within that time frame or the bonus is lost.","0",NULL,"5000","18"
+"768727a1-7ced-5f9f-b946-5fb081450060","Scroll of Water Breathing",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"76b35761-5f13-4b3f-8eac-18741a0a90bf","BelleSpectrum",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"76d11b50-308a-4943-96ea-40484f9aa965","TSE Scout Drone",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"76fc694a-50e7-4ade-9192-39c994704608","Staff (Skill 18)",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"770b1aa9-097c-405f-a2dc-c51c7ded3bfb","Energy Resistance",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"7772255d-3140-48b0-8fbd-d1584353ec02","Pike",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"77d6e1cb-e7cd-433a-864b-3743bc0bc682","MAC-10","","FIREARM","22","","350 (12)","13","30","10/25/40","SHORT_BURST","","Generally considered more of a heavy machine pistol, the MAC-10 is rugged and reliable but not particularly accurate or easy to use.","0",NULL,"350","12"
+"799e1596-22dc-46c3-9b7e-2edec520af19","M1918 BAR","","FIREARM","20","","2000 (16)","14","20","50/100/200","LONG_BURST","","The Browning Automatic Rifle was a heavy rifle designed for support fire. Its high rate of fire was limited by its comparatively small magazine. Usually fired from a shoulder sling.","0",NULL,"2000","16"
+"79ce8a55-1813-4648-b187-e840c3f0c9db","Electric Shield",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"7a5ec3d0-ae7c-4f97-a794-09ee08c423cb","DeepBreath",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"7ac2b724-93c2-4430-be9c-f23b80141c58","Hrockt Root Armor","","ARMOR","3","","400 (13)","2","","","TORSO","- jakatts only
+- one or more adds in faith (Keta Kalles)","Crafted from the extremely durable roots of the hrockt tree, this armor is highly protective but also immobile without the will of Lanala. To be of any use the wearer must be a jakatt, with one or more adds in faith (Keta Kalles) and a Spirit Axiom of 11 or more. If the local axiom is lower this armor does cause a Contradiction.","0",NULL,"400","13"
+"7b6b4e65-e1d8-44ce-85e1-cfde7d3c51a7","Quiver","","GENERAL_GEAR","7","","5 (4)","","","","","","A container that holds 20 arrows (included).","0",NULL,"5","4"
+"7c1ae303-5826-4ee4-8fc1-f466a7e9b695","Scroll (Min Skill 16)",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"7c6b7f7a-3cdb-415b-bc75-b8a9cc970a1c","Alph Sprayer","","ENERGY_WEAPON","25","","1000 (15)","14","30","40/80/160","LONG_BURST; BULKY","","An advanced energy weapon, this assault weapon fires bolts of charged plasma to devastating effect. The distinctive sound of its energy projectiles are well known around Tharkold.","0",NULL,"1000","15"
+"7cc3c670-7f9f-4ff6-8712-3ab605e23077","Sunglasses (Pan-Pacifica)",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"7d8dde41-4641-4112-a047-90e7596cc5ab","81mm Mortar",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"7dacf2d7-8a28-494b-90a9-30ae41955454","Protective Ankh +3",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"7db7e61c-ba3a-436b-9fc9-c7c22801cf76","BelleScan",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"7dd48210-ae8e-41cd-9525-1075fa262be6","Fortified 2",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"7e02f14b-ef14-4049-a58e-5fe3adaa8391","Rappelling Harness",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"7e171811-ad71-499a-8a9c-dd2cb94fc6ba","Warshell",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"7e4b46ad-163b-41f4-af01-78b02b82b12f","Torch","","GENERAL_GEAR","2","","5 (4)","","","","","","","0",NULL,"5","4"
+"7e632392-8046-4753-9aac-57302e840bb8","Keytar",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"7e871ccf-2195-54b6-867d-b1ebaf368d76","Scroll of Dispel Magic",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"7e8e7c58-1df0-424f-8eee-50e2749cd312","Armor Piercing Enhancement",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"7eaaee4f-0f6a-4af4-be7b-4f1059c3a091","Psychic Reading",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"7f987fa9-4108-4d35-872b-36b3408d7acd","Ball and Chain",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"7fcee46b-a4a6-4f37-b08d-a41c639f6696","C-4 (300g)","","HEAVY_WEAPON","22","","250 (12)","16","","","SMALL_BLAST","","A chemical explosive with the consistency of putty or modeling clay, plastique can be molded easily and is very stable. It cannot be set off by any amount of impact and only extreme levels of heat (over 500 degrees Celsius) might set it off otherwise. Plastique is portable, and triggered electrically, usually by a small batterypowered timer/detonator. The damage values and blast radius values are for a 300-gram amount of the explosive.
+Add +1 damage for each additional 300 grams of plastique, up to a maximum of three kilograms. Every three kilograms beyond that increases the Blast area by one size.","0",NULL,"250","12"
+"80530f18-acdb-5aee-a2e0-aa1b3ca45916","Armored Vest (Free RPG Day)",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"81230bcb-f209-4df5-9e3f-d2f57565b3fa","Hammer of Thunder","","MELEE_WEAPON","9","23","30000 (22)","4","","","ARCANE; STAGGER; TWO_HANDED; UNWIELDY; BETA_CLEARANCE","","This runed hammer sends foes flying backward a number of meters equal to any [BD] rolled. Those who are pushed into a dangerous area may make a *Dexterity* test as a free action to stop just outside. Foes who are Large or bigger aren't moved.","0",NULL,"30000","22"
+"8148a60a-f1b0-4d81-9222-9854ba1ecd12","Voice Changer",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"8185a0a5-cbf7-474c-a7a3-d7d5a4955568","Armet Crom's Hide",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"81b06096-cd9f-4701-aa1d-cf772d997cf1","Tent, 10-Man",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"81c18f80-4bf2-4faf-9bd7-7614ff53878b","Rainbow Moonstone Crystal",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"81da9a8a-ecae-418d-9990-4937929b833b","12-pounder Cannon","","HEAVY_WEAPON","17","","4000 (18)","20","1","100/500/1000","RELOAD","","One of the last muzzleloading smoothbore cannons of the 19th century, sometimes known as the Napoleon field gun. A wide variety of different rounds are available for the gun, including grapeshot and shrapnel.","0",NULL,"4000","18"
+"81ea10ba-4de3-585b-a0f0-65ce42beff2a","Scroll of Disguise",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"8220f9f2-b3ec-4860-8d3e-ac36491c51e4","Dowsing Rod",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"8244121a-c669-453f-aa69-da68b627c311","Creature Shell","","SHIELD","3","","50 (9)","1","","","","","","0",NULL,"50","9"
+"824af259-f77e-4c7d-8c5f-b7b0e69808f9","GWI Armor of God","","ARMOR","26","","1000 (15)","4","","","FATIGUES; FULL_BODY","","Made with thick but lightweight sheets of HardPlas, a synthetic material with very high tensile strength. As the primary armor of all Church Police very limited quantities are legitimately for sale, but a thriving black market operates around re-purposed suits plundered from fallen Streetbeaters.","0",NULL,"1000","15"
+"82d4685d-1e5d-5ef5-8c7d-bf5cf9faa25d","Baseball",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"834efc54-4af4-4e38-b8e9-1cd6be4bbeb2","Boneforged Club",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"83645e76-ae84-4dce-8494-cea67f9ab269","ElectroSense",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"839ea90f-7f51-4548-a376-d44587b721cf","Cyberdeck","","GENERAL_GEAR","26","","700 (14)","","","","","","The most common design of cyberdeck available through the black market is the First Seal, which allows a person equipped with a neural jack or TempTrodes to gain access the GodNet.","0",NULL,"700","14"
+"83adb499-f95d-4f6e-a9a4-3c29f0dde2a9","Compte's Trilon Tendons",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"83d006e3-352e-4eac-82a1-cd89b92023e9","Projection Clothing","","GENERAL_GEAR","26","","5 (4)","","","","","","A simple skintight covering that projects dynamic layers of holographic apparel, including effects like flames. A user can toggle between different preprogrammed outfits, or create his own with a cyberdeck.","0",NULL,"5","4"
+"83fc9541-163b-4ab3-8164-52c72015de10","Abethor Bulb",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"841eea2e-0155-4fcb-ab0e-a25b201473f0","Powerglove",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"8431130c-bb3d-44af-87a0-5d125e2ebf2e","UltraJolt",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"8436e88d-8856-44cd-ab4a-861b0d3c1042","Ration Bread",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"8439f079-5973-4c16-8bde-b4e846a88ce6","Ghillie Suit","","GENERAL_GEAR","22","","500 (14)","","","","","","Specially crafted camouflage for a single, specific environment. A stationary wearer becomes Favored for stealth tests in the corresponding surroundings.","0",NULL,"500","14"
+"843a26b4-4f9e-4e3f-81a5-87bd9589d9ce","Mosquito Netting","","GENERAL_GEAR","17","","80 (10)","","","","","","","0",NULL,"80","10"
+"8457d7ba-2e53-46d0-a27d-d3c59e4e27b2","Coach Gun (Guide to Monster Hunters)",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"84956499-b3e6-4a89-8cc6-7a722dca73c2","Was Scepter",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"849f6d39-1c68-4f3b-8309-3582208f9480","Atlatl",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"84a59f01-fd3e-4d30-abf6-827bc52582a9","RPG-32",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"85675155-0cac-4c29-a8f9-30959879da5c","Glass Cutting Pen",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"857e672c-aeb6-4638-af18-09f103aabdb4","Black Powder","","SPECIAL_AMMUNITION","14","","50 (8)","","30","","","","Powder weapons often have the Reload property (page 155). The powder and its ignition materials become useless if wet, and prone to malfunctions and misfires. The weapon has a Malfunction [malfunction] range of 1–2, and fails to fire on any Malfunction [malfunction], not just the 1 result. Powder is viable as early as Tech 14.","0",NULL,"50","8"
+"85ca66b1-c004-43c0-bc69-8a8074c1b0d7","Potion of Lightning Resistance",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"85e00652-a0c1-4eba-b833-77cb7ddec4fc","Long Bow","","MISSILE_WEAPON","9","","100 (10)","12","","20/40/80","","","A wooden bow, greater than 1.5 meters in length. The string is drawn back as far as the ear, and has a greater range and can shoot arrows at a greater velocity than the short bow.","0",NULL,"100","10"
+"86162df2-e239-4201-a09b-18c423c1e665","Night Root",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"8690ffff-9833-47dc-9579-51417847a9fe","Tent, 2-Man",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"86948f9e-70bf-4048-bd3e-5d76362f7ec7","Backpack","","GENERAL_GEAR","8","","100 (10)","","","","","","","0",NULL,"100","10"
+"86a29bdc-d4cd-49c0-b89e-a93b7b98ac16","Flintlock Pistol",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"86e1a799-458d-4bad-812e-547722fdf5ce","Lighter","","GENERAL_GEAR","18","","2 (2)","","","","","","","0",NULL,"2","2"
+"86e2870b-ab5b-43ef-ac20-0e697978997d","Radio Jammer",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"86e4a6e2-d72f-4294-8689-70d4de68d768","Armor +3",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"87367e4f-0b90-455d-981c-d7073641da92","Ankh",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"878fe929-ad10-467b-b615-33adafb25c43","Portable Generator","","GENERAL_GEAR","21","","500 (14)","","","","","","","0",NULL,"500","14"
+"87ce392e-b9a8-40a7-986c-7cc7f8e8f426","Gas Lantern","","GENERAL_GEAR","16","","30 (8)","","","","","","","0",NULL,"30","8"
+"87d3aaa3-1c02-4179-8704-35a5db5b1ef9","Land Mine","","HEAVY_WEAPON","20","","500 (13)","17","1","","MEDIUM_BLAST","","An explosive device with a pressureplate trigger, usually buried or concealed along roads or fields. These devices are meant to injure rather than kill, usually by blowing off the limb that triggered the device. It takes a few minutes and a profession (demolitions) test to plant a device. A good success makes the device hard (−2) to *find*, and an outstanding success makes it difficult (–4).","0",NULL,"500","13"
+"87def41a-cc7f-400e-8f34-847d7af215c2","20mm Auto-Cannon","","HEAVY_WEAPON","20","","50000 (23)","22","","500/2000/4000","HEAVY_BURST","","Similar in design to an enlarged machine gun, this belt-fed weapon is most often found mounted on airplanes, though it can be mounted on other vehicles or fortifications. It remains popular on military vehicles well after its introduction at Tech 20, especially with KEP or incendiary rounds.","0",NULL,"50000","23"
+"8841c1ba-a4de-485a-9db4-ad8cf6f6bd43","Hacked ChipHolder/Stackholder",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"887a4d01-560c-4feb-b114-0889ec92e28e","Staff (Skill 8)",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"88d98c49-d032-41e0-a8d7-47c326f18418","Pig in a Poke",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"893a0671-9654-4329-b6be-cdd7794bfcaa","Compte's Clenching Cleats",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"89a0e264-cc60-48a7-9064-ec0d731232c7","Flight Jacket","","ARMOR","19","","75 (9)","1","","","TORSO","","","0",NULL,"75","9"
+"8a2218e3-1b01-4d24-9d7e-839f0a5c1b27","Morning Star","","MELEE_WEAPON","8","","200 (11)","3","","","UNWIELDY","","A variation of the mace, the head of the morning star is connected to the handle by joints or chains which increase the force of the blow. It cannot be used in tight spaces where the user can't effectively swing the impact end.","0",NULL,"200","11"
+"8b12d2a3-9426-40f2-971f-b5d1f60243ce","JoltSkin",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"8b75924c-10b1-4393-b49d-c82a94d1b88b","Combat Knife",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"8cd67d51-e91a-4674-bdb7-7af87b47031d","Carapace","","ARMOR","3","","800 (14)","3","","","FATIGUES","","The chitinous shells of the Living Land's larger insects can be adapted into formidable armor. The result is uncomfortable and restricting, but resistant to even advanced weaponry.","0",NULL,"800","14"
+"8d078d27-9687-4d55-b3ec-ed37b8b81b3b","HyperFocus",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"8d09bb3e-54be-45df-abef-7e0aa2ffb1f3","Enhanced Servos",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"8d2104e3-56fa-42d5-91dc-80c3f703fe27","Digan Darksight Eyes MK III","","OCCULTECH","25","12","3000 (18)","","","","","ignore 6 points of Darkness penalties","","0",NULL,"3000","18"
+"8d3538d6-f1c8-41e5-8bf9-cf12da1cc95a","Redthorn Whip",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"8d3bfb65-d68c-45c3-bffe-fa3f1560e64f","Dancing Shield",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"8d4187e0-d928-4441-a219-a72a6a3c91c2","Mim Vocalizer",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"8d4998f6-7b76-471b-be75-48d2153db98e","Elf Longbow",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"8d8de6a8-6d96-489d-91a7-69f2a45a093a","Inhibitor Collar",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"8dadca34-a304-41bf-858c-9bb6550085c1","Force Touched",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"8dd5d32c-1591-5256-93d8-ab1e3800243e","M4 Rifle (Free RPG Day)",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"8dd80358-55a1-4402-938e-8dae9fad9f45","Lightning Touched",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"8ec83458-5f27-42ce-9804-f4f9b75e429f","EagleEyes",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"8f9725cb-2891-46fd-9a47-82f6a385b5bd","Alph Beleaguer",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"8ff60da8-d00d-4b3b-9b4b-656a694c9f78","Dynamic Armor Plating",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"9016cf6f-f191-4eec-a4a5-e2dcd91fd242","Dynamic Map",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"908b6a86-34a0-4687-b0ed-cbe4438b8d04","StingSkin",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"90f838c4-f741-5e3d-8c2a-29c70b5b582f","Scroll of Mage Light",NULL,"SCROLL","9","13","500 (13)",NULL,NULL,NULL,"",NULL,"As the <spell:mage-light> spell. The light emanates from the scroll and fades after the scene.","0",NULL,"500","13"
+"911b7b8b-2c95-445d-905d-1d00f51d88af","Vanquisher's Blade","","MELEE_WEAPON","9","23","15000 (21)","3","","","ARCANE; BETA_CLEARANCE","","A polished steel sword that repels creatures of supernatural evil. Any hit against such a foe also makes it Very Vulnerable [vulnerable2].","0",NULL,"15000","21"
+"92235ef5-1a4e-484c-9369-aabaf27b12ce","The Heart of Osiris",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"922c839a-4ee6-46c5-b47b-63d22b294f6f","Howler Grenade",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"929b1b39-3561-46af-8e9f-95c3e975d1c7","Coach Gun",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"92c5ba60-fa4b-4014-832d-f3b339338ba7","Cross Country Skis",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"92d2f961-0d15-46e8-a665-e817a30a6c6a","TSE Euphony",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"930a9a3a-7f01-4c62-a737-65c547c3e2bf","152mm Howitzer","","HEAVY_WEAPON","22","","700000 (29)","31","","-/5000/20000","LARGE_BLAST","","Usually hitched to a vehicle, towed into position, and then reconfigured to fire. Each shell weighs 44 kg and usually requires a crew of six to load and fire. The usual howitzer shell types are available, plus in Russia one-kiloton tactical nuclear shells were produced for this weapon.","0",NULL,"700000","29"
+"930b18d4-8488-4af6-a4b1-69b7d006c635","BangBang",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"930bf8be-8015-4685-af96-d5768e838716","CatsEyes",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"931b4d29-156e-4fe5-bceb-40c76456b0c5","AK-47","","FIREARM","22","","500 (13)","14","30","40/80/160","LONG_BURST","","Also known as the Kalashnikov, this Soviet-era assault rifle is a familiar sight worldwide. It fires 7.62mm ammunition and its normal rate of fire is the three-round burst, though it can be set for single fire or Long Burst. The AK-47 is a very rugged piece of equipment and can take a lot more abuse than its American counterpart, the M-16.","0",NULL,"500","13"
+"936d50fe-ad0f-4fea-9b3e-1d722bb97493","Robobeast",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"9395619b-ced7-4289-a8b3-5e4e68ffc43a","Obsidian Orb",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"93c42e7b-03ec-4232-b7a9-943383ff622d","Hover Lamp (Occultech)",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"93d00600-97bd-435d-b8e1-7dea4dbe0607","GWI GodHammer",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"93e6ca17-f400-4b7b-b22c-48798a1877a8","Focus!",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"93ed7157-7375-462a-9a5a-269946d60793","LigniSkin",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"93ee1a4c-affd-40a9-84f2-1a35d33ad8d1","Pan Pipes",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"942647b1-f9a3-4514-b119-3e20d7da4d2c","Lasso",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"94a6414f-891b-4b10-a679-626b7a796371","Sonic Emitter",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"94b81cb8-2648-4e8f-b43a-988ebae0d983","Chameleon Cloak",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"94c6d679-c149-53dd-997c-7612aa90827c","Scroll of Dancing Sword",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"950e3e0f-219f-49c5-8e1b-e67fd5e69b01","Potion of Protection","","CONSUMABLE","","13","2000 (16)","","","","","","","0",NULL,"2000","16"
+"9557298c-d204-480a-bb5c-e0e06276b85c","Maxim Gun",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"95883a57-59c0-4261-8545-c7a8a35357b2","Lightbringer",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"95d7fbea-72ec-4a0e-87bd-59b36e215b70","Hemp Rope, 10 meters","","GENERAL_GEAR","8","","15 (6)","","","","","","","0",NULL,"15","6"
+"95ef0662-6151-4cb6-b688-ef8407dbcc02","Quick",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"96632bdc-bb70-4d2e-ae9d-8d269696bda5","Solium Chain",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"9667c854-4c5c-455a-90d2-c3072cda1abb","Net (Razor)",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"96d58422-2ab8-4028-91d0-cce851741b37","Plexiflex Shield","","SHIELD","24","","100 (10)","3","","","","","Plexiflex's light weight, transparency, and kinetic energy diffusing properties make it an ideal material for shields.","0",NULL,"100","10"
+"9713a1a8-b2b1-47b2-bac2-8c1cb01ce347","BelleView 20-20 Cyber Eye","","CYBERWARE","26","","2000 (16)","","","","","visual *evidence analysis*, *find* and *tracking* become Favored","This eye enhancement increases fine detail and can even detect patterns or breaks in patterns. Any test made to detect and comprehend visual evidence, usually ""find"" or ""tracking"", becomes Favored (page 109).","0",NULL,"2000","16"
+"975fbb66-9ed2-40e3-977b-15b9ae1407aa","Pick Axe",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"9799ea7c-ac95-4d41-93c1-e3b253176076","Neural Jack",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"97a0d667-6f5a-4903-9036-92a01f875d70","Fire Extinguisher",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"97bc8715-f7b1-477d-8409-8e28a0643131","30mm Auto-Cannon","","HEAVY_WEAPON","21","","70000 (24)","24","","500/2000/4000","HEAVY_BURST","","Another rapid firing cannon, the 30mm usually has a slightly lower rate of fire than lighter autocannons, but its larger shells hit harder and have greater range.","0",NULL,"70000","24"
+"97c45e71-f8ce-4915-8703-cade904b7c5f","Slippers of Celay",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"97d9c9a6-6303-4828-8b2a-4856685189e6","Fireproofing",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"97f9c955-18b6-4b6d-a36c-c5186f7863b1","Mounted Harpoon Cannon",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"9808b01e-53c1-402a-b511-1f45d997e6f0","Thav Olfactory System",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"980d4675-a9cf-4275-a242-d21d64291965","Tribal Markings (specific tribe)",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"982fe7c5-97d4-460b-9461-cf7ddf6bb77e","Boilerplate Hauberk","","ARMOR","18","","1000 (15)","1","","","FATIGUES","","Thick iron plates, intricately hinged together to form a long overshirt. Includes a thick pot helmet, faceplate, and ankle greaves. Friend and foe alike call the hardy Victorian shocktroops who wear this armor ""juggernauts.""","0",NULL,"1000","15"
+"98cb4b97-cf8b-4703-826b-b64d54dfc9d8","Dancing Weapon",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"98e060dc-a4c0-455b-ac27-c7abcbf1b1e5","Ice Touched",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"99085b2e-b35c-4693-a1bf-1d0f012d9e25","Skewers",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"9912d3bd-6ac3-4076-b14b-9e873a55541c","Pepperbox",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"99590cfe-0c03-4df5-beed-12611a5ecb1b","Bulletsmith Kit","","GENERAL_GEAR","17","","150 (11)","","","","","","","0",NULL,"150","11"
+"995c98f3-f85c-4eab-9f9c-84dc76ca024e","Mind Reading Gloves",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"99907767-f309-4508-a55b-3b6613e5b9b1","SongBird",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"99a02faf-53ce-452b-80e1-2c7b5fe55476","BioMass",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"99b4f614-2b17-4041-abc1-34e2f3efae6a","Everlit Lamp",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"99cf2d41-6dcf-4a1f-aa0e-b15d6cf13784","Power Pack","","GENERAL_GEAR","25","","350 (13)","","","","","","Worn like a web belt, and holds five spare reload packs for energy weapons.","0",NULL,"350","13"
+"9bc83357-9e23-4c32-a8e7-3f8c438938dd","Remote Collar Breacher",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"9be7da36-722b-4e17-bf8c-445437e2527f","Fireproof Suit","","ARMOR","19","","250 (12)","1","","","FATIGUES; FULL_BODY","+5 armor against fire attacks","A thick set of coveralls woven with fire resistant material.","0",NULL,"250","12"
+"9c4d9db9-f3a6-48be-846e-009af9dec366","GWI God's Fire Plasma","","ENERGY_WEAPON","26","","2000 (16)","16","10","20/40/80","BULKY; SMALL_BLAST; FIRE","","The God's Fire more closely resembles a flamethrower than a rifle. A hefty power supply worn as a backpack generates the plasma energy, which is fed to the ""rifle"" through a connecting cable. The superheated plasma appears as a fiery red ball that explodes when it hits, affecting all targets within the detonation point.","0",NULL,"2000","16"
+"9c4fba95-605a-45d4-b79d-281f179db9f0","Compte's Power Fist",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"9c5a30e1-156c-4ca5-b500-9b7124b2673e","Additional Seats",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"9c830c2d-d2dd-4e5c-bd90-a347e4e00683","Vav Cardiac Restorer",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"9cf0690e-53e8-4cf7-af1b-75d9e9123b61","QuillBracers",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"9d85cdee-7eb0-4d8d-982e-00c49ae0bd30","CSI RoveEye",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"9dbbed62-e639-4ef6-8ace-5dadbfd063da","Incendiary","","SPECIAL_AMMUNITION","19","","","","","","","","Emerging at Tech 19, these rounds contain various flammable compounds designed to ignite and remain burning when they strike a target. Treat the damage from the weapon as Fire, attacking the lowest Armor value on the target and continuing to burn until doused.","0",NULL,NULL,NULL
+"9de38f08-f314-4794-bade-710656479502","Flash Grenade (Pan-Pacifica)",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"9de99c30-a2ca-4f58-b3a0-9a15d78f8c67","Multi-Tool","","GENERAL_GEAR","22","","40 (8)","","","","","","A handy device that combines clippers, screwdrivers, a wrench, and other small tools into a single fold-out tool.","0",NULL,"40","8"
+"9e301850-fe5f-4481-974d-4a30813d5e5e","ExoKite",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"9e5586a2-41fd-438c-86a3-95e2f9a3e801","Alph Brain Case",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"9ec5d723-a4e7-43c3-9725-532ebfebfc9a","Cinlum Sword",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"9f5c0765-12b5-4a18-a024-fa18a4020c26","Electronic Lockpick","","GENERAL_GEAR","24","","400 (13)","","","","","","","0",NULL,"400","13"
+"9fb18246-7e82-41ec-aab1-26886ef2b7e4","Laser Microphone",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"9fd49143-364d-420b-8033-907fc0b825f6","MagSense",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"a03c70bc-c03d-467b-b22f-81dc2148ab12","Deeproot",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"a0456014-4d16-477a-8c32-84bf2d9c0015","AN-94 Assault Rifle",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"a0bfd47a-345f-49ed-9d02-9a84f5c19add","BelleSnipe",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"a0dba1cf-ac04-4018-894a-a88f27bde821","Extinguisher Vial",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"a0e3da5e-0d63-44da-8f42-94637ef85ae6","Flare Gun",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"a25ba410-2735-4e12-90ac-1bd497287a92","Vehicle Operating Extension",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"a28b221c-a1c6-4a4d-b559-ba73659ba3a5","Favoring",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"a2de17be-64bb-4492-881d-5ad9aa5b5838","Staff (Skill 16)",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"a324a4da-7cf8-4306-bd6b-2ddbcbbba33e","Primitive Survival Kit",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"a33c92e1-c27b-4c71-8b7c-327f6c82d058","Spell Tutelage",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"a3a69709-3ec0-4247-b769-1a4b3b506ddd","EyeMax",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"a3b18676-d701-4db5-9a92-b4553c3ad256","GWI Devastator",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"a3fedfe2-5a3b-4948-8310-a0329ed91b9e","Cutting Wheel",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"a45d50ac-5d62-4a89-a6d0-1e7c404bf76b","Chod Rabbitjack MK II","","OCCULTECH","25","12","2000 (17)","","","","","+2 Move, Vulnerable [vulnerable] to jump move x2","Hydraulic shocks built into the user's legs add spring, and even an explosive burst of power to leaps. The character's Move increases +2, and he may jump double speed in place of a regular move at the cost of becoming Vulnerable [vulnerable].","0",NULL,"2000","17"
+"a468be41-73b0-4191-8d61-f5e45e3d2a22","Shrieking Coat",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"a488071d-2f59-4c15-b21b-dbd00da14bff","Hacked TempTrodes",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"a48cc06a-a679-46f6-9e39-720216bf869e","Padlock","","GENERAL_GEAR","16","","20 (7)","","","","","","","0",NULL,"20","7"
+"a4942b4e-67e5-43c8-803c-d4d61fe3635d","Great Axe","","MELEE_WEAPON","10","","300 (12)","4","","","STAGGER; TWO_HANDED; UNWIELDY","","The most terrifying of the ""barbarian"" weapons is the great axe. The double-edged blade and wide arc cuts swaths through the wielder's foes.","0",NULL,"300","12"
+"a54e76b4-e0ec-4946-9a81-9c8a5e59353e","Magnifying Glasses",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"a5bfddb8-ba1b-4d3a-bd88-c083da68724d","Gatling Gun",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"a5c103bf-f04d-453d-8a97-8299b2acbf08","Portable PA",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"a6088040-d218-4b7e-ac30-b8eb4f20398d","Pain Gauntlet","","MELEE_WEAPON","25","","100 (10)","1","","","STAGGER; PAINFUL","","An armored glove laced with technodemon technology. Once an opponent is restrained [restrained] the gauntlet deals damage every round automatically. Attacking with the gauntlet uses *unarmed combat*.","0",NULL,"100","10"
+"a61b3d13-de3d-4542-9d65-e30bebb747d1","Rawhide Quiver",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"a6279738-f0d2-46b1-aa73-02b3e634c936","Tbathap",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"a6c9000a-37e2-43d0-b6aa-1eb5f09ebc17","Burn Ointment",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"a6ff3cfb-0492-4465-b759-2e978d079152",".50 Caliber MG","","HEAVY_WEAPON","20","","10000 (20)","16","","500/1000/2000","LONG_BURST","","","0",NULL,"10000","20"
+"a733eb18-425c-421c-a6ce-375fbd72a71b","Bagpipes",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"a739849e-21e8-409e-ad9a-1f48b1c4624e","75mm Tank Gun","","HEAVY_WEAPON","20","","300000 (27)","28","1","500/1000/2500","MEDIUM_BLAST","","Once the cutting edge in Tech 20 tank armament, this is the weapon for the assault vehicles of the Nile Empire. A wide variety of ammunition makes this an ideal weapon for tanks, planes, and zeppelins.","0",NULL,"300000","27"
+"a744df26-abab-454b-844c-b86bc5d73e0c","Darts","","MISSILE_WEAPON","8","","25 (7)","+1","","5/10/15","SMALL","","A specially balanced blade weighted so that it can be thrown with reliable accuracy at a target. A normal dagger cannot be counted on to hit a target blade-first.","0",NULL,"25","7"
+"a75e8a80-3806-43ce-a2d7-faaef90d4b04","TSE Snooper",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"a77108ef-2e04-45d3-8a41-78b68a56ded5","Webley Revolver (Nile Empire)",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"a7cdce90-553d-4d22-95d5-f76ad7c47187","Endless Ammo",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"a8122518-bf18-4960-88c9-62539f3a8ee5","Machete","","MELEE_WEAPON","22","","40 (8)","2","","","","*survival* tests Favored","Designed for cutting through thick foliage, these mid-sized, single-edged blades are also perfectly useful for cutting flesh. Modern machetes have builtin tools and features that make *survival* tests Favored.","0",NULL,"40","8"
+"a9284afc-18a0-4676-9e41-8a44e38cb309","TSE Hardlight Hologram Emitter",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"a94472e5-61d4-4727-a000-c4c88327d1b0","Webley Revolver","","FIREARM","18","","200 (12)","14","6","10/25/40","","","","0",NULL,"200","12"
+"a977a64a-1908-44ea-ad94-c377ba867d36","Rapid Backpack",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"a9822a56-b5bb-4017-993a-2270672be759","GWI Ehud Dagger",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"a9dd468e-b728-4e9b-b3de-6153d8d92672","Reactive Armor","","VEHICLE_ADDON","","","","","","","","","Layered defenses and explosive plates disrupt the shaped charges of anti-tank ammunition. Reactive armor is used up the first time an attack hits that would exceed the vehicle's Toughness, but it eliminates the Armor Piercing property of the triggering weapon.","0",NULL,NULL,NULL
+"aa060a2f-2cbd-46f2-bd2e-2e679be72058","Derringer",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"aa0e81c3-97a3-4fd9-9f44-0da3c9748eeb","Medium Shield","","SHIELD","9","","150 (11)","2","","","","","About 1.5 meters in length, this is the type of shield commonly associated with the knights of Aysle.","0",NULL,"150","11"
+"aa88f396-bdd7-487d-a6ff-d72e20aa521e","Thav Extra Arm",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"aae6f5b1-1e0f-4e77-b573-3075853c76dd","TSE Bloodhound",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"ab1b107c-3bd0-4306-b9b7-f263272cb938","152mm Howitzer (Imperial Army)",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"ab658651-a4c6-4cd0-94a4-1381002eed40","Rock Bolo","","MISSILE_WEAPON","3","","5 (4)","+1","","10/20/30","GRAPPLE","","Can be as simple as two stones tied together by vines. A bolo is usually spun around to generate momentum, then hurled at a target. Not only does the impact deal damage, but the cord between the weights often wraps around the target.","0",NULL,"5","4"
+"ab748038-a490-4659-956a-195dea01eda4","Cold Iron Blade",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"abae3e82-5568-41b9-9959-1153ff6dde54","GWI Tower of Babel","","SHIELD","25","","200 (11)","3","","","PAINFUL","may not move and attack unless *Strength* 10+","An imposing, composite shield favored by the Church Police of the Cyberpapacy. The outer side pulses with dangerous electrical shocks, while the inner side projects images of what's ahead and video communications. Similar to a large shield, the Tower usually must be planted to be effective—preventing a user from moving and attacking unless he has *Strength* 10 or higher.","0",NULL,"200","11"
+"abdace03-51a0-4842-9a66-4651424cb8b6","Darkness Glasses",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"ac07899b-6f68-43b7-be04-999f5fd5e59a","Quiver of Recovery","","GENERAL_GEAR","7","13","500 (13)","","","","","arrows shot from quiver reappear inside","","0",NULL,"500","13"
+"ac4513e0-3cc6-49c3-b789-a906c746f9e8","Potion of Fire Resistance",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"aca15609-4be8-4bba-b64d-3a810e05aac3","Digan Banded Arms",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"acebb4b5-3618-4b48-8eb6-ab0197496fb3","Gekko",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"ad20961b-58f2-44b4-a332-fd4485813f07","Insect Water",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"ad34d567-7e09-43d6-bf11-1e4d88d8da78","75mm Tank Gun (Imperial Army)",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"ad3d572c-e1bb-449f-a4ca-d43ca0104e85","CyberHam Retina Mimic","","CYBERWARE","26","","2000 (16)","","","","","fools retina scans","This device can record the retina pattern of an individual by looking eye-to-eye within one meter distance. *Lockpicking* tests to fool a retina scanner with a recorded pattern are automatically passed with an Outstanding Success. Without a specific retina pattern, the test is Favored instead.","0",NULL,"2000","16"
+"ad7d8e18-a5de-45ae-a5ca-e854d1b9f36e","Turtle Shell Shield (Good)",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"adb94120-a793-422f-ab9f-2382801b0a90","Military Backpack",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"adeab186-064c-45d4-94c0-96c5193271b1","Cinlum Chain",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"aeb4e219-d0f4-4893-bc24-0c8c35777166","Spell Deflector",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"aed4776e-efae-4cd8-bd5b-b740b3c692d9","Eternium Splinter",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"af2691c8-7320-4e2f-8f8e-bf01e1c552a7","Integrated Minigun",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"b079c5d2-f72a-4a45-85b6-dbff45b0c51c","Fletcher MP-40",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"b07bd28f-230b-4383-a529-607b6d126041","Micro-camera",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"b0d14d34-e934-4f1d-97e2-ecb824370904","Shield +3",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"b14a6e8a-ae59-49b9-8b9b-92028a643076",".38 Revolver","","FIREARM","20","","100 (10)","12","6","10/25/40","SMALL","","A straightforward six-cylinder revolver known for its reliability and long use by law-enforcement organizations around the world.","0",NULL,"100","10"
+"b15e6f98-0f2d-5986-b974-e5534c9e53f1","Scroll of Hailstorm",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"b18e5d1d-c0d8-4313-a6cc-019cc0894283","Chod Adrenal Booster MK II",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"b1a8bf46-4886-4536-98f6-5e45a53288ac","CyberHam Encrypted Comms","","CYBERWARE","26","","500 (13)","","","","","allows silent communication","Scrambled and encrypted communication bursts make the cyborg's transmissions nearly impossible to intercept or trace. The signals are routed through a neural interface, so he may listen or speak over the channel without making any real noise at all.","0",NULL,"500","13"
+"b22c41d8-7e80-4af4-b602-a4bd077ed3e0","X-ray Charges","","SPECIAL_AMMUNITION","25","","300 (12)","","20","","","","A modulator for energy weapons that pushes the beam out of the visible spectrum. These special power packs are available starting at Tech 25. X-ray shots ignores the properties of Reflec and Diffrax armor.","0",NULL,"300","12"
+"b23aa9c6-dad1-4a41-adb2-f49a72d72463","Boilerplate Helmet",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"b271bcb2-d28e-4357-b5ea-e1c6dcae3668","Rapier",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"b2acb238-945a-4f85-b1fe-bcd8fad47481","Monster Hunter mini-Gatling",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"b305caff-3513-48a9-955d-fd1a476300a2","Cable Tap",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"b308f95a-9341-4fb4-98b6-b160d7b2476f","Fuse Bomb",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"b32e8edb-8265-47d2-8204-3865a346439e","TOW Anti-Tank","","HEAVY_WEAPON","22","","36000 (23)","28","1","-/2000/4000","MEDIUM_BLAST","","Fired from a vehicle mount, such as on a jeep or helicopter, the TOW is a wire-guided missile the firer ""flies"" into the target. This weapon requires a lock-on to fire, so the firer must use an Aim [aim] against the target before attacking. The initial cost is for the launcher and its systems, and then each missile is purchased separately.","0",NULL,"36000","23"
+"b33e9868-9be8-43fc-ad28-2339da6cce32","Heavy Crossbow","","MISSILE_WEAPON","12","","200 (11)","13","","10/25/40","RELOAD","","A larger version of the light crossbow, almost always equipped with some kind of foot stirrup and a winch or pulley arrangement to facilitate cocking the more powerful pull of the bow. Although it is more powerful and has a longer range, the heavy crossbow is hampered by the time it takes to cock the bow.","0",NULL,"200","11"
+"b34f596b-c4dd-4d2f-ba9a-80013b0d7199","Mauser Pistol","","FIREARM","20","","250 (12)","13","10","10/25/40","","","An often-copied design that features a high muzzle velocity and excellent penetration and a distinctive box magazine in front of the trigger. It remains extremely popular in the Nile Empire, where knock-offs are still manufactured.","0",NULL,"250","12"
+"b36c26c4-cf06-41fe-9615-00686406de68","Compte's Crazy Fingers",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"b371a0db-7fbb-4b91-9883-f88afc95d6fc","CrocoDerm",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"b3c99681-3e11-46f5-9526-4772a05fbf05","N-Bottle",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"b3e7f2cf-0b57-490e-80a8-a5b91ab7f61b","Claw Blade",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"b42d5f46-1706-49e8-847f-2276707ac2c7","Cyprium Longbow",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"b446f23f-5002-4376-9f51-ffd74e1aa283","Uzi","","FIREARM","22","","400 (13)","13","32","10/25/40","SHORT_BURST","","Famous from appearing in numerous movies, the Uzi is recognized and used worldwide. It is extremely durable and designed for extended use.","0",NULL,"400","13"
+"b4cc13dc-89a2-4061-8b35-0383c20c6b0d","Elixir of Spirit",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"b552b759-47cc-4b6c-bdea-417b957e48d2","Ram Plate","","VEHICLE_ADDON","","","","","","","","","Armor or kinetic absorbers redirect impact energy from collisions. When a vehicle with a ram plate collides with another vehicle, roll a [BD]. The result is subtracted from any damage the vehicle suffers and added to the damage against the foe.","0",NULL,NULL,NULL
+"b572792e-5967-4012-a3b8-b61614c49fe3","PainBlock",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"b617c565-c674-40af-90c7-48a15cfb0b1b","Ammo Belt/Web Belt","","GENERAL_GEAR","21","","50 (9)","","","","","","Also called a web belt, this common accessory holds extra magazines for firearms without being too bulky or unmanageable. The belt carries five extra clips of ammunition or 50 loose shells. Ammo is included in the price. Functionally identical belts are available as low as Tech 15.","0",NULL,"50","9"
+"b6713f90-e3cb-4630-9c27-8ffb5c20b881","Sleep Dart (5 darts)",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"b6bd5940-c9bd-4aab-a9ef-b216791285f2","Truncheon","","MELEE_WEAPON","21","","120 (11)","2","","","","","A modern baton made of advanced materials and specially balanced and weighted. Many versions have a hinged club-head or are collapsible.","0",NULL,"120","11"
+"b6e62987-9c33-5774-9181-050956365105","Stun Baton",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"b6ede2c3-ddf0-416d-8a7a-0cae3b921293","BitterPill",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"b7043ad5-9029-43be-8033-7793fbc8f0b3","Radiation Badge",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"b72f80af-1f1b-4b58-9f37-80b81fd3ac03","Flechette","","SPECIAL_AMMUNITION","24","","150 (11)","","50","","","","First available at Tech 24. Flechette rounds are designed to defeat standard ballistic armor such as Kevlar. A flechette shell is tightly packed with slivers of metal that go through soft armor like a needle through cloth. They are much less effective against hard armor, however.
+Flechettes ignore 3 points of ""soft"" armor such as leather, IriMesh, or stab vests. Unfortunately flechette rounds don't ignore any points of ""hard"" armor—such as Armor of God, Kanawa security armor, or plate mail—at all.","0",NULL,"150","11"
+"b7781c3e-004d-4437-8306-399271af56f3","Alteration Wand",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"b790206e-cb75-4ad9-8559-7cdcff91d86e","Mountain Howitzer",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"b79ae2bd-fb8a-4b1c-a108-ff2d60140d9a","Candles","","GENERAL_GEAR","10","","5 (4)","","","","","","","0",NULL,"5","4"
+"b7f10daa-e517-4714-b5de-0e924c132a81","Eldritch Tome",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"b82f39cd-4fe2-4148-a55e-477297136307","FormaSpray",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"b8eb7692-9b53-4384-8b53-263621ae5d4a","Antivenom Draught",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"b91030a9-6c31-4072-8ec3-ac6ff44eabe3","Grapeshot","","SPECIAL_AMMUNITION","14","","","","","","","","Only available for smoothbore cannons such as the 12-pounder or Ayslish cannon. Rows of ball bearings or flechettes are packed into the barrel, scatter across a wide cone, and grant the properties of a Shotgun (see page 126) and a Medium Blast area of effect.","0",NULL,NULL,NULL
+"b9d90a54-a0e8-4d22-9599-5533617aec72","Embroidered Waistcoat",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"ba202f7d-c5c1-4265-af0b-04d8ca78ea3f","Hexxer MK I","","CYBERWARE","26","","5000 (18)","","","","","ignore half the [shock] from failing a spell","Those who use magic in the Cyberpapacy do so at great risk. This device was created to vent the extreme backlash warlocks or witches often suffer under Malraux's rule.
+A hexxer is implanted along the bones of the forearm and wired directly into the brain. When a spellcaster suffers [shock] from a failed spell, the device crackles with white energy and releases it into the air around her.
+In game terms, the character ignores half of the [shock] she suffers from Backlash (round up to a minimum of 1).","0",NULL,"5000","18"
+"ba38bee3-4e9f-4e0c-bd1e-85c992fdc822","Leather Armor","","ARMOR","8","","150 (11)","1","","","","","Animal hides tanned or boiled to a stiffer, more durable finish, then reinforced with studs or stitched seams. Found in some form in every cosm.","0",NULL,"150","11"
+"ba507d97-5788-4a14-be0c-05ed2419a4ec","Wood Orb",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"baab16e2-853f-405f-8e6c-b068595f14c2","Brass Knuckles",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"bae3da81-0bb4-492b-918b-103df50dc50c","Two-Handed Stone Club",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"bae744b9-4e59-4ea7-a622-46d06808d06f","Delphi Council Survival Kit (Desert)",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"baf34328-5581-4d61-8a9c-f2363f12a331","Sinosec Special",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"bb9c94d8-e4be-4c44-9075-2cdb9d83ee4c","Mechanical Arm",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"bbb51e43-681d-4f69-8d92-b91103a02016","MAS Herod IV",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"bc1d7b8d-4db9-40e6-9f6a-d818996cf6f6","Rain Gear",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"bc4cdc39-647a-49f6-aca3-085a6b9228d7","Harpoon",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"bc60fb34-d9ba-43d1-a718-3df61079efb5","Prosthetic Extension Servos",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"bce66126-87f3-4aab-b2c7-c1ecf4b09bd0","Hrockt Shoot Spear","","MELEE_WEAPON","2","","40 (8)","2","","","THROWN","","Pliable when wet and growing, but hard as iron once cut and dried. Often cultivated into straight spears with sharp points. Also commonly thrown as a missile weapon.","0",NULL,"40","8"
+"bcf8179b-9d7d-4824-8b4e-8817329eba8f","Saintly Relic",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"bd030563-8698-4538-8f32-c5428d087342","Composite Longbow","","MISSILE_WEAPON","13","","200 (11)","13","","20/40/80","","","A more powerful version of the long bow, this weapon is made up of three different materials, combined to enhance the elastic properties of each. While actually closer in size to the short bow, the composite bow fires arrows at a greater velocity.","0",NULL,"200","11"
+"bd1232d2-dd78-4c7f-b013-50c454e0598d","Mace","","MELEE_WEAPON","8","","50 (9)","2","","","","","","0",NULL,"50","9"
+"bd321c84-8454-4254-a8d5-54c44bc2b283","Memory Breastplate",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"bd402a0d-089d-4fd0-b073-83844920e811","Potion of Ice Breath",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"bd49e3f7-20be-59d0-8219-f7368b53a9a3","Scroll of Flight",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"bda0d29f-9a49-4c99-98ea-f91b6757c3c1","Electric Katana","","MELEE_WEAPON","24","","500 (13)","3","","","DAZING","","Ion circuitry nano-imprinted into the katana's blade sparks with electricity when activated. The electricity can penetrate armor but the sword is blunted and does not generally penetrate skin. Electric katanas are particularly favored by the Electric Samurai.","0",NULL,"500","13"
+"bdb81421-5636-4e42-bd8b-7a899290b516","Potion of Strength","","CONSUMABLE","","13","1500 (16)","","","","","","This red fluid increases a character's Strength by +3 for the rest of the scene.","0",NULL,"1500","16"
+"be0fc53d-725b-438a-9077-209ac7fca983","Hunting Shotgun","","FIREARM","20","","100 (10)","13","2","10/20/30","","","The typical double-barreled shotgun. The barrels are usually side by side, and a single trigger fires each barrel in sequence depending on how far it's pulled.","0",NULL,"100","10"
+"beb2062e-dc41-4e9f-a68d-742d969449a3","Holy Vestment of Rak",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"bef49194-feae-4d27-9185-c8054040bccf","GWI God's Voice","","HEAVY_WEAPON","26","","50000 (23)","24","10","50/150/200","LARGE_BLAST","","A heavy microwave emitter used by Church Police for non-lethal crowd control. Nerves of individuals in the affected area feel like they have caught fire, even though there is very little heat present. A small percentage of targets do suffer mild radiation burns on exposed flesh. Many victims claim to hear choir songs when under the effects of the ray. As a beam this weapon isn't eligible to use different ammunition types.","0",NULL,"50000","23"
+"bf3a9bed-aabb-492b-b047-1caecdd12328","Silver Plate",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"bf95163e-87bb-4f9e-96d6-2914a5e26b64","Hypersense Goggles (Eagle Vision)",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"bf9ab607-88c4-4ac6-97eb-44f8c2c42ddc","Monster Hide Duster","","ARMOR","16","","350 (12)","2","","","FATIGUES","","A long overcoat made from the treated skins of various beasts that once terrorized the innocent. The monsters of Orrorsh are notoriously hardy, so leather made from their hides is especially durable.","0",NULL,"350","12"
+"bfb46a73-726e-48d7-95ae-0725d76f1b1e","Nitrous Injector",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"bfe88840-cfb9-4b00-947f-1eab942821dc","Maremont M60","","FIREARM","22","","3000 (17)","15","50","100/500/1000","LONG_BURST; BULKY","","A selective-fire light machinegun, the Maremont can be set for Short or Long Bursts. The barrel has a bipod for firing while braced on the ground. A strong enough operator can use it unbraced and on the move.","0",NULL,"3000","17"
+"c034da56-f6f1-4d46-ad35-f17d9a8dff2c","Drime",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"c03e6463-28a0-4bfd-81aa-c2ca091f26bd","Thav Integrated Weapon Mount","","OCCULTECH","25","12","500 (13)","","","","","plus the cost of the weapon (any Thav)","One of the character's limbs is rebuilt with any Thav manufactured weapon or firearm built in. The mechanism is obvious, but modular so the weapon may be changed as desired. Any attached weapons are purchased separately.","0",NULL,"500","13"
+"c090f7e8-bc7f-4782-bbd2-d1e6d53dfca8","Vav Razor Wings MK II",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"c0990084-2a35-4848-bee1-8db1d33c32a9","Damage +3",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"c0a0e952-e43d-4bbd-bc27-e41c5e4f4063","Chroma-24",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"c0aaae09-982a-4ec6-b6a1-cabe2ef1193d","TSE Recorder",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"c0c4da82-b41e-4669-90d4-f2fd5d36aa7a","Tool Belt","","GENERAL_GEAR","16","","100 (10)","","","","","","","0",NULL,"100","10"
+"c1273a7a-9154-4d0e-bc53-14a625a0cec3","Damage +2",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"c14fd8ab-5369-44e5-af4c-e19466e93ed2","Sharp",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"c17aa0b7-3138-4c70-acd3-b3f5c6678c67","Hollow Point","","SPECIAL_AMMUNITION","20","","150 (11)","","50","","","","First available at Tech 20, this category includes a variety of ammunition types besides hollow points, such as simple-to-make ""dum-dum"" rounds. These are types of ammunition designed to either deform on impact (""mushroom"") or otherwise expand to create a larger, nastier wound. They are more effective against targets not wearing any armor because impact with the armor causes the projectile to deform before it hits the target's body.
+Hollow point ammunition increases a firearm's damage value by one point when used on unarmored targets. It has no extra effect against a target with any armor rating at all.","0",NULL,"150","11"
+"c1ddac6a-3fc4-4f61-9fde-154415be57d0","Potion of Force Breath",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"c1e75ddf-0f73-4df5-afce-68f5506e2f3d","Healing Potion","","CONSUMABLE","12","13","500 (13)","","","","","","Drinking this thick, clear liquid heals one [wound] and restores a [BD] of [shock].","0",NULL,"500","13"
+"c211e65f-85e7-4d5e-805b-d4b7f979b63b","LiteSleep",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"c23f1a65-f4fe-5a9b-a408-9a8e5c36b277","Scroll of Gain Language",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"c24879e4-4661-4c5c-a48b-5673191826d6","FullSpectrum",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"c29a30c4-7a2c-43ae-94f0-5f79cb7454dc","Digan CyberHand",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"c2d64bdf-c1fa-4fbc-b060-1168e6100e10","Alph Exterminator",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"c2e4070d-0b5b-4775-847a-a19a9028e80a","BoneSpurs",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"c300cf00-4af4-45f3-ab2a-66832efb61a5","GWI Light of Creation",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"c30b6271-7e1d-43dc-a22f-45d8bd7c69b5","Vav Sensation Suppressor","","OCCULTECH","25","12","6000 (19)","","","","","ignore 1 [shock] from all sources","The subject's pleasure and pain receptors are shunted or rerouted. The result is a constant unpleasant numbness. Reduce the [shock] a character suffers from any source by one, whether from damage, failure to activate powers or spells, or other sources. Subjects with this implant tend to become addicted to extreme sensations that can overwhelm the suppressor.","0",NULL,"6000","19"
+"c32295e5-8eec-5ab0-a828-76516ee944e8","Scroll of Fireball",NULL,"SCROLL","9","14","5000 (18)",NULL,NULL,NULL,"",NULL,"As the <spell:fireball> spell. Once cast the scroll itself bursts into flame.","0",NULL,"5000","18"
+"c368afdd-095c-4c91-87bd-3d7f6de90146","Potion of Fire Breath",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"c391a456-6bcb-436f-a770-44d6582ccf03","Compte's Vacuum Palm",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"c39e43ca-093b-409a-bb7d-0ae09265fb6f","Vehicle Customization",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"c3ea3cc8-6eae-452e-85ee-b63192dab360","TL Liberté",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"c40aaf42-ca46-4af5-a125-423736cb91bf","ToxPurge",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"c4f2fb40-cb60-45db-b6ef-8e578d957caf","Hunters Blowgun",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"c506ad12-d606-45f7-a09d-a51edb6cc0dd","Khaifu .50 MG",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"c6ba1080-e36e-45aa-bd10-5283c908d01b","Rare Stocks",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"c7475ca7-6754-4529-9cb6-7f3dd4d5148c","Investigator's Kit",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"c752f368-2c51-4401-95f0-f7b976c1c944","Bow-Harp",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"c76e56a8-2ca2-48d1-adad-673c653d234c","Universal Translator",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"c77656d7-c06f-4326-b6d4-c6de73ce4532","Sling","","MISSILE_WEAPON","7","","15 (6)","+1","","5/20/40","","","A sling is a piece of leather or cord with a pouch in the middle. The pouch is loaded with a stone or lead ball called a ""bullet."" Grasping both ends, the wielder twirls it rapidly and then releases one end of the rope, flinging the stone rapidly toward its target.","0",NULL,"15","6"
+"c7b40971-35e2-4f95-95b3-526e8e1ab483","MAS Disruptor Grenade","","MISSILE_WEAPON","26","","100 (10)","16","","25/50/-","NON_LETHAL; MEDIUM_BLAST","","Each grenade resembles a flat throwing disc. When it strikes the ground or a target it emits a strong pulse meant to incapacitate anyone nearby. Some disruptors use electric pulses, others use sonic waves, but either has the same effect on those unfortunate enough to be caught within the pulse!","0",NULL,"100","10"
+"c80fe711-0887-4da4-a9c4-30912b13b960","Ring of Force",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"c85a5ec1-a5f2-4fcc-8a29-e51579709106","Ultra-Light Alloys",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"c868f6e1-6dc3-4c6c-af65-7fa8fbb7543f","Identity Scrambler","","GENERAL_GEAR","26","","5 (4)","","","","","","When activated, the device disrupts the input from any camera or recording device connected to the GodNet. As a side-effect the user doesn't appear on augmented reality HUDs, eliminating the bonus they usually grant.","0",NULL,"5","4"
+"c883e4ab-165f-4d2b-a513-a862eb13dd33","Steel Orb",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"c890bb91-3717-4c42-bb1e-96f01ded127d","Lorde Military",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"c8bede0e-b234-4f6a-a9db-d1466e0c6e0b","Glower",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"c90c2044-545b-55ec-8bb4-f3e788b664b5","M-240 Machinegun",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"c9185baf-81c1-4495-a2b7-547a12b204ca","Vril Converter",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"c91e9312-cd69-4389-9962-f5ae2e37e8e8","Smartgun Attachment","","WEAPON_UPGRADE","25","","350 (13)","","","","","","Has no effect on its own other than to allow the use of smart ammunition (page 159) with the weapon. The attachment records footage of the weapon's targets, and a connected cyber eye (see **Cyberware**, page 160) also sees through the weapon's sensors.","0",NULL,"350","13"
+"c9338c87-db30-4a89-be5e-4eeb0825333d","BioSilk",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"c95c4954-0983-4477-975d-876abe45c265","Conjuration Wand",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"c9abc97d-1822-4dd3-9558-6e801bdfe08c","Improvised Club","","MELEE_WEAPON","1","","5 (4)","2","","","UNWIELDY","","Almost anything a character picks up may be swung like a weapon. The advantage is the character is armed and uses melee weapons for attack and defense. However, a miss with the weapon leaves the character Vulnerable [vulnerable]. Balanced clubs designed for combat don't suffer that drawback.","0",NULL,"5","4"
+"c9e1780f-181f-4077-b55a-d696b0d2f8f6","Glow Stick",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"c9ef1960-b7af-4d8a-8ddb-ddbf9448c0b4","Elixir of Light",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"ca2fc17c-7399-4afe-a14f-0200eee9cb86","7.62mm Minigun","","FIREARM","22","","10000 (20)","15","10","100/500/1000","HEAVY_BURST; BULKY","","An electrically operated Gatling gun, capable of a horrendous rate of fire. It weighs 120 kilograms without ammunition and is most often used in light aircraft or helicopters.","0",NULL,"10000","20"
+"ca373655-9ac4-4926-8736-143401c094a9","Patriot Arms",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"ca645a43-8553-46c6-b1b6-fe920071db7d","Bleeder",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"ca803712-3bf7-423a-8114-64c3453104ad","Delphi Council Survival Kit (Tharkold)",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"ca8ef36b-c19d-4644-8746-10af7af77ea0","Endoscopic Camera",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"cb0a65bf-7827-47f4-b773-592c7ab7234c","Hands-free Comms","","GENERAL_GEAR","23","","150 (11)","","","","","","","0",NULL,"150","11"
+"cb538a26-80a1-4c3c-92dd-866528fc001c","Ration Bars",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"cb5f2949-fb6d-49cf-b36d-379c55f3e303","Katana","","MELEE_WEAPON","12","","140 (10)","3","","","","","Outstanding quality steel and workmanship allows this one-edged blade to be lighter and sharper than a regular sword.","0",NULL,"140","10"
+"cb636072-b1bb-4898-b163-a705338d2b0f","Integrated Weapons Package",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"cc22d592-904b-4510-81c7-d7bc73ea4bc1","Flashburn Grenade",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"cc7d1e37-0feb-4946-9d9d-9f4b570c4175","GWI GodBeam Laser","","ENERGY_WEAPON","26","","600 (14)","14","15","100/500/1000","SHORT_BURST","","The GodBeam has a long barrel, a stabilizing stock, and laser sight. It emits a deadly blue beam of laser light. A laser sight (page 141) is integral, using a low-power beam from the weapon itself. All GWI weapons are connected to the GodNet by default, so hacked versions are rare and expensive.","0",NULL,"600","14"
+"ccf1a03f-d393-41ed-a3af-70271d4ffee8","Sinosec EMP",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"ccffe232-f0c3-497d-85c6-87fb800ce2bd","Hand Drum",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"cd627ac1-09a7-4436-92ac-49d1eba9e871","Boneforged Armor",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"cd760ad5-ca62-4f51-8781-1e1e84b00961","Flex!",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"cdad5bb9-aac7-4bf1-b7f5-61ba6e42a03e","Inflatable Raft","","GENERAL_GEAR","19","","150 (11)","","","","","","","0",NULL,"150","11"
+"ce48e409-df11-43f8-b626-f22e8485a232","Compte's Stabiliza",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"ce9c6515-ce2e-4c15-b9b2-986fc9d50ff1","Armor +2",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"cea63014-3736-4c7c-b579-f01c548c1d2a","Datas Toxin Detector MK I","","CYBERWARE","26","","1000 (15)","","","","","warns if food or drink is poisoned","","0",NULL,"1000","15"
+"cee66bbe-c901-4cda-98dd-ac72d31d4fac","DJ Controller",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"cf2c6ec6-c4c7-49e0-94cc-01ec63ec0dfd","Lockpicking Gloves",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"cf7f607d-dbce-5edc-a727-e4f91dc4e543","Scroll of Inner Barbarian",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"cffb2d1f-838f-456d-a0bc-a178be01d41a","105mm Tank Gun (Imperial Army)",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"d00d5d1c-687e-481a-8f90-eb2b52bb4683","BoneKnit",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"d0676d87-a804-4570-bdbd-a9cbd29fffd7","TSE LeCuatro",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"d08d6b7a-7e52-4f77-affb-daf4347d6eb0","Scroll (Min Skill 8)",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"d0c4d328-3f86-4259-8560-c99c8ceb6a29","LAW Rocket","","HEAVY_WEAPON","22","","300 (12)","25","1","100/250/500","","HEAT ammo","An extremely portable and disposable anti-tank weapon, the LAW is a directfire (unguided) rocket. Instructions for its use are inscribed on each LAW canister in cartoon form, enabling the LAW to be fired by just about anybody. Once fired the canister is discarded. The canister is loaded with a HEAT round. A Storm Knight may carry one or more LAW Rockets if desired.","0",NULL,"300","12"
+"d0cb4747-29e3-40fe-a2b1-3f01a7958bf0","GWI Sword of David",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"d13965d3-52a6-4fa7-96d5-f4fbbda9eb13","Morphing Staff",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"d1437263-b45c-4061-9b51-8dc988728136","ChemSamp",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"d1bb7484-8479-4864-bd8c-280847177e44","High Explosive Anti Tank (HEAT)","","SPECIAL_AMMUNITION","20","","","","","","","","Found only in heavy weapons and first available at Tech 20 on specialized weapons, HEAT (High Explosive Anti Tank) rounds are designed to detonate after penetrating vehicular armor.
+HEAT ammunition has Armor Piercing 4.","0",NULL,NULL,NULL
+"d1f60dc8-d682-410b-a3b3-520b8b577bd4","Tiger's Eye Crystal",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"d2aaf606-914c-48f2-b119-380b5aad5142","GobboGland",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"d2fe1bee-9303-4ab0-8982-3d6da28d899e","Two-Handed Sword","","MELEE_WEAPON","10","","300 (12)","4","","","TWO_HANDED","","","0",NULL,"300","12"
+"d3050b50-42ef-4b56-bd6d-080a6ecce00d","Vav Sensation Suppressor MK II",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"d3dd7e92-faec-4984-aeb5-4091dc67dca4","Holy Symbol/Totem","","GENERAL_GEAR","5","","25 (7)","","","","","","","0",NULL,"25","7"
+"d4019b10-0559-4be0-a6e6-b4c86d1ac967","AnimalAllure",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"d47d4d25-60bf-493b-9bda-6efb627f5b92","Thav-9 SMG","","FIREARM","25","","500 (13)","13","60","25/50/100","SHORT_BURST","","A standard submachine gun design used in Tharkold. Sophisticated muzzle brake design prevents ""climbing"" problems when fired on Long Burst.","0",NULL,"500","13"
+"d48b9e53-227d-4043-91a0-b8390c66d5d4","Chod Frenzy Jack",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"d48c9c8e-b52e-4922-98e1-ef47efb6310a","Elixir of Magic","","CONSUMABLE","12","13","2000 (16)","","","","","","Drinking this blue fluid makes all magic skills Favored for the rest of the scene.","0",NULL,"2000","16"
+"d5ad6836-b767-4905-aa14-84792fc5ad0c","Arquebus","","FIREARM","14","","200 (11)","14","1","5/10/20","RELOAD","","A matchlock musket with a barrel length of 1.2 to 1.8 meters. The weapon is so heavy that a wooden rest is required to support the barrel when aiming. A lit match is used to ignite the black powder and fire the weapon. Wet conditions make use of a matchlock virtually impossible. Always uses black powder ammunition (page 158).","0",NULL,"200","11"
+"d5bdd50e-9304-4f39-bdb1-69e1b6b14227","Mask",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"d63db23a-f565-41f7-9e2f-42069ac385d2","SwimFast",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"d65a86cb-a527-4370-96fb-0a89ffb0da67","Psi Blockers",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"d7ab4566-c697-4ae0-b8e5-c2a45e484a7c","Speed-Loading Mechanism",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"d7d96418-0c92-478f-9d4d-06c4868c31cc","TSE LeDos",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"d85c7aab-e67b-4978-a383-a83ce144e25c","Bazooka","","HEAVY_WEAPON","20","","400 (13)","18","1","100/250/500","MEDIUM_BLAST","","A broad category for early manportable anti-tank devices. Almost all are shoulderfired tubes that launch rocket-propelled warheads. Bazookas use HEAT ammunition, and may be carried by a single person.","0","bazoka","400","13"
+"d8682ab2-a421-4e78-8a88-e6babca82148","Enchanted Cloth",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"d8c9d6d8-8429-4dfe-8954-e2086d4de2da","Potion of Courage",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"d8eb1387-c368-4f72-93c9-84f84230e68c","Belt of Rak",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"d9191aaa-0cf1-4c6c-b393-345aecadf267","Technodemon Hide Vest","","ARMOR","25","","350 (12)","4","","","TORSO; FATIGUES","","Killing a demon and taking its skin is hard. Finding chemicals powerful enough to tan and cure it is even harder. The result is worth it—light, supple, and extremely tough. The Fatigue effect isn't from the weight of the armor, but from the discomfort and nightmares produced by the skin still writhing with evil.","0",NULL,"350","12"
+"d9351fa3-90f6-4dca-9eb1-e8ee1debaa8d","AquaAir",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"d99ee5fc-aa6c-4a6f-a597-5985172ef317","Potion of Charisma",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"da1b0c7b-9a2f-48b1-945f-002ca66f4793","Torpedo",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"da3b1d7f-68f4-4e64-a62a-f99ce394de93","Movie Camera","","GENERAL_GEAR","19","","100 (10)","","","","","","Bulky and heavy when they first appear — treat this like a Minimum Strength 10 weapon. By Tech 22 cameras are light enough to ignore any minimum.","0",NULL,"100","10"
+"da72719e-9abb-432d-b6b2-ae783b8475da","Bomb (500 Pound)",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"dad4bbc0-9777-4056-9b01-7c1dfc239180","MAS AP Grenade",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"db2c628c-a389-485d-966f-879dc7a51c00","Glider Wings",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"dbf8fe7d-6b6e-4a46-bbf0-f1b965587dad","Shuriken",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"dc7ac2b7-3a37-4200-bfd1-15865fcda506","Diffrax Shield","","SHIELD","25","","150 (11)","2","","","","bonus doubled against energy","A plate of Tharkoldu metal designed to absorb and defract energy weapons. The material is always a flat black. The bonus to defense is doubled to +4 against any energy weapons.","0",NULL,"150","11"
+"dcc72ca3-f894-4d3e-b4f5-c9e0674aaaf9","Trigon CyberSkel",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"dd6cef1e-569f-4aa8-820c-8f6f8a97e6f9","Cot, Folding",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"dd7e35b0-42e5-4729-864b-7ae2651c814c","Camp Stove",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"dd8c3fbe-5954-4148-86fd-f3130996c5b5","First Aid Kit","","CONSUMABLE","19","","50 (9)","","","","","","Makes first aid tests Favored.","0",NULL,"50","9"
+"de1e6631-02ff-4af8-ae34-512894a1c999","Throwing Axe","","MISSILE_WEAPON","8","","60 (9)","+2","","5/10/15","","","A tomahawk or other light axe weighted for throwing. May also be used as a melee weapon with the same bonus.","0",NULL,"60","9"
+"de5d742e-56bf-4e09-bc10-470ca412bcc5","Chunyokai 13mm",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"de9ef3f3-8811-4c38-8525-1c34803561e6","Junk Armor",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"ded692b7-67f3-4acc-a987-2a7e5a69970f","Silent Ammo",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"df0c6ccb-b966-40df-b448-499f85054b7e","Lee-Enfield MK 1","","FIREARM","19","","350 (12)","14","10","50/100/200","","","A British bolt-action repeating rifle with a box magazine, the Lee Enfield has proven popular in Orrorsh because of its superiority to the local Victorian rifles. A reliable and accurate rifle, modern models of the Lee Enfield are available but they do not differ significantly from the Tech 20 version.","0",NULL,"350","12"
+"df2cd4c0-f4df-443e-be13-3f4a5b455524","Hover Lamp",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"df7cdbf6-1789-48d7-88a2-34a7a329917a","BelleView Low-Light MK II","","CYBERWARE","26","","1000 (15)","","","","","ignore 2 points of Darkness penalties","","0",NULL,"1000","15"
+"df8c17ee-e115-45b0-a4dc-1ef4590f7e36","Disguise Kit","","GENERAL_GEAR","18","","60 (9)","","","","","","Allows the Storm Knight to change appearance with time and a trick test. Mimicking specific targets adds a difficulty modifier, depending on how different they look.","0",NULL,"60","9"
+"dfac1f60-023b-4a16-ae57-f2810508c167","KK81 Rifle",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"dfb46f0c-47e5-42a2-b004-39c4c01bceed","Grid Interface",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"dfbf3464-bea6-40ff-b3c0-d3cf2397f1e3","Mediglove",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"dff17a76-416a-41c1-bacb-5ed6bbb10db1","Vril Blaster",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"e007ea19-57e9-43ca-83e4-22a9f0d14416","Smart Ammo","","SPECIAL_AMMUNITION","25","","250 (12)","","50","","","","First available at Tech 25, smart ammunition is not really a bullet but a small, selfguiding missile. The projectile is equipped with a sensor, usually a heat-seeker, and can change its trajectory during flight to track a target. A target must still be visible—the missile doesn't make sharp turns around corners and the like.
+Smart ammunition makes the test for the attack Favored (see page 109). Requires a Smartgun Attachment weapon add-on or the CSI EyeKill Mk. IV to use.","0",NULL,"250","12"
+"e01e110b-15ca-4296-a193-628be7cb7db5","Leg Hold Trap, Wolf",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"e03ef2a2-af09-49c8-a8d5-be3b69809219","Animal-hide Canoe","","GENERAL_GEAR","3","","600 (14)","","","","","","","0",NULL,"600","14"
+"e0b0e8e3-9bcb-4f5f-b07b-f73c532a2c9d","Chameleon Clothing","","GENERAL_GEAR","24","","600 (14)","","","","","","Once activated, these clothes shift color to match the environment around them. The effect isn't perfect, but grants a stationary wearer a +4 bonus to stealth.","0",NULL,"600","14"
+"e0d8089a-2d83-4982-8f33-84cc55d117d9","Riot Stick","","MELEE_WEAPON","26","","150 (11)","3","","","NON_LETHAL; PAINFUL","","A heavy metallic club used for crowd suppression within the Cyberpapacy. When activated the tip pulses with powerful electric shocks which can be set to lethal or non-lethal. If not activated treat as a mace.","0",NULL,"150","11"
+"e0dc5f56-cffd-4d85-84f7-baaf4a577c3d","HydraMax",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"e0e01eb0-c66a-4ab9-920a-97ebb0dc67ad","Zan Spinose Plating","","OCCULTECH","25","12","8000 (19)","","","","","+2 Armor, +1 damage to unarmed combat","An ugly dermal graft that adds protective plates to various parts of the cyborg's body. Retractable spikes protrude from every plate, dealing *Strength* +1 damage. If grappled, the character may extend the spikes as a simple action and automatically break free. The plates offer Armor +2, but there are gaps. As usual, worn armor doesn't stack; take the best value only.","0",NULL,"8000","19"
+"e167367d-2d7e-40d4-ba67-6b4cae43b43c","Flintlock Rifle",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"e1946f90-ca2e-46f3-96ac-c43acb9a7ec0","Magnifying Glass",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"e20bccd1-1e14-4dc5-b81a-b32b3fd8f4f5","Strike!",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"e253b90e-c051-4ea3-9109-a103a4c54cfa","Full Spectrum Recorder",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"e262447c-c09b-45a6-80a6-c4655068db31","Self-Guided Rope",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"e2639d20-47e8-4fdc-98b0-972936ec11db","Hexxer MK III",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"e277639a-763e-4466-8f21-a6ea1ef5d816","Scroll (Min Skill 14)",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"e2bc30fc-c88d-4516-8092-ff947b9fc7ec","Rebooter",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"e2f8216a-7a97-4214-89f2-83bfae39fc83","TSE DataChip",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"e3012d83-a8e4-4bf9-b66f-e94457661dbe","Hypersense Goggles (X-Ray Vision)",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"e3162b92-089c-4e4d-b0ec-073eb79256f4","Medical Tricorder",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"e3e3896d-ebc3-46fc-bd6b-17b356964441","Remote Piloted Drone",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"e42a4f78-dc5f-4c33-9122-f3ef86cf35a9","Zan Slashers MK II",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"e47993a2-f73e-5df2-b633-5c40e56f6c90","Switchblade",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"e49ef570-b2cb-45e4-8025-d12545072ddb","Fire Axe",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"e4a6f44b-b097-434b-88e1-5d8344e2da9d","SC Kyogo T11","","FIREARM","24","","800 (14)","14","120","50/100/200","LONG_BURST","","A powerful assault rifle from the Pan-Pacifica mega-conglomerates that rivals the power of the AK-47 while somehow managing to squeeze four times the ammunition capacity into each magazine. A modified version has been designed for use in automated security systems.","0",NULL,"800","14"
+"e4b97bdc-7b8e-4c2b-9b62-39aeba71ad4c","Potion of the Ram",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"e4fddd18-0b1b-443a-abec-4c7d0530a749","Ion Clothing","","GENERAL_GEAR","24","","140 (11)","","","","","","Fashionable clothing with illuminated strips the user can activate or deactivate. Also counts as a universal charger that generates power over time as the wearer moves.","0",NULL,"140","11"
+"e50cfba5-3bca-44fb-818c-b577c463cb44","Arlington Terminator",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"e513d7f7-fbe6-49fe-ba89-6a121dc7b2c0","Glass Orb",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"e53727ea-8a15-4b4a-aa11-169dbcdf1fd3","Force-Proof",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"e64c2598-1dac-4072-9b9f-c170d2806d36","Holy Symbol",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"e6a3fb2f-d5a4-40ea-94a8-c62c8dc2c2eb","Gara Juice Lotion",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"e73992ef-bec7-42bc-a6bb-11e8f589b3ab","BatEars",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"e751ed37-dc5f-5cc3-ab7a-b5b1dad7d811","Bang Stick",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"e758d343-0fa8-495c-9f05-31dc99e7d3fd","Fear Mask",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"e7a068d4-a039-445e-ba9c-29fd57adae63","Plate Barding",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"e7da0d85-f875-459f-919b-75ec050258fa","Tracers","","SPECIAL_AMMUNITION","19","","","","","","","","Using phosphorus or similar pyrotechnics, one in five rounds fired burns brightly enough to be visible during daylight, allowing the firer to see the actual trajectory the projectiles follow so corrections can be made. Tracers only have an effect when fired Long Burst. After firing, the tracers grant the firer an Aim [aim] for their next shot. Tracers appear at Tech 19.","0",NULL,NULL,NULL
+"e7eab316-b126-40ab-b274-09e4c68a0a6c","Ruler of the Stars",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"e7f438e4-efaa-4cac-80d8-02a06ee728b5","Atchisson 12","","FIREARM","23","","450 (13)","14","32","10/20/30","SHORT_BURST","","Also known as the Assault 12, the Atchisson is an innovative short-barreled, autoloading 12-gauge shotgun. The weapon is designed for hip firing. The Atchisson's normal rate of fire is single shot, but it is capable of firing Long Bursts.","0",NULL,"450","13"
+"e837f4c6-e062-4c03-85b8-639251394cdd","Shockstick",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"e91f290c-e44c-4387-a86a-d8cbd7b7311a","Carnelian Crystal",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"ea07e471-51ff-41f0-a96f-7038f5a6ff19","Smoke Shells","","SPECIAL_AMMUNITION","19","","","","","","","","Common for target marking. The shells deal no damage, but instead cover a 10 meter radius with thick, colored smoke (−2 Visibility). The smoke lingers in the area until the firer receives a Setback.","0",NULL,NULL,NULL
+"ea2dca51-db85-4a06-b0fa-f945d49345f9","Damocles Device",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"ea853e69-013e-442f-ac74-e7cf551161f2","Jetpack",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"eaa73cea-62a3-484f-8da0-82eed787dc08","Armor +1",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"eaf27b4f-42d0-4d6c-b133-72b14090e5df","Laser Sight","","WEAPON_UPGRADE","23","","150 (11)","","","","","","First available at Tech 23. A small laser is fitted to the barrel of the firearm and projects a red dot onto targets that indicates to the firer where the weapon is actually aimed. At higher Tech Axioms, a laser sight is often built into the weapon as a standard feature.","0",NULL,"150","11"
+"eb34bde7-f2ad-4c35-984b-10d4470beedc","Holy Vestment of Corba'al",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"eb689766-5fc0-4108-acb6-4f10a286c756","Kanawa Security Armor","","ARMOR","24","","700 (15)","4","","","FULL_BODY","","These suits of full body armor are designed for Kanawa's security forces, but more than a few have fallen into the hands of rebels and independent Storm Knights. The suits are made of black laminate and resemble early samurai armor.","0",NULL,"700","15"
+"eb77cc91-0ec5-4794-96bf-4a2ef97429d8","Flamethrower","","HEAVY_WEAPON","20","","600 (14)","16","2","20/25/30","SMALL_BLAST","","A horrifying weapon that streams burning fuel across an area. As a fire weapon it ignites the target, continuing to deal damage, and always attacks the least-protected armor location. The fuel for flamethrowers is notoriously vulnerable, and a Called Shot (see page 119) hitting a fuel tank may detonate the weapon, dealing its damage to the user and everyone around him.","0",NULL,"600","14"
+"eba013d6-d7d3-4919-bd92-278327cfa73a","Gizmo Kit",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"ebdf24a0-3dbd-4ea0-8f6f-e4b894ddc232","Adrenaline Injector (5 shots)",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"ebed03a0-1516-4d78-a84c-5f933ca7844a","Serrated Grill Guard",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"ec252999-80d2-45a4-b072-0f0a00656b9c","Bomb (2000 Pound)",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"ece8885f-2648-4bd6-a2c8-6ae043145610","Zuzu Phone",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"ed274371-2400-4ba9-ad0f-bd5e25cf3e6b","Potion of Shrinking",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"ed80a92c-3256-46c4-b25d-9539214ba43e","Lock Picks","","GENERAL_GEAR","10","","10 (5)","","","","","","","0",NULL,"10","5"
+"edb1968b-80ff-4c36-ae1f-a68687ea3433","Hoverboard",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"eeb8dcb3-3167-412c-8802-75de7dd2d574","Holy Vestment of Elmiir",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"eed2d99b-8b6d-408d-b0b3-80d5615c5ffe","Electric Lance",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"ef1eba01-82ff-419d-a688-0f02c8bc9b69","Brownie Longbow",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"ef54dd2e-0df5-4dfa-9bb4-6a6660d9b36e","Riot Shield","","SHIELD","22","","100 (10)","2","","","","","Police and security forces around the world use these lightweight plexiglass shields to protect themselves from rioters. Now many use them against the invaders' hordes as well.","0",NULL,"100","10"
+"efb30e34-ae6f-446e-9211-9124bc17cb00","BelleTrack",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"efb9d474-81ea-4e89-9d40-62ab2a5604a3","Media Player",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"efbe3e71-7d5a-4307-943d-0d2d27f62515","Elf Longsword",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"f031af2f-9e8d-4ef6-b8ff-3f16c884bf51","MermTail",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"f03be16c-87a2-4d60-bbc9-9682593e3179","Stun Gun",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"f05a0634-e9f6-45b5-98a4-daa3eca7b0e3","Electric Halberd",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"f0f30beb-6ea6-44f7-9a84-759c8ec605d3","Fog Generator",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"f0f3599d-1262-42ac-af77-bf5851a1bb73","Oversized Backpack",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"f12e61c8-035b-4140-b9fa-c4ce08058dc2","Impact Hammer","","MELEE_WEAPON","25","","300 (13)","4","","","STAGGER; TWO_HANDED","","The heavy head contains a pneumatic mechanism that adds a burst of thrust to the swing and drives a spike forward at the point of impact to greatly increase the force directed at the impact point—if a wielder is strong enough to get the hammer moving in the first place.","0",NULL,"300","13"
+"f1b38588-562b-4db0-915b-5069e0392512","Bone and Hide","","ARMOR","3","","50 (8)","1","","","TORSO","","Bone and hide armor consists of finely shaped bone pieces carefully sewn into the hide. It is very difficult to make, for if the bone layer does not conform in shape to the user, it breaks easily in combat.","0",NULL,"50","8"
+"f1cc6645-3943-427c-b36c-1f62de20937d","Scent Mask",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"f1fdf835-ff8f-4811-8509-49c11e670b3e","Wicked",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"f20008e5-bb52-4428-b7a7-3359d6e496c6","Stim Shot",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"f26f5622-34fc-4619-887d-1a6e2a8fe921","Fire Touched",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"f29fd98c-b587-4555-b6f3-1f6fb472bf04","Amazon Armor",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"f2b99c41-c079-4c78-a6bc-cb3068bd2572","Tea",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"f30cd2a3-58f8-497c-aca0-4041fc9531c0","Iron Bolas",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"f30ed426-59b5-448b-b6c8-39df351e2fa3","Smoke Pellets","","GENERAL_GEAR","24","","40 (8)","","","","","","Can be thrown to the ground as a trick interaction, and leaves behind smoke (−2 Concealment penalty) in a five-meter radius.","0",NULL,"40","8"
+"f31c7748-64b8-507d-aaea-ee5e404b005f","M9 Pistol",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"f3213404-fcfd-4681-a427-6287e3e80fc6","SpringSole",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"f372712b-6b70-4d61-a677-7634c1e6853f","Cleaning Kit",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"f3784b68-f119-4a48-94ce-306ab6be63f1","Sinew Bow",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"f37cbb64-de50-4c97-a74c-a403ad9bb4f7","Damage +1",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"f3a266e2-ca9f-4168-87aa-3596861d170d","Zan Endoskeleton MK I",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"f4697257-8e5c-441a-9c37-04760b3ded7a","Micro Audio Transmitter","","GENERAL_GEAR","20","","100 (10)","","","","","","Relays sound to any attuned radio receivers within 400 meters.","0",NULL,"100","10"
+"f4bbe2ce-5851-444f-a5d7-432f016c4e13","DataStack",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"f4f77aac-6fa1-4ea4-b126-5fe247187c0a","TSE CyberGunner",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"f510589d-0bd1-4d9d-8534-54be39796175","Skill +1",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"f51a1f4c-21d5-411c-9946-acc2d122834d","Petrol Bomb","","MISSILE_WEAPON","20","","25 (7)","14","","10/20/30","MEDIUM_BLAST; FIRE","","Often called a Molotov Cocktail. A petrol bomb usually involves a glass container such as a bottle, flammable contents like fuel or alcohol, and an igniter. An igniter can be as simple as a flaming rag. When thrown at a target the container breaks and the fuel ignites explosively. Targets are engulfed in flame (see Fire on page 136).","0",NULL,"25","7"
+"f522c088-a841-4359-87b5-246013d8d7af","Parachute",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"f52c3bc7-4744-411c-a52d-272bf857ee5d","Ion Shuriken","","MISSILE_WEAPON","24","","200 (11)","+2","","10/20/30","SMALL; DAZING","","The famous ""throwing stars"" of the ninja, updated with state-of-the-art materials and advanced, penetrating blades. A pack consists of 5 shuriken.","0",NULL,"200","11"
+"f57c1a5c-b361-44e2-b07d-4abf84d2784b","Trigon Integrated Weapon Mount","","CYBERWARE","26","","1000 (15)","","","","","concealed, add the cost of the weapon","This upgrade to a cyberarm or cyberlegs (either a simple humanity upgrade or more advanced HardPlas branded versions) allows a special version of a weapon to be concealed within the shell of the cybernetic limb. These weapons are modified and can autoconfigure between holstered and active states as part of drawing or stowing the weapon. The GM makes the final call on what can fit in a cyberlimb, but in general a cyberarm can hold a weapon or device (e.g. lockpicks or a cyberdeck) that is the size of a pistol or smaller. and cyberlegs can contain a rifle or smaller (i.e. no heavy weapons or Bulky weapons). The weapons may be upgraded (e.g. silencers, smartgun attachments) but the upgrades are integrated into the weapon and cannot be removed. When deployed the weapon requires the normal amount of hands. The cost of the weapon is added to this install to determine the final price.","0",NULL,"1000","15"
+"f5a5f3fe-cdb5-4e8b-a295-f817a29b0249","Interactive Map","","GENERAL_GEAR","25","","350 (13)","","","","","","The paper of this map is a touchsensitive display, allowing the user to zoom, scroll, and change the display. In zones that support the map's Tech Axiom, information on the map is updated real-time via wireless connection.","0",NULL,"350","13"
+"f5e36361-18a3-4851-a1c3-f8e451e9a273","Spellproof","","ENHANCEMENT","","23","200000 (26)","","","","ARCANE","","Spellproof armor is enchanted with powerful wards. Any spell that targets the wearer or includes him as a target suffers a -4 penalty to affect him.","0",NULL,"200000","26"
+"f6145abe-0295-456c-8d71-9d18d1141857","Slaver Collar","","GENERAL_GEAR","25","","350 (13)","","","","","","Attaching a slaver collar requires several minutes, and is linked to a ""master"" device. If the wearer moves more than 500 meters away, the master device stops transmitting, or the master dies, the collar detonates dealing 24 +2 [BD] damage. The collar is placed underneath any worn armor, ignoring it.","0",NULL,"350","13"
+"f614c7c7-9c62-4ac0-b210-9e423e826455","Astrological Charts",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"f649a9cc-f59b-418f-a9b6-c89d40aa8d83","Smash!",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"f6e9a14b-69fa-4bf7-b6d3-19b42aa38eb5","Staff (Skill 10)",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"f713c2ca-70f8-47c8-a378-c2db621cce9e","Newspaper Advert",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"f721b1a9-9436-43c2-a3cb-d5233c2557d2","Net (Shock)",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"f796804a-9cdc-46cc-9e14-3b11735738df","Tracking Device","","GENERAL_GEAR","20","","150 (11)","","","","","","A beacon that broadcasts its location to any attuned radio receiver within one kilometer.","0",NULL,"150","11"
+"f7c80089-844f-4116-83db-a92ef58725ea","Cloak of Darsot",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"f7cd4a18-eca7-42b4-aaf1-26871abaadc8","Short Bow","","MISSILE_WEAPON","7","","70 (9)","11","","10/25/40","","","A simple wooden bow, less than 1.5 meters in length. It fires wooden shafts usually fitted with metallic heads. Short bows are actually possible as early as Tech 5 but they aren't as powerful as this version.","0",NULL,"70","9"
+"f81d0503-27a7-4d59-88ad-b51c8c0a31b4","Ballista","","HEAVY_WEAPON","11","","1000 (15)","18","1","100/250/500","RELOAD","","The ballista is a large, crossbow-like device used to fire 4.5 kilogram spear-like bolts great distances and with great force. Winding the bowstring back requires a Heroic (DN 18) *Strength* test, and usually requires a crew of six.","0",NULL,"1000","15"
+"f820ad67-9fb7-4eb2-97c5-0e9ecf99945b","Blade Cream",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"f8463167-a491-4d0e-bcb2-cf1ba7526a14","Martini-Henry",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"f877b084-85b6-4ef4-aa0b-2689a6e354b9","War Hammer","","MELEE_WEAPON","9","","250 (12)","4","","","STAGGER; TWO_HANDED; UNWIELDY","","","0",NULL,"250","12"
+"f87e0ef3-9aa6-4dce-879b-1981dc6849c4","Soothing Ankh",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"f89d589a-8349-49ca-97d0-6771528a7a0b","CSI Eyebomb",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"f8b94964-3eb7-4f1d-945a-2add3d2190b2","Thav-11 Tactical",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"f9395a1f-b569-48b1-acf8-f10df7873875","Mim Shielded Lungs",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"f970a141-1545-4dd7-800c-4e522a06db2b","HardPlas LifeLock Backup Systems","","CYBERWARE","26","","3000 (17)","","","","","ignore 2 points of penalties when testing Defeat","Several of the character's vital organs are augmented with efficient cybernetic equivalents. These new organs have self-diagnostics, backup power, and some can even reroute functions in an emergency. When the character must roll for Defeat (see page 117) she ignores the penalties for up to two [wound].","0",NULL,"3000","17"
+"f99939a3-16c4-4330-ab59-1a5db10e12f2","Regenerative Ankh",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"f99cc877-f5f9-44a9-920d-a6aef143b1aa","MAS SmartGun Attachment",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"f9bfdb10-b9d8-407d-8a05-8ae3cb7a098b","Delphi Council Survival Kit (Cyberpapacy)",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"f9ec6fd2-c04b-44cf-aa4c-01420a73fb56","Luck Potion",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"f9fd06e1-1c4b-492c-bace-2eb9bd0a7585","Kanawa Corp.",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"fab3a730-8b3f-4cdb-b609-6a833652dc0d","Short Sword","","MELEE_WEAPON","8","","90 (9)","2","","","","","","0",NULL,"90","9"
+"fabe630a-4ec7-4902-968e-1a9e32bc10ea","Vril Axe",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"fbb05540-cead-4cdc-9872-28dd5031727e","Digan Hardjack Dock","","OCCULTECH","25","12","2000 (17)","","","","","allows use of Digan vehicles","","0",NULL,"2000","17"
+"fc03b935-6b45-42d0-bf3b-0f6663c4eb9f","Tactical Armor","","ARMOR","23","","450 (13)","4","","","FATIGUES","","Modern military grade protection featuring different layers, a helmet, and nearly full coverage while still allowing good mobility.","0",NULL,"450","13"
+"fc9ae3cd-30d1-401e-957b-8c524dea2f0c","Metal Detector",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"fcd8aa25-434f-410b-95aa-abcbd5a1368e","Stringed (family)",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"fce89887-82da-40b5-9740-e4cbfd519b2a","Spear","","MELEE_WEAPON","8","","25 (7)","2","","","THROWN; REACH_2","","A long wooden pole with a metal head on the end, spears can be used as melee or missile weapons. It is not uncommon for a warrior who uses spears to carry several of them, some for throwing and at least one to keep on hand for melee combat.","0",NULL,"25","7"
+"fd96e72e-a6eb-499c-a21c-292643cf4b92","GWI Destroyer Armor","","ARMOR","26","","3500 (17)","4","","","FATIGUES; FULL_BODY","*strength* based weapons gain +2 damage","Servo assisted power armor that only the elite strike teams of the Cyberchurch have access to. It automatically comes equipped with an Augmented Reality HUD.","0",NULL,"3500","17"
+"fe309d12-d780-53eb-9e95-4f115556a176","Stun-Smoke Grenade",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"feb0212d-8acd-46ff-839e-3683228b94ec","Holy Vestment of Dunad",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"fee670ec-9ba3-4b14-a4b8-91469de30bbb","Fire Shavings",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL
+"ff01c5ed-26dd-4ad0-8182-082471784280","Spell Trap","","SCROLL","9","23","10000 (21)","","","","ARCANE","","This seemingly empty scroll captures the first spell to target the character when he holds it out towards the caster with both hands. The scroll then effectively becomes a regular scroll of that spell.","0",NULL,"10000","21"
+"ffe0141a-374c-494a-97ef-06dffa07ef59","Brownie Sword",NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL,NULL,NULL

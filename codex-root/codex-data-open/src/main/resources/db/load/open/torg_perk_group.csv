@@ -1,0 +1,37 @@
+id,name,clearance_level,text,infos,editorial_revision,slug_seed
+"02326822-1f18-40f4-ac88-cb137f2f1034","Biotech",NULL,NULL,NULL,"0",NULL
+"122e563d-4b8b-423c-a57e-6ea8c717deba","Depravity",NULL,NULL,NULL,"0",NULL
+"14ac9b47-2981-4e79-b02d-a1e0b11e8fc5","Racial","","","","0",NULL
+"19044e2a-242d-4517-bad7-c641da4022d1","Spellcraft","","Characters from many realms cast spells—the sorcerers of Aysle, the witches of the Cyberpapacy, the occultists of Orrorsh, and even some stubborn dabblers from Core Earth. This is the category that allows them to do so.
+Magic is channeled in many varied ways, but all require the same core skills of *alteration*, *apportation*, *conjuration*, or *divination*.","","0",NULL
+"2a0afa90-2699-4835-9141-d1b3086b7623","Cyberware","","The Antipope's engineers have mastered efficient, form fitting, and even beautiful cyber-technology. Many think of it as body art, gilding their cybernetic arms or plating cerebral neural jacks with metallic colors, prismatic images, or other custom work.
+**Implants During Play:** If cyberware is purchased and implanted after character creation, the surgery must be done in a clinic or ""chop shop"" inside the Cyberpapacy.","","0",NULL
+"3f57552c-7e6f-4110-8f01-dd8f2d62b91e","Occultech","","Tharkold cyberware, or occultech, is a cruel blend of magic and machine crudely jammed into the human form. It is painful to receive, use, and maintain, but the demons revel in the agony and the humans rely on it to match their masters' strength.
+**Implants During Play:** If an Occultech Perk is taken after character creation, the implants must be done in Tharkold at a chop shop.","","0",NULL
+"41cf5fbb-c59d-4057-8cba-bbb58d399ec5","Hacker",NULL,NULL,NULL,"0",NULL
+"4720af01-3b47-438b-b086-7249beea17d6","Darkness","","Darkness grants gifts of its own. Darkness Perks are related to the **Law of Eternal Corruption** of Orrorsh, and draw extra power from it. Due to that connection, the taint of Darkness draws heroes inexorably towards an evil fate. A hero may have up to three Darkness Perks before succumbing to the lure of temptation. If a fourth is ever acquired the character crosses one moral line too many and becomes a Stormer controlled by the GM.
+It's possible—usually in special adventures—to acquire a Darkness Perk without spending XPs. Such cases require the player to make a dark choice in return for gaining power. The Perk does still count against the total number of Perks for purchasing new ones.
+Once a character has any Darkness Perks he may not take Light Perks. If he had Light Perks and is forced to take a Darkness Perk, the Light Perks are permanently eliminated.","","0",NULL
+"5950876a-9278-42a3-9147-b07383769d63","Legend",NULL,NULL,NULL,"0",NULL
+"5e1d7c61-d9ab-4d15-bccc-428739c74ca1","Psionics","","Magic manipulates latent arcane energy and miracles channel power from otherworldly beings or realms. Psionics comes from one's own mental energy, allowing the ""psi"" to perform amazing feats of telepathy, kinesis, and far more.","","0",NULL
+"66114aa8-384f-460c-a61a-59a8c16e105e","Cursed",NULL,NULL,NULL,"0",NULL
+"726359d1-2729-4615-a941-6c00ad25d447","Outsider","","Though most denizens of Aysle ally to the Light or Darkness, there are those who hew a different path. The barbarians of the cold reaches, some of the sea-raiders who didn't ally with Uthorion, and even wild elves and rogue dwarves may ""Walk the Gray."" The rest of Aysle call these the Outsiders.
+The rough-living outsiders tread a hard path embracing neither Light nor Darkness. If a Storm Knight gains a Light or Darkness Perk she may not take any new Outsider Perks, but any existing Perks still work normally.","","0",NULL
+"79235bbd-0773-446d-a58c-b886cafdb579","Corruption",NULL,NULL,NULL,"0",NULL
+"839c8afe-abfd-5651-bc8c-f9a25d35f123","General",NULL,NULL,NULL,"0",NULL
+"8acb391f-2e99-43be-ac08-9ad3a8a4c5bb","Social","","These Perks focus on having a network of friends and contacts and getting them to do what you want.","","0",NULL
+"8c8ab4ca-abf7-5423-beaa-754163f4852b","Faction",NULL,NULL,NULL,"0",NULL
+"9d6a617a-6d54-442b-8682-9715a2acaa7b","Savagery","","Denizens of the Living Land, both the edeinos and those who have transformed to it, can embrace the Law of Savagery to gain a number of powerful abilities.
+The Living Land exemplifies the idea of primitive adventure. Characters who journey through the cosm often learn to embrace the nature of such a place.","","0",NULL
+"b9282f84-8fdc-48b6-bce0-2beafeba201b","Vitality","","Ancient fighting schools across Pan-Pacifica teach warriors to harness their internal energy and channel it into powerful martial techniques. These abilities go above and beyond what one can learn on Core Earth.","","0",NULL
+"bb5e0329-32f3-5ced-aeb4-d8542743c454","Abomination",NULL,NULL,NULL,"0",NULL
+"c32751d0-522b-4fe9-bf5e-8558eeda2a64","Reality","","Perhaps the most powerful of all the Storm Knights are those who can master reality. It is the raw stuff of the Possibility Wars, and with it, most anything can happen.","","0",NULL
+"c91e287e-5d0a-534a-96c1-c3567b33cedb","Light","","Followers of Light may reap special benefits from the forces of goodness that weave through Aysle. If a character becomes corrupted by Darkness Perks he loses the benefits of any Light Perks but they still remain on his character sheet and count for determining the cost of new Perks!
+A person's appearance tends to reflect her alignment with Light or Darkness (though it can be hidden by various abilities). A knight of Light appears noble and genuine to those who meet her. Her armor shines, her clothes are clean, and her voice is pleasant and calm.","","0",NULL
+"d5799aaa-cc49-4c8b-9900-3aa0ee12ddc4","Occult","","Most Victorians fight the Gaunt Man's foul corruption with stubborn gallantry in the face of overwhelming odds. But a few have turned to darker sources of inspiration, such as alchemy, diabolism, or demonic powers.","","0",NULL
+"d8b9712a-57a9-4ced-b0ca-bfa6e5901fd4","Hope",NULL,NULL,NULL,"0",NULL
+"dbb71803-9941-43b2-83cf-58c019b37bfb","Prowess","","Prowess is a general category that can be taken by any character from any cosm. It focuses primarily on Perks that can be used in combat.","","0",NULL
+"de1619c3-a1f6-45a1-a412-3fe36334b361","Faith","","Some sort of divine or otherworldly being allows the character to channel its power, granting her the ability to invoke miracles.","","0",NULL
+"e004c31e-93df-491f-8f99-7f1ee79bd2fb","Leadership","","Some individuals are natural leaders. Others are put in positions of authority by the military or private organizations. The Perks in this category reflect their ability to lead and command others, receive favors from authority, and even intimidate or coerce angry mobs.","","0",NULL
+"e66f6c1c-6763-59d8-b5f1-f63ec7f251d1","Skill",NULL,NULL,NULL,"0",NULL
+"e93e4a33-4eb4-4011-87ad-046d2bd603e6","Power Suit","","","","0",NULL

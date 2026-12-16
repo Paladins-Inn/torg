@@ -20,7 +20,7 @@ PG_PORT="${PG_PORT:-15432}"
 OIDC_PORT="${OIDC_PORT:-8180}"
 STUB_PORT="${STUB_PORT:-8089}"
 APP_PORT="${APP_PORT:-8080}"
-DB_PREP="${DB_PREP:-updater}"        # updater | app | none
+DB_PREP="${DB_PREP:-updater}"        # updater | none
 ISSUER="http://localhost:${OIDC_PORT}/torg"
 AUDIENCE="torg-codex-api"
 BROWSER_CLIENT="torg-codex-admin"
@@ -33,10 +33,11 @@ free_port() { ! (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
 
 build() {
   cd "${ROOT}"
-  ./mvnw -o -B -q package -DskipTests -Djacoco.skip=true -pl :torg-codex,:codex-data,:torg-images -am 2>&1 \
+  ./mvnw -o -B -q package -Dmaven.test.skip=true -Djacoco.skip=true \
+    -pl :torg-codex,:codex-data,:codex-data-open,:torg-images -am 2>&1 \
     | grep -E "ERROR|BUILD" || true
   test -f codex-root/torg-codex/target/app.jar
-  codex-root/codex-data/src/main/docker/assemble-changelog-bundle.sh   # public bundle: open data only
+  codex-root/codex-data/src/main/docker/assemble-changelog-bundle.sh   # public bundle: schema and open data
   ${CTR} build -q --build-arg VERSION=local -f codex-root/codex-data/src/main/docker/Dockerfile \
     -t "${DB_UPDATE_IMAGE}" codex-root/codex-data/target/db-updater >/dev/null
 }
@@ -62,21 +63,20 @@ db() {
       ${CTR} run --rm --network host -e "SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:${PG_PORT}/torgcodex" \
         -e SPRING_DATASOURCE_USERNAME=torgcodex -e SPRING_DATASOURCE_PASSWORD=torgcodex "${DB_UPDATE_IMAGE}" 2>&1 \
         | grep -E "erfolgreich|ERROR|Exception" | cut -c1-200 || true ;;
-    app|none) log "database preparation skipped (DB_PREP=${DB_PREP})" ;;
+    none) log "database preparation skipped (DB_PREP=${DB_PREP})" ;;
+    app) log "DB_PREP=app is gone: the application contains no liquibase-core (ADR-047)"; exit 2 ;;
     *) log "unknown DB_PREP=${DB_PREP}"; exit 2 ;;
   esac
 }
 
 app() {
   free_port "${APP_PORT}" || { log "port ${APP_PORT} is in use"; exit 1; }
-  # DB_PREP=app lets the application migrate itself (today); otherwise it must not (ADR-047, as in the cluster).
-  local liquibase=false; [[ "${DB_PREP}" == app ]] && liquibase=true
+  # The application never migrates its database (ADR-047, as in the cluster).
   mkdir -p "${STATE}/run"; cd "${STATE}/run"
   SPRING_PROFILES_ACTIVE="${SPRING_PROFILES_ACTIVE:-editorial}" \
   SERVER_PORT="${APP_PORT}" \
   SPRING_DATASOURCE_URL="jdbc:postgresql://localhost:${PG_PORT}/torgcodex" \
   SPRING_DATASOURCE_USERNAME=torgcodex SPRING_DATASOURCE_PASSWORD=torgcodex \
-  SPRING_LIQUIBASE_ENABLED="${liquibase}" \
   DRIVETHRU_BASE_URL="http://localhost:${STUB_PORT}/api/vBeta" \
   EDITORIAL_ISSUER="${ISSUER}" EDITORIAL_API_AUDIENCE="${AUDIENCE}" \
   EDITORIAL_BROWSER_CLIENT_ID="${BROWSER_CLIENT}" EDITORIAL_BROWSER_CLIENT_SECRET=local-browser-secret \

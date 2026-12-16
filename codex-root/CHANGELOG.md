@@ -5,8 +5,21 @@ Bugfixes and Chores (constitution, section 7); commits follow Conventional Commi
 
 ## Work in Progress
 
+### Breaking Features
+
+* `codex-data` and `torg-codex` no longer run Liquibase (ADR-047): `liquibase-core` is a `provided` dependency of
+  `codex-data`, the main configuration of `codex-data` has no `spring.liquibase` properties, and the application jar
+  contains no `liquibase-core`. Only the database updater migrates the database. The tests of `torg-codex` build
+  their database with Liquibase in test scope and the test master changelog
+  `db/changelog/codex-test.changelog-master.yaml` of `codex-data-test`.
+
 ### Features
 
+* `ClassPathArticleRepository` also reads the Markdown articles of the directory that the optional property
+  `torg.codex.articles.location` (environment variable `TORG_CODEX_ARTICLES_LOCATION`) names, for example
+  `file:/data/articles/` of a mounted data image (ADR-045, ADR-047). It merges them in memory with the articles of
+  the class path. Duplicate slugs or ids, also across both sources, fail loudly. Without the property, or if the
+  directory does not exist, it reads only the articles of the class path.
 * Log field `sessionId` from the core module `torg-observability` (ADR-022): every log line of
   a request carries the correlation id of the session (the `traceId` of its first request) or, without a session, the
   `traceId` of the request. Support finds all log lines of one user session; the HTTP session id is never logged.
@@ -48,6 +61,11 @@ Bugfixes and Chores (constitution, section 7); commits follow Conventional Commi
   `uri="/error"`, `status="500"` with a duration of up to 30 minutes, which broke the web SLA of the Grafana
   dashboard. `application-redis.yaml` now sets `spring.session.servlet.filter-dispatcher-types` to `request, error`
   (ADR-024, ADR-027).
+* Tests use only synthetic data (ADR-047). Before, the tests of `torg-codex` and `codex-data` read the loaded
+  production data, so a test could pass in CI and fail on a machine with the protected data. The censoring tests of
+  cosms, decks, and per-publication entries (`CensoringDifferentialTest`, `AlternativeHomeRulesDrmTest`,
+  `DeckCensoringDifferentialTest`, `DeckArchiveDownloadTest`, and `PublicationDeckSectionTest`) now run in every
+  build against the synthetic base data instead of skipping without the protected data.
 * `SyncActionsBrowserTest` no longer fails at random: the cancel test waits until `notifications.js` is loaded before
   it clicks **Cancel sync**. Before, the click could come while the page was still loading its scripts and had no
   click handler.
@@ -70,10 +88,56 @@ Bugfixes and Chores (constitution, section 7); commits follow Conventional Commi
 * The workflows `torg-codex-container.yml` and `torg-codex-db-update.yml` also start for changes of the root
   `pom.xml`, of `.mvn/`, of `mvnw`, and of themselves, and they build without the build cache (ADR-036). The database
   updater workflow also starts for changes of the POMs on the path from its modules to the root.
+* New module `codex-data-test` with the synthetic test data of the Torg Codex (ADR-047), used only in scope `test`.
+  It holds the test master changelog `db/changelog/codex-test.changelog-master.yaml` (the schema master followed by
+  the synthetic data), base data with invented names (`SYN-` prefix) for every catalog area, all ownership variants
+  (free, `sourcebook-aysle` with a third product, the third product only, and without product), lists with free and
+  gated members, decks with synthetic card images below `gated/`, tags, a synthetic `credits.md`, and the shared seed
+  `sql/catalog-drm-seed.sql` with its cleanup, which moved from `torg-codex`. Its checks pin the number of rows of
+  every area, the censoring cases, and the order of the schema changesets in the test master.
+* The tests of `codex-data` use the schema master: `LiquibaseImportIT` is a smoke test of the schema, the changelog
+  guard checks the baseline, `ArticleMigrationIT` checks that a fresh schema has no `torg_article`, and the tests of
+  the removed migrations and custom changes are removed with them.
+* `CatalogPaginationCensoringTest` shows with generated items that censoring decides whether a table pages: the
+  anonymous reader sees `245` items without pagination, an owner of `sourcebook-aysle` `265` items on six pages of
+  `50`.
+
+* New module `codex-data-open` for the open data of the Torg Codex (ADR-047). It holds the open master changelog
+  `codex-open.changelog-master.yaml`, the open loads `2026-12-17-003-migrate` (publications, tags, fully open entries,
+  teaser rows with only their teaser fields, child and link rows of the fully open entries, and the free-tier text of
+  censored values), and the article `credits.md`, which moved from `torg-codex`. Decks are closed data and are not
+  part of it. Its version range of compatible schema versions is the Maven property `torg.data.schema-versions`.
+* The checks of `codex-data-open` run against a database that the open master builds and call the use cases of
+  `codex-application` for an anonymous caller, without HTTP: the order guard of the open master, the changelog guard
+  (SHA-256 manifest and append-only identity list), the scope check (row counts, fully open and teaser rows,
+  teaser columns, child and link rows under fully open entries only), the free-tier reading check (every fully open
+  entry readable in full, every teaser row returned as a teaser only), the import checks that remain from the former
+  `LiquibaseImportIT`, and the check of `credits.md`.
+* The scripts `stage-schema-image.sh` (`codex-data`) and `stage-open-image.sh` (`codex-data-open`) stage the build
+  contexts of the images `codex-data-schema` and `codex-data-open` from the files that Git tracks. The jar in
+  `/schema/lib/` has no `db/` directory, because the database updater would otherwise find every changelog twice.
+* The workflow `codex-data-images.yml` builds both images, checks them with the database updater against an empty
+  PostgreSQL (four changesets on the first run, none on the second run), and pushes their snapshots to
+  `quay.io/paladinsinn/codex-data-schema` and `quay.io/paladinsinn/codex-data-open` from `main`.
+* `Dockerfile`s (`FROM scratch`) for the schema image `codex-data-schema` (`/schema/db/`, `/schema/lib/`) and the
+  data image `codex-data-open` (`/data/db/`, `/data/articles/`, `/data/torg-data.yaml`, label
+  `de.paladins-inn.torg.schema-versions`). Maven generates the metadata file `torg-data.yaml` in
+  `codex-data-open/target/docker`.
 * `codex-root/torg-codex/build-and-push-images.sh` builds a release locally in one run: `./mvnw install -DskipTests`
   for `torg-codex` and its modules, the application image `quay.io/klenkes74/torg-codex-ng:<version>`, and the full
   database updater `quay.io/klenkes74/torg-codex-db-update:<version>` with `build-full-image.sh`. It pushes both
   images only after both builds succeeded, so the registry never holds only one of them.
+* The checks of the real data moved to `codex-data-closed` in the private repository `torg-data-closed` (ADR-047):
+  `DeckSeedDataIT`, `PersistenceEquivalenceIT` with `PersistenceEquivalenceHarness`, and
+  `PersistedDataSnapshotComparisonTest` of `codex-data`; `DeckAssetConsistencyTest`, `AysleSourcebookSupplementTest`,
+  `NewPublicationsTest`, `CatalogCorrectionsTest`, and the characterization replay (`CharacterizationReplayTest`,
+  `CharacterizationReplayBodyComparisonTest`, `CharacterizationFixtureCaptureTest`, their helpers, and the 112
+  fixtures below `src/test/resources/characterization/`) of `torg-codex`. They are removed here together with
+  `ProprietaryCatalogData` and the temporary test excludes of `codex-data` and `torg-codex`. The fixtures held
+  protected rules text; `torg-data-closed` records them again at the level of the application ports.
+* `build-full-image.sh`, which builds the full database updater `quay.io/klenkes74/torg-codex-db-update`, moved to
+  `tools/` of `torg-data-closed`. `build-and-push-images.sh` calls it there (environment variable `CLOSED_REPO`,
+  default `../torg-data-closed`).
 * Request completion logs of `UserRequestLoggingFilter` follow the status (logging concept, ADR-022): successful
   requests at `DEBUG` (their volume is in `http.server.requests`), the domain outcomes `4xx` at `INFO`, and `5xx` and
   escaping exceptions at `WARN`. Production `INFO` logs no longer list every successful request.
@@ -88,6 +152,9 @@ Bugfixes and Chores (constitution, section 7); commits follow Conventional Commi
   of a job to `launch(args, exit)`. The unused `EntitySummaryDto`, `EntityDetailDto`, two overloads of
   `TorgMappingSupport`, and convenience constructors of `NavContextViewModel`, `TableViewModel`, and
   `AuthPageViewModel` are removed.
+* Test and documentation examples use invented text instead of quotes from protected publications (ADR-047): the
+  markup example of `TorgMarkupServiceTest` and the examples of conditional blocks and game tokens in the markup
+  syntax concept.
 
 ## 1.4.0 (2026-12-15)
 

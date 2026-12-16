@@ -64,6 +64,20 @@
       <artifactId>snakeyaml</artifactId>
     </dependency>
 
+    <!-- The tests build their database with the test master changelog and the synthetic base data of
+         codex-data-test (ADR-047). The application jar contains no liquibase-core. -->
+    <dependency>
+      <groupId>de.paladins-inn.torg.codex</groupId>
+      <artifactId>codex-data-test</artifactId>
+      <version>1.5.0-SNAPSHOT</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-liquibase</artifactId>
+      <scope>test</scope>
+    </dependency>
+
     <!-- OpenApiContract for the contract tests -->
     <dependency>
       <groupId>de.paladins-inn.torg.core</groupId>

@@ -247,13 +247,6 @@ interface EditorialPublicationResourceRepository {
 
 annotation EnableTorgData
 
-class EncodedListTokenizer {
-	{method}  {static} +parse ( value : String ) : Optional
-	{method}  {static} -skipWhitespace ( input : String , index : int ) : int
-	{method}  {static} +toMarkdown ( statements : List ) : String
-}
-
-
 class EntryTag {
 	{field} -entryArea : String
 	{field} -entryId : UUID
@@ -746,18 +739,6 @@ interface PowerRepository {
 	{method}  {abstract} +findByNameContainingIgnoreCase ( namePart : String ) : List
 	{method}  {abstract} +findByNameIgnoreCase ( name : String ) : Optional
 	{method}  {abstract} +findByProduct ( product : String ) : List
-}
-
-
-class ProseListToMarkdownChange {
-	{field} {static} -FIELDS : Field[]
-	{field} -changedRows : int
-	{method} +execute ( database : Database ) : void
-	{method} +getConfirmationMessage () : String
-	{method} -repair ( connection : Connection , field : Field ) : int
-	{method} +setFileOpener ( resourceAccessor : ResourceAccessor ) : void
-	{method} +setUp () : void
-	{method} +validate ( database : Database ) : ValidationErrors
 }
 
 

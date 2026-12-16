@@ -918,10 +918,13 @@ class ClassPathArticleRepository {
 	{field} {static} +CACHE : String
 	{field} {static} -EXTENSION : String
 	{field} {static} ~LOCATION : String
+	{field} {static} +LOCATION_PROPERTY : String
+	{field} -directory : String
 	{field} -resolver : ResourcePatternResolver
+	{method} -directoryResources () : List
 	{method} +findAll () : List
 	{method}  {static} -read ( resource : Resource ) : String
-	{method} -resources () : Resource[]
+	{method} -resources ( pattern : String ) : Resource[]
 }
 
 
@@ -2793,13 +2796,6 @@ class EmbeddedReferences {
 
 
 annotation EnableTorgData
-
-class EncodedListTokenizer {
-	{method}  {static} +parse ( value : String ) : Optional
-	{method}  {static} -skipWhitespace ( input : String , index : int ) : int
-	{method}  {static} +toMarkdown ( statements : List ) : String
-}
-
 
 class EntityBlockProcessor {
 	{field} {static} -BLOCK_TOKEN : Pattern
@@ -5243,18 +5239,6 @@ class Prose {
 	{method} +rawMarkupExtractor () : Function
 	{method} +title () : String
 	{method} +toString () : String
-}
-
-
-class ProseListToMarkdownChange {
-	{field} {static} -FIELDS : Field[]
-	{field} -changedRows : int
-	{method} +execute ( database : Database ) : void
-	{method} +getConfirmationMessage () : String
-	{method} -repair ( connection : Connection , field : Field ) : int
-	{method} +setFileOpener ( resourceAccessor : ResourceAccessor ) : void
-	{method} +setUp () : void
-	{method} +validate ( database : Database ) : ValidationErrors
 }
 
 

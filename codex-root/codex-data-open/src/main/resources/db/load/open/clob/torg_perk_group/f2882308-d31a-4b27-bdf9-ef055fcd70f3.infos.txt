@@ -1,0 +1,94 @@
+###Enhancements & Limitations
+
+Pulp Power Perks can be made more effective by taking any of the Enhancements listed with that power. An Enhancement may be taken by spending a Perk, a Major Limitation, or two Minor Limitations.
+
+Pulp powers are fairly unique from other Perks and abilities in the fact that Enhancements can be selected which increase the power level or utility of the power. This can be done either by choosing Limitations or as a new Perk selection by spending XP. However, clever players can "game" the system by selecting Limitations that aren't very limiting and substantially increasing the power level of their hero.
+
+The Game Master gets the final call over approving Limitations for a power. The whole point of Limitations is they *must actually be limiting in play*, and they *must trigger frequently*. By selecting a Limitation, the player is telling the GM to put a spotlight on this flaw. Tagging a Limitation is not the Game Master being nasty, but the player accepting these restrictions in order to have greater power.
+
+For example, if a pulp power is contained in a gadget, it should only gain a Limitation for possibly being "lost" temporarily if it's reasonable the character could actually lose possession of it with some frequency, like weapons or hand held tools. Items like armor, belts, or bracelets, which can be worn and not "disarmed" like weapons, should not be granted a Limitation just because they're a gadget.
+
+If the player will be upset he's losing a power or his life becoming complicated due to a Limitation, the player shouldn't choose a Limitation and should accept the lower (but still useful) power level. The cost of having really great pulp powers is occasionally (and at the most inopportune times) they just don't work or something bad happens.
+
+####Major Limitation
+
+Below are examples of Major Limitations. Each one taken for a particular power grants it one Enhancement. There's no limit to the number of Limitations you may put on a power.
+
+* Only works in darkness/daylight
+
+* Only works on men/women
+
+* Only works on humans/nonhumans
+
+* Doesn't work if you're Stymied [stymied] or Vulnerable [vulnerable]
+
+* Doesn't work in Dramatic Scenes
+
+* Doesn't work in Standard Scenes
+
+* Doesn't work if [wound]ed
+
+* A Mishap when using or activating this power occurs on a roll of 1–4. This may trigger an effect from another Limitation, or some other effect at the GM's discretion.\u002A
+
+* Activating the power is a lengthy process and is not completed until the end of the opposing side's next turn
+
+* After activating the power, the character becomes Very Stymied [stymied2]
+
+* After activating the power, the character becomes Very Vulnerable [vulnerable2]
+
+* While the power is active, the character is Stymied [stymied]
+
+* While the power is active, the character is Vulnerable [vulnerable]
+
+* Must spend 1 [possibility] to activate the power
+
+* On a Mishap, activating the power causes one [wound] which cannot be soaked.\u002A
+
+* Skill tests when activating the power have a Hard (-4) penalty.\u002A
+
+* The power comes from a gadget affixed to a vehicle or an immobile mount
+
+* The power has a Weakness to a condition (heat, cold, water, etc.). When and while the character is exposed to that condition, he becomes Very Vulnerable [vulnerable2] and Very Stymied [stymied2]
+
+####Minor Limitation
+
+Two Minor Limitations grant a power one Enhancement (a single Minor Limitation has no effect). Here are some examples.
+
+* Doesn't work against a target wearing or primarily of a specific color
+
+* Doesn't work while another Pulp Power is active
+
+* If a Mishap occurs when using the power, it ceases to function for the remainder of the scene. The power must require a skill test to use or activate to take this Limitation. It doesn't work on Force Field, for example, since that requires no skill test
+
+* The item can't be used in melee
+
+* The power requires both hands (they cannot hold other items, weapons, shields, etc.)
+
+* Must be [wound]ed
+
+* The power comes from a gadget that could be taken away (a ray gun or amulet) or might be occasionally inaccessible (a costume or armored suit)
+
+* The power cannot be activated if a hero was KO'ed until after the current encounter
+
+* A Malfunction [malfunction] when using or activating this power can occur on a roll of 1–2.\u002A
+
+* Activating the power cannot be part of a multi-action.\u002A
+
+* After activating the power, the character becomes Fatigued
+
+* After activating the power, the character becomes Stymied [stymied]
+
+* After activating the power, the character becomes Vulnerable [vulnerable]
+
+* It isn't possible to activate the power quietly. Anyone in earshot will hear the power activate
+
+* A ranged power has a range of Touch and can only affect those in melee
+
+* Activating the power inflicts one or two [shock] (depending on if the power would be activated frequently or not)
+
+* The power is subject to a Vulnerability to a condition (heat, cold, water, etc.). When and while the character is exposed to that condition, she is Vulnerable [vulnerable] and Stymied [stymied]
+
+* Skill tests when activating the power have a Challenging (-2) penalty
+
+Limitations marked by an asterisk can only be taken if the power requires a skill test to use or activate.
+

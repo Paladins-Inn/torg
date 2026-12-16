@@ -41,7 +41,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 class CodexArticleControllerTest {
     private static final String CHANGELOG = "b3a08d46-d21c-48f4-a733-db747f9051f3";
-    private static final String CREDITS = "64e12c96-cd8f-41b4-8c90-b047428f0dba";
+    /** The synthetic credits of codex-data-test (ADR-047). */
+    private static final String CREDITS = "5e000000-00a7-4000-8000-0000000000c1";
     private static final String DRM_ARTICLE = "d7a00000-000f-4000-8000-000000000001";
     private static final RequestPostProcessor AYSLE_OWNER = user("article-aysle-owner")
             .authorities(List.of(new SimpleGrantedAuthority("ROLE_sourcebook-aysle")));

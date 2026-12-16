@@ -40,8 +40,11 @@ public enum DrmSeedArea {
     /** The core item referencing the product-less cosm {@code drm-cosm-unassigned}. */
     public static final UUID ITEM_WITH_UNASSIGNED_COSM = UUID.fromString("d7a00000-0002-4000-8000-000000000005");
 
-    /** The publication of {@code sourcebook-aysle} in the public free-tier dataset. */
-    public static final UUID AYSLE_PUBLICATION = UUID.fromString("85d9fb28-22e7-5313-adb5-d0e2ab36e3fb");
+    /** The publication of {@code sourcebook-aysle} in the synthetic base data of {@code codex-data-test}. */
+    public static final UUID AYSLE_PUBLICATION = UUID.fromString("5e000000-0001-4000-8000-000000000002");
+
+    /** The title of the publication of {@code sourcebook-aysle} in the synthetic base data. */
+    public static final String AYSLE_PUBLICATION_TITLE = "SYN Aysle Sourcebook";
 
     /** Text only rendered for owners of the free tier. */
     public static final String CORE_PASSAGE = "DRM-CORE-PASSAGE";

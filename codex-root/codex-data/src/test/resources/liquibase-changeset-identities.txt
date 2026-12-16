@@ -1,36 +1,5 @@
-# Identities (file|id|author) of Liquibase changesets that have been applied to a database.
-# Liquibase identifies a changeset by file, id and author, so none of these may ever change.
-# Append new changesets once released; never edit or remove an existing line (constitution Principle IV).
-changelog/torg-data-entity.yaml|1|codex
-load/torg-data-load.yaml|2|codex
-load/torg-free-load.yaml|free-1|codex
-changelog/data-fix-lists.yaml|data-fix-lists|klenkes74 (with codex)
-changelog/data-fix-lists.yaml|2026-09-13-001-expand|klenkes74 (with codex)
-changelog/data-fix-lists.yaml|2026-09-13-002-migrate-references|klenkes74 (with codex)
-changelog/data-fix-lists.yaml|2026-09-13-003-migrate-prose|klenkes74 (with codex)
-changelog/data-fix-lists.yaml|2026-09-13-004-contract|klenkes74 (with codex)
-changelog/2026-11-14-001-migrate.yaml|2026-11-14-001-migrate|klenkes74 (with copilot)
-changelog/2026-11-29-001-expand.yaml|2026-11-29-001-expand|codex
-changelog/2026-12-11-001-expand.yaml|2026-12-11-001-expand|codex
-changelog/2026-12-11-002-migrate.yaml|2026-12-11-002-migrate|codex
-changelog/2026-12-12-001-expand.yaml|2026-12-12-001-expand|codex
-changelog/2026-12-12-002-migrate.yaml|2026-12-12-002-migrate|codex
-changelog/2026-12-13-001-expand.yaml|2026-12-13-001-expand|codex
-load/alternative-home-rules/alternative-home-rules.yaml|alternative-home-rules-001|codex
-load/alternative-home-rules/alternative-home-rules-002.yaml|alternative-home-rules-002|codex
-load/sourcebook-aysle/sourcebook-aysle.yaml|sourcebook-aysle-001|codex
-load/sourcebook-aysle/sourcebook-aysle-002.yaml|sourcebook-aysle-002|codex
-changelog/2026-12-15-003-migrate.yaml|2026-12-15-003-migrate|codex
-changelog/2026-12-15-004-migrate.yaml|2026-12-15-004-migrate|codex
-changelog/2026-12-15-005-migrate.yaml|2026-12-15-005-migrate|codex
-changelog/2026-12-15-006-migrate.yaml|2026-12-15-006-migrate|codex
-changelog/2026-12-15-007-migrate.yaml|2026-12-15-007-migrate|codex
-changelog/2026-12-15-008-migrate.yaml|2026-12-15-008-migrate|codex
-load/material-free-rpg-day-special/material-free-rpg-day-special.yaml|material-free-rpg-day-special-001|codex
-load/digital-nile-empire/digital-nile-empire.yaml|digital-nile-empire-001|codex
-load/material-session-zero/material-session-zero.yaml|material-session-zero-001|codex
-load/campaign-operation-soft-sell/campaign-operation-soft-sell.yaml|campaign-operation-soft-sell-001|codex
-load/delphi-missions-pan-pacifica/delphi-missions-pan-pacifica.yaml|delphi-missions-pan-pacifica-001|codex
-load/delphi-missions-kanawa-operations/delphi-missions-kanawa-operations.yaml|delphi-missions-kanawa-operations-001|codex
-load/delphi-missions-gencon-adventures/delphi-missions-gencon-adventures.yaml|delphi-missions-gencon-adventures-001|codex
-changelog/2026-12-15-009-migrate.yaml|2026-12-15-009-migrate|codex
+# Identities (file|id|author) of Liquibase changesets of codex-data, relative to db/. Liquibase identifies a changeset
+# by file, id and author, so none of these may ever change. Append new changesets once released; never edit or remove
+# an existing line (constitution, section IV). The list starts with the new chain of the schema baseline (ADR-047);
+# the old chain is retired with the old databases, and the new chain was rewritten before it was applied anywhere.
+changelog/2026-12-17-001-baseline.yaml|2026-12-17-001-baseline|codex

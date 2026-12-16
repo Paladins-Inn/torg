@@ -10,7 +10,7 @@ spring:
     open-in-view: false
   liquibase:
     enabled: true
-    change-log: classpath:db/changelog/db.changelog-master.yaml
+    change-log: classpath:db/changelog/codex-schema.changelog-master.yaml
 
 logging:
   structured:
