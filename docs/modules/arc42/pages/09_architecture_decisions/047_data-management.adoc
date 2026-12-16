@@ -431,7 +431,8 @@ job ..> closedImage : /data (closed)
   configuration of the database updater.
 * The checksums of the applied DCIS changesets stay the same: the changesets name no schema, and Liquibase does not
   include labels in the checksum. The files of the changesets change once when they get their labels, so the SHA-256
-  manifests of the changelog guards change once.
+  manifests of the changelog guards change once. The project owner approved this one-time change of the applied
+  changeset files of DCIS and `torg-images` on 2026-12-16. Their file, `id`, and author stay the same.
 * An application fails at startup if its tables are not in its configured schema, because Hibernate validates the
   schema (`ddl-auto: validate`).
 * The column `TAG` of `DATABASECHANGELOG` shows which version of each data module a database has received. Every
@@ -450,6 +451,10 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-16
+| Project owner decision: the applied changesets of DCIS and `torg-images` get their version labels once, which
+changes their files but not their checksums. The protected changesets of `codex-data-closed` carry labels too, the
+generator writes them, and each closed master ends with the version tag of its module.
 | 2026-12-16
 | Project owner decision: every system keeps its database objects and its Liquibase tables in a schema of its own
 (`codex`, `dcis`, and `torgen`). The configuration sets the schema, and the database updater creates it. Every
