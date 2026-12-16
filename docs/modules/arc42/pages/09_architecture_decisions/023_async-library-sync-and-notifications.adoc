@@ -107,9 +107,9 @@ We adopt an integrated architecture for asynchronous DriveThruRPG library synchr
      (`POST /library/sync/cancel`): the request removes all publication roles from the session at once, and the
      worker confirms with its next heartbeat. An interrupted run has no worker left; every replica ends it when the
      cancel request arrives, and the cancelling request reports it.
-   * *Metrics* (observability concept): `torg.codex.library.sync.active`, `torg.codex.library.sync.ended{reason}`
+   * *Metrics* (observability concept): `torg.codex.library.sync.active`, `torg.codex.library.sync.ended++{reason}++`
      (`success`, `incomplete`, `failed`, `reauth-required`, `rejected`, `cancelled`, `stale`),
-     `torg.codex.library.sync.restarted`, `torg.codex.sessions.active`, and `torg.codex.sessions.active.auth{auth}`.
+     `torg.codex.library.sync.restarted`, `torg.codex.sessions.active`, and `torg.codex.sessions.active.auth++{auth}++`.
 
 == Benefits for {system}
 

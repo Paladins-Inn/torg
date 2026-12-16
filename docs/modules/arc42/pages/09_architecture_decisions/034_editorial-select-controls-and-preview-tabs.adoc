@@ -44,7 +44,7 @@ with htmx and progressive enhancement ({adr-021}). All assets are self-hosted.
     `<select>` / `<select multiple>` showing the current members as selected options.
 . **Options as server-rendered HTML fragments.** Small, permitted sets (assignable publications, cosms) are
   rendered completely into the page. Large sets (items, tags, spells, perks, ...) are loaded while typing from
-  `GET /admin/catalog/{area}/options/{field}?q=&offset=&record=`, which renders `<option>` elements through JTE
+  `GET /admin/catalog/+{area}+/options/+{field}+?q=&offset=&record=`, which renders `<option>` elements through JTE
   using the shared editorial choice rules (`EditorialCatalog.choices`, purpose `RELATIONSHIP`). There is no new
   JSON surface on the browser path.
 . **Unchanged parameter names and values.** Reference values are still posted as `values.<field>` (slugs, Codex IDs

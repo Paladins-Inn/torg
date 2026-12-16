@@ -3,12 +3,64 @@ include::partial$config.adoc[]
 
 
 == Introduction
+
+=== {codex}
+
 include::partial$abstract.adoc[]
+
+The {codex} is a reference system for the Torg Eternity {gloss_rpg}.
+It provides users with the reference information for the game.
+It does not provide the rules or mechanics of the game.
+It provides game mechanics data in tables and detailed information in these catalog categories:
+
+* Races, Perks, Spells, Miracles, Psionics, and Powers.
+* Items & Gear and Vehicles.
+* Cosms, Eternity Shards, Threats, and Card Decks.
+* Publications and Tags.
+
+=== {dcis}
+
+The ((DCIS)) (Delphi Council Information System) is a software to support the ((Torganized Play)).
+The Torganized Play is a shared campaign (((Shared Campaign))) for ((Torg Eternity)).
+
+The software should running tables (((Table))) within Torganized Play as smooth as possible.
+The creation of the shared campaign should also be as effortless as possible otherwise.
+The orga is small and would be overwhelmed.
+
+Some supporting functions like creating a library of threats is also a feature helping ((GM))s to run their tables and support others by providing additional threats to the shared library.
+
+Since ((VTT))s are the place where lots of tables are played within the Torganized Play, there should be good support for VTTs in the campaign supporting software.
+Since it is hard to get content into ((Roll20)), we decided to opt-in for ((FoundryVTT)) as VTT of choice.
+
+=== {torgen}
+
+The (planned) {torgen} software is a generator for content for the Torg Eternity system.
+Especially for the Torganized Play.
+Ideas are:
+
+* Character generator for players.
+* Threat/NPC generator for GMs.
+* Perk/Miracle/Spell/Psionic/... generator for GMs.
+* Vehicle/Item generator for GMs.
+* Generator for GMs to create content for the shared campaign.
 
 
 == Requirements Overview
 
+
+=== {codex}
+
 * {fs01}
+
+
+=== {dcis}
+
+
+=== {torgen}
+
+
+=== Generisch für {system}
+
 * {fs02}
 * {fs03}
 
@@ -19,13 +71,11 @@ include::partial$abstract.adoc[]
 * {co01}
 * {co02}
 
-
-== Quality Goals
-
 * {us03}
 * {re01}
 * {mt01}
 * {mt02}
+
 
 <<<
 == Stakeholders
@@ -36,14 +86,31 @@ include::partial$abstract.adoc[]
 
 |[[player]]Torg Player
 |Roland T. Lichti
-|Reads the game reference data
+|Reads the game reference data, plays in the Torganized Play, creates content in {torgen}.
+Uses the {system} to support his/her gaming experience.
 
-|[[editor]]Editor
+|[[admin]]Administrator
+|Roland T. Lichti
+|Manages the {system} ({codex}, {dcis}, {torgen}) and its users.
+
+|[[editor]]Editor ({codex})
 |Roland T. Lichti
 |Is publisher of the referenced data on DriveThruRPG and manages the data on {system}.
 
-|[[chief]]Editor-in-Chief
+|[[chief]]Editor-in-Chief ({codex})
 |Roland T. Lichti
 |Adds publications and assignes editor roles to them.
+
+|[[orga]]Orga ({dcis})
+|Roland T. Lichti
+|Runs the Torganized Play and manages the shared campaign.
+
+|[[gm]]Game Master ({dcis})
+|Roland T. Lichti
+|Runs a table within the Torganized Play and manages the players of the table.
+
+|[[judge]]Judge ({dcis})
+|Roland T. Lichti
+|Provides arbitration for the Torganized Play and mediates disputes between players and GMs.
 
 |===

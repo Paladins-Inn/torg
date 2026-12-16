@@ -99,7 +99,7 @@ Monitoring collects metrics (e.g. latency, memory usage, throughput) to continuo
 
 === Technology: Spring Boot Actuator + Prometheus
 
-* `spring-boot-starter-actuator` exposes metric names via `/actuator/metrics` and individual measurements via `/actuator/metrics/{name}`.
+* `spring-boot-starter-actuator` exposes metric names via `/actuator/metrics` and individual measurements via `/actuator/metrics/+{name}+`.
 * `micrometer-registry-prometheus` exports metrics via `/actuator/prometheus`.
 * OTLP metric, trace, and log exports are disabled by default; Prometheus pulls metrics without an OTLP collector.
 
@@ -204,7 +204,7 @@ It contains no principal, API key, token or owned-product list.
   - **User requests** (reader UI, `/admin/**`, `/api/**`, security-terminated `401`/`403`/logout): `DEBUG` `event.action=user-request-started` (`http.route` = bounded category `reader-page|admin-page|api|auth|library|discord|gated|api-docs|unmatched`; `reader-page` is only `/`, `/decks/**` and the registered catalog categories, every unknown path is `unmatched`) and `event.action=user-request-completed` at `DEBUG` below status `400`, at `INFO` for the domain outcomes `4xx`, and at `WARN` for `5xx` and escaping exceptions (`http.route` = matched Spring MVC route template or bounded fallback, `http.response.status_code`, `durationMs`, `traceId`/`spanId`).
   - **Background notification controls** (`/notifications/{stream,ack}`, `/admin/notifications/{stream,ack}`): `TRACE` start and `TRACE` completion (`AsyncListener` on SSE completion) so open browser tabs generate zero `DEBUG`/`INFO` noise.
   - **Excluded** (`/actuator/**`, `/webjars/**`, `/themes/**`, `/js/**`, `/css/**`, `/images/**`, `/favicon.ico`): zero boundary logs.
-  - **Reader catalog routes** are an allowlist ({adr-040}): `CatalogRouteRegistrar` registers `GET /<slug>` (`CodexCategoryController`) and `GET /<slug>/{identifier}` (`CodexEntryDetailController`) for every slug and alias of `CatalogArea`. There is no catch-all with reserved prefixes; the `uri` tag of `http.server.requests` is a bounded, stable template per category (`/spells`, `/spells/{identifier}`), and unknown paths end in Spring's resource handler (`uri=/**`) with the reader's not-found page for browsers.
+  - **Reader catalog routes** are an allowlist ({adr-040}): `CatalogRouteRegistrar` registers `GET /<slug>` (`CodexCategoryController`) and `GET /<slug>/+{identifier}+` (`CodexEntryDetailController`) for every slug and alias of `CatalogArea`. There is no catch-all with reserved prefixes; the `uri` tag of `http.server.requests` is a bounded, stable template per category (`/spells`, `/spells/+{identifier}+`), and unknown paths end in Spring's resource handler (`uri=/**`) with the reader's not-found page for browsers.
   - Raw request URIs, slugs, UUIDs, query parameters, form fields, headers, HTTP session IDs, tokens, API-key digests, and `ROLE_<codex-id>` sets are never logged. Both boundary logs carry the correlation fields `traceId`, `spanId`, and `sessionId` (see <<correlation-of-requests-and-sessions>>). Domain outcomes (`401`, `403` teaser/CSRF, `404`) complete at `INFO`, never `WARN` or `ERROR` ({adr-022}).
 
 Library reads request 50 products per page: DriveThruRPG caps every page at 50 items regardless of the

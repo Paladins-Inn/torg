@@ -1,6 +1,7 @@
-:adr-title: Gated Publication Asset Endpoint (/gated/{slug}/**)
+:adr-title: Gated Publication Asset Endpoint (/gated/\{slug}/**)
 :adr-state: Accepted
 :adr-date: 2026-12-12
+:adr-expires: ./.
 :adr-author: klenkes74
 :adr-body: Torg Codex maintainers
 :adr-seq: 031
@@ -39,7 +40,7 @@ second ownership check, which the constitution explicitly prohibits.
 === One controller, no new authorization mechanism
 
 `GatedResourceController` (`codex`, `web.codex` package) maps
-`GET /gated/{slug}/{*relativePath}` using the Spring 7 `{*varName}` tail-capturing path variable,
+`GET /gated/+{slug}+/{*relativePath}` using the Spring 7 `{*varName}` tail-capturing path variable,
 because assets live at varying depth under their publication directory (e.g.
 `gated/deck-magic-items/items/darksight-lenses.webp`). `slug` is the publication's `codexId`,
 identical to the directory name under `gated/`.
@@ -80,10 +81,10 @@ prefix list any more.
 
 `gated` was added to `CatalogArea.RESERVED_PATH_PREFIXES` and to the negative-lookahead regex in
 both `CodexCatalogController` mappings, mirroring the fix already applied for `icons`, `img`,
-`covers`, and `favicon`: without it, the generic `/{category}/{identifier}` catalog route would
+`covers`, and `favicon`: without it, the generic `/+{category}+/+{identifier}+` catalog route would
 have matched `/gated/<slug>/<file>` first and returned a false "not found" page instead of ever
 reaching the new controller, since `RequestMappingHandlerMapping` ranks a literal path segment
-(`/gated/...`) as more specific than a single-variable one (`/{category}/...`) only when both
+(`/gated/...`) as more specific than a single-variable one (`/+{category}+/...`) only when both
 mappings exist in the *same* handler mapping and Spring's specificity comparator is given the
 chance to choose -- reserving the prefix removes any doubt and documents the collision explicitly.
 

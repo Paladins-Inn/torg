@@ -156,7 +156,7 @@ The following table describes the building blocks of the adapter.
 
 | `DiscordMessagingPort`
 | Outbound port that registers commands, edits the original response, and sends follow-ups.
-| --
+| ./.
 
 | `DiscordRestClientAdapter`
 | Implements the port with a Spring `RestClient` against the versioned Discord REST API (bot token). It uses no

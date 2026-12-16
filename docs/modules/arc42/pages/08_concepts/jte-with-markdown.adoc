@@ -246,7 +246,7 @@ The admin catalog editor (`/admin`) edits the stored Markdown source; it never e
   `localStorage`. Without JavaScript the plain textarea and native form keep working.
 * *Form controls* ({adr-034}): References to other records are searchable Tom Select selects served from the local
   WebJar. Small permitted sets (assignable publications, cosms) are rendered into the page; larger ones load
-  server-rendered `<option>` pages from `GET /admin/catalog/{area}/options/{field}`. Relationships post their complete
+  server-rendered `<option>` pages from `GET /admin/catalog/+{area}+/options/+{field}+`. Relationships post their complete
   selection, which the web adapter turns into the explicit membership delta; read-only members are locked. The tag
   field ({adr-035}) suggests existing tags by path while typing and accepts new names. Booleans are switches.
   Without JavaScript the native selects and the relationship search fallback keep working.
@@ -289,7 +289,7 @@ What is never cached or logged:
 
 On the reader landing page (`codex/pages/home.jte`), Available Sourcebooks cards display the publication's 140-pixel DriveThruRPG thumbnail directly in the browser without any server-side image download, probe, or metadata lookup during build, startup, or homepage rendering.
 
-- **Pure link derivation**: `Publication.thumbnailUrl()` and `Publication.thumbnailFallbackUrl()` format `https://www.drivethrurpg.com/images/3444/{primaryProductId}-thumb140.jpg` and `.png` whenever `primaryProductId > 0`; nonpositive IDs omit the `<img>` element and render only the neutral frame.
+- **Pure link derivation**: `Publication.thumbnailUrl()` and `Publication.thumbnailFallbackUrl()` format `https://www.drivethrurpg.com/images/3444/+{primaryProductId}+-thumb140.jpg` and `.png` whenever `primaryProductId > 0`; nonpositive IDs omit the `<img>` element and render only the neutral frame.
 - **Browser-only fallback and placeholder**: `/js/publication-thumbnails.js` (loaded on `home.jte`, the publication overview `category.jte` and publication `detail.jte` with `defer`; it re-initializes images swapped in by htmx) attaches `load` and `error` listeners before checking `img.complete`, reveals decoded images by adding `.is-loaded` to `.publication-thumbnail` (transitioning `opacity` from `0` to `1` inside a fixed `140x190` CSS-pixel frame), and on the first error consumes `data-fallback-src` once to try the `.png` URL. If both fail, or when JavaScript is disabled, the neutral placeholder remains visible without broken-image indicators or layout shift, and text and links stay usable.
 - **Transport**: Image elements use `loading="lazy"` and `referrerpolicy="no-referrer"` so requests go directly from the browser to the public CDN without Codex credentials or a referrer.
 
@@ -310,8 +310,8 @@ The homepage, the publication overview (`/publications`) and the purchase teaser
 Publication detail pages (`codex/pages/detail.jte` for `CatalogArea.PUBLICATION`) reuse the shared thumbnail (`codex/fragments/publicationThumbnail.jte`, decorative `alt=""` in the header) and display a "Content in this publication" grid (`codex/fragments/categoryTile.jte`) for product-bound categories with at least one accessible entry.
 
 - **Access-aware counts and shared membership rule**: `CatalogBrowseService` computes distinct accessible counts from each product-bound area's `peekAll()` using the same `productCodexIds()` membership rule as category-list filtering, without emitting synthetic category visits or bypassing `RestrictedCatalogQuery`. Zero-count categories are omitted, and the entire section is omitted when all counts are zero.
-- **Sign-in-gated navigation**: Signed-out readers see readable, noninteractive cards (no `href`, link role, `tabindex`, or activation handler). Signed-in readers receive named links to `/{category}?publication={uuid}`.
-- **Authoritative GET filtering**: Product-bound category routes (`CodexCategoryController`, `filterPanel.jte`, `categoryResults.jte`) preserve `?publication={uuid}` across search, facets, sorting, and reloads, scope the result denominator to the publication, render `Publication unavailable` with zero matches for unknown or invalid values, and use full-page GETs to clear the publication or reset filters. Publication details and publication-filtered category pages set `hx-history="false"` to keep caller-dependent output out of htmx's client-side history cache.
+- **Sign-in-gated navigation**: Signed-out readers see readable, noninteractive cards (no `href`, link role, `tabindex`, or activation handler). Signed-in readers receive named links to `/+{category}+?publication=+{uuid}+`.
+- **Authoritative GET filtering**: Product-bound category routes (`CodexCategoryController`, `filterPanel.jte`, `categoryResults.jte`) preserve `?publication=+{uuid}+` across search, facets, sorting, and reloads, scope the result denominator to the publication, render `Publication unavailable` with zero matches for unknown or invalid values, and use full-page GETs to clear the publication or reset filters. Publication details and publication-filtered category pages set `hx-history="false"` to keep caller-dependent output out of htmx's client-side history cache.
 
 == List detail pages with member tables
 

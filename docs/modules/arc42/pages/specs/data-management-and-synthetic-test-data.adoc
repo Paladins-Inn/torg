@@ -463,7 +463,7 @@ testing purposes`.
 | D1
 | Documentation: this spec, {adr-047}, the concept xref:08_concepts/testing.adoc[Testing], the constitution, and the
 other affected ADRs and concepts.
-| --
+| ./.
 
 | D2
 | `codex-data-test`: synthetic base data, test master, scope checks. Consumers switch to it; tests convert.

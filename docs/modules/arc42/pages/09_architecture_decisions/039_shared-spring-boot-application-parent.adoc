@@ -89,7 +89,7 @@ Both applications also need the same developer-facing API documentation (Swagger
   application reads are added to both lists.
 * `-DskipTests` skips unit and integration tests in every module. Failsafe 3.6+ (managed by Spring Boot 4.2) no
   longer reads the `skipTests` user property, so this parent and `torg-root` default the property `skipITs` to
-  `${skipTests}`; `-DskipITs` alone still skips only the integration tests.
+  `$+{skipTests}+`; `-DskipITs` alone still skips only the integration tests.
 * Dependency rules, ArchUnit tests and module boundaries are unchanged.
 
 == Changelog

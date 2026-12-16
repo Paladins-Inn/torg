@@ -42,6 +42,10 @@
     <file url="file://$PROJECT_DIR$/dcis-domain/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/dcis-root/dcis-application/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/dcis-root/dcis-application/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/dcis-root/dcis-data-open/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/dcis-root/dcis-data-open/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/dcis-root/dcis-data-test/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/dcis-root/dcis-data-test/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/dcis-root/dcis-data/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/dcis-root/dcis-data/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/dcis-root/dcis-domain/src/main/java" charset="UTF-8" />

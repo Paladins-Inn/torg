@@ -179,11 +179,11 @@ project owner, and each package leaves `./mvnw clean verify` green.
 | 1
 | `GatedAssetPort`, the adapter, and `torg.codex.gated.location`. Tests for the classpath and the file location, for
   rejected paths, and for unchanged censoring. In-place changes of {adr-031} and {adr-032} with changelog rows.
-| --
+| ./.
 | 2
 | Replaced by {adr-047}: the work packages D2 to D8 of the spec
   xref:specs/data-management-and-synthetic-test-data.adoc[Data Management and Synthetic Test Data].
-| --
+| ./.
 | 3
 | Local development: database updater service in `docker-compose.yaml`, and the developer documentation in
   `README.md` and `CONTRIBUTING.md`.
@@ -201,7 +201,7 @@ project owner, and each package leaves `./mvnw clean verify` green.
 | 2, 4
 | 6
 | Repair of the workflow `torg-codex-container.yml`: version step and build context.
-| --
+| ./.
 | 7
 | The cluster runs `quay.io/paladinsinn/torg-codex`. The local script `build-and-push-images.sh` is removed.
 | 5, 6

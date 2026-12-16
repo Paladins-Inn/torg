@@ -61,9 +61,9 @@ any catalog text and is censored through the current user's `Censor` (`<IF:...>`
   ({adr-040}). The page opens an article through `ArticleQuery.viewBySlug`, which reports every view of an existing
   article to the driven port `ArticleViewObserver`. `ArticleViewObservabilityAdapter` counts it as
   `torg.codex.article.views\{slug}`; unknown slugs are not counted, so the tag values stay bounded by the files.
-. **Read API unchanged.** `GET /api/articles` and `GET /api/articles/{id}` keep their paths, DTOs and ids and are not
+. **Read API unchanged.** `GET /api/articles` and `GET /api/articles/+{id}+` keep their paths, DTOs and ids and are not
   deprecated; `name` is the title, `clearanceLevel` is empty and `publications` is an empty list as before.
-. **Editorial writes retired.** `POST /api/admin/catalog/articles`, `PATCH /api/admin/catalog/articles/{id}` and
+. **Editorial writes retired.** `POST /api/admin/catalog/articles`, `PATCH /api/admin/catalog/articles/+{id}+` and
   `POST /api/admin/catalog/articles/drafts` stay in the admin contract as `deprecated` and answer `410 Gone` with
   `Deprecation: @1797292800` (2026-12-15, RFC 9745) and `Sunset: Tue, 15 Jun 2027 00:00:00 GMT` (RFC 8594). The
   operations cannot remain functional, because the articles are no longer stored; the project owner approved this

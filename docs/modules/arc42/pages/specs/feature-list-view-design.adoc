@@ -133,9 +133,9 @@ project owner.
 [cols="<.<1h,<.<4a,<.<2a", options="header", frame="topbot", grid="rows"]
 |===
 | Package | Content | Depends on
-| 1 | Collapsible filter panel with side-by-side cosm and clearance | --
+| 1 | Collapsible filter panel with side-by-side cosm and clearance | ./.
 | 1b | Pagination above `250` entries with a session-wide page size | 1
-| 2a | `CatalogArea.memberArea()` and `CatalogBrowseQuery.browseMembers` | --
+| 2a | `CatalogArea.memberArea()` and `CatalogBrowseQuery.browseMembers` | ./.
 | 2 | List detail pages with the member table | 1, 1b, 2a
 | 3 | Discord option `subarea` | 2a
 |===

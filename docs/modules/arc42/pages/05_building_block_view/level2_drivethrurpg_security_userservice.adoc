@@ -92,7 +92,7 @@ session through `POST /auth/refresh` (`Cookie: refreshToken=<refreshToken>`) if 
 valid. If this renewal fails or the refresh token has expired, the service makes one new exchange through
 `/auth_key`. After that, it repeats the affected pages. Further rejections stop the login. The service never treats
 incomplete ownership lists as a successful login.
-Catalog queries on `/products/{productId}` and `/publishers/{publisherId}` also use
+Catalog queries on `/products/+{productId}+` and `/publishers/+{publisherId}+` also use
 `Accept: application/vnd.api+json`. They unpack the JSON:API documents (`JsonApiDocument`), including embedded
 publisher data (`included`) and relative cover paths below `https://api.drivethrurpg.com/images/`.
 

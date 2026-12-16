@@ -5,7 +5,7 @@ Grafana dashboard of {system}.
 
 Both applications measure the response time of every HTTP request in the metric `http_server_requests_seconds`
 (endpoint `/actuator/prometheus`). Each series carries the route template as `uri` (for example `/spells`,
-`/spells/{identifier}`, `/api/spells`, `/discord/interactions`), the `method` and the `status`.
+`/spells/+{identifier}+`, `/api/spells`, `/discord/interactions`), the `method` and the `status`.
 
 == What you can query
 

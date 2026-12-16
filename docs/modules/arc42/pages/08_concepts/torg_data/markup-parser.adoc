@@ -168,11 +168,11 @@ HTML passthrough is enabled by default in commonmark-java.
 
 | EntityReferenceProcessor
 | `<([a-z][-a-z]*):([a-z0-9][-a-z0-9]*)>`
-| --
+| ./.
 
 | RawHtmlProcessor
 | `\[HTML:(.*?)\]`
-| --
+| ./.
 
 | EntityBlockProcessor (ADR-030)
 | `\[(?i:BLOCK):([a-z][-a-z]*):([a-z0-9][-a-z0-9]*)\]`
@@ -180,7 +180,7 @@ HTML passthrough is enabled by default in commonmark-java.
 
 | GameTokenProcessor
 | `\[([a-zA-Z][a-zA-Z0-9]*)\]`
-| --
+| ./.
 
 | MarkdownProcessor (bullet fix)
 | `^&#x2022; ` (start of line)
