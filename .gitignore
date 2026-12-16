@@ -23,6 +23,8 @@ jte-classes/
 *.pdf
 *.PDF
 !/KES Corporate Contributor License Agreement (2019-12-31).pdf
+# Gated publication assets (ADR-046) come from the data image; local copies below the application stay untracked.
+/codex-root/torg-codex/src/main/resources/gated/
 # Protected data never lies in the public data modules of torg-data/ (ADR-047): the closed loads and the closed
 # modules live only in the private repository torg-data-closed.
 /torg-data/*/src/main/resources/db/load/closed/
