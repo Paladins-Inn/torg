@@ -22,9 +22,6 @@
   <description>DCIS (Delphi Council Information System) Spring Boot application: wiring, security and (later) the UI of the self-contained system (ADR-033).</description>
 
   <properties>
-    <!-- Checkstyle came with the shared parent on 2026-12-16 (ADR-048) and reports 6 findings in this application.
-         Until they are fixed, Checkstyle reports them without failing the build. Remove this line afterwards. -->
-    <checkstyle.failOnViolation>false</checkstyle.failOnViolation>
     <!-- Versions of core-root and codex-root that this application uses; release-please updates them with each release
          of the component. -->
     <core.version>1.0.0-SNAPSHOT</core.version>

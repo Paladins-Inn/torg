@@ -58,6 +58,11 @@ public final class DiscordInteractionDispatcher {
     private static final String UNREGISTERED_HINT =
             "You are not registered, so only free content is shown. Use `/codex register` to unlock your library.";
 
+    /** Shortest DriveThruRPG API key the registration form accepts. */
+    private static final int API_KEY_MIN_LENGTH = 8;
+    /** Longest DriveThruRPG API key the registration form accepts. */
+    private static final int API_KEY_MAX_LENGTH = 128;
+
     private final Settings settings;
     private final DiscordHelpResponder help;
     private final DiscordRegistrationService registration;
@@ -76,7 +81,18 @@ public final class DiscordInteractionDispatcher {
     public record Settings(boolean publicChannelCards) {
     }
 
-    /** Collaborators of the dispatcher. */
+    /**
+     * Collaborators of the dispatcher.
+     *
+     * @param help         answers {@code /codex help}
+     * @param registration registers and removes the DriveThruRPG API key of a Discord user
+     * @param catalog      answers the catalog commands
+     * @param sessions     holds the registrations of the Discord users
+     * @param rateLimiter  limits the commands per Discord user and minute
+     * @param messaging    sends the deferred answers to Discord
+     * @param executor     processes the deferred interactions
+     * @param meters       records the interaction metrics
+     */
     public record Collaborators(DiscordHelpResponder help, DiscordRegistrationService registration,
                                 DiscordCatalogService catalog, DiscordSessionRegistry sessions,
                                 DiscordRateLimiter rateLimiter, DiscordMessagingPort messaging,
@@ -293,7 +309,8 @@ public final class DiscordInteractionDispatcher {
 
     private static Modal registrationForm() {
         return new Modal(REGISTER_MODAL, "Register your DriveThruRPG API key", List.of(ModalRow.of(
-                TextInput.shortText(API_KEY_INPUT, "DriveThruRPG API key", "Paste your API key here", 8, 128))));
+                TextInput.shortText(API_KEY_INPUT, "DriveThruRPG API key", "Paste your API key here",
+                        API_KEY_MIN_LENGTH, API_KEY_MAX_LENGTH))));
     }
 
     private static InteractionResponse ephemeral(final String text) {
@@ -303,7 +320,13 @@ public final class DiscordInteractionDispatcher {
     private record Result(String command, String outcome, InteractionResponse response) {
     }
 
-    /** Options of {@code /codex list} with a {@code subarea}. */
+    /**
+     * Options of {@code /codex list} with a {@code subarea}.
+     *
+     * @param subarea the subarea to list
+     * @param cosm    the cosm to filter by
+     * @param search  the search text
+     */
     private record ListFilter(String subarea, String cosm, String search) {
     }
 }

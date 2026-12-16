@@ -86,7 +86,11 @@ public final class DiscordMessages {
         }
     }
 
-    /** Mention policy. */
+    /**
+     * Mention policy.
+     *
+     * @param parse the mention types that Discord resolves; empty for none
+     */
     public record AllowedMentions(List<String> parse) {
 
         public static AllowedMentions none() {
@@ -131,15 +135,29 @@ public final class DiscordMessages {
         }
     }
 
-    /** Embed field. */
+    /**
+     * Embed field.
+     *
+     * @param name   field name
+     * @param value  field value
+     * @param inline whether the field is shown next to other inline fields
+     */
     public record Field(String name, String value, boolean inline) {
     }
 
-    /** Embed footer. */
+    /**
+     * Embed footer.
+     *
+     * @param text footer text
+     */
     public record Footer(String text) {
     }
 
-    /** Autocomplete result. */
+    /**
+     * Autocomplete result.
+     *
+     * @param choices the suggested choices
+     */
     public record Autocomplete(List<Choice> choices) {
 
         public Autocomplete {
@@ -147,7 +165,12 @@ public final class DiscordMessages {
         }
     }
 
-    /** Autocomplete or option choice. */
+    /**
+     * Autocomplete or option choice.
+     *
+     * @param name  the name shown to the user
+     * @param value the value sent back to the application
+     */
     public record Choice(String name, String value) {
     }
 
@@ -165,7 +188,12 @@ public final class DiscordMessages {
         }
     }
 
-    /** Action row of a modal. */
+    /**
+     * Action row of a modal.
+     *
+     * @param type       Discord component type of the row (1 = action row)
+     * @param components the text inputs of the row
+     */
     public record ModalRow(int type, List<TextInput> components) {
 
         public static ModalRow of(final TextInput input) {
@@ -195,9 +223,12 @@ public final class DiscordMessages {
             boolean required,
             String placeholder) {
 
+        /** Discord component type of a text input. */
+        static final int TEXT_INPUT_TYPE = 4;
+
         public static TextInput shortText(final String customId, final String label, final String placeholder,
                                           final int minLength, final int maxLength) {
-            return new TextInput(4, customId, label, 1, minLength, maxLength, true, placeholder);
+            return new TextInput(TEXT_INPUT_TYPE, customId, label, 1, minLength, maxLength, true, placeholder);
         }
     }
 }

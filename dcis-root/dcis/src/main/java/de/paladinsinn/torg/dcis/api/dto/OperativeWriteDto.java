@@ -13,7 +13,7 @@ package de.paladinsinn.torg.dcis.api.dto;
  * @param name        the name.
  * @param cosm        the cosm slug.
  * @param occupation  the occupation.
- * @param portraitUrl the portrait: an uploaded image ({@code /images/<uuid>}) or an {@code https://} URL.
+ * @param portraitUrl the portrait: an uploaded image ({@code /images/{uuid}}) or an {@code https://} URL.
  * @param description the public description.
  * @param xp          the XP (ORGA/ADMIN only).
  * @param notes       the internal notes (ORGA/ADMIN only).

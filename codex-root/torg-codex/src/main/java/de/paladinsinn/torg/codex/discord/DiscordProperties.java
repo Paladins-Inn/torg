@@ -32,6 +32,17 @@ public class DiscordProperties {
     /** Bot token used for command registration; never logged. */
     private String botToken = "";
 
+    /** Default lifetime of a registration in hours; matches the DriveThruRPG library cache. */
+    private static final int DEFAULT_SESSION_TTL_HOURS = 12;
+    /** Default maximum number of commands per Discord user and minute (TR-005). */
+    private static final int DEFAULT_COMMANDS_PER_MINUTE = 10;
+    /** Default maximum age of an interaction timestamp in minutes (SE06). */
+    private static final int DEFAULT_MAX_TIMESTAMP_AGE_MINUTES = 5;
+    /** Default number of worker threads processing deferred interactions. */
+    private static final int DEFAULT_WORKER_THREADS = 4;
+    /** Default capacity of the worker queue. */
+    private static final int DEFAULT_WORKER_QUEUE_CAPACITY = 100;
+
     /** Versioned base URL of the Discord REST API. */
     private String apiBaseUrl = "https://discord.com/api/v10";
 
@@ -45,20 +56,20 @@ public class DiscordProperties {
     private boolean publicChannelCards = true;
 
     /** Lifetime of a registration in memory; matches the DriveThruRPG library cache. */
-    private Duration sessionTtl = Duration.ofHours(12);
+    private Duration sessionTtl = Duration.ofHours(DEFAULT_SESSION_TTL_HOURS);
 
     /** Maximum number of commands per Discord user and minute (TR-005). */
-    private int commandsPerMinute = 10;
+    private int commandsPerMinute = DEFAULT_COMMANDS_PER_MINUTE;
 
     /** Maximum age of an interaction timestamp before it is rejected as a replay (SE06). */
-    private Duration maxTimestampAge = Duration.ofMinutes(5);
+    private Duration maxTimestampAge = Duration.ofMinutes(DEFAULT_MAX_TIMESTAMP_AGE_MINUTES);
 
     /** Registers the slash commands with Discord when the application is ready. */
     private boolean registerCommands = true;
 
     /** Number of worker threads processing deferred interactions. */
-    private int workerThreads = 4;
+    private int workerThreads = DEFAULT_WORKER_THREADS;
 
     /** Capacity of the worker queue; further interactions are rejected while it is full. */
-    private int workerQueueCapacity = 100;
+    private int workerQueueCapacity = DEFAULT_WORKER_QUEUE_CAPACITY;
 }

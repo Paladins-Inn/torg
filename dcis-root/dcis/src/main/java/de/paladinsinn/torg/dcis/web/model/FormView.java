@@ -22,7 +22,6 @@ import java.util.List;
  * @param retiredAt    when the operative was retired; {@code null} when creating.
  * @param retired      whether the operative is retired.
  * @param name         the name field.
- * @param cosm         the selected cosm.
  * @param cosms        the cosm select box.
  * @param occupation   the occupation field.
  * @param portraitUrl  the portrait URL field.

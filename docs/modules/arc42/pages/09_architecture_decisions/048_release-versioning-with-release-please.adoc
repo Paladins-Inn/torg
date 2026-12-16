@@ -129,8 +129,6 @@ counts for the components whose directories it changes.
   changes only versions and changelogs.
 * `torg-data-closed` references the published release versions or snapshots of `torg-parent` and of the BOMs
   `codex-bom` and `dcis-bom`. Its versions are not managed by this release automation.
-* `torg-codex` and `dcis` had no Checkstyle before. Until their findings are fixed, they set
-  `checkstyle.failOnViolation` to `false`, so Checkstyle reports the findings without failing the build.
 * The first release pull request changes the version lines of all POMs of a component. To keep it small, the POMs
   write the element `project` with all attributes on one line, as the XML writer of release-please does.
 

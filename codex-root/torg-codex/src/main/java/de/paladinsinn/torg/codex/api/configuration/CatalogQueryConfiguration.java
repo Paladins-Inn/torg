@@ -60,8 +60,6 @@ import de.paladinsinn.torg.codex.data.repository.ThreatRepository;
 import de.paladinsinn.torg.codex.data.repository.VehicleRepository;
 import de.paladinsinn.torg.codex.application.port.in.CatalogQuery;
 import de.paladinsinn.torg.codex.application.port.in.CatalogReferenceQuery;
-import de.paladinsinn.torg.codex.application.port.in.DeckCatalogQuery;
-import de.paladinsinn.torg.codex.application.port.in.DeckDownloadQuery;
 import de.paladinsinn.torg.codex.application.port.in.RestrictedCatalogQuery;
 import de.paladinsinn.torg.codex.application.port.out.CallerProductsPort;
 import de.paladinsinn.torg.codex.application.port.out.CatalogAccessObserver;
@@ -90,7 +88,7 @@ import org.springframework.context.annotation.Configuration;
  * Composition root that connects framework-specific persistence adapters to use cases.
  *
  * <p>Each catalog area's driving-port bean is typed against its framework-independent domain
- * model and wired to the corresponding outbound {@code Jpa<Area>PersistenceAdapter}, which maps
+ * model and wired to the corresponding outbound {@code Jpa{Area}PersistenceAdapter}, which maps
  * JPA entities to domain models via MapStruct. Product-gate rendering (censoring) is applied at
  * the inbound (web) boundary in the controllers/DTO mappers, not here.
  *
@@ -220,7 +218,8 @@ public class CatalogQueryConfiguration {
     }
 
     /**
-     * One bean satisfying both {@link DeckCatalogQuery} and {@link DeckDownloadQuery}: a second
+     * One bean satisfying both {@link de.paladinsinn.torg.codex.application.port.in.DeckCatalogQuery} and
+     * {@link de.paladinsinn.torg.codex.application.port.in.DeckDownloadQuery}: a second
      * {@code @Bean} method merely casting this one to the other interface would register a second
      * bean definition of the same runtime type, making every autowiring site ambiguous.
      */
