@@ -195,6 +195,24 @@ public enum CatalogArea {
         return Optional.ofNullable(selfGrouping);
     }
 
+    /**
+     * Returns the area of the members of a list area: spells for spell lists, miracles for miracle lists, powers for
+     * power lists, and perks for perk groups. The members of one list are the entries of the member area that match
+     * the list in {@link #selfGroupingDimension()}. Tags group entries of several areas and therefore have no member
+     * area.
+     *
+     * @return the member area, or {@link Optional#empty()} when the area is no list area
+     */
+    public Optional<CatalogArea> memberArea() {
+        return switch (this) {
+            case SPELL_LIST -> Optional.of(SPELL);
+            case MIRACLE_LIST -> Optional.of(MIRACLE);
+            case POWER_LIST -> Optional.of(POWER);
+            case PERK_GROUP -> Optional.of(PERK);
+            default -> Optional.empty();
+        };
+    }
+
     public String canonicalPath() {
         return "/" + slug;
     }

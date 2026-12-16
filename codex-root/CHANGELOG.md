@@ -21,6 +21,9 @@ Bugfixes and Chores (constitution, section 7); commits follow Conventional Commi
   the loading indicator, and **Reset** stay visible; the summary **Filters** shows the number of active facet and tag
   values, and htmx result updates refresh it with an out-of-band swap. The panel is open when a value is active.
   Clearance and cosm stand side by side from the `md` breakpoint.
+* `CatalogBrowseQuery.browseMembers` returns the members of a spell list, miracle list, power list, or perk group as
+  a table of the member area (`CatalogArea.memberArea()`). The table contains only granted members of a readable
+  list (ADR-019), and its facet options come only from these members. The method records no usage.
 
 ### Bugfixes
 

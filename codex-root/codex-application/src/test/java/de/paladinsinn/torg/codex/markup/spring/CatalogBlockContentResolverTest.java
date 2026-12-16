@@ -172,6 +172,12 @@ class CatalogBlockContentResolverTest {
             }
 
             @Override
+            public java.util.Optional<CatalogBrowseResult> browseMembers(
+                    final CatalogArea listArea, final String listKey, final CatalogFilterCriteria criteria) {
+                throw new UnsupportedOperationException();
+            }
+
+            @Override
             public CatalogDetailResult findDetail(final CatalogArea area, final String slugOrId) {
                 return new CatalogDetailResult.PublicReferenceEntry(
                         area, descriptor, unparented, "unparented", Map.of());
@@ -197,6 +203,12 @@ class CatalogBlockContentResolverTest {
         CatalogBrowseQuery stubQuery = new CatalogBrowseQuery() {
             @Override
             public CatalogBrowseResult browse(final CatalogArea area, final CatalogFilterCriteria criteria) {
+                throw new UnsupportedOperationException();
+            }
+
+            @Override
+            public java.util.Optional<CatalogBrowseResult> browseMembers(
+                    final CatalogArea listArea, final String listKey, final CatalogFilterCriteria criteria) {
                 throw new UnsupportedOperationException();
             }
 

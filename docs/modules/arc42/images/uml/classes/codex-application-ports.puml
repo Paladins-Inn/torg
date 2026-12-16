@@ -103,6 +103,7 @@ interface CatalogAccessObserver {
 
 interface CatalogBrowseQuery {
 	{method}  {abstract} +browse ( area : CatalogArea , criteria : CatalogFilterCriteria ) : CatalogBrowseResult
+	{method}  {abstract} +browseMembers ( listArea : CatalogArea , listKey : String , criteria : CatalogFilterCriteria ) : Optional
 	{method}  {abstract} +findDetail ( area : CatalogArea , slugOrId : String ) : CatalogDetailResult
 }
 
@@ -130,6 +131,8 @@ class CatalogBrowseResult {
 class CatalogBrowseService {
 	{method}  {static} ~belongsToPublication ( entry : CatalogEntry , assignmentKey : String ) : boolean
 	{method} +browse ( area : CatalogArea , rawCriteria : CatalogFilterCriteria ) : CatalogBrowseResult
+	{method} -browseInternal ( area : CatalogArea , criteria : CatalogFilterCriteria , recordUsage : boolean , members : MemberScope ) : CatalogBrowseResult
+	{method} +browseMembers ( listArea : CatalogArea , listKey : String , rawCriteria : CatalogFilterCriteria ) : Optional
 	{method} -buildCosmFacetOptions ( descriptor : CatalogCategoryDescriptor , knownCosms : Map , selectedCosms : Set ) : List
 	{method} -buildDirectFacetContext ( descriptor : CatalogCategoryDescriptor , accessible : List , dim : GroupingDimension , active : Set ) : FacetContext
 	{method} -buildFacetContexts ( rawDescriptor : CatalogCategoryDescriptor , accessible : List , criteria : CatalogFilterCriteria ) : Map
@@ -142,8 +145,11 @@ class CatalogBrowseService {
 	{method} -createFacetContext ( descriptor : CatalogCategoryDescriptor , accessible : List , dim : GroupingDimension , active : Set ) : FacetContext
 	{method} +findDetail ( area : CatalogArea , slugOrId : String ) : CatalogDetailResult
 	{method} -matchesCriteria ( entry : CatalogEntry , rawDescriptor : CatalogCategoryDescriptor , criteria : CatalogFilterCriteria , facetContexts : Map ) : boolean
+	{method} -memberKey ( listArea : CatalogArea , listKey : String ) : Optional
+	{method}  {static} -membersOf ( accessible : List , listContext : FacetContext , key : String ) : List
 	{method}  {static} -nullSafeSortValue ( value : String ) : String
 	{method} -publicationsByCodexId () : Map
+	{method} -recordFilterUsage ( criteria : CatalogFilterCriteria , knownCosms : Map , facetContexts : Map ) : void
 	{method} -requireSource ( area : CatalogArea ) : AreaSource
 	{method} -resolveEmbeddedReferences ( rawDescriptor : CatalogCategoryDescriptor , entry : CatalogEntry ) : Map
 	{method} -resolvePerkGroupMembers ( group : CatalogEntry ) : List
@@ -154,6 +160,9 @@ class CatalogBrowseService {
 	{method} ~sources () : Map
 	{method} -tagIndex ( area : CatalogArea , entries : List ) : TagIndex
 	{method}  {static} ~taggable ( area : CatalogArea ) : boolean
+	{method}  {static} -usedCosmOptions ( options : List , entries : List ) : List
+	{method}  {static} -usedFacetOptions ( options : List , context : FacetContext , entries : List ) : List
+	{method}  {static} -withoutGrouping ( criteria : CatalogFilterCriteria , dimension : GroupingDimension ) : CatalogFilterCriteria
 }
 
 

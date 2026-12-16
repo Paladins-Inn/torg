@@ -20,6 +20,10 @@ include::partial$config.adoc[]
   `CatalogBrowseQuery`, `CodexOverviewQuery`, `CatalogReferenceQuery`) und getriebenen Ports
   (`CatalogPersistencePort`, `CallerProductsPort`, `CatalogAccessObserver`,
   `CatalogUsageObserver`) sowie deren framework-unabhängigen Use-Case-Implementierungen.
+  `CatalogBrowseQuery.browseMembers` liefert die Mitglieder einer Liste (Zauber einer Zauberliste,
+  Wunder einer Wunderliste, Kräfte einer Kräfteliste, Perks einer Perk-Gruppe) als Tabelle des
+  Mitgliederbereichs (`CatalogArea.memberArea()`). Liste und Mitglieder liest sie nur über
+  `RestrictedCatalogQuery` ({adr-019}); sie zählt keine Nutzung.
   Enthält außerdem die DriveThruRPG-Integration und die API-Key-Sicherheitskomponenten als
   äußere Framework-Adapter ({adr-015}). Keine `@Transactional`-Annotation — durchgesetzt durch
   `ApplicationPurityArchitectureTest` und `TransactionBoundaryArchitectureTest`.

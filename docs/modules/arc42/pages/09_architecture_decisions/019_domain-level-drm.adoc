@@ -65,6 +65,9 @@ port. In-text censoring uses the same effective set. No role grants an implicit 
 === HTTP contract
 
 * Lists and cosm-filtered lists contain only granted entries; they never contain teasers.
+* The member table of a spell list, miracle list, power list, or perk group (`CatalogBrowseQuery.browseMembers`)
+  contains only granted members, and only of a list that the caller may read. It reads the list and its members
+  through `RestrictedCatalogQuery`.
 * A granted single entry returns `200` with the unchanged detail DTO.
 * A single entry that exists but is not owned returns `403` with a closed purchase teaser:
   `id`, `name`, `type` and the sorted `requiredProducts` (each with its publication
@@ -121,5 +124,19 @@ A Liquibase data migration ("migrate" phase, {adr-011}) closes the known data ga
   and the counter make such gaps visible to operators.
 * Characterization fixtures change for ownership filtering, the data correction and the
   effective free tier; response shapes of successful responses remain unchanged.
+
+== Changelog
+
+The following table lists the changes of this ADR ({adr-001}).
+
+.Changes of ADR-019
+[cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Date | Change
+| 2026-12-16
+| Member tables of lists (`CatalogBrowseQuery.browseMembers`) contain only granted members of readable lists.
+| 2026-11-15
+| Decision accepted.
+|===
 
 <<<

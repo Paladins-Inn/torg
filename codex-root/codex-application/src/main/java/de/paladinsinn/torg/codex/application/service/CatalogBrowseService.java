@@ -63,7 +63,9 @@ import java.util.function.Function;
 
 /**
  * Framework-free implementation of {@link CatalogBrowseQuery} serving all 17 catalog areas
- * uniformly over their existing restricted and public driving ports (FR-016, D5).
+ * uniformly over their existing restricted and public driving ports (FR-016, D5). The members of a list
+ * ({@link #browseMembers(CatalogArea, String, CatalogFilterCriteria)}) are read through the same sources
+ * (ADR-019).
  */
 public final class CatalogBrowseService implements CatalogBrowseQuery {
 
@@ -291,37 +293,108 @@ public final class CatalogBrowseService implements CatalogBrowseQuery {
     @Override
     public CatalogBrowseResult browse(final CatalogArea area, final CatalogFilterCriteria rawCriteria) {
         CatalogFilterCriteria criteria = rawCriteria == null ? CatalogFilterCriteria.empty() : rawCriteria;
+        return browseInternal(area, criteria, true, null);
+    }
+
+    @Override
+    public Optional<CatalogBrowseResult> browseMembers(
+            final CatalogArea listArea, final String listKey, final CatalogFilterCriteria rawCriteria) {
+        CatalogArea memberArea = listArea.memberArea().orElseThrow(
+                () -> new IllegalArgumentException("Catalog area " + listArea + " has no member area"));
+        // Every list area groups its members by its own dimension (CatalogArea#memberArea()).
+        GroupingDimension dimension = listArea.selfGroupingDimension().orElseThrow();
+        CatalogFilterCriteria criteria = withoutGrouping(
+                rawCriteria == null ? CatalogFilterCriteria.empty() : rawCriteria, dimension);
+        return memberKey(listArea, listKey)
+                .map(key -> browseInternal(memberArea, criteria, false, new MemberScope(dimension, key)));
+    }
+
+    /**
+     * The members of one list: the entries of the member area whose keys in {@code dimension} contain {@code key}.
+     *
+     * @param dimension the grouping dimension of the list area
+     * @param key       the grouping key of the list in that dimension
+     */
+    private record MemberScope(GroupingDimension dimension, String key) {
+    }
+
+    /**
+     * Resolves a list among the lists the caller may read, without recording usage, and returns its grouping key.
+     *
+     * <p>Spell, miracle, and power lists match their members by the canonical slug of the list among the readable
+     * lists, like the list facet of the member area. Perks name their group in a free-text field, so a perk group
+     * matches its members by its normalised slug; a canonical slug with a suffix for a duplicate group slug would
+     * match no perk.
+     *
+     * @param listArea the list area
+     * @param listKey  canonical slug, slug, or UUID of the list
+     * @return the grouping key of the list, or {@link Optional#empty()} when the caller may read no such list
+     */
+    private Optional<String> memberKey(final CatalogArea listArea, final String listKey) {
+        List<? extends CatalogEntry> lists = requireSource(listArea).peekAll();
+        Map<UUID, String> canonicalSlugs = CatalogSlugs.resolveCanonicalSlugs(
+                lists, CatalogEntry::id, CatalogEntry::slug);
+        Optional<UUID> id = CatalogSlugs.tryParseUuid(listKey);
+        String slug = CatalogSlugs.normalize(listKey);
+        return lists.stream()
+                .filter(list -> id.map(list.id()::equals)
+                        .orElseGet(() -> slug.equals(canonicalSlugs.get(list.id()))))
+                .findFirst()
+                .map(list -> listArea == CatalogArea.PERK_GROUP
+                        ? CatalogSlugs.normalize(list.slug())
+                        : canonicalSlugs.get(list.id()));
+    }
+
+    private static CatalogFilterCriteria withoutGrouping(
+            final CatalogFilterCriteria criteria, final GroupingDimension dimension) {
+        Map<GroupingDimension, Set<String>> groupings = new EnumMap<>(GroupingDimension.class);
+        groupings.putAll(criteria.groupings());
+        groupings.remove(dimension);
+        return new CatalogFilterCriteria(criteria.query(), criteria.cosms(), groupings, criteria.sortKey(),
+                criteria.direction(), criteria.publication(), criteria.tags());
+    }
+
+    /**
+     * Browses an area, or the members of one list of it.
+     *
+     * @param area        the browsed area
+     * @param criteria    the criteria; for members without the dimension of the list
+     * @param recordUsage whether to record the category access and the valid cosm and grouping filters
+     * @param members     the list whose members are browsed, or {@code null} to browse the whole area
+     * @return the browse result
+     */
+    private CatalogBrowseResult browseInternal(
+            final CatalogArea area,
+            final CatalogFilterCriteria criteria,
+            final boolean recordUsage,
+            final MemberScope members) {
         AreaSource source = requireSource(area);
         CatalogCategoryDescriptor<? extends CatalogEntry> descriptor = CatalogCategoryRegistry.forArea(area);
 
-        // Triggers categoryAccessed(area) exactly once via underlying query.findAll().
-        List<? extends CatalogEntry> accessible = source.findAllWithUsage();
+        // browse triggers categoryAccessed(area) exactly once via the underlying query.findAll().
+        List<? extends CatalogEntry> accessible = recordUsage ? source.findAllWithUsage() : source.peekAll();
+        // Canonical slugs over the whole readable area, so the links match the detail pages of the area.
         Map<UUID, String> canonicalSlugs = CatalogSlugs.resolveCanonicalSlugs(
                 accessible, CatalogEntry::id, CatalogEntry::slug);
 
-        Map<String, String> knownCosms = buildKnownCosmLabels(accessible);
-        List<FacetOption> cosmOptions = buildCosmFacetOptions(descriptor, knownCosms, criteria.cosms());
-
         Map<GroupingDimension, FacetContext> facetContexts = buildFacetContexts(descriptor, accessible, criteria);
+        List<? extends CatalogEntry> entries = members == null
+                ? accessible
+                : membersOf(accessible, facetContexts.get(members.dimension()), members.key());
+
+        Map<String, String> knownCosms = buildKnownCosmLabels(entries);
+        List<FacetOption> cosmOptions = buildCosmFacetOptions(descriptor, knownCosms, criteria.cosms());
         Map<GroupingDimension, List<FacetOption>> availableFacets = new EnumMap<>(GroupingDimension.class);
         facetContexts.forEach((dim, ctx) -> availableFacets.put(dim, ctx.options()));
-
-        // Record cosm and grouping filter metrics only for valid known catalog keys (Guarantee B2).
-        for (String requestedCosm : criteria.cosms()) {
-            if (knownCosms.containsKey(requestedCosm)) {
-                usageObserver.cosmAccessed(requestedCosm);
-            }
+        if (members != null) {
+            cosmOptions = usedCosmOptions(cosmOptions, entries);
+            availableFacets.remove(members.dimension());
+            availableFacets.replaceAll((dim, options) -> usedFacetOptions(options, facetContexts.get(dim), entries));
         }
-        criteria.groupings().forEach((dim, requestedValues) -> {
-            FacetContext ctx = facetContexts.get(dim);
-            if (ctx != null) {
-                for (String val : requestedValues) {
-                    if (ctx.validKeys().contains(val)) {
-                        usageObserver.groupingAccessed(dim, val);
-                    }
-                }
-            }
-        });
+
+        if (recordUsage) {
+            recordFilterUsage(criteria, knownCosms, facetContexts);
+        }
 
         ResolvedPublicationFilter pubFilter = resolvePublicationFilter(area, criteria.publication());
         List<? extends CatalogEntry> scopedEntries;
@@ -332,7 +405,7 @@ public final class CatalogBrowseService implements CatalogBrowseQuery {
         } else if (pubFilter.selection() instanceof PublicationSelection.Selected) {
             List<CatalogEntry> matched = new ArrayList<>();
             Set<UUID> seen = new HashSet<>();
-            for (CatalogEntry entry : accessible) {
+            for (CatalogEntry entry : entries) {
                 if (belongsToPublication(entry, pubFilter.assignmentKey()) && seen.add(entry.id())) {
                     matched.add(entry);
                 }
@@ -340,11 +413,11 @@ public final class CatalogBrowseService implements CatalogBrowseQuery {
             scopedEntries = matched;
             totalAccessible = matched.size();
         } else {
-            scopedEntries = accessible;
-            totalAccessible = accessible.size();
+            scopedEntries = entries;
+            totalAccessible = entries.size();
         }
 
-        TagIndex tags = tagIndex(area, accessible);
+        TagIndex tags = tagIndex(area, entries);
         List<FacetOption> tagOptions = tags.options(criteria.tags());
         List<CatalogEntry> filtered = scopedEntries.stream()
                 .filter(entry -> matchesCriteria(entry, descriptor, criteria, facetContexts))
@@ -367,6 +440,53 @@ public final class CatalogBrowseService implements CatalogBrowseQuery {
                 criteria,
                 pubFilter.selection(),
                 tagOptions);
+    }
+
+    /** Records the requested cosm and grouping filters, but only for valid known catalog keys (Guarantee B2). */
+    private void recordFilterUsage(
+            final CatalogFilterCriteria criteria,
+            final Map<String, String> knownCosms,
+            final Map<GroupingDimension, FacetContext> facetContexts) {
+        for (String requestedCosm : criteria.cosms()) {
+            if (knownCosms.containsKey(requestedCosm)) {
+                usageObserver.cosmAccessed(requestedCosm);
+            }
+        }
+        criteria.groupings().forEach((dim, requestedValues) -> {
+            FacetContext ctx = facetContexts.get(dim);
+            if (ctx != null) {
+                for (String val : requestedValues) {
+                    if (ctx.validKeys().contains(val)) {
+                        usageObserver.groupingAccessed(dim, val);
+                    }
+                }
+            }
+        });
+    }
+
+    /** The entries whose keys in the list dimension contain the key of the list, in their original order. */
+    private static List<CatalogEntry> membersOf(
+            final List<? extends CatalogEntry> accessible, final FacetContext listContext, final String key) {
+        return accessible.stream()
+                .filter(entry -> listContext.entryKeysExtractor().apply(entry).contains(key))
+                .map(CatalogEntry.class::cast)
+                .toList();
+    }
+
+    /** The cosm options that at least one of the entries belongs to. */
+    private static List<FacetOption> usedCosmOptions(
+            final List<FacetOption> options, final List<? extends CatalogEntry> entries) {
+        Set<String> used = new HashSet<>();
+        entries.forEach(entry -> used.addAll(entry.cosmSlugs()));
+        return options.stream().filter(option -> used.contains(option.key())).toList();
+    }
+
+    /** The facet options that at least one of the entries carries. */
+    private static List<FacetOption> usedFacetOptions(
+            final List<FacetOption> options, final FacetContext context, final List<? extends CatalogEntry> entries) {
+        Set<String> used = new HashSet<>();
+        entries.forEach(entry -> used.addAll(context.entryKeysExtractor().apply(entry)));
+        return options.stream().filter(option -> used.contains(option.key())).toList();
     }
 
     /** Whether entries of an area carry tags (ADR-035): every editable category except tags and publications. */
