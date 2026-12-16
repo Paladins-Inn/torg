@@ -1,0 +1,119 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "bootstrap-sha": "9156ff158fc6b4096ccc954eb62daab74ba2a46c",
+  "separate-pull-requests": true,
+  "include-component-in-tag": true,
+  "include-v-in-tag": true,
+  "tag-separator": "/",
+  "changelog-sections": [
+    {
+      "type": "feat",
+      "section": "Features"
+    },
+    {
+      "type": "fix",
+      "section": "Bugfixes"
+    },
+    {
+      "type": "perf",
+      "section": "Performance"
+    },
+    {
+      "type": "deps",
+      "section": "Dependencies"
+    },
+    {
+      "type": "revert",
+      "section": "Reverts"
+    },
+    {
+      "type": "chore",
+      "section": "Chores"
+    },
+    {
+      "type": "docs",
+      "section": "Documentation",
+      "hidden": true
+    },
+    {
+      "type": "style",
+      "section": "Styles",
+      "hidden": true
+    },
+    {
+      "type": "refactor",
+      "section": "Refactoring",
+      "hidden": true
+    },
+    {
+      "type": "test",
+      "section": "Tests",
+      "hidden": true
+    },
+    {
+      "type": "build",
+      "section": "Build",
+      "hidden": true
+    },
+    {
+      "type": "ci",
+      "section": "Continuous Integration",
+      "hidden": true
+    }
+  ],
+  "packages": {
+    "spring-boot-starter-parent": {
+      "release-type": "maven",
+      "component": "spring-boot-starter-parent",
+      "release-as": "5.0.0",
+      "extra-files": [
+        {
+          "type": "xml",
+          "path": "/codex-root/torg-codex/pom.xml",
+          "xpath": "/*[local-name()='project']/*[local-name()='parent']/*[local-name()='version']"
+        },
+        {
+          "type": "xml",
+          "path": "/dcis-root/dcis/pom.xml",
+          "xpath": "/*[local-name()='project']/*[local-name()='parent']/*[local-name()='version']"
+        }
+      ]
+    },
+    "core-root": {
+      "release-type": "maven",
+      "component": "core",
+      "release-as": "1.0.0",
+      "extra-files": [
+        {
+          "type": "xml",
+          "path": "/pom.xml",
+          "xpath": "/*[local-name()='project']/*[local-name()='properties']/*[local-name()='core.version']"
+        }
+      ]
+    },
+    "codex-root": {
+      "release-type": "maven",
+      "component": "codex",
+      "release-as": "1.5.0",
+      "extra-files": [
+        {
+          "type": "xml",
+          "path": "/pom.xml",
+          "xpath": "/*[local-name()='project']/*[local-name()='properties']/*[local-name()='torg-codex.version']"
+        }
+      ]
+    },
+    "dcis-root": {
+      "release-type": "maven",
+      "component": "dcis",
+      "release-as": "2.0.0",
+      "extra-files": [
+        {
+          "type": "xml",
+          "path": "/pom.xml",
+          "xpath": "/*[local-name()='project']/*[local-name()='properties']/*[local-name()='dcis.version']"
+        }
+      ]
+    }
+  }
+}

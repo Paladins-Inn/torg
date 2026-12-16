@@ -1,9 +1,9 @@
 # Changelog: Torg Codex (`codex-root`)
 
-All notable changes of the Torg Codex modules. Each version has the subsections Breaking Features, Features,
-Bugfixes and Chores (constitution, section 7); commits follow Conventional Commits.
+All notable changes of the Torg Codex modules. release-please writes the entries of each release
+from the Conventional Commits (ADR-048). The entries up to the first automated release were written by hand.
 
-## Work in Progress
+## 1.5.0 (Changes Recorded by Hand Before the Release Automation)
 
 ### Breaking Features
 

@@ -16,6 +16,7 @@ on:
       # for example in dcis-root/ or docs/, skip this build.
       - 'codex-root/**'
       - 'core-root/**'
+      - 'spring-boot-starter-parent/**'
       - 'pom.xml'
       - '.mvn/**'
       - 'mvnw'
@@ -25,6 +26,7 @@ on:
     paths:
       - 'codex-root/**'
       - 'core-root/**'
+      - 'spring-boot-starter-parent/**'
       - 'pom.xml'
       - '.mvn/**'
       - 'mvnw'

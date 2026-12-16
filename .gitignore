@@ -1,6 +1,8 @@
 ### Maven ###
 .mvn/wrapper/maven-wrapper.jar
 target/
+# flatten-maven-plugin (ADR-048)
+.flattened-pom.xml
 !**/src/main/**/target/
 !**/src/test/**/target/
 ### jte ###

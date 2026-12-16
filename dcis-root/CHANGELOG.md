@@ -1,9 +1,9 @@
 # Changelog: Delphi Council Information System (`dcis-root`)
 
-All notable changes of the DCIS modules. Each version has the subsections Breaking Features, Features, Bugfixes and
-Chores (constitution, section 7); commits follow Conventional Commits.
+All notable changes of the DCIS modules. release-please writes the entries of each release from the Conventional
+Commits (ADR-048). The entries up to the first automated release were written by hand.
 
-## Work in Progress
+## 2.0.0 (Changes Recorded by Hand Before the Release Automation)
 
 ### Breaking Features
 
@@ -62,7 +62,7 @@ Chores (constitution, section 7); commits follow Conventional Commits.
 * The JaCoCo coverage gate comes from the shared parent `spring-boot-starter-parent` (ADR-039); `dcis` no longer
   declares its own.
 
-## Version 1.4.0 (2026-12-15)
+## 1.4.0 (2026-12-15)
 
 ### Chores
 

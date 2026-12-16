@@ -16,6 +16,7 @@ on:
       # codex-root, and the build setup of the reactor (ADR-036). Other changes, for example in docs/, skip this build.
       - 'dcis-root/**'
       - 'core-root/**'
+      - 'spring-boot-starter-parent/**'
       - 'codex-root/codex-domain/**'
       - 'codex-root/pom.xml'
       - 'pom.xml'
@@ -27,6 +28,7 @@ on:
     paths:
       - 'dcis-root/**'
       - 'core-root/**'
+      - 'spring-boot-starter-parent/**'
       - 'codex-root/codex-domain/**'
       - 'codex-root/pom.xml'
       - 'pom.xml'

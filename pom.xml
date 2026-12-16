@@ -4,8 +4,7 @@
   ~ SPDX-License-Identifier: AGPL-3.0-or-later
   -->
 
-<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
   <packaging>pom</packaging>
 
@@ -19,6 +18,9 @@
     <module>codex-root</module>
     <module>core-root</module>
     <module>dcis-root</module>
+    <!-- The shared parent of the applications (ADR-039). It does not inherit this POM; it is a release component of
+         its own (ADR-048). -->
+    <module>spring-boot-starter-parent</module>
   </modules>
 
   <url/>
@@ -55,6 +57,10 @@
          -DskipITs alone still skips only the integration tests (the command line wins over POM properties). -->
     <skipTests>false</skipTests>
     <skipITs>${skipTests}</skipITs>
+    <!-- torg-root is the build parent of the reactor, not a release component (ADR-048): it is never published. The
+         components core-root, codex-root, and dcis-root override this with torg.deploy.skip.<component>, which the
+         workflow maven-packages.yml sets for a release version that GitHub Packages already holds. -->
+    <maven.deploy.skip>true</maven.deploy.skip>
   </properties>
 
   <dependencyManagement>
@@ -251,6 +257,36 @@
         </plugin>
       </plugins>
     </pluginManagement>
+    <plugins>
+      <!-- Published POMs are self-contained (ADR-048): flatten replaces the parent torg-root, the properties, and the
+           dependency management with the resolved versions of the dependencies. A release therefore never resolves
+           through a snapshot of torg-root. -->
+      <plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>flatten-maven-plugin</artifactId>
+        <version>1.10.1</version>
+        <configuration>
+          <flattenMode>ossrh</flattenMode>
+          <updatePomFile>true</updatePomFile>
+        </configuration>
+        <executions>
+          <execution>
+            <id>flatten</id>
+            <phase>process-resources</phase>
+            <goals>
+              <goal>flatten</goal>
+            </goals>
+          </execution>
+          <execution>
+            <id>flatten-clean</id>
+            <phase>clean</phase>
+            <goals>
+              <goal>clean</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
   </build>
 
   <profiles>

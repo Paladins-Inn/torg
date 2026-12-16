@@ -1,19 +1,20 @@
 # Publishes the public Maven artefacts that the private repository Paladins-Inn/torg-data-closed builds against
 # (ADR-047) to GitHub Packages of this repository, https://maven.pkg.github.com/Paladins-Inn/torg:
 #
-# * the data modules codex-data-open and dcis-data-open, and everything they need from this reactor (Maven -am):
-#   codex-domain, codex-application, codex-data, dcis-domain, dcis-application, dcis-data, codex-data-test, and the
-#   parent POMs torg-root, codex-root, and dcis-root;
+# * the data modules codex-data-open and dcis-data-open, and everything they need from this reactor (Maven -am);
 # * the shared parent spring-boot-starter-parent (ADR-039).
 #
+# The published POMs are flattened (ADR-048): they have no parent and name the resolved versions of their
+# dependencies. torg-root, the build parent of the reactor, is never published.
+#
 # The versions of the POMs decide what is published: snapshots on every run, a release version once. GitHub Packages
-# refuses to overwrite a release version, so the job publishes the shared parent (ADR-039) only if its version is a
-# snapshot or not yet published. A published release POM that differs from the checkout gives a warning: a changed
-# parent needs a new version.
+# refuses to overwrite a release version, so the job skips a release component (core, codex, dcis, or the shared
+# parent) whose release version GitHub Packages already holds. This happens between the merge of a release pull
+# request and the merge of the following snapshot pull request of release-please (release-please.yml).
 #
 # No POM of this repository holds a distributionManagement: the deploy target exists only in this workflow. The
 # private repository inherits the shared parent, and an inherited deploy target could publish protected data there.
-#
+
 name: Maven Packages
 
 on:
@@ -24,6 +25,7 @@ on:
       - 'codex-root/**'
       - 'core-root/**'
       - 'dcis-root/**'
+      - 'spring-boot-starter-parent/**'
       - 'pom.xml'
       - '.mvn/**'
       - 'mvnw'
@@ -42,9 +44,6 @@ env:
   PACKAGES_ID: github-torg
   PACKAGES_URL: https://maven.pkg.github.com/${{ github.repository }}
   DATA_MODULES: ':codex-data-open,:dcis-data-open'
-  PARENT_MODULE: ':spring-boot-starter-parent'
-  PARENT_PATH: de/paladins-inn/torg/core/spring-boot-starter-parent
-  PARENT_POM: core-root/spring-boot-starter-parent/pom.xml
 
 jobs:
   deploy:
@@ -53,14 +52,16 @@ jobs:
     permissions:
       contents: read
       packages: write
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
     steps:
     - name: Checkout repository
       uses: actions/checkout@v7
 
     # setup-java writes the server github-torg to settings.xml. The settings hold only the names of the environment
-    # variables; the deploy steps pass the job token of this run, which writes the packages of this repository. No
-    # third-party action sees the token.
+    # variables; Maven reads the job token of this run, which writes the packages of this repository. No third-party
+    # action sees the token.
     - name: Set up JDK 25
       uses: actions/setup-java@v6
       with:
@@ -71,31 +72,39 @@ jobs:
         server-username: GITHUB_ACTOR
         server-password: GITHUB_TOKEN
 
+    # For every release component: is its version a release that GitHub Packages already holds? The POM of the
+    # component root (or of the shared parent) stands for the whole component.
+    - name: Find published release versions
+      id: published
+      run: |
+        published() { # <module> <group path> <artifactId>
+          local version
+          version="$(./mvnw -B -q help:evaluate -pl "$1" -Dexpression=project.version -DforceStdout)"
+          [[ "${version}" != *-SNAPSHOT ]] \
+            && curl -fsS -o /dev/null -u "${GITHUB_ACTOR}:${GITHUB_TOKEN}" \
+              "${PACKAGES_URL}/$2/$3/${version}/$3-${version}.pom" \
+            && echo "::notice::$3 ${version} is already published; this run skips it."
+        }
+        FLAGS=""
+        published :core-root de/paladins-inn/torg/core core-root && FLAGS="${FLAGS} -Dtorg.deploy.skip.core=true"
+        published :codex-root de/paladins-inn/torg/codex codex-root && FLAGS="${FLAGS} -Dtorg.deploy.skip.codex=true"
+        published :dcis-root de/paladins-inn/torg/dcis dcis-root && FLAGS="${FLAGS} -Dtorg.deploy.skip.dcis=true"
+        PARENT=true
+        published :spring-boot-starter-parent de/paladins-inn/torg/core spring-boot-starter-parent && PARENT=false
+        echo "skip-flags=${FLAGS}" >> "${GITHUB_OUTPUT}"
+        echo "parent=${PARENT}" >> "${GITHUB_OUTPUT}"
+
     # With all tests: only a green build is published.
     - name: Deploy the data modules and their reactor dependencies
       env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        SKIP_FLAGS: ${{ steps.published.outputs.skip-flags }}
       run: |
-        ./mvnw -B -ntp -U deploy -pl "${DATA_MODULES}" -am \
+        # shellcheck disable=SC2086 # SKIP_FLAGS holds several Maven arguments.
+        ./mvnw -B -ntp -U deploy -pl "${DATA_MODULES}" -am ${SKIP_FLAGS} \
           -DaltDeploymentRepository="${PACKAGES_ID}::${PACKAGES_URL}"
 
-    # After the step above, because the shared parent imports the BOM torg-root.
     - name: Deploy the shared parent
-      env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      if: steps.published.outputs.parent == 'true'
       run: |
-        VERSION="$(./mvnw -B -q help:evaluate -pl "${PARENT_MODULE}" -Dexpression=project.version -DforceStdout)"
-        PUBLISHED="${RUNNER_TEMP}/published-parent.pom"
-        if [[ "${VERSION}" != *-SNAPSHOT ]] \
-          && curl -fsS -u "${GITHUB_ACTOR}:${GITHUB_TOKEN}" -o "${PUBLISHED}" \
-            "${PACKAGES_URL}/${PARENT_PATH}/${VERSION}/spring-boot-starter-parent-${VERSION}.pom"; then
-          if cmp -s "${PUBLISHED}" "${PARENT_POM}"; then
-            echo "::notice::spring-boot-starter-parent ${VERSION} is already published and unchanged."
-          else
-            echo "::warning::spring-boot-starter-parent ${VERSION} is already published with different content." \
-              "GitHub Packages keeps the published POM; a changed shared parent needs a new version."
-          fi
-          exit 0
-        fi
-        ./mvnw -B -ntp deploy -pl "${PARENT_MODULE}" \
+        ./mvnw -B -ntp deploy -pl :spring-boot-starter-parent \
           -DaltDeploymentRepository="${PACKAGES_ID}::${PACKAGES_URL}"

@@ -1,14 +1,9 @@
 # Changelog: Torg core (`core-root`)
 
-All notable changes of the shared Torg core modules. Each version has the subsections Breaking Features, Features,
-Bugfixes and Chores (constitution, section 7); commits follow Conventional Commits.
+All notable changes of the shared Torg core modules. release-please writes the entries of each release
+from the Conventional Commits (ADR-048). The entries up to the first automated release were written by hand.
 
-## Work in Progress
-
-### Breaking Features
-
-* `spring-boot-starter-parent` has a SemVer version of its own, `5.0.0-SNAPSHOT`, instead of the Spring Boot version
-  `4.2.0` (ADR-039). It uses Spring Boot 4.2.0. Modules that inherit it change their parent version.
+## 1.0.0 (Changes Recorded by Hand Before the Release Automation)
 
 ### Features
 

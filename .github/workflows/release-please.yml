@@ -1,0 +1,49 @@
+# Release automation (ADR-048): release-please reads the Conventional Commits on main and keeps one release pull
+# request for each release component (release-please-config.json):
+#
+#   spring-boot-starter-parent  tag spring-boot-starter-parent/v<version>
+#   core-root                   tag core/v<version>
+#   codex-root                  tag codex/v<version>
+#   dcis-root                   tag dcis/v<version>
+#
+# A release pull request sets the release version in the POMs and in the version properties of the root POM and
+# writes the changelog of the component. Merging it creates the tag and the GitHub release. The next run opens a
+# pull request that moves the component to the next -SNAPSHOT version.
+#
+# The job uses the GITHUB_TOKEN of the run (project owner decision): the pull requests, tags, and releases it creates
+# start no other workflow. The merge of a release pull request is a push to main by a user, so it starts the usual
+# workflows (maven-packages.yml and the image workflows) with the release version.
+#
+# The repository setting "Allow GitHub Actions to create and approve pull requests" must be on.
+
+name: Release Please
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+# One run at a time: two runs must not update the same release pull request.
+concurrency:
+  group: release-please
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  release-please:
+    name: Release Pull Requests
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+
+    steps:
+    # Pinned to the commit of v5.0.3 (bundles release-please 17.12).
+    - name: Release Please
+      uses: googleapis/release-please-action@551209b7dd10cb61b2fbcdce28aa097d1e689759 # v5.0.3
+      with:
+        token: ${{ secrets.GITHUB_TOKEN }}
+        config-file: release-please-config.json
+        manifest-file: .release-please-manifest.json
