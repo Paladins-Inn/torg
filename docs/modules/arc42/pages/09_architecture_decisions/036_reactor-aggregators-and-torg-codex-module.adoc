@@ -36,7 +36,7 @@ shared Torg core modules. The product and deployment name of the application, ho
 . **DCIS aggregator.** The four DCIS modules live in the directory `dcis-root/`. Its `pom.xml`
   (`de.paladins-inn.torg.dcis:dcis-root`, packaging `pom`, parent `torg-root`) lists them as
   modules and is the parent POM of `dcis-domain`, `dcis-application`, and `dcis-data`. The application module `dcis`
-  uses the shared parent `core-root/spring-boot-starter-parent` ({adr-039}) and is only aggregated. The module
+  uses the shared parent `spring-boot-starter-parent` ({adr-039}) and is only aggregated. The module
   names, artifactIds and packages are unchanged. `dcis-root/` also lists the data modules `dcis-data-test` and
   `dcis-data-open` ({adr-047}).
 . **Torg core aggregator.** `torg-domain` and `torg-application` live in the directory `core-root/`. Its
@@ -45,12 +45,14 @@ shared Torg core modules. The product and deployment name of the application, ho
 . **Torg Codex aggregator.** `codex-domain`, `codex-application`, `codex-data` and `torg-codex` live in the
   directory `codex-root/`. Its `pom.xml` (`de.paladins-inn.torg.codex:codex-root`, packaging `pom`, parent
   `torg-root`) lists them as modules and is the parent POM of the three `codex-*` modules. `torg-codex`
-  uses the shared parent `core-root/spring-boot-starter-parent` ({adr-039}) and is only aggregated. `codex-root/`
+  uses the shared parent `spring-boot-starter-parent` ({adr-039}) and is only aggregated. `codex-root/`
   also lists the data modules `codex-data-test` and `codex-data-open` ({adr-047}).
 . **Protected data modules.** `codex-data-closed` and `dcis-data-closed` live in the private repository
   `torg-data-closed`, not in this reactor ({adr-047}).
-. **Root POM.** The root POM lists only the aggregators `codex-root`, `core-root` and `dcis-root`. It keeps the managed dependency versions and the shared build
-  configuration (Java profile, JaCoCo gate, Checkstyle), which the aggregators pass on to their modules.
+. **Root POM.** The root POM lists the aggregators `codex-root`, `core-root`, and `dcis-root` and the shared parent
+  `spring-boot-starter-parent`. It keeps the managed dependency versions and the shared build configuration (Java
+  profile, JaCoCo gate, Checkstyle, flattening of the published POMs), which the aggregators pass on to their modules.
+  It is never published, and its version is not a release version ({adr-048}).
 . **torg-codex application module.** The Spring Boot application module of the Torg Codex is renamed
   from `codex` to `torg-codex` (directory and artifactId), matching the product and deployment name.
   `codex-domain`, `codex-application` and `codex-data` keep their names.
@@ -110,6 +112,8 @@ The following table lists the changes of this ADR.
 |===
 | Date | Change
 | 2026-12-16
+| The shared parent moves to the top level and the root POM lists it. The root POM is never published ({adr-048}).
+| 2026-12-16
 | The build cache always runs `install` and `deploy`, also for a restored module; a build that installs modules for
 another repository runs `clean`.
 | 2026-12-16
@@ -124,7 +128,7 @@ another repository runs `clean`.
 | 2026-12-16
 | Cross-ADR amendment wording replaced by a reference; the change is in ADR-033.
 | 2026-12-14
-| `torg-codex` and `dcis` use the shared parent `core-root/spring-boot-starter-parent` ({adr-039}).
+| `torg-codex` and `dcis` use the shared parent `spring-boot-starter-parent` ({adr-039}).
 | 2026-12-13
 | Decision proposed.
 |===

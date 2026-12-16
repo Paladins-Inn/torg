@@ -149,6 +149,7 @@ The project is a Maven Reactor with strict Hexagonal Architecture boundaries enf
 | 045 | `045_file-based-articles.adoc` |
 | 046 | `046_gated-assets-as-image-volume.adoc` |
 | 047 | `047_data-management.adoc` |
+| 048 | `048_release-versioning-with-release-please.adoc` |
 
 > This index MUST be kept in sync whenever an ADR is added, renamed, or superseded.
 
@@ -196,9 +197,9 @@ The project is a Maven Reactor with strict Hexagonal Architecture boundaries enf
 ## 7. Versioning
 
 1. This constitution is versioned separately from the codebase. The version number is updated whenever there are changes to the rules or principles outlined in this document.
-2. The codebase versioning follows semantic versioning, with major, minor, and patch versions. The version number is updated according to the nature of the changes made to the codebase.
-3. core-root, dcis-root, codex-root will be versioned independently. Development of each module will follow its own versioning scheme, and the version number will be updated according to the changes made to that specific module.
-4. Handle a CHANGELOG.md file in each module root (core-root/CHANGELOG.md, dcis-root/CHANGELOG.md, codex-root/CHANGELOG.md) to track changes and updates to that module. The changelog should include the version number, date of release, and a summary of the changes made in that version. There are subsections for each version for Breaking Features, Features, Bugfixes, Chores.
+2. The codebase uses pure semantic versioning for releases and `-SNAPSHOT` versions between releases. release-please derives each version from the Conventional Commits (ADR-048). Versions MUST NOT be changed by hand.
+3. `spring-boot-starter-parent`, `core-root`, `codex-root`, and `dcis-root` are release components with independent versions, tags (`<component>/v<version>`), and releases (ADR-048). The root POM `torg-root` is never published.
+4. release-please writes the `CHANGELOG.md` of each release component (`spring-boot-starter-parent/`, `core-root/`, `codex-root/`, `dcis-root/`) from the Conventional Commits (ADR-048). These changelogs MUST NOT be edited by hand; the entries up to the first automated release stay as written. A change of the Spring Boot version is a commit of type `deps` that names the version.
 5. Changes to torg-codex and codex-data need also update the changelog in torg-codex/src/main/resources/articles/changelog.md by adding the entries below the ""## Work in Progress" section. Before releasing the section needs to be renamed to the version number and the date of release.
 6. Use Conventional Commits for commit messages to ensure consistency and clarity in the changelog. Each commit message should follow the format: `<type>(<scope>): <description>`, where `<type>` is one of `feat`, `fix`, `chore`, `docs`, `style`, `refactor`, `perf`, or `test`. The `<scope>` is optional and can be used to indicate the area of the codebase affected by the change (e.g. dcis, codex, core). The `<description>` should be a brief summary of the change made.
 
@@ -217,4 +218,4 @@ This section summarises the writing standard for technical documentation. The co
 9. **Structure and references:** Write headings as short noun phrases in title case, and emphasise with bold only. Start each page with a short introduction. Link instead of copying text, and cite external sources only through the attributes of the shared bibliography. Wrap AsciiDoc source at about 120 characters, and place `include::partial$config.adoc[]` directly below the page title.
 10. **Commits:** Documentation changes, including style-only fixes, use the Conventional Commits type `docs`.
 
-**Version**: 3.21.0 | **Base Ratified**: 2026-08-15 | **Last Amended**: 2026-12-16
+**Version**: 3.22.0 | **Base Ratified**: 2026-08-15 | **Last Amended**: 2026-12-16

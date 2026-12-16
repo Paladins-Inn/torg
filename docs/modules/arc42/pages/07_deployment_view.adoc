@@ -179,8 +179,9 @@ After it, the following applies to every system `<system>`, today `codex` and `d
 The GitHub workflow `maven-packages.yml` publishes the Maven artifacts that `torg-data-closed` builds against to GitHub
 Packages of this repository (`https://maven.pkg.github.com/Paladins-Inn/torg`). On every push to `main`, it deploys
 `codex-data-open`, `dcis-data-open`, their reactor dependencies, and the shared parent `spring-boot-starter-parent`
-({adr-039}), after a full build with tests. A release version is published once. The deploy target exists only in the
-workflow, so the private repository cannot inherit it.
+({adr-039}), after a full build with tests. A release version is published once. The published POMs are flattened:
+they have no parent and name the resolved versions of their dependencies ({adr-048}). The deploy target exists only in
+the workflow, so the private repository cannot inherit it.
 
 == Discord
 

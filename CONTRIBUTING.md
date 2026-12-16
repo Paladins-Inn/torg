@@ -187,15 +187,38 @@ the git-ignored protected data, its entries contain that data.
 The GitHub workflows build only what a change affects:
 
 - `torg-codex-container.yml` and `dcis-container.yml` start for changes of their system, of `core-root/`, of the
-  root `pom.xml`, of `.mvn/`, of `mvnw`, or of the workflow itself. The DCIS workflow also starts for changes of
+  shared parent `spring-boot-starter-parent/`, of the root `pom.xml`, of `.mvn/`, of `mvnw`, or of the workflow
+  itself. The DCIS workflow also starts for changes of
   `codex-domain`. Each builds only its application with `-pl :<module> -am`.
 - `torg-codex-db-update.yml` starts only for changes of the inputs of its image: the changelogs, the migration code,
   the image build, the POMs on the path to the root, `.mvn/`, and `mvnw`.
-- `release.yml` starts by hand and builds the full reactor.
+- `maven-packages.yml` starts for changes of the reactor on `main`. It publishes the Maven artifacts that
+  `torg-data-closed` builds against to GitHub Packages, after a full build of these modules with tests.
+- `release-please.yml` starts for every push to `main` and keeps the release pull requests of release-please up to
+  date (ADR-048). It builds nothing.
 
 CI switches the build cache off. Every workflow sets the environment variable
 `MAVEN_ARGS: -Dmaven.build.cache.enabled=false`, which Maven reads in every call. A runner starts with an empty cache,
 so the cache would only cost time there. A release and an image MUST come from a full build without cache entries.
+
+#### Releases
+
+release-please releases the components of this repository from the Conventional Commits on `main` (ADR-048):
+`spring-boot-starter-parent`, `core-root`, `codex-root`, and `dcis-root`. Each has its own SemVer version, changelog,
+and tags such as `codex/v1.5.0`. Between releases, the versions end with `-SNAPSHOT`.
+
+1. Write every commit as a Conventional Commit. `fix` raises the patch version, `feat` the minor version, and `!` or a
+   `BREAKING CHANGE:` footer the major version. The commit counts for the components whose directories it changes.
+2. Write the commit message for the reader of the changelog: release-please copies the description of each `feat`,
+   `fix`, `perf`, `deps`, `revert`, and `chore` commit into the changelog of the component.
+3. Name the new Spring Boot version in a commit of type `deps` when the shared parent changes it, so its changelog
+   names the Spring Boot version of each release.
+4. To release a component, review and merge its release pull request `chore(main): release <component> <version>`.
+5. Merge the following snapshot pull request soon. Until then, `maven-packages.yml` skips the released component.
+6. Release a component after the components it depends on: a release MUST NOT depend on a `-SNAPSHOT` version.
+
+Do not change versions or the module changelogs by hand. The reader changelog
+`codex-root/torg-codex/src/main/resources/articles/changelog.md` stays hand-written (constitution, section 7).
 
 ### How to contribute - the Process
 

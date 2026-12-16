@@ -45,3 +45,4 @@
 :adr-045: xref:arc42:page$09_architecture_decisions/045_file-based-articles.adoc[&uparrow;ADR-045]
 :adr-046: xref:arc42:page$09_architecture_decisions/046_gated-assets-as-image-volume.adoc[&uparrow;ADR-046]
 :adr-047: xref:arc42:page$09_architecture_decisions/047_data-management.adoc[&uparrow;ADR-047]
+:adr-048: xref:arc42:page$09_architecture_decisions/048_release-versioning-with-release-please.adoc[&uparrow;ADR-048]
