@@ -37,14 +37,18 @@ shared Torg core modules. The product and deployment name of the application, ho
   (`de.paladins-inn.torg.dcis:dcis-root`, packaging `pom`, parent `torg-root`) lists them as
   modules and is the parent POM of `dcis-domain`, `dcis-application`, and `dcis-data`. The application module `dcis`
   uses the shared parent `core-root/spring-boot-starter-parent` ({adr-039}) and is only aggregated. The module
-  names, artifactIds and packages are unchanged.
+  names, artifactIds and packages are unchanged. `dcis-root/` also lists the data modules `dcis-data-test` and
+  `dcis-data-open` ({adr-047}).
 . **Torg core aggregator.** `torg-domain` and `torg-application` live in the directory `core-root/`. Its
   `pom.xml` (`de.paladins-inn.torg.core:core-root`, packaging `pom`, parent `torg-root`) lists them
   as modules and is their parent POM.
 . **Torg Codex aggregator.** `codex-domain`, `codex-application`, `codex-data` and `torg-codex` live in the
   directory `codex-root/`. Its `pom.xml` (`de.paladins-inn.torg.codex:codex-root`, packaging `pom`, parent
   `torg-root`) lists them as modules and is the parent POM of the three `codex-*` modules. `torg-codex`
-  uses the shared parent `core-root/spring-boot-starter-parent` ({adr-039}) and is only aggregated.
+  uses the shared parent `core-root/spring-boot-starter-parent` ({adr-039}) and is only aggregated. `codex-root/`
+  also lists the data modules `codex-data-test` and `codex-data-open` ({adr-047}).
+. **Protected data modules.** `codex-data-ip` and `dcis-data-ip` live in the private repository `torg-data`, not in
+  this reactor ({adr-047}).
 . **Root POM.** The root POM lists only the aggregators `codex-root`, `core-root` and `dcis-root`. It keeps the managed dependency versions and the shared build
   configuration (Java profile, JaCoCo gate, Checkstyle), which the aggregators pass on to their modules.
 . **torg-codex application module.** The Spring Boot application module of the Torg Codex is renamed
@@ -59,10 +63,12 @@ shared Torg core modules. The product and deployment name of the application, ho
 == Consequences
 
 * Paths change: the application jar is `codex-root/torg-codex/target/app.jar` (Dockerfile, `.dockerignore`,
-  CI workflow), the local environment file is `codex-root/torg-codex/.env`, the git-ignored gated artwork is
-  `codex-root/torg-codex/src/main/resources/gated/` ({adr-032}), the Torg Codex Liquibase changesets are in
-  `codex-root/codex-data/src/main/resources/db` and the DCIS Liquibase changesets are in
-  `dcis-root/dcis-data/src/main/resources/db` ({adr-011}).
+  CI workflow), the local environment file is `codex-root/torg-codex/.env`, the git-ignored gated artwork was
+  `codex-root/torg-codex/src/main/resources/gated/` ({adr-032}) and moves into `codex-data-ip` in the private
+  repository `torg-data` ({adr-046}, {adr-047}), the Torg Codex schema changesets are in
+  `codex-root/codex-data/src/main/resources/db` and the DCIS schema changesets are in
+  `dcis-root/dcis-data/src/main/resources/db` ({adr-011}). The data changesets are in the data modules
+  ({adr-047}).
 * Module-scoped Maven calls use the new names or paths, e.g. `./mvnw -pl :torg-codex -am ...` or
   `./mvnw -pl :dcis-data ...`.
 * The PlantUML class diagrams of the nested modules are written to `${project.basedir}/../../docs`.
@@ -78,6 +84,11 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-16
+| Follows {adr-047}: the gated artwork moves from `codex-root/torg-codex/src/main/resources/gated/` into
+`codex-data-ip` in `torg-data` ({adr-046}).
+| 2026-12-16
+| Follows {adr-047}: the aggregators list the public data modules; the protected data modules live in `torg-data`.
 | 2026-12-16
 | Decision accepted.
 | 2026-12-16

@@ -1,21 +1,24 @@
-= Level 2: Gemeinsame Torg-Bausteine (torg-domain, torg-application)
+= Level 2: Shared Torg Building Blocks (torg-domain, torg-application)
 include::partial$config.adoc[]
 
-Die Module `torg-domain` und `torg-application` enthalten generische Torg-Eternity-Bausteine, die
-keinem Self-Contained System gehören ({adr-033}). Sie hängen weder vom Torg Codex noch vom DCIS ab.
+The modules `torg-domain` and `torg-application` contain generic Torg Eternity building blocks that belong to no
+self-contained system ({adr-033}). They depend neither on the Torg Codex nor on the DCIS.
 
+The following table describes the two modules.
+
+.Shared Torg Building Blocks
 [cols="<.<4h,<.<8a,<.<4a",options="header",frame="topbot",grid="rows"]
 |===
-| Name | Beschreibung | Technologie
+| Name | Description | Technology
 
 | **torg-domain**
-| Framework-freie Würfel (`T20`, `T20M`, `BD` auf Basis von `Die`, `DieResult`, `LookupTable`)
-  und die `BonusChart`, portiert aus `kp-rpg-torg`. Der Zufall wird als `RandomGenerator`
-  injiziert; die Wertebereiche sind 1–20 bzw. 1–6. Paket `de.paladinsinn.torg.core.domain.dice`.
+| Framework-free dice (`T20`, `T20M`, and `BD`, based on `Die`, `DieResult`, and `LookupTable`) and the
+  `BonusChart`, ported from `kp-rpg-torg`. The randomness is injected as a `RandomGenerator`. The value ranges are
+  1–20 and 1–6, respectively. The package is `de.paladinsinn.torg.core.domain.dice`.
 | Java 25, Lombok
 
 | **torg-application**
-| Bewusst leeres Gerüst (`de.paladinsinn.torg.core.application`) für generische Torg-Use-Cases
-  und Framework-Adapter.
+| Intentionally empty skeleton (`de.paladinsinn.torg.core.application`) for generic Torg use cases and framework
+  adapters.
 | Java 25, Spring
 |===

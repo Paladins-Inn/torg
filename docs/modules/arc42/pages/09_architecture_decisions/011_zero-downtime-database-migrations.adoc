@@ -71,22 +71,23 @@ Schema migrations are executed exclusively by the **`db-updater`** project, a de
 `db-updater` is the only component authorised to modify the database schema.
 It is executed as a Kubernetes Job *before* the new application version is rolled out.
 
-The changelogs of `codex-data` and `torg-images` are packaged into the image `torg-codex-db-update`. The image derives
-from the `db-updater` base image `quay.io/paladinsinn/db-updater`, as the `db-updater` documentation prescribes (entry
-point `/app/data/changelog.yaml`, run as a job before the rollout):
+Every system, today the Torg Codex and DCIS, packages its changelogs into images as {adr-047} decides. In this list,
+`<system>` stands for the name of a system, `codex` or `dcis`:
 
-* The bundle under `/app/data` is on the classpath. The changelogs need the Liquibase custom changes of `codex-data`
-  and include the changelog of `torg-images` from the classpath. Only the application's classpath layout preserves the
-  recorded changeset file names.
-* The GitHub workflow `torg-codex-db-update.yml` builds the public variant on every changelog change. It smoke-tests
-  the image against an empty PostgreSQL database in two runs; the check fails if the second run applies a changeset.
-  It pushes the image with the version of `torg-codex` to `quay.io/paladinsinn/torg-codex-db-update`.
-* The variant with the proprietary data loads ({adr-037}) is built and pushed only locally, to the private repository
-  `quay.io/klenkes74/torg-codex-db-update`. The cluster uses this variant.
+* `<system>-data` builds the schema image `<system>-data-schema` with the schema changelogs and the custom changes.
+  The schema master of the Torg Codex also includes the changelog of `torg-images` ({adr-042}).
+* `<system>-data-open` builds the data image `<system>-data-open`. In the private repository `torg-data`,
+  `<system>-data-ip` builds the data image `<system>-data-ip` from the `open` image.
+* The job runs the generic image `quay.io/paladinsinn/db-updater`. It mounts the schema image at `/schema` and one
+  data image at `/data` as image volumes ({k8s-image-volume}). The variants differ only in the data image.
+* Every changelog and data file keeps its path below `db/`, so the recorded changeset file names do not change.
 * The Helm chart `microservice` (from 3.1.0, `dbUpdate`) renders the job as an Argo CD `PreSync` hook. The GitOps
-  values switch it on for each application.
-* Until the job is switched on, the application keeps applying the same changelogs at startup. Both use the same file
-  names and the Liquibase lock, so either may run first.
+  values switch it on for each application. DCIS gets the same job.
+* The applications contain no `liquibase-core`, so they cannot migrate at startup.
+
+Until the spec xref:specs/data-management-and-synthetic-test-data.adoc[Data Management and Synthetic Test Data] is
+implemented, the Torg Codex runs the image `torg-codex-db-update`, which bundles all changelogs, and DCIS migrates at
+startup.
 
 Details: xref:08_concepts/db-migrations.adoc#_packaging_and_running[Concept: Packaging and Running] and
 xref:07_deployment_view.adoc#_database_updater[Deployment View].
@@ -118,6 +119,8 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-16
+| Follows {adr-047}: a schema image and a data image for every system, mounted by the generic database updater job.
 | 2026-12-15
 | Added the packaging of the Torg Codex changelogs into the image `torg-codex-db-update`.
 | 2026-03-26

@@ -243,6 +243,19 @@ user name with a disabled Keycloak user ({tr010}, xref:ROOT:for-administrators/d
 
 In case, the created data also belongs to other users accounts (like notes for missions), the data ownership is shared and closing an account will transfer it to the other party involved.
 
+[[section-concepts-test-data]]
+== Test Data
+
+Tests MUST NOT use production data or real personal data ({adr-047}).
+
+* Synthetic test data contains only invented persons and invented account names, such as `test-owner`.
+* Production data appears only in the data checks of `<system>-data-open` and `<system>-data-ip` and in smoke tests
+  during a deployment.
+* This follows the data minimisation and the data protection by design of the GDPR ({gdpr}, Article 5 and
+  Article 25).
+
+The concept xref:08_concepts/testing.adoc[Testing] describes the rules for test data.
+
 
 [[section-concepts-retention-period]]
 == Retention Period

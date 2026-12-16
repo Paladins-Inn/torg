@@ -49,10 +49,13 @@ be rebuilt with the reader UI stack ({adr-020}, {adr-021}).
   (`de.paladinsinn.torg.dcis.application`); the Keycloak integration (`KeycloakGroupAuthoritiesMapper`,
   `OperativeCallerFactory`) lives in the integration package `de.paladinsinn.torg.dcis.security`.
 | `dcis-data` | JPA entities, Spring Data repository, MapStruct mapper, `JpaOperativePersistenceAdapter`,
-  `@EnableDcisData` and the DCIS Liquibase changelog (`db/changelog/dcis.changelog-master.yaml`).
+  `@EnableDcisData`, the DCIS schema changelogs, and the schema master changelog. It holds no data ({adr-047}).
 | `dcis` | Spring Boot application (`DcisApplication`), wiring of use cases and adapters, security filter
   chain, the web UI, and the REST API ({adr-043}, {adr-044}).
 |===
++
+DCIS also has the data modules of {adr-047}: `dcis-data-test` (synthetic test data), `dcis-data-open` (open data),
+and `dcis-data-ip` (protected data, in the private repository `torg-data`).
 . **Self-contained system.** DCIS owns its own database (tables `dcis_operative`,
   `dcis_operative_history`) and shares no database or synchronous API with the Torg Codex (SCS concept). The
   DCIS is multi-tenant by faction ({adr-043}).
@@ -94,8 +97,8 @@ be rebuilt with the reader UI stack ({adr-020}, {adr-021}).
   history and notes). Ownership is checked against the stored operative as well (the legacy code only checked
   the submitted namespace, allowing a player to rename a foreign operative by its id), and retiring and
   deleting require the owner or a privileged caller.
-* The DCIS changelog is not yet registered in the external `db-updater`; until then the application
-  applies it on start-up like the Torg Codex.
+* The database updater job of {adr-011} migrates the DCIS database. The DCIS application contains no
+  `liquibase-core` and no longer migrates at startup ({adr-047}).
 * The container image and the mapping of IdP identities to internal UUIDs (data protection concept) are follow-up
   work. The UI and the REST API exist ({adr-043}, {adr-044}).
 * Consolidating the Torg Codex onto `torg-domain` is out of scope.
@@ -108,6 +111,8 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-16
+| Follows {adr-047}: DCIS gains the data modules and the database updater job and no longer migrates at startup.
 | 2026-12-14
 | Images are a shared function ({adr-042}).
 | 2026-12-14

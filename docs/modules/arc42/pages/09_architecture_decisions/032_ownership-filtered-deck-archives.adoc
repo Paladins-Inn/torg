@@ -170,12 +170,13 @@ files, ~52 MiB). Card artwork added by this feature would otherwise add roughly 
 files to the repository; rather than accept that growth, the whole directory follows the same model
 as `codex-root/codex-data/orig-data/` -- proprietary binary content that exists only in a full local
 checkout and is reconstructed by a committed import script
-(`codex-root/codex-data/orig-data/import-scripts/decks_import.py`), never pushed to GitHub. The two CSVs
+(`codex-root/codex-data/orig-data/import-scripts/decks_import.py`), never pushed to the public repository. The two CSVs
 the script emits (`torg_deck.csv`, `torg_deck_card.csv`) are deck *metadata* only -- no artwork, no
-licensed card text -- and are committed, mirroring the existing `torg_publication.csv` exception in
-`.gitignore`. A consequence for operations: the deployable artifact must be built from a full working
-copy that has run the import script, since the gated assets are no longer reconstructable from the
-git history alone.
+licensed card text -- and are committed as open data in the module `codex-data-open` ({adr-047}). Tests do not read
+them; they use synthetic decks from `codex-data-test`. The gated artwork moves into the module `codex-data-ip`
+of the private repository `torg-data`, which stores it with Git LFS ({adr-046}, {adr-047}). The CI of `torg-data`
+builds the data image `codex-data-ip` with the artwork below `/data/gated/`. The deployable artifacts therefore no
+longer need a full working copy.
 
 == Consequences
 
@@ -185,7 +186,7 @@ git history alone.
   states produce galleries and archives whose card sets differ and whose ZIP byte streams are
   pairwise different (not merely differently labelled) -- satisfying constitution Principle VIII's
   requirement that byte-identical outputs across ownership states do not count as proof of
-  censoring.
+  censoring. These tests use synthetic decks and synthetic asset fixtures ({adr-047}).
 * `CatalogAreaTest` and `GatedResourceControllerTest` are each modified in one narrow, approved way;
   no other existing test changes.
 * `codex-root/torg-codex/src/test/resources/contracts/freeze-list.md` gains no new entries: every deck-adjacent class
@@ -216,9 +217,27 @@ git history alone.
   growth (52 MiB -> ~470 MiB) disproportionate to a game-content-hosting application; the proprietary
   `orig-data/` precedent was extended to cover it instead.
 
+== Changelog
+
+The following table lists the changes of this ADR ({adr-001}).
+
+.Changes of ADR-032
+[cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Date | Change
+| 2026-12-16
+| Follows {adr-047}: the gated artwork moves into `codex-data-ip` in `torg-data`, and the CI of `torg-data` builds
+the data image that ships it; a full working copy is no longer needed for the deployable artifacts ({adr-046}).
+| 2026-12-16
+| Follows {adr-047}: the deck metadata is open data in `codex-data-open`, and tests use synthetic decks.
+| 2026-12-12
+| Decision accepted.
+|===
+
 == Further Reading
 
 * {adr-019}
 * {adr-031}
 * {adr-011}
 * {adr-018}
+* {adr-047}

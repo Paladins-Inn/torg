@@ -45,6 +45,9 @@ The bibliography is shared between all components of the whole {system} project.
 | [[flexmark,FLEXMARK-JAVA]]FLEXMARK-JAVA
 | [Online]. flexmark-java — Java Markdown processor (CommonMark). Available: https://github.com/vsch/flexmark-java
 
+| [[gdpr,GDPR]]GDPR
+| **European Parliament and Council of the European Union**, 'Regulation (EU) 2016/679 on the protection of natural persons with regard to the processing of personal data and on the free movement of such data (General Data Protection Regulation)'. Official Journal of the European Union, L 119, 2016-05-04. [Online]. Available: https://eur-lex.europa.eu/eli/reg/2016/679/oj
+
 | [[google-style,GOOGLE-STYLE]]GOOGLE-STYLE
 | **Google**, 'Google developer documentation style guide'. Google for Developers, continuously updated, [Online]. Available: https://developers.google.com/style
 
@@ -62,6 +65,12 @@ The bibliography is shared between all components of the whole {system} project.
 
 | [[iso-26514,ISO-26514]]ISO-26514
 | **ISO; IEC; IEEE**, 'ISO/IEC/IEEE 26514:2022 Systems and software engineering — Design and development of information for users'. Edition 1, January 2022. [Online]. Available: https://www.iso.org/standard/77451.html
+
+| [[iso-27002,ISO-27002]]ISO-27002
+| **ISO; IEC**, 'ISO/IEC 27002:2022 Information security, cybersecurity and privacy protection — Information security controls'. Edition 3, February 2022. Control 8.33 Test information. [Online]. Available: https://www.iso.org/standard/75652.html
+
+| [[iso-29119-3,ISO-29119-3]]ISO-29119-3
+| **ISO; IEC; IEEE**, 'ISO/IEC/IEEE 29119-3:2021 Software and systems engineering — Software testing — Part 3: Test documentation'. Edition 2, October 2021. [Online]. Available: https://www.iso.org/standard/79429.html
 
 | [[iso-8601-1,ISO-8601-1]]ISO-8601-1
 | **ISO**, 'ISO 8601-1:2019 Date and time — Representations for information interchange — Part 1: Basic rules'. Edition 1, February 2019. [Online]. Available: https://www.iso.org/standard/70907.html
@@ -84,6 +93,9 @@ Kubernetes v1.36. [Online]. Available: https://kubernetes.io/docs/tasks/configur
 
 | [[ms-style,MS-STYLE]]MS-STYLE
 | **Microsoft**, 'Microsoft Writing Style Guide'. Microsoft Learn, continuously updated, [Online]. Available: https://learn.microsoft.com/en-us/style-guide/welcome/
+
+| [[nist-800-53,NIST-800-53]]NIST-800-53
+| **Joint Task Force**, 'Security and Privacy Controls for Information Systems and Organizations'. NIST Special Publication 800-53, Revision 5, September 2020. Control SA-3(2) Use of Live or Operational Data. [Online]. Available: https://doi.org/10.6028/NIST.SP.800-53r5
 
 | [[nygard-adr,NYGARD-ADR]]NYGARD-ADR
 | **Nygard, Michael**, 'Documenting Architecture Decisions'. Cognitect (formerly Relevance) blog, 15 November 2011, [Online]. Available: https://www.cognitect.com/blog/2011/11/15/documenting-architecture-decisions

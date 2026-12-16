@@ -65,9 +65,11 @@ The asynchronous data replication is addressed in section xref:08_concepts/async
 == Container Images
 
 The Torg Codex moves to one application image, which CI builds. Proprietary data then reaches the cluster only
-through private images: the gated publication assets through an image volume ({adr-046}), and the catalog data
-through the database updater ({adr-047}). The page
-xref:04_solution_strategy/container-image-strategy.adoc[Container Image Strategy] discusses the approach, and the
-spec xref:specs/lean-application-image.adoc[Lean Application Image] plans the work.
+through the private data image `codex-data-ip` ({adr-047}). The database updater job mounts it for the protected
+catalog data. The pod of `torg-codex` mounts it as an image volume and reads the gated publication assets
+({adr-046}) and the protected articles ({adr-045}) from it. The page
+xref:04_solution_strategy/container-image-strategy.adoc[Container Image Strategy] discusses the approach. The specs
+xref:specs/lean-application-image.adoc[Lean Application Image] and
+xref:specs/data-management-and-synthetic-test-data.adoc[Data Management and Synthetic Test Data] plan the work.
 
 <<<

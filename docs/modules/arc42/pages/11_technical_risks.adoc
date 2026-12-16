@@ -55,6 +55,7 @@ h| Takeover of pseudonymized operatives through the user name `torganized-play`
 | The DCIS identifies the owner of an operative by the user name of the token (`preferred_username`). Deleting an operative pseudonymizes it into the namespace `torganized-play` ({adr-041}). A person who signs in under this name, for example through self-registration, identity brokering or a renamed account, would own every pseudonymized operative: they could read and change data that was pseudonymized for data protection reasons.
 | *Mitigation:* The code never grants the namespace: `OperativeCaller.owns()` returns `false` for `torganized-play`, even for a user of that name. Operationally, the realm setup creates a disabled user `torganized-play` without credentials, so the name is taken in Keycloak, and keeps *Edit username* off (xref:ROOT:for-administrators/dcis-keycloak-setup.adoc#reserved-user[Setting up Keycloak for the DCIS]). *Residual risk:* the reservation is a manual setup step; if it is forgotten or the user is deleted, only the code check remains.
 
+
 |===
 
 <<<

@@ -140,6 +140,26 @@ in the application's values (`gitops-paladins-inn`, `pandur/torganized-play/conf
 * The job pod has its own labels (`<name>-db-update`, component `db-update`) and is never selected by the
   application's Service.
 
+=== Database Updater After ADR-047
+
+{adr-047} replaces the image `torg-codex-db-update`, and the spec
+xref:specs/data-management-and-synthetic-test-data.adoc[Data Management and Synthetic Test Data] plans the change.
+After it, the following applies to every system `<system>`, today `codex` and `dcis`:
+
+* The job runs the generic image `quay.io/paladinsinn/db-updater`, which contains no changelogs.
+* The job mounts the schema image `<system>-data-schema` at `/schema` and one data image at `/data`. Both are
+  read-only image volumes ({k8s-image-volume}).
+* The data image is `<system>-data-open` or `<system>-data-ip`. The private repository `torg-data` builds the `ip`
+  image from the `open` image of the same version.
+* The schema image has the version of its application. Data images have versions of their own. Each data image
+  declares the schema versions it applies to, and the database updater refuses any other schema version.
+* For the Torg Codex, the data image `codex-data-ip` also ships the gated publication assets below `/data/gated/` and
+  the protected articles below `/data/articles/`. The pod of `torg-codex` mounts this image as a read-only image
+  volume and reads the assets and the articles directly from it ({adr-046}, {adr-045}).
+* DCIS gets the same job and no longer migrates at startup.
+* The application jars contain no `liquibase-core` and no data loads. The GitOps values no longer need
+  `SPRING_LIQUIBASE_ENABLED`.
+
 == Discord
 
 The Discord bot is an inbound adapter inside the pod ({adr-038}); there is no additional deployable, database or

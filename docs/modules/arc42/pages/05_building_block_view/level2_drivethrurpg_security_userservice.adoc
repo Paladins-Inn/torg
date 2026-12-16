@@ -1,10 +1,11 @@
-= Level 2: DriveThruRPG Security & UserService (codex-application)
+= Level 2: DriveThruRPG Security and UserService (codex-application)
 include::partial$config.adoc[]
 
-Detailansicht der Bausteine in `de.paladinsinn.security` und
-`de.paladinsinn.drivethru.token`.
+This page shows the building blocks in `de.paladinsinn.security` and `de.paladinsinn.drivethru.token` in detail.
 
-== Authentifizierungsfluss
+== Authentication Flow
+
+The following sequence diagram shows the authentication of an HTTP client with an API key.
 
 [plantuml, drivethru-auth-flow]
 ----
@@ -65,111 +66,99 @@ deactivate filter
 @enduml
 ----
 
-Die Basis-URL ist `https://api.drivethrurpg.com/api/vBeta` gemäß der
-DriveThruRPG-OpenAPI-Spezifikation (`dtrpg-api`).
-Der Token-Austausch sendet `POST /auth_key?applicationKey=<key>` mit JSON-Body `{}`
-und erhält `AuthTokenResponse` (`token`, `refreshToken`, `refreshTokenTTL` als
-Unix-Zeitstempel in Sekunden).
-Die Bibliotheksabfrage fordert mit `Accept: application/vnd.api+json` das
-JSON:API-Dokument `OrderProductListResponse` (`links`, `meta`, `data`) über
-`GET /order_products?library=true&page=<n>&pageSize=50&archived=0&getChecksum=0&getFilters=0`
-an. Das JWT wird unverändert und ohne `Bearer `-Präfix im `Authorization`-Header gesendet.
-DriveThruRPG liefert höchstens 50 Einträge pro Seite, auch wenn eine größere `pageSize`
-angefordert wird; eine serverseitig abweichende Seitengröße aus `meta.itemsPerPage` wird bei
-Folgeabfragen berücksichtigt. Die Antwort nennt keine Seitenanzahl (kein `last`-Link,
-keine Gesamtzahl in `meta`).
-Seite 1 wird allein abgefragt; danach lädt der Dienst bis zu
-`drivethru.library.load.parallel-requests` (Standard 5) Folgeseiten gleichzeitig auf dem
-gemeinsamen `drivethruPageExecutor` (insgesamt höchstens
-`drivethru.library.load.max-concurrent-requests`, Standard 20) und verarbeitet die Ergebnisse
-strikt in Seitenreihenfolge ({adr-023}). Die Seitennavigation endet bei der ersten Seite, deren
-`data` leer ist oder deren `links.next` fehlt (`null`); Ergebnisse spekulativ geladener Seiten
-dahinter werden verworfen. Fehlt das gesamte `links`-Objekt, wird anhand der effektiven
-Seitengröße weitergeblättert.
-Optional filtert `drivethru.library.load.publisher-ids` (Liste von `royaltyPublisherId`-Werten,
-leer = aus, Standard) die Bibliothekseinträge vor der Besitzauflösung auf diese Verlage.
-Läuft das Access-Token laut `exp`-Claim des JWT in weniger als 10 Minuten ab, wird es vor
-Seite 1 erneuert. Bei HTTP 401 wartet der Dienst auf alle laufenden Seitenabfragen und
-versucht dann einmalig, die Sitzung über `POST /auth/refresh`
-(`Cookie: refreshToken=<refreshToken>`) zu erneuern, sofern ein noch gültiges
-Refresh-Token vorliegt; schlägt dies fehl oder ist das Refresh-Token abgelaufen,
-erfolgt einmalig ein neuer Austausch über `/auth_key`, bevor die betroffenen Seiten
-wiederholt werden. Weitere Ablehnungen brechen die Anmeldung ab; unvollständige
-Besitzlisten werden niemals als erfolgreiche Anmeldung behandelt.
-Katalogabfragen auf `/products/{productId}` und `/publishers/{publisherId}` nutzen
-ebenfalls `Accept: application/vnd.api+json` und entpacken die JSON:API-Dokumente
-(`JsonApiDocument`), einschließlich eingebetteter Verlagsdaten (`included`) und
-relativer Cover-Pfade unter `https://api.drivethrurpg.com/images/`.
+The base URL is `https://api.drivethrurpg.com/api/vBeta`, as specified in the DriveThruRPG OpenAPI specification
+(`dtrpg-api`).
+The token exchange sends `POST /auth_key?applicationKey=<key>` with the JSON body `{}`. It receives
+`AuthTokenResponse` (`token`, `refreshToken`, and `refreshTokenTTL` as a Unix timestamp in seconds).
+The library query requests the JSON:API document `OrderProductListResponse` (`links`, `meta`, `data`) with
+`Accept: application/vnd.api+json` through
+`GET /order_products?library=true&page=<n>&pageSize=50&archived=0&getChecksum=0&getFilters=0`.
+The JWT is sent unchanged and without the `Bearer ` prefix in the `Authorization` header.
+DriveThruRPG returns no more than 50 entries for each page, even if a larger `pageSize` is requested. If the server
+uses a different page size in `meta.itemsPerPage`, the service uses this page size for the following queries.
+The response gives no page count: there is no `last` link and no total in `meta`.
+The service queries page 1 alone. After that, it loads up to `drivethru.library.load.parallel-requests` (default
+`5`) following pages at the same time on the shared `drivethruPageExecutor`. In total, it runs no more than
+`drivethru.library.load.max-concurrent-requests` (default `20`) requests at the same time. It processes the results
+strictly in page order ({adr-023}). The paging ends at the first page whose `data` is empty or whose `links.next` is
+missing (`null`). The service discards the results of pages after this page that it loaded speculatively. If the
+whole `links` object is missing, the service pages on by the effective page size.
+Optionally, `drivethru.library.load.publisher-ids` filters the library entries to these publishers before the
+ownership resolution. The property is a list of `royaltyPublisherId` values. An empty list turns the filter off,
+which is the default.
+If the access token expires in less than 10 minutes according to the `exp` claim of the JWT, the service renews it
+before page 1. On HTTP `401`, the service waits for all running page queries. It then tries once to renew the
+session through `POST /auth/refresh` (`Cookie: refreshToken=<refreshToken>`) if it has a refresh token that is still
+valid. If this renewal fails or the refresh token has expired, the service makes one new exchange through
+`/auth_key`. After that, it repeats the affected pages. Further rejections stop the login. The service never treats
+incomplete ownership lists as a successful login.
+Catalog queries on `/products/{productId}` and `/publishers/{publisherId}` also use
+`Accept: application/vnd.api+json`. They unpack the JSON:API documents (`JsonApiDocument`), including embedded
+publisher data (`included`) and relative cover paths below `https://api.drivethrurpg.com/images/`.
 
-Liefert `OrderProductAttributes` eine `customerId`, wird diese übernommen; bei
-leerer Bibliothek fällt der Spring-Security-Benutzername auf eine lokale zufällige
-UUID zurück (`getCustomerId()` bleibt dann `null`). Die Freischaltung bleibt
-unverändert: Produkt-IDs (`productId`) werden über die Publikationsreferenzen in
-`ROLE_<codex-id>`-Authorities übersetzt. Alle unterschiedlichen Produkt-IDs
-werden gemeinsam in einer SQL-Projektionsabfrage aufgeloest; lokalisierte
-Ausgaben werden beruecksichtigt und Publikationen dedupliziert. Bei einer
-leeren Bibliothek entfaellt diese Abfrage.
-Application Key und Tokens werden weder als Benutzername verwendet noch protokolliert.
-Technische HTTP-/Protokollfehler werden von ungültigen Zugangsdaten unterschieden
-und protokollieren auf `WARN` neben `statusCode` auch `exceptionClass` und
-`causeClass` (ohne Nachrichten, Header oder Antworttexte); die Login-Seite antwortet
-bei technischen Fehlern mit HTTP 503 statt HTTP 401.
+If `OrderProductAttributes` provides a `customerId`, the service uses it. With an empty library, the Spring Security
+user name falls back to a local random UUID, and `getCustomerId()` then stays `null`. The unlocking does not change:
+the publication references translate product IDs (`productId`) into `ROLE_<codex-id>` authorities. One SQL
+projection query resolves all distinct product IDs together. It takes localised editions into account and removes
+duplicate publications. With an empty library, this query does not run.
+The service neither uses the application key and the tokens as the user name nor logs them.
+It distinguishes technical HTTP and protocol errors from invalid credentials. For these errors, it logs
+`statusCode`, `exceptionClass`, and `causeClass` on `WARN`, without messages, headers, or response bodies. For
+technical errors, the login page responds with HTTP `503` instead of HTTP `401`.
 
-== Asynchrone Browser-Anmeldung, Generationsschutz und 12-Stunden-Bibliothekscache ({adr-023})
+== Asynchronous Browser Login, Generation Guard, and 12-Hour Library Cache ({adr-023})
 
-`ApiKeySessionAuthentication` wird explizit von `TorgCodexSecurityConfig` als Bean
-bereitgestellt und unterscheidet zwei Einstiegspfade:
+`TorgCodexSecurityConfig` provides `ApiKeySessionAuthentication` explicitly as a bean. The bean distinguishes two
+entry paths:
 
-* **Interaktive Browser-Anmeldung (`POST /login`) & manuelles Nachladen (`POST /library/reload`)**:
-  Der übermittelte API-Key wird synchron über `DriveThruRPGService.getToken(...)` geprüft
-  (`401` bei ungültigem Key, `503` bei Nichterreichbarkeit, ohne Hintergrundtask).
-  Nach gültigem Token rotiert die Session-ID sowie das CSRF-Token (`CompositeSessionAuthenticationStrategy`).
-  In der `HttpSession` werden ausschließlich der nicht-umkehrbare SHA-256-Digest (`ApiKeyFingerprint`)
-  sowie eine bereinigte Token-Kopie (`DrivethruToken.sessionCopy()`, `applicationKey == null`) abgelegt.
-  Liegt im In-Memory-Cache `"drivethru.library"` (Caffeine, Standard-TTL `12h`, maximal `1000` Einträge,
-  `libraryCacheKeyGenerator`) bereits ein vollständiger `DriveThruLibrarySnapshot` für diesen Digest vor,
-  werden alle Publikationen in einer Bulk-Abfrage sofort freigeschaltet und eine einzelne `SUCCESS`-Toast-Meldung
-  (`"Publications Ready"`) gesendet ({adr-024}).
-  Bei einem Cache-Miss startet die Sitzung sofort mit Free-Tier-Zugriff (`core-rulebook`), während
-  `DriveThruLibrarySynchronizer` die Seiten im begrenzten `drivethruSyncExecutor` nachlädt
-  ({adr-023}, Nachtrag 2026-12-15). Der Worker schreibt nicht in die `HttpSession` und läuft ohne
-  `SecurityContext`. Er meldet alle `drivethru.library.sync.heartbeat-interval` (Standard 10 s) den vollständigen
-  Stand des Laufs als Cluster-Event (`LibrarySyncState`, ohne Token und Session-ID); jede Replik führt diesen
-  Stand in `LibrarySyncRegistry`. Bei der nächsten Anfrage der Session vereinigt `LibrarySyncMergeFilter` in der
-  Reader-Security-Chain die `ROLE_<codex-id>`-Authorities monoton und speichert den `SecurityContext`
-  generationsgeprüft über `GenerationAwareSecurityContextRepository`. Bleibt der Heartbeat länger als
-  `stale-timeout` (Standard 3 × Heartbeat) aus, markiert `LibrarySyncWatchdog` den Lauf als unterbrochen; die
-  nächste Anfrage der Session startet ihn mit dem Session-Token neu. Mit `POST /library/sync/cancel` bricht der
-  Leser einen Lauf ab und verliert sofort alle Publikationsrechte. Erst der vollständig erfolgreiche
-  Durchlauf schreibt über `@CachePut` (`LibraryLoadCoordinator`) in `"drivethru.library"`.
-  Logout (`POST /logout`) beendet Session-Berechtigungen und offene SSE-Streams sofort, beendet einen laufenden
-  Abgleich aber nicht und invalidiert den `"drivethru.library"`-Cache **nicht**. Ein erneuter Login mit demselben
-  Key hängt sich an den laufenden Abgleich an. Läuft beim manuellen Nachladen (`POST /library/reload`) das
-  Refresh-Token ab, bleiben bestehende Session-Rechte und gültige Cache-Einträge erhalten (`REAUTH_REQUIRED` +
-  persistenter `ERROR`-Toast mit Verweis auf `/login`), da kein Klartext-API-Key für einen erneuten
-  `/auth_key`-Austausch gespeichert wird.
-* **Zustandslose REST-Aufrufe (`Authorization: ApiKey <key>` auf `/api/**`)**:
-  Bleiben vollständig synchron pro Einzelanfrage (ohne Session-Erzeugung bei zustandslosen Aufrufen) und
-  nutzen über `DriveThruAuthenticationProvider` -> `LibraryLoadCoordinator.loadCoordinated(...)` (`@Cacheable`)
-  denselben `"drivethru.library"`-Cache, sodass Folgeaufrufe innerhalb von 12 Stunden null `/order_products`-Anfragen
-  auslösen. Öffentliche Produkt- und Verlags-Caches (`"drivethru.product"`, `"drivethru.publisher"`) behalten ihre
-  bisherige Semantik.
+* **Interactive browser login (`POST /login`) and manual reload (`POST /library/reload`)**:
+  The service checks the submitted API key synchronously through `DriveThruRPGService.getToken(...)`. It responds
+  with `401` for an invalid key and with `503` if DriveThruRPG cannot be reached. It starts no background task for
+  this check.
+  After a valid token, the session ID and the CSRF token rotate (`CompositeSessionAuthenticationStrategy`).
+  The `HttpSession` stores only the irreversible SHA-256 digest (`ApiKeyFingerprint`) and a cleaned copy of the
+  token (`DrivethruToken.sessionCopy()`, `applicationKey == null`).
+  The in-memory cache `"drivethru.library"` uses Caffeine, a default TTL of `12h`, at most `1000` entries, and the
+  `libraryCacheKeyGenerator`. If this cache already holds a complete `DriveThruLibrarySnapshot` for the digest, one
+  bulk query unlocks all publications at once. The service then sends a single `SUCCESS` toast message
+  (`"Publications Ready"`) ({adr-024}).
+  On a cache miss, the session starts at once with free-tier access (`core-rulebook`). Meanwhile,
+  `DriveThruLibrarySynchronizer` loads the pages in the bounded `drivethruSyncExecutor` ({adr-023}). The
+  worker does not write to the `HttpSession` and runs without a `SecurityContext`. At each
+  `drivethru.library.sync.heartbeat-interval` (default 10 s), it reports the complete state of the run as a cluster
+  event (`LibrarySyncState`, without token and session ID). Each replica keeps this state in `LibrarySyncRegistry`.
+  On the next request of the session, `LibrarySyncMergeFilter` in the reader security chain merges the
+  `ROLE_<codex-id>` authorities monotonically. It stores the `SecurityContext` with a generation check through
+  `GenerationAwareSecurityContextRepository`. If the heartbeat is missing for longer than `stale-timeout` (default
+  3 × heartbeat), `LibrarySyncWatchdog` marks the run as interrupted. The next request of the session restarts the
+  run with the session token. With `POST /library/sync/cancel`, readers cancel a run and lose all permissions for
+  publications at once. Only a fully successful run writes to `"drivethru.library"` through `@CachePut`
+  (`LibraryLoadCoordinator`).
+  Logout (`POST /logout`) ends the session permissions and open server-sent events (SSE) streams at once. It does
+  not stop a running synchronisation, and it does **not** invalidate the `"drivethru.library"` cache. A new login
+  with the same key joins the running synchronisation. If the refresh token expires during a manual reload
+  (`POST /library/reload`), the existing session permissions and valid cache entries stay (`REAUTH_REQUIRED` and a
+  persistent `ERROR` toast with a link to `/login`). The reason is that the service stores no plain-text API key for
+  a new `/auth_key` exchange.
+* **Stateless REST calls (`Authorization: ApiKey <key>` on `/api/**`)**:
+  These calls stay fully synchronous for each single request, and stateless calls create no session. Through
+  `DriveThruAuthenticationProvider` -> `LibraryLoadCoordinator.loadCoordinated(...)` (`@Cacheable`), they use the
+  same `"drivethru.library"` cache. Follow-up calls within 12 hours therefore cause zero `/order_products` requests.
+  The public caches for products and publishers (`"drivethru.product"`, `"drivethru.publisher"`) keep their
+  previous semantics.
 
-== Login-Diagnose auf DEBUG
+== Login Diagnostics at DEBUG Level
 
-Jede neue Authentifizierung schreibt vor dem ersten Token-Aufruf das INFO-Ereignis
-`event.action=drivethru-auth-started`. Es wird im Produktionsbetrieb ausschließlich als ECS JSON auf der Konsole
-ausgegeben (Dateilogging erfolgt nur in den Profilen `dev` und `test`).
-Die Observation `drivethru.authentication` umfasst den gesamten Ablauf als
-Span `drivethru authenticate`. HTTP-Laufzeiten und Aufrufanzahlen stehen als
-`drivethru.http.client.duration` und `drivethru.http.client.requests` nach
-`operation` und `outcome` zur Verfuegung, auch bei Fehlern und Wiederholungen.
-Details zu Export, Datenschutz und Metriknamen siehe
-xref:08_concepts/observability.adoc[Observability].
+Each new authentication writes the INFO event `event.action=drivethru-auth-started` before the first token call. In
+production, the application writes this event only as Elastic Common Schema (ECS) JSON to the console. File logging
+happens only in the profiles `dev` and `test`.
+The observation `drivethru.authentication` covers the whole flow as the span `drivethru authenticate`. HTTP
+durations and call counts are available as `drivethru.http.client.duration` and `drivethru.http.client.requests`
+by `operation` and `outcome`, also for errors and retries.
+For details on export, data protection, and metric names, see xref:08_concepts/observability.adoc[Observability].
 
-Die INFO-Meldung `drivethru-auth-rejected` allein unterscheidet nicht zwischen
-einem abgelehnten Token-Austausch und einer nach Token-Erneuerung weiterhin
-abgelehnten Bibliotheksabfrage. Fuer die Diagnose gezielt diese Klassen aktivieren:
+The INFO message `drivethru-auth-rejected` alone does not distinguish between a rejected token exchange and a library
+query that is still rejected after a token renewal. For the diagnosis, enable these classes specifically:
 
 [source,yaml]
 ----
@@ -179,25 +168,23 @@ logging:
     de.paladinsinn.security.DriveThruAuthenticationProvider: DEBUG
 ----
 
-Die DEBUG-Ereignisse unterscheiden `operation=token-exchange`, `token-refresh`,
-`token-renewal` und `library-fetch`. Sie enthalten den relativen `endpoint`, bei
-HTTP-Fehlern den `statusCode`, die Ausnahme- und Ursachenklasse sowie die
-Antwortgroesse (`responseBodyBytes`). Bibliotheksabfragen protokollieren
-Seitennummer, Seitengroesse, Ergebnisanzahl und `hasNext`. Der Provider nennt mit
-`stage=token-exchange` oder `stage=library-load` den abgebrochenen Anmeldeschritt.
-Die Token-Antwort wird nur durch Vorhandenseinsmerkmale wie `accessTokenPresent`
-beschrieben. API-Key, Tokens, Antwortinhalt, Header und rohe Exceptions werden
-nicht ausgegeben; auch vollstaendige Request-URLs mit Query-Parametern bleiben
-ausgeschlossen. Die Ereignisse gehoeren anhand der `traceId` zum selben Login-Versuch;
-fehlt ein Trace, legt `torg-observability` einen an. Ueber die `sessionId` lassen sich
-alle Anmeldeversuche und Folge-Requests derselben Session finden ({adr-022}); die
-HTTP-Session-ID selbst wird nie protokolliert.
+The DEBUG events distinguish `operation=token-exchange`, `token-refresh`, `token-renewal`, and `library-fetch`. They
+contain the relative `endpoint`. For HTTP errors, they also contain the `statusCode`, the exception and cause
+classes, and the response size (`responseBodyBytes`). Library queries log the page number, page size, result count,
+and `hasNext`. With `stage=token-exchange` or `stage=library-load`, the provider names the login step that failed.
+The events describe the token response only by presence flags, such as `accessTokenPresent`. The service logs no API
+key, tokens, response content, headers, or raw exceptions. It also excludes complete request URLs with query
+parameters. The `traceId` links the events to the same login attempt. If a trace is missing, `torg-observability`
+creates one. With the `sessionId`, you can find all login attempts and follow-up requests of the same session
+({adr-022}). The HTTP session ID itself is never logged.
 
-Kein allgemeines HTTP-Wire-Logging aktivieren: Die Authentifizierungs-URL enthaelt
-den Application Key als Query-Parameter. Produktions-Logging bleibt standardmaessig
-auf INFO; diese DEBUG-Logger nur fuer die Diagnose aktivieren.
+Do not enable general HTTP wire logging: the authentication URL contains the application key as a query parameter.
+Production logging stays on INFO by default. Enable these DEBUG loggers only for the diagnosis.
 
-== Klassendiagramm
+== Class Diagrams
+
+The following class diagrams show the ports, the security classes, and the DriveThruRPG classes of
+`codex-application`.
 
 .Ports
 [plantuml,diagram-classes-ports]

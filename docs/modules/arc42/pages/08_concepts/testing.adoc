@@ -1,0 +1,300 @@
+= Testing
+include::partial$config.adoc[]
+
+This concept describes how the systems of this repository test their code and their data. It defines the kinds of
+tests, the test data they use, and where real data is checked. {adr-047} decides the data management behind it, and
+the spec xref:specs/data-management-and-synthetic-test-data.adoc[Data Management and Synthetic Test Data] plans its
+implementation. In this page, `<system>` stands for the name of a system, today `codex` and `dcis`.
+
+== Principles
+
+* **Synthetic data only.** Tests use synthetic data. Production data appears only in the data checks of
+  `<system>-data-open` and `<system>-data-ip` and in smoke tests during a deployment ({adr-047}). This follows
+  ISO/IEC 27002 control 8.33 ({iso-27002}) and NIST SP 800-53 control SA-3(2) ({nist-800-53}).
+* **Deterministic.** A test gives the same result on every machine and in every order. It depends on no external
+  service (use WireMock, see xref:08_concepts/wiremock.adoc[WireMock]) and on no data that a machine happens to have.
+* **Known data.** A test knows every row it reads. It checks absence only on data it knows to be complete.
+* **No protected text.** A public repository MUST NOT contain a string longer than 30 characters that comes from
+  protected data. Synthetic data MUST NOT contain real personal data ({gdpr}, Article 5 and Article 25).
+* **Full coverage.** All code has 100 % line, branch, and method coverage ({adr-039}).
+* **Censoring proof.** Tests of gated content show an output difference between at least two ownership states
+  ({adr-019}).
+
+== Kinds of Tests
+
+The following table describes the kinds of tests and their data.
+
+.Kinds of Tests
+[cols="<.<2h,<.<3a,<.<3a,<.<2a", options="header", frame="topbot", grid="rows"]
+|===
+| Kind | Purpose | Data | Module
+
+| Unit test
+| One class or a small group of classes, without Spring and without a database.
+| Objects built in the test code, stub ports.
+| any
+
+| Mechanism test
+| A mechanism across real classes, for example paging together with censoring.
+| Data generated in the test code. The test checks counts, not single entries.
+| any
+
+| Integration test
+| A Spring context with a database, for example MockMvc tests and `*IT` tests.
+| The synthetic base data of `<system>-data-test`, plus own rows for special cases.
+| any except the data variant modules
+
+| Schema test
+| Changelogs, migrations, and custom changes.
+| Own rows inserted between the migration steps.
+| `<system>-data`
+
+| Data check
+| The scope and the consistency of a data set.
+| The data set of the module.
+| `<system>-data-test`, `<system>-data-open`, `<system>-data-ip`
+
+| Smoke test
+| A deployed system answers as expected.
+| Production data, read only.
+| deployment
+|===
+
+== Test Data
+
+=== Where the Data Lives
+
+* `<system>-data-test` holds the synthetic base data and a test master changelog. The master builds the schema of
+  `<system>-data` and appends the synthetic data.
+* `<system>-data-open` holds the open data, and `<system>-data-ip` holds the protected data. Only their own data
+  checks use them.
+* Unit and mechanism tests need no database and no shared data.
+
+=== Rules for Synthetic Data
+
+* **Invented.** Names, texts, and persons are invented or generated. Identifiers that production code names, such as
+  the free product `core-rulebook`, MAY appear.
+* **Small.** The base data of each catalog area stays well below `250` entries, so tables do not page.
+* **Complete for censoring.** The base data covers a free entry, an entry of `sourcebook-aysle` and a third product,
+  an entry of the third product only, and an entry without product.
+* **Checked.** `<system>-data-test` checks its counts per area. A change of the base data fails there first.
+* **Recognisable.** Synthetic entries use a prefix that real data never uses, for example `SYN-`. Test owners use
+  invented account names such as `test-owner`.
+
+== Examples
+
+The examples show the target state of {adr-047}.
+
+=== Using the Synthetic Base Data
+
+A module with integration tests adds `<system>-data-test` and Liquibase in test scope:
+
+.`pom.xml` of a consumer
+[source,xml]
+----
+<dependency>
+    <groupId>de.paladinsinn.torg.codex</groupId>
+    <artifactId>codex-data-test</artifactId>
+    <scope>test</scope>
+</dependency>
+<dependency>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-liquibase</artifactId>
+    <scope>test</scope>
+</dependency>
+----
+
+The test configuration selects the test master changelog:
+
+.`src/test/resources/application-test.yaml`
+[source,yaml]
+----
+spring:
+  liquibase:
+    enabled: true
+    change-log: classpath:db/changelog/codex-test.changelog-master.yaml
+----
+
+An integration test then reads the synthetic base data like any other data:
+
+[source,java]
+----
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+@Import(TestcontainersConfiguration.class)
+class SpellTableIT {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Test
+    void anonymousReaderSeesOnlyTheFreeSpell() throws Exception {
+        String html = mockMvc.perform(get("/spells").param("q", "SYN-spell"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(html).contains(">SYN-spell-Core</a>")
+                .doesNotContain("SYN-spell-Aysle", "SYN-spell-Third", "SYN-spell-Unassigned");
+    }
+}
+----
+
+=== Adding Synthetic Data
+
+The test master of `<system>-data-test` appends the synthetic data after the schema:
+
+.`db/changelog/codex-test.changelog-master.yaml` in `codex-data-test`
+[source,yaml]
+----
+databaseChangeLog:
+  - include:
+      file: db/changelog/codex-schema.changelog-master.yaml
+  - include:
+      file: db/testdata/codex-testdata.yaml
+----
+
+.`db/testdata/codex-testdata.yaml`
+[source,yaml]
+----
+databaseChangeLog:
+  - changeSet:
+      id: testdata-spells
+      author: codex
+      changes:
+        - loadData:
+            file: db/testdata/torg_spell.csv
+            tableName: torg_spell
+            separator: ";"
+        - loadData:
+            file: db/testdata/torg_spell_products.csv
+            tableName: torg_spell_products
+            separator: ";"
+----
+
+.`db/testdata/torg_spell.csv`
+[source,text]
+----
+id;name;text
+5e000000-0001-4000-8000-000000000001;SYN-spell-Core;Synthetic spell text.
+5e000000-0001-4000-8000-000000000002;SYN-spell-Aysle;Synthetic spell text.
+----
+
+A change of the base data also changes the expected counts in the data check of `codex-data-test`:
+
+[source,java]
+----
+@Test
+void baseDataHasTheExpectedScope() {
+    assertThat(jdbc.queryForObject("select count(*) from torg_spell", Integer.class)).isEqualTo(4);
+    assertThat(jdbc.queryForObject("select max(c) from (select count(*) c from torg_item) t", Integer.class))
+            .isLessThan(250);
+}
+----
+
+=== Own Rows for a Special Case
+
+An integration test that needs more than the base data adds its own rows. It removes them again after the test
+class, so other tests keep the known base data:
+
+[source,java]
+----
+@Sql(scripts = "/sql/reader-load-protection-seed.sql", executionPhase = BEFORE_TEST_CLASS)
+@Sql(scripts = "/sql/reader-load-protection-cleanup.sql", executionPhase = AFTER_TEST_CLASS)
+class ReaderLoadProtectionIT {
+    // ...
+}
+----
+
+=== Mechanism Test With Generated Data
+
+A mechanism test composes real classes with stub ports and generates its data. It checks counts only, so it does not
+depend on single entries:
+
+[source,java]
+----
+@Test
+void ownerTablePagesAndAllPagesHoldExactlyTheAccessibleEntries() {
+    List<Item> items = new ArrayList<>();
+    items.addAll(generate(245, "core-rulebook"));
+    items.addAll(generate(20, "sourcebook-aysle", "drm-third-product"));
+    items.addAll(generate(5, "drm-third-product"));
+    items.addAll(generate(5));
+
+    CatalogBrowseService browse = browseService(items, Set.of("core-rulebook", "sourcebook-aysle"));
+
+    int rows = 0;
+    for (int page = 1; page <= 6; page++) {
+        TableViewModel table = mapper.toTableViewModel(
+                browse.browse(CatalogArea.ITEM, CatalogFilterCriteria.EMPTY), owner,
+                new CatalogPageRequest(page, "50", true));
+        assertThat(table.pagination().totalPages()).isEqualTo(6);
+        rows += table.rows().size();
+    }
+    assertThat(rows).isEqualTo(265);
+}
+----
+
+=== Data Check of the Protected Data
+
+A data check in `codex-data-ip` builds the database with the ip master changelog and checks the scope of the loaded
+data:
+
+[source,java]
+----
+@SpringBootTest(classes = DataCheckApplication.class,
+        properties = "spring.liquibase.change-log=classpath:db/changelog/codex-ip.changelog-master.yaml")
+class AysleSourcebookDataCheckIT {
+
+    @Autowired
+    private JdbcTemplate jdbc;
+
+    @Test
+    void aysleSupplementLoadsItsSpells() {
+        assertThat(jdbc.queryForObject("""
+                select count(*) from torg_spell_products where product = 'sourcebook-aysle'
+                """, Integer.class)).isEqualTo(EXPECTED_AYSLE_SPELLS);
+    }
+}
+----
+
+=== Database Updater Job
+
+The database updater job mounts the schema image and one data image. The `open` and `ip` variants differ only in the
+reference of the volume `data`:
+
+[source,yaml]
+----
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: codex-db-update
+  annotations:
+    argocd.argoproj.io/hook: PreSync
+spec:
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: db-updater
+          image: quay.io/paladinsinn/db-updater:latest
+          volumeMounts:
+            - { name: schema, mountPath: /schema, readOnly: true }
+            - { name: data, mountPath: /data, readOnly: true }
+      volumes:
+        - name: schema
+          image: { reference: quay.io/paladinsinn/codex-data-schema:1.5.0 }
+        - name: data
+          image: { reference: quay.io/paladinsinn/codex-data-open:1.5.0 }
+----
+
+== Related Pages
+
+* {adr-047}
+* {adr-012}
+* {adr-019}
+* {adr-039}
+* xref:specs/data-management-and-synthetic-test-data.adoc[Data Management and Synthetic Test Data]
+* xref:08_concepts/wiremock.adoc[WireMock]
+* xref:08_concepts/db-migrations.adoc[Database Migrations]
+* {iso-29119-3}

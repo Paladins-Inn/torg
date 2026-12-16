@@ -176,8 +176,8 @@ on. {adr-018} is the first use of this exception: the catalog list repair has no
 installation that requires mixed-version operation, so its Expand, Migrate, and Contract
 changesets execute in one deployment.
 
-The ordered changesets are consolidated in `data-fix-lists.yaml`, included by
-`db.changelog-master.yaml` only after all public and optional proprietary data imports:
+The ordered changesets are consolidated in `data-fix-lists.yaml`. Each master changelog includes it only after the
+data imports of its variant ({adr-047}):
 
 . add and normalize stable cosm slugs;
 . create the cosm and unlocking-perk collection tables;
@@ -199,17 +199,18 @@ convention.
 The proprietary catalog data of a newly added publication is never appended to the CSV files of the applied
 data load (changeset `2`), because that would change its checksum. Instead, {adr-037} applies:
 
-* The data lives in its own git-ignored directory `db/load/<name>/`, for example `db/load/alternative-home-rules/`.
+* The data lives in its own directory `db/load/<name>/`, for example `db/load/alternative-home-rules/`, in the
+  module `codex-data-ip` of the private repository `torg-data` ({adr-047}).
 * The directory's changelog `<name>.yaml` holds the initial load `<name>-001`; later corrections are separate
-  changelogs `<name>-NNN.yaml` in the same directory. Each is included at the end of
-  `db.changelog-master.yaml` with `errorIfMissing: false`.
+  changelogs `<name>-NNN.yaml` in the same directory. Each is included at the end of the master changelog of
+  `codex-data-ip`.
 * Its CSV files match the current schema, one file per table, and are loaded in foreign-key order without
   staging tables.
 
 * Corrections spanning several publications are dated migrate changesets in `db/changelog/`, included after the
   publication loads that existed when they were written (later loads follow them); they are guarded (or skipped by a
-  precondition) where the proprietary data is absent. Like all data changesets of the catalog they are git-ignored
-  and included with `errorIfMissing: false` ({adr-037}); they exist only in local, full checkouts.
+  precondition) where the proprietary data is absent. Like all data changesets of the catalog they live in
+  `codex-data-ip`, and only its master changelog includes them ({adr-037}, {adr-047}).
 * Missing entries and data fixes of a publication loaded by changeset `2` use a directory named after its codex
   id, e.g. `db/load/sourcebook-aysle/`; updates of existing rows are guarded by their old values.
 
@@ -217,22 +218,35 @@ These changesets only insert or correct rows; they make no schema change and nee
 
 == Packaging and Running
 
-The changelogs are shipped in the database updater image `torg-codex-db-update`, derived from the db-updater base
-image (see xref:07_deployment_view.adoc#_database_updater[Deployment View]).
-`codex-root/codex-data/src/main/docker/assemble-changelog-bundle.sh` collects the changelogs of `codex-data` and
-`torg-images` and the compiled custom changes into the bundle that becomes the image's classpath root `/app/data`.
+{adr-047} decides the modules, the master changelogs, and the images. In this section, `<system>` stands for the name
+of a system, today `codex` and `dcis`. The concept xref:08_concepts/testing.adoc[Testing] shows how tests use the
+changelogs.
 
-* *Same identity as in the application.* Liquibase identifies a changeset by file, `id` and author. The bundle keeps
-  the classpath layout of the application, so the recorded file names (`db/changelog/…`, `db/load/…`) are the same
-  whether the application or the updater applied a changeset. The smoke test of the workflow
-  `torg-codex-db-update.yml` rejects any other file name.
-* *Master under its own name.* The db-updater jar contains an empty `db/changelog/db.changelog-master.yaml`; the
-  bundle therefore stores the master of `codex-data` as `db/changelog/torg-codex.changelog-master.yaml` in the same
-  directory and includes it from `/app/data/changelog.yaml`. The master itself holds no changesets, so its name is
-  not recorded.
-* *Public and full variant.* CI builds only the public variant (`quay.io/paladinsinn/torg-codex-db-update`), which
-  never contains git-ignored files; the full variant (`quay.io/klenkes74/torg-codex-db-update`) with
-  the proprietary data loads ({adr-037}) is built locally and pushed to a private repository only.
+* *Modules.* `<system>-data` holds the schema changelogs, the custom changes, and the schema master changelog. It
+  holds no data. `<system>-data-open` holds the open data, and `<system>-data-ip` holds the protected data in the
+  private repository `torg-data`. `<system>-data-test` holds the synthetic test data.
+* *Stable paths.* Liquibase identifies a changeset by file, `id`, and author. Every changelog and data file keeps its
+  path below `db/` on the classpath when it moves between modules. The recorded file names (`db/changelog/…`,
+  `db/load/…`) therefore do not change.
+* *Variant masters.* Each data module has its own master changelog. It includes the schema changesets of
+  `<system>-data` and its own data changesets in the order that production needs. A guard in each variant module
+  checks that its master includes the schema changesets of the schema master completely and in the same order. A
+  master changelog holds no changesets, so its file name is not recorded.
+* *Torg images.* The schema master of the Torg Codex also includes the changelog of `torg-images` ({adr-042}).
+* *Two images.* `<system>-data` builds the schema image `<system>-data-schema`. `<system>-data-open` builds the data
+  image `<system>-data-open`. `<system>-data-ip` builds the data image `<system>-data-ip` from the `open` image of
+  the same version.
+* *Generic job.* A Kubernetes job runs the generic image `quay.io/paladinsinn/db-updater`. It mounts the schema image
+  at `/schema` and one data image at `/data` as image volumes ({k8s-image-volume}), and it runs the master of the
+  data image. The variants `open` and `ip` differ only in the data image.
+* *Versions.* The schema image has the version of its application. Data images have versions of their own. Each data
+  image declares the schema versions it applies to, and the database updater refuses any other schema version.
+* *No migration in the application.* The applications contain no `liquibase-core` and no `spring.liquibase`
+  properties. Only tests run Liquibase, with the test master of `<system>-data-test`.
+
+Until the spec xref:specs/data-management-and-synthetic-test-data.adoc[Data Management and Synthetic Test Data] is
+implemented, the Torg Codex runs the image `torg-codex-db-update`, which bundles all changelogs (see
+xref:07_deployment_view.adoc#_database_updater[Deployment View]).
 
 == 📚 Further Reading and References
 

@@ -39,3 +39,7 @@
 :plain-guidelines: xref:torg:ROOT:bibliography.adoc#plain-guidelines[&uparrow;PLAIN-GUIDELINES]
 :rfc2119: xref:torg:ROOT:bibliography.adoc#rfc2119[&uparrow;RFC2119]
 :rfc8174: xref:torg:ROOT:bibliography.adoc#rfc8174[&uparrow;RFC8174]
+:gdpr: xref:torg:ROOT:bibliography.adoc#gdpr[&uparrow;GDPR]
+:iso-27002: xref:torg:ROOT:bibliography.adoc#iso-27002[&uparrow;ISO-27002]
+:iso-29119-3: xref:torg:ROOT:bibliography.adoc#iso-29119-3[&uparrow;ISO-29119-3]
+:nist-800-53: xref:torg:ROOT:bibliography.adoc#nist-800-53[&uparrow;NIST-800-53]

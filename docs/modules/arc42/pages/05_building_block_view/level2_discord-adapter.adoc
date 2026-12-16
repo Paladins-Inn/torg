@@ -1,14 +1,16 @@
-= Level 2: Discord-Adapter in torg-codex
+= Level 2: Discord Adapter in torg-codex
 include::partial$config.adoc[]
 
-Der Discord-Bot ist ein weiterer eingehender (treibender) Adapter in `torg-codex`, Paket
-`de.paladinsinn.torg.codex.discord` ({adr-038}). Er steht neben der Reader-Web-UI (`web.codex..`) und
-der REST-API (`api.controller..`), nutzt ausschließlich Ports des Kerns und greift nie auf die
-Persistenz zu. Discord ruft den HTTPS-Endpunkt `POST /discord/interactions` auf; es gibt keine
-Gateway-Verbindung und keine Discord-Bibliothek. Aktiv ist der Adapter nur mit dem Spring-Profil
-`discord` (`torg.codex.discord.enabled=true`), sonst antwortet der Endpunkt mit `404`.
+The Discord bot is another inbound (driving) adapter in `torg-codex`, in the package
+`de.paladinsinn.torg.codex.discord` ({adr-038}). It sits next to the reader web UI (`web.codex..`) and the REST API
+(`api.controller..`). It uses only ports of the core and never accesses the persistence. Discord calls the HTTPS
+endpoint `POST /discord/interactions`. There is no gateway connection and no Discord library. The adapter is active
+only with the Spring profile `discord` (`torg.codex.discord.enabled=true`). Otherwise, the endpoint responds with
+`404`.
 
-== Übersichtsdiagramm
+== Overview Diagram
+
+The following diagram shows the building blocks of the adapter and their connections to the core and to Discord.
 
 [plantuml, discord-adapter-level2]
 ----
@@ -38,7 +40,7 @@ rectangle "torg-codex: de.paladinsinn.torg.codex.discord" as adapter {
   [discordInteractionExecutor] as executor
 }
 
-rectangle "torg-codex: Kern-Anbindung" as wiring {
+rectangle "torg-codex: connection to the core" as wiring {
   [CurrentUserCensorFactory] as censor
   [AuthenticationManager /\nDriveThruAuthenticationProvider] as authmgr
 }
@@ -48,8 +50,8 @@ rectangle "codex-application" as application {
   [DriveThruLibraryCacheService] as libcache
 }
 
-discord --> controller : HTTPS POST\n(signiert)
-secconfig ..> controller : eigene stateless\nFilterkette /discord/**
+discord --> controller : HTTPS POST\n(signed)
+secconfig ..> controller : own stateless\nfilter chain /discord/**
 controller --> verifier
 controller --> dispatcher
 dispatcher --> limiter
@@ -58,14 +60,14 @@ dispatcher --> registration
 dispatcher --> catalog
 dispatcher --> sessions
 dispatcher --> port
-dispatcher --> executor : deferred Arbeit
-executor ..> scope : löscht SecurityContext
+dispatcher --> executor : deferred work
+executor ..> scope : clears SecurityContext
 registration --> authmgr
 registration --> sessions
 authmgr --> libcache
 libcache --> drivethru
 catalog --> sessions
-catalog --> scope : setzt Authentication
+catalog --> scope : sets Authentication
 catalog --> browse
 catalog --> cardmapper
 cardmapper --> censor
@@ -76,111 +78,112 @@ registrar --> port
 @enduml
 ----
 
-== Bausteine
+== Building Blocks
 
+The following table describes the building blocks of the adapter.
+
+.Building Blocks of the Discord Adapter
 [cols="<.<4h,<.<8a,<.<4a",options="header",frame="topbot",grid="rows"]
 |===
-| Baustein | Verantwortung | Abhängigkeiten
+| Building Block | Responsibility | Dependencies
 
 | `DiscordInteractionController`
-| Nimmt `POST /discord/interactions` entgegen. Prüft die Signatur, liest das JSON und übergibt es an
-  den Dispatcher. Fehlende, ungültige oder zu alte Signatur ergibt `401`, unlesbares JSON `400`. Der
-  Controller enthält keine Fachlogik.
+| Receives `POST /discord/interactions`. It checks the signature, reads the JSON, and passes it to the dispatcher. A
+  missing, invalid, or too old signature results in `401`. Unreadable JSON results in `400`. The controller contains
+  no business logic.
 | `Ed25519SignatureVerifier`, `DiscordInteractionDispatcher`
 
 | `Ed25519SignatureVerifier`
-| Prüft die Ed25519-Signatur über Timestamp und Body mit dem Public Key der Discord-Anwendung (JDK
-  `Signature`). Lehnt Timestamps ab, die älter als fünf Minuten sind (Replay-Schutz, SE06).
+| Checks the Ed25519 signature over the timestamp and the body with the public key of the Discord application (JDK
+  `Signature`). It rejects timestamps that are older than five minutes (replay protection, SE06).
 | JDK
 
 | `DiscordSecurityConfig`
-| Eigene zustandslose `SecurityFilterChain` für `/discord/**` ohne CSRF und ohne
-  `ApiKey`-Header-Filter; die Signatur ersetzt beides.
+| Separate stateless `SecurityFilterChain` for `/discord/**` without CSRF and without the `ApiKey` header filter. The
+  signature replaces both.
 | Spring Security
 
 | `DiscordInteractionDispatcher`
-| Verteilt nach Interaktionstyp (`PING`, Command, Autocomplete, Modal-Submit) und Sub-Command.
-  Beantwortet langsame Commands (`list`, `show`, Registrierung) sofort mit einer _deferred response_
-  und liefert das Ergebnis als Follow-up. Entscheidet über Kanal- und DM-Verhalten und misst die
-  Metriken. Bei `list` mit der Option `subarea` antwortet er sofort mit einem privaten Hinweis, wenn der
-  Bereich keine Listen hat oder wenn `cosm` für einen Mitgliederbereich ohne Cosms angegeben ist. Die
-  Autovervollständigung von `subarea` schlägt nur in Listenbereichen Listen vor.
-| Registrierung, Katalog, Hilfe, Session-Registry, Rate Limiter, Messaging-Port, Executor
+| Dispatches by interaction type (`PING`, command, autocomplete, modal submit) and by subcommand. It answers slow
+  commands (`list`, `show`, registration) at once with a deferred response and delivers the result as a follow-up.
+  It decides how the bot behaves in channels and in direct messages, and it records the metrics. For `list` with the
+  option `subarea`, it answers at once with a private notice in two cases: the area has no lists, or the user gives
+  `cosm` for a member area without cosms. The autocompletion of `subarea` suggests lists only in list areas.
+| Registration, catalog, help, session registry, rate limiter, messaging port, executor
 
 | `DiscordRateLimiter`
-| Begrenzt Commands pro Discord-Benutzer und Minute (TR-005).
+| Limits the commands of each Discord user per minute (TR-005).
 | Caffeine
 
 | `DiscordRegistrationService`
-| Reicht den API-Key einmalig an den bestehenden `AuthenticationManager` weiter
-  (`DriveThruAuthenticationProvider`, geteilter Cache `drivethru.library`) und legt die entstehende
-  `Authentication` in der Session-Registry ab. Der Klartext-Key wird nie gehalten (SE07).
+| Passes the API key once to the existing `AuthenticationManager` (`DriveThruAuthenticationProvider`, shared cache
+  `drivethru.library`). It stores the resulting `Authentication` in the session registry. The service never keeps
+  the plain-text key (SE07).
 | `AuthenticationManager`, `DiscordSessionRegistry`
 
 | `DiscordSessionRegistry`
-| Speichert Registrierungen nur im Speicher (Caffeine, TTL 12 Stunden, Schlüssel ist die Discord-ID).
-  Gauge `torg.codex.discord.sessions`. `/codex logout` löscht sofort.
+| Stores registrations in memory only (Caffeine, TTL of 12 hours, keyed by the Discord ID). It provides the gauge
+  `torg.codex.discord.sessions`. The command `/codex logout` deletes the registration at once.
 | Caffeine
 
 | `DiscordSecurityScope` (`TaskDecorator`)
-| Setzt für jede Arbeit die gespeicherte oder die anonyme Free-Tier-`Authentication` in den
-  `SecurityContext` des Worker-Threads und leert ihn danach; der `TaskDecorator` des
-  `discordInteractionExecutor` verhindert einen Kontext-Leak zwischen Aufgaben.
+| For each piece of work, it sets the stored or the anonymous free-tier `Authentication` in the `SecurityContext` of
+  the worker thread and clears the context afterwards. The `TaskDecorator` of the `discordInteractionExecutor`
+  prevents a context leak between tasks.
 | Spring Security
 
 | `DiscordCatalogService`
-| Führt `show`, `list` und Autocomplete im Sicherheitskontext des Benutzers aus (read-only
-  Transaktion). Autocomplete-Namen kommen aus einem kurzlebigen Cache pro Benutzer und Bereich. Für
-  `list` mit `subarea` liest er die Liste mit `findDetail` (zählt einen Aufruf der Liste) und danach ihre
-  Mitglieder mit `browseMembers` über die UUID der Liste. Eine nicht freigegebene Liste wird zum Teaser.
+| Runs `show`, `list`, and autocomplete in the security context of the user (read-only transaction). Autocomplete
+  names come from a short-lived cache for each user and area. For `list` with `subarea`, it reads the list with
+  `findDetail`, which counts one call of the list. It then reads the members with `browseMembers` through the UUID of
+  the list. A list that the user has not unlocked becomes a teaser.
 | `CatalogBrowseQuery`, `DiscordCardMapper`, `DiscordSessionRegistry`
 
 | `DiscordCardMapper`
-| Baut aus den Deskriptoren der `CatalogCategoryRegistry` die Embeds: die Vorderseite (Kopf und
-  Werte-Gruppen, nie Fließtext) und die volle Card. Nicht freigegebene Einträge werden zum Teaser.
-  Texte werden zensiert über `CurrentUserCensorFactory` (einziger Zensur-Mechanismus) und auf die
-  Discord-Limits gekürzt.
+| Builds the embeds from the descriptors of the `CatalogCategoryRegistry`: the front (header and groups of values,
+  never prose) and the full card. Entries that the user has not unlocked become teasers. It censors the texts
+  through `CurrentUserCensorFactory`, the only censoring mechanism, and shortens them to the Discord limits.
 | `CurrentUserCensorFactory`, `DiscordMarkdownConverter`
 
 | `DiscordMarkdownConverter`
-| Wandelt das zensierte, sanitisierte HTML der Markup-Pipeline in Discord-Markdown um (flexmark
-  html2md). Tabellen werden zu Codeblöcken, relative zu absoluten Links.
+| Converts the censored, sanitised HTML of the markup pipeline into Discord Markdown (flexmark html2md). Tables
+  become code blocks, and relative links become absolute links.
 | flexmark
 
 | `DiscordHelpResponder`
-| Baut die Antwort von `/codex help` aus `discord/help.properties` (US06).
-| Properties-Datei
+| Builds the response of `/codex help` from `discord/help.properties` (US06).
+| Properties file
 
 | `DiscordMessagingPort`
-| Ausgehender Port: Commands registrieren, Original-Antwort bearbeiten, Follow-up senden.
+| Outbound port that registers commands, edits the original response, and sends follow-ups.
 | --
 
 | `DiscordRestClientAdapter`
-| Implementiert den Port mit einem Spring `RestClient` gegen die versionierte Discord-REST-API
-  (Bot Token). Keine Discord-Bibliothek.
+| Implements the port with a Spring `RestClient` against the versioned Discord REST API (bot token). It uses no
+  Discord library.
 | Spring `RestClient`
 
 | `DiscordCommandRegistrar`
-| Registriert die Slash-Commands bei `ApplicationReadyEvent`. Ein Fehler wird geloggt und verhindert
-  den Start nicht.
+| Registers the slash commands on `ApplicationReadyEvent`. If the registration fails, the registrar logs the
+  error. The error does not stop the startup.
 | `DiscordMessagingPort`
 
 | `DiscordConfiguration`, `DiscordProperties`
-| Verdrahtung der Beans (nur bei `torg.codex.discord.enabled=true`), Konfigurationsparameter
+| Wiring of the beans (only with `torg.codex.discord.enabled=true`) and the configuration parameters
   `torg.codex.discord.*`.
 | Spring
 |===
 
-== Abhängigkeiten zum Kern
+== Dependencies on the Core
 
-* Der Adapter nutzt aus `codex-application` ausschließlich den treibenden Port `CatalogBrowseQuery`
-  und für die Registrierung den `AuthenticationManager` mit dem `DriveThruAuthenticationProvider`.
-* Zensur und Zugriffsentscheidung kommen aus dem Kern: `CurrentUserCensorFactory` (in `torg-codex`)
-  wertet `ROLE_<codex-id>` aus dem `SecurityContext` aus, genau wie für die Web-UI ({adr-019}).
-  Es gibt keinen parallelen Ownership-Dienst.
-* Die ArchUnit-Regel W1 erlaubt `de.paladinsinn.torg.codex.discord..` als dritte eingehende Oberfläche
-  für `@RestController` (MT03). `DiscordAdapterArchitectureTest` stellt sicher, dass der Adapter weder die
-  Web-UI noch Persistenz, getriebene Ports oder den `ProductOwnershipResolver` verwendet und dass Web-UI und
-  REST-API umgekehrt nicht vom Adapter abhängen.
-* Als bewusste Ausnahme zeigt der Bot in Gilden-Kanälen öffentlich die Vorderseite einer Card; siehe
-  {adr-038} und {tr003}.
+* From `codex-application`, the adapter uses only the driving port `CatalogBrowseQuery`. For the registration, it
+  uses the `AuthenticationManager` with the `DriveThruAuthenticationProvider`.
+* Censoring and access decisions come from the core. `CurrentUserCensorFactory` (in `torg-codex`) evaluates
+  `ROLE_<codex-id>` from the `SecurityContext`, exactly as for the web UI ({adr-019}). There is no parallel
+  ownership service.
+* The ArchUnit rule W1 allows `de.paladinsinn.torg.codex.discord..` as the third inbound surface for
+  `@RestController` (MT03). `DiscordAdapterArchitectureTest` checks that the adapter uses none of the following: the
+  web UI, the persistence, driven ports, or the `ProductOwnershipResolver`. The test also checks that the web UI and
+  the REST API do not depend on the adapter.
+* As an intentional exception, the bot shows the front of a card publicly in guild channels; see {adr-038} and
+  {tr003}.

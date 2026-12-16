@@ -129,24 +129,28 @@ for this project.
 
 == Decision
 
-. **Asset image.** A private OCI image ships the gated assets. It contains only the files of `gated/` and no
-  operating system (`FROM scratch`). Its tag is the version of `codex-root/torg-codex/pom.xml`, like the tag of the
-  application image. The asset image MUST be pushed only to a private repository, and CI MUST NOT build it.
-. **Image volume.** The pod of `torg-codex` mounts the asset image as a read-only image volume at `/gated`.
+. **Assets in the ip data image.** The gated assets are protected data ({adr-047}). They live with Git LFS in
+  `codex-data-ip` in the private repository `torg-data`, and the data image `codex-data-ip` ships them below
+  `/data/gated/`. The image has no operating system (`FROM scratch`). It MUST be pushed only to a private
+  repository, and only the CI of `torg-data` builds it.
+. **Image volume.** The pod of `torg-codex` mounts the data image `codex-data-ip` as a read-only image volume and
+  reads the assets below `/data/gated/`. A pod with the open data only has no gated assets.
 . **One port.** Both read paths use one driven port `GatedAssetPort` in `codex-application`. It addresses an asset
   relative to the asset root (`<codexId>/<path>`) and offers `exists` and `read`. It replaces `DeckAssetPort`.
   `GatedResourceController` no longer uses `ClassPathResource`.
 . **Configurable location.** One adapter in `torg-codex` resolves assets through the Spring `ResourceLoader` below the
-  base location `torg.codex.gated.location`. The default is `classpath:gated/`, and the cluster sets `file:/gated/`.
+  base location `torg.codex.gated.location`. The default is `classpath:gated/`, and the cluster sets
+  `file:/data/gated/`.
   The adapter MUST reject every path that leaves the base location.
 . **Jar without assets.** The application jar MUST NOT contain `gated/**`. Development and tests read the assets from
-  the classpath: the real assets from `target/classes` of a full working copy, and the synthetic fixtures from
-  `src/test/resources/gated/`.
+  the classpath. Local development MAY read the real assets from `target/classes` of a full working copy. Tests read
+  only the synthetic fixtures from `src/test/resources/gated/` ({adr-047}).
+. **Checks of the real assets.** Checks of the real assets, such as `DeckAssetConsistencyTest`, run in
+  `codex-data-ip` ({adr-047}).
 . **Unchanged behaviour.** The ownership checks, URLs, path patterns, response headers, and archive layouts of
   {adr-031} and {adr-032} do not change.
-. **Arrangement of the private images.** The asset image stays a separate image until the project owner decides
-  otherwise. The page xref:04_solution_strategy/container-image-strategy.adoc[Container Image Strategy] evaluates
-  whether it merges with the full database updater image.
+. **One private image.** The project owner decided on 2026-12-16 that the assets join the data image `codex-data-ip`
+  instead of a separate asset image. One image, one pipeline, and one version carry all protected content.
 
 The following diagram shows the read path after the decision. Both callers check the ownership through
 `CallerProductsPort` before they read an asset, as today.
@@ -177,7 +181,7 @@ package "Development and tests" {
 }
 
 package "Cluster pod" {
-  folder "file:/gated/\nimage volume, read-only" as volume
+  folder "file:/data/gated/\nimage volume codex-data-ip,\nread-only" as volume
 }
 
 controller --> callerPort : ownership
@@ -187,7 +191,7 @@ service --> callerPort : ownership
 service --> assetPort : exists before streaming,\nread while streaming
 adapter -up-|> assetPort
 adapter --> classpath : default
-adapter --> volume : TORG_CODEX_GATED_LOCATION:\nfile:/gated/
+adapter --> volume : TORG_CODEX_GATED_LOCATION:\nfile:/data/gated/
 @enduml
 ----
 
@@ -195,11 +199,13 @@ adapter --> volume : TORG_CODEX_GATED_LOCATION:\nfile:/gated/
 
 * The application image shrinks to approximately 200 MB and contains no gated assets. Together with {adr-047}, CI can
   build the only application image.
-* If the build of the asset image is reproducible, a release without changed assets transfers no asset data. The
+* If the build of the data image `codex-data-ip` keeps the assets in a reproducible layer of their own, a release
+  without changed assets transfers no asset data. The
   implementation MUST check this.
-* The cluster depends on image volumes. If the asset image is missing, the containers of new pods do not start. The
+* The cluster depends on image volumes. If the data image `codex-data-ip` is missing, the containers of new pods do not
+  start. The
   running pods of the previous version keep serving.
-* Each node caches the asset image. A new asset version reaches a pod only when Kubernetes creates the pod again.
+* Each node caches the data image `codex-data-ip`. A new asset version reaches a pod only when Kubernetes creates the pod again.
 * A local container without the volume answers gated asset requests with `404` and deck archive requests with `500`.
 * {adr-031} (decision item 3) and {adr-032} (the section on gated artwork and its consequence for the deployable
   artifact) change in place when this decision is implemented.
@@ -212,6 +218,11 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-16
+| The gated assets move into the data image `codex-data-ip` and its module in `torg-data`; the separate asset image
+is dropped, and the cluster reads `file:/data/gated/`.
+| 2026-12-16
+| Follows {adr-047}: tests use only synthetic asset fixtures, and checks of the real assets run in `codex-data-ip`.
 | 2026-12-16
 | Decision accepted.
 |===

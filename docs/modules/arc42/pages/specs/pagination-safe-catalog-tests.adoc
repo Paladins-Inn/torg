@@ -80,7 +80,8 @@ The risk lies in the tests, not in the architecture:
 
 * Paging does not move to the application layer.
 * Production code does not change.
-* Local test runs keep loading the proprietary data. Tests treat newly added proprietary data as always present.
+* Tests use only synthetic data. Only the data checks of `codex-data-open` and `codex-data-ip` use real data
+  ({adr-047}).
 
 == Anti-Goals
 
@@ -95,7 +96,7 @@ The work fails, even if it technically works, if one of these happens:
 * Tests of gated content show an output difference between two ownership states on known gated data. Old tests
   change only with the approval of the project owner, within their purpose, and are never deleted (constitution,
   section VIII).
-* Tests MUST pass with the public free-tier fixtures alone. The proprietary CSV files are git-ignored.
+* Tests MUST use only synthetic data from `codex-data-test` or data that they generate ({adr-047}).
 * Seeded test data for web tests uses the pattern of `src/test/resources/sql/catalog-drm-seed.sql`: its own id
   prefix, a cleanup script, and class-level `@Sql` before and after the test class.
 * The reference test uses only generated data. Catalog data, real or seeded, changes over time and would make it
@@ -112,9 +113,9 @@ The following table compares the approaches that were considered.
 | Approach | Description | Assessment
 
 | Keep the proprietary data out of tests
-| The test profile skips the proprietary data loads. A separate opt-in run covers the real data.
-| Rejected. Results become reproducible, but this reverses the decision that tests treat proprietary data as always
-present.
+| Tests use only synthetic data. Separate data checks cover the real data.
+| Chosen by {adr-047}. Results become reproducible. The spec
+xref:specs/data-management-and-synthetic-test-data.adoc[Data Management and Synthetic Test Data] plans the work.
 
 | Narrow each table test to its seeded data
 | A test that checks table entries filters the table to its fixtures (`q`, `publication`, or `tag`) or requests
@@ -134,7 +135,7 @@ real censoring and the real paging.
 * A test that asserts the presence or absence of entries in a catalog table or in the publication tiles MUST make
   the table complete. It narrows the table to seeded data with `q`, `publication`, or `tag`, or requests
   `size=all`.
-* A filter is preferred: it keeps the test independent of the proprietary data and of the page size.
+* A filter is preferred: it keeps the test independent of the amount of data and of the page size.
 * An old test is adapted only when it fails, or when its data can pass `250` entries. Each change needs the
   approval of the project owner.
 

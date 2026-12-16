@@ -1,0 +1,269 @@
+:adr-title: Data Management
+:adr-state: Accepted
+:adr-date: 2026-12-16
+:adr-expires: ./.
+:adr-author: klenkes74
+:adr-body: klenkes74
+:adr-seq: 047
+:adr-short: ADR-{adr-seq}
+= {adr-short} -- {adr-title}
+include::partial$config.adoc[]
+
+[cols="<.<8h,<.<12a", frame="topbot", grid="rows"]
+|===
+| ADR | {adr-short}
+| Title | {adr-title}
+| State | {adr-state}
+| Author | {adr-author}
+| Decision Body | {adr-body}
+| Valid from | {adr-date}
+| Expires | {adr-expires}
+|===
+
+This ADR decides how every system of this repository manages its schema, its test data, its open data, and its
+protected data. It also decides that tests use only synthetic data and that no application migrates its own
+database. In this ADR, `<system>` stands for the name of a system, today `codex` and `dcis`. The spec
+xref:specs/data-management-and-synthetic-test-data.adoc[Data Management and Synthetic Test Data] plans the
+implementation, and the concept xref:08_concepts/testing.adoc[Testing] shows how to use it. The page
+xref:04_solution_strategy/container-image-strategy.adoc[Container Image Strategy] discusses the background of the
+images.
+
+== Context
+
+{adr-011} makes the database updater the only component that changes the schema. The Torg Codex cluster already
+works this way: an Argo CD `PreSync` job runs the image `torg-codex-db-update`, and the GitOps values of the
+application set `SPRING_LIQUIBASE_ENABLED=false`. Only this environment variable keeps the application from
+migrating. DCIS still migrates at application startup.
+
+One module mixes several kinds of data. `codex-data` holds the persistence code, the changelogs, the custom changes
+`EncodedListTokenizer` and `ProseListToMarkdownChange`, the committed open data (publications and decks), and, in a
+full working copy, the git-ignored protected data ({adr-037}). Its jar ships all of it with the application.
+
+Tests use production data:
+
+* About 60 Spring Boot tests in `torg-codex` build their database with the full master changelog. CI loads only the
+  open data, a local working copy also the protected data. The same test can pass in CI and fail locally.
+* About nine test classes check the committed open data, and about ten check the protected data. They skip when the
+  data is missing.
+* Eleven of the 112 characterization fixtures in the public repository hold protected rules text.
+* DCIS tests use the real account name of the maintainer.
+
+Standards ask for test data that is selected, protected, and managed on purpose: ISO/IEC 27002 control 8.33
+({iso-27002}), NIST SP 800-53 control SA-3(2) ({nist-800-53}), and the test data requirements of
+ISO/IEC/IEEE 29119-3 ({iso-29119-3}). For personal data, the GDPR requires data minimisation and data protection by
+design ({gdpr}, Article 5 and Article 25).
+
+Liquibase identifies a changeset by its file path relative to the classpath root, its `id`, and its author, for
+example `db/changelog/2026-12-13-001-expand.yaml` or `db/load/torg-data-load.yaml`. Changesets with custom changes
+name the classes by their fully qualified names.
+
+== Decision Drivers
+
+* Tests are deterministic and independent of the data of a machine.
+* No public repository or public CI job holds protected data or a token for it.
+* Only the database updater migrates.
+* Changeset identities and checksums MUST NOT change.
+* Maven resolves every dependency in every phase of a reactor build, including `./mvnw test`.
+* Every system uses the same structure.
+
+== Considered Options
+
+The following table compares the options for the test data.
+
+.Options for the Test Data
+[cols="<.<2h,<.<4a,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Option | Description | Assessment
+
+| T0: Status quo
+| Tests use the loaded production data and add `@Sql` seeds.
+| Rejected. Results depend on the data of a machine, and protected text reaches the public repository.
+
+| T1: Liquibase contexts
+| One master changelog. Production loads carry one context, synthetic loads another.
+| Rejected. Liquibase applies all changesets when no context is set, so a missing setting loads test data into
+production.
+
+| T2: `test-jar` of `<system>-data`
+| The synthetic data lives in `src/test` of `<system>-data`. Consumers use the standard `test-jar`.
+| Rejected. Maven resolves it in every phase, but the whole `target/test-classes` of `<system>-data` reaches the test
+classpath of the consumers. A custom classifier would also fail, because Maven 3 resolves such an attached artifact
+only after `package`.
+
+| T3: Separate data modules
+| `<system>-data-test`, `<system>-data-open`, and `<system>-data-ip` are normal modules.
+| Chosen. Each module has one purpose, and the reactor resolves it in every phase.
+|===
+
+The following table compares the options for the schema.
+
+.Options for the Schema
+[cols="<.<2h,<.<4a,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Option | Description | Assessment
+
+| S1: Module `<system>-db`
+| A module of its own holds the changelogs and the custom changes. `<system>-data` and the application use it in test
+scope only.
+| Rejected. It adds a fifth module to every system.
+
+| S2: Schema in `<system>-data`
+| `<system>-data` holds the persistence code, the schema changelogs, and the custom changes, with `liquibase-core` in
+scope `provided`.
+| Chosen. The application jar contains the changelog files and the custom change classes but no `liquibase-core`, so
+it cannot migrate.
+|===
+
+The following table compares the options for building protected data.
+
+.Options for Protected Data
+[cols="<.<2h,<.<4a,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Option | Description | Assessment
+
+| P1: Public CI with a token
+| The public CI loads the protected artifact and builds the protected image.
+| Rejected. Pull requests from forks can read the Actions cache of the default branch, and the logs are public.
+
+| P2: Private repository
+| The private repository `torg-data` reads the public artifacts and builds the protected images.
+| Chosen. The public repository never holds protected data or a token for it.
+|===
+
+== Decision
+
+. **Data modules.** Every system has four data modules:
+** `<system>-data`: persistence code, schema changelogs, custom changes, and a schema master changelog. It holds no
+   data. `liquibase-core` is a `provided` dependency.
+** `<system>-data-test`: synthetic test data and a test master changelog. All other modules use it in test scope
+   only.
+** `<system>-data-open`: open data, its master changelog, and its checks. Open data is data that is not protected
+   intellectual property.
+** `<system>-data-ip`: protected data, its master changelog, and its checks. It lives in the private repository
+   `Paladins-Inn/torg-data`.
+. **Synthetic data only.** Tests outside `<system>-data-open` and `<system>-data-ip` MUST use only synthetic data.
+  Synthetic data MUST NOT contain text from protected publications or real personal data. Only smoke tests during a
+  deployment MAY use production data.
+. **Data checks.** `<system>-data-test`, `<system>-data-open`, and `<system>-data-ip` each check the expected scope
+  of their own data. Checks of real data run only in `<system>-data-open` and `<system>-data-ip`. They call the use
+  cases of `<system>-application` directly, without HTTP, so these two modules MAY depend on `<system>-application`.
+  Censoring and DRM of the API and the UI are tested only with synthetic data.
+. **No protected text in public repositories.** A public repository MUST NOT contain a string longer than 30
+  characters that comes from protected data.
+. **Stable paths.** Every changelog and data file keeps its path below `db/` on the classpath when it moves between
+  modules. Each variant has its own master changelog, which includes the schema changesets in their production
+  order. A guard in each variant module checks this order against the schema master.
+. **Images.** `<system>-data` builds the schema image `<system>-data-schema`. `<system>-data-open` builds the data
+  image `<system>-data-open`. `<system>-data-ip` builds the data image `<system>-data-ip` from the `open` image of the
+  same version.
+. **Database updater.** A Kubernetes job runs the generic database updater and mounts the schema image and one data
+  image as image volumes ({k8s-image-volume}). The variants differ only in the data image.
+. **Versions.** The schema version equals the version of its application. Data images have versions of their own and
+  can be released without an application release. Each data image declares the schema versions it applies to, and
+  the database updater refuses any other schema version. The documentation lists which data version applies to which
+  application version.
+. **Applications.** No application contains `liquibase-core` or `spring.liquibase` properties. Applications start
+  only against a schema that the database updater has migrated, because Hibernate validates the schema
+  (`ddl-auto: validate`).
+. **Protected files of the application.** The gated assets ({adr-046}) and the protected articles ({adr-045}) of
+  the Torg Codex are protected data. They live in `codex-data-ip`, and the data image `codex-data-ip` ships them.
+  The application pod mounts this image as a read-only image volume and reads both directly from it. A startup
+  listener merges the protected articles in memory with the open articles.
+. **Repositories and releases.** The public CI builds only the public modules and holds no token for `torg-data`.
+  `torg-data` uses Git LFS, has one workflow per system, and reads the public artifacts and snapshots from GitHub
+  Packages.
+
+The following diagram shows the module dependencies and images of one system. Dashed arrows are test-scope
+dependencies.
+
+[plantuml, adr-047-data-modules]
+----
+@startuml adr-047-data-modules
+skinparam componentStyle rectangle
+skinparam defaultFontSize 12
+
+package "public repository" {
+  [«system»\napplication] as app
+  [«system»-data\npersistence, schema] as data
+  [«system»-data-test\nsynthetic data] as test
+  [«system»-application\nuse cases] as appl
+  [«system»-data-open\nopen data, checks] as open
+  artifact "«system»-data-schema\nimage" as schemaImage
+  artifact "«system»-data-open\nimage" as openImage
+}
+package "private repository torg-data" {
+  [«system»-data-ip\nprotected data, checks] as ip
+  artifact "«system»-data-ip\nimage" as ipImage
+}
+node "database updater job" as job
+app --> data
+app ..> test : test
+test --> data
+open --> data
+open --> appl
+ip --> open
+ip --> appl
+data --> schemaImage
+open --> openImage
+ip --> ipImage
+openImage <-- ipImage : FROM
+job --> schemaImage : /schema
+job --> openImage : /data (open)
+job ..> ipImage : /data (ip)
+@enduml
+----
+
+== Consequences
+
+* Tests give the same result on every machine. Their data is small and known, so absence checks prove something.
+* The protected data leaves the public repository. The characterization fixtures move to `codex-data-ip`, and the
+  project owner removes them from the history of the public repository.
+* The application jars contain changelog files and custom change classes, but no `liquibase-core`. The GitOps values
+  no longer need `SPRING_LIQUIBASE_ENABLED`.
+* DCIS gets the same modules and a database updater job. It no longer migrates at startup.
+* The generic database updater needs two changelog roots and an additional class path for the custom changes.
+* The move changes no file content and no classpath path, so changeset identities and checksums stay the same. The
+  implementation proves this by comparing the changeset identities of a full update with those of the production
+  database.
+* Tests that use real data move to the data variant modules or switch to synthetic data. They keep their purpose.
+  The project owner approved these changes on 2026-12-16.
+* The constitution (module table and sections IV and VIII), {adr-011}, {adr-032}, {adr-033}, {adr-036}, {adr-037},
+  {adr-039}, {adr-046}, and the concepts xref:08_concepts/db-migrations.adoc[Database Migrations] and
+  xref:08_concepts/data-protection.adoc[Data Protection] follow this decision.
+* Developers without access to `torg-data` run the applications locally with the open data.
+
+== Changelog
+
+The following table lists the changes of this ADR ({adr-001}).
+
+.Changes of ADR-047
+[cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Date | Change
+| 2026-12-16
+| Extended to the data management of every system, including the gated assets and the protected articles: four data modules, synthetic test data only, open and protected
+data images, schema in `<system>-data`, private repository `torg-data`. Replaces the planned module `codex-db`.
+Title changed from "Database Migrations Outside the Application".
+| 2026-12-16
+| Decision accepted.
+|===
+
+== Further Reading
+
+* {adr-011}
+* {adr-033}
+* {adr-036}
+* {adr-037}
+* {adr-046}
+* xref:specs/data-management-and-synthetic-test-data.adoc[Data Management and Synthetic Test Data]
+* xref:08_concepts/testing.adoc[Testing]
+* xref:08_concepts/db-migrations.adoc[Database Migrations]
+* xref:04_solution_strategy/container-image-strategy.adoc[Container Image Strategy]
+* xref:specs/lean-application-image.adoc[Lean Application Image]
+* {liquibase}
+* {iso-27002}
+* {nist-800-53}
+* {iso-29119-3}
+* {gdpr}
+
+<<<

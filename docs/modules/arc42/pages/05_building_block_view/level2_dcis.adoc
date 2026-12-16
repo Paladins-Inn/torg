@@ -1,11 +1,13 @@
-= Level 2: Bausteine des DCIS
+= Level 2: Building Blocks of the DCIS
 include::partial$config.adoc[]
 
-Das Delphi Council Information System (DCIS) verwaltet die Operatives (Storm Knights) des
-Torganized Play. Es ist ein eigenständiges Self-Contained System mit eigener Datenbank und folgt
-derselben hexagonalen Aufteilung wie der Torg Codex ({adr-005}, {adr-033}).
+The Delphi Council Information System (DCIS) manages the operatives (Storm Knights) of Torganized Play. It is an
+independent self-contained system with its own database. It follows the same hexagonal structure as the Torg Codex
+({adr-005}, {adr-033}).
 
-== Übersichtsdiagramm
+== Overview Diagram
+
+The following diagram shows the modules of the DCIS, their main classes, and their dependencies.
 
 [plantuml, dcis-level2]
 ----
@@ -42,7 +44,7 @@ rectangle "dcis-data" as data {
   [JpaOperativePersistenceAdapter] as adapter
   [OperativeEntityMapper]
   [OperativeRepository]
-  [Liquibase changelog] as liquibase
+  [Liquibase schema changelogs] as liquibase
 }
 
 rectangle "dcis (Spring Boot)" as app {
@@ -68,36 +70,45 @@ security --> sso
 @enduml
 ----
 
-== Bausteine
+== Building Blocks
 
+The following table describes the modules of the DCIS.
+
+.Modules of the DCIS
 [cols="<.<4h,<.<8a,<.<4a",options="header",frame="topbot",grid="rows"]
 |===
-| Name | Beschreibung | Technologie
+| Name | Description | Technology
 
 | **dcis-domain**
-| Framework-unabhängiges Domänenmodell: `Operative` (unveränderlich, `retire(Clock)` liefert eine
-  Kopie), `OperativeHistoryEntry` (Personalakte), die DCIS-Regeln `OperativeClearance`
-  (XP → `ClearanceLevel`) und `OperativeNamingPolicy` (Namensregeln). Nutzt aus dem Torg Codex
-  ausschließlich `codex-domain` (`ClearanceLevel`, `CosmReference`, `SuccessState`).
+| Framework-independent domain model: `Operative` (immutable; `retire(Clock)` returns a copy),
+  `OperativeHistoryEntry` (personnel file), and the DCIS rules `OperativeClearance` (XP → `ClearanceLevel`) and
+  `OperativeNamingPolicy` (naming rules). From the Torg Codex, the module uses only `codex-domain` (`ClearanceLevel`,
+  `CosmReference`, `SuccessState`).
 | Java 25, Lombok
 
 | **dcis-application**
-| Treibende Ports `OperativeQuery` und `OperativeCommand`, getriebener Port
-  `OperativePersistencePort`, framework-freie Paging-Typen (`Page`, `PageRequest`) und der
-  Use-Case-Service `OperativeService` (Eigentümerprüfung, Schutz der Spielerdaten, Namensregeln).
-  Das Integrationspaket `de.paladinsinn.torg.dcis.security` bildet die Keycloak-Gruppen auf
-  `ROLE_<GRUPPE>` ab und übersetzt die Authentifizierung in einen `OperativeCaller`.
+| Driving ports `OperativeQuery` and `OperativeCommand`, driven port `OperativePersistencePort`, framework-free
+  paging types (`Page`, `PageRequest`), and the use-case service `OperativeService` (ownership check, protection of
+  player data, naming rules). The integration package `de.paladinsinn.torg.dcis.security` maps the Keycloak groups
+  to `ROLE_<GROUP>`. It translates the authentication into an `OperativeCaller`.
 | Java 25, Spring Security
 
 | **dcis-data**
-| JPA-Entitäten (`dcis_operative`, `dcis_operative_history`), Spring-Data-Repository,
-  MapStruct-Mapper, `JpaOperativePersistenceAdapter` (Transaktionsgrenze für Schreibzugriffe) und
-  der Liquibase-Changelog `db/changelog/dcis.changelog-master.yaml` ({adr-011}).
+| JPA entities (`dcis_operative`, `dcis_operative_history`), Spring Data repository, MapStruct mapper,
+  `JpaOperativePersistenceAdapter` (transaction boundary for write access), and the schema changelogs of Liquibase
+  without data ({adr-011}, {adr-047}).
 | Java 25, Spring Data JPA, MapStruct, Liquibase, PostgreSQL
 
+| **dcis-data-test / dcis-data-open / dcis-data-ip**
+| Data modules as specified in {adr-047}: synthetic test data (test scope only), open data, and protected data
+  (private repository `torg-data`). Each module has its own master changelog and data checks. The test data
+  contains only fictitious people. The database updater migrates the DCIS database. The application `dcis` does not
+  migrate at startup.
+| Liquibase, PostgreSQL
+
 | **dcis**
-| Spring-Boot-Anwendung: verdrahtet Use Cases und Adapter (`OperativeConfiguration`) und sichert
-  die Anwendung ab (`DcisSecurityConfig`: OIDC-Login über das Profil `sso`, ohne IdP 401).
-  Die Oberfläche ist noch leer.
+| Spring Boot application. It wires use cases and adapters (`OperativeConfiguration`) and secures the application
+  (`DcisSecurityConfig`). The security uses OIDC login through the profile `sso` and responds with `401` without an
+  identity provider (IdP). It provides the multi-tenant web UI and the REST API ({adr-041}, {adr-043}).
 | Java 25, Spring Boot 4, Spring Security
 |===

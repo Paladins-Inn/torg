@@ -52,6 +52,10 @@ This source tree is proprietary and git-ignored, exactly like the rest of
 . writes the committed `torg_deck.csv` and `torg_deck_card.csv` load files, using deterministic
   `uuid5` ids so re-running the script against unchanged source data is a no-op.
 
+NOTE: {adr-046} and {adr-047} move the gated artwork into the module `codex-data-ip` of the private repository
+`torg-data`, which stores it with Git LFS. The data image `codex-data-ip` ships it below
+`/data/gated/<publication-codex-id>/decks/`.
+
 The deck's type, cosm, display name, and sort order are looked up from a hard-coded table in
 the script, keyed by deck slug -- prefix-stripping the slug would mis-handle the compound slugs
 (`aysle-magic-items`, `cyberpapacy-cyberware`), the two Core Earth special cases (`core-drama`,

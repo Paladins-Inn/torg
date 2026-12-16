@@ -7,8 +7,6 @@
 :chapter-label: Chapter
 :icons: font
 :partnums:
-:toc: preamble
-:system: `torg-codex`
 include::arc42:page$_02_architecture_constraints.include.adoc[]
 include::arc42:page$03_system_scope_and_context/_include.adoc[]
 include::arc42:page$09_architecture_decisions/_include.adoc[]
@@ -16,3 +14,7 @@ include::arc42:page$_10_quality_requirements.include.adoc[]
 include::arc42:page$_11_technical_risks.include.adoc[]
 include::ROOT:page$_bibliography.include.adoc[]
 include::ROOT:page$_glossary.include.adoc[]
+:system: pass:[<code>torg utilities</code>]
+:codex: pass:[<code>torg codex</code>]
+:dcis: pass:[<code>DCIS</code>]
+:torgen: pass:[<code>torgen</code>]

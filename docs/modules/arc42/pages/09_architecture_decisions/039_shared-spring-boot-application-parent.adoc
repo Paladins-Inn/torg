@@ -43,6 +43,9 @@ Both applications also need the same developer-facing API documentation (Swagger
   * the common dependency set (persistence, security, observability, JTE and WebJars, Spring Modulith, test
     libraries), `springdoc-openapi-starter-webmvc-ui` for Swagger UI, and `spring-boot-starter-session-data-redis`
     ({adr-027}) and `spring-cloud-starter-stream-rabbit` ({adr-003}) with their test support;
+  * Liquibase in scope `test` only: the applications use `spring-boot-starter-liquibase` in their tests. They get the
+    test master changelog and the synthetic data from the dependency `<system>-data-test` ({adr-047}). The parent
+    adds no test resource directory of another module, such as the former `liquibase.resource.path`;
   * the compiler and annotation-processor setup (Lombok, MapStruct, configuration processor);
   * the build plugins (Failsafe, Hibernate enhancement, Spring Boot repackage without Lombok);
   * the JaCoCo coverage gate of the constitution (Principle VIII): `prepare-agent`, `report`, and `check` with
@@ -97,6 +100,8 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-16
+| Follows {adr-047}: Liquibase only in test scope, with test data from `<system>-data-test`.
 | 2026-12-16
 | The parent carries the JaCoCo coverage gate (100 % line, branch, and method) for all applications.
 | 2026-12-16
