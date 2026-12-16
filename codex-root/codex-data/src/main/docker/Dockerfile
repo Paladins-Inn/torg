@@ -1,3 +1,5 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
 # Database updater of the Torg Codex: the db-updater base image (https://github.com/Paladins-Inn/db-updater)
 # plus the Liquibase changelogs of codex-data, codex-data-open, and torg-images. It runs once per rollout as Kubernetes job or
 # init container, before the new application version starts (ADR-011, arc42 chapter 7).

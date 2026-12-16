@@ -1,3 +1,5 @@
+' Copyright (c) 2026 Roland T. Lichti
+' SPDX-License-Identifier: AGPL-3.0-or-later
 ' Fragment: DCIS sidebar (anonymous). Implemented by dcis-root/dcis/src/main/jte/dcis/layout/sidebar.jte (anonymous branch)
 ' Only read-only entries are shown; no create/register entries.
   {

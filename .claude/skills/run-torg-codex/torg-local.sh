@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
 # Local run of Torg Codex without the real Keycloak and DriveThruRPG (see SKILL.md). Subcommands:
 #   build       build the application jar and the changelog bundle (open data only)
 #   infra       start PostgreSQL, the OIDC stand-in (mock-oauth2-server) and the DriveThruRPG stand-in (WireMock)

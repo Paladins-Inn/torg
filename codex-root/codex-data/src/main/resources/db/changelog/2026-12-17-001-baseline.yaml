@@ -1,3 +1,5 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
 # Schema baseline of the Torg Codex (ADR-047): the production schema of 2026-12-16 as one changeset. It replaces the
 # retired old chain; the databases are rebuilt from the new chain, so the baseline always runs on an empty database.
 databaseChangeLog:

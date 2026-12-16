@@ -183,23 +183,12 @@ Production logging stays on INFO by default. Enable these DEBUG loggers only for
 
 == Class Diagrams
 
-The following class diagrams show the ports, the security classes, and the DriveThruRPG classes of
-`codex-application`.
+The following class diagram shows all classes of `codex-application`: the ports, the security classes
+(`de.paladinsinn.security`), and the DriveThruRPG classes (`de.paladinsinn.drivethru`). The build generates it from the
+code (profile `class-diagrams` of `torg-parent`, {adr-048}).
 
-.Ports
-[plantuml,diagram-classes-ports]
+.Classes of codex-application
+[plantuml,diagram-classes-codex-application]
 ----
-include::image$uml/classes/codex-application-ports.puml[]
-----
-
-.Security Classes
-[plantuml,diagram-classes-security]
-----
-include::image$uml/classes/codex-application-security.puml[]
-----
-
-.DriveThru Classes
-[plantuml,diagram-classes-drivethru]
-----
-include::image$uml/classes/codex-application-drivethru.puml[]
+include::image$uml/classes/de.paladins-inn.torg.codex-codex-application.puml[]
 ----

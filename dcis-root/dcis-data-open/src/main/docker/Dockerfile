@@ -1,3 +1,5 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
 # Data image of the open DCIS data (ADR-047): a FROM scratch image that only carries files. The database updater
 # mounts or copies /data and applies db/changelog/dcis-open.changelog-master.yaml on top of the schema image
 # dcis-data-schema.

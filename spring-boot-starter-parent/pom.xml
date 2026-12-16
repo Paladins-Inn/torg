@@ -89,6 +89,9 @@
     <!-- -DskipTests skips the integration tests too. Failsafe 3.6+ (managed by Spring Boot 4.2) no longer reads the
          skipTests user property, only skipITs and maven.test.skip; skipITs therefore defaults to skipTests.
          -DskipITs alone still skips only the integration tests (the command line wins over POM properties). -->
+    <!-- Default of the classes in the class diagram of a module (profile class-diagrams); every module with Java
+         sources narrows it to its own packages. -->
+    <torg.class-diagram.classes>.*</torg.class-diagram.classes>
     <skipTests>false</skipTests>
     <skipITs>${skipTests}</skipITs>
     <!-- Security overrides of transitive test dependencies (see dependencyManagement). -->
@@ -749,9 +752,15 @@
               </outputDirectory>
               <outputFilename>${project.groupId}-${project.artifactId}.puml</outputFilename>
 
+              <!-- All packages of the module, also de.paladinsinn.security, de.paladinsinn.drivethru, and
+                   de.kaiserpfalz.liquibase. -->
               <scanPackages>
-                <scanPackage>de.paladinsinn.torg</scanPackage>
+                <scanPackage>de.paladinsinn</scanPackage>
+                <scanPackage>de.kaiserpfalz</scanPackage>
               </scanPackages>
+              <!-- Only the classes of the module itself, not those of its dependencies: each module sets the
+                   property torg.class-diagram.classes to a regular expression of its own packages. -->
+              <whitelistRegexp>${torg.class-diagram.classes}</whitelistRegexp>
 
               <hideMethods>true</hideMethods>
               <useShortClassNames>true</useShortClassNames>

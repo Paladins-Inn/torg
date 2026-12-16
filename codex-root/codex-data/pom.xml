@@ -19,6 +19,8 @@
   <description>torg-codex</description>
 
   <properties>
+    <!-- Classes of this module in its class diagram (profile class-diagrams of the parent, ADR-048). -->
+    <torg.class-diagram.classes>de\.(kaiserpfalz\.liquibase|paladinsinn\.torg\.codex\.data)\..*</torg.class-diagram.classes>
     <java.version>25</java.version>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
@@ -263,37 +265,6 @@
                   <version>${mapstruct.version}</version>
                 </path>
               </annotationProcessorPaths>
-            </configuration>
-          </execution>
-        </executions>
-      </plugin>
-      <plugin>
-        <groupId>de.elnarion.maven</groupId>
-        <artifactId>plantuml-generator-maven-plugin</artifactId>
-        <version>3.0.1</version>
-
-        <executions>
-          <execution>
-            <id>generate-class-diagram</id>
-            <phase>process-classes</phase>
-            <goals>
-              <goal>generate</goal>
-            </goals>
-            <configuration>
-              <outputDirectory>
-                ${project.basedir}/../../docs/modules/arc42/images/uml/classes
-              </outputDirectory>
-              <outputFilename>
-                codex-data.puml
-              </outputFilename>
-
-              <scanPackages>
-                <scanPackage>de.paladinsinn.torg.codex.data</scanPackage>
-                <scanPackage>de.kaiserpfalz.liquibase</scanPackage>
-              </scanPackages>
-
-              <hideMethods>true</hideMethods>
-              <useShortClassNames>true</useShortClassNames>
             </configuration>
           </execution>
         </executions>

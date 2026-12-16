@@ -1,3 +1,5 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
 # Schema master of the DCIS database (ADR-047): the DCIS schema (dcis-data) plus the shared image function
 # (ADR-042), which keeps its own torg_image table in the DCIS database. Every variant master (open, closed, test)
 # includes this master first, so the schema is applied completely and in the same order everywhere.

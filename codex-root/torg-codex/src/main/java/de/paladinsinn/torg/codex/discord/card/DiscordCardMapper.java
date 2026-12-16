@@ -42,6 +42,8 @@ public final class DiscordCardMapper {
     /** Discord limits for embeds and messages. */
     static final int MAX_TITLE = 256;
     static final int MAX_DESCRIPTION = 4096;
+    /** Room the list embed keeps free below {@link #MAX_DESCRIPTION} for the closing "… and n more" line. */
+    private static final int LIST_TAIL_RESERVE = 64;
     static final int MAX_FIELDS = 25;
     static final int MAX_FIELD_NAME = 256;
     static final int MAX_FIELD_VALUE = 1024;
@@ -134,7 +136,7 @@ public final class DiscordCardMapper {
         int shown = 0;
         for (ResolvedEntry resolved : entries) {
             String line = "• " + link(resolved.entry().name(), entryArea.detailPath(resolved.canonicalSlug())) + "\n";
-            if (description.length() + line.length() > MAX_DESCRIPTION - 64) {
+            if (description.length() + line.length() > MAX_DESCRIPTION - LIST_TAIL_RESERVE) {
                 break;
             }
             description.append(line);

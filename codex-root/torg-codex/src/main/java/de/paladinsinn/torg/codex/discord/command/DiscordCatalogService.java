@@ -40,6 +40,8 @@ public final class DiscordCatalogService {
     static final int MAX_CHOICES = 25;
     private static final int MAX_CHOICE_LENGTH = 100;
     private static final Duration AUTOCOMPLETE_CACHE_TTL = Duration.ofMinutes(2);
+    /** Most autocomplete results the cache keeps. */
+    private static final int AUTOCOMPLETE_CACHE_SIZE = 10_000;
 
     private final CatalogBrowseQuery browseQuery;
     private final DiscordCardMapper cardMapper;
@@ -63,7 +65,7 @@ public final class DiscordCatalogService {
         this.readOnlyTransaction = readOnlyTransaction;
         this.autocompleteEntries = Caffeine.newBuilder()
                 .expireAfterWrite(AUTOCOMPLETE_CACHE_TTL)
-                .maximumSize(10_000)
+                .maximumSize(AUTOCOMPLETE_CACHE_SIZE)
                 .ticker(ticker)
                 .build();
     }

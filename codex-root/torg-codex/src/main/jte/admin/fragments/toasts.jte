@@ -1,3 +1,5 @@
+<%-- Copyright (c) 2026 Roland T. Lichti
+     SPDX-License-Identifier: AGPL-3.0-or-later --%>
 @param java.util.List<de.paladinsinn.torg.codex.web.notification.ToastViewModel> toasts
 
 @for(var toast : toasts)

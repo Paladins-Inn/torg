@@ -40,12 +40,21 @@ public record DiscordInteraction(
     public static final int APPLICATION_COMMAND_AUTOCOMPLETE = 4;
     public static final int MODAL_SUBMIT = 5;
 
-    /** Discord user. */
+    /**
+     * Discord user.
+     *
+     * @param id       Discord user id
+     * @param username Discord user name
+     */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record User(String id, String username) {
     }
 
-    /** Guild member wrapping the invoking user. */
+    /**
+     * Guild member wrapping the invoking user.
+     *
+     * @param user the invoking user
+     */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Member(User user) {
     }
@@ -88,7 +97,11 @@ public record DiscordInteraction(
         }
     }
 
-    /** Modal action row. */
+    /**
+     * Modal action row.
+     *
+     * @param components the text inputs of the row
+     */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record ActionRow(List<Component> components) {
 
@@ -97,7 +110,12 @@ public record DiscordInteraction(
         }
     }
 
-    /** Modal text input with its submitted value. */
+    /**
+     * Modal text input with its submitted value.
+     *
+     * @param customId id of the text input
+     * @param value    submitted value
+     */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Component(@JsonProperty("custom_id") String customId, String value) {
     }

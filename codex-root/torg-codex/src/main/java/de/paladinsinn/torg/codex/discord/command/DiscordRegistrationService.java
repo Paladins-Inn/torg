@@ -71,7 +71,11 @@ public final class DiscordRegistrationService {
     /** Outcome of a registration. */
     public sealed interface Outcome {
 
-        /** The key is valid; {@code ownedPublications} publications of the codex are unlocked. */
+        /**
+         * The key is valid; {@code ownedPublications} publications of the codex are unlocked.
+         *
+         * @param ownedPublications the number of unlocked publications of the codex
+         */
         record Registered(int ownedPublications) implements Outcome {
         }
 

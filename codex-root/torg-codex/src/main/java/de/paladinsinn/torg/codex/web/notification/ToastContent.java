@@ -8,7 +8,7 @@ package de.paladinsinn.torg.codex.web.notification;
 /**
  * Textual identity and message content of a rendered toast notification.
  *
- * @param id             DOM element ID ({@code toast-<uuid>})
+ * @param id             DOM element ID ({@code toast-{uuid}})
  * @param notificationId raw UUID string used for deduplication and acknowledgments
  * @param title          plain-text heading
  * @param message        plain-text body

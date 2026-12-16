@@ -42,8 +42,8 @@ Both applications also need the same developer-facing API documentation (Swagger
   Spring Boot version is a commit of type `deps` that names the new version.
 . **Same build as torg-parent.** The shared parent builds like the build parent `torg-parent` of the libraries
   ({adr-048}): the same versions of third-party libraries, test setup, JaCoCo coverage gate, Failsafe, and Checkstyle
-  for modules with Java sources. It adds the Spring Boot parts. A change of a shared setting MUST be made in both
-  parents.
+  and a class diagram for modules with Java sources. It adds the Spring Boot parts. A change of a shared setting MUST be
+  made in both parents.
 . **Content.** The shared parent carries:
   * the BOM imports (Spring Cloud, Spring Modulith, datasource-micrometer) and the security overrides of
     transitive dependencies. Spring Cloud is the release train 2026.0.0 (Spring Cloud Stream 5.1), which starts on

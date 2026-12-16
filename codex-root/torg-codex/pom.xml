@@ -22,9 +22,8 @@
   <description>torg-codex web application</description>
 
   <properties>
-    <!-- Checkstyle came with the shared parent on 2026-12-16 (ADR-048) and reports 197 findings in this application.
-         Until they are fixed, Checkstyle reports them without failing the build. Remove this line afterwards. -->
-    <checkstyle.failOnViolation>false</checkstyle.failOnViolation>
+    <!-- Classes of this module in its class diagram (profile class-diagrams of the parent, ADR-048). -->
+    <torg.class-diagram.classes>de\.paladinsinn\.torg\.codex\.(?!(domain|application|markup|data)\.).*</torg.class-diagram.classes>
     <!-- Version of core-root that this application uses; release-please updates it with each release of core-root. -->
     <core.version>1.0.0-SNAPSHOT</core.version>
     <liquibase.resource.path>../codex-data/src/test/resources</liquibase.resource.path>

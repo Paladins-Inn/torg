@@ -7,10 +7,10 @@ from the Conventional Commits (ADR-048). The entries up to the first automated r
 
 ### Breaking Features
 
-* `codex-root` has the parent `torg-parent` instead of `torg-root` (ADR-048). The versions of its modules come from
-  the new BOM `codex-bom`, the versions of the core modules from `torg-core-bom` in the version `core.version`.
-  `torg-codex` imports both BOMs instead of `torg-root`. Every module runs the JaCoCo coverage gate and Failsafe, as
-  `torg-codex` does; Checkstyle reports the findings of `torg-codex` without failing the build until they are fixed.
+* `codex-root` has the parent `torg-parent` instead of `torg-root` (ADR-048). The versions of its modules come from the
+  new BOM `codex-bom`, the versions of the core modules from `torg-core-bom` in the version `core.version`. `torg-codex`
+  imports both BOMs instead of `torg-root`. Every module runs the JaCoCo coverage gate and Failsafe, as `torg-codex`
+  does. `torg-codex` now runs Checkstyle too, and its findings are fixed.
 
 * `codex-data` and `torg-codex` no longer run Liquibase (ADR-047): `liquibase-core` is a `provided` dependency of
   `codex-data`, the main configuration of `codex-data` has no `spring.liquibase` properties, and the application jar

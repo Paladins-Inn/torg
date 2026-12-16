@@ -13,5 +13,7 @@ import java.util.UUID;
  * @param id   UUID of the cosm
  * @param name human-readable name of the cosm
  */
-public record CosmRefDto(UUID id, String name) {}
-
+public record CosmRefDto(
+        UUID id,
+        String name) {
+}

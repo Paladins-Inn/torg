@@ -108,7 +108,11 @@ public final class Ed25519SignatureVerifier {
         }
     }
 
-    /** JCA call that may fail with a checked security exception. */
+    /**
+     * JCA call that may fail with a checked security exception.
+     *
+     * @param <T> the result type of the call
+     */
     @FunctionalInterface
     interface SecurityCall<T> {
         T call() throws GeneralSecurityException;

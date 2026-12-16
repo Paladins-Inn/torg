@@ -1,4 +1,9 @@
 /*
+ * Copyright (c) 2026 Roland T. Lichti
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+/*
  * Torg Codex Admin Supplement (ADR-020, ADR-029, FR-019)
  * The admin pages (/admin/**) use the codex reader theme (themes/codex/codex.css) and its left
  * sidebar; this file only adds what the editorial screens need on top of it. Every rule is scoped

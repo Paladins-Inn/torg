@@ -1,3 +1,5 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
 databaseChangeLog:
   # Shared image function (ADR-042). Applications include this file from their master changelog; every application
   # keeps its own torg_image table in its own database.

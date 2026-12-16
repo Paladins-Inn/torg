@@ -40,7 +40,9 @@ public class TorgMappingSupport {
      * identifies itself.</p>
      */
     public CosmRefDto toCosmRef(Set<String> cosmSlugs) {
-        if (cosmSlugs == null || cosmSlugs.isEmpty()) return null;
+        if (cosmSlugs == null || cosmSlugs.isEmpty()) {
+            return null;
+        }
         final var names = cosmSlugs.stream()
                 .filter(slug -> slug != null && !slug.isBlank())
                 .distinct()
@@ -49,8 +51,12 @@ public class TorgMappingSupport {
                         .orElse(new CosmRefDto(null, slug)))
                 .sorted(java.util.Comparator.comparing(CosmRefDto::name))
                 .toList();
-        if (names.isEmpty()) return null;
-        if (names.size() == 1) return names.getFirst();
+        if (names.isEmpty()) {
+            return null;
+        }
+        if (names.size() == 1) {
+            return names.getFirst();
+        }
         return new CosmRefDto(null, names.stream()
                 .filter(Objects::nonNull)
                 .map(CosmRefDto::name)
@@ -60,7 +66,9 @@ public class TorgMappingSupport {
     /** Folds stable reference slugs into the retained comma-separated API field. */
     @Named("foldSlugs")
     public String foldSlugs(Set<String> slugs) {
-        if (slugs == null || slugs.isEmpty()) return null;
+        if (slugs == null || slugs.isEmpty()) {
+            return null;
+        }
         final var value = slugs.stream()
                 .filter(slug -> slug != null && !slug.isBlank())
                 .distinct()
@@ -73,7 +81,9 @@ public class TorgMappingSupport {
      * Converts a set of codex-IDs (product slugs) to a list of {@link PublicationRefDto}.
      */
     public List<PublicationRefDto> toPublicationRefs(Set<String> products) {
-        if (products == null || products.isEmpty()) return List.of();
+        if (products == null || products.isEmpty()) {
+            return List.of();
+        }
         final List<PublicationRefDto> result = new ArrayList<>();
         for (final String codexId : products) {
             catalogReferenceQuery.findPublicationByCodexId(codexId)
@@ -88,7 +98,9 @@ public class TorgMappingSupport {
      */
     @Named("requiredProducts")
     public List<RequiredProductDto> toRequiredProducts(Set<String> codexIds) {
-        if (codexIds == null || codexIds.isEmpty()) return List.of();
+        if (codexIds == null || codexIds.isEmpty()) {
+            return List.of();
+        }
         return codexIds.stream()
                 .filter(Objects::nonNull)
                 .sorted()
@@ -106,7 +118,9 @@ public class TorgMappingSupport {
 
     /** Converts a domain-model difficulty number to its DTO. */
     public DifficultyNumberDto toDifficultyNumberDto(DifficultyNumber dn) {
-        if (dn == null) return null;
+        if (dn == null) {
+            return null;
+        }
         return new DifficultyNumberDto(dn.level(), dn.text());
     }
 
@@ -129,7 +143,9 @@ public class TorgMappingSupport {
     @Named("censorMap")
     public java.util.Map<String, String> censorMap(
             java.util.Map<String, String> rawMap, @Context Censor censor) {
-        if (rawMap == null) return null;
+        if (rawMap == null) {
+            return null;
+        }
         return rawMap.entrySet().stream()
                 .collect(java.util.stream.Collectors.toMap(
                         java.util.Map.Entry::getKey,
