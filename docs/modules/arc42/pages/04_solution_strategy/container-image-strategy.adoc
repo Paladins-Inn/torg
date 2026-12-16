@@ -1,0 +1,531 @@
+= Container Image Strategy
+include::partial$config.adoc[]
+
+This page discusses how the Torg Codex is packaged into container images and how its proprietary data reaches the
+cluster. It explains why the application image is built twice today and how {adr-046} and {adr-047} lead to one
+application build. It also evaluates whether the private asset image and the database updater image can merge.
+The page is a discussion, not a binding concept: the ADRs record the decisions, and the spec
+xref:specs/lean-application-image.adoc[Lean Application Image] plans the work.
+
+== Terms
+
+This page uses the following terms:
+
+* **Proprietary data:** licensed content that git ignores and that only a full working copy contains: the gated
+  publication assets, the catalog data loads, and the data changesets of the catalog ({adr-037}).
+* **Gated publication assets:** the card scans and plates under `codex-root/torg-codex/src/main/resources/gated/`
+  ({adr-031}, {adr-032}).
+* **Public image:** an image that the GitHub workflows build from a checkout without git-ignored files and push to
+  `quay.io/paladinsinn`.
+* **Private image:** an image that a full working copy builds locally and pushes to the private repositories of
+  `quay.io/klenkes74`.
+
+== Current State
+
+The following table lists the images of the Torg Codex today.
+
+.Images Today
+[cols="<.<2h,<.<2a,<.<3a,<.<3a,<.<2a", options="header", frame="topbot", grid="rows"]
+|===
+| Image | Built by | Repository | Content | Used by
+
+| Public application
+| GitHub workflow `torg-codex-container.yml`
+| `quay.io/paladinsinn/torg-codex`
+| Application with Liquibase, public changelogs, and public data loads
+| Nobody
+
+| Full application
+| `codex-root/torg-codex/build-and-push-images.sh`
+| `quay.io/klenkes74/torg-codex-ng` (private)
+| Application with Liquibase, all changelogs and data loads, and the gated publication assets
+| Deployment in the cluster
+
+| Public database updater
+| GitHub workflow `torg-codex-db-update.yml`
+| `quay.io/paladinsinn/torg-codex-db-update`
+| Public changelogs and data loads
+| Smoke test of the workflow
+
+| Full database updater
+| `codex-root/codex-data/src/main/docker/build-full-image.sh`
+| `quay.io/klenkes74/torg-codex-db-update` (private)
+| All changelogs and data loads, including the proprietary ones
+| `PreSync` job in the cluster
+|===
+
+The following table shows where the proprietary data is and who needs it at runtime.
+
+.Proprietary Data
+[cols="<.<2h,<.<3a,<.<2a,<.<3a", options="header", frame="topbot", grid="rows"]
+|===
+| Data | Location | Size | Needed at runtime by
+
+| Gated publication assets
+| `codex-root/torg-codex/src/main/resources/gated/`
+| 474 MB in 2071 files
+| The application: single assets ({adr-031}) and deck archives ({adr-032})
+
+| Catalog data loads
+| `codex-root/codex-data/src/main/resources/db/load/` (git-ignored parts)
+| A part of the 5.8 MB of `db/**`
+| The database updater only
+
+| Data changesets of the catalog
+| `codex-root/codex-data/src/main/resources/db/changelog/2026-12-15-00N-migrate.yaml`
+| A few kB
+| The database updater only
+|===
+
+The deck metadata (`torg_deck.csv`, `torg_deck_card.csv`) is public. It names the cards, but it contains no artwork.
+
+The following diagram shows the two build paths and what the cluster pulls today.
+
+[plantuml, image-build-today]
+----
+@startuml image-build-today
+skinparam componentStyle rectangle
+skinparam defaultFontSize 12
+
+package "GitHub" {
+  folder "Public checkout\nno git-ignored files" as publicCheckout
+  [torg-codex-container.yml] as ciApp
+  [torg-codex-db-update.yml] as ciDb
+}
+
+package "Full local working copy" {
+  folder "Full checkout\nwith proprietary data" as fullCheckout
+  [build-and-push-images.sh] as localApp
+  [build-full-image.sh] as localDb
+}
+
+package "quay.io/paladinsinn (public)" {
+  artifact "torg-codex\nnot used" as publicApp
+  artifact "torg-codex-db-update\nsmoke test only" as publicDb
+}
+
+package "quay.io/klenkes74 (private)" {
+  artifact "torg-codex-ng\n676 MB jar:\napp, Liquibase, db/**, gated/" as privateApp
+  artifact "torg-codex-db-update\nall changelogs and data loads" as privateDb
+}
+
+package "Cluster pandur" {
+  [Deployment torg-codex-ng] as deployment
+  [PreSync job] as job
+}
+
+publicCheckout --> ciApp
+publicCheckout --> ciDb
+ciApp --> publicApp
+ciDb --> publicDb
+fullCheckout --> localApp
+fullCheckout --> localDb
+localApp --> privateApp
+localDb --> privateDb
+privateApp --> deployment : pull
+privateDb --> job : pull
+@enduml
+----
+
+== Problems
+
+The current state has the following problems:
+
+. **Size.** The jar of the full application is 676 MB, and 474 MB of it are gated publication assets. Each release
+  pushes approximately 680 MB, also when no asset changed.
+. **Second build.** The application is built twice. The public image is never used, and the private image depends on
+  the working copy of one person.
+. **Schema writer.** The application contains Liquibase and enables it by default. Only the environment variable
+  `SPRING_LIQUIBASE_ENABLED=false` keeps it from migrating in the cluster ({adr-011}).
+. **Broken public build.** The workflow `torg-codex-container.yml` has failed since at least 2026-12-15 in the step
+  `Get torg-codex POM Version`. It evaluates `codex-root/torg-codex/pom.xml` alone, and Maven cannot resolve the
+  imported bill of materials (BOM) `torg-root` outside the reactor.
+
+== Target State: One Application Build
+
+In the target state, continuous integration (CI) builds the only application image. It is public, it contains no
+proprietary data, and it contains no Liquibase. The private data reaches the cluster on two paths only:
+
+* The gated publication assets come from a private asset image, which the pod mounts as an image volume ({adr-046}).
+* The catalog data loads and data changesets come with the full database updater image, which the `PreSync` job
+  runs ({adr-047}).
+
+This removes the second application build. The public application image is enough, because the application needs no
+proprietary data in its jar:
+
+* The assets come from the volume.
+* The database already contains the catalog data that the database updater loaded.
+
+The following table lists the images of the target state.
+
+.Images in the Target State
+[cols="<.<2h,<.<2a,<.<3a,<.<3a,<.<2a", options="header", frame="topbot", grid="rows"]
+|===
+| Image | Built by | Repository | Content | Used by
+
+| Application
+| GitHub workflow `torg-codex-container.yml`
+| `quay.io/paladinsinn/torg-codex`
+| Application without Liquibase, changelogs, data loads, and gated assets (approximately 200 MB)
+| Deployment in the cluster
+
+| Asset image
+| Local build script
+| `quay.io/klenkes74/torg-codex-gated` (private)
+| The files of `gated/` only, `FROM scratch`
+| Image volume of the pod
+
+| Public database updater
+| GitHub workflow `torg-codex-db-update.yml`
+| `quay.io/paladinsinn/torg-codex-db-update`
+| Public changelogs and data loads
+| Smoke test of the workflow
+
+| Full database updater
+| Local build script
+| `quay.io/klenkes74/torg-codex-db-update` (private)
+| All changelogs and data loads
+| `PreSync` job in the cluster
+|===
+
+All images of a release carry the version of `codex-root/torg-codex/pom.xml` as their tag. The GitOps values use
+this tag for the application image, the image volume, and the job.
+
+The following diagram shows the build paths of the target state.
+
+[plantuml, image-build-target]
+----
+@startuml image-build-target
+skinparam componentStyle rectangle
+skinparam defaultFontSize 12
+
+package "GitHub" {
+  folder "Public checkout\nno git-ignored files" as publicCheckout
+  [torg-codex-container.yml] as ciApp
+  [torg-codex-db-update.yml] as ciDb
+}
+
+package "Full local working copy" {
+  folder "Full checkout\nwith proprietary data" as fullCheckout
+  [Build script for\nthe private images] as localBuild
+}
+
+package "quay.io/paladinsinn (public)" {
+  artifact "torg-codex\napp only, approx. 200 MB" as publicApp
+  artifact "torg-codex-db-update\nsmoke test only" as publicDb
+}
+
+package "quay.io/klenkes74 (private)" {
+  artifact "torg-codex-gated\ngated/ only, 474 MB" as assets
+  artifact "torg-codex-db-update\nall changelogs and data loads" as privateDb
+}
+
+package "Cluster pandur" {
+  package "Pod torg-codex" {
+    [Application container] as app
+    folder "/gated\nimage volume, read-only" as volume
+  }
+  [PreSync job] as job
+}
+
+publicCheckout --> ciApp
+publicCheckout --> ciDb
+ciApp --> publicApp
+ciDb --> publicDb
+fullCheckout --> localBuild
+localBuild --> assets
+localBuild --> privateDb
+publicApp --> app : pull
+assets --> volume : pull and mount
+privateDb --> job : pull
+volume --> app : file:/gated/
+@enduml
+----
+
+The following sequence diagram shows a rollout in the target state. Argo CD runs the database updater first. Only
+after it succeeds does the Deployment create new pods.
+
+[plantuml, rollout-with-image-volume]
+----
+@startuml rollout-with-image-volume
+skinparam sequenceMessageAlign center
+skinparam defaultFontSize 12
+
+actor "Maintainer" as maintainer
+participant "GitHub CI" as ci
+participant "Private registry\nquay.io/klenkes74" as privateRegistry
+participant "Public registry\nquay.io/paladinsinn" as publicRegistry
+participant "GitOps repository" as gitops
+participant "Argo CD" as argo
+participant "PreSync job\ntorg-codex-db-update" as job
+database "PostgreSQL" as db
+participant "kubelet" as kubelet
+participant "Application\ncontainer" as app
+actor "Reader" as reader
+
+ci -> publicRegistry : push torg-codex:<version>
+maintainer -> privateRegistry : push torg-codex-gated:<version>\nand torg-codex-db-update:<version>
+maintainer -> gitops : set version <version>
+argo -> gitops : detect change
+argo -> job : start PreSync hook
+job -> privateRegistry : pull torg-codex-db-update:<version>
+job -> db : apply pending changesets
+job --> argo : succeeded
+argo -> kubelet : new pods of the Deployment
+kubelet -> publicRegistry : pull torg-codex:<version>
+kubelet -> privateRegistry : pull torg-codex-gated:<version>\nwith the pull secrets of the pod
+alt pull of the asset image fails
+  kubelet -> kubelet : containers do not start
+  note right of kubelet : The pods of the previous\nversion keep serving.
+else pull succeeds
+  kubelet -> app : start with /gated mounted read-only
+  reader -> app : GET /gated/<slug>/<file>.webp
+  app -> app : check ROLE_<codex-id>
+  app -> app : read file:/gated/<slug>/<file>.webp
+  app --> reader : 200 or 403 or 404
+end
+@enduml
+----
+
+== Liquibase Out of the Application
+
+{adr-047} removes Liquibase from the application. The changelogs, the data loads, and the custom changes move into
+the new module `codex-root/codex-db`. This section describes what that means for the application, the tests, the
+migrations, the build scripts, and local development.
+
+=== Effects on the Application
+
+* `codex-data` no longer depends on `spring-boot-starter-liquibase` in compile scope.
+* The main `application.yaml` of `codex-data` contains no `spring.liquibase` properties.
+* The application jar contains no `liquibase-core`, no `db/changelog/`, and no `db/load/`.
+* The application starts only against a migrated schema. Hibernate validates the schema at startup
+  (`ddl-auto: validate`) and stops the start if a table or column is missing.
+* The GitOps values no longer need `SPRING_LIQUIBASE_ENABLED`.
+
+=== Effects on the Tests
+
+* `codex-data` and `torg-codex` use `codex-db` and `spring-boot-starter-liquibase` in test scope. Their tests build
+  the schema from the same changelogs as before.
+* The test configurations enable Liquibase with the master changelog. The test changelog
+  `liquibase/catalog-schema-only.yaml` stays available to the tests of `torg-codex`.
+* The tests that check the changelogs, the migrations, and the custom changes move to `codex-db`, for example
+  `LiquibaseChangelogGuardTest`, `PriceMigrationIT`, and `ProseListToMarkdownChangeIT`. They keep their purpose.
+  The move needs the approval of the project owner (constitution, section VIII).
+* Tests that skip themselves without proprietary data, such as those that use `ProprietaryCatalogData`, keep
+  finding `db/load/torg-data-load.yaml` on the test classpath.
+
+=== Handling the Migrations
+
+Liquibase identifies a changeset by its file path, its `id`, and its author. The file path is relative to the
+classpath root. `codex-db` keeps the paths below `db/` and the package of the custom changes, so the move changes no
+identity and no checksum. The cluster does not notice the move.
+
+Prove the unchanged bundle before the first release from `codex-db`:
+
+. Build the bundle from `codex-data` before the move with `assemble-changelog-bundle.sh --with-proprietary`, and keep a
+  copy.
+. Build the bundle from `codex-db` after the move in the same way.
+. Compare both bundles with `diff -r`. The bundles MUST be identical.
+. Run the new database updater image against a copy of the dev database. It MUST report that no changeset is
+  pending.
+
+The proprietary files are git-ignored and are not tracked. Move them without exposing them:
+
+. Add ignore patterns for the new paths below `codex-root/codex-db/src/main/resources/db/` to `.gitignore`.
+. Check each new path with `git check-ignore -v`.
+. Move the tracked files with `git mv` and the ignored files with `mv`.
+. Remove the ignore patterns of the old paths.
+. Run `git ls-files -ci --exclude-standard`. The output MUST be empty.
+
+WARNING: An IDE commit can add ignored files with force. Check the staged files for proprietary data before every
+commit of the move.
+
+=== Build Scripts
+
+The following table lists the build scripts and files that change.
+
+.Build Scripts and Files
+[cols="<.<2h,<.<3a,<.<3a", options="header", frame="topbot", grid="rows"]
+|===
+| Script or file | Today | Target
+
+| `assemble-changelog-bundle.sh`
+| `codex-root/codex-data/src/main/docker/`, bundle from `codex-data/target/classes`
+| `codex-root/codex-db/src/main/docker/`, bundle from `codex-db/target/classes`
+
+| `build-full-image.sh` and the `Dockerfile` of the database updater
+| `codex-root/codex-data/src/main/docker/`, Maven build of `:codex-data,:torg-images`
+| `codex-root/codex-db/src/main/docker/`, Maven build of `:codex-db,:torg-images`
+
+| `build-and-push-images.sh`
+| Builds and pushes the full application and the full database updater
+| Builds and pushes the asset image and the full database updater. It no longer builds the application.
+
+| GitHub workflow `torg-codex-db-update.yml`
+| Watches `codex-data/src/main/resources/db/**` and the custom changes in `codex-data`
+| Watches `codex-root/codex-db/**`
+
+| GitHub workflow `torg-codex-container.yml`
+| Version step fails outside the reactor
+| Evaluates the version inside the reactor and pushes the only application image
+|===
+
+The bundle keeps its layout under `/app/data`. The torg-images changelog stays in `torg-images` and joins the bundle
+as before.
+
+=== Local Development
+
+The application no longer migrates its local database. `docker-compose.yaml` gets a service that runs the database
+updater image against the local PostgreSQL database and ends. The application service starts after this service
+completed. A developer can use the public database updater image or a full image from the local build.
+
+The following diagram shows how the changelogs flow into the tests and into the database updater image.
+
+[plantuml, changelog-build-flow]
+----
+@startuml changelog-build-flow
+skinparam componentStyle rectangle
+skinparam defaultFontSize 12
+
+package "codex-root/codex-db" {
+  folder "src/main/resources/db/\nchangelogs and data loads" as resources
+  folder "src/main/java/.../data/migration/\ncustom changes" as customChanges
+  folder "target/classes" as classes
+}
+
+package "core-root/torg-images" {
+  folder "db/changelog/torg-images/" as imagesChangelog
+}
+
+package "Tests (test scope)" {
+  [codex-db tests\nchangelogs and migrations] as dbTests
+  [codex-data tests\npersistence adapters] as dataTests
+  [torg-codex tests\nSpring Boot] as appTests
+}
+
+[assemble-changelog-bundle.sh] as assemble
+folder "codex-db/target/db-updater\nbundle for /app/data" as bundle
+artifact "torg-codex-db-update\npublic: CI, full: local" as image
+
+resources --> classes
+customChanges --> classes
+classes ..> dbTests
+classes ..> dataTests
+classes ..> appTests
+classes --> assemble
+imagesChangelog --> assemble
+assemble --> bundle
+bundle --> image
+@enduml
+----
+
+== Merging the Asset Image and the Database Updater
+
+Both private images come from the same full working copy, and both carry the version of the release. They could
+merge into one private data image: the `PreSync` job would run it as the database updater, and the pod would mount it
+as an image volume with `subPath: gated`.
+
+The following diagram compares both arrangements.
+
+[plantuml, private-data-variants]
+----
+@startuml private-data-variants
+skinparam componentStyle rectangle
+skinparam defaultFontSize 12
+
+package "Variant 1: Separate images" {
+  artifact "torg-codex-gated:<version>\nFROM scratch\ngated assets" as separateAssets
+  artifact "torg-codex-db-update:<version>\nJRE, db-updater,\nchangelogs, data loads" as separateDb
+  [PreSync job] as separateJob
+  folder "/gated\nimage volume" as separateVolume
+  separateAssets --> separateVolume : mount
+  separateDb --> separateJob : run
+}
+
+package "Variant 2: Merged image" {
+  artifact "torg-codex-private-data:<version>\nJRE, db-updater,\nchangelogs, data loads,\ngated assets" as merged
+  [PreSync job] as mergedJob
+  folder "/gated\nimage volume\nsubPath: gated" as mergedVolume
+  merged --> mergedJob : run
+  merged --> mergedVolume : mount
+}
+@enduml
+----
+
+The following table evaluates both arrangements.
+
+.Evaluation of the Private Image Arrangements
+[cols="<.<2h,<.<3a,<.<3a", options="header", frame="topbot", grid="rows"]
+|===
+| Criterion | Variant 1: Separate images | Variant 2: Merged image
+
+| Images and references in GitOps
+| Two private images. The application values name the asset image, and `dbUpdate` names the database updater.
+| One private image, named twice.
+
+| Consistency of data and assets
+| One build script builds both images with the same tag.
+| One image contains both.
+
+| Pull size of the `PreSync` job
+| The database updater only.
+| Additionally 474 MB on the first pull on a node. Later releases reuse the asset layer if its build is
+  reproducible.
+
+| Content of the volume
+| Only the assets.
+| The whole image file system. `subPath: gated` limits the mount to the assets.
+
+| Roles
+| Each image has one role.
+| One image is both a job image and an asset carrier.
+
+| Naming and symmetry
+| `torg-codex-db-update` keeps its meaning. The public and the full variant differ only in data loads.
+| The full image contains assets that the public variant lacks. The name `torg-codex-db-update` no longer fits.
+
+| Failure of a missing image
+| The job succeeds, and the new pods do not start. The previous pods keep serving.
+| The `PreSync` job fails first, and Argo CD stops the sync before the Deployment changes.
+|===
+
+**Recommendation:** keep separate images, and build both with one script and one version. The merged image brings
+no extra consistency, because one script already tags both images. It enlarges the job image by 474 MB and gives one
+image two roles. Its only advantage is that a missing image stops the sync earlier. A separate image fails safely as
+well, because the previous pods keep serving. The project owner decides before the asset image is built (spec,
+work package 4).
+
+== Prerequisites and Risks
+
+The target state needs the following prerequisites:
+
+* The workflow `torg-codex-container.yml` builds again. It evaluates the version inside the reactor, and its Docker
+  build context finds `target/app.jar`.
+* The cluster supports image volumes. Kubernetes 1.36 and containerd 2.3 do, and the namespace `torganized-play`
+  accepts them under the Pod Security level `restricted` (server-side dry run on 2026-12-16).
+* The kubelet pulls the asset image with the pull secret `quay-io` of the pod. Verify this in the dev environment
+  first.
+
+The target state has the following risks:
+
+* **Missing asset image.** The containers of new pods do not start. The previous pods keep serving. Push the private
+  images before the version changes in GitOps.
+* **Leak during the move.** Moving git-ignored files can expose them. Follow the steps in
+  <<_handling_the_migrations>>.
+* **Tests with real assets.** `DeckCensoringDifferentialTest` may read real deck assets from `src/main/resources`.
+  Check it before the jar excludes `gated/**`.
+* **Local container runs.** A local container without the volume answers gated asset requests with `404`. Mount the
+  asset directory or the asset image for local tests.
+
+== Related Decisions
+
+* {adr-011} -- Zero-downtime database migrations with the database updater
+* {adr-031} -- Gated publication asset endpoint
+* {adr-032} -- Ownership-filtered deck archives
+* {adr-037} -- Per-publication proprietary data loads
+* {adr-046} -- Gated publication assets as an image volume
+* {adr-047} -- Database migrations outside the application
+* xref:07_deployment_view.adoc[Deployment View]
+* {k8s-image-volume}
+
+<<<

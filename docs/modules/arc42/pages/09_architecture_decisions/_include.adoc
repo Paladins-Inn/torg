@@ -43,3 +43,5 @@
 :adr-043: xref:arc42:page$09_architecture_decisions/043_dcis-multi-tenancy-by-faction.adoc[&uparrow;ADR-043]
 :adr-044: xref:arc42:page$09_architecture_decisions/044_internationalization-with-resource-bundles.adoc[&uparrow;ADR-044]
 :adr-045: xref:arc42:page$09_architecture_decisions/045_file-based-articles.adoc[&uparrow;ADR-045]
+:adr-046: xref:arc42:page$09_architecture_decisions/046_gated-assets-as-image-volume.adoc[&uparrow;ADR-046]
+:adr-047: xref:arc42:page$09_architecture_decisions/047_database-migrations-outside-the-application.adoc[&uparrow;ADR-047]

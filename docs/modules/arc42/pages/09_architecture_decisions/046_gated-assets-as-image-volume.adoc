@@ -1,0 +1,230 @@
+:adr-title: Gated Publication Assets as an Image Volume
+:adr-state: Accepted
+:adr-date: 2026-12-16
+:adr-expires: ./.
+:adr-author: klenkes74
+:adr-body: klenkes74
+:adr-seq: 046
+:adr-short: ADR-{adr-seq}
+= {adr-short} -- {adr-title}
+include::partial$config.adoc[]
+
+[cols="<.<8h,<.<12a", frame="topbot", grid="rows"]
+|===
+| ADR | {adr-short}
+| Title | {adr-title}
+| State | {adr-state}
+| Author | {adr-author}
+| Decision Body | {adr-body}
+| Valid from | {adr-date}
+| Expires | {adr-expires}
+|===
+
+This ADR decides how the gated publication assets reach the application without being part of its container image.
+The page xref:04_solution_strategy/container-image-strategy.adoc[Container Image Strategy] discusses the background,
+and the spec xref:specs/lean-application-image.adoc[Lean Application Image] plans the implementation.
+
+== Context
+
+The gated publication assets are the card scans and plates that only owners of a publication may read ({adr-031},
+{adr-032}). They are proprietary and git-ignored, and they live in
+`codex-root/torg-codex/src/main/resources/gated/`:
+
+* 2071 files with 474 MB in total: 1270 WebP files (244 MB) and 800 JPEG files (224 MB).
+* No file reaches 1 MiB. The JPEG files are deck cards, which only the deck archives contain.
+* No code lists the directory. The application builds every asset path from a URL or from deck metadata.
+
+The assets are classpath resources today. Two code paths read them:
+
+* `GatedResourceController` loads a single asset directly with `ClassPathResource` ({adr-031}).
+* The deck archives read the assets through the driven port `DeckAssetPort` and its only adapter
+  `ClassPathDeckAssetAdapter` ({adr-032}). The service checks every planned file with `exists()` before the
+  response starts.
+
+Because the assets are classpath resources, the application jar `app.jar` is 676 MB, and 474 MB of it are gated
+assets. The jar of a full working copy contains proprietary content, so the application is built twice:
+
+* The GitHub workflow `torg-codex-container.yml` builds the public image `quay.io/paladinsinn/torg-codex` from a
+  checkout without git-ignored files. The cluster does not use it.
+* A full working copy builds the private image `quay.io/klenkes74/torg-codex-ng`, which the cluster runs. Each release
+  pushes approximately 680 MB, even if no asset changed.
+
+The cluster `pandur` runs Kubernetes 1.36 with containerd 2.3. Image volumes mount the content of an Open Container
+Initiative (OCI) image into a pod. They are stable since Kubernetes 1.36 and enabled by default {k8s-image-volume}:
+
+* The kubelet mounts the volume read-only.
+* The kubelet pulls the image with the same credentials as a container image, including the pull secrets of the pod.
+* If the image cannot be pulled, the containers of the pod do not start.
+* Mounts with `subPath` are supported since Kubernetes 1.33.
+
+The namespace `torganized-play` enforces the Pod Security level `restricted`. A server-side dry run on 2026-12-16
+accepted a pod with an image volume there. The Helm chart `microservice` passes the volume source of each `mounts[]`
+entry to the pod unchanged.
+
+== Decision Drivers
+
+* The application image contains no proprietary content, so that one public build is enough.
+* A release transfers only the parts that changed.
+* The ownership checks stay exactly as {adr-019} and {adr-031} define them.
+* The application gets no new runtime dependency on an external service.
+* Development and tests work without the real assets.
+
+== Considered Options
+
+The following table compares the options that we considered. Complexity and maintainability are rough estimates
+for this project.
+
+.Options for the Delivery of Gated Assets
+[cols="<.<2h,<.<4a,<.<1a,<.<1a,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Option | Description | Complexity | Maintainability | Assessment
+
+| A: Image volume
+| A private image contains only the assets. The kubelet mounts it read-only into the pod. The application reads the
+  files from the mount.
+| medium
+| good
+| Chosen. The application image loses the assets, no file is copied at runtime, and no new service is needed.
+
+| B: Layered application image
+| The image keeps the assets but puts `gated/**` into its own image layer, so that a release transfers only changed
+  layers.
+| very low
+| very good
+| Rejected. The image stays 680 MB and proprietary, and the second build remains. Layers for the dependencies are
+  still possible later.
+
+| C: Init container with `emptyDir`
+| An init container copies the assets from a private image into an `emptyDir` volume at each pod start.
+| medium
+| moderate
+| Rejected. Each pod start copies 474 MB to the node disk, and the chart has no init containers. Option A gives the
+  same result without the copy.
+
+| D: Object storage
+| The assets are in S3-compatible object storage, such as the Hetzner Object Storage that the database backups use.
+  An adapter reads them over HTTP.
+| high
+| medium
+| Rejected. It adds a runtime dependency, credentials, a sync step, and WireMock tests ({adr-012}). The pre-flight
+  check of {adr-032} needs one `HEAD` request for each card before the first byte of an archive. Presigned URLs would
+  bypass the ownership check.
+
+| E: Database through the shared image function
+| The assets are rows of the table `torg_image` ({adr-042}).
+| very high
+| poor
+| Rejected. {adr-042} serves images to anonymous readers and forbids gated content. {adr-031} reads without a
+  database round trip, and {adr-032} releases the database connection before streaming. The database and its
+  backups would grow by 474 MB.
+
+| F: ReadWriteMany volume on the storage box
+| A job copies the assets to a persistent volume claim (PVC) on the Server Message Block (SMB) storage box, and the
+  pods mount it.
+| medium
+| poor
+| Rejected. The volume holds state outside the version of the application, needs a sync job, and adds the latency of
+  SMB.
+|===
+
+== Decision
+
+. **Asset image.** A private OCI image ships the gated assets. It contains only the files of `gated/` and no
+  operating system (`FROM scratch`). Its tag is the version of `codex-root/torg-codex/pom.xml`, like the tag of the
+  application image. The asset image MUST be pushed only to a private repository, and CI MUST NOT build it.
+. **Image volume.** The pod of `torg-codex` mounts the asset image as a read-only image volume at `/gated`.
+. **One port.** Both read paths use one driven port `GatedAssetPort` in `codex-application`. It addresses an asset
+  relative to the asset root (`<codexId>/<path>`) and offers `exists` and `read`. It replaces `DeckAssetPort`.
+  `GatedResourceController` no longer uses `ClassPathResource`.
+. **Configurable location.** One adapter in `torg-codex` resolves assets through the Spring `ResourceLoader` below the
+  base location `torg.codex.gated.location`. The default is `classpath:gated/`, and the cluster sets `file:/gated/`.
+  The adapter MUST reject every path that leaves the base location.
+. **Jar without assets.** The application jar MUST NOT contain `gated/**`. Development and tests read the assets from
+  the classpath: the real assets from `target/classes` of a full working copy, and the synthetic fixtures from
+  `src/test/resources/gated/`.
+. **Unchanged behaviour.** The ownership checks, URLs, path patterns, response headers, and archive layouts of
+  {adr-031} and {adr-032} do not change.
+. **Arrangement of the private images.** The asset image stays a separate image until the project owner decides
+  otherwise. The page xref:04_solution_strategy/container-image-strategy.adoc[Container Image Strategy] evaluates
+  whether it merges with the full database updater image.
+
+The following diagram shows the read path after the decision. Both callers check the ownership through
+`CallerProductsPort` before they read an asset, as today.
+
+[plantuml, adr-046-gated-asset-read-path]
+----
+@startuml adr-046-gated-asset-read-path
+skinparam componentStyle rectangle
+skinparam defaultFontSize 12
+
+package "torg-codex (inbound adapters)" {
+  [GatedResourceController\nGET /gated/{slug}/**] as controller
+  [DeckDownloadController\nGET /decks/{slug}/*.zip] as decks
+}
+
+package "codex-application" {
+  [DeckCatalogService] as service
+  interface "CallerProductsPort\n(ROLE_<codex-id>)" as callerPort
+  interface "GatedAssetPort\nexists(path)\nread(path)" as assetPort
+}
+
+package "torg-codex (outbound adapter)" {
+  [Gated asset adapter\nSpring ResourceLoader\nbase: torg.codex.gated.location] as adapter
+}
+
+package "Development and tests" {
+  folder "classpath:gated/\ntarget/classes or\nsrc/test/resources/gated" as classpath
+}
+
+package "Cluster pod" {
+  folder "file:/gated/\nimage volume, read-only" as volume
+}
+
+controller --> callerPort : ownership
+controller --> assetPort : read asset
+decks --> service
+service --> callerPort : ownership
+service --> assetPort : exists before streaming,\nread while streaming
+adapter -up-|> assetPort
+adapter --> classpath : default
+adapter --> volume : TORG_CODEX_GATED_LOCATION:\nfile:/gated/
+@enduml
+----
+
+== Consequences
+
+* The application image shrinks to approximately 200 MB and contains no gated assets. Together with {adr-047}, CI can
+  build the only application image.
+* If the build of the asset image is reproducible, a release without changed assets transfers no asset data. The
+  implementation MUST check this.
+* The cluster depends on image volumes. If the asset image is missing, the containers of new pods do not start. The
+  running pods of the previous version keep serving.
+* Each node caches the asset image. A new asset version reaches a pod only when Kubernetes creates the pod again.
+* A local container without the volume answers gated asset requests with `404` and deck archive requests with `500`.
+* {adr-031} (decision item 3) and {adr-032} (the section on gated artwork and its consequence for the deployable
+  artifact) change in place when this decision is implemented.
+
+== Changelog
+
+The following table lists the changes of this ADR ({adr-001}).
+
+.Changes of ADR-046
+[cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Date | Change
+| 2026-12-16
+| Decision accepted.
+|===
+
+== Further Reading
+
+* {adr-019}
+* {adr-031}
+* {adr-032}
+* {adr-042}
+* {adr-047}
+* xref:04_solution_strategy/container-image-strategy.adoc[Container Image Strategy]
+* xref:specs/lean-application-image.adoc[Lean Application Image]
+* {k8s-image-volume}
+
+<<<

@@ -1,0 +1,202 @@
+= Lean Application Image
+include::partial$config.adoc[]
+
+This page specifies the work that makes the application image of the Torg Codex lean: the gated publication assets
+come from an image volume ({adr-046}), and Liquibase leaves the application ({adr-047}). It records the goals, the
+constraints, the decisions, and the work packages. Builders use it to plan and to implement the work. The page
+xref:04_solution_strategy/container-image-strategy.adoc[Container Image Strategy] explains the background.
+
+== Intent
+
+The application image of the Torg Codex is 676 MB. It carries 474 MB of gated publication assets, Liquibase, all
+changelogs, and the data loads. Because the jar of a full working copy contains proprietary data, the application is
+built twice: once public in CI and once private from a full working copy. Each release pushes approximately 680 MB.
+
+After this work, CI builds the only application image. The proprietary data reaches the cluster only through a
+private asset image, which the pod mounts as an image volume, and through the full database updater image.
+
+== Goals
+
+. The application jar contains no `gated/**`, no Liquibase, no changelogs, and no data loads.
+. The pod of `torg-codex` reads the gated publication assets from a read-only image volume at `/gated`.
+. CI builds the only application image, and the cluster runs it.
+. The private images carry the version of `codex-root/torg-codex/pom.xml`, like the application image.
+. Changeset identities and checksums stay the same.
+
+== Non-Goals
+
+* The assets do not move to object storage or to the database ({adr-046}).
+* Editors cannot upload gated publication assets.
+* URLs, path patterns, response headers, ownership rules, and archive layouts do not change.
+* DCIS does not change. It keeps its Liquibase changelog in `dcis-data`.
+
+== Anti-Goals
+
+The work fails, even if it technically works, if one of these happens:
+
+* A second ownership check appears next to `CallerProductsPort` ({adr-019}).
+* Proprietary data reaches a public image, the GitHub repository, or a CI run.
+* A changeset identity or checksum changes, so that existing databases fail the Liquibase validation.
+* The application runs with assets or data of another version than its own.
+
+== Constraints
+
+* Censoring depends only on the `ROLE_<codex-id>` authorities of the security context ({adr-019}).
+* The endpoint `+/gated/{slug}/**+` keeps its path patterns, its status codes, and `Cache-Control: no-store`
+  ({adr-031}).
+* Deck archives check every asset before the first byte, and their bytes stay identical for the same ownership set
+  ({adr-032}).
+* Ports live in `codex-application`, and adapters in `torg-codex` ({adr-005}).
+* Applied changesets MUST NOT change ({adr-011}). Proprietary data stays local ({adr-037}).
+* Tests cover all code with 100% line, branch, and method coverage. Tests of gated content show an output difference
+  between two ownership states (constitution, section VIII).
+* Existing tests change only with the approval of the project owner (constitution, section VIII).
+* New versions roll out to `torg-codex-ng-dev` first. Production follows only after the project owner confirms.
+* The Helm chart `microservice` is used as published. Its templates are not forked.
+
+== Approaches
+
+{adr-046} compares six options for the delivery of the gated publication assets and chooses the image volume. {adr-047}
+compares four places for the changelogs and chooses the module `codex-db`. The strategy page evaluates whether the
+asset image and the database updater image merge, and it recommends separate images.
+
+== Decisions
+
+=== Gated Publication Assets
+
+* The driven port `GatedAssetPort` in `codex-application` replaces `DeckAssetPort`. It addresses an asset relative to
+  the asset root (`<codexId>/<path>`) and offers `exists` and `read`.
+* `DeckArchiveLayout` builds asset paths relative to the asset root, without the prefix `gated/`. The URLs that it
+  builds do not change.
+* One adapter in `torg-codex` implements the port with the Spring `ResourceLoader`. The property
+  `torg.codex.gated.location` sets the base location. The default is `classpath:gated/`.
+* The adapter rejects every path that leaves the base location, also after normalisation. The allowlist of the
+  controller stays in place.
+* `GatedResourceController` checks the ownership as before and then reads through the port.
+* The jar of `torg-codex` excludes `gated/**`. Tests and the IDE keep the classpath resources.
+
+=== Liquibase and Changelogs
+
+* The module `codex-root/codex-db` holds `src/main/resources/db/**` with unchanged paths and the custom changes in the
+  package `de.paladinsinn.torg.codex.data.migration`.
+* The tests of the changelogs, the migrations, and the custom changes move from `codex-data` to `codex-db`.
+* `codex-db` depends on Liquibase in compile scope. `codex-data` and `torg-codex` depend on `codex-db` and on
+  `spring-boot-starter-liquibase` in test scope only.
+* The main configuration contains no `spring.liquibase` properties. The test configurations enable Liquibase with
+  the master changelog.
+
+=== Images and Build Scripts
+
+* The asset image is built `FROM scratch` and contains only the files of `gated/`. Its repository is the private
+  `quay.io/klenkes74/torg-codex-gated`.
+* `assemble-changelog-bundle.sh`, `build-full-image.sh`, and the `Dockerfile` of the database updater move to
+  `codex-root/codex-db/src/main/docker/`.
+* One local script builds and pushes both private images with one version. It pushes only after both builds
+  succeeded. It no longer builds the application image after work package 7.
+* The workflow `torg-codex-db-update.yml` watches `codex-root/codex-db/**`.
+* The workflow `torg-codex-container.yml` evaluates the version inside the reactor, for example with
+  `./mvnw -pl :torg-codex help:evaluate`, and its build context contains `target/app.jar`.
+
+=== Cluster
+
+* The values of `torg-codex-ng-dev` and `torg-codex-ng` add a `mounts` entry with the path `/gated`, `readOnly: true`,
+  and the volume source `image` with the asset image and the version tag.
+* The values set `TORG_CODEX_GATED_LOCATION=file:/gated/` and remove `SPRING_LIQUIBASE_ENABLED`.
+* After work package 7, `image.repository` is `quay.io/paladinsinn/torg-codex`.
+
+The following diagram shows the deployment in the target state.
+
+[plantuml, lean-image-target-deployment]
+----
+@startuml lean-image-target-deployment
+skinparam componentStyle rectangle
+skinparam defaultFontSize 12
+
+cloud "quay.io/paladinsinn (public)" {
+  artifact "torg-codex:<version>" as appImage
+}
+
+cloud "quay.io/klenkes74 (private)" {
+  artifact "torg-codex-gated:<version>" as assetImage
+  artifact "torg-codex-db-update:<version>" as updaterImage
+}
+
+component "Cluster pandur" {
+  component "Namespace torganized-play" {
+    component "Argo CD application torg-codex-ng" {
+      [PreSync job\ntorg-codex-db-update] as job
+      component "Deployment torg-codex-ng" {
+        component "Pod" {
+          [Application container\ntorg.codex.gated.location=file:/gated/] as app
+          folder "/gated\nimage volume, read-only" as volume
+        }
+      }
+      database "CNPG cluster\ntorg-codex-ng-db" as db
+    }
+  }
+}
+
+appImage --> app : pull
+assetImage --> volume : pull and mount\n(pull secret quay-io)
+updaterImage --> job : pull
+job --> db : migrate before the rollout
+app --> db : JPA, ddl-auto validate
+volume --> app : read assets
+@enduml
+----
+
+== Work Packages
+
+The following table lists the work packages in their order. Each package is one commit after the approval of the
+project owner, and each package leaves `./mvnw clean verify` green.
+
+.Work Packages
+[cols="<.<1h,<.<4a,<.<2a", options="header", frame="topbot", grid="rows"]
+|===
+| Package | Content | Depends on
+| 1
+| `GatedAssetPort`, the adapter, and `torg.codex.gated.location`. Tests for the classpath and the file location, for
+  rejected paths, and for unchanged censoring. In-place changes of {adr-031} and {adr-032} with changelog rows.
+| --
+| 2
+| Module `codex-db`: move the changelogs, the data loads, the custom changes, and their tests (test moves approved
+  first). Test scope in `codex-data` and `torg-codex`, test configurations, scripts, and the workflow
+  `torg-codex-db-update.yml`. Bundle comparison and dry run as the strategy page describes. In-place changes of the
+  constitution, {adr-011}, {adr-036}, {adr-037}, and the concept `db-migrations`.
+| --
+| 3
+| Local development: database updater service in `docker-compose.yaml`, and the developer documentation in
+  `README.md` and `CONTRIBUTING.md`.
+| 2
+| 4
+| Decision of the project owner: separate or merged private images. Then the asset image, the exclusion of
+  `gated/**` from the jar, and the local build script.
+| 1
+| 5
+| GitOps values of `torg-codex-ng-dev`: image volume, `TORG_CODEX_GATED_LOCATION`, and removal of
+  `SPRING_LIQUIBASE_ENABLED`. Production follows after confirmation.
+| 2, 4
+| 6
+| Repair of the workflow `torg-codex-container.yml`: version step and build context.
+| --
+| 7
+| The cluster runs `quay.io/paladinsinn/torg-codex`. The local script stops building the application image.
+| 5, 6
+| 8
+| Documentation: deployment view (images, pod with image volume, diagram), a quality requirement for the transfer
+  volume of a release, technical risks for the image volume and for leaks, and `codex-root/CHANGELOG.md`.
+| 7
+|===
+
+Each package updates the affected ADRs (with a changelog row, {adr-001}), concepts, quality requirements, technical
+risks, the developer documentation, and the changelogs. The reader changelog does not change, because readers notice
+no difference.
+
+== Left to the Builder
+
+* The names of the adapter class and of its configuration class.
+* The reading API of `GatedAssetPort`, such as a byte array or a stream, within the needs of the deck archives.
+* How the build keeps the asset layer reproducible, so that a release without asset changes transfers no asset
+  data.
+* The name of the Compose service of the database updater and how it waits for PostgreSQL.
+* Whether the test changelog `liquibase/catalog-schema-only.yaml` moves to `codex-db`.

@@ -1,0 +1,190 @@
+:adr-title: Database Migrations Outside the Application
+:adr-state: Accepted
+:adr-date: 2026-12-16
+:adr-expires: ./.
+:adr-author: klenkes74
+:adr-body: klenkes74
+:adr-seq: 047
+:adr-short: ADR-{adr-seq}
+= {adr-short} -- {adr-title}
+include::partial$config.adoc[]
+
+[cols="<.<8h,<.<12a", frame="topbot", grid="rows"]
+|===
+| ADR | {adr-short}
+| Title | {adr-title}
+| State | {adr-state}
+| Author | {adr-author}
+| Decision Body | {adr-body}
+| Valid from | {adr-date}
+| Expires | {adr-expires}
+|===
+
+This ADR removes Liquibase, the changelogs, and the data loads from the Torg Codex application and moves them into a
+module of their own. The page xref:04_solution_strategy/container-image-strategy.adoc[Container Image Strategy]
+discusses the background, and the spec xref:specs/lean-application-image.adoc[Lean Application Image] plans the
+implementation.
+
+== Context
+
+{adr-011} makes the `db-updater` the only component that changes the schema. The cluster already works this way:
+
+* The Argo CD `PreSync` job runs the image `torg-codex-db-update` before each rollout.
+* The GitOps values of the application set `SPRING_LIQUIBASE_ENABLED=false`.
+
+The application still contains Liquibase:
+
+* `codex-data` declares `spring-boot-starter-liquibase` in compile scope.
+* The `application.yaml` of `codex-data` enables Liquibase with the master changelog.
+* The jar contains `liquibase-core`, all changelogs, the data loads under `db/load/`, and the custom changes
+  `EncodedListTokenizer` and `ProseListToMarkdownChange`. The jar of a full working copy also contains the
+  proprietary data loads ({adr-037}).
+
+Only an environment variable keeps the application from migrating. If it is missing, the application applies
+changesets at startup, outside the control of the deployment order that {adr-011} requires.
+
+Tests depend on the changelogs:
+
+* Approximately 60 Spring Boot tests in `torg-codex` build their schema with Liquibase from the classpath.
+* 13 test classes in `codex-data` test the changelogs, for example `LiquibaseChangelogGuardTest` and the migration
+  integration tests.
+
+Liquibase identifies a changeset by its file path, its `id`, and its author. The file path is relative to the
+classpath root, for example `db/changelog/2026-12-13-001-expand.yaml` or `db/load/torg-data-load.yaml`. Changesets
+with custom changes name the classes by their fully qualified names, which are part of the changeset content.
+
+`torg-images` uses Liquibase only in test scope. DCIS keeps its own changelog in `dcis-data` and is not affected
+({adr-033}).
+
+== Decision Drivers
+
+* Only the database updater migrates.
+* Changeset identities and checksums MUST NOT change.
+* Tests keep a real schema that the same changelogs build.
+* Maven resolves the changelogs in every phase of a reactor build, including `./mvnw test`.
+* The bundle of the database updater has one source.
+
+== Considered Options
+
+The following table compares the options for the place of the changelogs.
+
+.Options for the Place of the Changelogs
+[cols="<.<2h,<.<4a,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Option | Description | Assessment
+
+| M0: Status quo
+| The changelogs stay in `codex-data`. The environment variable disables Liquibase in the cluster.
+| Rejected. The jar keeps Liquibase and the data loads, and a missing variable lets the application migrate.
+
+| M1: Module `codex-db`
+| A new module holds the changelogs, the data loads, the custom changes, and their tests. `codex-data` and
+  `torg-codex` use it in test scope only.
+| Chosen. The boundary is a normal Maven dependency, which the reactor resolves in every phase. Liquibase is in one
+  module only.
+
+| M2: Classifier artifact of `codex-data`
+| The main jar of `codex-data` excludes `db/**`. A second artifact with a classifier carries the changelogs for the
+  tests.
+| Rejected. Maven 3 resolves an attached artifact of a reactor module only after its `package` phase. A reactor build
+  that stops earlier, such as `./mvnw test`, fails or uses a stale artifact from the local repository.
+
+| M3: Separate source directory in `codex-data`
+| The changelogs move to a directory outside the resources of `codex-data`, which `codex-data` and `torg-codex` add
+  as a test resource directory.
+| Rejected. `torg-codex` needs a path into another module. The custom changes stay in the application jar and need
+  `liquibase-core` as a provided dependency, so `codex-data` keeps two roles.
+|===
+
+== Decision
+
+. **Module `codex-db`.** The new module `codex-root/codex-db` holds the Liquibase changelogs and the data loads of
+  the Torg Codex in `src/main/resources/db/`. The paths below `db/` do not change.
+. **Custom changes.** `codex-db` also holds the custom changes. They keep the package
+  `de.paladinsinn.torg.codex.data.migration`, because the changesets name the classes.
+. **Tests of the changelogs.** The tests that check changelogs, migrations, and custom changes move from
+  `codex-data` to `codex-db`. They keep their purpose.
+. **Liquibase only in `codex-db`.** `codex-db` is the only module with a compile-scope dependency on Liquibase.
+  `codex-data` and `torg-codex` use `codex-db` and `spring-boot-starter-liquibase` in test scope only. The application
+  jar MUST NOT contain `liquibase-core`, changelogs, or data loads.
+. **Configuration.** The main configuration contains no `spring.liquibase` properties. The test configurations
+  enable Liquibase with the master changelog.
+. **Database updater.** `assemble-changelog-bundle.sh`, `build-full-image.sh`, and the `Dockerfile` of the database
+  updater move to `codex-root/codex-db/src/main/docker/`. The bundle comes from `codex-db/target/classes`, and its
+  layout under `/app/data` does not change.
+. **Local development.** `docker-compose.yaml` runs the database updater against the local database before the
+  application starts.
+
+The following diagram shows the module dependencies before and after the decision. Dashed arrows are test-scope
+dependencies.
+
+[plantuml, adr-047-module-dependencies]
+----
+@startuml adr-047-module-dependencies
+skinparam componentStyle rectangle
+skinparam defaultFontSize 12
+
+package "Before" {
+  [torg-codex\napp.jar] as appBefore
+  [codex-data\nJPA, changelogs, data loads,\ncustom changes] as dataBefore
+  [liquibase-core] as liquibaseBefore
+  appBefore --> dataBefore
+  dataBefore --> liquibaseBefore
+}
+
+package "After" {
+  [torg-codex\napp.jar] as appAfter
+  [codex-data\nJPA] as dataAfter
+  [codex-db\nchangelogs, data loads,\ncustom changes] as dbAfter
+  [liquibase-core] as liquibaseAfter
+  artifact "torg-codex-db-update\nimage" as updater
+  appAfter --> dataAfter
+  appAfter ..> dbAfter : test
+  dataAfter ..> dbAfter : test
+  dbAfter --> liquibaseAfter
+  dbAfter --> updater : bundle
+}
+@enduml
+----
+
+== Consequences
+
+* The application contains no Liquibase, no changelogs, and no data loads. It starts only against a schema that the
+  database updater has migrated, because Hibernate validates the schema (`ddl-auto: validate`).
+* The GitOps values no longer need `SPRING_LIQUIBASE_ENABLED`.
+* The move changes no file content and no classpath path, so changeset identities, checksums, and the bundle stay the
+  same. The implementation proves this by comparing the old and the new bundle.
+* Git-ignored proprietary files change their directory. The ignore patterns MUST cover the new paths before the
+  files move.
+* The constitution (module table and section IV), {adr-011}, {adr-036}, {adr-037}, and the concept
+  xref:08_concepts/db-migrations.adoc[Database Migrations] change in place when this decision is implemented.
+* Moving tests between modules changes existing tests. The move needs the approval of the project owner
+  (constitution, section VIII).
+* The GitHub workflow `torg-codex-db-update.yml` watches the paths of `codex-db`.
+* Developers need the database updater image to run the application locally.
+
+== Changelog
+
+The following table lists the changes of this ADR ({adr-001}).
+
+.Changes of ADR-047
+[cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Date | Change
+| 2026-12-16
+| Decision accepted.
+|===
+
+== Further Reading
+
+* {adr-011}
+* {adr-033}
+* {adr-036}
+* {adr-037}
+* {adr-046}
+* xref:08_concepts/db-migrations.adoc[Database Migrations]
+* xref:04_solution_strategy/container-image-strategy.adoc[Container Image Strategy]
+* xref:specs/lean-application-image.adoc[Lean Application Image]
+* {liquibase}
+
+<<<

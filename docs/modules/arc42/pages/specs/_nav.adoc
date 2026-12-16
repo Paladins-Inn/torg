@@ -1,2 +1,3 @@
 // Add new entries on top.
+**** xref:specs/lean-application-image.adoc[]
 **** xref:specs/feature-list-view-design.adoc[]

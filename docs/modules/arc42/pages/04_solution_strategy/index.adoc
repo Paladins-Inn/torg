@@ -61,4 +61,13 @@ We heavily rely on xref:08_concepts/scs.adoc[self-contained systems] {scs} as pr
 
 The asynchronous data replication is addressed in section xref:08_concepts/asynchronus-data-handling.adoc[].
 
+
+== Container Images
+
+The Torg Codex moves to one application image, which CI builds. Proprietary data then reaches the cluster only
+through private images: the gated publication assets through an image volume ({adr-046}), and the catalog data
+through the database updater ({adr-047}). The page
+xref:04_solution_strategy/container-image-strategy.adoc[Container Image Strategy] discusses the approach, and the
+spec xref:specs/lean-application-image.adoc[Lean Application Image] plans the work.
+
 <<<
