@@ -185,10 +185,11 @@ The following table compares the options for building protected data.
   characters that comes from protected data. Titles and product identifiers of publications and names that the free
   tier displays as teasers are public listings and do not count as protected. A card deck is a publication, so the
   names of card decks are titles. Real quotes from protected publications stay forbidden.
-. **Leak check.** The recurring leak check in `torg-data-closed` searches the public repositories for such strings.
-  It excludes the public listings. It ignores markup structure: HTML tags, their attributes, and paths such as the
-  icon path of a game token. It has an allowlist of coincidental common phrases, and each entry states why the phrase
-  is not a quote. The allowlist MUST NOT contain real quotes from protected publications.
+. **Leak check.** The leak check in `torg-data-closed` searches the public repositories for such strings. A user starts
+  it manually, at the latest before each release of the public repository. It excludes the public listings. It ignores
+  markup structure: HTML tags, their attributes, and paths such as the icon path of a game token. It has an allowlist of
+  coincidental common phrases, and each entry states why the phrase is not a quote. The allowlist MUST NOT contain real
+  quotes from protected publications.
 . **Schema baseline.** The schema of the Torg Codex is squashed into one new changeset in `codex-data`, 
   `db/changelog/2026-12-17-001-baseline.yaml` (with a `.sql` file) with author `codex`. It is generated from the
   schema of the production database. It excludes `torg_image`, which stays with the changelog of `torg-images`
@@ -290,8 +291,10 @@ threat tables.
   duplicate, because image layers replace files of the same name silently. A pod with the open data image has the
   open articles, no gated assets, and no protected articles.
 . **Repositories and releases.** The public CI builds only the public modules and holds no token for `torg-data-closed`.
-  `torg-data-closed` uses Git LFS, has one workflow per system, and reads the public artifacts and snapshots from GitHub
-  Packages.
+  The workflow `maven-packages.yml` publishes the public artifacts and snapshots to GitHub Packages on every push to
+  `main`. `torg-data-closed` uses Git LFS, has one workflow per system, and reads these artifacts. The workflows of
+  `torg-data-closed` never start automatically: a user starts each run manually and decides whether it pushes an
+  image.
 
 The following diagram shows the module dependencies and images of one system. Dashed arrows are test-scope
 dependencies.
@@ -367,6 +370,9 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-16
+| Project owner decision: the workflows of `torg-data-closed` start only manually, also the leak check. The public
+workflow `maven-packages.yml` publishes the artifacts that `torg-data-closed` reads.
 | 2026-12-16
 | Project owner decision: the full-text rule replaces the bullet `•` (U+2022) with `*`, not the middle dot. The
 row of option C3 is corrected. A card deck is a publication, so the names of card decks count as titles and are

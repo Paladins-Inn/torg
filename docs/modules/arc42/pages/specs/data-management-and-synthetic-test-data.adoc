@@ -310,8 +310,8 @@ updater job for DCIS follows when DCIS is rolled out through GitOps. The synthet
   application module and in `<system>-application`. Data checks do not test censoring.
 * **Database.** The checks run against a database that the variant master builds. Apart from these checks, only
   smoke tests during a deployment use production data.
-* **No protected text in public repositories.** A recurring check in the CI of `torg-data-closed` searches the public
-  repository for strings longer than 30 characters from the protected data. Titles and product identifiers of
+* **No protected text in public repositories.** A check in the CI of `torg-data-closed`, started manually, searches the
+  public repository for strings longer than 30 characters from the protected data. Titles and product identifiers of
   publications (card decks included) and the names that the free tier displays as teasers are public listings and do
   not count as protected. The check ignores markup structure: HTML tags, their attributes, and paths such as the icon
   path of a game token. It has an allowlist of coincidental common phrases, and each entry states why the phrase is
@@ -372,8 +372,9 @@ The Torg Codex application also reads files from a data image at runtime:
 * **Private repository.** `Paladins-Inn/torg-data-closed` is private and uses Git LFS. It holds `codex-data-closed` and
   `dcis-data-closed`. The project owner creates it. Changes to the generic database updater are prepared by the builder
   and released after the approval of the project owner.
-* **Separate workflows.** Each system has its own workflow in `torg-data-closed` with path filters and its own release
-  tags, for example `codex-data-closed/v1.5.0`. The data of the systems have different release dates.
+* **Separate workflows.** Each system has its own workflow in `torg-data-closed` and its own release tags, for example
+  `codex-data-closed/v1.5.0`. A user starts every workflow run manually. The data of the systems have different release
+  dates.
 * **Independent data versions.** The data of a system can be released without a release of its application, for
   example a new publication. The compatibility resolves from the data image (`open` or `closed`) to the schema version,
   and the schema version equals the application version.
