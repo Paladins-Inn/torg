@@ -32,3 +32,5 @@ Bugfixes and Chores (constitution, section 7); commits follow Conventional Commi
   (OkHttp is written in Kotlin); without the module Spring Cloud Function warned at every start. It adds
   `kotlin-reflect` and only affects Kotlin classes.
 * The integration test of `torg-images` runs against PostgreSQL 19 (`postgres:19-alpine`) instead of 17.
+* `spring-boot-starter-parent` carries the JaCoCo coverage gate: 100 % line, branch, and method coverage of unit and
+  integration tests together, without precompiled JTE templates and MapStruct implementations (ADR-039).

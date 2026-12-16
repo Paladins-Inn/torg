@@ -44,16 +44,19 @@ Both applications also need the same developer-facing API documentation (Swagger
     libraries), `springdoc-openapi-starter-webmvc-ui` for Swagger UI, and `spring-boot-starter-session-data-redis`
     ({adr-027}) and `spring-cloud-starter-stream-rabbit` ({adr-003}) with their test support;
   * the compiler and annotation-processor setup (Lombok, MapStruct, configuration processor);
-  * the build plugins (Failsafe, Hibernate enhancement, Spring Boot repackage without Lombok) and the JaCoCo
-    plugin version in `pluginManagement`;
+  * the build plugins (Failsafe, Hibernate enhancement, Spring Boot repackage without Lombok);
+  * the JaCoCo coverage gate of the constitution (Principle VIII): `prepare-agent`, `report`, and `check` with
+    100 % line, branch, and method coverage of the bundle, for unit and integration tests together. Precompiled JTE
+    templates (`**/Jte*Generated*.class`) and MapStruct implementations (`**/*MapperImpl.class`) are excluded as
+    generated code;
   * plugins that need module content, each in a profile that activates only when that content exists in the
     module being built (otherwise they fail or write stray files, e.g. for the parent POM itself):
     `jte-templates` (`src/main/jte`, JTE precompilation), `contract-tests` (`src/test/resources/contracts`,
     Spring Cloud Contract with the contract Maven plugin 5.0.3) and `class-diagrams` (`src/main/java`, PlantUML
     class diagrams).
 . **Application POMs** declare only their own modules, the dependencies the parent does not have (e.g. the
-  OAuth2 client of `dcis`) and settings specific to the module (e.g. the JaCoCo coverage gate and the Mockito
-  agent of `dcis`, the PlantUML scan package).
+  OAuth2 client of `dcis`) and settings specific to the module (e.g. the Mockito agent of `dcis`, the PlantUML scan
+  package).
 . **Aggregators.** `torg-codex` no longer uses Spring Boot's `spring-boot-starter-parent` directly; both
   application modules use the shared parent. {adr-036} records this, and the aggregators stay as described there.
 
@@ -75,7 +78,7 @@ Both applications also need the same developer-facing API documentation (Swagger
   Contract keeps `testFramework` `JUNIT5`, which generates Jupiter tests that run on JUnit 6.
 * The applications exclude the auto-configurations of the Redis session store and of the RabbitMQ binder by default
   and opt in through the profiles `redis` and `messaging`.
-* The JaCoCo coverage gate stays a module decision; the parent does not impose it.
+* Every application that uses the parent has the same coverage gate. A module MUST NOT lower it in its own POM.
 * Surefire and Failsafe remove the environment variables the applications read (`SPRING_PROFILES_*`,
   `SPRING_DATASOURCE_*`, `EDITORIAL_*`, `SSO_*`, `DISCORD_*`, …; property `torg.test.excluded-environment-variables`
   in this parent and in `torg-root`) from the forked test JVM. A developer's local configuration, e.g. a `.env` file
@@ -94,6 +97,8 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-16
+| The parent carries the JaCoCo coverage gate (100 % line, branch, and method) for all applications.
 | 2026-12-16
 | Cross-ADR amendment wording replaced by a reference; the change is in ADR-036.
 | 2026-12-15

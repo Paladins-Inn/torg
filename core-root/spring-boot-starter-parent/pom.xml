@@ -487,7 +487,6 @@
             <excludedEnvironmentVariables>${torg.test.excluded-environment-variables}</excludedEnvironmentVariables>
           </configuration>
         </plugin>
-        <!-- Version only; the coverage gate is a module decision (ADR-039). -->
         <plugin>
           <groupId>org.jacoco</groupId>
           <artifactId>jacoco-maven-plugin</artifactId>
@@ -497,6 +496,69 @@
     </pluginManagement>
 
     <plugins>
+      <!-- Coverage gate of every application (constitution Principle VIII, ADR-039): 100 % line, branch, and method
+           coverage. The prepare-agent execution provides the @{argLine} that Surefire and Failsafe use, so the report
+           covers unit and integration tests. -->
+      <plugin>
+        <groupId>org.jacoco</groupId>
+        <artifactId>jacoco-maven-plugin</artifactId>
+        <configuration>
+          <excludes>
+            <!-- Precompiled JTE templates are generated code (including unused render variants and null guards of every
+                 attribute); the templates are exercised by the web tests, their logic lives in the view mappers. -->
+            <exclude>**/Jte*Generated*.class</exclude>
+            <!-- MapStruct implementations are generated code (ADR-014). -->
+            <exclude>**/*MapperImpl.class</exclude>
+          </excludes>
+        </configuration>
+        <executions>
+          <execution>
+            <id>jacoco-prepare-agent</id>
+            <goals>
+              <goal>prepare-agent</goal>
+            </goals>
+          </execution>
+          <execution>
+            <id>jacoco-report</id>
+            <phase>verify</phase>
+            <goals>
+              <goal>report</goal>
+            </goals>
+          </execution>
+          <execution>
+            <id>jacoco-check</id>
+            <phase>verify</phase>
+            <goals>
+              <goal>check</goal>
+            </goals>
+            <configuration>
+              <haltOnFailure>true</haltOnFailure>
+              <rules>
+                <rule>
+                  <element>BUNDLE</element>
+                  <limits>
+                    <limit>
+                      <counter>LINE</counter>
+                      <value>COVEREDRATIO</value>
+                      <minimum>1.00</minimum>
+                    </limit>
+                    <limit>
+                      <counter>BRANCH</counter>
+                      <value>COVEREDRATIO</value>
+                      <minimum>1.00</minimum>
+                    </limit>
+                    <limit>
+                      <counter>METHOD</counter>
+                      <value>COVEREDRATIO</value>
+                      <minimum>1.00</minimum>
+                    </limit>
+                  </limits>
+                </rule>
+              </rules>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
       <!-- Boot's parent binds integration-test and verify; Surefire keeps its existing selectors. -->
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>

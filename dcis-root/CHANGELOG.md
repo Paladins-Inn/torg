@@ -14,6 +14,8 @@ Chores (constitution, section 7); commits follow Conventional Commits.
 ### Chores
 
 * Integration tests run against PostgreSQL 19 (`postgres:19-alpine`) instead of 17.
+* The JaCoCo coverage gate comes from the shared parent `spring-boot-starter-parent` (ADR-039); `dcis` no longer
+  declares its own.
 
 ## Version 1.4.0 (2026-12-15)
 

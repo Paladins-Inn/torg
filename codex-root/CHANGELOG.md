@@ -43,6 +43,8 @@ Bugfixes and Chores (constitution, section 7); commits follow Conventional Commi
 * Integration tests run against PostgreSQL 19 (`postgres:19-alpine`) instead of 17, like the production database
   since 2026-12-15. `TestcontainersConfiguration` no longer takes the floating `postgres:latest`, and the CI check of
   the `torg-codex-db-update` image uses the same image.
+* `torg-codex` has the JaCoCo coverage gate of the shared parent (ADR-039): 100 % line, branch, and method
+  coverage, which the build did not check before.
 * New tests cover the code of `torg-codex` that no test reached before. Unreachable branches are removed:
   `FilterFacetDescriptor` requires a dimension for a grouping facet, `CodexAuthController` rejects a referer with a
   backslash or a control character before it parses the referer, and `TorgCodexApplication.main` hands the exit code
