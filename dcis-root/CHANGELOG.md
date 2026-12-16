@@ -45,6 +45,9 @@ Chores (constitution, section 7); commits follow Conventional Commits.
     `torg-codex` with the labels of `dcis`, and the workflow uses `dcis-root/dcis` as build context. The image
     contains only `/app.jar`. It no longer contains `LICENSE`, `CODE_OF_CONDUCT.md`, `CONTRIBUTING.md`, and
     `SECURITY.md`; the licence stays in the label `org.opencontainers.image.licenses`.
+* A local `./mvnw clean install` now installs the DCIS modules also when the build cache restores them. Before,
+  `~/.m2/repository` could keep an older version of a module, and the private repository `torg-data-closed` built against
+  it (see `core-root/CHANGELOG.md`).
 
 ### Chores
 

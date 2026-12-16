@@ -160,9 +160,18 @@ works as follows:
 - It stores the outputs of a module in `~/.m2/build-cache` only after a build that ran `clean`.
 - If a later build finds an entry with the same key, it restores the JAR files and `target/classes` of the module
   and skips all plugins of the module, including Surefire, Failsafe, and the JaCoCo gate.
+- The goals `install:install` and `deploy:deploy` always run, also for a restored module. So `./mvnw clean install`
+  writes every module of the build to `~/.m2/repository`, and a build outside the reactor, such as the private
+  repository `torg-data-closed`, gets the current artefacts.
 - If you change a module, the module and every module that depends on it get a new key and build again.
 - It never reuses an entry from a build that skipped or filtered tests, ignored test failures, or skipped the JaCoCo
   gate, Checkstyle, or the compiler. For example, an entry from `-DskipTests` does not replace a build with tests.
+
+Build with `clean` before you install modules for another repository, for example
+`./mvnw -pl :codex-data -am clean install`. Without `clean`, the JAR file of a module can contain files of deleted
+sources. Maven never removes such files from `target/classes`, and the cache restores `target/classes` over them.
+If the cache entry ends before `package`, for example after `./mvnw clean test`, Maven then packages them into the
+JAR file and installs it.
 
 Use these options to control the cache:
 

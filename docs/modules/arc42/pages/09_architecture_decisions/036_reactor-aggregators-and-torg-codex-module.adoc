@@ -66,9 +66,10 @@ shared Torg core modules. The product and deployment name of the application, ho
 . **Build cache.** The reactor uses the Maven Build Cache Extension (`.mvn/extensions.xml`, rules in
   `.mvn/maven-build-cache-config.xml`). It restores a module with unchanged inputs from the local cache
   `~/.m2/build-cache` instead of building it again. It stores only builds that ran `clean`, and it reuses no build
-  that skipped or filtered tests, ignored test failures, or skipped the JaCoCo gate, Checkstyle, or the compiler. CI
-  switches the cache off with `-Dmaven.build.cache.enabled=false` (environment variable `MAVEN_ARGS`). The cache has
-  no remote storage.
+  that skipped or filtered tests, ignored test failures, or skipped the JaCoCo gate, Checkstyle, or the compiler. A
+  restored module skips its plugins, except `maven-install-plugin:install` and `maven-deploy-plugin:deploy`, which
+  always run (`executionControl/runAlways`). CI switches the cache off with `-Dmaven.build.cache.enabled=false`
+  (environment variable `MAVEN_ARGS`). The cache has no remote storage.
 
 == Consequences
 
@@ -90,6 +91,11 @@ shared Torg core modules. The product and deployment name of the application, ho
 * A module restored from the build cache skips its tests and its JaCoCo gate. This is safe only because the cache key
   covers all inputs below `src/`, the effective POM, and the keys of the reactor modules it depends on. Inputs outside
   these paths MUST be added to `.mvn/maven-build-cache-config.xml`.
+* `install` and `deploy` write a restored module to `~/.m2/repository` as well, so a build outside the reactor, such
+  as the private repository `torg-data-closed`, never gets an older artefact than the reactor.
+* A build without `clean` can put files of deleted sources into a JAR file: the cache restores `target/classes` over
+  the files of earlier builds, and Maven packages them if the cache entry ends before `package`. A build that
+  installs modules for another repository MUST therefore run `clean`.
 * The class diagrams that the PlantUML plugin writes to `docs/` are no input of the cache key. A restored module does
   not write its diagram again; the diagram changes only when the classes change.
 * In a checkout with the git-ignored protected data ({adr-047}), the local cache entries contain that data. The cache
@@ -103,6 +109,9 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-16
+| The build cache always runs `install` and `deploy`, also for a restored module; a build that installs modules for
+another repository runs `clean`.
 | 2026-12-16
 | Scoped builds per system and the Maven Build Cache Extension for local builds; CI switches the cache off.
 | 2026-12-16

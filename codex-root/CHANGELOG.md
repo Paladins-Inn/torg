@@ -82,6 +82,9 @@ Bugfixes and Chores (constitution, section 7); commits follow Conventional Commi
     extension (see `core-root/CHANGELOG.md`; both workflows).
   * `torg-codex-container.yml` built the image with the repository root as build context, but the `Dockerfile`
     copies `target/app.jar` relative to the module. The build context is now `codex-root/torg-codex`.
+* A local `./mvnw clean install` now installs the Torg Codex modules also when the build cache restores them. Before,
+  `~/.m2/repository` could keep an older `codex-data` with changelogs that no longer exist, and the private
+  repository `torg-data-closed` built against it (see `core-root/CHANGELOG.md`).
 
 ### Chores
 

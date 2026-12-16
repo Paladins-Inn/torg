@@ -31,6 +31,12 @@ Bugfixes and Chores (constitution, section 7); commits follow Conventional Commi
   execution. The goals keep their phases, and the generated stubs do not change. This fault blocked the container
   workflows of `torg-codex` and `dcis` together with their version step (see `codex-root/CHANGELOG.md` and
   `dcis-root/CHANGELOG.md`).
+* `./mvnw clean install` now writes every module to `~/.m2/repository`, also a module that the build cache restores
+  (ADR-036). Before, a restored module skipped `install:install` like all its other plugins. `~/.m2/repository`
+  then kept an older JAR file or POM, and a build outside the reactor, such as the private repository `torg-data-closed`,
+  used it. The cache entry itself was correct: after a resource file was deleted, the build restored the matching
+  entry without the file, but `~/.m2/repository` still held the file. `.mvn/maven-build-cache-config.xml` now always
+  runs `maven-install-plugin:install` and `maven-deploy-plugin:deploy` (`executionControl/runAlways`).
 
 ### Chores
 

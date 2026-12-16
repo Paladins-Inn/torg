@@ -11,9 +11,10 @@
      the plugin and dependency versions, and the cache keys of the reactor modules it depends on. A change in a module
      therefore rebuilds the module and every module that depends on it.
 
-     A restored module skips all its mojos, including Surefire, Failsafe, and the JaCoCo gate. This is safe because the
-     cache stores only builds that passed them: the reconciliation rules below reject a cached build that skipped or
-     filtered tests, ignored test failures, or skipped the coverage gate, Checkstyle, or the compiler. -->
+     A restored module skips all its mojos except install and deploy (runAlways below), so it also skips Surefire,
+     Failsafe, and the JaCoCo gate. This is safe because the cache stores only builds that passed them: the
+     reconciliation rules below reject a cached build that skipped or filtered tests, ignored test failures, or skipped
+     the coverage gate, Checkstyle, or the compiler. -->
 <cache xmlns="http://maven.apache.org/BUILD-CACHE-CONFIG/1.4.0"
        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
        xsi:schemaLocation="http://maven.apache.org/BUILD-CACHE-CONFIG/1.4.0 https://maven.apache.org/xsd/build-cache-config-1.4.0.xsd">
@@ -58,6 +59,23 @@
   </input>
 
   <executionControl>
+    <!-- A restored module skips all its mojos, by default also install and deploy. Then ~/.m2/repository keeps an
+         older artefact, and a build outside the reactor (for example the private repository torg-data-closed) uses it. These
+         two goals therefore always run and install or deploy the artefact restored from the cache. -->
+    <runAlways>
+      <goalsLists>
+        <goalsList artifactId="maven-install-plugin">
+          <goals>
+            <goal>install</goal>
+          </goals>
+        </goalsList>
+        <goalsList artifactId="maven-deploy-plugin">
+          <goals>
+            <goal>deploy</goal>
+          </goals>
+        </goalsList>
+      </goalsLists>
+    </runAlways>
     <reconcile>
       <plugins>
         <!-- A cached build is reused only if it ran the complete unit tests without ignoring failures. -->
