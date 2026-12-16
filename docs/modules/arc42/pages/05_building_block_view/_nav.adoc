@@ -3,5 +3,5 @@
 **** xref:05_building_block_view/level2_dcis.adoc[Level 2: DCIS]
 **** xref:05_building_block_view/level2_discord-adapter.adoc[Level 2: Discord Adapter]
 **** xref:05_building_block_view/level2_torg-core.adoc[Level 2: torg-domain / torg-application]
-**** xref:05_building_block_view/level2_drivethrurpg_security_userservice.adoc[Level 3: Security and UserService]
+**** xref:05_building_block_view/level2_drivethrurpg_security_userservice.adoc[Level 2: DriveThruRPG Security and UserService]
 **** xref:04_solution_strategy/markup-generator.adoc[Level 3: Markup Generator]
