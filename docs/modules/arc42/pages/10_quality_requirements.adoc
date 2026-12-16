@@ -135,7 +135,7 @@ screen reader reads the number of active filters (xref:08_concepts/accessability
 Cards for a cached library are delivered within the percentiles of {us02}; the follow-up of a registration (first library load) arrives within two minutes.
 
 |[[US06,Self-explanatory bot (US06)]] **US06**
-|`/codex help` explains all commands, the registration, the privacy rules and the behaviour in channels and direct messages, and links to the user documentation xref:ROOT:for-gamers/register-to-discord.adoc[].
+|`/codex help` explains all commands and their options, including the option `subarea` of `/codex list`, the registration, the privacy rules, and the behaviour in channels and direct messages. It links to the user documentation xref:ROOT:for-gamers/register-to-discord.adoc[].
 
 2+h| Reliability
 

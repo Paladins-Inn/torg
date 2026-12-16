@@ -12,15 +12,19 @@ import de.paladinsinn.torg.codex.discord.interaction.DiscordMessages.*;
 import de.paladinsinn.torg.codex.discord.security.DiscordRateLimiter;
 import de.paladinsinn.torg.codex.discord.security.DiscordSessionRegistry;
 import de.paladinsinn.torg.codex.domain.catalog.CatalogArea;
+import de.paladinsinn.torg.codex.domain.catalog.CatalogCategoryRegistry;
+import de.paladinsinn.torg.codex.domain.catalog.FilterFacetDescriptor;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.task.TaskExecutor;
 import org.springframework.core.task.TaskRejectedException;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import static de.paladinsinn.torg.codex.discord.client.DiscordCommandRegistrar.*;
 
@@ -44,6 +48,12 @@ public final class DiscordInteractionDispatcher {
 
     /** Known sub-commands; anything else is reported as {@code unknown} to keep metric tags bounded. */
     private static final Set<String> SUB_COMMANDS = Set.of("help", "register", "logout", "list", "show");
+
+    /** Display names of the areas whose entries are lists or groups with members, for the {@code subarea} hint. */
+    private static final String LIST_AREAS = Arrays.stream(CatalogArea.values())
+            .filter(area -> area.memberArea().isPresent())
+            .map(CatalogArea::displayName)
+            .collect(Collectors.joining(", "));
 
     private static final String UNREGISTERED_HINT =
             "You are not registered, so only free content is shown. Use `/codex register` to unlock your library.";
@@ -144,10 +154,36 @@ public final class DiscordInteractionDispatcher {
         }
         String cosm = interaction.optionValue(OPTION_COSM).orElse(null);
         String search = interaction.optionValue(OPTION_SEARCH).orElse(null);
+        Optional<String> subarea = interaction.optionValue(OPTION_SUBAREA);
+        if (subarea.isPresent()) {
+            return memberList(interaction, userId, area.get(), new ListFilter(subarea.get(), cosm, search));
+        }
         return deferred("list", interaction, true, () -> {
             Embed list = catalog.list(userId, area.get(), cosm, search);
             messaging.editOriginal(interaction.token(), Message.embeds(hint(userId), List.of(list), true));
         });
+    }
+
+    /** Lists the members of one list or group of a list area, for example the spells of a spell list. */
+    private Result memberList(final DiscordInteraction interaction, final String userId, final CatalogArea area,
+                              final ListFilter filter) {
+        Optional<CatalogArea> memberArea = area.memberArea();
+        if (memberArea.isEmpty()) {
+            return new Result("list", "invalid", ephemeral(area.displayName()
+                    + " have no lists or groups. The option `subarea` works with these areas: " + LIST_AREAS + "."));
+        }
+        if (filter.cosm() != null && !hasCosmFacet(memberArea.get())) {
+            return new Result("list", "invalid", ephemeral(memberArea.get().displayName()
+                    + " have no cosm. Leave out the option `cosm` when you use `subarea`."));
+        }
+        return deferred("list", interaction, true, () -> {
+            Embed list = catalog.list(userId, area, filter.subarea(), filter.cosm(), filter.search());
+            messaging.editOriginal(interaction.token(), Message.embeds(hint(userId), List.of(list), true));
+        });
+    }
+
+    private static boolean hasCosmFacet(final CatalogArea area) {
+        return CatalogCategoryRegistry.forArea(area).facets().stream().anyMatch(FilterFacetDescriptor::cosmFacet);
     }
 
     private Result show(final DiscordInteraction interaction, final String userId) {
@@ -176,6 +212,11 @@ public final class DiscordInteractionDispatcher {
         Optional<String> user = interaction.invoker().map(DiscordInteraction.User::id);
         Optional<CatalogArea> area = area(interaction);
         if (user.isEmpty() || area.isEmpty()) {
+            return new Result("autocomplete", "invalid", InteractionResponse.autocomplete(List.of()));
+        }
+        boolean subarea = interaction.focusedOption().map(DiscordInteraction.Option::name)
+                .filter(OPTION_SUBAREA::equals).isPresent();
+        if (subarea && area.get().memberArea().isEmpty()) {
             return new Result("autocomplete", "invalid", InteractionResponse.autocomplete(List.of()));
         }
         String typed = interaction.focusedOption().map(DiscordInteraction.Option::value).orElse("");
@@ -260,5 +301,9 @@ public final class DiscordInteractionDispatcher {
     }
 
     private record Result(String command, String outcome, InteractionResponse response) {
+    }
+
+    /** Options of {@code /codex list} with a {@code subarea}. */
+    private record ListFilter(String subarea, String cosm, String search) {
     }
 }

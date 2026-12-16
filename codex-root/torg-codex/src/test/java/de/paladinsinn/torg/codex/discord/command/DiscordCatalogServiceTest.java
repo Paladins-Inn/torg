@@ -16,7 +16,10 @@ import de.paladinsinn.torg.codex.discord.interaction.DiscordMessages.Choice;
 import de.paladinsinn.torg.codex.discord.interaction.DiscordMessages.Embed;
 import de.paladinsinn.torg.codex.discord.security.DiscordSessionRegistry;
 import de.paladinsinn.torg.codex.domain.catalog.CatalogArea;
+import de.paladinsinn.torg.codex.domain.access.EntryAccess;
+import de.paladinsinn.torg.codex.domain.markup.EntityType;
 import de.paladinsinn.torg.codex.domain.model.CatalogEntry;
+import de.paladinsinn.torg.codex.domain.model.ProductBoundEntry;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -33,7 +36,11 @@ import org.springframework.transaction.support.TransactionOperations;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
+import java.util.TreeSet;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.IntStream;
@@ -176,6 +183,105 @@ class DiscordCatalogServiceTest {
         service.autocomplete("1", CatalogArea.SPELL, "");
 
         verify(browseQuery, times(2)).browse(eq(CatalogArea.SPELL), any());
+    }
+
+    @Test
+    void listWithSubareaCountsOneViewOfTheListAndReadsItsMembersByIdAsTheUser() {
+        Authentication alice = new TestingAuthenticationToken("alice", null, "ROLE_core-rulebook");
+        sessions.register("1", alice);
+        UUID listId = UUID.randomUUID();
+        ProductBoundEntry list = mock(ProductBoundEntry.class);
+        when(list.id()).thenReturn(listId);
+        when(list.name()).thenReturn("Cantrips");
+        when(browseQuery.findDetail(CatalogArea.SPELL_LIST, "cantrips")).thenReturn(
+                new CatalogDetailResult.GrantedProductEntry(CatalogArea.SPELL_LIST, null, list, "cantrips-2",
+                        Map.of(), Map.of(), List.of()));
+        List<ResolvedEntry> members = List.of(resolved("Light", "light"));
+        AtomicReference<Authentication> seen = new AtomicReference<>();
+        when(browseQuery.browseMembers(eq(CatalogArea.SPELL_LIST), eq(listId.toString()), any()))
+                .thenAnswer(invocation -> {
+                    seen.set(SecurityContextHolder.getContext().getAuthentication());
+                    return Optional.of(memberResult(CatalogArea.SPELL, members));
+                });
+        Embed embed = new Embed("Spell List: Cantrips (1)", null, null, null, null, null);
+        when(cardMapper.toMemberList(CatalogArea.SPELL_LIST, "Cantrips", "cantrips-2", CatalogArea.SPELL, members))
+                .thenReturn(embed);
+
+        assertThat(service.list("1", CatalogArea.SPELL_LIST, "cantrips", null, "li")).isSameAs(embed);
+
+        ArgumentCaptor<CatalogFilterCriteria> criteria = ArgumentCaptor.forClass(CatalogFilterCriteria.class);
+        verify(browseQuery).browseMembers(eq(CatalogArea.SPELL_LIST), eq(listId.toString()), criteria.capture());
+        assertThat(criteria.getValue().query()).isEqualTo("li");
+        assertThat(criteria.getValue().cosms()).isEmpty();
+        verify(browseQuery, times(1)).findDetail(CatalogArea.SPELL_LIST, "cantrips");
+        verify(browseQuery, never()).browse(any(), any());
+        assertThat(seen.get()).isSameAs(alice);
+        assertThat(transactions).hasValue(1);
+        assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
+    }
+
+    @Test
+    void listWithSubareaAcceptsAPublicListAndPassesTheCosm() {
+        UUID listId = UUID.randomUUID();
+        CatalogEntry list = mock(CatalogEntry.class);
+        when(list.id()).thenReturn(listId);
+        when(list.name()).thenReturn("Combat");
+        when(browseQuery.findDetail(CatalogArea.PERK_GROUP, "combat")).thenReturn(
+                new CatalogDetailResult.PublicReferenceEntry(CatalogArea.PERK_GROUP, null, list, "combat", Map.of()));
+        when(browseQuery.browseMembers(eq(CatalogArea.PERK_GROUP), eq(listId.toString()), any()))
+                .thenReturn(Optional.of(memberResult(CatalogArea.PERK, List.of())));
+        Embed embed = new Embed("Perk Group: Combat (0)", null, null, null, null, null);
+        when(cardMapper.toMemberList(CatalogArea.PERK_GROUP, "Combat", "combat", CatalogArea.PERK, List.of()))
+                .thenReturn(embed);
+
+        assertThat(service.list("2", CatalogArea.PERK_GROUP, "combat", "aysle", null)).isSameAs(embed);
+
+        ArgumentCaptor<CatalogFilterCriteria> criteria = ArgumentCaptor.forClass(CatalogFilterCriteria.class);
+        verify(browseQuery).browseMembers(eq(CatalogArea.PERK_GROUP), eq(listId.toString()), criteria.capture());
+        assertThat(criteria.getValue().cosms()).containsExactly("aysle");
+    }
+
+    @Test
+    void listWithSubareaShowsATeaserForAnUnownedList() {
+        CatalogDetailResult restricted = new CatalogDetailResult.RestrictedTeaser(CatalogArea.SPELL_LIST,
+                new EntryAccess.Teaser<>(UUID.randomUUID(), "Cantrips", EntityType.SPELL_LIST,
+                        new TreeSet<>(Set.of("sourcebook-aysle"))), List.of());
+        CatalogDetailResult reference = new CatalogDetailResult.ReferenceTeaser(CatalogArea.SPELL_LIST,
+                UUID.randomUUID(), "Cantrips", List.of());
+        Embed teaser = new Embed("Cantrips", null, "part of a publication", null, null, null);
+        when(browseQuery.findDetail(CatalogArea.SPELL_LIST, "cantrips")).thenReturn(restricted, reference);
+        when(cardMapper.toCard(any())).thenReturn(DiscordCard.single(DiscordCard.Kind.TEASER, teaser));
+
+        assertThat(service.list("1", CatalogArea.SPELL_LIST, "cantrips", null, null)).isSameAs(teaser);
+        assertThat(service.list("1", CatalogArea.SPELL_LIST, "cantrips", null, null)).isSameAs(teaser);
+
+        verify(cardMapper).toCard(restricted);
+        verify(cardMapper).toCard(reference);
+        verify(browseQuery, never()).browseMembers(any(), any(), any());
+    }
+
+    @Test
+    void listWithSubareaReportsAnUnknownOrUnreadableList() {
+        Embed unknown = new Embed("Unknown list.", null, null, null, null, null);
+        when(cardMapper.toUnknownList(CatalogArea.SPELL_LIST)).thenReturn(unknown);
+        ProductBoundEntry list = mock(ProductBoundEntry.class);
+        when(list.id()).thenReturn(UUID.randomUUID());
+        when(browseQuery.findDetail(CatalogArea.SPELL_LIST, "missing"))
+                .thenReturn(new CatalogDetailResult.Absent(CatalogArea.SPELL_LIST));
+        when(browseQuery.findDetail(CatalogArea.SPELL_LIST, "vanished")).thenReturn(
+                new CatalogDetailResult.GrantedProductEntry(CatalogArea.SPELL_LIST, null, list, "vanished",
+                        Map.of(), Map.of(), List.of()));
+        when(browseQuery.browseMembers(eq(CatalogArea.SPELL_LIST), any(), any())).thenReturn(Optional.empty());
+
+        assertThat(service.list("1", CatalogArea.SPELL_LIST, "missing", null, null)).isSameAs(unknown);
+        assertThat(service.list("1", CatalogArea.SPELL_LIST, "vanished", null, null)).isSameAs(unknown);
+
+        verify(cardMapper, never()).toMemberList(any(), any(), any(), any(), any());
+    }
+
+    private static CatalogBrowseResult memberResult(final CatalogArea memberArea, final List<ResolvedEntry> entries) {
+        return new CatalogBrowseResult(memberArea, null, entries, entries.size(), List.of(), Map.of(),
+                new CatalogFilterCriteria(null, Set.of(), Map.of(), null, null, null, Set.of()));
     }
 
     private static ResolvedEntry resolved(final String name, final String slug) {

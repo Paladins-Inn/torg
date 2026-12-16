@@ -348,6 +348,85 @@ class DiscordInteractionDispatcherTest {
         verifyNoInteractions(registration);
     }
 
+    @Test
+    void listWithSubareaListsTheMembersOfOneListPrivately() {
+        Embed members = new Embed("Spell List: Cantrips (1)", null, "• Light", null, null, null);
+        when(catalog.list(USER, CatalogArea.SPELL_LIST, "cantrips", null, "li")).thenReturn(members);
+
+        InteractionResponse response = dispatcher().dispatch(command(GUILD, "list",
+                option("area", "spell-lists"), option("subarea", "cantrips"), option("search", "li")));
+
+        assertThat(response.type()).isEqualTo(InteractionResponse.DEFERRED_MESSAGE);
+        assertThat(((Message) response.data()).ephemeral()).isTrue();
+        Message edited = editedOriginal();
+        assertThat(edited.embeds()).containsExactly(members);
+        assertThat(edited.ephemeral()).isTrue();
+        assertThat(edited.content()).contains("/codex register");
+        verify(catalog, never()).list(anyString(), any(), any(), any());
+        assertThat(count("list", "deferred")).isEqualTo(1);
+    }
+
+    @Test
+    void listWithSubareaPassesTheCosmWhenTheMemberAreaHasCosms() {
+        sessions.register(USER, new TestingAuthenticationToken("alice", null));
+        Embed members = new Embed("Perk Group: Combat (0)", null, "No entries.", null, null, null);
+        when(catalog.list(USER, CatalogArea.PERK_GROUP, "combat", "aysle", null)).thenReturn(members);
+
+        dispatcher().dispatch(command(null, "list",
+                option("area", "groups"), option("subarea", "combat"), option("cosm", "aysle")));
+
+        assertThat(editedOriginal().embeds()).containsExactly(members);
+        assertThat(editedOriginal().content()).isNull();
+    }
+
+    @Test
+    void listWithSubareaOfAnAreaWithoutListsAnswersWithAHint() {
+        InteractionResponse response = dispatcher().dispatch(command(GUILD, "list",
+                option("area", "spells"), option("subarea", "cantrips")));
+
+        assertEphemeralText(response, "Spells have no lists or groups");
+        assertThat(((Message) response.data()).content())
+                .contains("Perk Groups, Spell Lists, Miracle Lists, Power Lists");
+        assertThat(count("list", "invalid")).isEqualTo(1);
+        verifyNoInteractions(catalog, messaging);
+    }
+
+    @Test
+    void listWithSubareaAndCosmOfAMemberAreaWithoutCosmsAnswersWithAHint() {
+        DiscordInteractionDispatcher dispatcher = dispatcher();
+
+        assertEphemeralText(dispatcher.dispatch(command(null, "list", option("area", "spell-lists"),
+                option("subarea", "cantrips"), option("cosm", "aysle"))), "Spells have no cosm");
+        assertEphemeralText(dispatcher.dispatch(command(null, "list", option("area", "miracle-lists"),
+                option("subarea", "x"), option("cosm", "aysle"))), "Miracles have no cosm");
+        assertEphemeralText(dispatcher.dispatch(command(null, "list", option("area", "power-lists"),
+                option("subarea", "x"), option("cosm", "aysle"))), "Psionics have no cosm");
+        assertThat(count("list", "invalid")).isEqualTo(3);
+        verifyNoInteractions(catalog, messaging);
+    }
+
+    @Test
+    void autocompleteOfSubareaSuggestsTheListsOfAListArea() {
+        List<Choice> choices = List.of(new Choice("Cantrips", "cantrips"));
+        when(catalog.autocomplete(USER, CatalogArea.SPELL_LIST, "can")).thenReturn(choices);
+
+        InteractionResponse response = dispatcher().dispatch(autocomplete(USER, "spell-lists",
+                new Option("subarea", 3, "can", true, null)));
+
+        assertThat(((Autocomplete) response.data()).choices()).isEqualTo(choices);
+        assertThat(count("autocomplete", "success")).isEqualTo(1);
+    }
+
+    @Test
+    void autocompleteOfSubareaOffersNothingForAnAreaWithoutLists() {
+        InteractionResponse response = dispatcher().dispatch(autocomplete(USER, "spells",
+                new Option("subarea", 3, "can", true, null)));
+
+        assertNoChoices(response);
+        assertThat(count("autocomplete", "invalid")).isEqualTo(1);
+        verifyNoInteractions(catalog);
+    }
+
     private Message editedOriginal() {
         ArgumentCaptor<Message> message = ArgumentCaptor.forClass(Message.class);
         verify(messaging, org.mockito.Mockito.atLeastOnce()).editOriginal(eq(TOKEN), message.capture());

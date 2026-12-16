@@ -1778,6 +1778,7 @@ class DiscordCardMapper {
 	{method} -entryCard ( rawDescriptor : CatalogCategoryDescriptor , entry : CatalogEntry , canonicalSlug : String , cosmLabels : Map , embeddedReferences : Map , sources : List ) : DiscordCard
 	{method} -headerLine ( area : CatalogArea , entry : CatalogEntry , cosmLabels : Map ) : String
 	{method} -link ( name : String , path : String ) : String
+	{method} -listEmbed ( heading : String , path : String , area : CatalogArea , entryArea : CatalogArea , entries : List ) : Embed
 	{method} -proseEmbed ( title : String , raw : String , censor : Censor , area : CatalogArea ) : Optional
 	{method} -referencesEmbed ( references : Map , area : CatalogArea ) : Optional
 	{method}  {static} -shrink ( embed : Embed , budget : int ) : Embed
@@ -1785,6 +1786,8 @@ class DiscordCardMapper {
 	{method} -teaserCard ( area : CatalogArea , name : String , requiredProducts : List ) : DiscordCard
 	{method} +toCard ( result : CatalogDetailResult ) : DiscordCard
 	{method} +toList ( area : CatalogArea , entries : List ) : Embed
+	{method} +toMemberList ( listArea : CatalogArea , listName : String , listSlug : String , memberArea : CatalogArea , entries : List ) : Embed
+	{method} +toUnknownList ( listArea : CatalogArea ) : Embed
 	{method}  {static} ~truncate ( text : String , max : int ) : String
 	{method}  {static} ~withinMessageLimits ( embeds : List , url : String ) : List
 }
@@ -1798,8 +1801,11 @@ class DiscordCatalogService {
 	{field} -readOnlyTransaction : TransactionOperations
 	{method} -asUser ( discordUserId : String , work : Supplier ) : Object
 	{method} +autocomplete ( discordUserId : String , area : CatalogArea , typed : String ) : List
+	{method}  {static} -criteria ( search : String , cosm : String ) : CatalogFilterCriteria
 	{method} +forget ( discordUserId : String ) : void
 	{method} +list ( discordUserId : String , area : CatalogArea , cosm : String , search : String ) : Embed
+	{method} +list ( discordUserId : String , area : CatalogArea , subarea : String , cosm : String , search : String ) : Embed
+	{method} -members ( area : CatalogArea , list : CatalogEntry , listSlug : String , criteria : CatalogFilterCriteria ) : Embed
 	{method}  {static} -shorten ( name : String ) : String
 	{method} +show ( discordUserId : String , area : CatalogArea , slugOrId : String ) : DiscordCard
 }
@@ -1812,6 +1818,7 @@ class DiscordCommandRegistrar {
 	{field} {static} +OPTION_COSM : String
 	{field} {static} +OPTION_ENTRY : String
 	{field} {static} +OPTION_SEARCH : String
+	{field} {static} +OPTION_SUBAREA : String
 	{field} {static} -STRING : int
 	{field} {static} -SUB_COMMAND : int
 	{field} {static} -log : Logger
@@ -1890,6 +1897,7 @@ class DiscordInteractionController {
 class DiscordInteractionDispatcher {
 	{field} {static} +API_KEY_INPUT : String
 	{field} {static} ~FOLLOW_UP_METRIC : String
+	{field} {static} -LIST_AREAS : String
 	{field} {static} ~METRIC : String
 	{field} {static} +REGISTER_MODAL : String
 	{field} {static} -SUB_COMMANDS : Set
@@ -1903,9 +1911,11 @@ class DiscordInteractionDispatcher {
 	{method} -deferred ( command : String , interaction : DiscordInteraction , ephemeral : boolean , work : Runnable ) : Result
 	{method} +dispatch ( interaction : DiscordInteraction ) : InteractionResponse
 	{method}  {static} -ephemeral ( text : String ) : InteractionResponse
+	{method}  {static} -hasCosmFacet ( area : CatalogArea ) : boolean
 	{method} -hint ( userId : String ) : String
 	{method} -list ( interaction : DiscordInteraction , userId : String ) : Result
 	{method} -logout ( userId : String ) : Result
+	{method} -memberList ( interaction : DiscordInteraction , userId : String , area : CatalogArea , filter : ListFilter ) : Result
 	{method} -modalSubmit ( interaction : DiscordInteraction ) : Result
 	{method}  {static} -registrationForm () : Modal
 	{method} -runFollowUp ( command : String , interaction : DiscordInteraction , work : Runnable ) : void

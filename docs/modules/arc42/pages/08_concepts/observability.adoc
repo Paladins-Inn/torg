@@ -318,6 +318,11 @@ The adapter logs ECS events with `event.action`: `discord-registration` (`event.
 `ERROR` ({adr-022}). Alerts should watch the interaction timer (TR-006), the follow-up errors, the executor queue
 and the connection pool (TR-005). The route category of requests to `/discord/**` is `discord`.
 
+Discord reads count as catalog usage like the web reader (section Catalog Usage & Roll-Up Counters).
+`/codex list area subarea` looks up the list with `CatalogBrowseQuery.findDetail`, so it counts one view of the list
+in `torg.codex.catalog.usage.detail`. It then reads the members with `CatalogBrowseQuery.browseMembers`, which records
+no usage, so neither the members nor the member area are counted.
+
 == 🚨 Alerting
 
 Alerting generates notifications based on defined thresholds in metrics, enabling rapid responses to potential issues.

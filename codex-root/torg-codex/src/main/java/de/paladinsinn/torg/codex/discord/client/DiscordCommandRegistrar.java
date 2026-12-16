@@ -28,6 +28,8 @@ public class DiscordCommandRegistrar {
     public static final String OPTION_AREA = "area";
     /** Option name of the entry. */
     public static final String OPTION_ENTRY = "entry";
+    /** Option name of the list or group of a list area. */
+    public static final String OPTION_SUBAREA = "subarea";
     /** Option name of the cosm filter. */
     public static final String OPTION_COSM = "cosm";
     /** Option name of the name filter. */
@@ -74,6 +76,8 @@ public class DiscordCommandRegistrar {
         Map<String, Object> listArea = new LinkedHashMap<>(area);
         Map<String, Object> entry = option(OPTION_ENTRY, "Name of the entry", true);
         entry.put("autocomplete", true);
+        Map<String, Object> subarea = option(OPTION_SUBAREA, "List or group of a list area (e.g. Cantrips)", false);
+        subarea.put("autocomplete", true);
 
         Map<String, Object> command = new LinkedHashMap<>();
         command.put("name", COMMAND);
@@ -87,6 +91,7 @@ public class DiscordCommandRegistrar {
                 subCommand("logout", "Forgets your registration", List.of()),
                 subCommand("list", "Lists the entries of an area you may read", List.of(
                         listArea,
+                        subarea,
                         option(OPTION_COSM, "Only entries of this cosm (slug, e.g. aysle)", false),
                         option(OPTION_SEARCH, "Only entries whose name contains this text", false))),
                 subCommand("show", "Shows an entry as a card", List.of(area, entry))));

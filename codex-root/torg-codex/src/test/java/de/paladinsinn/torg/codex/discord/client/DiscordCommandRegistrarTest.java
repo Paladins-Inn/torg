@@ -33,7 +33,7 @@ class DiscordCommandRegistrarTest {
 
         Map<String, Object> list = subs.get(3);
         List<Map<String, Object>> listOpts = (List<Map<String, Object>>) list.get("options");
-        assertThat(listOpts).extracting(o -> o.get("name")).containsExactly("area", "cosm", "search");
+        assertThat(listOpts).extracting(o -> o.get("name")).containsExactly("area", "subarea", "cosm", "search");
         assertThat(listOpts.get(0)).containsEntry("required", true).containsKey("choices");
         assertThat(listOpts.get(1)).containsEntry("required", false);
 
@@ -48,6 +48,21 @@ class DiscordCommandRegistrarTest {
         for (CatalogArea area : CatalogArea.values()) {
             assertThat(choices).contains(Map.of("name", area.displayName(), "value", area.slug()));
         }
+    }
+
+    @Test
+    void listOffersAnOptionalAutocompletedSubarea() {
+        List<Map<String, Object>> subs = (List<Map<String, Object>>) DiscordCommandRegistrar.commands().getFirst()
+                .get("options");
+        List<Map<String, Object>> listOpts = (List<Map<String, Object>>) subs.get(3).get("options");
+
+        assertThat(listOpts.get(1))
+                .containsEntry("name", DiscordCommandRegistrar.OPTION_SUBAREA)
+                .containsEntry("type", 3)
+                .containsEntry("required", false)
+                .containsEntry("autocomplete", true)
+                .containsEntry("description", "List or group of a list area (e.g. Cantrips)");
+        assertThat(listOpts.get(0)).doesNotContainKey("autocomplete");
     }
 
     @Test

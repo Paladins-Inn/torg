@@ -485,6 +485,55 @@ class DiscordCardMapperTest {
         assertThat(embed.description()).contains("… and " + (200 - shown) + " more");
     }
 
+    // ---------------------------------------------------------------- member list
+
+    @Test
+    void memberListNamesTheListAndLinksTheListAndItsMembers() {
+        Embed embed = mapper.toMemberList(CatalogArea.SPELL_LIST, "Cantrips", "cantrips", CatalogArea.SPELL, List.of(
+                new ResolvedEntry(new TestEntry("Light"), "light"),
+                new ResolvedEntry(new TestEntry("Mage Hand"), "mage-hand")));
+
+        assertThat(embed.title()).isEqualTo("Spell List: Cantrips (2)");
+        assertThat(embed.url()).isEqualTo(BASE + "/spell-lists/cantrips");
+        assertThat(embed.description())
+                .isEqualTo("• [Light](" + BASE + "/spells/light)\n• [Mage Hand](" + BASE + "/spells/mage-hand)");
+        assertThat(embed.color()).isEqualTo(mapper.toList(CatalogArea.SPELL_LIST, List.of()).color());
+    }
+
+    @Test
+    void emptyMemberListSaysSo() {
+        Embed embed = mapper.toMemberList(CatalogArea.PERK_GROUP, "Combat", "combat", CatalogArea.PERK, List.of());
+
+        assertThat(embed.title()).isEqualTo("Perk Group: Combat (0)");
+        assertThat(embed.url()).isEqualTo(BASE + "/groups/combat");
+        assertThat(embed.description()).isEqualTo("No entries.");
+    }
+
+    @Test
+    void memberListExceedingTheBudgetReportsTheRemainderAndKeepsTheTitleShort() {
+        List<ResolvedEntry> entries = IntStream.range(0, 200)
+                .mapToObj(i -> new ResolvedEntry(new TestEntry("Entry " + "x".repeat(40) + i), "slug-" + i))
+                .toList();
+
+        Embed embed = mapper.toMemberList(CatalogArea.MIRACLE_LIST, "L".repeat(300), "long", CatalogArea.MIRACLE,
+                entries);
+
+        assertThat(embed.title()).hasSize(DiscordCardMapper.MAX_TITLE).startsWith("Miracle List: L").endsWith("…");
+        assertThat(embed.description().length()).isLessThanOrEqualTo(DiscordCardMapper.MAX_DESCRIPTION);
+        long shown = embed.description().lines().filter(l -> l.startsWith("•")).count();
+        assertThat(embed.description()).endsWith("… and " + (200 - shown) + " more in the web reader.");
+        assertThat(embed.description()).contains(BASE + "/miracles/slug-0");
+    }
+
+    @Test
+    void unknownListNamesTheListArea() {
+        Embed embed = mapper.toUnknownList(CatalogArea.POWER_LIST);
+
+        assertThat(embed.title()).isEqualTo("Unknown list.");
+        assertThat(embed.description()).isEqualTo("There is no such list in Power Lists.");
+        assertThat(embed.url()).isNull();
+    }
+
     // ---------------------------------------------------------------- limits
 
     private static Embed bigEmbed(final int characters) {

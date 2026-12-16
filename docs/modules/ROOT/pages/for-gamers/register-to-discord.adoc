@@ -8,7 +8,7 @@ You type a slash command, and the bot answers with a card that resembles the det
 What the bot can do:
 
 * Show a single entry (a threat, a spell, an item, a perk and so on) as a card.
-* List the entries of an area, optionally narrowed down by cosm or by a part of the name.
+* List the entries of an area or the members of one list, such as the spells of a spell list, optionally narrowed down by cosm or by a part of the name.
 * Unlock the content of the publications you own on DriveThruRPG, as the web reader does.
 
 Without a registration you see only the free content of the Core Rules.
@@ -63,11 +63,17 @@ From now on all your commands use your library.
   The suggestions contain only entries you may read.
 | `/codex show area:Threats entry:Edeinos`
 
-| /codex list area [cosm] [search]
+| /codex list area [subarea] [cosm] [search]
 | Lists the entries of an area you may read.
+  With `subarea`, it lists the members of one list or group, for example the spells of the spell list Cantrips.
+  `subarea` works with Spell Lists, Miracle Lists, Power Lists, and Perk Groups.
+  While you type, Discord suggests the lists you may read (autocomplete).
   `cosm` limits the list to one cosm (use the slug, for example `aysle`), `search` limits it to entries whose name contains the text.
+  Spells, miracles, and powers have no cosm.
   Only you see the list.
-| `/codex list area:Spells cosm:aysle search:fire`
+| `/codex list area:Perks cosm:aysle search:fire`
+
+`/codex list area:Spell Lists subarea:Cantrips`
 
 | /codex logout
 | Forgets your registration immediately.

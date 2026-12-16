@@ -186,6 +186,58 @@ With `torg.codex.discord.public-channel-cards=false` the guild channel case beha
 the card is ephemeral. Entries of publications the requester does not own become a teaser (name, type, required
 publication). The public front side never contains prose (SE08, TR-003).
 
+[[runtime-discord-list]]
+=== Listing Entries (`/codex list`)
+
+`/codex list area` lists the readable entries of an area. With the option `subarea`, the command lists the readable
+members of one list, for example the spells of a spell list. The answer is always private. The lookup of the list
+counts one view of the list, as on its detail page in the web reader. The members are read by the id of the list,
+so two lists with the same slug cannot be confused.
+
+[plantuml, runtime-discord-list-subarea]
+----
+@startuml runtime-discord-list-subarea
+skinparam sequenceMessageAlign center
+
+actor "Requester" as user
+participant "Discord" as discord
+participant "Dispatcher" as dispatcher
+participant "discordInteraction\nExecutor" as executor
+participant "Catalog\nService" as catalog
+participant "CatalogBrowseQuery" as browse
+participant "CardMapper" as mapper
+
+user -> discord : /codex list area subarea [cosm] [search]
+discord -> dispatcher : POST (signed)
+alt area without lists, or cosm for members without cosms
+  dispatcher --> discord : private hint
+else list area
+  dispatcher -> executor : submit work
+  dispatcher --> discord : deferred response (ephemeral)
+  executor -> catalog : list(discordUserId, area, subarea, cosm, search)
+  catalog -> catalog : SecurityContext := stored or anonymous
+  catalog -> browse : findDetail(area, subarea)
+  browse --> catalog : list (counts one view)
+  alt readable list
+    catalog -> browse : browseMembers(area, list id, criteria)
+    browse --> catalog : readable members
+    catalog -> mapper : toMemberList(area, name, slug, member area, members)
+  else unowned list
+    catalog -> mapper : toCard(teaser)
+  else unknown list
+    catalog -> mapper : toUnknownList(area)
+  end
+  catalog --> executor : embed (SecurityContext cleared)
+  executor -> discord : edit original: private list
+  discord -> user : list, visible only to the requester
+end
+@enduml
+----
+
+The title of the list names the list and the number of readable members, for example
+_Spell List: Cantrips (12)_, and links to the list detail page in the web reader. Discord does not paginate: a list
+that is too long for one embed ends with _… and N more in the web reader._
+
 [[runtime-pandurart-messaging]]
 == Messaging Channels
 

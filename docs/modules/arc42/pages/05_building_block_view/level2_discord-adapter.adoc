@@ -102,7 +102,9 @@ registrar --> port
 | Verteilt nach Interaktionstyp (`PING`, Command, Autocomplete, Modal-Submit) und Sub-Command.
   Beantwortet langsame Commands (`list`, `show`, Registrierung) sofort mit einer _deferred response_
   und liefert das Ergebnis als Follow-up. Entscheidet über Kanal- und DM-Verhalten und misst die
-  Metriken.
+  Metriken. Bei `list` mit der Option `subarea` antwortet er sofort mit einem privaten Hinweis, wenn der
+  Bereich keine Listen hat oder wenn `cosm` für einen Mitgliederbereich ohne Cosms angegeben ist. Die
+  Autovervollständigung von `subarea` schlägt nur in Listenbereichen Listen vor.
 | Registrierung, Katalog, Hilfe, Session-Registry, Rate Limiter, Messaging-Port, Executor
 
 | `DiscordRateLimiter`
@@ -128,7 +130,9 @@ registrar --> port
 
 | `DiscordCatalogService`
 | Führt `show`, `list` und Autocomplete im Sicherheitskontext des Benutzers aus (read-only
-  Transaktion). Autocomplete-Namen kommen aus einem kurzlebigen Cache pro Benutzer und Bereich.
+  Transaktion). Autocomplete-Namen kommen aus einem kurzlebigen Cache pro Benutzer und Bereich. Für
+  `list` mit `subarea` liest er die Liste mit `findDetail` (zählt einen Aufruf der Liste) und danach ihre
+  Mitglieder mit `browseMembers` über die UUID der Liste. Eine nicht freigegebene Liste wird zum Teaser.
 | `CatalogBrowseQuery`, `DiscordCardMapper`, `DiscordSessionRegistry`
 
 | `DiscordCardMapper`

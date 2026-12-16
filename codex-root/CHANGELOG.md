@@ -24,6 +24,10 @@ Bugfixes and Chores (constitution, section 7); commits follow Conventional Commi
 * `CatalogBrowseQuery.browseMembers` returns the members of a spell list, miracle list, power list, or perk group as
   a table of the member area (`CatalogArea.memberArea()`). The table contains only granted members of a readable
   list (ADR-019), and its facet options come only from these members. The method records no usage.
+* Discord: `/codex list` has the optional option `subarea` with autocomplete (ADR-038). For spell lists, miracle
+  lists, power lists, and perk groups, it lists the readable members of one list through
+  `CatalogBrowseQuery.browseMembers`; the title names the list and links to its detail page. The lookup of the list
+  counts one view of the list. Other areas, and `cosm` for spells, miracles, or powers, get a private hint.
 
 ### Bugfixes
 

@@ -10,6 +10,7 @@ import com.github.benmanes.caffeine.cache.Caffeine;
 import com.github.benmanes.caffeine.cache.Ticker;
 import de.paladinsinn.torg.codex.application.port.in.CatalogBrowseQuery;
 import de.paladinsinn.torg.codex.application.port.in.CatalogBrowseResult.ResolvedEntry;
+import de.paladinsinn.torg.codex.application.port.in.CatalogDetailResult;
 import de.paladinsinn.torg.codex.application.port.in.CatalogFilterCriteria;
 import de.paladinsinn.torg.codex.discord.card.DiscordCard;
 import de.paladinsinn.torg.codex.discord.card.DiscordCardMapper;
@@ -18,6 +19,7 @@ import de.paladinsinn.torg.codex.discord.interaction.DiscordMessages.Embed;
 import de.paladinsinn.torg.codex.discord.security.DiscordSecurityScope;
 import de.paladinsinn.torg.codex.discord.security.DiscordSessionRegistry;
 import de.paladinsinn.torg.codex.domain.catalog.CatalogArea;
+import de.paladinsinn.torg.codex.domain.model.CatalogEntry;
 import org.springframework.transaction.support.TransactionOperations;
 
 import java.time.Duration;
@@ -88,9 +90,38 @@ public final class DiscordCatalogService {
      * @return the list embed
      */
     public Embed list(final String discordUserId, final CatalogArea area, final String cosm, final String search) {
-        CatalogFilterCriteria criteria = new CatalogFilterCriteria(search, cosm == null ? Set.of() : Set.of(cosm),
-                Map.of(), "name", CatalogFilterCriteria.SortDirection.ASC, null, Set.of());
+        CatalogFilterCriteria criteria = criteria(search, cosm);
         return asUser(discordUserId, () -> cardMapper.toList(area, browseQuery.browse(area, criteria).entries()));
+    }
+
+    /**
+     * Lists the readable members of one list or group of a list area, for example the spells of a spell list.
+     *
+     * <p>The list is looked up like its detail page in the web reader, so the request counts one view of the list.
+     * The members are then read by the id of the list, which stays unambiguous even when two lists share a slug.</p>
+     *
+     * @param discordUserId requesting Discord user
+     * @param area          list area, that is an area with a {@link CatalogArea#memberArea()}
+     * @param subarea       slug or id of the list
+     * @param cosm          optional cosm slug filter
+     * @param search        optional name filter
+     * @return the member list embed, a teaser when the requester does not own the list, or a hint for an unknown list
+     * @throws IllegalArgumentException when {@code area} has no member area
+     */
+    public Embed list(final String discordUserId, final CatalogArea area, final String subarea, final String cosm,
+                      final String search) {
+        CatalogFilterCriteria criteria = criteria(search, cosm);
+        return asUser(discordUserId, () -> {
+            CatalogDetailResult detail = browseQuery.findDetail(area, subarea);
+            return switch (detail) {
+                case CatalogDetailResult.GrantedProductEntry granted ->
+                        members(area, granted.entry(), granted.canonicalSlug(), criteria);
+                case CatalogDetailResult.PublicReferenceEntry reference ->
+                        members(area, reference.entry(), reference.canonicalSlug(), criteria);
+                case CatalogDetailResult.Absent ignored -> cardMapper.toUnknownList(area);
+                default -> cardMapper.toCard(detail).front().getFirst();
+            };
+        });
     }
 
     /**
@@ -117,6 +148,18 @@ public final class DiscordCatalogService {
     /** Drops the cached autocomplete entries of a user, e.g. after a new registration or a logout. */
     public void forget(final String discordUserId) {
         autocompleteEntries.asMap().keySet().removeIf(key -> key.startsWith(discordUserId + "|"));
+    }
+
+    private Embed members(final CatalogArea area, final CatalogEntry list, final String listSlug,
+                          final CatalogFilterCriteria criteria) {
+        return browseQuery.browseMembers(area, list.id().toString(), criteria)
+                .map(result -> cardMapper.toMemberList(area, list.name(), listSlug, result.area(), result.entries()))
+                .orElseGet(() -> cardMapper.toUnknownList(area));
+    }
+
+    private static CatalogFilterCriteria criteria(final String search, final String cosm) {
+        return new CatalogFilterCriteria(search, cosm == null ? Set.of() : Set.of(cosm),
+                Map.of(), "name", CatalogFilterCriteria.SortDirection.ASC, null, Set.of());
     }
 
     private <T> T asUser(final String discordUserId, final java.util.function.Supplier<T> work) {

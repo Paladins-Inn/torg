@@ -246,6 +246,40 @@ class DiscordInteractionsIT {
                 .andExpect(jsonPath("$.data.choices[?(@.value == 'drm-item-aysle')]").doesNotExist());
     }
 
+    @Test
+    void listsTheMembersOfOneListCensoredForAnonymousAndOwningUsers() throws Exception {
+        signed(subareaList("token-members-anonymous", ANONYMOUS, "drm-spell-list-core"))
+                .andExpect(jsonPath("$.type").value(5))
+                .andExpect(jsonPath("$.data.flags").value(64));
+        signed(subareaList("token-members-owner", OWNER, "drm-spell-list-core"))
+                .andExpect(jsonPath("$.type").value(5));
+
+        Embed anonymous = editedOriginal("token-members-anonymous").embeds().getFirst();
+        Embed owner = editedOriginal("token-members-owner").embeds().getFirst();
+
+        assertThat(anonymous.title()).isEqualTo("Spell List: DRM-spell-list-Core (1)");
+        assertThat(anonymous.url()).isEqualTo("https://codex.example/spell-lists/drm-spell-list-core");
+        assertThat(anonymous.description()).contains("[DRM-spell-Core](https://codex.example/spells/drm-spell-core)")
+                .doesNotContain("DRM-spell-Aysle", "DRM-spell-Third", "DRM-spell-Unassigned");
+        assertThat(owner.title()).isEqualTo("Spell List: DRM-spell-list-Core (2)");
+        assertThat(owner.description()).contains("DRM-spell-Core", "DRM-spell-Aysle")
+                .doesNotContain("DRM-spell-Third", "DRM-spell-Unassigned");
+        assertThat(anonymous.description()).isNotEqualTo(owner.description());
+        assertThat(editedOriginal("token-members-anonymous").content()).contains("/codex register");
+    }
+
+    @Test
+    void listingTheMembersOfAnUnownedListShowsOnlyATeaser() throws Exception {
+        signed(subareaList("token-members-teaser", ANONYMOUS, "drm-spell-list-aysle"))
+                .andExpect(jsonPath("$.type").value(5));
+
+        Message teaser = editedOriginal("token-members-teaser");
+        assertThat(teaser.embeds()).singleElement().satisfies(embed -> {
+            assertThat(embed.title()).isEqualTo("DRM-spell-list-Aysle");
+            assertThat(embed.description()).contains("part of a publication").doesNotContain("DRM-spell-");
+        });
+    }
+
     private Message editedOriginal(final String token) {
         ArgumentCaptor<Message> message = ArgumentCaptor.forClass(Message.class);
         verify(messaging, timeout(WAIT_MS)).editOriginal(eq(token), message.capture());
@@ -267,6 +301,12 @@ class DiscordInteractionsIT {
         return command(token, user, guild, "show",
                 ",\"options\":[{\"name\":\"area\",\"type\":3,\"value\":\"items\"},"
                         + "{\"name\":\"entry\",\"type\":3,\"value\":\"" + entry + "\"}]");
+    }
+
+    private static String subareaList(final String token, final String user, final String list) {
+        return command(token, user, null, "list",
+                ",\"options\":[{\"name\":\"area\",\"type\":3,\"value\":\"spell-lists\"},"
+                        + "{\"name\":\"subarea\",\"type\":3,\"value\":\"" + list + "\"}]");
     }
 
     private static String command(final String token, final String user, final String guild, final String sub,

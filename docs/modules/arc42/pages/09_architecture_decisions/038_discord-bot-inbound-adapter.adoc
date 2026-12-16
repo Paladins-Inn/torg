@@ -64,7 +64,12 @@ to every interaction within 3 seconds and signs every request with Ed25519.
   `/discord/interactions` answers `404`.
 . **Commands.** `/codex help`, `/codex register` (opens a modal with one key field), `/codex logout`,
   `/codex list` and `/codex show` (with autocomplete). Every slow command is answered with a deferred response and
-  completed by a follow-up message.
+  completed by a follow-up message. `/codex list` has the optional option `subarea` with autocomplete. For a list
+  area (spell lists, miracle lists, power lists, and perk groups), it names one list, and the command lists the
+  readable members of that list through `CatalogBrowseQuery.browseMembers`. The lookup of the list counts one view
+  of the list, as on its detail page in the web reader. For other areas, and for `cosm` with a member area without
+  cosms, the bot answers with a private hint. The answer of `/codex list` is always private (ephemeral), also with
+  `subarea`.
 . **Credentials and sessions.** On registration the key is passed once to the existing `AuthenticationManager`
   (`DriveThruAuthenticationProvider`, shared `drivethru.library` cache). The adapter keeps only the resulting
   authentication, whose `DrivethruToken` is the key-free `sessionCopy()`. Sessions live in an in-memory cache
@@ -97,5 +102,19 @@ to every interaction within 3 seconds and signs every request with Ed25519.
 * HTML produced by the markup pipeline is converted to Discord Markdown. Tables become code blocks and long texts
   are shortened with a link to the web reader ({tr008}).
 * The ArchUnit surface rule W1 now allows `de.paladinsinn.torg.codex.discord..` as a third inbound surface.
+
+== Changelog
+
+The following table lists the changes of this ADR ({adr-001}).
+
+.Changes of ADR-038
+[cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Date | Change
+| 2026-12-16
+| `/codex list` gets the option `subarea`, which lists the members of one list; the answer stays private.
+| 2026-12-13
+| Decision accepted.
+|===
 
 <<<

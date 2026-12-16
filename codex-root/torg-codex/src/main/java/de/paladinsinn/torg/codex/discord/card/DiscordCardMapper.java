@@ -98,10 +98,42 @@ public final class DiscordCardMapper {
      * @return the list embed
      */
     public Embed toList(final CatalogArea area, final List<ResolvedEntry> entries) {
+        return listEmbed(area.displayName(), area.canonicalPath(), area, area, entries);
+    }
+
+    /**
+     * Renders the readable members of one list or group of a list area, for example the spells of a spell list.
+     *
+     * @param listArea   list area, for example spell lists
+     * @param listName   name of the list
+     * @param listSlug   canonical slug of the list, for the link to its detail page
+     * @param memberArea area of the members, for example spells
+     * @param entries    members the requester may read
+     * @return the list embed, titled for example {@code Spell List: Cantrips (12)}
+     */
+    public Embed toMemberList(final CatalogArea listArea, final String listName, final String listSlug,
+                              final CatalogArea memberArea, final List<ResolvedEntry> entries) {
+        return listEmbed(listArea.singularName() + ": " + listName, listArea.detailPath(listSlug), listArea, memberArea,
+                entries);
+    }
+
+    /**
+     * Renders the answer for a list that does not exist or that the requester may not read.
+     *
+     * @param listArea list area
+     * @return the embed
+     */
+    public Embed toUnknownList(final CatalogArea listArea) {
+        return new Embed("Unknown list.", null, "There is no such list in " + listArea.displayName() + ".",
+                color(listArea), null, null);
+    }
+
+    private Embed listEmbed(final String heading, final String path, final CatalogArea area,
+                            final CatalogArea entryArea, final List<ResolvedEntry> entries) {
         StringBuilder description = new StringBuilder();
         int shown = 0;
         for (ResolvedEntry resolved : entries) {
-            String line = "• " + link(resolved.entry().name(), area.detailPath(resolved.canonicalSlug())) + "\n";
+            String line = "• " + link(resolved.entry().name(), entryArea.detailPath(resolved.canonicalSlug())) + "\n";
             if (description.length() + line.length() > MAX_DESCRIPTION - 64) {
                 break;
             }
@@ -113,8 +145,8 @@ public final class DiscordCardMapper {
         } else if (shown < entries.size()) {
             description.append("… and ").append(entries.size() - shown).append(" more in the web reader.");
         }
-        return new Embed(truncate(area.displayName() + " (" + entries.size() + ")", MAX_TITLE),
-                markdown.absolute(area.canonicalPath()), description.toString().strip(), color(area), null, null);
+        return new Embed(truncate(heading + " (" + entries.size() + ")", MAX_TITLE),
+                markdown.absolute(path), description.toString().strip(), color(area), null, null);
     }
 
     @SuppressWarnings("unchecked")
