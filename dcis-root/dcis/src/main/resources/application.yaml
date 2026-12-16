@@ -36,10 +36,8 @@ spring:
     hibernate:
       ddl-auto: validate
 
-  # Schema changes are owned by the DCIS Liquibase changelog in dcis-data (ADR-011, ADR-033).
-  liquibase:
-    enabled: true
-    change-log: classpath:db/changelog/dcis-app.changelog-master.yaml
+  # The application does not migrate: the database updater applies the changelogs of dcis-data before the rollout
+  # (ADR-011, ADR-047). Schema validation (ddl-auto: validate) checks the result.
 
   web:
     error:

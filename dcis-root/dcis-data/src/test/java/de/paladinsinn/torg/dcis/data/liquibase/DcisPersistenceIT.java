@@ -81,7 +81,7 @@ class DcisPersistenceIT {
     @Test
     void roundTripsOperativesWithTheirPersonnelFile() {
         OffsetDateTime mission = OffsetDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS);
-        Operative operative = Operative.newFor("klenkes74", CLOCK).toBuilder()
+        Operative operative = Operative.newFor("tester42", CLOCK).toBuilder()
                 .name("Quin-Sebastian")
                 .xp(60)
                 .historyEntry(OperativeHistoryEntry.builder()
@@ -105,7 +105,7 @@ class DcisPersistenceIT {
 
     @Test
     void roundTripsFactionOccupationAndPortrait() {
-        Operative saved = adapter.save(Operative.newFor("other-faction", "klenkes74", CLOCK).toBuilder()
+        Operative saved = adapter.save(Operative.newFor("other-faction", "tester42", CLOCK).toBuilder()
                 .name("Quin").cosm("aysle").occupation("Pilot").portraitUrl("https://example.org/a.png").build());
 
         Operative loaded = adapter.findById(saved.getId()).orElseThrow();
@@ -164,7 +164,7 @@ class DcisPersistenceIT {
 
     @Test
     void updatesAndRetiresExistingOperatives() {
-        Operative saved = adapter.save(Operative.newFor("klenkes74", CLOCK).toBuilder().name("Quin").build());
+        Operative saved = adapter.save(Operative.newFor("tester42", CLOCK).toBuilder().name("Quin").build());
 
         adapter.save(saved.toBuilder().name("Quin-Renamed").build());
         Operative retired = adapter.save(adapter.findById(saved.getId()).orElseThrow().retire(CLOCK));
@@ -176,13 +176,13 @@ class DcisPersistenceIT {
     @Test
     void listsAndPagesOperativesOfANamespace() {
         for (String name : new String[] {"Alpha", "Bravo", "Charlie"}) {
-            adapter.save(Operative.newFor("klenkes74", CLOCK).toBuilder().name(name).build());
+            adapter.save(Operative.newFor("tester42", CLOCK).toBuilder().name(name).build());
         }
         adapter.save(Operative.newFor("someone-else", CLOCK).toBuilder().name("Delta").build());
 
-        Page<Operative> page = adapter.findByNameSpace("klenkes74", new PageRequest(1, 2));
+        Page<Operative> page = adapter.findByNameSpace("tester42", new PageRequest(1, 2));
 
-        assertThat(adapter.findByNameSpace("klenkes74")).hasSize(3);
+        assertThat(adapter.findByNameSpace("tester42")).hasSize(3);
         assertThat(page.content()).hasSize(1);
         assertThat(page.totalElements()).isEqualTo(3);
         assertThat(page.totalPages()).isEqualTo(2);
@@ -191,7 +191,7 @@ class DcisPersistenceIT {
 
     @Test
     void deletingRemovesThePersonnelFile() {
-        Operative saved = adapter.save(Operative.newFor("klenkes74", CLOCK).toBuilder()
+        Operative saved = adapter.save(Operative.newFor("tester42", CLOCK).toBuilder()
                 .name("Quin")
                 .historyEntry(OperativeHistoryEntry.builder()
                         .missionName("Relics of Power")
@@ -207,14 +207,14 @@ class DcisPersistenceIT {
 
     @Test
     void namesAreUniqueWithinANamespace() {
-        adapter.save(Operative.newFor("klenkes74", CLOCK).toBuilder().name("Quin").build());
-        Operative duplicate = Operative.newFor("klenkes74", CLOCK).toBuilder().name("Quin").build();
+        adapter.save(Operative.newFor("tester42", CLOCK).toBuilder().name("Quin").build());
+        Operative duplicate = Operative.newFor("tester42", CLOCK).toBuilder().name("Quin").build();
 
         assertThatThrownBy(() -> adapter.save(duplicate)).isInstanceOf(DataIntegrityViolationException.class);
     }
 
     private static Operative operative(final String faction, final String name, final String cosm, final long xp) {
-        return Operative.newFor(faction, "klenkes74", CLOCK).toBuilder().name(name).cosm(cosm).xp(xp).build();
+        return Operative.newFor(faction, "tester42", CLOCK).toBuilder().name(name).cosm(cosm).xp(xp).build();
     }
 
     private static List<String> names(final Page<Operative> page) {

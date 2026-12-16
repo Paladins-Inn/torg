@@ -22,7 +22,7 @@ class OperativeCallerFactoryTest {
     @Test
     void takesNameAndRolesWithoutPrefix() {
         GrantedAuthority withoutName = () -> null;
-        TestingAuthenticationToken authentication = new TestingAuthenticationToken("klenkes74", "n/a", List.of(
+        TestingAuthenticationToken authentication = new TestingAuthenticationToken("tester42", "n/a", List.of(
                 new SimpleGrantedAuthority("ROLE_PLAYER"),
                 new SimpleGrantedAuthority("ROLE_ORGA"),
                 new SimpleGrantedAuthority("SCOPE_openid"),
@@ -30,14 +30,14 @@ class OperativeCallerFactoryTest {
 
         OperativeCaller caller = factory.from(authentication);
 
-        assertThat(caller.name()).isEqualTo("klenkes74");
+        assertThat(caller.name()).isEqualTo("tester42");
         assertThat(caller.roles()).containsExactlyInAnyOrder("PLAYER", "ORGA");
         assertThat(caller.isPrivileged()).isTrue();
     }
 
     @Test
     void missingAnonymousOrUnauthenticatedMeansAnonymousCaller() {
-        TestingAuthenticationToken unauthenticated = new TestingAuthenticationToken("klenkes74", "n/a", "ROLE_ORGA");
+        TestingAuthenticationToken unauthenticated = new TestingAuthenticationToken("tester42", "n/a", "ROLE_ORGA");
         unauthenticated.setAuthenticated(false);
 
         assertThat(factory.from(null).isAnonymous()).isTrue();

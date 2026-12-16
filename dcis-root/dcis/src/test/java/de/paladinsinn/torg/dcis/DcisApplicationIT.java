@@ -63,8 +63,8 @@ class DcisApplicationIT {
 
     @Test
     void savesAndReadsOperativesThroughTheUseCases() {
-        OperativeCaller player = new OperativeCaller("klenkes74", Set.of("PLAYER"));
-        Operative created = command.save(query.newOperative("klenkes74").toBuilder().name("Quin").build(), player);
+        OperativeCaller player = new OperativeCaller("tester42", Set.of("PLAYER"));
+        Operative created = command.save(query.newOperative("tester42").toBuilder().name("Quin").build(), player);
 
         assertThat(query.findActiveById(created.getId())).isPresent();
 

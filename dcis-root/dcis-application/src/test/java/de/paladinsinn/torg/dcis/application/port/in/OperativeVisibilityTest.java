@@ -13,8 +13,8 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class OperativeVisibilityTest {
-    private static final Operative OPERATIVE = Operative.builder().nameSpace("klenkes74").name("Quin").build();
-    private static final OperativeCaller OWNER = new OperativeCaller("klenkes74", Set.of("PLAYER"));
+    private static final Operative OPERATIVE = Operative.builder().nameSpace("tester42").name("Quin").build();
+    private static final OperativeCaller OWNER = new OperativeCaller("tester42", Set.of("PLAYER"));
     private static final OperativeCaller OTHER = new OperativeCaller("other", Set.of("PLAYER"));
     private static final OperativeCaller ORGA = new OperativeCaller("orga", Set.of("ORGA"));
 

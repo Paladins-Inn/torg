@@ -72,17 +72,17 @@ class JpaOperativePersistenceAdapterTest {
 
     @Test
     void listsOperativesOfANamespace() {
-        when(repository.findByNameSpace("klenkes74")).thenReturn(List.of(entity(UUID.randomUUID())));
+        when(repository.findByNameSpace("tester42")).thenReturn(List.of(entity(UUID.randomUUID())));
 
-        assertThat(adapter.findByNameSpace("klenkes74")).hasSize(1);
+        assertThat(adapter.findByNameSpace("tester42")).hasSize(1);
     }
 
     @Test
     void pagesOperativesOfANamespace() {
-        when(repository.findByNameSpace("klenkes74", Pageable.ofSize(2).withPage(1)))
+        when(repository.findByNameSpace("tester42", Pageable.ofSize(2).withPage(1)))
                 .thenReturn(new PageImpl<>(List.of(entity(UUID.randomUUID())), Pageable.ofSize(2).withPage(1), 3));
 
-        Page<Operative> page = adapter.findByNameSpace("klenkes74", new PageRequest(1, 2));
+        Page<Operative> page = adapter.findByNameSpace("tester42", new PageRequest(1, 2));
 
         assertThat(page.content()).hasSize(1);
         assertThat(page.page()).isEqualTo(1);
@@ -172,7 +172,7 @@ class JpaOperativePersistenceAdapterTest {
     private static Operative domain(final UUID id) {
         return Operative.builder()
                 .id(id)
-                .nameSpace("klenkes74")
+                .nameSpace("tester42")
                 .name("Quin-Sebastian")
                 .cosm(AYSLE)
                 .faction("other-faction")
@@ -196,7 +196,7 @@ class JpaOperativePersistenceAdapterTest {
 
         de.paladinsinn.torg.dcis.data.model.Operative entity = new de.paladinsinn.torg.dcis.data.model.Operative();
         entity.setId(id);
-        entity.setNameSpace("klenkes74");
+        entity.setNameSpace("tester42");
         entity.setName("Quin-Sebastian");
         entity.setCosmSlug(AYSLE);
         entity.setFactionSlug("delphi-council");

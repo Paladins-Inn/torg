@@ -100,10 +100,12 @@ The following table describes the modules of the DCIS.
 | Java 25, Spring Data JPA, MapStruct, Liquibase, PostgreSQL
 
 | **dcis-data-test / dcis-data-open / dcis-data-closed**
-| Data modules as specified in {adr-047}: synthetic test data (test scope only), open data, and protected data
-  (private repository `torg-data-closed`). Each module has its own master changelog and data checks. The test data
-  contains only fictitious people. The database updater migrates the DCIS database. The application `dcis` does not
-  migrate at startup.
+| Data modules as specified in {adr-047}: synthetic test data (test scope only), open data (no data yet), and
+  protected data (private repository `torg-data-closed`). Each module has its own master changelog (the schema master
+  of `dcis-data` first), an order guard, a changelog guard, and a scope check. The test data contains only fictitious
+  people. `dcis-data` builds the schema image `dcis-data-schema`, and `dcis-data-open` builds the data image
+  `dcis-data-open`. The database updater migrates the DCIS database. The application `dcis` does not migrate at
+  startup.
 | Liquibase, PostgreSQL
 
 | **dcis**

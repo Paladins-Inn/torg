@@ -1,0 +1,4 @@
+# Identities (file|id|author) of Liquibase changesets that have been applied to a database.
+# Liquibase identifies a changeset by file, id and author, so none of these may ever change.
+# Append new changesets once released; never edit or remove an existing line (constitution Principle IV).
+load/dcis-test-operatives.yaml|2026-12-16-001-test-data|dcis-data-test

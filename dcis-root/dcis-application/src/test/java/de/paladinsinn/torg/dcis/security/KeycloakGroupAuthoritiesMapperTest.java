@@ -26,7 +26,7 @@ class KeycloakGroupAuthoritiesMapperTest {
     @Test
     void mapsOidcGroupsToRoles() {
         OidcIdToken token = new OidcIdToken("token", Instant.now(), Instant.now().plusSeconds(60),
-                Map.of("sub", "klenkes74", "groups", List.of("/delphi-council/player", "orga")));
+                Map.of("sub", "tester42", "groups", List.of("/delphi-council/player", "orga")));
 
         assertThat(roles(mapper.mapAuthorities(List.of(new OidcUserAuthority(token)))))
                 .contains("OIDC_USER", "ROLE_PLAYER", "ROLE_ORGA");

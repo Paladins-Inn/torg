@@ -26,6 +26,14 @@
     <module>dcis-domain</module>
     <module>dcis-application</module>
     <module>dcis-data</module>
+    <module>dcis-data-test</module>
+    <module>dcis-data-open</module>
     <module>dcis</module>
   </modules>
+
+  <properties>
+    <!-- Schema versions of dcis-data that the data modules of DCIS are compatible with (Maven version range, ADR-047).
+         The data images carry it in the OCI label de.paladins-inn.torg.schema-versions. -->
+    <torg.data.schema-versions>[2.0.0-SNAPSHOT,2.1.0)</torg.data.schema-versions>
+  </properties>
 </project>

@@ -97,7 +97,7 @@ class DcisMigrationIT {
             final Connection connection, final UUID id, final String name, final String cosmId) throws SQLException {
         try (PreparedStatement insert = connection.prepareStatement(
                 "INSERT INTO dcis_operative (id, version, created, namespace, name, cosm_id, cosm_name, xp, money) "
-                        + "VALUES (?, 0, now(), 'klenkes74', ?, ?::uuid, 'Old Cosm', 10, 20)")) {
+                        + "VALUES (?, 0, now(), 'tester42', ?, ?::uuid, 'Old Cosm', 10, 20)")) {
             insert.setObject(1, id);
             insert.setString(2, name);
             insert.setString(3, cosmId);

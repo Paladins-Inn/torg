@@ -114,6 +114,16 @@
         <artifactId>dcis-data</artifactId>
         <version>${dcis.version}</version>
       </dependency>
+      <dependency>
+        <groupId>de.paladins-inn.torg.dcis</groupId>
+        <artifactId>dcis-data-test</artifactId>
+        <version>${dcis.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>de.paladins-inn.torg.dcis</groupId>
+        <artifactId>dcis-data-open</artifactId>
+        <version>${dcis.version}</version>
+      </dependency>
 
 
       <dependency>

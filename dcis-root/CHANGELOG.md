@@ -5,7 +5,26 @@ Chores (constitution, section 7); commits follow Conventional Commits.
 
 ## Work in Progress
 
+### Breaking Features
+
+* The application `dcis` no longer migrates the database at startup (ADR-047): `liquibase-core` left its runtime
+  classpath, and `application.yaml` has no `spring.liquibase` properties. The database updater applies the schema
+  before every rollout. The master `db/changelog/dcis-app.changelog-master.yaml` of the application is gone; its
+  content (the DCIS changelogs plus the changelog of `torg-images`) is now the schema master
+  `db/changelog/dcis-schema.changelog-master.yaml` in `dcis-data`. The file names of all changesets stay unchanged
+  (`db/changelog/...`), so existing databases apply nothing again.
+
 ### Features
+
+* New module `dcis-data-test` with synthetic test data (four invented operatives of two invented players) and the
+  test master `db/changelog/dcis-test.changelog-master.yaml` (schema first, data at the end). Other modules use it
+  in test scope only. It brings an order guard, a changelog guard, and a scope check.
+* New module `dcis-data-open` for open data, which is empty for now: the open master
+  `db/changelog/dcis-open.changelog-master.yaml`, an order guard, a changelog guard, a scope check, and the
+  Dockerfile of the data image `dcis-data-open` (`FROM scratch`, `/data/db/...`, `/data/torg-data.yaml`, OCI label
+  `de.paladins-inn.torg.schema-versions` from the Maven property `torg.data.schema-versions`).
+* `dcis-data` has a Dockerfile for the schema image `dcis-data-schema` (`FROM scratch`, `/schema/db/...`,
+  `/schema/lib/dcis-data.jar`). Maven assembles its build context in `target/image`.
 
 * Log field `sessionId` from the core module `torg-observability` (ADR-022): every log line of
   a request carries the correlation id of the session (the `traceId` of its first request) or, without a session, the
@@ -29,6 +48,10 @@ Chores (constitution, section 7); commits follow Conventional Commits.
 
 ### Chores
 
+* `dcis-data` holds `liquibase-core` in scope `provided` and the Liquibase starter in test scope only. The tests of
+  `dcis` build the schema with the test master of `dcis-data-test`
+  (`dcis/src/test/resources/config/application.yaml`).
+* The tests use invented account names (`tester42`, `test-player-a`) instead of a real account name.
 * Integration tests run against PostgreSQL 19 (`postgres:19-alpine`) instead of 17.
 * The JaCoCo coverage gate comes from the shared parent `spring-boot-starter-parent` (ADR-039); `dcis` no longer
   declares its own.

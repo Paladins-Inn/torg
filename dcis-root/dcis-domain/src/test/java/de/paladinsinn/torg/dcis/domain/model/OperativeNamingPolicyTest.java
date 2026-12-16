@@ -14,7 +14,7 @@ class OperativeNamingPolicyTest {
 
     @Test
     void acceptsValidNamespaceAndName() {
-        assertThat(policy.violations(Operative.builder().nameSpace("klenkes74").name("Quin-Sebastian").build()))
+        assertThat(policy.violations(Operative.builder().nameSpace("tester42").name("Quin-Sebastian").build()))
                 .isEmpty();
     }
 
@@ -34,13 +34,13 @@ class OperativeNamingPolicyTest {
     void rejectsTooLongValues() {
         String tooLong = "a" + "b".repeat(OperativeNamingPolicy.MAX_LENGTH);
 
-        assertThat(policy.violations(Operative.builder().nameSpace("klenkes74").name(tooLong).build()))
+        assertThat(policy.violations(Operative.builder().nameSpace("tester42").name(tooLong).build()))
                 .anySatisfy(violation -> assertThat(violation).startsWith("name: The length"));
     }
 
     @Test
     void rejectsValuesNotMatchingThePattern() {
-        assertThat(policy.violations(Operative.builder().nameSpace("klenkes74").name("1nvalid name").build()))
+        assertThat(policy.violations(Operative.builder().nameSpace("tester42").name("1nvalid name").build()))
                 .singleElement().asString().startsWith("name: The string must match");
     }
 
@@ -51,7 +51,7 @@ class OperativeNamingPolicyTest {
                 .containsExactly(
                         org.assertj.core.groups.Tuple.tuple("nameSpace", Violation.LENGTH),
                         org.assertj.core.groups.Tuple.tuple("name", Violation.REQUIRED));
-        assertThat(policy.violationsOf(Operative.builder().nameSpace("klenkes74").name("1nvalid").build()))
+        assertThat(policy.violationsOf(Operative.builder().nameSpace("tester42").name("1nvalid").build()))
                 .singleElement().satisfies(violation -> {
                     assertThat(violation.code()).isEqualTo(Violation.PATTERN);
                     assertThat(violation.args()).containsExactly(OperativeNamingPolicy.NAME_PATTERN);

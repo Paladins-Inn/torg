@@ -25,10 +25,10 @@ class OperativeTest {
 
     @Test
     void newOperativeBelongsToTheNamespaceWithDefaults() {
-        Operative operative = Operative.newFor("klenkes74", CLOCK);
+        Operative operative = Operative.newFor("tester42", CLOCK);
 
         assertThat(operative.getId()).isNotNull();
-        assertThat(operative.getNameSpace()).isEqualTo("klenkes74");
+        assertThat(operative.getNameSpace()).isEqualTo("tester42");
         assertThat(operative.getCreated()).isEqualTo(NOW);
         assertThat(operative.getModified()).isEqualTo(NOW);
         assertThat(operative.getDeleted()).isNull();
@@ -51,17 +51,17 @@ class OperativeTest {
 
     @Test
     void newOperativeBelongsToTheGivenFaction() {
-        Operative operative = Operative.newFor("other-faction", "klenkes74", CLOCK);
+        Operative operative = Operative.newFor("other-faction", "tester42", CLOCK);
 
         assertThat(operative.getFaction()).isEqualTo("other-faction");
-        assertThat(operative.getNameSpace()).isEqualTo("klenkes74");
+        assertThat(operative.getNameSpace()).isEqualTo("tester42");
     }
 
     @Test
     void pseudonymizingRemovesPersonalDataAndRetires() {
         UUID id = UUID.randomUUID();
         Operative original = Operative.builder()
-                .id(id).faction("other-faction").nameSpace("klenkes74").name("Quin")
+                .id(id).faction("other-faction").nameSpace("tester42").name("Quin")
                 .cosm("aysle").occupation("Pilot").portraitUrl("/images/" + UUID.randomUUID())
                 .description("Secret").notes("internal").xp(120).money(400)
                 .historyEntry(mission("first", NOW))
@@ -145,7 +145,7 @@ class OperativeTest {
 
     @Test
     void retiringReturnsARetiredCopy() {
-        Operative active = Operative.newFor("klenkes74", Clock.offset(CLOCK, java.time.Duration.ofDays(-1)));
+        Operative active = Operative.newFor("tester42", Clock.offset(CLOCK, java.time.Duration.ofDays(-1)));
 
         Operative retired = active.retire(CLOCK);
 

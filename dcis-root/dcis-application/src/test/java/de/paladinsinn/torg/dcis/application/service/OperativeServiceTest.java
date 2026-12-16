@@ -51,7 +51,7 @@ import static org.mockito.Mockito.when;
 class OperativeServiceTest {
     private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-12-12T10:15:30Z"), ZoneOffset.UTC);
     private static final OffsetDateTime NOW = OffsetDateTime.now(CLOCK);
-    private static final OperativeCaller PLAYER = new OperativeCaller("klenkes74", Set.of("PLAYER"));
+    private static final OperativeCaller PLAYER = new OperativeCaller("tester42", Set.of("PLAYER"));
     private static final OperativeCaller ORGA = new OperativeCaller("orga-member", Set.of("ORGA"));
 
     private static final String FACTION = "delphi-council";
@@ -123,18 +123,18 @@ class OperativeServiceTest {
     @Test
     void listsOperativesOfAnOwner() {
         Operative operative = existing();
-        when(persistence.findByNameSpace("klenkes74")).thenReturn(List.of(operative));
+        when(persistence.findByNameSpace("tester42")).thenReturn(List.of(operative));
 
-        assertThat(service.findByOwner("klenkes74")).containsExactly(operative);
+        assertThat(service.findByOwner("tester42")).containsExactly(operative);
     }
 
     @Test
     void pagesOperativesOfAnOwner() {
         PageRequest request = new PageRequest(0, 50);
         Page<Operative> page = new Page<>(List.of(existing()), 0, 50, 1);
-        when(persistence.findByNameSpace("klenkes74", request)).thenReturn(page);
+        when(persistence.findByNameSpace("tester42", request)).thenReturn(page);
 
-        assertThat(service.findByOwner("klenkes74", request)).isSameAs(page);
+        assertThat(service.findByOwner("tester42", request)).isSameAs(page);
     }
 
     @Test
@@ -148,9 +148,9 @@ class OperativeServiceTest {
 
     @Test
     void preparesNewOperativesForTheOwner() {
-        Operative operative = service.newOperative("klenkes74");
+        Operative operative = service.newOperative("tester42");
 
-        assertThat(operative.getNameSpace()).isEqualTo("klenkes74");
+        assertThat(operative.getNameSpace()).isEqualTo("tester42");
         assertThat(operative.getCreated()).isEqualTo(NOW);
         verifyNoInteractions(persistence);
     }
@@ -200,7 +200,7 @@ class OperativeServiceTest {
      */
     @Test
     void playersCreateNewOperativesWithoutPrivilegedData() {
-        Operative fresh = service.newOperative("klenkes74").toBuilder()
+        Operative fresh = service.newOperative("tester42").toBuilder()
                 .name("Quin")
                 .xp(500)
                 .money(10_000)
@@ -214,7 +214,7 @@ class OperativeServiceTest {
 
         assertThat(saved.getId()).isEqualTo(fresh.getId());
         assertThat(saved.getName()).isEqualTo("Quin");
-        assertThat(saved.getNameSpace()).isEqualTo("klenkes74");
+        assertThat(saved.getNameSpace()).isEqualTo("tester42");
         assertThat(saved.getXp()).isZero();
         assertThat(saved.getMoney()).isZero();
         assertThat(saved.getNotes()).isNull();
@@ -239,7 +239,7 @@ class OperativeServiceTest {
 
     @Test
     void playersCreateOperativesWithoutIdAsNew() {
-        Operative withoutId = Operative.builder().nameSpace("klenkes74").name("Quin").build();
+        Operative withoutId = Operative.builder().nameSpace("tester42").name("Quin").build();
         when(persistence.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
         assertThat(service.save(withoutId, PLAYER).getName()).isEqualTo("Quin");
@@ -260,7 +260,7 @@ class OperativeServiceTest {
     @Test
     void playersMayNotTakeOverForeignOperativesById() {
         Operative foreign = existing().toBuilder().nameSpace("someone-else").build();
-        Operative forged = foreign.toBuilder().nameSpace("klenkes74").name("Hijacked").build();
+        Operative forged = foreign.toBuilder().nameSpace("tester42").name("Hijacked").build();
         when(persistence.findById(foreign.getId())).thenReturn(Optional.of(foreign));
 
         assertThatThrownBy(() -> service.save(forged, PLAYER)).isInstanceOf(OperativeAccessDeniedException.class);
@@ -318,7 +318,7 @@ class OperativeServiceTest {
         Operative foreign = existing().toBuilder().nameSpace("someone-else").build();
         when(persistence.findById(foreign.getId())).thenReturn(Optional.of(foreign));
 
-        assertThatThrownBy(() -> service.retire(foreign.toBuilder().nameSpace("klenkes74").build(), PLAYER))
+        assertThatThrownBy(() -> service.retire(foreign.toBuilder().nameSpace("tester42").build(), PLAYER))
                 .isInstanceOf(OperativeAccessDeniedException.class);
         verify(persistence, never()).save(any());
     }
@@ -335,7 +335,7 @@ class OperativeServiceTest {
         verify(persistence).save(saved.capture());
         assertThat(saved.getValue().getNameSpace()).isEqualTo("torganized-play");
         assertThat(saved.getValue().isRetired()).isTrue();
-        verify(portraits).delete(operative.getPortraitUrl(), "klenkes74");
+        verify(portraits).delete(operative.getPortraitUrl(), "tester42");
         verify(persistence, never()).deleteById(any());
     }
 
@@ -366,7 +366,7 @@ class OperativeServiceTest {
         Operative foreign = existing().toBuilder().nameSpace("someone-else").build();
         when(persistence.findById(foreign.getId())).thenReturn(Optional.of(foreign));
 
-        assertThatThrownBy(() -> service.delete(foreign.toBuilder().nameSpace("klenkes74").build(), PLAYER))
+        assertThatThrownBy(() -> service.delete(foreign.toBuilder().nameSpace("tester42").build(), PLAYER))
                 .isInstanceOf(OperativeAccessDeniedException.class);
         verify(persistence, never()).save(any());
     }
@@ -394,10 +394,10 @@ class OperativeServiceTest {
 
     @Test
     void preparesNewOperativesForTheFaction() {
-        Operative operative = service.newOperative(OTHER_FACTION, "klenkes74");
+        Operative operative = service.newOperative(OTHER_FACTION, "tester42");
 
         assertThat(operative.getFaction()).isEqualTo(OTHER_FACTION);
-        assertThat(operative.getNameSpace()).isEqualTo("klenkes74");
+        assertThat(operative.getNameSpace()).isEqualTo("tester42");
         verifyNoInteractions(persistence);
     }
 
@@ -410,7 +410,7 @@ class OperativeServiceTest {
 
     @Test
     void newOperativesGetThePathFaction() {
-        Operative fresh = service.newOperative(OTHER_FACTION, "klenkes74").toBuilder()
+        Operative fresh = service.newOperative(OTHER_FACTION, "tester42").toBuilder()
                 .faction(FACTION).name("Quin").cosm("aysle").occupation("Pilot").xp(50).notes("forged").build();
         when(persistence.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -437,7 +437,7 @@ class OperativeServiceTest {
 
     @Test
     void unknownCosmsAreRejectedInTheTenantScope() {
-        Operative fresh = service.newOperative(FACTION, "klenkes74").toBuilder().name("Quin").cosm("narnia").build();
+        Operative fresh = service.newOperative(FACTION, "tester42").toBuilder().name("Quin").cosm("narnia").build();
         Operative nullCosm = fresh.toBuilder().cosm(null).build();
 
         assertThatThrownBy(() -> service.save(FACTION, fresh, PLAYER))
@@ -462,7 +462,7 @@ class OperativeServiceTest {
         Operative saved = service.save(FACTION, submitted, ORGA);
 
         assertThat(saved.getFaction()).isEqualTo(FACTION);
-        assertThat(saved.getNameSpace()).isEqualTo("klenkes74");
+        assertThat(saved.getNameSpace()).isEqualTo("tester42");
         assertThat(saved.getCreated()).isEqualTo(stored.getCreated());
         assertThat(saved.getDeleted()).isEqualTo(stored.getDeleted());
         assertThat(saved.getXp()).isEqualTo(777);
@@ -479,7 +479,7 @@ class OperativeServiceTest {
         service.save(FACTION, stored.toBuilder().portraitUrl("https://example.org/new.png").build(), PLAYER);
         service.save(FACTION, stored.toBuilder().portraitUrl(null).build(), PLAYER);
 
-        verify(portraits, org.mockito.Mockito.times(2)).delete(oldPortrait, "klenkes74");
+        verify(portraits, org.mockito.Mockito.times(2)).delete(oldPortrait, "tester42");
     }
 
     @Test
@@ -569,7 +569,7 @@ class OperativeServiceTest {
         assertThat(result.getDescription()).isNull();
         assertThat(result.isRetired()).isTrue();
         assertThat(result.getFaction()).isEqualTo(FACTION);
-        verify(portraits).delete(portrait, "klenkes74");
+        verify(portraits).delete(portrait, "tester42");
     }
 
     @Test
@@ -586,7 +586,7 @@ class OperativeServiceTest {
     private static Operative existing() {
         return Operative.builder()
                 .id(UUID.randomUUID())
-                .nameSpace("klenkes74")
+                .nameSpace("tester42")
                 .name("Quin-Sebastian")
                 .xp(120)
                 .money(400)

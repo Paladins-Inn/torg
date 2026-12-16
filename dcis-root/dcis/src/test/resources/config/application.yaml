@@ -1,0 +1,6 @@
+# The application does not migrate (ADR-047). The tests build the schema with Liquibase from the test master of
+# dcis-data-test: the schema master plus synthetic test data.
+spring:
+  liquibase:
+    enabled: true
+    change-log: classpath:db/changelog/dcis-test.changelog-master.yaml

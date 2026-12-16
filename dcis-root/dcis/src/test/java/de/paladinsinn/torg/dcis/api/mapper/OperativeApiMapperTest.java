@@ -39,7 +39,7 @@ class OperativeApiMapperTest {
         LocaleContextHolder.setLocale(Locale.GERMAN);
         operative = Operative.builder()
                 .id(UUID.randomUUID()).created(now).modified(now)
-                .faction("delphi-council").nameSpace("klenkes74").name("Jane-Doe")
+                .faction("delphi-council").nameSpace("tester42").name("Jane-Doe")
                 .cosm("core-earth").occupation("Realm Runner").portraitUrl("/images/" + UUID.randomUUID())
                 .xp(60).money(999).description("Experienced").notes("secret")
                 .build();
@@ -84,9 +84,9 @@ class OperativeApiMapperTest {
 
     @Test
     void theOwnerSeesTheOwnerButNotTheNotes() {
-        OperativeDetailDto dto = mapper.toDetail(operative, as(new OperativeCaller("klenkes74", Set.of("PLAYER"))));
+        OperativeDetailDto dto = mapper.toDetail(operative, as(new OperativeCaller("tester42", Set.of("PLAYER"))));
 
-        assertThat(dto.owner()).isEqualTo("klenkes74");
+        assertThat(dto.owner()).isEqualTo("tester42");
         assertThat(dto.notes()).isNull();
     }
 
@@ -95,7 +95,7 @@ class OperativeApiMapperTest {
         Operative retired = operative.retire(java.time.Clock.fixed(now.toInstant(), java.time.ZoneOffset.UTC));
         OperativeDetailDto dto = mapper.toDetail(retired, as(new OperativeCaller("orga", Set.of("ORGA"))));
 
-        assertThat(dto.owner()).isEqualTo("klenkes74");
+        assertThat(dto.owner()).isEqualTo("tester42");
         assertThat(dto.notes()).isEqualTo("secret");
         assertThat(dto.retired()).isTrue();
         assertThat(dto.retiredAt()).isEqualTo(now);

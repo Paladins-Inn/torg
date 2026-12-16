@@ -1,0 +1,9 @@
+# Test master of DCIS (ADR-047): the schema master first, the synthetic test data at the end. Only the tests of other
+# modules use it (test scope). The data files keep their paths below db/.
+databaseChangeLog:
+  - include:
+      file: dcis-schema.changelog-master.yaml
+      relativeToChangelogFile: true
+  - include:
+      file: ../load/dcis-test-operatives.yaml
+      relativeToChangelogFile: true

@@ -18,8 +18,8 @@ class OperativeExceptionsTest {
     void accessDeniedNamesCallerAndOperative() {
         UUID id = UUID.randomUUID();
 
-        assertThat(new OperativeAccessDeniedException("klenkes74", id))
-                .hasMessageContaining("klenkes74")
+        assertThat(new OperativeAccessDeniedException("tester42", id))
+                .hasMessageContaining("tester42")
                 .hasMessageContaining(id.toString());
     }
 

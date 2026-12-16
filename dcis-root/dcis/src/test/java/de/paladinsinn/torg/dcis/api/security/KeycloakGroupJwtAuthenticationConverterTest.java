@@ -26,11 +26,11 @@ class KeycloakGroupJwtAuthenticationConverterTest {
     @Test
     void groupsBecomeRolesAndThePreferredUsernameTheName() {
         AbstractAuthenticationToken token = converter.convert(jwt()
-                .claim("preferred_username", "klenkes74")
+                .claim("preferred_username", "tester42")
                 .claim("groups", List.of("/dcis/orga", "player"))
                 .build());
 
-        assertThat(token.getName()).isEqualTo("klenkes74");
+        assertThat(token.getName()).isEqualTo("tester42");
         assertThat(token.getAuthorities()).extracting(GrantedAuthority::getAuthority)
                 .containsExactlyInAnyOrder("ROLE_ORGA", "ROLE_PLAYER");
     }

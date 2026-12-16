@@ -31,9 +31,9 @@ class OperativeCallerTest {
 
     @Test
     void callerOwnsItsOwnNamespace() {
-        OperativeCaller caller = new OperativeCaller("klenkes74", Set.of("PLAYER"));
+        OperativeCaller caller = new OperativeCaller("tester42", Set.of("PLAYER"));
 
-        assertThat(caller.owns("klenkes74")).isTrue();
+        assertThat(caller.owns("tester42")).isTrue();
         assertThat(caller.owns("someone-else")).isFalse();
         assertThat(caller.owns(null)).isFalse();
     }
@@ -43,7 +43,7 @@ class OperativeCallerTest {
         OperativeCaller namesake = new OperativeCaller(Operative.PSEUDONYM_NAMESPACE, Set.of("PLAYER"));
 
         assertThat(namesake.owns(Operative.PSEUDONYM_NAMESPACE)).isFalse();
-        assertThat(namesake.owns("klenkes74")).isFalse();
+        assertThat(namesake.owns("tester42")).isFalse();
     }
 
     @Test
@@ -60,6 +60,6 @@ class OperativeCallerTest {
         assertThat(anonymous.roles()).isEmpty();
         assertThat(anonymous.isPrivileged()).isFalse();
         assertThat(anonymous.owns("")).isFalse();
-        assertThat(new OperativeCaller("klenkes74", Set.of()).isAnonymous()).isFalse();
+        assertThat(new OperativeCaller("tester42", Set.of()).isAnonymous()).isFalse();
     }
 }
