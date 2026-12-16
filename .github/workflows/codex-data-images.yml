@@ -173,26 +173,34 @@ jobs:
             -e SPRING_DATASOURCE_USERNAME=torgcodex \
             -e SPRING_DATASOURCE_PASSWORD=torgcodex \
             -e SPRING_LIQUIBASE_CHANGE_LOG=classpath:db/changelog/codex-open.changelog-master.yaml \
+            -e LIQUIBASE_DEFAULT_SCHEMA=codex \
             --entrypoint java "${DB_UPDATER_IMAGE}" \
             -XX:MaxRAMPercentage=75.0 -Dfile.encoding=UTF-8 -Duser.timezone=UTC \
             -Dloader.path=/schema,/data -cp /app.jar \
             org.springframework.boot.loader.launch.PropertiesLauncher --update-database
         }
-        applied() { psql -At -c "SELECT count(*) FROM databasechangelog"; }
+        applied() { psql -At -c "SELECT count(*) FROM codex.databasechangelog"; }
 
+        # All objects live in the schema codex (ADR-047). The database updater creates the schema in a later release;
+        # until then the smoke test creates it.
+        psql -c "CREATE SCHEMA IF NOT EXISTS codex"
         run_updater
         FIRST=$(applied)
         echo "changesets applied by the first run: ${FIRST}"
-        test "${FIRST}" = "4"
-        test "$(psql -At -c "SELECT to_regclass('public.torg_spell') IS NOT NULL")" = "t"
-        test "$(psql -At -c "SELECT to_regclass('public.torg_image') IS NOT NULL")" = "t"
-        test "$(psql -At -c "SELECT to_regclass('public.torg_article') IS NULL")" = "t"
-        test "$(psql -At -c "SELECT count(*) FROM torg_publication")" -gt 0
+        # baseline, torg-images, version tag of codex-data, open loads, version tag of codex-data-open (ADR-047)
+        test "${FIRST}" = "5"
+        test "$(psql -At -c "SELECT to_regclass('codex.torg_spell') IS NOT NULL")" = "t"
+        test "$(psql -At -c "SELECT to_regclass('codex.torg_image') IS NOT NULL")" = "t"
+        test "$(psql -At -c "SELECT to_regclass('codex.torg_article') IS NULL")" = "t"
+        test "$(psql -At -c "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public'")" = "0"
+        test "$(psql -At -c "SELECT count(*) FROM codex.torg_publication")" -gt 0
         # Decks are closed data (ADR-047).
-        test "$(psql -At -c "SELECT count(*) FROM torg_deck")" = "0"
+        test "$(psql -At -c "SELECT count(*) FROM codex.torg_deck")" = "0"
+        # The version tags of codex-data and codex-data-open (ADR-047).
+        test "$(psql -At -c "SELECT count(*) FROM codex.databasechangelog WHERE tag LIKE 'codex-data-%'")" = "2"
 
         # The changesets must carry the file names of the new chain.
-        UNEXPECTED=$(psql -At -c "SELECT filename FROM databasechangelog
+        UNEXPECTED=$(psql -At -c "SELECT filename FROM codex.databasechangelog
           WHERE filename !~ '^db/changelog/' OR filename LIKE '%changelog-master%'")
         if [ -n "${UNEXPECTED}" ]; then
           echo "unexpected changelog file names:"; echo "${UNEXPECTED}"; exit 1

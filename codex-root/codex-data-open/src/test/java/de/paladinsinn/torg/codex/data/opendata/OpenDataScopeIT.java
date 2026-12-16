@@ -41,7 +41,8 @@ class OpenDataScopeIT {
 
     @Container
     @ServiceConnection
-    static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:19-alpine");
+    static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:19-alpine")
+            .withInitScript("codex-schema.sql");
 
     @Autowired
     private JdbcTemplate jdbc;
@@ -77,21 +78,26 @@ class OpenDataScopeIT {
             Map.entry("torg_vehicle_weaponry", 37));
 
     @Test
-    @DisplayName("the open master creates exactly the tables of the schema, and not torg_article")
+    @DisplayName("the open master creates exactly the tables of the schema codex, and not torg_article")
     void theSchemaHasTheExpectedTables() {
         Set<String> tables = new TreeSet<>(jdbc.queryForList(
-                "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public'", String.class));
+                "SELECT table_name FROM information_schema.tables WHERE table_schema = 'codex'", String.class));
 
         assertThat(tables).doesNotContain("torg_article")
                 .containsExactlyInAnyOrderElementsOf(Stream.concat(ROWS.keySet().stream(),
                         Stream.of("databasechangelog", "databasechangeloglock")).toList());
+        assertThat(jdbc.queryForObject(
+                "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public'", Integer.class))
+                .as("all objects of the Torg Codex live in the schema codex (ADR-047)")
+                .isZero();
     }
 
     @Test
-    @DisplayName("the changelog history holds the baseline and the open load, and none failed")
+    @DisplayName("the changelog history holds the baseline, the open load, and the version tags, and none failed")
     void theOpenMasterRanTheSchemaAndTheOpenLoad() {
         assertThat(jdbc.queryForList("SELECT id FROM databasechangelog ORDER BY orderexecuted", String.class))
-                .containsExactly("2026-12-17-001-baseline", "2026-12-17-003-migrate");
+                .containsExactly("2026-12-17-001-baseline", "codex-data-version", "2026-12-17-003-migrate",
+                        "codex-data-open-version");
         assertThat(jdbc.queryForList("SELECT DISTINCT exectype FROM databasechangelog", String.class))
                 .containsExactly("EXECUTED");
         assertThat(jdbc.queryForObject("SELECT NOT locked FROM databasechangeloglock", Boolean.class)).isTrue();

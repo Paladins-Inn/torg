@@ -19,10 +19,12 @@ import org.springframework.test.context.ActiveProfiles;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.utility.MountableFile;
 
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.InstanceOfAssertFactories.STRING;
 
 /**
  * Smoke test of the schema master changelog {@code db/changelog/codex-schema.changelog-master.yaml} (ADR-047): it
@@ -42,8 +44,9 @@ class LiquibaseImportIT {
 
     @Container
     @ServiceConnection
-    static PostgreSQLContainer<?> postgres =
-            new PostgreSQLContainer<>("postgres:19-alpine");
+    static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:19-alpine")
+            .withCopyFileToContainer(MountableFile.forClasspathResource("codex-schema.sql"),
+                    "/docker-entrypoint-initdb.d/codex-schema.sql");
 
     @Autowired
     private DatabaseChangeLogRepository changeLogRepository;
@@ -144,5 +147,37 @@ class LiquibaseImportIT {
         liquibase.afterPropertiesSet();
 
         assertThat(jdbcTemplate.queryForObject(snapshot, String.class)).isEqualTo(before);
+    }
+
+    @Test
+    @DisplayName("All tables of the Torg Codex and of Liquibase live in the schema codex, none in public")
+    void allTablesLiveInTheSchemaCodex() {
+        assertThat(jdbcTemplate.queryForObject("SELECT current_schema()", String.class)).isEqualTo("codex");
+        assertThat(jdbcTemplate.queryForList(
+                "SELECT table_name FROM information_schema.tables WHERE table_schema = 'codex'", String.class))
+                .contains("torg_publication", "torg_threat", "databasechangelog", "databasechangeloglock");
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public'", Integer.class))
+                .as("no table of the Torg Codex or of Liquibase in the schema public")
+                .isZero();
+    }
+
+    @Test
+    @DisplayName("Every changeset of codex-data carries the version label of the module")
+    void everyChangesetCarriesTheVersionLabel() {
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT labels FROM databasechangelog WHERE id = '2026-12-17-001-baseline'", String.class))
+                .isEqualTo("codex-data-1.5.0");
+    }
+
+    @Test
+    @DisplayName("The version changeset tags the database state with the version of codex-data")
+    void theDatabaseIsTaggedWithTheVersionOfCodexData() {
+        assertThat(jdbcTemplate.queryForList(
+                "SELECT tag FROM databasechangelog WHERE tag IS NOT NULL", String.class))
+                .singleElement(STRING)
+                .matches("codex-data-\\d+\\.\\d+\\.\\d+(-SNAPSHOT)?");
+        assertThat(changeLogRepository.findByChangesetId("codex-data-version")).singleElement()
+                .satisfies(log -> assertThat(log.getAuthor()).isEqualTo("codex"));
     }
 }

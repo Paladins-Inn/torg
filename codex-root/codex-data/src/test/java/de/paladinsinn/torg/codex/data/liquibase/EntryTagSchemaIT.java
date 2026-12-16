@@ -1,6 +1,5 @@
 package de.paladinsinn.torg.codex.data.liquibase;
 
-import liquibase.integration.spring.SpringLiquibase;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
@@ -22,12 +21,8 @@ class EntryTagSchemaIT {
 
     @Test
     void assignmentsAreUniquePerEntryAndTagAndFollowTheirTag() throws Exception {
-        DriverManagerDataSource source = new DriverManagerDataSource(
-                postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());
-        SpringLiquibase migration = new SpringLiquibase();
-        migration.setDataSource(source);
-        migration.setChangeLog("classpath:db/changelog/codex-schema.changelog-master.yaml");
-        migration.afterPropertiesSet();
+        DriverManagerDataSource source = CodexSchema.dataSource(postgres);
+        CodexSchema.migrate(source, "classpath:db/changelog/codex-schema.changelog-master.yaml");
         JdbcTemplate jdbc = new JdbcTemplate(source);
         UUID tag = UUID.randomUUID();
         UUID entry = UUID.randomUUID();

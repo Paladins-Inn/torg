@@ -11,3 +11,7 @@ databaseChangeLog:
       file: classpath:db/changelog/torg-images/torg-images.changelog.yaml
       # noinspection YAMLSchemaValidation
       errorIfMissing: false
+  - include:
+      # Version tag of codex-data (ADR-047): always the last changeset of the schema master.
+      file: codex-data-version.yaml
+      relativeToChangelogFile: true

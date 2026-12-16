@@ -31,7 +31,9 @@ public class TestcontainersConfiguration {
   @Bean
   @ServiceConnection
   PostgreSQLContainer postgresContainer() {
-    return new PostgreSQLContainer(DockerImageName.parse("postgres:19-alpine"));
+    return new PostgreSQLContainer(DockerImageName.parse("postgres:19-alpine"))
+        // The schema codex (ADR-047): the database updater creates it in the cluster, the init script here.
+        .withInitScript("codex-schema.sql");
   }
   
 }

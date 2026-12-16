@@ -193,10 +193,18 @@ class EditorialIdentityLifecycleIT {
     }
 
     private static DriverManagerDataSource migrated() throws Exception {
-        var source = new DriverManagerDataSource(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());
+        // All database objects of the Torg Codex live in the schema codex (ADR-047); the database updater creates it
+        // in the cluster, the test creates it here.
+        new JdbcTemplate(new DriverManagerDataSource(postgres.getJdbcUrl(), postgres.getUsername(),
+                postgres.getPassword())).execute("CREATE SCHEMA IF NOT EXISTS codex");
+        var url = postgres.getJdbcUrl();
+        var source = new DriverManagerDataSource(url + (url.contains("?") ? "&" : "?") + "currentSchema=codex",
+                postgres.getUsername(), postgres.getPassword());
         var migration = new SpringLiquibase();
         migration.setDataSource(source);
         migration.setChangeLog("classpath:liquibase/catalog-schema-only.yaml");
+        migration.setDefaultSchema("codex");
+        migration.setLiquibaseSchema("codex");
         migration.afterPropertiesSet();
         return source;
     }

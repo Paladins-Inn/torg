@@ -3,9 +3,14 @@ spring:
     hikari:
       minimum-idle: 2
       maximum-pool-size: 3
+      # All database objects of the Torg Codex live in the schema codex (ADR-047), also native SQL and test seeds.
+      schema: codex
   jpa:
     hibernate:
       ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: codex
     show-sql: false
     open-in-view: false
 

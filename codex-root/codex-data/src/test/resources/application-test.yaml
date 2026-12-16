@@ -3,6 +3,7 @@ spring:
     hikari:
       minimum-idle: 1
       maximum-pool-size: 3
+      schema: codex
   jpa:
     hibernate:
       ddl-auto: validate
@@ -11,6 +12,8 @@ spring:
   liquibase:
     enabled: true
     change-log: classpath:db/changelog/codex-schema.changelog-master.yaml
+    default-schema: codex
+    liquibase-schema: codex
 
 logging:
   structured:

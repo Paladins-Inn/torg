@@ -1,3 +1,4 @@
 # Identities (file|id|author) of the changesets of codex-data-open, relative to db/. Append-only (constitution,
 # section IV): never edit or remove a line.
 changelog/2026-12-17-003-migrate.yaml|2026-12-17-003-migrate|codex
+changelog/codex-data-open-version.yaml|codex-data-open-version|codex

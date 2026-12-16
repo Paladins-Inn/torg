@@ -47,7 +47,8 @@ class SyntheticDataScopeIT {
 
     @Container
     @ServiceConnection
-    static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:19-alpine");
+    static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:19-alpine")
+            .withInitScript("codex-schema.sql");
 
     @Autowired
     private JdbcTemplate jdbc;

@@ -8,6 +8,10 @@ drivethru:
 
 # The tests build their database at startup with the test master changelog of codex-data-test (test scope): the
 # schema and the synthetic base data (ADR-047). The application itself never migrates its database.
+# All database objects live in the schema codex (ADR-047); the database updater creates it in the cluster, the test
+# containers with the init script codex-schema.sql.
 spring:
   liquibase:
     change-log: classpath:db/changelog/codex-test.changelog-master.yaml
+    default-schema: codex
+    liquibase-schema: codex

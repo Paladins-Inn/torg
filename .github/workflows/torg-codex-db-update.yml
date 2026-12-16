@@ -148,20 +148,25 @@ jobs:
             -e SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/torgcodex \
             -e SPRING_DATASOURCE_USERNAME=torgcodex \
             -e SPRING_DATASOURCE_PASSWORD=torgcodex \
+            -e LIQUIBASE_DEFAULT_SCHEMA=codex \
             "${REGISTRY}/${IMAGE_NAME}:${RELEASE_VERSION}"
         }
-        applied() { psql -At -c "SELECT count(*) FROM databasechangelog"; }
+        applied() { psql -At -c "SELECT count(*) FROM codex.databasechangelog"; }
 
+        # All objects live in the schema codex (ADR-047). The database updater creates the schema in a later release;
+        # until then the smoke test creates it.
+        psql -c "CREATE SCHEMA IF NOT EXISTS codex"
         run_updater
         FIRST=$(applied)
         echo "changesets applied by the first run: ${FIRST}"
         test "${FIRST}" -gt 0
-        test "$(psql -At -c "SELECT to_regclass('public.torg_spell') IS NOT NULL")" = "t"
-        test "$(psql -At -c "SELECT to_regclass('public.torg_image') IS NOT NULL")" = "t"
+        test "$(psql -At -c "SELECT to_regclass('codex.torg_spell') IS NOT NULL")" = "t"
+        test "$(psql -At -c "SELECT to_regclass('codex.torg_image') IS NOT NULL")" = "t"
+        test "$(psql -At -c "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public'")" = "0"
 
         # The changesets must carry the file names the application records; anything else would make
         # Liquibase re-run them against databases migrated by the application.
-        UNEXPECTED=$(psql -At -c "SELECT filename FROM databasechangelog
+        UNEXPECTED=$(psql -At -c "SELECT filename FROM codex.databasechangelog
           WHERE filename !~ '^db/(changelog|load)/' OR filename LIKE '%changelog-master%'")
         if [ -n "${UNEXPECTED}" ]; then
           echo "unexpected changelog file names:"; echo "${UNEXPECTED}"; exit 1

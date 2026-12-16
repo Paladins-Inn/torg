@@ -26,7 +26,9 @@ LABEL org.opencontainers.image.title="torg-codex-db-update" \
 # The bundle is the classpath root /app/data: the changesets keep their file names (db/changelog/..., db/load/...).
 COPY --chown=1000:1000 --chmod=0555 . /app/data/
 
-ENV SPRING_LIQUIBASE_CHANGE_LOG=classpath:changelog.yaml
+# All database objects of the Torg Codex, the tables of Liquibase included, live in the schema codex (ADR-047).
+ENV SPRING_LIQUIBASE_CHANGE_LOG=classpath:changelog.yaml \
+    LIQUIBASE_DEFAULT_SCHEMA=codex
 
 USER 1000
 # Same JVM settings as the base image; the PropertiesLauncher of the Spring Boot jar adds /app/data to the

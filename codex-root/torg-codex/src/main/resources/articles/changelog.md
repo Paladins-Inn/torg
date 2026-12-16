@@ -17,6 +17,8 @@ id: b3a08d46-d21c-48f4-a733-db747f9051f3
   description. You can sort, search, and filter the members there like any other list.
 * Signing out or leaving a tab open until your sign-in expires no longer causes a server error in the background.
 * The automated tests of the Codex use invented data only, so they check the same things on every machine.
+* The Codex keeps all its data in a database area of its own, the schema `codex`. Every database change records the
+  version of the Codex that brought it, and every update marks the database with the versions it installed.
 
 ## Version 1.4.0 (2026-12-15)
 * Sign-ins can be kept outside the application, so they survive restarts and work on every server of the Codex.

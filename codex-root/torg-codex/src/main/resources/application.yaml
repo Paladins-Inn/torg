@@ -36,12 +36,15 @@ spring:
       validation-timeout: 3000
       connection-test-query: "SELECT 1"
       connection-timeout: 5000
+      # All database objects of the Torg Codex live in the schema codex (ADR-047), also the Liquibase tables.
+      schema: codex
   jpa:
     hibernate:
       ddl-auto: validate
     show-sql: false
     properties:
       hibernate:
+        default_schema: codex
         # Loads EAGER element collections of up to 100 entities per IN query instead of one query per
         # entity and collection (catalog findAll() would otherwise issue 1 + N * collections statements).
         default_batch_fetch_size: 100

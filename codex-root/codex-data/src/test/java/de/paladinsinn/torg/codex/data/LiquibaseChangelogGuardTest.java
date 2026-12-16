@@ -13,12 +13,14 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -27,12 +29,17 @@ import static org.assertj.core.api.Assertions.assertThat;
  * manifest, and every recorded changeset identity (file, id, author) still exists. Liquibase identifies a changeset
  * by file, id, and author, and its checksum covers the included SQL files, so an applied changeset never changes
  * (constitution, section IV). The module holds the schema only: the manifest lists every file below {@code db/}, so
- * a data file or a protected changelog in this module fails the guard. The identity list is append-only.
+ * a data file or a protected changelog in this module fails the guard. The identity list is append-only. The only
+ * file outside the manifest is {@code codex-data-version.properties}, whose version release-please changes with every
+ * release (ADR-048); the tag changeset reads it. Every other changeset carries the version label of the module.
  */
 class LiquibaseChangelogGuardTest {
     private static final Path CHANGELOG_ROOT = Path.of("src", "main", "resources", "db");
     private static final Path BASELINE_MANIFEST = Path.of("src", "test", "resources", "liquibase-changelog-manifest.sha256");
     private static final Path APPLIED_IDENTITIES = Path.of("src", "test", "resources", "liquibase-changeset-identities.txt");
+    private static final String VERSION_PROPERTIES = "changelog/codex-data-version.properties";
+    private static final String VERSION_CHANGESET = "codex-data-version";
+    private static final Pattern VERSION_LABEL = Pattern.compile("codex-data-\\d+\\.\\d+\\.\\d+");
 
     @Test
     void schemaChangelogsMatchTheCapturedBaseline() throws IOException {
@@ -60,6 +67,49 @@ class LiquibaseChangelogGuardTest {
                 .containsAll(recorded);
     }
 
+    @Test
+    void everyChangesetCarriesTheVersionLabelOfTheModule() throws IOException {
+        Map<String, Object> unlabelled = new LinkedHashMap<>();
+        for (Map<String, Object> changeSet : changeSets()) {
+            Object labels = changeSet.get("labels");
+            if (!VERSION_CHANGESET.equals(changeSet.get("id"))
+                    && (labels == null || !VERSION_LABEL.matcher(labels.toString()).matches())) {
+                unlabelled.put(String.valueOf(changeSet.get("id")), labels);
+            }
+        }
+
+        assertThat(unlabelled).as("changesets without the label codex-data-<version> (ADR-047)").isEmpty();
+    }
+
+    @Test
+    void theVersionChangesetTagsTheDatabaseWithTheModuleVersion() throws IOException {
+        assertThat(changeSets()).filteredOn(changeSet -> VERSION_CHANGESET.equals(changeSet.get("id")))
+                .singleElement()
+                .satisfies(changeSet -> {
+                    assertThat(changeSet.get("runOnChange")).isEqualTo(Boolean.TRUE);
+                    assertThat(changeSet.get("changes").toString()).contains("tag=codex-data-${codex-data.version}");
+                });
+        assertThat(Files.readString(CHANGELOG_ROOT.resolve(VERSION_PROPERTIES)))
+                .containsPattern("(?m)^codex-data\\.version=\\d+\\.\\d+\\.\\d+(-SNAPSHOT)?$");
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<Map<String, Object>> changeSets() throws IOException {
+        List<Map<String, Object>> changeSets = new ArrayList<>();
+        try (var stream = Files.walk(CHANGELOG_ROOT)) {
+            for (Path path : stream.filter(file -> file.toString().endsWith(".yaml")).sorted().toList()) {
+                Map<String, Object> changelog = new Yaml().load(Files.readString(path));
+                for (Map<String, Object> entry : (List<Map<String, Object>>) changelog.get("databaseChangeLog")) {
+                    Map<String, Object> changeSet = (Map<String, Object>) entry.get("changeSet");
+                    if (changeSet != null) {
+                        changeSets.add(changeSet);
+                    }
+                }
+            }
+        }
+        return changeSets;
+    }
+
     @SuppressWarnings("unchecked")
     private static Set<String> currentIdentities() throws IOException {
         Set<String> identities = new TreeSet<>();
@@ -80,7 +130,8 @@ class LiquibaseChangelogGuardTest {
     private static Map<String, String> currentManifest() throws IOException {
         Map<String, String> manifest = new LinkedHashMap<>();
         try (var stream = Files.walk(CHANGELOG_ROOT)) {
-            for (Path path : stream.filter(Files::isRegularFile).sorted().toList()) {
+            for (Path path : stream.filter(Files::isRegularFile)
+                    .filter(path -> !VERSION_PROPERTIES.equals(name(path))).sorted().toList()) {
                 manifest.put(name(path), sha256(Files.readAllBytes(path)));
             }
         }

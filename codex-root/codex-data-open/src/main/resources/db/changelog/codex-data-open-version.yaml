@@ -1,0 +1,16 @@
+# Version tag of codex-data-open (ADR-047): the last changeset of the open master. It tags the database state after the
+# changesets of codex-data-open with the version of the module. The version comes from codex-data-open-version.properties, which
+# release-please keeps equal to the version of the module (ADR-048). A new version changes the checksum of the
+# changeset, so it runs again (runOnChange) and tags the database state of the rollout.
+databaseChangeLog:
+  - property:
+      file: codex-data-open-version.properties
+      relativeToChangelogFile: true
+  - changeSet:
+      id: codex-data-open-version
+      author: codex
+      runOnChange: true
+      comment: Tags the database state after the changesets of codex-data-open with the version of the module.
+      changes:
+        - tagDatabase:
+            tag: codex-data-open-${codex-data-open.version}

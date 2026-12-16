@@ -8,3 +8,7 @@ databaseChangeLog:
   - include:
       file: ../testdata/codex-testdata.yaml
       relativeToChangelogFile: true
+  - include:
+      # Version tag of codex-data-test (ADR-047): always the last changeset of this master.
+      file: codex-data-test-version.yaml
+      relativeToChangelogFile: true

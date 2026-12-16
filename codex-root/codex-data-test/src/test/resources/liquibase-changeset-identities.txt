@@ -16,3 +16,4 @@ testdata/codex-testdata.yaml|2026-12-17-113-migrate|codex
 testdata/codex-testdata.yaml|2026-12-17-114-migrate|codex
 testdata/codex-testdata.yaml|2026-12-17-115-migrate|codex
 testdata/codex-testdata.yaml|2026-12-17-116-migrate|codex
+changelog/codex-data-test-version.yaml|codex-data-test-version|codex

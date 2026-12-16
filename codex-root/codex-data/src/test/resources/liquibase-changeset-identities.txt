@@ -3,3 +3,4 @@
 # an existing line (constitution, section IV). The list starts with the new chain of the schema baseline (ADR-047);
 # the old chain is retired with the old databases, and the new chain was rewritten before it was applied anywhere.
 changelog/2026-12-17-001-baseline.yaml|2026-12-17-001-baseline|codex
+changelog/codex-data-version.yaml|codex-data-version|codex

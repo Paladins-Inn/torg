@@ -14,5 +14,13 @@ databaseChangeLog:
       # noinspection YAMLSchemaValidation
       errorIfMissing: false
   - include:
+      # Version tag of codex-data (ADR-047): the last changeset of the schema master.
+      file: codex-data-version.yaml
+      relativeToChangelogFile: true
+  - include:
       file: 2026-12-17-003-migrate.yaml
+      relativeToChangelogFile: true
+  - include:
+      # Version tag of codex-data-open (ADR-047): always the last changeset of this master.
+      file: codex-data-open-version.yaml
       relativeToChangelogFile: true
