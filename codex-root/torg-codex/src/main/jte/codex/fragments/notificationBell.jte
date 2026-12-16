@@ -1,3 +1,5 @@
+<%-- Copyright (c) 2026 Roland T. Lichti
+     SPDX-License-Identifier: AGPL-3.0-or-later --%>
 @param boolean inSidebar = false
 
 <div class="codex-notification-bell ${inSidebar ? "dropend" : "dropdown"}" data-notification-bell>

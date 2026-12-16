@@ -1,3 +1,5 @@
+<%-- Copyright (c) 2026 Roland T. Lichti
+     SPDX-License-Identifier: AGPL-3.0-or-later --%>
 @param de.paladinsinn.torg.codex.web.admin.EditorialViews.PreviewWindow page
 
 @template.admin.layout.page(title = page.chrome().title(), csrf = page.chrome().csrf(), editor = page.chrome().editor(), navigation = false,

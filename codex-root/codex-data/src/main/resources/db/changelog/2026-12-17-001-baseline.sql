@@ -1,3 +1,5 @@
+-- Copyright (c) 2026 Roland T. Lichti
+-- SPDX-License-Identifier: AGPL-3.0-or-later
 -- Schema baseline of the Torg Codex (ADR-047, decision of 2026-12-16): the schema of production generated with
 -- pg_dump --schema-only and cleaned (no owner, grant, or SET statements; no torg_image, which the torg-images
 -- changelog creates; no databasechangelog tables; no torg_article, which the chain never creates).

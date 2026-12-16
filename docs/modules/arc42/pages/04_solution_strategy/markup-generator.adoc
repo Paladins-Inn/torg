@@ -71,8 +71,8 @@ stop
 ----
 
 
-.Klassendiagramm Markdowngenerator
+.Klassendiagramm von codex-domain mit dem Markdowngenerator (vom Build erzeugt)
 [plantuml, markup-classes]
 ----
-include::image$uml/classes/markdown-generator.puml[]
+include::image$uml/classes/de.paladins-inn.torg.codex-codex-domain.puml[]
 ----

@@ -1,3 +1,5 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
 # Schema image codex-data-schema (ADR-047): the schema changelogs of the Torg Codex for the database updater job.
 # It contains no program; Kubernetes mounts it as a read-only image volume at /schema.
 #

@@ -1,4 +1,9 @@
 /*
+ * Copyright (c) 2026 Roland T. Lichti
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+/*
  * Torg Codex Theme (ADR-020, ADR-029, feature 006-codex-web-ui)
  * Shared by the reader (codex/layout/page.jte) and the admin interface (admin/layout/page.jte),
  * both scoped via body.codex-reader-theme; admin-only additions live in themes/admin/admin.css.

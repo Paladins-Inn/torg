@@ -1,3 +1,5 @@
+<%-- Copyright (c) 2026 Roland T. Lichti
+     SPDX-License-Identifier: AGPL-3.0-or-later --%>
 @param String modalId
 @param String action
 @param de.paladinsinn.torg.dcis.web.model.CsrfViewModel csrf

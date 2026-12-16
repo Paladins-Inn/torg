@@ -19,6 +19,8 @@
   <description>torg-codex hexagonal domain module: framework-independent domain models, value objects, and domain events. MUST NOT depend on Spring, JPA/Jakarta Persistence, or Hibernate.</description>
 
   <properties>
+    <!-- Classes of this module in its class diagram (profile class-diagrams of the parent, ADR-048). -->
+    <torg.class-diagram.classes>de\.paladinsinn\.torg\.codex\.domain\..*</torg.class-diagram.classes>
     <java.version>25</java.version>
     <maven.compiler.release>25</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -106,61 +108,6 @@
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-surefire-plugin</artifactId>
-      </plugin>
-      <plugin>
-        <groupId>de.elnarion.maven</groupId>
-        <artifactId>plantuml-generator-maven-plugin</artifactId>
-        <version>3.0.1</version>
-
-        <executions>
-          <execution>
-            <id>generate-class-diagram-markdown</id>
-            <phase>process-classes</phase>
-            <goals>
-              <goal>generate</goal>
-            </goals>
-            <configuration>
-              <outputDirectory>
-                ${project.basedir}/../../docs/modules/arc42/images/uml/classes
-              </outputDirectory>
-              <outputFilename>
-                markdown-generator.puml
-              </outputFilename>
-
-              <scanPackages>
-                <scanPackage>de.paladinsinn.torg.codex.domain.markup</scanPackage>
-              </scanPackages>
-
-              <hideMethods>true</hideMethods>
-              <useShortClassNames>true</useShortClassNames>
-            </configuration>
-          </execution>
-          <execution>
-            <id>generate-class-diagram-domain</id>
-            <phase>process-classes</phase>
-            <goals>
-              <goal>generate</goal>
-            </goals>
-            <configuration>
-              <outputDirectory>
-                ${project.basedir}/../../docs/modules/arc42/images/uml/classes
-              </outputDirectory>
-              <outputFilename>
-                codex-domain.puml
-              </outputFilename>
-
-              <scanPackages>
-                <scanPackage>de.paladinsinn.torg.codex.domain.event</scanPackage>
-                <scanPackage>de.paladinsinn.torg.codex.domain.model</scanPackage>
-                <scanPackage>de.paladinsinn.torg.codex.domain.validation</scanPackage>
-                <scanPackage>de.paladinsinn.torg.codex.domain.deck</scanPackage>
-              </scanPackages>
-
-              <hideMethods>true</hideMethods>
-              <useShortClassNames>true</useShortClassNames>
-            </configuration>
-          </execution>
-        </executions>
       </plugin>
     </plugins>
   </build>

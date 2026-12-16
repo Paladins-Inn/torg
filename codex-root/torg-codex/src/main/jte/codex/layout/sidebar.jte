@@ -1,3 +1,5 @@
+<%-- Copyright (c) 2026 Roland T. Lichti
+     SPDX-License-Identifier: AGPL-3.0-or-later --%>
 @import de.paladinsinn.torg.codex.domain.catalog.NavigationSection
 @param de.paladinsinn.torg.codex.web.codex.model.NavContextViewModel nav
 @param de.paladinsinn.torg.codex.web.notification.SyncIndicator syncIndicator = de.paladinsinn.torg.codex.web.notification.SyncIndicator.NONE

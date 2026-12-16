@@ -1,3 +1,5 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
 # Schema image of DCIS (ADR-047): a FROM scratch image that only carries files. It holds the Liquibase changelogs
 # of dcis-data and torg-images (paths below db/ unchanged, so the recorded file names stay the same) and the jar with
 # the custom changes of dcis-data. The database updater applies the schema before every rollout.

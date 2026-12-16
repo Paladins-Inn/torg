@@ -1,3 +1,5 @@
+<%-- Copyright (c) 2026 Roland T. Lichti
+     SPDX-License-Identifier: AGPL-3.0-or-later --%>
 @param de.paladinsinn.torg.codex.web.admin.EditorialViews.Input input
 
 <div class="mb-3 editorial-markdown${input.invalid() ? " editorial-field-invalid" : ""}">

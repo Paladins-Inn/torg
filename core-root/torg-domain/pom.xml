@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!--
+  ~ Copyright (c) 2026 Roland T. Lichti
+  ~ SPDX-License-Identifier: AGPL-3.0-or-later
+  -->
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
 
@@ -14,6 +18,8 @@
   <description>Generic, framework-free Torg Eternity building blocks (dice, bonus chart). MUST NOT depend on Spring, JPA/Jakarta Persistence, or Hibernate (ADR-005, ADR-033).</description>
 
   <properties>
+    <!-- Classes of this module in its class diagram (profile class-diagrams of the parent, ADR-048). -->
+    <torg.class-diagram.classes>de\.paladinsinn\.torg\.core\.domain\..*</torg.class-diagram.classes>
     <maven.compiler.release>25</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
@@ -82,29 +88,6 @@
       <plugin>
         <groupId>org.jacoco</groupId>
         <artifactId>jacoco-maven-plugin</artifactId>
-      </plugin>
-      <plugin>
-        <groupId>de.elnarion.maven</groupId>
-        <artifactId>plantuml-generator-maven-plugin</artifactId>
-        <version>3.0.1</version>
-        <executions>
-          <execution>
-            <id>generate-class-diagram</id>
-            <phase>process-classes</phase>
-            <goals>
-              <goal>generate</goal>
-            </goals>
-            <configuration>
-              <outputDirectory>${project.basedir}/../../docs/modules/arc42/images/uml/classes</outputDirectory>
-              <outputFilename>torg-domain.puml</outputFilename>
-              <scanPackages>
-                <scanPackage>de.paladinsinn.torg.core.domain</scanPackage>
-              </scanPackages>
-              <hideMethods>true</hideMethods>
-              <useShortClassNames>true</useShortClassNames>
-            </configuration>
-          </execution>
-        </executions>
       </plugin>
     </plugins>
   </build>

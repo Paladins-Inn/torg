@@ -22,6 +22,8 @@
   <description>torg-codex web application</description>
 
   <properties>
+    <!-- Classes of this module in its class diagram (profile class-diagrams of the parent, ADR-048). -->
+    <torg.class-diagram.classes>de\.paladinsinn\.torg\.codex\.(?!(domain|application|markup|data)\.).*</torg.class-diagram.classes>
     <!-- Version of core-root that this application uses; release-please updates it with each release of core-root. -->
     <core.version>1.0.0-SNAPSHOT</core.version>
     <liquibase.resource.path>../codex-data/src/test/resources</liquibase.resource.path>

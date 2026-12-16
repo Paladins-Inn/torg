@@ -1,3 +1,5 @@
+<%-- Copyright (c) 2026 Roland T. Lichti
+     SPDX-License-Identifier: AGPL-3.0-or-later --%>
 @param java.util.List<de.paladinsinn.torg.codex.web.codex.model.CosmBadgeViewModel> cosms = java.util.List.of()
 @param String clearanceSymbol = null
 @param String clearanceName = null

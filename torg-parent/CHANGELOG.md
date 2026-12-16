@@ -13,4 +13,5 @@ entries up to the first automated release were written by hand.
   the application environment variables, and Checkstyle. It knows no versions of the components of this repository.
 * It builds like the shared parent `spring-boot-starter-parent` without the Spring Boot parts: the same compiler and
   encoding defaults, the plugin versions of Spring Boot 4.2, the JaCoCo coverage gate of 100 % line, branch, and
-  method coverage in every module, Failsafe for the integration tests, and Checkstyle for modules with Java sources.
+  method coverage in every module, Failsafe for the integration tests, and Checkstyle and a class diagram
+  (`docs/modules/arc42/images/uml/classes/<groupId>-<artifactId>.puml`) for modules with Java sources.

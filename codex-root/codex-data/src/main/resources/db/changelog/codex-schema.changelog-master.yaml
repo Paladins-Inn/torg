@@ -1,3 +1,5 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
 # Schema master changelog of the Torg Codex (ADR-047): every schema changeset of codex-data in production order,
 # without any data. Each variant master (open, closed, test) includes these changesets completely and in the same
 # order, followed by its own data changesets; a guard in each variant module checks this.

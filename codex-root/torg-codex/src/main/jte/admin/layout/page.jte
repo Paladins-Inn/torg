@@ -1,3 +1,5 @@
+<%-- Copyright (c) 2026 Roland T. Lichti
+     SPDX-License-Identifier: AGPL-3.0-or-later --%>
 @param String title = "Torg Codex Administration"
 @param de.paladinsinn.torg.codex.web.notification.CsrfViewModel csrf = null
 @param de.paladinsinn.torg.codex.web.notification.ToastRegionViewModel toastRegion = null

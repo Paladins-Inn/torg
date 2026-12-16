@@ -72,6 +72,9 @@
     <!-- -DskipTests skips the integration tests too. Failsafe 3.6+ (managed by Spring Boot 4.2) no longer reads the
          skipTests user property, only skipITs and maven.test.skip; skipITs therefore defaults to skipTests.
          -DskipITs alone still skips only the integration tests (the command line wins over POM properties). -->
+    <!-- Default of the classes in the class diagram of a module (profile class-diagrams); every module with Java
+         sources narrows it to its own packages. -->
+    <torg.class-diagram.classes>.*</torg.class-diagram.classes>
     <skipTests>false</skipTests>
     <skipITs>${skipTests}</skipITs>
     <!-- Release component torg-parent (ADR-048). The components and torg-data-closed override maven.deploy.skip;
@@ -271,6 +274,53 @@
   </build>
 
   <profiles>
+    <!-- Class diagrams only for modules with Java sources; torg-parent itself has none (ADR-048), as in spring-boot-starter-parent. -->
+    <profile>
+      <id>class-diagrams</id>
+      <activation>
+        <file>
+          <exists>${project.basedir}/src/main/java</exists>
+        </file>
+      </activation>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>de.elnarion.maven</groupId>
+            <artifactId>plantuml-generator-maven-plugin</artifactId>
+            <version>3.0.1</version>
+            <configuration>
+              <outputDirectory>
+                ${project.basedir}/../../docs/modules/arc42/images/uml/classes
+              </outputDirectory>
+              <outputFilename>${project.groupId}-${project.artifactId}.puml</outputFilename>
+
+              <!-- All packages of the module, also de.paladinsinn.security, de.paladinsinn.drivethru, and
+                   de.kaiserpfalz.liquibase. -->
+              <scanPackages>
+                <scanPackage>de.paladinsinn</scanPackage>
+                <scanPackage>de.kaiserpfalz</scanPackage>
+              </scanPackages>
+              <!-- Only the classes of the module itself, not those of its dependencies: each module sets the
+                   property torg.class-diagram.classes to a regular expression of its own packages. -->
+              <whitelistRegexp>${torg.class-diagram.classes}</whitelistRegexp>
+
+              <hideMethods>true</hideMethods>
+              <useShortClassNames>true</useShortClassNames>
+            </configuration>
+
+            <executions>
+              <execution>
+                <id>generate-class-diagram</id>
+                <phase>process-classes</phase>
+                <goals>
+                  <goal>generate</goal>
+                </goals>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
     <!-- Checkstyle for modules with Java sources, as in spring-boot-starter-parent. -->
     <profile>
       <id>checkstyle</id>

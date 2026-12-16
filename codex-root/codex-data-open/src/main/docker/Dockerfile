@@ -1,3 +1,5 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
 # Data image codex-data-open (ADR-047): the open data of the Torg Codex for the database updater job and the
 # application pod. It contains no program; Kubernetes mounts it as a read-only image volume at /data.
 #

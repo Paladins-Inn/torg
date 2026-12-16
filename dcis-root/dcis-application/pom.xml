@@ -19,6 +19,8 @@
   <description>DCIS application module: driving/driven ports, framework-free use-case services and the Keycloak security integration (ADR-005, ADR-015, ADR-033).</description>
 
   <properties>
+    <!-- Classes of this module in its class diagram (profile class-diagrams of the parent, ADR-048). -->
+    <torg.class-diagram.classes>de\.paladinsinn\.torg\.dcis\.(application|security)\..*</torg.class-diagram.classes>
     <maven.compiler.release>25</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
@@ -119,30 +121,6 @@
       <plugin>
         <groupId>org.jacoco</groupId>
         <artifactId>jacoco-maven-plugin</artifactId>
-      </plugin>
-      <plugin>
-        <groupId>de.elnarion.maven</groupId>
-        <artifactId>plantuml-generator-maven-plugin</artifactId>
-        <version>3.0.1</version>
-        <executions>
-          <execution>
-            <id>generate-class-diagram</id>
-            <phase>process-classes</phase>
-            <goals>
-              <goal>generate</goal>
-            </goals>
-            <configuration>
-              <outputDirectory>${project.basedir}/../../docs/modules/arc42/images/uml/classes</outputDirectory>
-              <outputFilename>dcis-application.puml</outputFilename>
-              <scanPackages>
-                <scanPackage>de.paladinsinn.torg.dcis.application</scanPackage>
-                <scanPackage>de.paladinsinn.torg.dcis.security</scanPackage>
-              </scanPackages>
-              <hideMethods>true</hideMethods>
-              <useShortClassNames>true</useShortClassNames>
-            </configuration>
-          </execution>
-        </executions>
       </plugin>
     </plugins>
   </build>

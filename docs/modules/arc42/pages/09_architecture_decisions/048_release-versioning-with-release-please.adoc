@@ -102,9 +102,9 @@ counts for the components whose directories it changes.
   component.
 . **Same build in both parents.** `torg-parent` is the parent of `core-root`, `codex-root`, `dcis-root`, and of
   `torg-data-closed` ({adr-047}). It builds like `spring-boot-starter-parent` without the Spring Boot parts: the same
-  versions of third-party libraries, compiler and encoding defaults, plugin versions of Spring Boot, test setup,
-  JaCoCo coverage gate in every module, Failsafe, and Checkstyle for modules with Java sources. A change of one of
-  these settings MUST be made in both parents.
+  versions of third-party libraries, compiler and encoding defaults, plugin versions of Spring Boot, test setup, JaCoCo
+  coverage gate in every module, Failsafe, and Checkstyle and a class diagram for modules with Java sources. A change of
+  one of these settings MUST be made in both parents.
 . **BOMs.** Each component has a BOM with only the versions of its own modules: `torg-core-bom` in `core-root`,
   `codex-bom` in `codex-root`, and `dcis-bom` in `dcis-root`. A BOM has no parent and the version of its component.
   A component root imports its own BOM and the BOMs of the components it uses, in the versions of the properties

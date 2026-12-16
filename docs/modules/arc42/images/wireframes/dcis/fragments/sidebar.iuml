@@ -1,3 +1,5 @@
+' Copyright (c) 2026 Roland T. Lichti
+' SPDX-License-Identifier: AGPL-3.0-or-later
 ' Fragment: DCIS sidebar (signed in). Implemented by dcis-root/dcis/src/main/jte/dcis/layout/sidebar.jte
 ' The faction select box is the tenant switch: all operations are scoped to the selected faction.
 ' Select options (see legends of the pages): faction = all configured factions; language = English (UK), Deutsch, Francais, Espanol.

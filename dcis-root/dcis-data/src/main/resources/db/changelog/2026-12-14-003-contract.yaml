@@ -1,3 +1,5 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
 databaseChangeLog:
   - changeSet:
       id: 2026-12-14-003-contract
