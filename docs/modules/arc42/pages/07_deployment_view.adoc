@@ -1,82 +1,182 @@
 = Deployment View
 include::partial$config.adoc[]
 
-.Deployment of {system} on the Kubernetes cluster pandur.
+.Kubernetes objects of {system}: the Helm chart `microservice` and the objects derived from it.
 [plantuml, deployment-view, svg]
 ----
 @startuml deployment-view
-    !include <k8s/Common>
-    !include <k8s/Simplified>
-    !include <k8s/OSS/all>
-    !include <C4/C4_Container>
+!include <k8s/Common>
+!include <k8s/Simplified>
+!include <k8s/OSS/all>
+!include <C4/C4_Container>
 
-    footer "Torg Codex on the cluster pandur"
-    scale max 1024 width
-    skinparam {
-        nodesep 60
-        ranksep 80
-    }
-    left to right direction
+footer "torg-codex-ng: Kubernetes resources of the Helm chart microservice and the resources derived from them"
+scale max 1600 width
+skinparam {
+    nodesep 40
+    ranksep 70
+}
+left to right direction
 
-    Person(player, "Player", "reads the catalog")
-    Person(editor, "Editor, Editor-in-Chief", "maintain the catalog")
-
-    Cluster_Boundary(cluster, "Kubernetes cluster pandur") {
-        Namespace_Boundary(ns, "torganized-play (Argo CD Application torg-codex-ng, Helm chart microservice)") {
-            KubernetesIng(ingress, "torg-codex-ng", "")
-            KubernetesSvc(service, "torg-codex-ng", "")
-            KubernetesDeploy(deployment, "torg-codex-ng", "")
-            KubernetesPod(pod, "torg-codex-ng", "")
-            KubernetesSecret(secrets, "editorial, database", "")
-            KubernetesDeploy(watcher, "configuration-watcher", "")
-
-            KubernetesJob(dbupdate, "torg-codex-ng-db-update", "")
-            KubernetesVol(schemaImage, "codex-data-schema", "")
-            KubernetesVol(dataImage, "codex-data-open or -closed", "")
-
-            ContainerDb(db, "torg-codex-ng-db", "PostgreSQL, CloudNativePG")
-            KubernetesPvc(dbPvc, "torg-codex-ng-db", "")
-            ContainerDb(redis, "torg-codex-ng-redis", "Redis, session store")
-            KubernetesPvc(redisPvc, "torg-codex-ng-redis", "")
-
-            Rel(ingress, service, "HTML, REST", "8080")
-            Rel(service, pod, "load balances to the pods", "8080, 8081")
-            Rel(deployment, pod, "manages", "")
-            Rel(pod, secrets, "mounts", "config trees")
-            Rel(watcher, pod, "restarts on Secret changes", "8081")
-            Rel(pod, dataImage, "mounts read-only", "/data")
-            Rel(pod, db, "reads, writes", "5432")
-            Rel(pod, redis, "sessions", "6379")
-            Rel(db, dbPvc, "mounts", "")
-            Rel(redis, redisPvc, "mounts", "")
-
-            Rel(dbupdate, schemaImage, "mounts read-only", "/schema")
-            Rel(dbupdate, dataImage, "mounts read-only", "/data")
-            Rel(dbupdate, db, "updates schema and data before each rollout", "5432")
-        }
-
-        Namespace_Boundary(messaging, "messaging") {
-            ContainerQueue(rabbitmq, "rabbitmq", "RabbitMQ", "exchange torg-codex.events, stream torg-codex.cluster-events")
-        }
+Cluster_Boundary(cluster, "Kubernetes cluster pandur") {
+    Namespace_Boundary(argocd, "argocd") {
+        System(app, "Application torg-codex-ng", "Argo CD, Helm chart microservice")
     }
 
-    System_Ext(sso, "Torganized Play SSO", "Keycloak")
-    System_Ext(drivethru, "DriveThruRPG", "library API")
-    System_Ext(discord, "Discord", "interactions, bot API")
-    System_Ext(bitwarden, "Bitwarden Secrets Manager", "via External Secrets Operator")
+    Namespace_Boundary(ns, "torganized-play") {
+        Boundary(web, "Web access") {
+            KubernetesIng(ing, "torg-codex-ng", "")
+            System(cert, "torg-codex-ng-tls", "Certificate, cert-manager")
+            KubernetesSecret(tls, "torg-codex-ng-tls", "kubernetes.io/tls")
+            KubernetesSvc(svc, "torg-codex-ng", "")
+            KubernetesEp(ep, "torg-codex-ng-xxxxx", "EndpointSlice")
+            KubernetesNetpol(npMgmt, "torg-codex-ng-management", "")
+            KubernetesNetpol(npMon, "torg-codex-ng-monitor", "")
+        }
 
-    Rel(player, ingress, "HTTPS (HTML, REST)", "443")
-    Rel(editor, ingress, "HTTPS (HTML, REST)", "443")
-    Rel(editor, sso, "OIDC", "443")
-    Rel(discord, ingress, "POST /discord/interactions, signed", "443")
+        Boundary(application, "Application") {
+            KubernetesSa(sa, "torg-codex-ng-app", "")
+            KubernetesDeploy(deploy, "torg-codex-ng", "")
+            KubernetesHpa(hpa, "torg-codex-ng", "1 to 3 pods")
+            KubernetesRs(rs, "torg-codex-ng-<hash>", "")
+            KubernetesPod(pod, "torg-codex-ng-<hash>-<id>", "1..n pods")
+            KubernetesVol(dataImage, "data", "image volume codex-data-open or -closed")
+        }
 
-    Rel(pod, sso, "OIDC, UMA", "443")
-    Rel(pod, drivethru, "REST", "443")
-    Rel(pod, discord, "REST, bot token", "443")
-    Rel(pod, rabbitmq, "cluster events", "5672")
-    Rel(bitwarden, secrets, "provides", "")
+        Boundary(update, "Database update (PreSync hook)") {
+            KubernetesJob(job, "torg-codex-ng-db-update", "")
+            KubernetesPod(jobPod, "torg-codex-ng-db-update-<id>", "")
+            KubernetesVol(schemaImage, "schema", "image volume codex-data-schema")
+        }
+
+        Boundary(watcherB, "Configuration watcher") {
+            KubernetesSa(watcherSa, "torg-codex-ng-configuration-watcher", "")
+            KubernetesRole(watcherRole, "torg-codex-ng-configuration-watcher", "")
+            KubernetesRb(watcherRb, "torg-codex-ng-configuration-watcher", "")
+            KubernetesDeploy(watcher, "torg-codex-ng-configuration-watcher", "")
+            KubernetesRs(watcherRs, "torg-codex-ng-configuration-watcher-<hash>", "")
+            KubernetesPod(watcherPod, "torg-codex-ng-configuration-watcher-<hash>-<id>", "")
+        }
+
+        Boundary(secretsB, "Secrets (External Secrets Operator)") {
+            System(esEditorial, "torg-codex-ng-editorial", "ExternalSecret")
+            System(esDiscord, "torg-codex-ng-discord", "ExternalSecret")
+            KubernetesSecret(sEditorial, "torg-codex-ng-editorial", "Opaque")
+            KubernetesSecret(sDiscord, "torg-codex-ng-discord", "Opaque")
+        }
+
+        Boundary(postgres, "PostgreSQL (CloudNativePG)") {
+            ContainerDb(db, "torg-codex-ng", "postgresql.cnpg.io Cluster", "PostgreSQL")
+            KubernetesPod(dbPod, "torg-codex-ng-<n>", "one per instance")
+            KubernetesPvc(dbPvc, "torg-codex-ng-<n>", "hcloud-volumes")
+            KubernetesPv(dbPv, "pvc-<uid>", "")
+            KubernetesSvc(dbRw, "torg-codex-ng-rw / -ro / -r", "")
+            KubernetesSecret(dbApp, "torg-codex-ng-app", "kubernetes.io/basic-auth")
+            KubernetesSecret(dbTls, "torg-codex-ng-ca / -server / -replication", "kubernetes.io/tls")
+            KubernetesNetpol(npPg, "torg-codex-ng-postgres", "")
+        }
+
+        Boundary(redisB, "Redis session store (redis-operator)") {
+            ContainerDb(redis, "torg-codex-ng-redis", "Redis", "Redis")
+            System(pw, "torg-codex-ng-redis, -redis-exporter", "Password generators")
+            System(esRedis, "torg-codex-ng-redis", "ExternalSecret")
+            KubernetesSecret(sRedis, "torg-codex-ng-redis", "Opaque")
+            KubernetesCm(cmRedis, "torg-codex-ng-redis, -redis-config", "")
+            KubernetesSts(redisSts, "torg-codex-ng-redis", "")
+            KubernetesPod(redisPod, "torg-codex-ng-redis-0", "")
+            KubernetesPvc(redisPvc, "torg-codex-ng-redis-torg-codex-ng-redis-0", "hcloud-volumes")
+            KubernetesPv(redisPv, "pvc-<uid>", "")
+            KubernetesSvc(redisSvc, "torg-codex-ng-redis (+ -headless, -additional)", "")
+            KubernetesNetpol(npRedis, "torg-codex-ng-redis", "")
+        }
+
+        Boundary(messagingB, "Messaging (Messaging Topology Operator)") {
+            System(mqUser, "torg-codex-ng", "RabbitMQ User, Permission")
+            System(mqTopo, "torg-codex.events, torg-codex.cluster-events", "Exchange, Queue, Binding")
+            KubernetesSecret(mqCred, "torg-codex-ng-user-credentials", "")
+            KubernetesCm(cmMessaging, "torg-codex-ng-messaging", "")
+        }
+
+        Boundary(monitoring, "Monitoring (Prometheus Operator)") {
+            System(sm, "torg-codex-ng-monitor", "ServiceMonitor")
+            System(pm, "torg-codex-ng-cluster, -redis", "PodMonitor")
+            System(rules, "torg-codex-ng-alerts, -postgres, -redis", "PrometheusRule")
+        }
+    }
+
+    Namespace_Boundary(messaging, "messaging") {
+        ContainerQueue(rabbitmq, "rabbitmq", "RabbitMQ cluster", "vhost torganized-play")
+    }
+}
+
+Rel(app, ing, "creates", "Helm")
+Rel(app, svc, "creates", "Helm")
+Rel(app, deploy, "creates", "Helm")
+Rel(app, hpa, "creates", "Helm")
+Rel(app, job, "creates", "Helm hook")
+Rel(app, watcher, "creates", "Helm")
+Rel(app, esEditorial, "creates", "Helm")
+Rel(app, db, "creates", "Helm")
+Rel(app, redis, "creates", "Helm")
+Rel(app, mqUser, "creates", "Helm")
+Rel(app, sm, "creates", "Helm")
+
+Rel(ing, cert, "creates", "cert-manager")
+Rel(cert, tls, "creates", "cert-manager")
+Rel(svc, ep, "creates", "Kubernetes")
+Rel(deploy, rs, "creates", "Kubernetes")
+Rel(hpa, deploy, "scales", "Kubernetes")
+Rel(rs, pod, "creates", "Kubernetes")
+Rel(pod, dataImage, "mounts", "/data")
+Rel(job, jobPod, "creates", "Kubernetes")
+Rel(jobPod, schemaImage, "mounts", "/schema")
+Rel(jobPod, dataImage, "mounts", "/data")
+Rel(watcher, watcherRs, "creates", "Kubernetes")
+Rel(watcherRs, watcherPod, "creates", "Kubernetes")
+Rel(watcherRb, watcherRole, "binds", "")
+Rel(watcherRb, watcherSa, "binds", "")
+
+Rel(esEditorial, sEditorial, "creates", "External Secrets")
+Rel(esDiscord, sDiscord, "creates", "External Secrets")
+Rel(pw, esRedis, "generates passwords for", "External Secrets")
+Rel(esRedis, sRedis, "creates", "External Secrets")
+
+Rel(db, dbPod, "creates", "CloudNativePG")
+Rel(dbPod, dbPvc, "mounts", "")
+Rel(dbPvc, dbPv, "binds", "CSI")
+Rel(db, dbRw, "creates", "CloudNativePG")
+Rel(db, dbApp, "creates", "CloudNativePG")
+Rel(db, dbTls, "creates", "CloudNativePG")
+
+Rel(redis, redisSts, "creates", "redis-operator")
+Rel(redis, redisSvc, "creates", "redis-operator")
+Rel(redisSts, redisPod, "creates", "Kubernetes")
+Rel(redisPod, redisPvc, "mounts", "")
+Rel(redisPvc, redisPv, "binds", "CSI")
+
+Rel(mqUser, mqCred, "creates", "Topology Operator")
+Rel(mqUser, rabbitmq, "declares in", "Topology Operator")
+Rel(mqTopo, rabbitmq, "declares in", "Topology Operator")
 @enduml
 ----
+
+Argo CD renders the Helm chart `microservice` with the values of the Application `torg-codex-ng` and applies the
+objects in the namespace `torganized-play`. Kubernetes and the operators derive further objects from them:
+
+* Kubernetes: the `ReplicaSet` and the pods of each `Deployment`, the pod of each `Job`, the `EndpointSlice` of each
+  `Service`, and the `StatefulSet` pods of Redis.
+* cert-manager: the `Certificate` and the TLS secret of the `Ingress`.
+* CloudNativePG: the PostgreSQL pods with their PVCs, the services `-rw`, `-ro`, and `-r`, the secret `-app` with the
+  connection data, and the TLS secrets.
+* redis-operator: the `StatefulSet` with its PVC and the services of Redis.
+* External Secrets Operator: the secrets of the `ExternalSecret` objects, with generated passwords for Redis.
+* Messaging Topology Operator: the user, the permission, the exchange, the queue, and the binding in the RabbitMQ
+  cluster of the namespace `messaging`, and the secret with the user's credentials.
+* The CSI driver of the storage class `hcloud-volumes`: a `PersistentVolume` for each PVC.
+
+The pods mount the data image (`/data`), the job also the schema image (`/schema`), as image volumes
+({adr-047}). The dev instance `torg-codex-ng-dev` has the same objects with the suffix `-dev`.
+
 
 
 == Mapping Building Blocks to Infrastructure
