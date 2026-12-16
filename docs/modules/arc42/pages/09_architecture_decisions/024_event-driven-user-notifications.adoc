@@ -85,6 +85,9 @@ We introduce a generic, event-driven asynchronous user notification subsystem bu
 == Consequences and Challenges
 
 * **Long-Lived HTTP Connections**: Each signed-in open tab holds one asynchronous `SseEmitter` connection (`30m` default timeout with automatic browser `EventSource` reconnect while the session remains valid); reverse proxies should honor `X-Accel-Buffering: no`.
+  A stream does not keep its session alive. It often ends after sign-out or together with the expiry of the session.
+  The end of a stream therefore does not save the session: with the Redis session store, the Spring Session filter
+  skips the `ASYNC` dispatch at the end of the stream ({adr-027}).
 * **In-Memory Scope per Replica**: Active `SseEmitter` registries and session notification queues reside in JVM
   memory. Replicas that share the message broker keep a copy of the pending toasts per channel through the cluster
   events (decision 6). Without the broker, the scope is a single node, and multi-replica horizontal scaling would
@@ -115,6 +118,9 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-16
+| The end of a stream does not save the session, so a stream that outlives its session no longer ends with
+  HTTP 500.
 | 2026-12-15
 | Added notifications across replicas through cluster events, the expiry of pending toasts, a toast for every sync
   status change, and gold `INFO` toasts.
@@ -134,6 +140,7 @@ The following table lists the changes of this ADR.
 * {adr-021}
 * {adr-022}
 * {adr-023}
+* {adr-027}
 * xref:08_concepts/observability.adoc[]
 
 <<<
