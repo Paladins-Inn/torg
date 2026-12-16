@@ -35,14 +35,16 @@ changelogs out of the application. This work extends it to a data management dec
 == Goals
 
 . Every system `<system>` uses the same modules: `<system>-data`, `<system>-data-test`, `<system>-data-open`, and
-  `<system>-data-ip`. Today the systems are `codex` and `dcis`. Future systems such as Torgen follow the same pattern.
-. Tests outside the data variant modules use only synthetic data from `<system>-data-test`.
-. Only `<system>-data-open` and `<system>-data-ip` check real data. Each of them, and `<system>-data-test`, checks the
-  expected scope of its own data.
-. Protected data exists only in the private repository `torg-data`. The public repository contains no string longer
-  than 30 characters that comes from protected data.
+  `<system>-data-closed`. Today the systems are `codex` and `dcis`. Future systems such as Torgen follow the same
+  pattern.
+. Tests outside the data variant modules use only synthetic data from
+  `<system>-data-test`.
+. Only `<system>-data-open` and `<system>-data-closed` check real data. Each of them, and `<system>-data-test`, checks
+  the expected scope of its own data.
+. Protected data exists only in the private repository `torg-data-closed`. The public repository contains no string
+  longer than 30 characters that comes from protected data.
 . One generic database updater job per system migrates the database. It mounts two images: the schema image and one
-  data image. The variants `open` and `ip` differ only in the data image that the job references.
+  data image. The variants `open` and `closed` differ only in the data image that the job references.
 . No application migrates its database. The application jars contain no `liquibase-core`.
 
 == Non-Goals
@@ -99,7 +101,7 @@ module are no better than two modules.
 production, and the production master changes.
 
 | Separate modules per data variant
-| `<system>-data-test`, `<system>-data-open`, and `<system>-data-ip` are normal modules next to `<system>-data`.
+| `<system>-data-test`, `<system>-data-open`, and `<system>-data-closed` are normal modules next to `<system>-data`.
 | Chosen. Maven resolves normal dependencies in every phase, and each module has one purpose.
 |===
 
@@ -129,11 +131,11 @@ The following table compares the places where protected data is built.
 | Approach | Description | Assessment
 
 | Public CI builds the full image
-| The public CI loads the protected artifact with a token and builds the `ip` image.
+| The public CI loads the protected artifact with a token and builds the `closed` image.
 | Rejected. Pull requests from forks can read the Maven cache of the default branch, and logs are public.
 
 | Private repository builds the protected image
-| The private repository `torg-data` reads the public artifacts and builds the `ip` images.
+| The private repository `torg-data-closed` reads the public artifacts and builds the `closed` images.
 | Chosen. The public repository needs no token and never sees protected data.
 |===
 
@@ -156,22 +158,24 @@ master changelog. No data. `liquibase-core` in scope `provided`.
 
 | `<system>-data-test`
 | public
-| Synthetic test data and the test master changelog. Checks of the scope of the test data.
+| Synthetic test data and the test master changelog. Checks of the scope of the test data. For the Torg Codex, also
+synthetic articles for the tests of `torg-codex`.
 | jar, used in scope `test` only
 
 | `<system>-data-open`
 | public
 | Open data: data that is not protected intellectual property, for example the committed publications and decks of
-the Torg Codex. The open master changelog and the checks of the open data. Depends on `<system>-data` and
-`<system>-application`.
+the Torg Codex. For the Torg Codex, also the credits article `credits.md` ({adr-045}). The open master changelog and
+the checks of the open data. Depends on `<system>-data` and `<system>-application`.
 | image `<system>-data-open`
 
-| `<system>-data-ip`
-| private (`torg-data`)
+| `<system>-data-closed`
+| private (`torg-data-closed`)
 | Protected data: the proprietary data loads, the per-publication loads ({adr-037}), the gated publication assets
-({adr-046}, with Git LFS), the protected articles ({adr-045}), and the characterization fixtures. The ip master changelog and the checks of the protected data. Depends on `<system>-data-open`,
-`<system>-data`, and `<system>-application`.
-| image `<system>-data-ip`
+({adr-046}, with Git LFS), the protected articles ({adr-045}), and the characterization fixtures. The closed master
+changelog and the checks of
+the protected data. Depends on `<system>-data-open`, `<system>-data`, and `<system>-application`.
+| image `<system>-data-closed`
 |===
 
 The following diagram shows the dependencies. Dashed arrows are test-scope dependencies.
@@ -191,21 +195,21 @@ package "public repository" {
   [«system»-data-open\nopen data, checks] as open
   artifact "«system»-data-open\nimage" as openImage
 }
-package "private repository torg-data" {
-  [«system»-data-ip\nprotected data, checks] as ip
-  artifact "«system»-data-ip\nimage" as ipImage
+package "private repository torg-data-closed" {
+  [«system»-data-closed\nprotected data, checks] as closed
+  artifact "«system»-data-closed\nimage" as closedImage
 }
 app --> data
 app ..> test : test
 test --> data
 open --> data
 open --> appl
-ip --> open
-ip --> appl
+closed --> open
+closed --> appl
 data --> schemaImage : bundle
 open --> openImage : bundle
-ip --> ipImage : bundle
-openImage <-- ipImage : FROM
+closed --> closedImage : bundle
+openImage <-- closedImage : FROM
 @enduml
 ----
 
@@ -213,7 +217,7 @@ openImage <-- ipImage : FROM
 
 * **Paths stay.** Every changelog and data file keeps its path below `db/` on the classpath. Moving a file into
   another module MUST NOT change this path. The implementation proves it: the changeset identities after a full
-  update with the new `ip` bundle equal those of the current production database.
+  update with the new `closed` bundle equal those of the current production database.
 * **Schema master.** `<system>-data` provides a master changelog with all schema changesets in their order. The
   existing `liquibase/catalog-schema-only.yaml` of the Torg Codex becomes this master.
 * **Variant masters.** Each variant module has its own master changelog. It includes the schema changesets of
@@ -224,10 +228,10 @@ openImage <-- ipImage : FROM
   master completely and in the same order.
 * **Changelog guards per module.** Each module with changelogs keeps its own manifest of file checksums and its own
   append-only list of changeset identities, as `LiquibaseChangelogGuardTest` does today. The guard of the protected
-  changelogs moves to `<system>-data-ip`.
+  changelogs moves to `<system>-data-closed`.
 * **Proof of stable identities.** The project owner provides a read-only export of `DATABASECHANGELOG` (file name,
   `id`, author) from `torg-codex-ng` and `torg-codex-ng-dev`. The implementation completes the identity lists from
-  it and compares them with a full update of the new `ip` bundle. The current list lacks, for example,
+  it and compares them with a full update of the new `closed` bundle. The current list lacks, for example,
   `2026-12-15-001-migrate`, `2026-12-15-002-migrate`, and the changesets of `torg-images`.
 * **Core module changelogs.** The schema master includes the changelogs of shared core modules, today
   `torg-images`. The schema image bundles them together with the changelogs of `<system>-data`.
@@ -247,25 +251,26 @@ openImage <-- ipImage : FROM
   changes the scope fails there first.
 * **Own data for special cases.** An integration test MAY add its own rows with `@Sql` scripts or in code. A test of
   a mechanism, such as paging together with censoring, generates its data in code and checks counts only.
-* **DCIS.** `dcis-data-open` and `dcis-data-ip` are created now, even while they hold no data. The database
-  updater job for DCIS follows when DCIS is rolled out through GitOps. The synthetic operatives are invented persons. Test owners use invented account names; the real account
+* **DCIS.** `dcis-data-open` and `dcis-data-closed` are created now, even while they hold no data. The database
+updater job for DCIS follows when DCIS is rolled out through GitOps. The synthetic operatives are invented persons.
+  Test owners use invented account names; the real account
   names in the current tests are replaced.
 
 === Data Checks
 
-* **Scope of the data.** `<system>-data-test`, `<system>-data-open`, and `<system>-data-ip` each check the expected
+* **Scope of the data.** `<system>-data-test`, `<system>-data-open`, and `<system>-data-closed` each check the expected
   scope of their own data, for example the counts per area.
-* **Through the application layer.** The checks of `<system>-data-open` and `<system>-data-ip` call the use cases of
+* **Through the application layer.** The checks of `<system>-data-open` and `<system>-data-closed` call the use cases of
   `<system>-application` with the persistence adapters of `<system>-data` directly, without HTTP and without the web
   layer. They check that the data is there and correct, for example the catalog corrections, the Aysle supplement,
   and the new publications.
-* **Characterization.** The characterization fixtures move to `<system>-data-ip`. They are recorded again at the
+* **Characterization.** The characterization fixtures move to `<system>-data-closed`. They are recorded again at the
   level of the application ports, because the checks no longer run the web layer.
 * **Censoring and DRM.** Whether the API or the UI censors correctly is tested only with synthetic data, in the
   application module and in `<system>-application`. Data checks do not test censoring.
 * **Database.** The checks run against a database that the variant master builds. Apart from these checks, only
   smoke tests during a deployment use production data.
-* **No protected text in public repositories.** A recurring check in the CI of `torg-data` searches the public
+* **No protected text in public repositories.** A recurring check in the CI of `torg-data-closed` searches the public
   repository for strings longer than 30 characters from the protected data. Titles and product identifiers of
   publications are public listings and do not count as protected.
 
@@ -276,14 +281,16 @@ openImage <-- ipImage : FROM
 ** `<system>-data` builds the schema image `<system>-data-schema`. It holds the schema changelogs and the schema
    master below `/schema/db/`, and the jar of `<system>-data` with the custom changes below `/schema/lib/`.
 ** `<system>-data-open` builds the data image `<system>-data-open`. It holds the open master and the open data files
-   below `/data/db/`.
-** `<system>-data-ip` builds the data image `<system>-data-ip` `FROM` the `open` image of the same version and adds
-   the ip master and the protected data files. For the Torg Codex, it also holds the gated assets below
+   below `/data/db/`. For the Torg Codex, it also holds the credits below `/data/articles/`.
+** `<system>-data-closed` builds the data image `<system>-data-closed` `FROM` the `open` image of the same version and
+   adds the closed master and the protected data files. For the Torg Codex, it also holds the gated assets below
    `/data/gated/` and the protected articles below `/data/articles/`.
+** The build of the closed image checks the closed articles against the open articles (file names, slugs, and ids)
+   and fails on a duplicate, because image layers replace files of the same name silently.
 * **Generic job.** A Kubernetes job runs the generic image `quay.io/paladinsinn/db-updater`. It mounts the schema
   image at `/schema` and one data image at `/data`, both as image volumes. The database updater adds the jars below
   `/schema/lib/` to its class path and resolves changelogs from both roots, so every file keeps its path below `db/`.
-  It runs the master of the data image. The variants `open` and `ip` differ only in the reference to the data image.
+  It runs the master of the data image. The variants `open` and `closed` differ only in the reference to the data image.
   If a cluster cannot mount images, init containers copy both bundles into `emptyDir` volumes.
 * **Compatible versions.** The schema has the version of its application, because both come from one release.
   Data images have versions of their own. Each data image declares the schema versions it applies to, as an image
@@ -294,43 +301,50 @@ openImage <-- ipImage : FROM
 * **Applications.** The applications contain no `liquibase-core` and no `spring.liquibase` properties. Spring Boot
   therefore cannot run Liquibase at startup. This also applies to DCIS, which migrates at startup today.
 * **Local development.** `docker-compose.yaml` runs the database updater with the schema image and the `open` image
-  before the applications start. A developer with access to `torg-data` uses the `ip` image instead.
+  before the applications start. A developer with access to `torg-data-closed` uses the `closed` image instead.
 
-=== Protected Files for the Application
+=== Files for the Application
 
-The Torg Codex application also reads protected files at runtime. Both come from the data image `codex-data-ip`:
+The Torg Codex application also reads files from a data image at runtime:
 
-* **Gated assets.** The `torg-codex` pod mounts the data image `codex-data-ip` as a read-only image volume.
-  `torg.codex.gated.location` is `file:/data/gated/` ({adr-046}). The separate asset image is dropped.
-* **Protected articles.** The application reads them directly from the same image volume; nothing is copied. A
-  startup listener checks the directory that `torg.codex.articles.protected-location` in `application.yaml` names,
-  in the cluster `/data/articles/`. It reads the articles there with the parser of {adr-045} and merges them in memory with
-  the open articles of the classpath. The merge is ephemeral and writes nothing. Without the property or the
-  directory, the application serves only the open articles. Duplicate slugs or ids fail loudly.
-* **Open variant.** A pod with the open data only has neither gated assets nor protected articles.
-* **Tests.** Tests of the listener use a temporary directory with synthetic articles.
+* **One data image per pod.** Every `torg-codex` pod mounts exactly one data image, open or closed, as a read-only
+  image volume. A Kubernetes volume mount hides the content of the container image at that path, and it does not
+  merge. The closed image therefore contains the content of the open image, because it is built `FROM` it.
+* **Gated assets.** `torg.codex.gated.location` is configurable. The default is `classpath:gated/`, and the cluster
+  sets `file:/data/gated/` ({adr-046}). The separate asset image is dropped.
+* **Articles.** `changelog.md` and `imprint.md` stay in the application `torg-codex` on the classpath (`articles/`).
+  `credits.md` lives in `codex-data-open` and the protected articles live in `codex-data-closed`. The application
+  reads the classpath articles and the directory that `torg.codex.articles.location` names, in the cluster
+  `/data/articles/`. It parses both with the parser of {adr-045} and merges them in memory. The merge is ephemeral
+  and writes nothing.
+* **Duplicates.** Duplicate slugs or ids fail loudly at startup. In addition, the build of the closed image checks
+  for duplicates (see above).
+* **Open variant.** A pod with the open data image has the open articles (the credits), no gated assets, and no
+  protected articles.
+* **Tests.** Tests of the application use the synthetic articles of `codex-data-test` or a temporary directory with
+  synthetic articles.
 
 === Repositories, CI, and Releases
 
-* **Private repository.** `Paladins-Inn/torg-data` is private and uses Git LFS. It holds `codex-data-ip` and
-  `dcis-data-ip`. The project owner creates it. Changes to the generic database updater are prepared by the builder
+* **Private repository.** `Paladins-Inn/torg-data-closed` is private and uses Git LFS. It holds `codex-data-closed` and
+  `dcis-data-closed`. The project owner creates it. Changes to the generic database updater are prepared by the builder
   and released after the approval of the project owner.
-* **Separate workflows.** Each system has its own workflow in `torg-data` with path filters and its own release
-  tags, for example `codex-data-ip/v1.5.0`. The data of the systems have different release dates.
+* **Separate workflows.** Each system has its own workflow in `torg-data-closed` with path filters and its own release
+  tags, for example `codex-data-closed/v1.5.0`. The data of the systems have different release dates.
 * **Independent data versions.** The data of a system can be released without a release of its application, for
-  example a new publication. The compatibility resolves from the data image (`open` or `ip`) to the schema version,
+  example a new publication. The compatibility resolves from the data image (`open` or `closed`) to the schema version,
   and the schema version equals the application version.
 * **Compatibility configuration.** Each data module keeps a configuration of the schema versions it applies to. The
-  documentation of `torg-data` and of `<system>-data-open` lists which data version applies to which application
+  documentation of `torg-data-closed` and of `<system>-data-open` lists which data version applies to which application
   version. A deployment references the application image, the schema image of the same version, and a compatible
   data image.
 * **Snapshots.** The public CI publishes snapshots of `<system>-data`, `<system>-data-open`, and
-  `<system>-application` from `main`. `torg-data` checks the protected data against them before an application
+  `<system>-application` from `main`. `torg-data-closed` checks the protected data against them before an application
   release.
 * **Public artifacts.** The public CI publishes `<system>-data` and `<system>-data-open` to GitHub Packages. The
-  workflows of `torg-data` read them with a token that exists only in `torg-data`.
+  workflows of `torg-data-closed` read them with a token that exists only in `torg-data-closed`.
 * **No protected data in public CI.** The public CI builds and checks only public modules. It holds no token for
-  `torg-data`.
+  `torg-data-closed`.
 
 === Tests to Move or Convert
 
@@ -347,7 +361,7 @@ The following table maps the tests that use real data today. Paths are relative 
 
 | `PersistenceEquivalenceIT`, `PersistedDataSnapshotComparisonTest`
 | committed and proprietary data
-| checks in `codex-data-open` and `codex-data-ip`
+| checks in `codex-data-open` and `codex-data-closed`
 
 | `DeckArchiveDownloadTest`, `DeckCensoringDifferentialTest`, `PublicationDeckSectionTest`,
 `HomePublicationThumbnailsTest`, `PublicationOverviewTilesTest`, `HomeCategoryCardsTest`
@@ -361,16 +375,16 @@ The following table maps the tests that use real data today. Paths are relative 
 | `AysleSourcebookSupplementTest`, `CatalogCorrectionsTest`, `NewPublicationsTest`, the proprietary part of
 `LiquibaseImportIT`
 | proprietary data
-| checks in `codex-data-ip`
+| checks in `codex-data-closed`
 
 | `CharacterizationReplayTest`, `CharacterizationFixtureCaptureTest`, the 112 fixtures below
 `torg-codex/src/test/resources/characterization/`
 | proprietary data
-| checks in `codex-data-ip` at the level of the application ports, fixtures recorded again
+| checks in `codex-data-closed` at the level of the application ports, fixtures recorded again
 
 | `DeckAssetConsistencyTest`
 | gated assets
-| checks in `codex-data-ip`
+| checks in `codex-data-closed`
 
 | Tests with `@Sql` seeds on the full master, such as `CodexWebUiDifferentialTest` and `CatalogRoutesIT`
 | seeds on top of all loaded data
@@ -383,7 +397,7 @@ The following table maps the tests that use real data today. Paths are relative 
 
 === Leak
 
-The characterization fixtures move to `codex-data-ip`. The project owner removes them from the history of the
+The characterization fixtures move to `codex-data-closed`. The project owner removes them from the history of the
 public repository by a local history rewrite and by deleting and recreating the GitHub repository.
 
 == Work Packages
@@ -406,32 +420,35 @@ other affected ADRs and concepts.
 | `codex-data-test`: synthetic base data, test master, scope checks. Consumers switch to it; tests convert.
 | D1
 
-| D3
-| `codex-data-open`: open data, open master, guard, checks, image.
-| D1
-
-| D4
-| `torg-data` with `codex-data-ip`: protected data, gated assets (Git LFS), protected articles, fixtures, checks,
-image, workflow. Leak closure.
-| D2, D3, private repository
+| D3 + D4
+| One package. `codex-data-open`: open data, the credits article, open master, guard, checks, image. `torg-data-closed`
+with `codex-data-closed`: protected data, gated assets (Git LFS), protected articles, fixtures, checks, image,
+workflow, and the duplicate check of the articles. Leak closure.
+| D1, D2, private repository
 
 | D5
-| DCIS: `dcis-data-test`, `dcis-data-open`, `dcis-data-ip`, synthetic operatives, application without Liquibase.
+| DCIS: `dcis-data-test`, `dcis-data-open`, `dcis-data-closed`, synthetic operatives, application without Liquibase.
 | D1
 
 | D6
-| `torg-codex`: startup listener for protected articles, configuration of the gated and article locations, pod with
-the image volume of the data image `codex-data-ip`.
-| D4
+| `torg-codex`: the application reads the classpath articles and the directory `torg.codex.articles.location` and
+merges them in memory; configurable `torg.codex.gated.location`; pod mount of the data image.
+| D3 + D4
 
 | D7
 | Database updater with two changelog roots and an extra class path; schema images; jobs in the GitOps repository,
 first in `torg-codex-ng-dev`.
-| D3, D4, D5
+| D3 + D4, D5
 
 | D8
 | Clean-up: `ProprietaryCatalogData`, `liquibase.resource.path`, `catalog-schema-only.yaml` in its old place.
-| D2 to D5
+| D2, D3 + D4, D5
+
+| D9
+| Reader page "Data updates". It lists the applied data changesets from `DATABASECHANGELOG` through the existing
+read-only JPA entity `de.kaiserpfalz.liquibase.DatabaseChangeLog` in `codex-data` and a driven port in
+`codex-application`. Its own spec and ADR change follow later.
+| D3 + D4
 |===
 
 == Left to the Builder

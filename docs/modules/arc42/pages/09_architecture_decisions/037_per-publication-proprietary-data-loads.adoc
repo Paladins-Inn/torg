@@ -37,11 +37,11 @@ New publications, such as Infiniverse titles, still need to be added to the cata
 
 . **One directory per publication.** The data of a newly added publication lives in its own directory
   `db/load/<name>/`, for example `db/load/alternative-home-rules/`. Like the other protected data, the directory
-  lives in the module `codex-data-ip` in the private repository `torg-data` ({adr-047}).
+  lives in the module `codex-data-closed` in the private repository `torg-data-closed` ({adr-047}).
 . **Changelogs in the directory.** The initial load is the changelog `<name>.yaml` with the changeset
   `<name>-001` (for example `alternative-home-rules-001`). Later corrections are separate changelogs
   `<name>-NNN.yaml` with the changeset `<name>-NNN` in the same directory (for example
-  `alternative-home-rules-002.yaml`); applied changelogs are never edited. The master changelog of `codex-data-ip`
+  `alternative-home-rules-002.yaml`); applied changelogs are never edited. The master changelog of `codex-data-closed`
   includes each of them, in order and after all other changelogs ({adr-047}).
 . **Current schema format.** The CSV files of such a directory match the *current* schema: one CSV per table,
   including the collection tables (`torg_perk_cosms`, `torg_threat_cosms`, `torg_entry_tag`, …). No staging or
@@ -59,7 +59,7 @@ New publications, such as Infiniverse titles, still need to be added to the cata
   of reprints, values the original import dropped, entries found missing by the PDF analysis) are regular dated
   migrate changesets in `db/changelog/` (decision of 2026-12-15, first `2026-12-15-003-migrate` to
   `2026-12-15-008-migrate`), included after the publication loads that existed when they were written. Publication
-  loads added later follow them in the master changelog of `codex-data-ip`, because they may assign entries the
+  loads added later follow them in the master changelog of `codex-data-closed`, because they may assign entries the
   corrections created.
   A book that prints a threat with other values
   than the catalog gets its own entry named after the book (for example `TSE Assault Drone (RoP)`), and the book is
@@ -69,11 +69,11 @@ New publications, such as Infiniverse titles, still need to be added to the cata
   as ran without changes on databases without catalog data. Since `2026-12-15-003-migrate`, catalog ids are unique
   across all entity tables; corrections address entries by table and id.
 . **Data changesets of the catalog stay private.** Corrections and other data changesets of the catalog live in
-  `codex-data-ip` like the per-publication directories and are never published, whether they carry catalog content
+  `codex-data-closed` like the per-publication directories and are never published, whether they carry catalog content
   (stat blocks, perks, equipment, entries transcribed from the books) or only ids, assignments and guarded updates,
   which still reveal values from the books (decision of 2026-12-15; today `2026-12-15-001-migrate` to
   `2026-12-15-009-migrate`). Such a changeset keeps its path `db/changelog/` on the classpath, so its changeset
-  identity does not change. Only the master changelog of `codex-data-ip` includes it ({adr-047}).
+  identity does not change. Only the master changelog of `codex-data-closed` includes it ({adr-047}).
 . **Guard tests.** `LiquibaseChangelogGuardTest` treats every changelog below such a directory, and every changelog
   the master changelog includes with `errorIfMissing: false`, like `load/torg-data-load.yaml`: its manifest entry and
   its changeset identities are checked only when the file is present.

@@ -105,7 +105,7 @@ The following table describes the classes and interfaces of the data model.
 | Liquibase changesets
 | Base schema: `torg-data-entity.yaml`. +
   Data imports: `torg-free-load.yaml` (open data) belongs to `codex-data-open`, and `torg-data-load.yaml`
-  (protected data) belongs to `codex-data-ip` ({adr-047}). +
+  (protected data) belongs to `codex-data-closed` ({adr-047}). +
   Later data correction: `data-fix-lists.yaml`. It normalises cosm slugs, creates and fills the reference
   collections, converts fully encoded prose lists with `ProseListToMarkdownChange`, and finally removes the old
   scalar columns.

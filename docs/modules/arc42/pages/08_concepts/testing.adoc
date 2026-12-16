@@ -9,7 +9,7 @@ implementation. In this page, `<system>` stands for the name of a system, today 
 == Principles
 
 * **Synthetic data only.** Tests use synthetic data. Production data appears only in the data checks of
-  `<system>-data-open` and `<system>-data-ip` and in smoke tests during a deployment ({adr-047}). This follows
+  `<system>-data-open` and `<system>-data-closed` and in smoke tests during a deployment ({adr-047}). This follows
   ISO/IEC 27002 control 8.33 ({iso-27002}) and NIST SP 800-53 control SA-3(2) ({nist-800-53}).
 * **Deterministic.** A test gives the same result on every machine and in every order. It depends on no external
   service (use WireMock, see xref:08_concepts/wiremock.adoc[WireMock]) and on no data that a machine happens to have.
@@ -52,7 +52,7 @@ The following table describes the kinds of tests and their data.
 | Data check
 | The scope and the consistency of a data set.
 | The data set of the module.
-| `<system>-data-test`, `<system>-data-open`, `<system>-data-ip`
+| `<system>-data-test`, `<system>-data-open`, `<system>-data-closed`
 
 | Smoke test
 | A deployed system answers as expected.
@@ -65,8 +65,9 @@ The following table describes the kinds of tests and their data.
 === Where the Data Lives
 
 * `<system>-data-test` holds the synthetic base data and a test master changelog. The master builds the schema of
-  `<system>-data` and appends the synthetic data.
-* `<system>-data-open` holds the open data, and `<system>-data-ip` holds the protected data. Only their own data
+  `<system>-data` and appends the synthetic data. For the Torg Codex, it also provides synthetic articles for the
+  tests of `torg-codex`.
+* `<system>-data-open` holds the open data, and `<system>-data-closed` holds the protected data. Only their own data
   checks use them.
 * Unit and mechanism tests need no database and no shared data.
 
@@ -237,13 +238,13 @@ void ownerTablePagesAndAllPagesHoldExactlyTheAccessibleEntries() {
 
 === Data Check of the Protected Data
 
-A data check in `codex-data-ip` builds the database with the ip master changelog and checks the scope of the loaded
-data:
+A data check in `codex-data-closed` builds the database with the closed master changelog and checks the scope of the
+loaded data:
 
 [source,java]
 ----
 @SpringBootTest(classes = DataCheckApplication.class,
-        properties = "spring.liquibase.change-log=classpath:db/changelog/codex-ip.changelog-master.yaml")
+        properties = "spring.liquibase.change-log=classpath:db/changelog/codex-closed.changelog-master.yaml")
 class AysleSourcebookDataCheckIT {
 
     @Autowired
@@ -260,7 +261,7 @@ class AysleSourcebookDataCheckIT {
 
 === Database Updater Job
 
-The database updater job mounts the schema image and one data image. The `open` and `ip` variants differ only in the
+The database updater job mounts the schema image and one data image. The `open` and `closed` variants differ only in the
 reference of the volume `data`:
 
 [source,yaml]

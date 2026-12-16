@@ -30,8 +30,10 @@ because the CSV of changeset `2` must never change ({adr-011}, {adr-037}). The c
 
 == Decision
 
-. **Markdown files.** Every article is a file `codex-root/torg-codex/src/main/resources/articles/<slug>.md`. The file
-  name is the slug. A YAML front matter between two `---` lines carries the stable `id` (the UUID of the former
+. **Markdown files.** Every article is a file `<slug>.md`. The file name is the slug. The articles that belong to
+  the application, `changelog.md` and `imprint.md`, live in
+  `codex-root/torg-codex/src/main/resources/articles/`. Other articles live in data modules (decision items 8
+  and 9). A YAML front matter between two `---` lines carries the stable `id` (the UUID of the former
   database row) and the displayed `title`:
 +
 [source,markdown]
@@ -49,8 +51,9 @@ any catalog text and is censored through the current user's `Censor` (`<IF:...>`
 . **No catalog area.** `CatalogArea.ARTICLE` is removed. Articles appear neither in categories, sidebar, home tiles,
   tags ({adr-035}), `[BLOCK:...]` tokens ({adr-030}), Discord choices ({adr-038}) nor in the admin editor.
 . **Read-only repository.** `ClassPathArticleRepository` (driven port `ArticleRepositoryPort`) reads
-  `classpath*:articles/*.md` like a read-only table and caches the parsed list (Spring cache `articles`). Duplicate
-  slugs or ids and files without valid front matter fail loudly. The driving port `ArticleQuery`
+  `classpath*:articles/*.md` and the directory that `torg.codex.articles.location` names (decision item 9) like a
+  read-only table and caches the parsed list (Spring cache `articles`). Duplicate slugs or ids and files without
+  valid front matter fail loudly. The driving port `ArticleQuery`
   (`ArticleQueryService`) lists by title and looks up by id or slug.
 . **Reader pages.** `CodexArticleController` serves `GET /articles/<slug>`; there is no `/articles` index. The
   "Reference" section of the reader sidebar links the changelog and the credits; the footer links the imprint
@@ -69,15 +72,22 @@ any catalog text and is censored through the current user's `Censor` (`<IF:...>`
 . **Database.** `torg_article` stays until a later contract changeset. For migration purposes
   `2026-12-15-001-migrate` copies the 1.3.1 changelog into the Changelog row; `2026-12-15-002-migrate` removes the
   orphaned tag assignments of the article area. The application no longer reads the table.
-. **Protected articles.** An article that quotes sourcebook rules, such as `special-possibility-tokens.md`, is
-  protected data ({adr-047}). It lives in `codex-data-ip` in the private repository `torg-data`, and the data image
-  `codex-data-ip` ships it below `/data/articles/`. The `torg-codex` pod mounts this image as a read-only image
-  volume ({adr-046}), and the application reads the articles directly from it.
-. **Merge at startup.** A startup listener checks the directory that `torg.codex.articles.protected-location` in
-  `application.yaml` names. If the directory exists, the listener reads its articles with the same parser and merges
-  them in memory with the open articles of the classpath. The merge is ephemeral: nothing is written to the
-  classpath, the database, or the directory. Without the property or the directory, only the open articles are
-  served. Duplicate slugs or ids across both sources fail loudly, as within one source.
+. **Articles in data images.** The credits (`credits.md`) live in `codex-data-open`, and the data image
+  `codex-data-open` ships them below `/data/articles/`. The protected articles, such as
+  `special-possibility-tokens.md`, are protected data ({adr-047}). They live in `codex-data-closed` in the private
+  repository `torg-data-closed`, and the data image `codex-data-closed` ships them below `/data/articles/`. The
+  closed image is built `FROM` the open image, so it also holds the credits. Every `torg-codex` pod mounts exactly
+  one data image, open or closed, as a read-only image volume ({adr-046}). A volume mount hides the content of the
+  container image at its path and does not merge with it. The application reads the articles directly from the
+  volume.
+. **Merge in memory.** The application reads the articles of the classpath (`articles/`) and the directory that
+  `torg.codex.articles.location` names in `application.yaml`, in the cluster `/data/articles/`. It parses both
+  with the same parser and merges them in memory. The merge is ephemeral: nothing is written to the classpath, the
+  database, or the directory. Without the property or the directory, only the articles of the classpath are served.
+  Duplicate slugs or ids across both sources fail loudly at startup, as within one source.
+. **Duplicate check at build time.** Image layers replace files of the same name silently. The build of the closed
+  data image therefore checks the closed articles against the open articles (file names, slugs, and ids) and fails
+  on a duplicate.
 . **Local images.** Article and catalog markup reference local images as `/static/...`, the only image source the
   sanitizer accepts. A resource handler serves `classpath:/static/` also below `/static/**`.
 
@@ -90,8 +100,12 @@ any catalog text and is censored through the current user's `Censor` (`<IF:...>`
 * API clients keep working with the same ids. Clients writing articles through the admin API get `410` and have to
   be changed before the sunset date, after which the deprecated operations are removed from the contract.
 * The database article data and its loader stay untouched, so a rollback to 1.3.0 still finds its rows.
-* Protected articles reach the pod only through the data image `codex-data-ip` ({adr-047}). A pod with the open data
-  only serves the open articles.
+* Protected articles reach the pod only through the data image `codex-data-closed` ({adr-047}). A pod with the open
+  data image serves the articles of the classpath and the credits, but no protected articles.
+* The credits change with `codex-data-open`, and the changelog and the imprint change with the application. A change
+  of the credits no longer needs an application release.
+* A duplicate between open and closed articles fails the build of the closed image and, as a second guard, the
+  start of the application.
 
 == Changelog
 
@@ -101,6 +115,12 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-16
+| Project owner decision: `changelog.md` and `imprint.md` stay in `torg-codex`, `credits.md` moves to
+`codex-data-open`, and the protected articles live in `codex-data-closed`. The application merges the articles of
+the classpath with the directory `torg.codex.articles.location` (renamed from `torg.codex.articles.protected-location`)
+in memory; the build of the closed image checks for duplicates. The module `codex-data-ip` is renamed
+`codex-data-closed`, and the repository `torg-data` is renamed `torg-data-closed`.
 | 2026-12-16
 | Follows {adr-047}: protected articles move into the data image `codex-data-ip`, the application reads them from
 its image volume, and a startup listener merges them in memory with the open articles.

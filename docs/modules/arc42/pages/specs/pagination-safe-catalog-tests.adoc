@@ -80,7 +80,7 @@ The risk lies in the tests, not in the architecture:
 
 * Paging does not move to the application layer.
 * Production code does not change.
-* Tests use only synthetic data. Only the data checks of `codex-data-open` and `codex-data-ip` use real data
+* Tests use only synthetic data. Only the data checks of `codex-data-open` and `codex-data-closed` use real data
   ({adr-047}).
 
 == Anti-Goals

@@ -173,10 +173,10 @@ checkout and is reconstructed by a committed import script
 (`codex-root/codex-data/orig-data/import-scripts/decks_import.py`), never pushed to the public repository. The two CSVs
 the script emits (`torg_deck.csv`, `torg_deck_card.csv`) are deck *metadata* only -- no artwork, no
 licensed card text -- and are committed as open data in the module `codex-data-open` ({adr-047}). Tests do not read
-them; they use synthetic decks from `codex-data-test`. The gated artwork moves into the module `codex-data-ip`
-of the private repository `torg-data`, which stores it with Git LFS ({adr-046}, {adr-047}). The CI of `torg-data`
-builds the data image `codex-data-ip` with the artwork below `/data/gated/`. The deployable artifacts therefore no
-longer need a full working copy.
+them; they use synthetic decks from `codex-data-test`. The gated artwork moves into the module `codex-data-closed`
+of the private repository `torg-data-closed`, which stores it with Git LFS ({adr-046}, {adr-047}). The CI of
+`torg-data-closed` builds the data image `codex-data-closed` with the artwork below `/data/gated/`. The deployable
+artifacts therefore no longer need a full working copy.
 
 == Consequences
 

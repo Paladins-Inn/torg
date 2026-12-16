@@ -7,11 +7,11 @@ constraints, the decisions, and the work packages. Builders use it to plan and t
 xref:04_solution_strategy/container-image-strategy.adoc[Container Image Strategy] explains the background.
 
 NOTE: {adr-047} no longer plans the module `codex-db`. It decides that `<system>-data` holds the schema, and that the
-data modules `<system>-data-test`, `<system>-data-open`, and `<system>-data-ip` hold the data. The spec
+data modules `<system>-data-test`, `<system>-data-open`, and `<system>-data-closed` hold the data. The spec
 xref:specs/data-management-and-synthetic-test-data.adoc[Data Management and Synthetic Test Data] plans that work. It
 replaces the Liquibase parts of this page, including work package 2. The project owner also decided on 2026-12-16
 that no separate asset image exists. The gated publication assets and the protected articles live in the data image
-`codex-data-ip` ({adr-045}, {adr-046}).
+`codex-data-closed` ({adr-045}, {adr-046}).
 
 == Intent
 
@@ -20,16 +20,16 @@ changelogs, and the data loads. Because the jar of a full working copy contains 
 built twice: once public in CI and once private from a full working copy. Each release pushes approximately 680 MB.
 
 After this work, CI builds the only application image. The proprietary data reaches the cluster only through the
-private data image `codex-data-ip` ({adr-046}, {adr-047}). The database updater job loads its protected data, and
+private data image `codex-data-closed` ({adr-046}, {adr-047}). The database updater job loads its protected data, and
 the pod mounts it as an image volume for the gated publication assets.
 
 == Goals
 
 . The application jar contains no `gated/**`, no `liquibase-core`, and no data loads.
 . The pod of `torg-codex` reads the gated publication assets below `/data/gated/` from the read-only image volume
-  of the data image `codex-data-ip`.
+  of the data image `codex-data-closed`.
 . CI builds the only application image, and the cluster runs it.
-. The data image `codex-data-ip` declares the schema versions it applies to. The schema version equals the version
+. The data image `codex-data-closed` declares the schema versions it applies to. The schema version equals the version
   of `codex-root/torg-codex/pom.xml` ({adr-047}).
 . Changeset identities and checksums stay the same.
 
@@ -58,8 +58,8 @@ The work fails, even if it technically works, if one of these happens:
 * Deck archives check every asset before the first byte, and their bytes stay identical for the same ownership set
   ({adr-032}).
 * Ports live in `codex-application`, and adapters in `torg-codex` ({adr-005}).
-* Applied changesets MUST NOT change ({adr-011}). Protected data exists only in the private repository `torg-data`
-  ({adr-047}).
+* Applied changesets MUST NOT change ({adr-011}). Protected data exists only in the private repository
+  `torg-data-closed` ({adr-047}).
 * Tests cover all code with 100% line, branch, and method coverage. Tests of gated content show an output difference
   between two ownership states (constitution, section VIII).
 * Existing tests change only with the approval of the project owner (constitution, section VIII).
@@ -71,7 +71,7 @@ The work fails, even if it technically works, if one of these happens:
 {adr-046} compares six options for the delivery of the gated publication assets and chooses the image volume. {adr-047}
 keeps the schema in `codex-data` and moves the data into data modules. The strategy page evaluated whether a
 separate asset image and the database updater image merge. The project owner decided on 2026-12-16 to merge the
-assets into the data image `codex-data-ip` ({adr-046}), and the strategy page records the outcome.
+assets into the data image `codex-data-closed` ({adr-046}), and the strategy page records the outcome.
 
 == Decisions
 
@@ -101,9 +101,9 @@ Data] decide this part:
 
 === Images and Build Scripts
 
-* No separate asset image exists. The gated publication assets live with Git LFS in `codex-data-ip` in the private
-  repository `torg-data`. The data image `codex-data-ip` ships them below `/data/gated/` ({adr-046}, {adr-047}).
-  Only the CI of `torg-data` builds this image.
+* No separate asset image exists. The gated publication assets live with Git LFS in `codex-data-closed` in the private
+  repository `torg-data-closed`. The data image `codex-data-closed` ships them below `/data/gated/` ({adr-046},
+  {adr-047}). Only the CI of `torg-data-closed` builds this image.
 * The schema image and the data images of {adr-047} replace `assemble-changelog-bundle.sh`, `build-full-image.sh`,
   the `Dockerfile` of the database updater, and the workflow `torg-codex-db-update.yml`.
 * No local script builds an asset image. The local script `build-and-push-images.sh` is removed after work
@@ -114,10 +114,11 @@ Data] decide this part:
 === Cluster
 
 * The values of `torg-codex-ng-dev` and `torg-codex-ng` add a `mounts` entry with the path `/data`, `readOnly: true`,
-  and the volume source `image` with the data image `codex-data-ip` and a compatible data version.
+  and the volume source `image` with the data image `codex-data-closed` and a compatible data version.
 * The values set `TORG_CODEX_GATED_LOCATION=file:/data/gated/` and remove `SPRING_LIQUIBASE_ENABLED`.
-* The application reads the protected articles directly below `/data/articles/` of the image volume ({adr-045}). The
-  spec xref:specs/data-management-and-synthetic-test-data.adoc[Data Management and Synthetic Test Data] plans this
+* The application reads the articles directly below `/data/articles/` of the image volume and merges them with the
+  articles of the classpath in memory ({adr-045}). The spec
+  xref:specs/data-management-and-synthetic-test-data.adoc[Data Management and Synthetic Test Data] plans this
   part in work package D6.
 * After work package 7, `image.repository` is `quay.io/paladinsinn/torg-codex`.
 
@@ -136,7 +137,7 @@ cloud "quay.io/paladinsinn (public)" {
 }
 
 cloud "Private repository" {
-  artifact "codex-data-ip:<data-version>" as ipImage
+  artifact "codex-data-closed:<data-version>" as closedImage
 }
 
 component "Cluster pandur" {
@@ -155,10 +156,10 @@ component "Cluster pandur" {
 }
 
 appImage --> app : pull
-ipImage --> volume : pull and mount\n(pull secrets of the pod)
+closedImage --> volume : pull and mount\n(pull secrets of the pod)
 updaterImage --> job : pull
 schemaImage --> job : mount /schema
-ipImage --> job : mount /data
+closedImage --> job : mount /data
 job --> db : migrate before the rollout
 app --> db : JPA, ddl-auto validate
 volume --> app : read assets below /data/gated/
@@ -189,12 +190,12 @@ project owner, and each package leaves `./mvnw clean verify` green.
 | 2
 | 4
 | The exclusion of `gated/**` from the jar. The project owner decided on 2026-12-16 to merge the assets into the
-  data image `codex-data-ip`, so this package builds no asset image and no local build script. Work package D4 of
-  the spec xref:specs/data-management-and-synthetic-test-data.adoc[Data Management and Synthetic Test Data] builds
+  data image `codex-data-closed`, so this package builds no asset image and no local build script. Work package D3 +
+  D4 of the spec xref:specs/data-management-and-synthetic-test-data.adoc[Data Management and Synthetic Test Data] builds
   the data image.
-| 1, D4
+| 1, D3 + D4
 | 5
-| GitOps values of `torg-codex-ng-dev`: image volume of the data image `codex-data-ip` at `/data`,
+| GitOps values of `torg-codex-ng-dev`: image volume of the data image `codex-data-closed` at `/data`,
   `TORG_CODEX_GATED_LOCATION=file:/data/gated/`, and removal of `SPRING_LIQUIBASE_ENABLED`. Production follows after
   confirmation.
 | 2, 4
@@ -218,6 +219,6 @@ no difference.
 
 * The names of the adapter class and of its configuration class.
 * The reading API of `GatedAssetPort`, such as a byte array or a stream, within the needs of the deck archives.
-* How the build of the data image `codex-data-ip` keeps the asset layer reproducible, so that a release without
+* How the build of the data image `codex-data-closed` keeps the asset layer reproducible, so that a release without
   asset changes transfers no asset data.
 * The name of the Compose service of the database updater and how it waits for PostgreSQL.

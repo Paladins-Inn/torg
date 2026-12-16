@@ -250,7 +250,7 @@ In case, the created data also belongs to other users accounts (like notes for m
 Tests MUST NOT use production data or real personal data ({adr-047}).
 
 * Synthetic test data contains only invented persons and invented account names, such as `test-owner`.
-* Production data appears only in the data checks of `<system>-data-open` and `<system>-data-ip` and in smoke tests
+* Production data appears only in the data checks of `<system>-data-open` and `<system>-data-closed` and in smoke tests
   during a deployment.
 * This follows the data minimisation and the data protection by design of the GDPR ({gdpr}, Article 5 and
   Article 25).

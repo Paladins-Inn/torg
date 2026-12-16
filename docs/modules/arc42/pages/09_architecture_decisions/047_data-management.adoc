@@ -91,7 +91,7 @@ classpath of the consumers. A custom classifier would also fail, because Maven 3
 only after `package`.
 
 | T3: Separate data modules
-| `<system>-data-test`, `<system>-data-open`, and `<system>-data-ip` are normal modules.
+| `<system>-data-test`, `<system>-data-open`, and `<system>-data-closed` are normal modules.
 | Chosen. Each module has one purpose, and the reactor resolves it in every phase.
 |===
 
@@ -126,7 +126,7 @@ The following table compares the options for building protected data.
 | Rejected. Pull requests from forks can read the Actions cache of the default branch, and the logs are public.
 
 | P2: Private repository
-| The private repository `torg-data` reads the public artifacts and builds the protected images.
+| The private repository `torg-data-closed` reads the public artifacts and builds the protected images.
 | Chosen. The public repository never holds protected data or a token for it.
 |===
 
@@ -135,17 +135,17 @@ The following table compares the options for building protected data.
 . **Data modules.** Every system has four data modules:
 ** `<system>-data`: persistence code, schema changelogs, custom changes, and a schema master changelog. It holds no
    data. `liquibase-core` is a `provided` dependency.
-** `<system>-data-test`: synthetic test data and a test master changelog. All other modules use it in test scope
-   only.
+** `<system>-data-test`: synthetic test data and a test master changelog. For the Torg Codex, it also provides
+   synthetic articles for the tests of `torg-codex`. All other modules use it in test scope only.
 ** `<system>-data-open`: open data, its master changelog, and its checks. Open data is data that is not protected
-   intellectual property.
-** `<system>-data-ip`: protected data, its master changelog, and its checks. It lives in the private repository
-   `Paladins-Inn/torg-data`.
-. **Synthetic data only.** Tests outside `<system>-data-open` and `<system>-data-ip` MUST use only synthetic data.
+   intellectual property. For the Torg Codex, it also holds the credits article `credits.md`.
+** `<system>-data-closed`: protected data, its master changelog, and its checks. It lives in the private repository
+   `Paladins-Inn/torg-data-closed`.
+. **Synthetic data only.** Tests outside `<system>-data-open` and `<system>-data-closed` MUST use only synthetic data.
   Synthetic data MUST NOT contain text from protected publications or real personal data. Only smoke tests during a
   deployment MAY use production data.
-. **Data checks.** `<system>-data-test`, `<system>-data-open`, and `<system>-data-ip` each check the expected scope
-  of their own data. Checks of real data run only in `<system>-data-open` and `<system>-data-ip`. They call the use
+. **Data checks.** `<system>-data-test`, `<system>-data-open`, and `<system>-data-closed` each check the expected scope
+  of their own data. Checks of real data run only in `<system>-data-open` and `<system>-data-closed`. They call the use
   cases of `<system>-application` directly, without HTTP, so these two modules MAY depend on `<system>-application`.
   Censoring and DRM of the API and the UI are tested only with synthetic data.
 . **No protected text in public repositories.** A public repository MUST NOT contain a string longer than 30
@@ -154,8 +154,8 @@ The following table compares the options for building protected data.
   modules. Each variant has its own master changelog, which includes the schema changesets in their production
   order. A guard in each variant module checks this order against the schema master.
 . **Images.** `<system>-data` builds the schema image `<system>-data-schema`. `<system>-data-open` builds the data
-  image `<system>-data-open`. `<system>-data-ip` builds the data image `<system>-data-ip` from the `open` image of the
-  same version.
+  image `<system>-data-open`. `<system>-data-closed` builds the data image `<system>-data-closed` from the `open`
+  image of the same version.
 . **Database updater.** A Kubernetes job runs the generic database updater and mounts the schema image and one data
   image as image volumes ({k8s-image-volume}). The variants differ only in the data image.
 . **Versions.** The schema version equals the version of its application. Data images have versions of their own and
@@ -165,12 +165,20 @@ The following table compares the options for building protected data.
 . **Applications.** No application contains `liquibase-core` or `spring.liquibase` properties. Applications start
   only against a schema that the database updater has migrated, because Hibernate validates the schema
   (`ddl-auto: validate`).
-. **Protected files of the application.** The gated assets ({adr-046}) and the protected articles ({adr-045}) of
-  the Torg Codex are protected data. They live in `codex-data-ip`, and the data image `codex-data-ip` ships them.
-  The application pod mounts this image as a read-only image volume and reads both directly from it. A startup
-  listener merges the protected articles in memory with the open articles.
-. **Repositories and releases.** The public CI builds only the public modules and holds no token for `torg-data`.
-  `torg-data` uses Git LFS, has one workflow per system, and reads the public artifacts and snapshots from GitHub
+. **Files of the application.** The gated assets ({adr-046}) and the protected articles ({adr-045}) of the Torg
+  Codex are protected data. They live in `codex-data-closed`, and the data image `codex-data-closed` ships them
+  below `/data/gated/` and `/data/articles/`. The credits (`credits.md`) live in `codex-data-open`, and the data
+  image `codex-data-open` ships them below `/data/articles/`. The articles `changelog.md` and `imprint.md` stay in
+  the application `torg-codex` on the classpath (`articles/`).
+. **One data image per pod.** Every `torg-codex` pod mounts one data image, open or closed, as a read-only image
+  volume. A Kubernetes volume mount hides the content of the container image at that path and does not merge. The
+  application reads the articles of the classpath and the directory that `torg.codex.articles.location` names, in the
+  cluster `/data/articles/`, and merges them in memory. Duplicate slugs or ids fail loudly at startup. The build of
+  the closed image checks the closed articles against the open articles (file names, slugs, and ids) and fails on a
+  duplicate, because image layers replace files of the same name silently. A pod with the open data image has the
+  open articles, no gated assets, and no protected articles.
+. **Repositories and releases.** The public CI builds only the public modules and holds no token for `torg-data-closed`.
+  `torg-data-closed` uses Git LFS, has one workflow per system, and reads the public artifacts and snapshots from GitHub
   Packages.
 
 The following diagram shows the module dependencies and images of one system. Dashed arrows are test-scope
@@ -191,9 +199,9 @@ package "public repository" {
   artifact "«system»-data-schema\nimage" as schemaImage
   artifact "«system»-data-open\nimage" as openImage
 }
-package "private repository torg-data" {
-  [«system»-data-ip\nprotected data, checks] as ip
-  artifact "«system»-data-ip\nimage" as ipImage
+package "private repository torg-data-closed" {
+  [«system»-data-closed\nprotected data, checks] as closed
+  artifact "«system»-data-closed\nimage" as closedImage
 }
 node "database updater job" as job
 app --> data
@@ -201,22 +209,22 @@ app ..> test : test
 test --> data
 open --> data
 open --> appl
-ip --> open
-ip --> appl
+closed --> open
+closed --> appl
 data --> schemaImage
 open --> openImage
-ip --> ipImage
-openImage <-- ipImage : FROM
+closed --> closedImage
+openImage <-- closedImage : FROM
 job --> schemaImage : /schema
 job --> openImage : /data (open)
-job ..> ipImage : /data (ip)
+job ..> closedImage : /data (closed)
 @enduml
 ----
 
 == Consequences
 
 * Tests give the same result on every machine. Their data is small and known, so absence checks prove something.
-* The protected data leaves the public repository. The characterization fixtures move to `codex-data-ip`, and the
+* The protected data leaves the public repository. The characterization fixtures move to `codex-data-closed`, and the
   project owner removes them from the history of the public repository.
 * The application jars contain changelog files and custom change classes, but no `liquibase-core`. The GitOps values
   no longer need `SPRING_LIQUIBASE_ENABLED`.
@@ -230,7 +238,7 @@ job ..> ipImage : /data (ip)
 * The constitution (module table and sections IV and VIII), {adr-011}, {adr-032}, {adr-033}, {adr-036}, {adr-037},
   {adr-039}, {adr-046}, and the concepts xref:08_concepts/db-migrations.adoc[Database Migrations] and
   xref:08_concepts/data-protection.adoc[Data Protection] follow this decision.
-* Developers without access to `torg-data` run the applications locally with the open data.
+* Developers without access to `torg-data-closed` run the applications locally with the open data.
 
 == Changelog
 
@@ -240,6 +248,13 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-16
+| Project owner decisions: the protected data module `<system>-data-ip` is renamed `<system>-data-closed`
+(image `<system>-data-closed`, release tags `codex-data-closed/v<version>`), and the private repository `torg-data`
+is renamed `torg-data-closed`. The articles `changelog.md` and `imprint.md` stay in `torg-codex`, `credits.md`
+moves to `codex-data-open`, and the protected articles live in `codex-data-closed`. The application merges the
+classpath articles with the directory `torg.codex.articles.location` in memory, and the build of the closed image
+checks for duplicate articles. `<system>-data-test` also provides synthetic articles for the tests of `torg-codex`.
 | 2026-12-16
 | Extended to the data management of every system, including the gated assets and the protected articles: four data modules, synthetic test data only, open and protected
 data images, schema in `<system>-data`, private repository `torg-data`. Replaces the planned module `codex-db`.

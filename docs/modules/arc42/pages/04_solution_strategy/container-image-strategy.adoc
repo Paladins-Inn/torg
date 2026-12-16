@@ -3,7 +3,7 @@ include::partial$config.adoc[]
 
 This page discusses how the Torg Codex is packaged into container images and how its proprietary data reaches the
 cluster. It explains why the application image is built twice today and how {adr-046} and {adr-047} lead to one
-application build. It also records why the gated publication assets joined the data image `codex-data-ip` instead
+application build. It also records why the gated publication assets joined the data image `codex-data-closed` instead
 of a separate asset image. The page is a discussion, not a binding concept: the ADRs record the decisions, and the
 specs xref:specs/lean-application-image.adoc[Lean Application Image] and
 xref:specs/data-management-and-synthetic-test-data.adoc[Data Management and Synthetic Test Data] plan the work.
@@ -14,16 +14,18 @@ This page uses the following terms:
 
 * **Proprietary data:** licensed content that git ignores and that only a full working copy contains today: the
   gated publication assets, the protected articles, the catalog data loads, and the data changesets of the catalog
-  ({adr-037}). {adr-047} calls all of it protected data and moves it into the module `codex-data-ip` of the private
-  repository `torg-data`.
+  ({adr-037}). {adr-047} calls all of it protected data and moves it into the module `codex-data-closed` of the private
+  repository `torg-data-closed`.
 * **Gated publication assets:** the card scans and plates under `codex-root/torg-codex/src/main/resources/gated/`
-  today ({adr-031}, {adr-032}). {adr-046} moves them into `codex-data-ip`, which stores them with Git LFS.
+  today ({adr-031}, {adr-032}). {adr-046} moves them into `codex-data-closed`, which stores them with Git LFS.
 * **Protected articles:** articles that quote sourcebook rules, such as `special-possibility-tokens.md` ({adr-045}).
+  They live in `codex-data-closed`. The credits (`credits.md`) live in `codex-data-open`, and `changelog.md` and
+  `imprint.md` stay in `torg-codex`.
 * **Public image:** an image that the GitHub workflows build from a checkout without git-ignored files and push to
   `quay.io/paladinsinn`.
 * **Private image:** an image in a private repository. Today a full working copy builds the private images locally
-  and pushes them to `quay.io/klenkes74`. In the target state, only the CI of `torg-data` builds a private image,
-  the data image `codex-data-ip`.
+  and pushes them to `quay.io/klenkes74`. In the target state, only the CI of `torg-data-closed` builds a private image,
+  the data image `codex-data-closed`.
 
 == Current State
 
@@ -155,24 +157,27 @@ The current state has the following problems:
 
 In the target state, continuous integration (CI) builds the only application image. It is public, it contains no
 proprietary data, and it contains no `liquibase-core`. All protected data reaches the cluster in one private image,
-the data image `codex-data-ip` ({adr-047}). Its module lives in the private repository `torg-data`, and only the CI
-of `torg-data` builds it. The cluster uses this image in three ways:
+the data image `codex-data-closed` ({adr-047}). Its module lives in the private repository `torg-data-closed`, and
+only the CI of `torg-data-closed` builds it. The cluster uses this image in three ways:
 
 * The `PreSync` job mounts it at `/data` together with the schema image `codex-data-schema` and loads the protected
   catalog data.
 * The pod of `torg-codex` mounts it as a read-only image volume. The application reads the gated publication assets
   below `/data/gated/`, because the values set `torg.codex.gated.location=file:/data/gated/` ({adr-046}).
-* The application reads the protected articles directly below `/data/articles/` of the same image volume. A startup
-  listener merges them in memory with the open articles of the classpath ({adr-045}).
+* The application reads the articles directly below `/data/articles/` of the same image volume
+  (`torg.codex.articles.location`). It merges them in memory with the articles of the classpath, `changelog.md` and
+  `imprint.md`. Duplicate slugs or ids fail loudly at startup ({adr-045}).
 
 This removes the second application build. The public application image is enough, because the application needs no
 proprietary data in its jar:
 
 * The assets come from the image volume.
-* The protected articles come from the same image volume.
+* The credits and the protected articles come from the same image volume.
 * The database already contains the catalog data that the database updater loaded.
 
-A pod with the open data only has neither gated assets nor protected articles.
+Every `torg-codex` pod mounts one data image, open or closed. A volume mount hides the content of the container
+image at that path and does not merge. A pod with the open data image has the open articles (the credits), no gated
+assets, and no protected articles.
 
 The following table lists the images of the target state.
 
@@ -196,13 +201,13 @@ The following table lists the images of the target state.
 | Open data image
 | Public CI
 | `quay.io/paladinsinn/codex-data-open`
-| Open master changelog and open data, `FROM scratch`
-| Data for local development; base of the `ip` image
+| Open master changelog, open data, and the credits below `/data/articles/`, `FROM scratch`
+| Data for local development; base of the `closed` image
 
 | Protected data image
-| Workflow of `codex-data-ip` in `torg-data`
+| Workflow of `codex-data-closed` in `torg-data-closed`
 | Private repository
-| The `open` image plus the ip master changelog, the protected data, the gated publication assets below
+| The `open` image plus the closed master changelog, the protected data, the gated publication assets below
   `/data/gated/`, and the protected articles below `/data/articles/`
 | Image volume `/data` of the `PreSync` job; image volume `/data` of the `torg-codex` pod
 
@@ -214,7 +219,7 @@ The following table lists the images of the target state.
 |===
 
 The application image and the schema image carry the version of `codex-root/torg-codex/pom.xml` as their tag. The
-data images `codex-data-open` and `codex-data-ip` have versions of their own. Each data image declares the schema
+data images `codex-data-open` and `codex-data-closed` have versions of their own. Each data image declares the schema
 versions it applies to, and the database updater refuses any other schema version ({adr-047}). The generic database
 updater has its own version. The GitOps values name the application version for the application image and the
 schema image, and a compatible data version for the data image.
@@ -233,9 +238,9 @@ package "GitHub, public repository" {
   [Public CI\nschema and open data images] as ciData
 }
 
-package "GitHub, private repository torg-data" {
-  folder "codex-data-ip\nGit LFS: protected data,\ngated/, articles/" as ipModule
-  [Workflow of codex-data-ip] as ciIp
+package "GitHub, private repository torg-data-closed" {
+  folder "codex-data-closed\nGit LFS: protected data,\ngated/, articles/" as closedModule
+  [Workflow of codex-data-closed] as ciClosed
 }
 
 package "quay.io/paladinsinn (public)" {
@@ -246,13 +251,13 @@ package "quay.io/paladinsinn (public)" {
 }
 
 package "Private repository" {
-  artifact "codex-data-ip\nFROM codex-data-open\n/data/db/, /data/gated/,\n/data/articles/" as ipImage
+  artifact "codex-data-closed\nFROM codex-data-open\n/data/db/, /data/gated/,\n/data/articles/" as closedImage
 }
 
 package "Cluster pandur" {
   package "Pod torg-codex" {
     [Application container] as app
-    folder "/data\nimage volume codex-data-ip,\nread-only" as volume
+    folder "/data\nimage volume codex-data-closed,\nread-only" as volume
   }
   package "PreSync job" {
     [db-updater container] as job
@@ -265,23 +270,23 @@ publicCheckout --> ciData
 ciApp --> publicApp
 ciData --> schemaImage
 ciData --> openImage
-openImage --> ciIp : FROM
-ipModule --> ciIp
-ciIp --> ipImage
+openImage --> ciClosed : FROM
+closedModule --> ciClosed
+ciClosed --> closedImage
 publicApp --> app : pull
-ipImage --> volume : pull and mount
+closedImage --> volume : pull and mount
 volume --> app : file:/data/gated/
-volume --> app : /data/articles/\ntorg.codex.articles.\nprotected-location
+volume --> app : /data/articles/\ntorg.codex.articles.\nlocation
 updater --> job : pull
 schemaImage --> dataVolumes : pull and mount
-ipImage --> dataVolumes : pull and mount
+closedImage --> dataVolumes : pull and mount
 dataVolumes --> job : changelogs and data
 @enduml
 ----
 
 The following sequence diagram shows a rollout in the target state. Argo CD runs the database updater first. Only
 after it succeeds does the Deployment create new pods. The `PreSync` job and the pod use the same data image
-`codex-data-ip`. If this image is missing, the job fails first, and Argo CD stops the sync before the Deployment
+`codex-data-closed`. If this image is missing, the job fails first, and Argo CD stops the sync before the Deployment
 changes.
 
 [plantuml, rollout-with-image-volume]
@@ -303,23 +308,23 @@ participant "Application\ncontainer" as app
 actor "Reader" as reader
 
 ci -> publicRegistry : push torg-codex:<version>,\ncodex-data-schema:<version>,\nand codex-data-open:<data-version>
-ci -> privateRegistry : push codex-data-ip:<data-version>\n(CI of torg-data)
+ci -> privateRegistry : push codex-data-closed:<data-version>\n(CI of torg-data-closed)
 maintainer -> gitops : set <version> and a\ncompatible <data-version>
 argo -> gitops : detect change
 argo -> job : start PreSync hook
 job -> publicRegistry : pull db-updater and\ncodex-data-schema:<version>
-job -> privateRegistry : pull codex-data-ip:<data-version>
+job -> privateRegistry : pull codex-data-closed:<data-version>
 job -> db : apply pending changesets
 job --> argo : succeeded
 argo -> kubelet : new pods of the Deployment
 kubelet -> publicRegistry : pull torg-codex:<version>
-kubelet -> privateRegistry : pull codex-data-ip:<data-version>\nwith the pull secrets of the pod
+kubelet -> privateRegistry : pull codex-data-closed:<data-version>\nwith the pull secrets of the pod
 alt pull of the data image fails
   kubelet -> kubelet : containers do not start
   note right of kubelet : The pods of the previous\nversion keep serving.
 else pull succeeds
   kubelet -> app : start with /data mounted read-only
-  app -> app : read /data/articles/ and merge them\nin memory with open articles
+  app -> app : read /data/articles/ and merge them\nin memory with classpath articles
   reader -> app : GET /gated/<slug>/<file>.webp
   app -> app : check ROLE_<codex-id>
   app -> app : read file:/data/gated/<slug>/<file>.webp
@@ -344,9 +349,9 @@ local development.
 * The application starts only against a migrated schema. Hibernate validates the schema at startup
   (`ddl-auto: validate`) and stops the start if a table or column is missing.
 * The GitOps values no longer need `SPRING_LIQUIBASE_ENABLED`.
-* The application reads its protected files from the data image `codex-data-ip`. The gated publication assets come
-  from the location `torg.codex.gated.location` ({adr-046}). A startup listener merges the protected articles from
-  the directory `torg.codex.articles.protected-location` ({adr-045}).
+* The application reads its protected files from the data image `codex-data-closed`. The gated publication assets come
+  from the location `torg.codex.gated.location` ({adr-046}). The application merges the articles of the directory
+  `torg.codex.articles.location` in memory with the articles of the classpath ({adr-045}).
 
 === Effects on the Tests
 
@@ -356,7 +361,7 @@ local development.
 * The test changelog `liquibase/catalog-schema-only.yaml` becomes the schema master of `codex-data`.
 * The tests of the changelogs, the migrations, and the custom changes stay in `codex-data`, for example
   `LiquibaseChangelogGuardTest`, `PriceMigrationIT`, and `ProseListToMarkdownChangeIT`.
-* Checks of real data move to `codex-data-open` and `codex-data-ip`. `ProprietaryCatalogData` and the `assume`
+* Checks of real data move to `codex-data-open` and `codex-data-closed`. `ProprietaryCatalogData` and the `assume`
   checks for missing data are no longer needed.
 
 === Handling the Migrations
@@ -364,11 +369,11 @@ local development.
 Liquibase identifies a changeset by its file path, its `id`, and its author. The file path is relative to the
 classpath root. Every changelog and data file keeps its path below `db/` when it moves into a data module, and the
 custom changes keep their package. The move therefore changes no identity and no checksum. To prove this, compare the
-changeset identities after a full update with the `ip` data image with those of the production database
+changeset identities after a full update with the `closed` data image with those of the production database
 ({adr-047}).
 
 The protected files are git-ignored and are not tracked. They include the gated publication assets and the protected
-articles. They move into `codex-data-ip` in the private repository `torg-data`. After the move, run
+articles. They move into `codex-data-closed` in the private repository `torg-data-closed`. After the move, run
 `git ls-files -ci --exclude-standard` in the public repository. The output MUST be empty.
 
 WARNING: An IDE commit can add ignored files with force. Check the staged files for proprietary data before every
@@ -389,12 +394,12 @@ The following table lists the build scripts and files that change.
 
 | `build-full-image.sh` and the `Dockerfile` of the database updater
 | `codex-root/codex-data/src/main/docker/`, Maven build of `:codex-data,:torg-images`
-| Replaced by the workflow of `codex-data-ip` in `torg-data`
+| Replaced by the workflow of `codex-data-closed` in `torg-data-closed`
 
 | `build-and-push-images.sh`
 | Builds and pushes the full application and the full database updater
-| Removed. CI builds the application image, and the workflow of `codex-data-ip` in `torg-data` builds the data
-  image `codex-data-ip` with the gated publication assets. No local script builds an asset image.
+| Removed. CI builds the application image, and the workflow of `codex-data-closed` in `torg-data-closed` builds the data
+  image `codex-data-closed` with the gated publication assets. No local script builds an asset image.
 
 | GitHub workflow `torg-codex-db-update.yml`
 | Watches `codex-data/src/main/resources/db/**` and the custom changes in `codex-data`
@@ -410,8 +415,8 @@ The changelog of `torg-images` stays in `torg-images`. The schema master of `cod
 === Local Development
 
 The application no longer migrates its local database. `docker-compose.yaml` runs the database updater with the
-schema image and the `open` data image before the applications start. A developer with access to `torg-data` uses
-the `ip` data image instead.
+schema image and the `open` data image before the applications start. A developer with access to `torg-data-closed` uses
+the `closed` data image instead.
 
 The following diagram shows how the changelogs and the data flow into the tests and into the images.
 
@@ -434,9 +439,9 @@ package "codex-root/codex-data-open" {
   folder "db/\nopen data, open master" as openData
 }
 
-package "torg-data/codex-data-ip" {
-  folder "db/\nprotected data, ip master" as ipData
-  folder "gated/ and articles/\nGit LFS" as ipFiles
+package "torg-data-closed/codex-data-closed" {
+  folder "db/\nprotected data, closed master" as closedData
+  folder "gated/ and articles/\nGit LFS" as closedFiles
 }
 
 package "core-root/torg-images" {
@@ -446,38 +451,38 @@ package "core-root/torg-images" {
 package "Tests" {
   [codex-data tests\nchangelogs and migrations] as dbTests
   [torg-codex tests\nsynthetic data] as appTests
-  [data checks\nopen and ip] as dataChecks
+  [data checks\nopen and closed] as dataChecks
 }
 
 artifact "codex-data-schema" as schemaImage
 artifact "codex-data-open" as openImage
-artifact "codex-data-ip" as ipImage
+artifact "codex-data-closed" as closedImage
 
 schema ..> dbTests
 customChanges ..> dbTests
 testData ..> appTests
 openData ..> dataChecks
-ipData ..> dataChecks
+closedData ..> dataChecks
 imagesChangelog --> schema : included by\nthe schema master
 schema --> schemaImage
 customChanges --> schemaImage
 openData --> openImage
-ipData --> ipImage
-ipFiles --> ipImage
-openImage <-- ipImage : FROM
+closedData --> closedImage
+closedFiles --> closedImage
+openImage <-- closedImage : FROM
 @enduml
 ----
 
 == Merging the Assets into the Data Image
 
 **Outcome:** the project owner decided on 2026-12-16 to merge the gated publication assets into the data image
-`codex-data-ip` ({adr-046}, {adr-047}). No separate asset image exists. The protected articles join the same image
+`codex-data-closed` ({adr-046}, {adr-047}). No separate asset image exists. The protected articles join the same image
 ({adr-045}). The rest of this section keeps the earlier evaluation as background and explains why the outcome differs
 from its recommendation.
 
 NOTE: The evaluation predates {adr-047}. It compares a separate asset image with the former full database updater
 image `torg-codex-db-update`, which contained a Java runtime and the database updater. {adr-047} replaces that image
-by the data image `codex-data-ip`. That image is built `FROM scratch`, and the `PreSync` job mounts it at `/data`.
+by the data image `codex-data-closed`. That image is built `FROM scratch`, and the `PreSync` job mounts it at `/data`.
 
 Both private images came from the same full working copy, and both carried the version of the release. They could
 merge into one private data image: the `PreSync` job would run it as the database updater, and the pod would mount it
@@ -508,8 +513,8 @@ package "Variant 2: Merged image" {
   merged --> mergedVolume : mount
 }
 
-package "Decision: data image codex-data-ip" {
-  artifact "codex-data-ip:<data-version>\nFROM scratch\ndata loads, gated assets,\nprotected articles" as dataImage
+package "Decision: data image codex-data-closed" {
+  artifact "codex-data-closed:<data-version>\nFROM scratch\ndata loads, gated assets,\nprotected articles" as dataImage
   [PreSync job\ngeneric db-updater] as decidedJob
   folder "/data\nimage volume of the pod" as decidedVolume
   dataImage --> decidedJob : mount /data
@@ -563,8 +568,8 @@ image fails safely as well, because the previous pods keep serving.
 **Why the outcome differs:** {adr-047} changes the premises of the evaluation:
 
 * The data image is a `FROM scratch` bundle that the job mounts. It holds only files, and no program runs from it.
-* No local script builds private images any more. The CI of `torg-data` builds `codex-data-ip`, so a separate asset
-  image would need a second pipeline and a second version.
+* No local script builds private images any more. The CI of `torg-data-closed` builds `codex-data-closed`, so a
+  separate asset image would need a second pipeline and a second version.
 * The data image has a version of its own, independent of the application version. One image, one pipeline, and one
   version carry all protected content.
 * A missing data image stops the sync before the Deployment changes, because the `PreSync` job pulls it first.
@@ -581,25 +586,27 @@ The target state needs the following prerequisites:
   build context finds `target/app.jar`.
 * The cluster supports image volumes. Kubernetes 1.36 and containerd 2.3 do, and the namespace `torganized-play`
   accepts them under the Pod Security level `restricted` (server-side dry run on 2026-12-16).
-* The kubelet pulls the data image `codex-data-ip` from its private repository with the pull secrets of the pod.
+* The kubelet pulls the data image `codex-data-closed` from its private repository with the pull secrets of the pod.
   Verify this in the dev environment first.
 * The generic database updater supports two changelog roots and an additional class path for the custom changes
   ({adr-047}).
 
 The target state has the following risks:
 
-* **Missing data image.** If `codex-data-ip` is missing, the `PreSync` job fails, and Argo CD stops the sync. If
+* **Missing data image.** If `codex-data-closed` is missing, the `PreSync` job fails, and Argo CD stops the sync. If
   only a node cannot pull it, the containers of new pods on that node do not start. The previous pods keep serving.
   Release the data image before the GitOps values reference its version.
-* **Duplicate articles.** If a protected article has the slug or the id of an open article, the application fails
-  at startup ({adr-045}). The previous pods keep serving.
+* **Duplicate articles.** If a closed article has the file name, the slug, or the id of an open article, the build
+  of the closed image fails, because image layers replace files of the same name silently. If a duplicate between
+  the directory and the classpath still reaches a pod, the application fails at startup ({adr-045}). The previous
+  pods keep serving.
 * **Leak during the move.** Moving git-ignored files can expose them. Follow the steps in
   <<_handling_the_migrations>>.
 * **Tests with real assets.** `DeckCensoringDifferentialTest` may read real deck assets from `src/main/resources`.
   Tests use only synthetic asset fixtures ({adr-047}). Convert it before the jar excludes `gated/**`.
 * **Local container runs.** A local container without the volume answers gated asset requests with `404` and serves
-  only the open articles. For local tests, mount the asset directory, or mount the data image `codex-data-ip` at
-  `/data` and set `torg.codex.gated.location=file:/data/gated/`.
+  only the articles of the classpath. For local tests, mount the asset directory, or mount the data image
+  `codex-data-closed` at `/data` and set `torg.codex.gated.location=file:/data/gated/`.
 
 == Related Decisions
 

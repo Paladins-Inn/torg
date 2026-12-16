@@ -34,13 +34,13 @@ include::partial$config.adoc[]
   It contains no data. `liquibase-core` is only in the `provided` scope ({adr-047}).
 | Java 25, Spring Boot 4, JPA, MapStruct, Liquibase, PostgreSQL
 
-| [[bb-codex-data-modules,codex-data-test / codex-data-open / codex-data-ip]] **codex-data-test / codex-data-open /
-  codex-data-ip**
+| [[bb-codex-data-modules,codex-data-test / codex-data-open / codex-data-closed]] **codex-data-test / codex-data-open /
+  codex-data-closed**
 | Data modules as specified in {adr-047}. The module `codex-data-test` contains the synthetic test data and is used
   only in test scope. The module `codex-data-open` contains the open data (publications and decks). The module
-  `codex-data-ip` contains the protected data in the private repository `torg-data`. Each module has its own master
-  changelog and checks its data. The modules `codex-data-open` and `codex-data-ip` build the data images of the same
-  name for the database updater.
+  `codex-data-closed` contains the protected data in the private repository `torg-data-closed`. Each module has its
+  own master changelog and checks its data. The modules `codex-data-open` and `codex-data-closed` build the data
+  images of the same name for the database updater.
 | Liquibase, PostgreSQL
 
 | [[bb-codex,torg-codex]] **torg-codex**
@@ -67,7 +67,7 @@ include::partial$config.adoc[]
   Codex, it uses only `codex-domain`. The module `dcis` now provides a multi-tenant web UI (`dcis.web`, JTE) and a
   REST API (`dcis.api`); each faction is a tenant ({adr-043}). The module uses `torg-application`, `torg-images`,
   `torg-i18n`, and `torg-observability`. In addition, the system has the data modules `dcis-data-test`,
-  `dcis-data-open`, and `dcis-data-ip` ({adr-047}). See xref:05_building_block_view/level2_dcis.adoc[].
+  `dcis-data-open`, and `dcis-data-closed` ({adr-047}). See xref:05_building_block_view/level2_dcis.adoc[].
 | Java 25, Spring Boot 4, JPA, Liquibase, JTE, Bootstrap 5, htmx
 
 

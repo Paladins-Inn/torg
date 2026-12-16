@@ -129,12 +129,14 @@ for this project.
 
 == Decision
 
-. **Assets in the ip data image.** The gated assets are protected data ({adr-047}). They live with Git LFS in
-  `codex-data-ip` in the private repository `torg-data`, and the data image `codex-data-ip` ships them below
-  `/data/gated/`. The image has no operating system (`FROM scratch`). It MUST be pushed only to a private
-  repository, and only the CI of `torg-data` builds it.
-. **Image volume.** The pod of `torg-codex` mounts the data image `codex-data-ip` as a read-only image volume and
-  reads the assets below `/data/gated/`. A pod with the open data only has no gated assets.
+. **Assets in the closed data image.** The gated assets are protected data ({adr-047}). They live with Git LFS in
+  `codex-data-closed` in the private repository `torg-data-closed`, and the data image `codex-data-closed` ships them
+  below `/data/gated/`. The image has no operating system (`FROM scratch`). It MUST be pushed only to a private
+  repository, and only the CI of `torg-data-closed` builds it.
+. **Image volume.** The pod of `torg-codex` mounts the data image `codex-data-closed` as a read-only image volume and
+  reads the assets below `/data/gated/`. Every pod mounts one data image, open or closed, and a volume mount hides the
+  content of the container image at that path instead of merging with it. A pod with the open data image has no
+  gated assets. It has the open articles ({adr-045}) but no protected articles.
 . **One port.** Both read paths use one driven port `GatedAssetPort` in `codex-application`. It addresses an asset
   relative to the asset root (`<codexId>/<path>`) and offers `exists` and `read`. It replaces `DeckAssetPort`.
   `GatedResourceController` no longer uses `ClassPathResource`.
@@ -146,10 +148,10 @@ for this project.
   the classpath. Local development MAY read the real assets from `target/classes` of a full working copy. Tests read
   only the synthetic fixtures from `src/test/resources/gated/` ({adr-047}).
 . **Checks of the real assets.** Checks of the real assets, such as `DeckAssetConsistencyTest`, run in
-  `codex-data-ip` ({adr-047}).
+  `codex-data-closed` ({adr-047}).
 . **Unchanged behaviour.** The ownership checks, URLs, path patterns, response headers, and archive layouts of
   {adr-031} and {adr-032} do not change.
-. **One private image.** The project owner decided on 2026-12-16 that the assets join the data image `codex-data-ip`
+. **One private image.** The project owner decided on 2026-12-16 that the assets join the data image `codex-data-closed`
   instead of a separate asset image. One image, one pipeline, and one version carry all protected content.
 
 The following diagram shows the read path after the decision. Both callers check the ownership through
@@ -181,7 +183,7 @@ package "Development and tests" {
 }
 
 package "Cluster pod" {
-  folder "file:/data/gated/\nimage volume codex-data-ip,\nread-only" as volume
+  folder "file:/data/gated/\nimage volume codex-data-closed,\nread-only" as volume
 }
 
 controller --> callerPort : ownership
@@ -199,13 +201,14 @@ adapter --> volume : TORG_CODEX_GATED_LOCATION:\nfile:/data/gated/
 
 * The application image shrinks to approximately 200 MB and contains no gated assets. Together with {adr-047}, CI can
   build the only application image.
-* If the build of the data image `codex-data-ip` keeps the assets in a reproducible layer of their own, a release
+* If the build of the data image `codex-data-closed` keeps the assets in a reproducible layer of their own, a release
   without changed assets transfers no asset data. The
   implementation MUST check this.
-* The cluster depends on image volumes. If the data image `codex-data-ip` is missing, the containers of new pods do not
-  start. The
+* The cluster depends on image volumes. If the data image `codex-data-closed` is missing, the containers of new pods
+  do not start. The
   running pods of the previous version keep serving.
-* Each node caches the data image `codex-data-ip`. A new asset version reaches a pod only when Kubernetes creates the pod again.
+* Each node caches the data image `codex-data-closed`. A new asset version reaches a pod only when Kubernetes creates
+  the pod again.
 * A local container without the volume answers gated asset requests with `404` and deck archive requests with `500`.
 * {adr-031} (decision item 3) and {adr-032} (the section on gated artwork and its consequence for the deployable
   artifact) change in place when this decision is implemented.
@@ -218,6 +221,10 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-16
+| Project owner decision: the data module `codex-data-ip` is renamed `codex-data-closed`, its image `codex-data-closed`,
+and the private repository `torg-data` is renamed `torg-data-closed`. A pod mounts one data image, open or closed,
+and a pod with the open image has the open articles but neither gated assets nor protected articles.
 | 2026-12-16
 | The gated assets move into the data image `codex-data-ip` and its module in `torg-data`; the separate asset image
 is dropped, and the cluster reads `file:/data/gated/`.

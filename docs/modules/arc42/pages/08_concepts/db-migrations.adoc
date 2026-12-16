@@ -200,17 +200,17 @@ The proprietary catalog data of a newly added publication is never appended to t
 data load (changeset `2`), because that would change its checksum. Instead, {adr-037} applies:
 
 * The data lives in its own directory `db/load/<name>/`, for example `db/load/alternative-home-rules/`, in the
-  module `codex-data-ip` of the private repository `torg-data` ({adr-047}).
+  module `codex-data-closed` of the private repository `torg-data-closed` ({adr-047}).
 * The directory's changelog `<name>.yaml` holds the initial load `<name>-001`; later corrections are separate
   changelogs `<name>-NNN.yaml` in the same directory. Each is included at the end of the master changelog of
-  `codex-data-ip`.
+  `codex-data-closed`.
 * Its CSV files match the current schema, one file per table, and are loaded in foreign-key order without
   staging tables.
 
 * Corrections spanning several publications are dated migrate changesets in `db/changelog/`, included after the
   publication loads that existed when they were written (later loads follow them); they are guarded (or skipped by a
   precondition) where the proprietary data is absent. Like all data changesets of the catalog they live in
-  `codex-data-ip`, and only its master changelog includes them ({adr-037}, {adr-047}).
+  `codex-data-closed`, and only its master changelog includes them ({adr-037}, {adr-047}).
 * Missing entries and data fixes of a publication loaded by changeset `2` use a directory named after its codex
   id, e.g. `db/load/sourcebook-aysle/`; updates of existing rows are guarded by their old values.
 
@@ -223,8 +223,8 @@ of a system, today `codex` and `dcis`. The concept xref:08_concepts/testing.adoc
 changelogs.
 
 * *Modules.* `<system>-data` holds the schema changelogs, the custom changes, and the schema master changelog. It
-  holds no data. `<system>-data-open` holds the open data, and `<system>-data-ip` holds the protected data in the
-  private repository `torg-data`. `<system>-data-test` holds the synthetic test data.
+  holds no data. `<system>-data-open` holds the open data, and `<system>-data-closed` holds the protected data in the
+  private repository `torg-data-closed`. `<system>-data-test` holds the synthetic test data.
 * *Stable paths.* Liquibase identifies a changeset by file, `id`, and author. Every changelog and data file keeps its
   path below `db/` on the classpath when it moves between modules. The recorded file names (`db/changelog/…`,
   `db/load/…`) therefore do not change.
@@ -234,11 +234,11 @@ changelogs.
   master changelog holds no changesets, so its file name is not recorded.
 * *Torg images.* The schema master of the Torg Codex also includes the changelog of `torg-images` ({adr-042}).
 * *Two images.* `<system>-data` builds the schema image `<system>-data-schema`. `<system>-data-open` builds the data
-  image `<system>-data-open`. `<system>-data-ip` builds the data image `<system>-data-ip` from the `open` image of
-  the same version.
+  image `<system>-data-open`. `<system>-data-closed` builds the data image `<system>-data-closed` from the `open`
+  image of the same version.
 * *Generic job.* A Kubernetes job runs the generic image `quay.io/paladinsinn/db-updater`. It mounts the schema image
   at `/schema` and one data image at `/data` as image volumes ({k8s-image-volume}), and it runs the master of the
-  data image. The variants `open` and `ip` differ only in the data image.
+  data image. The variants `open` and `closed` differ only in the data image.
 * *Versions.* The schema image has the version of its application. Data images have versions of their own. Each data
   image declares the schema versions it applies to, and the database updater refuses any other schema version.
 * *No migration in the application.* The applications contain no `liquibase-core` and no `spring.liquibase`

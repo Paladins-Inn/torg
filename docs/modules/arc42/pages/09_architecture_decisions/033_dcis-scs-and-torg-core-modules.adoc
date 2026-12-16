@@ -55,7 +55,7 @@ be rebuilt with the reader UI stack ({adr-020}, {adr-021}).
 |===
 +
 DCIS also has the data modules of {adr-047}: `dcis-data-test` (synthetic test data), `dcis-data-open` (open data),
-and `dcis-data-ip` (protected data, in the private repository `torg-data`).
+and `dcis-data-closed` (protected data, in the private repository `torg-data-closed`).
 . **Self-contained system.** DCIS owns its own database (tables `dcis_operative`,
   `dcis_operative_history`) and shares no database or synchronous API with the Torg Codex (SCS concept). The
   DCIS is multi-tenant by faction ({adr-043}).
