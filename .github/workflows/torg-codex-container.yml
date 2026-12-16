@@ -47,7 +47,7 @@ env:
   APP_JAR_DIR: codex-root/torg-codex/target
   DOCKERFILE: codex-root/torg-codex/Dockerfile
   # Build context: the module directory, because the Dockerfile copies target/app.jar relative to it.
-  DOCKER_CONTEXT: codex-root/torg-codex
+  BUILD_CONTEXT: codex-root/torg-codex
 
 jobs:
   build:
@@ -146,7 +146,7 @@ jobs:
     - name: Build and push OCI Container
       uses: docker/build-push-action@v7
       with:
-        context: ${{ env.DOCKER_CONTEXT }}
+        context: ${{ env.BUILD_CONTEXT }}
         file: ${{ env.DOCKERFILE }}
         platforms: linux/amd64
         push: ${{ github.event_name != 'pull_request' }}
