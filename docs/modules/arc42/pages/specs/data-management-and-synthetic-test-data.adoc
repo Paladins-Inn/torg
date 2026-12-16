@@ -269,7 +269,8 @@ openImage <-- closedImage : FROM
   master completely and in the same order.
 * **Changelog guards per module.** Each module with changelogs keeps its own manifest of file checksums and its own
   append-only list of changeset identities, as `LiquibaseChangelogGuardTest` does today. The guard of the closed
-  changelogs moves to `<system>-data-closed`. The lists start again with the new chain.
+  changelogs moves to `<system>-data-closed`. The lists start again with the new chain. The manifests exclude the
+  files `<module>-version.properties`, because release-please changes them.
 * **Proof.** The implementation runs the new chain against an empty database. The scope checks count the rows of the
   distributed tables, split into open and closed. No check compares the data byte for byte with the old production
   database.
@@ -277,6 +278,16 @@ openImage <-- closedImage : FROM
   The schema image bundles them together with the changelogs of `<system>-data`.
 * **Synthetic data at the end.** The test master appends the synthetic data after the last schema changeset, in the
   final schema.
+* **Schema per system.** The tables of a system and its Liquibase tables live in the PostgreSQL schema of the system,
+  `codex` or `dcis`, never in `public`. Changesets and the baseline SQL name no schema; the configuration sets it
+  ({adr-047}, option N2). Tests set `spring.liquibase.default-schema` and `spring.liquibase.liquibase-schema` and create
+  the schema themselves.
+* **Version labels.** Every changeset carries the label `<module>-<version>` of the module that ships it, without
+  `-SNAPSHOT`. The label never changes. A guard in each data module checks the labels.
+* **Version tag.** Every master ends with the version tag changeset `<module>-version` of its module
+  (`db/changelog/<module>-version.yaml`, `runOnChange: true`, `tagDatabase`). A variant master includes the version tag
+  changeset of `<system>-data` together with the schema changesets. The concept
+  xref:08_concepts/db-migrations.adoc#_version_labels_and_tags[Database Migrations] shows an example.
 
 === Synthetic Test Data
 
@@ -334,13 +345,16 @@ updater job for DCIS follows when DCIS is rolled out through GitOps. The synthet
   image at `/schema` and one data image at `/data`, both as image volumes. The database updater adds the jars below
   `/schema/lib/` to its class path and resolves changelogs from both roots, so every file keeps its path below `db/`.
   It runs the master of the data image. The variants `open` and `closed` differ only in the reference to the data image.
+  The job sets `LIQUIBASE_DEFAULT_SCHEMA` to the schema of the system. The database updater creates this schema
+  before it starts Liquibase.
   If a cluster cannot mount images, init containers copy both bundles into `emptyDir` volumes.
 * **Compatible versions.** The schema has the version of its application, because both come from one release.
   Data images have versions of their own. Each data image declares the schema versions it applies to, as an image
   label and in a metadata file below `/data`. The database updater refuses a schema image outside this range.
-* **Database updater changes.** The generic database updater needs two features: a list of changelog roots instead
-  of one bundle, and an additional class path for the custom changes. These are changes to
-  `quay.io/paladinsinn/db-updater`.
+* **Database updater changes.** The generic database updater needs three features: a list of changelog roots instead
+  of one bundle, an additional class path for the custom changes, and `CREATE SCHEMA IF NOT EXISTS` for the schema of
+  `LIQUIBASE_DEFAULT_SCHEMA` before Liquibase starts. These are changes to `quay.io/paladinsinn/db-updater`. Until the
+  release with the schema creation exists, the CI smoke tests create the schema with `psql`.
 * **Applications.** The applications contain no `liquibase-core` and no `spring.liquibase` properties. Spring Boot
   therefore cannot run Liquibase at startup. This also applies to DCIS, which migrates at startup today.
 * **Local development.** `docker-compose.yaml` runs the database updater with the schema image and the `open` image

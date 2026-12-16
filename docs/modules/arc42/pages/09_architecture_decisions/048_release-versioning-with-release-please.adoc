@@ -69,15 +69,18 @@ The project owner decided on 2026-12-16:
 
 | `codex-root`
 | `codex/v<version>`
-| the property `codex.version` in `dcis-root` and `dcis`
+| the property `codex.version` in `dcis-root` and `dcis`, and the version files
+`<module>-version.properties` of `codex-data`, `codex-data-open`, and `codex-data-test` ({adr-047})
 
 | `dcis-root`
 | `dcis/v<version>`
-| ./.
+| the version files `<module>-version.properties` of `dcis-data`, `dcis-data-open`, and `dcis-data-test`
+({adr-047})
 |===
 +
 Each component uses the release type `maven`: a release sets the version of every POM in its directory. A commit
-counts for the components whose directories it changes.
+counts for the components whose directories it changes. The version files of the data modules are generic extra files: release-please
+replaces the version between the lines `x-release-please-start-version` and `x-release-please-end`.
 . **Versions from commits.** `fix` raises the patch version, `feat` the minor version, and `!` or a `BREAKING CHANGE:`
   footer the major version. Versions are pure SemVer. Between releases, they end with `-SNAPSHOT`.
 . **Release flow.** For each component, release-please keeps a release pull request on `main` with the new version and
@@ -142,6 +145,9 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-16
+| Project owner decision: release-please also keeps the version files `<module>-version.properties` of the data
+modules equal to the version of their component. The tag changesets of the data modules read them ({adr-047}).
 | 2026-12-16
 | Project owner decision: the build parent `torg-parent` replaces the build part of `torg-root`, which only
 aggregates. Each component has a BOM with the versions of its own modules (`torg-core-bom`, `codex-bom`, `dcis-bom`);

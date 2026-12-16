@@ -113,7 +113,9 @@ The changesets therefore keep the file names the application records (`db/change
 migrated by the application and by the updater share one changeset history.
 
 *Configuration* (environment variables of db-updater): `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`,
-`SPRING_DATASOURCE_PASSWORD`, optionally `LIQUIBASE_DEFAULT_SCHEMA`, `LIQUIBASE_CONTEXTS`, `LIQUIBASE_LABELS`.
+`SPRING_DATASOURCE_PASSWORD`, `LIQUIBASE_DEFAULT_SCHEMA` (the schema of the system, `codex` for the Torg Codex,
+{adr-047}), and optionally `LIQUIBASE_CONTEXTS` and `LIQUIBASE_LABELS`. Liquibase also puts its own tables into the
+default schema.
 
 *Variants* (same tag, separate repositories):
 
@@ -170,6 +172,14 @@ After it, the following applies to every system `<system>`, today `codex` and `d
   `/data/articles/`. Every pod of `torg-codex` mounts one data image as a read-only image volume and reads the assets
   and the articles directly from it ({adr-046}, {adr-045}). A volume mount hides the content of the container image
   at that path and does not merge, so a pod with the open image has no gated assets and no protected articles.
+* Each system has a PostgreSQL schema of its own: `codex` for the Torg Codex and `dcis` for DCIS. The job sets
+  `LIQUIBASE_DEFAULT_SCHEMA` to this schema, so the tables of the system and the Liquibase tables
+  `DATABASECHANGELOG` and `DATABASECHANGELOGLOCK` go there. Nothing goes to `public`.
+* The database updater creates the schema with `CREATE SCHEMA IF NOT EXISTS` before it starts Liquibase, because
+  Liquibase does not create a missing schema. Until the release of the database updater with this feature exists,
+  the schema has to exist before the job runs; the CI smoke tests create it with `psql`.
+* The applications set the same schema with `spring.datasource.hikari.schema` and
+  `spring.jpa.properties.hibernate.default_schema`.
 * DCIS gets the same job and no longer migrates at startup.
 * The application jars contain no `liquibase-core` and no data loads. The GitOps values no longer need
   `SPRING_LIQUIBASE_ENABLED`.

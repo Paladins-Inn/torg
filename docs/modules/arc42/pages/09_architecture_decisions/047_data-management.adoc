@@ -57,6 +57,11 @@ Liquibase identifies a changeset by its file path relative to the classpath root
 example `db/changelog/2026-12-13-001-expand.yaml` or `db/load/torg-data-load.yaml`. Changesets with custom changes
 name the classes by their fully qualified names.
 
+All tables of a system and the tables of Liquibase live in the PostgreSQL schema `public`. Both the Torg Codex and
+DCIS include the changelog of `torg-images` ({adr-042}), so its changesets cannot name the schema of one system.
+Liquibase does not include labels in the checksum of a changeset. Liquibase 5 does not create a missing schema, not
+even for its own tables. A database does not record which version of a data module it has received.
+
 The Torg Codex chain has grown over many releases. It mixes schema changes, data loads, and repairs, and its
 changelogs, load files, and custom changes depend on each other. A split into data modules would have to keep every
 path and checksum of this chain. A schema baseline avoids this: it replaces the chain by a short new one. The
@@ -74,6 +79,8 @@ nothing has to be kept.
 * What the free tier displays is open data, and everything else is protected.
 * Maven resolves every dependency in every phase of a reactor build, including `./mvnw test`.
 * Every system uses the same structure.
+* The database objects of every system, including its Liquibase tables, are kept apart from the schema `public`.
+* A database shows which version of each data module it has received.
 
 == Considered Options
 
@@ -161,6 +168,25 @@ The following table compares the options for building protected data.
 | P2: Private repository
 | The private repository `torg-data-closed` reads the public artifacts and builds the protected images.
 | Chosen. The public repository never holds protected data or a token for it.
+|===
+
+The following table compares the options for setting the schema of a system.
+
+.Options for the Schema Setting
+[cols="<.<2h,<.<4a,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Option | Description | Assessment
+
+| N1: Schema in the changesets
+| Every changeset names the schema (`schemaName` or qualified names), and every JPA entity has
+`@Table(schema = ...)`.
+| Rejected. The Torg Codex and DCIS share the changelog of `torg-images`, so it cannot name one schema. The checksums
+of the applied DCIS changesets would change.
+
+| N2: Schema from the configuration
+| Changesets, the baseline SQL, and the JPA entities name no schema. The database updater, the applications, and the
+tests set the schema in their configuration.
+| Chosen. One changelog serves every system, and the checksums of the applied changesets stay the same.
 |===
 
 == Decision
@@ -296,6 +322,45 @@ threat tables.
   build parent `torg-parent`, and it imports the BOMs `codex-bom` and `dcis-bom` ({adr-048}). The workflows of
   `torg-data-closed` never start automatically: a user starts each run manually and decides whether it pushes an
   image.
+. **One schema per system.** All database objects of a system MUST live in a PostgreSQL schema of its own: `codex`
+  for the Torg Codex, `dcis` for DCIS, and `torgen` for the planned Torgen. No object lives in the schema `public`.
+  The table `torg_image` of the shared image function ({adr-042}) lives in the schema of the application whose master
+  includes the changelog of `torg-images`.
+. **Liquibase tables in the schema.** The tables `DATABASECHANGELOG` and `DATABASECHANGELOGLOCK` of a system live in
+  its schema. The Liquibase settings `defaultSchemaName` and `liquibaseSchemaName` both name the schema of the system.
+. **Schema from the configuration.** Changesets and the SQL of the schema baseline MUST NOT name a schema: they use
+  no `schemaName` and no qualified names. JPA entities MUST NOT set `@Table(schema = ...)`. The configuration sets
+  the schema (option N2):
+** The database updater gets `LIQUIBASE_DEFAULT_SCHEMA=<schema>`, an existing variable of the generic database
+   updater. Liquibase uses the default schema also for its own tables.
+** The applications set `spring.datasource.hikari.schema: <schema>` and
+   `spring.jpa.properties.hibernate.default_schema: <schema>`.
+** Tests set `spring.liquibase.default-schema` and `spring.liquibase.liquibase-schema` to the schema, and they create
+   the schema themselves.
+. **Schema creation.** The generic database updater runs `CREATE SCHEMA IF NOT EXISTS <schema>` with the value of
+  `LIQUIBASE_DEFAULT_SCHEMA` before it starts Liquibase.
+. **Version labels.** Every changeset carries a Liquibase `labels` value with the version of the module that ships
+  it. The format is `<module>-<version>` without `-SNAPSHOT`, for example `codex-data-1.5.0`, `codex-data-open-1.5.0`,
+  `codex-data-test-1.5.0`, `dcis-data-2.0.0`, or `torg-images-1.0.0`. The label is set when the changeset is written
+  and MUST NOT change later. The version tag changesets carry no label, because their version changes with every
+  release. A guard test in each data module checks the label of every changeset.
+. **Version tag.** Every data module (`<system>-data`, `<system>-data-open`, `<system>-data-test`, and
+  `<system>-data-closed`) has a tag changeset with the id `<module>-version` in the file
+  `db/changelog/<module>-version.yaml`. The changeset has `runOnChange: true` and the change `tagDatabase` with the
+  tag `<module>-${<module>.version}`. The value comes from the file `db/changelog/<module>-version.properties`.
+  release-please keeps it equal to the version of the module through the markers `x-release-please-start-version`
+  and `x-release-please-end` of a generic extra file ({adr-048}). Between releases, the value therefore ends with
+  `-SNAPSHOT`. A new version changes the checksum of the changeset, so the changeset runs again and tags the database
+  state of that rollout.
+. **Order of the masters.** Each master changelog includes its own version tag changeset last. A variant master
+  first includes the schema changesets of the schema master completely and in the same order, including the version
+  tag changeset of `<system>-data`. Its own data changesets follow.
+. **Manifests without the version file.** The SHA-256 manifests of the changelog guards exclude the files
+  `<module>-version.properties`, because release-please changes them.
+. **No migration from `public`.** The databases `torg-codex-ng` and `torg-codex-ng-dev` are set up anew from the new
+  chain (option C3), so they start with the schema `codex`. DCIS has no shared database in operation. Local DCIS
+  databases with tables in `public` are set up anew: the DCIS chain runs on an empty schema `dcis`. No changeset
+  moves objects out of `public`.
 
 The following diagram shows the module dependencies and images of one system. Dashed arrows are test-scope
 dependencies.
@@ -362,6 +427,20 @@ job ..> closedImage : /data (closed)
   {adr-039}, {adr-046}, and the concepts xref:08_concepts/db-migrations.adoc[Database Migrations] and
   xref:08_concepts/data-protection.adoc[Data Protection] follow this decision.
 * Developers without access to `torg-data-closed` run the applications locally with the open data.
+* The same changelog of `torg-images` creates `torg_image` in the schema `codex` or `dcis`, depending on the
+  configuration of the database updater.
+* The checksums of the applied DCIS changesets stay the same: the changesets name no schema, and Liquibase does not
+  include labels in the checksum. The files of the changesets change once when they get their labels, so the SHA-256
+  manifests of the changelog guards change once.
+* An application fails at startup if its tables are not in its configured schema, because Hibernate validates the
+  schema (`ddl-auto: validate`).
+* The column `TAG` of `DATABASECHANGELOG` shows which version of each data module a database has received. Every
+  rollout with a new module version adds a tag.
+* Every database updater job, every application, and every test configuration names the schema of its system. The
+  GitOps values of the database updater jobs need `LIQUIBASE_DEFAULT_SCHEMA`.
+* The generic database updater in the separate repository `db-updater` needs a release that creates the schema.
+  Until this release exists, the CI smoke tests create the schema with `psql` before they run the database updater.
+* release-please needs an extra file for each `<module>-version.properties` ({adr-048}).
 
 == Changelog
 
@@ -371,6 +450,11 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-16
+| Project owner decision: every system keeps its database objects and its Liquibase tables in a schema of its own
+(`codex`, `dcis`, and `torgen`). The configuration sets the schema, and the database updater creates it. Every
+changeset carries a version label, and every data module tags the database with its version. No migration from
+`public` is provided. The options N1 and N2 are added.
 | 2026-12-16
 | `torg-data-closed` uses the build parent `torg-parent` instead of the application parent and imports the BOMs
 `codex-bom` and `dcis-bom` ({adr-048}).
@@ -420,6 +504,7 @@ Title changed from "Database Migrations Outside the Application".
 * {adr-037}
 * {adr-042}
 * {adr-046}
+* {adr-048}
 * xref:specs/data-management-and-synthetic-test-data.adoc[Data Management and Synthetic Test Data]
 * xref:08_concepts/testing.adoc[Testing]
 * xref:08_concepts/db-migrations.adoc[Database Migrations]

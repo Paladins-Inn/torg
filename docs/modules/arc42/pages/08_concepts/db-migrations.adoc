@@ -117,6 +117,9 @@ appv2 -down-> appv3
 | ✅ | Execute `db-updater` *before* deploying the new application version.
 | ✅ | Ensure all old instances are terminated *before* running the Contract changeset.
 | ✅ | Each Liquibase changeset must be *idempotent* — never modify an already-applied changeset, including its identity (file, `id`, `author`). `LiquibaseChangelogGuardTest` checks the file hashes and an append-only list of applied identities.
+| ✅ | Give every changeset the version label of the module that ships it (see <<_version_labels_and_tags>>).
+| ❌ | Never name a schema in a changeset, in the SQL of the schema baseline, or in `@Table(schema = ...)`. The
+configuration sets the schema of the system ({adr-047}).
 | ❌ | Never rename a column directly — use Expand (add new) → Migrate → Contract (drop old).
 | ❌ | Never change the data type of an existing column in a single step.
 | ❌ | Never add a `NOT NULL` constraint without a default value while old instances are still running.
@@ -137,6 +140,43 @@ Examples:
 * `2024-07-01-001-contract`
 
 This makes the migration history self-documenting and allows teams to identify which phase a changeset belongs to at a glance.
+
+[#_version_labels_and_tags]
+== Version Labels and Tags
+
+{adr-047} adds two version marks to the changelogs:
+
+* *Label.* Every changeset carries a Liquibase `labels` value `<module>-<version>` with the version of the module
+  that ships it, without `-SNAPSHOT`, for example `codex-data-1.5.0` or `torg-images-1.0.0`. Set the label when you
+  write the changeset, and never change it later. Liquibase does not include labels in the checksum. A guard test in
+  each data module checks the label of every changeset.
+* *Version tag.* Every data module ends its changelog with the tag changeset `<module>-version` in
+  `db/changelog/<module>-version.yaml`. It has `runOnChange: true` and the change `tagDatabase` with the tag
+  `<module>-${<module>.version}`. The value comes from `db/changelog/<module>-version.properties`, which release-please
+  keeps equal to the version of the module ({adr-048}), so it ends with `-SNAPSHOT` between releases. The tag
+  changeset carries no label.
+
+The following example shows the version tag changeset of `codex-data`:
+
+.`db/changelog/codex-data-version.yaml` in `codex-data`
+[source,yaml]
+----
+databaseChangeLog:
+  - property:
+      file: codex-data-version.properties
+      relativeToChangelogFile: true
+  - changeSet:
+      id: codex-data-version
+      author: codex
+      runOnChange: true
+      changes:
+        - tagDatabase:
+            tag: codex-data-${codex-data.version}
+----
+
+A new module version changes the checksum of the tag changeset. The changeset therefore runs again and tags the
+database state of that rollout. The SHA-256 manifests of the changelog guards exclude the `-version.properties`
+files, because release-please changes them.
 
 == ⚠️ Relationship to Canary and Rolling Deployments
 
@@ -228,11 +268,22 @@ changelogs.
 * *Schema baseline.* The schema of the Torg Codex is one new changeset in `codex-data`, generated from the
   production schema. It excludes `torg_image`, which stays with the changelog of `torg-images`, the tables of
   Liquibase, and `torg_article`. DCIS keeps its changesets. See the section "Schema Baseline" below.
+* *Schema per system.* All database objects of a system live in a PostgreSQL schema of its own: `codex`, `dcis`, and,
+  for the planned Torgen, `torgen`. The tables `DATABASECHANGELOG` and `DATABASECHANGELOGLOCK` live there too, and
+  nothing lives in `public`. Changesets and the baseline SQL name no schema. The configuration sets it: the database
+  updater gets `LIQUIBASE_DEFAULT_SCHEMA=<schema>`, and the applications set `spring.datasource.hikari.schema` and
+  `spring.jpa.properties.hibernate.default_schema`. Tests set `spring.liquibase.default-schema` and
+  `spring.liquibase.liquibase-schema`, and they create the schema themselves.
+* *Schema creation.* Liquibase 5 does not create a missing schema. The generic database updater runs
+  `CREATE SCHEMA IF NOT EXISTS` for the schema of `LIQUIBASE_DEFAULT_SCHEMA` before Liquibase starts. Until the
+  database updater has this feature, the CI smoke tests create the schema with `psql`.
 * *Variant masters.* Each data module has its own master changelog. It includes the schema changesets of
-  `<system>-data` and its own data changesets in the order of the new chain. A guard in each variant module
-  checks that its master includes the schema changesets of the schema master completely and in the same order. A
-  master changelog holds no changesets, so its file name is not recorded.
-* *Torg images.* The schema master of the Torg Codex also includes the changelog of `torg-images` ({adr-042}).
+  `<system>-data`, including the version tag changeset of `<system>-data`, and its own data changesets in the order of
+  the new chain. Every master includes its own version tag changeset last (see <<_version_labels_and_tags>>). A guard
+  in each variant module checks that its master includes the schema changesets of the schema master completely and
+  in the same order. A master changelog holds no changesets, so its file name is not recorded.
+* *Torg images.* The schema masters of the Torg Codex and of DCIS also include the changelog of `torg-images`
+  ({adr-042}). Its table `torg_image` lives in the schema of the system that includes it.
 * *Two images.* `<system>-data` builds the schema image `<system>-data-schema`. `<system>-data-open` builds the data
   image `<system>-data-open`. `<system>-data-closed` builds the data image `<system>-data-closed` from the `open`
   image of the same version.

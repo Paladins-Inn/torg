@@ -106,9 +106,10 @@ The following table describes the classes and interfaces of the data model.
 
 | Liquibase changesets
 | The schema master `db/changelog/codex-schema.changelog-master.yaml` includes the baseline
-  `2026-12-17-001-baseline.yaml` (with its `.sql` file), the contract changeset `2026-12-17-002-contract.yaml`
-  (drops `torg_article`), and the changelog of `torg-images` ({adr-042}). The data modules include the schema master
-  completely and in the same order, and a guard in each of them checks this order. The module has no data loads.
+  `2026-12-17-001-baseline.yaml` (with its `.sql` file), the changelog of `torg-images` ({adr-042}), and last the
+  version tag changeset `codex-data-version.yaml`. The data modules include the schema master completely and in the
+  same order, and a guard in each of them checks this order. The module has no data loads. The changesets name no
+  schema: the database updater puts all tables and the Liquibase tables into the schema `codex` ({adr-047}).
 |===
 
 == Mapping to the REST API
@@ -200,9 +201,13 @@ branch `main` to Quay.io. It follows these steps:
   copy the files that Git tracks into the build contexts `codex-data/target/docker/schema` and
   `codex-data-open/target/docker`.
 . Build the images from the `Dockerfile`s of the modules. Both images are built `FROM scratch`.
-. Copy the content of both images into two directories. Run the database updater against an empty PostgreSQL service
-  with these directories as `/schema` and `/data`, and with the open master. The updater must apply four changesets,
-  and a second run must apply none.
+. Copy the content of both images into two directories.
+. Create the schema `codex` with `psql` in an empty PostgreSQL service. The released database updater does not create
+  the schema yet ({adr-047}).
+. Run the database updater with these directories as `/schema` and `/data`, with the open master, and with
+  `LIQUIBASE_DEFAULT_SCHEMA=codex`. The run must apply the expected number of changesets, put no table into `public`,
+  and record the version tags of `codex-data` and `codex-data-open`.
+. Run the database updater a second time. The run must apply no changeset.
 . Push the tags `<version>`, `<version>-<sha>`, and `latest`.
 
 The closed data image `codex-data-closed` is built `FROM` the open image in the private repository `torg-data-closed`.

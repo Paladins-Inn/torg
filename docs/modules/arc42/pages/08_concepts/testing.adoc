@@ -72,6 +72,11 @@ The following table describes the kinds of tests and their data.
 * `<system>-data-open` holds the open data, and `<system>-data-closed` holds the protected data. Only their own data
   checks use them.
 * Unit and mechanism tests need no database and no shared data.
+* Tests with a database use the schema of their system, `codex` or `dcis`, like production ({adr-047}). They set
+  `spring.liquibase.default-schema` and `spring.liquibase.liquibase-schema` and create the schema themselves. The
+  PostgreSQL container runs the init script `<system>-schema.sql` with `CREATE SCHEMA IF NOT EXISTS <system>`. The
+  Hikari setting `connection-init-sql` is not enough: with `@ServiceConnection`, Liquibase gets a data source of its
+  own that does not use Hikari.
 
 === Rules for Synthetic Data
 
@@ -145,7 +150,9 @@ class SpellTableIT {
 
 === Adding Synthetic Data
 
-The test master of `<system>-data-test` appends the synthetic data after the schema:
+The test master of `<system>-data-test` appends the synthetic data after the schema. Its last changeset is the
+version tag changeset of `codex-data-test`, and every data changeset carries the version label of the module
+(xref:08_concepts/db-migrations.adoc#_version_labels_and_tags[Database Migrations]):
 
 .`db/changelog/codex-test.changelog-master.yaml` in `codex-data-test`
 [source,yaml]
@@ -155,6 +162,8 @@ databaseChangeLog:
       file: db/changelog/codex-schema.changelog-master.yaml
   - include:
       file: db/testdata/codex-testdata.yaml
+  - include:
+      file: db/changelog/codex-data-test-version.yaml
 ----
 
 .`db/testdata/codex-testdata.yaml`
@@ -164,6 +173,7 @@ databaseChangeLog:
   - changeSet:
       id: testdata-spells
       author: codex
+      labels: codex-data-test-1.5.0
       changes:
         - loadData:
             file: db/testdata/torg_spell.csv
@@ -264,7 +274,7 @@ class AysleSourcebookDataCheckIT {
 === Database Updater Job
 
 The database updater job mounts the schema image and one data image. The `open` and `closed` variants differ only in the
-reference of the volume `data`:
+reference of the volume `data`. The variable `LIQUIBASE_DEFAULT_SCHEMA` names the schema of the system ({adr-047}):
 
 [source,yaml]
 ----
@@ -281,6 +291,8 @@ spec:
       containers:
         - name: db-updater
           image: quay.io/paladinsinn/db-updater:latest
+          env:
+            - { name: LIQUIBASE_DEFAULT_SCHEMA, value: codex }
           volumeMounts:
             - { name: schema, mountPath: /schema, readOnly: true }
             - { name: data, mountPath: /data, readOnly: true }
