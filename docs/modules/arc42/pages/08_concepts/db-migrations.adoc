@@ -250,43 +250,37 @@ xref:07_deployment_view.adoc#_database_updater[Deployment View]).
 
 == Schema Baseline
 
-{adr-047} replaces the old Torg Codex chain by a baseline. This is a one-time exception to the immutability of applied
-changesets. The new chain has the following parts:
+{adr-047} replaces the old Torg Codex chain by a baseline. The project owner sets up the databases `torg-codex-ng`
+and `torg-codex-ng-dev` anew from the new chain ("rebuild the databases"). They hold no runtime data and will hold
+none before the switch, so nothing has to be kept. The new chain has the following parts:
 
 . The schema baseline `db/changelog/2026-12-17-001-baseline.yaml` (with a `.sql` file) in `codex-data`, author `codex`.
-. The contract changeset `2026-12-17-002-contract.yaml`, which drops `torg_article`.
+. The changelog of `torg-images`, included by the schema master.
 . The open loads `2026-12-17-003-migrate.yaml` in `codex-data-open`.
 . The closed loads `2026-12-17-004-migrate.yaml`, the full text of censored open values `2026-12-17-005-migrate.yaml`,
   and the full content of the teaser rows `2026-12-17-006-migrate.yaml` in `codex-data-closed`.
 
-The loads are generated from an export of the production database, one file for each table. Every changeset except
-the contract changeset has the precondition `onFail: MARK_RAN` with a `sqlCheck` that expects the
-result `0` for this query:
+The loads are generated from an export of the production database, one file for each table. No changeset has a
+`MARK_RAN` precondition or a `sqlCheck` on an old changeset, because all changesets run on an empty database. The
+chain has no contract changeset: the baseline never creates `torg_article`, so there is nothing to drop. No check
+compares the new data byte for byte with the old production database. The scope checks of the data modules count rows.
 
-[source,sql]
-----
-SELECT COUNT(*) FROM databasechangelog
- WHERE filename = 'db/changelog/torg-data-entity.yaml' AND id = '1' AND author = 'codex'
-----
-
-The result is `1` on a database that the old chain built. Liquibase then marks the changeset as ran and changes
-nothing. The databases `torg-codex-ng` and `torg-codex-ng-dev` keep their schema and data, and their old
-`DATABASECHANGELOG` rows stay as history. A fresh database gets the full chain. The baseline causes no rolling-update
-problem, because it changes no existing database.
-
-The masters are `codex-schema.changelog-master.yaml` (baseline, contract, `torg-images`),
+The masters are `codex-schema.changelog-master.yaml` (baseline and `torg-images`),
 `codex-open.changelog-master.yaml` (schema and `003`), and `codex-closed.changelog-master.yaml` (schema and `003` to
 `006`).
 
-The `torg_article` drop has no precondition and runs on every database. It is a contract changeset, so it ships only
-after the application no longer uses the table ({adr-045}). The rule of immutability applies again to every changeset
-of the new chain.
+The old chain is retired with the old databases. This is a one-time exception to the immutability of applied
+changesets. The new chain starts on empty databases, and from then on every applied changeset is immutable again.
 
 === Large Text Values in Loads
 
 The CSV loading of Liquibase (`loadData`) drops empty lines, carriage returns, and lines that start with `#`. A text
 value with such content would change on loading. These values are loaded from separate CLOB files: `*.clob.csv`
 files with the column type `CLOB` for loads, and `valueClobFile` for updates.
+
+The generator processes every text that a load reads from a file of its own as AsciiDoc. These files are the full-text
+files and the CLOB files of the open and closed loads. Every line is followed by an empty line, also the last one. The
+middle dot `·` (U+00B7), the dot operator `⋅` (U+22C5), and the literal `\cdot` are replaced by `*`.
 
 == 📚 Further Reading and References
 

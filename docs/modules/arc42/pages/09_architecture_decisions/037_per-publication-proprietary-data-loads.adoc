@@ -38,8 +38,8 @@ New publications, such as Infiniverse titles, still need to be added to the cata
 . **Loads in `codex-data-closed`.** The protected catalog data lives in the loads of the module `codex-data-closed`
   in the private repository `torg-data-closed` ({adr-047}). The loads are regenerated from an export of the
   production database. The generator decides whether a load covers a publication or a table. The old CSV files, the
-  changeset `2` (`db/load/torg-data-load.yaml`), `free-1`, and the per-publication directories go away. Existing
-  databases mark the new loads as ran (`MARK_RAN`).
+  changeset `2` (`db/load/torg-data-load.yaml`), `free-1`, and the per-publication directories go away. The new loads
+  run on rebuilt, empty databases ({adr-047}).
 . **New changes are new changesets.** A later change of the data is a new changeset in `codex-data-closed`. Applied
   changesets of the new chain are never edited. The master changelog of `codex-data-closed` includes each of them,
   in order and after the loads ({adr-047}).
@@ -80,7 +80,7 @@ New publications, such as Infiniverse titles, still need to be added to the cata
 
 *Positive:*
 
-* New publications can be added without touching applied changesets; existing databases keep validating.
+* New publications can be added without touching applied changesets; databases keep validating.
 * The data of a publication stays together and can be reviewed, replaced, or removed as one unit.
 * A later changeset of the same publication (`<name>-002`) can correct its data without affecting others.
 
@@ -100,9 +100,13 @@ The following table lists the changes of this ADR.
 |===
 | Date | Change
 | 2026-12-16
+| Project owner decision ({adr-047}, option C3): the databases are rebuilt from the new chain, so the loads run on
+empty databases and the `MARK_RAN` statement no longer applies. The generator processes full-text and CLOB files as
+AsciiDoc.
+| 2026-12-16
 | Follows the schema baseline of {adr-047}: the loads are regenerated from an export of the production database into
 `codex-data-closed`, and the old CSV files, load changelogs, and per-publication directories go away. Decision points
-1 to 5 and 7 describe the new state. Existing databases mark the new loads as ran (`MARK_RAN`).
+1 to 5 and 7 describe the new state. The new loads run on rebuilt, empty databases.
 | 2026-12-16
 | Follows {adr-047}: the per-publication loads and the data changesets of the catalog live in `codex-data-ip`.
 | 2026-12-16

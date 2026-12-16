@@ -370,8 +370,8 @@ local development.
 
 Liquibase identifies a changeset by its file path, its `id`, and its author. The file path is relative to the
 classpath root. The Torg Codex does not move the old chain into the data modules. A schema baseline replaces it, and
-every changeset of the new chain is marked as ran on existing databases (`MARK_RAN`, {adr-047}). To prove this, run
-the new chain against a copy of the production database. Only the drop of `torg_article` changes it.
+the project owner sets up the databases anew from the new chain ({adr-047}). The chain has no `MARK_RAN` precondition.
+To prove it, run the new chain against an empty database.
 
 The protected files are git-ignored and are not tracked. They include the gated publication assets and the protected
 articles. They move into `codex-data-closed` in the private repository `torg-data-closed`. After the move, run

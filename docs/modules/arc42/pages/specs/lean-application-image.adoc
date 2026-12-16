@@ -31,7 +31,7 @@ the pod mounts it as an image volume for the gated publication assets.
 . CI builds the only application image, and the cluster runs it.
 . The data image `codex-data-closed` declares the schema versions it applies to. The schema version equals the version
   of `codex-root/torg-codex/pom.xml` ({adr-047}).
-. Existing databases keep their schema and data: the new chain is marked as ran on them (schema baseline, {adr-047}).
+. The project owner sets up the databases anew from the new chain, which has no precondition for an old chain (schema baseline, {adr-047}).
 
 == Non-Goals
 
@@ -46,7 +46,7 @@ The work fails, even if it technically works, if one of these happens:
 
 * A second ownership check appears next to `CallerProductsPort` ({adr-019}).
 * Proprietary data reaches a public image, the GitHub repository, or a CI run.
-* A changeset identity or checksum changes, so that existing databases fail the Liquibase validation.
+* A changeset identity or checksum of the new chain changes after a database has applied it, so that the database fails the Liquibase validation.
 * The application runs with assets or data from a data image that does not declare the schema version of the
   application as compatible.
 
