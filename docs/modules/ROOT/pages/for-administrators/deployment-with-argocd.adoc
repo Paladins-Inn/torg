@@ -5,8 +5,10 @@ include::partial$config.adoc[]
 This guide installs {system} on a Kubernetes cluster with https://argo-cd.readthedocs.io/[Argo CD].
 Argo CD renders the generic Helm chart `microservice` from Kaiserpfalz EDV-Service and takes the values file from a
 separate GitOps repository.
-The chart creates the deployment, the service, the ingress, the PostgreSQL cluster and the external secrets for the
-editorial (Keycloak) configuration.
+The chart creates the deployment, the service, the ingress, the PostgreSQL cluster, the external secrets for the
+editorial (Keycloak) configuration, and the database update job.
+The job reads the schema and the data of {system} from data images, which the chart mounts as read-only image volumes
+(xref:arc42:09_architecture_decisions/047_data-management.adoc[ADR-047]).
 
 The guide uses the production installation of Torganized Play as its example.
 Both files can be downloaded and adapted:
@@ -16,8 +18,9 @@ Both files can be downloaded and adapted:
 
 Replace the names, host names, namespaces and repositories with your own.
 
-IMPORTANT: Publish chart version `3.0.0-alpha.6` and an application image containing the `k8s` profile before syncing.
-The mounted-secret and watcher settings require the chart changes described in <<chart-known-issues>>.
+IMPORTANT: Publish chart version `4.0.0-alpha.5` before syncing, and make the application image and the data images of
+the same version available.
+The data images and the database update job require the chart features described in <<chart-known-issues>>.
 
 == Overview
 
@@ -47,6 +50,14 @@ The mounted-secret and watcher settings require the chart changes described in <
 | Separate Spring Cloud Kubernetes controller with namespace-scoped RBAC.
   Watches labelled Secrets and requests application-container restarts.
 
+| `Job` `torg-codex-ng-db-update`
+| Runs the generic database updater before every rollout (Argo CD `PreSync` hook).
+  It applies the schema and the data changelogs to the database.
+
+| Data images `codex-data-schema` and `codex-data-open`
+| OCI images that hold files only: the schema changelogs (`/schema`) and the open data with the credits article
+  (`/data`). The pods mount them as read-only image volumes (Kubernetes 1.36 or newer).
+
 | `Ingress` with cert-manager certificate
 | Publishes {system} at `https://codex.torganized-play.org` with a Let's Encrypt certificate.
 |===
@@ -58,13 +69,15 @@ The resulting data flow at startup:
 . External Secrets Operator reads the editorial secrets from Bitwarden and writes `torg-codex-ng-editorial`.
 . The pod mounts both Secrets as read-only directories and starts with the `k8s` profile.
   Spring Boot imports their files as config trees; `k8s` also activates `editorial`.
-  Liquibase migrates the schema on the first start.
+  Before that, the job `torg-codex-ng-db-update` has applied the schema and the data changelogs; the application
+  itself never migrates the database. It reads the articles of the data image below `/data/articles/`.
 . The watcher detects Secret updates, waits for projected volumes to update, and calls the internal shutdown
   endpoint. Kubernetes restarts the application container and it reads the new files.
 
 == Prerequisites
 
-* A Kubernetes cluster with these components installed:
+* A Kubernetes cluster with Kubernetes 1.36 or newer and containerd 2.1 or newer, so pods can mount images as
+  volumes (image volumes), and with these components installed:
 ** https://argo-cd.readthedocs.io/[Argo CD] with access to the cluster (`https://kubernetes.default.svc`).
 ** https://cloudnative-pg.io/[CloudNativePG] operator (the chart creates a `postgresql.cnpg.io/v1` `Cluster`).
 ** https://external-secrets.io/[External Secrets Operator] with the
@@ -84,15 +97,16 @@ The resulting data flow at startup:
 [[step-image]]
 == Step 1: Provide the container image
 
-The release pipeline builds the image from the `Dockerfile` in the repository root and pushes it to Quay.
-The example values use the image `quay.io/kaiserpfalzedv/torg-codex-ng:1.0.0-SNAPSHOT`.
+The GitHub workflow `torg-codex-container.yml` builds the application image and pushes it to Quay; the workflow
+`codex-data-images.yml` builds the data images of the same version (<<step-data-images>>).
+The example values use the public image `quay.io/paladinsinn/torg-codex:1.5.0`.
 
 [source,yaml]
 ----
 image:
-  repository: quay.io/kaiserpfalzedv/torg-codex-ng
+  repository: quay.io/paladinsinn/torg-codex
   pullPolicy: IfNotPresent
-  tag: "1.0.0-SNAPSHOT"
+  tag: "1.5.0"
 
 imagePullSecrets:
 - name: quay-io
@@ -249,6 +263,12 @@ The blocks in detail:
   {system} does not use it; its OIDC configuration comes from mounted editorial Secret files.
   Keep it disabled.
 
+| `dbUpdate`, `dataImages`
+| Database update job and data images, see <<step-data-images>>.
+
+| `initContainers`
+| Optional init containers of the application pod, see <<step-init-containers>>.
+
 | `postgres`
 | CloudNativePG cluster with one instance, database and owner `app`.
   `injectEnvironment: false` disables database credential environment injection without disabling PostgreSQL.
@@ -289,10 +309,11 @@ provides change detection. A new container recreates the database pool and OAuth
 [[chart-known-issues]]
 === 3.2 Required chart version
 
-Chart `3.0.0-alpha.6` adds `postgres.injectEnvironment`, target Secret metadata, and the
-`serviceAccount.configurationWatcher` switch. It also corrects mounted-volume indentation and aligns application
-pod labels with the Service selector. Publish this chart from the shared chart checkout before using the Application.
-Older versions do not implement these settings and may still inject environment credentials.
+Chart `4.0.0-alpha.5` adds `dataImages` (image volumes for the application pod and the database update job),
+`initContainers`, and `dbUpdate.command`/`dbUpdate.args`. Since `3.0.0-alpha.6` it has `postgres.injectEnvironment`,
+target Secret metadata, and the `serviceAccount.configurationWatcher` switch; since `4.0.0` the optional Redis session
+store, RabbitMQ messaging, and the network policies of PostgreSQL. Publish this chart from the shared chart checkout
+before using the Application. Older versions do not implement these settings.
 With `tls.enabled: true`, the ingress includes the cert-manager annotations and references the generated
 `torg-codex-ng-tls` secret; no `ingress.annotations` entry is needed.
 
@@ -301,7 +322,7 @@ Check the result locally before you commit:
 [source,bash]
 ----
 helm template torg-codex-ng oci://quay.io/kaiserpfalzedv/helm/microservice \
-  --version 3.0.0-alpha.6 \
+  --version 4.0.0-alpha.5 \
   --namespace pi-rollenspiel-cons \
   -f torg-codex-ng.yml
 ----
@@ -430,6 +451,96 @@ The library sync sends a heartbeat every `DRIVETHRU_LIBRARY_SYNC_HEARTBEAT` (def
 for three intervals is restarted by the reader's next request. Results that a dying replica found but no request
 merged yet are lost and loaded again by the restart. Readers can cancel a running sync in the sidebar.
 
+[[step-data-images]]
+=== 3.6 Database update and data images
+
+{system} never migrates its own database. Before every rollout, the job `torg-codex-ng-db-update` runs the generic
+database updater `quay.io/paladinsinn/db-updater`. The updater contains no changelogs: it reads them from two data
+images, which the chart mounts as read-only image volumes
+(xref:arc42:09_architecture_decisions/047_data-management.adoc[ADR-047]):
+
+[cols="1,1,3"]
+|===
+| Data image | Mount | Content
+
+| `quay.io/paladinsinn/codex-data-schema:<version>`
+| `/schema` (job only)
+| The schema changelogs of the Torg Codex and of the image function. Its version is the version of {system}.
+
+| `quay.io/paladinsinn/codex-data-open:<version>`
+| `/data` (job and application)
+| The open master changelog, the open data, and the credits article below `/data/articles/`.
+|===
+
+The private variant `quay.io/klenkes74/codex-data-closed` replaces `codex-data-open`. It also carries the protected
+data, the protected articles, and the gated publication assets. It needs a pull secret with read access
+(<<step-image>>). A pod mounts exactly one data image, open or closed.
+
+[source,yaml]
+----
+env:
+- name: TORG_CODEX_ARTICLES_LOCATION     # the articles of the data image
+  value: file:/data/articles/
+
+dbUpdate:
+  enabled: true
+  image:
+    repository: quay.io/paladinsinn/db-updater
+    tag: latest
+    pullPolicy: Always
+  # The image starts with "java -jar", which ignores other classpath entries: put the data images on the classpath.
+  command: [java, -XX:MaxRAMPercentage=75.0, "-Dloader.path=/schema,/data", -cp, /app.jar,
+            org.springframework.boot.loader.launch.PropertiesLauncher]
+  args: [--update-database]
+  env:
+  - name: SPRING_LIQUIBASE_CHANGE_LOG
+    value: classpath:db/changelog/codex-open.changelog-master.yaml
+  - name: LIQUIBASE_DEFAULT_SCHEMA
+    value: codex
+
+dataImages:
+- name: schema
+  repository: quay.io/paladinsinn/codex-data-schema
+  tag: *version
+  mountPath: /schema
+  deployment: false                      # only the job reads the schema
+  dbUpdate: true
+- name: data
+  repository: quay.io/paladinsinn/codex-data-open
+  tag: *version
+  mountPath: /data
+  dbUpdate: true                         # the job reads the data, the application the articles
+----
+
+* `dataImages[].tag` or `dataImages[].digest` is required. A digest (`sha256:...`) pins the content exactly and takes
+  precedence over the tag.
+* `deployment` (default `true`) mounts the image into the application container, `dbUpdate` (default `false`) into the
+  job. `subPath` mounts a single directory of the image.
+* With the closed variant, the master changelog is `classpath:db/changelog/codex-closed.changelog-master.yaml`.
+* The hook `PreSync` (default) needs an existing database. For the first installation, when the chart creates the
+  database itself, set `dbUpdate.hook: Sync`, or sync once without `dbUpdate` and enable it afterwards.
+* A missing data image keeps the pod in `ContainerCreating` with `ErrImagePull`; the application never starts without
+  its data.
+
+[[step-init-containers]]
+=== 3.7 Init containers
+
+`initContainers` takes complete container specifications. The chart renders them as a template, so values such as
+`"{{ .Values.image.tag }}"` work, and adds them to the application pod in the given order. They can mount the volume
+`tmp` and the volumes of `dataImages` and `mounts` by name. {system} itself needs no init container.
+
+[source,yaml]
+----
+initContainers:
+- name: check-data
+  image: "quay.io/paladinsinn/torg-codex:{{ .Values.image.tag }}"
+  command: [sh, -c, "test -f /data/torg-data.yaml"]
+  volumeMounts:
+  - name: data
+    mountPath: /data
+    readOnly: true
+----
+
 == Step 4: Create the Argo CD Application
 
 === 4.1 Register the repositories
@@ -465,7 +576,7 @@ include::attachment$application.yml[]
 | Argo CD project and target namespace of all manifests.
 
 | `sources[0]`
-| The Helm chart `microservice` in version `3.0.0-alpha.6` from the OCI repository.
+| The Helm chart `microservice` in version `4.0.0-alpha.5` from the OCI repository.
   `helm.valueFiles` references the values file through the second source (`$config`).
   `path` is ignored for Helm repositories.
 
@@ -521,12 +632,16 @@ kubectl -n pi-rollenspiel-cons get cluster,externalsecret,secret,deployment,pod,
 * `certificate/torg-codex-ng-tls` is `Ready`.
 * The watcher Deployment `torg-codex-ng-configuration-watcher` is ready and the management NetworkPolicy exists.
 
-. Check the application log for the Liquibase migration and the start:
+. Check the database update and the start:
 +
 [source,bash]
 ----
+kubectl -n pi-rollenspiel-cons get job torg-codex-ng-db-update
+kubectl -n pi-rollenspiel-cons logs job/torg-codex-ng-db-update | tail
 kubectl -n pi-rollenspiel-cons logs deployment/torg-codex-ng | tail
 ----
++
+Expected: the job is `Complete`. Argo CD deletes it only at the next sync, so its log stays readable until then.
 
 . Check the health endpoint on the management port:
 +
@@ -557,8 +672,9 @@ Verify that the application container's restart count increases and that the adm
 
 == Step 6: Operations
 
-* *Updating {system}*: change `image.tag` (and `global.version`) in the values file and commit.
-  Argo CD rolls out the new version automatically; Liquibase migrates the database on start.
+* *Updating {system}*: change `image.tag` and `global.version` in the values file and commit; the data images follow
+  `*version`. Argo CD runs the database update job first and then rolls out the new version. Data images have versions
+  of their own: a new data release changes only `dataImages[].tag`.
   Breaking schema changes follow the expand/migrate/contract phases of
   xref:arc42:09_architecture_decisions/011_zero-downtime-database-migrations.adoc[ADR-011].
 * *Updating the chart*: change `targetRevision` of the first source in the Application.
@@ -606,8 +722,19 @@ Verify that the application container's restart count increases and that the adm
 
 | Pod restarts, startup probe fails
 | Check the log.
-  Typical causes: database not reachable, Liquibase failure, or the `editorial` profile with incomplete `EDITORIAL_*`
-  mounted properties.
+  Typical causes: database not reachable, schema not up to date (check the job `torg-codex-ng-db-update`), or the
+  `editorial` profile with incomplete `EDITORIAL_*` mounted properties.
+
+| Pod or job stays in `ContainerCreating` with `ErrImagePull` for a data image
+| Wrong repository, tag, or digest in `dataImages`, a missing pull secret for a private data image, or a cluster
+  without image volumes (Kubernetes 1.36, containerd 2.1).
+
+| Job `torg-codex-ng-db-update` fails with "changelog not found"
+| `dbUpdate.command` is missing, so the updater ignores `/schema` and `/data`, or `SPRING_LIQUIBASE_CHANGE_LOG` names a
+  master changelog that the data image does not contain.
+
+| Sync stops at the `PreSync` hook on the first installation
+| The database does not exist yet. Set `dbUpdate.hook: Sync` or sync once without `dbUpdate` (<<step-data-images>>).
 
 | Admin surfaces deny every request
 | `SPRING_PROFILES_ACTIVE` is not `k8s` (which groups in `editorial`), or mounted editorial files are incomplete.
@@ -634,8 +761,7 @@ Verify that the application container's restart count increases and that the adm
   Add the fields to `ignoreDifferences` of the Application.
 |===
 
-NOTE: The example values and watcher manifests were checked with `helm template` against the local chart
-version `3.0.0-alpha.6`.
+NOTE: The example values were checked with `helm template` against the local chart version `4.0.0-alpha.5`.
 The guide was not verified against a live cluster; please report deviations.
 
 == References
@@ -647,5 +773,8 @@ The guide was not verified against a live cluster; please report deviations.
 * https://helm.sh/[Helm]
 * https://docs.spring.io/spring-cloud-kubernetes/reference/spring-cloud-kubernetes-configuration-watcher.html[Spring Cloud Kubernetes Configuration Watcher]
 * xref:arc42:09_architecture_decisions/027_kubernetes-mounted-secret-configuration.adoc[ADR-027]
+* xref:arc42:09_architecture_decisions/046_gated-assets-as-image-volume.adoc[ADR-046]
+* xref:arc42:09_architecture_decisions/047_data-management.adoc[ADR-047]
+* https://kubernetes.io/docs/concepts/storage/volumes/#image[Kubernetes image volumes]
 * xref:attachment$application.yml[application.yml] (Argo CD Application)
 * xref:attachment$values.yml[values.yml] (Helm values)

@@ -2,16 +2,16 @@
 global:
   partOf: &partOf "torganized-play"
   name: &name "torg-codex-ng"
-  version: &version "1.0.0-SNAPSHOT"
+  version: &version "1.5.0"
   dbName: &dbName "torg-codex-ng"
   host: &host "codex.torganized-play.org"
   uri: &uri "https://codex.torganized-play.org"
   tlsIssuer: &tlsIssuer "letsencrypt-prod"
 
 image:
-  repository: quay.io/kaiserpfalzedv/torg-codex-ng
+  repository: quay.io/paladinsinn/torg-codex
   pullPolicy: IfNotPresent
-  tag: "1.0.0-SNAPSHOT"
+  tag: *version
 
 imagePullSecrets:
 - name: quay-io
@@ -27,6 +27,8 @@ env:
   value: k8s
 - name: TORG_CODEX_WEB_CORS_ALLOWED_ORIGINS
   value: *uri
+- name: TORG_CODEX_ARTICLES_LOCATION
+  value: file:/data/articles/
 envFrom: []
 
 serviceAccount:
@@ -128,6 +130,37 @@ tls:
   enabled: true
   clusterIssuer: *tlsIssuer
 
+
+# Database update before every rollout (ADR-047): the generic db-updater reads the schema changelogs from the schema
+# image (/schema) and the open master changelog and data from the data image (/data).
+dbUpdate:
+  enabled: true
+  image:
+    repository: quay.io/paladinsinn/db-updater
+    tag: latest
+    pullPolicy: Always
+  command: [java, -XX:MaxRAMPercentage=75.0, "-Dloader.path=/schema,/data", -cp, /app.jar,
+            org.springframework.boot.loader.launch.PropertiesLauncher]
+  args: [--update-database]
+  env:
+  - name: SPRING_LIQUIBASE_CHANGE_LOG
+    value: classpath:db/changelog/codex-open.changelog-master.yaml
+  - name: LIQUIBASE_DEFAULT_SCHEMA
+    value: codex
+
+# Data images, mounted read-only as image volumes (Kubernetes 1.36 or newer).
+dataImages:
+- name: schema
+  repository: quay.io/paladinsinn/codex-data-schema
+  tag: *version
+  mountPath: /schema
+  deployment: false
+  dbUpdate: true
+- name: data
+  repository: quay.io/paladinsinn/codex-data-open
+  tag: *version
+  mountPath: /data
+  dbUpdate: true
 
 postgres:
   enabled: true
