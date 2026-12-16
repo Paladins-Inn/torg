@@ -83,8 +83,8 @@ dashboard: **Application pods** for the pods of {system}, and **Database, Redis,
 PostgreSQL instances, the Redis session store, and the configuration watcher. The lines follow the pods that exist
 when the dashboard loads; scaling adds or removes lines. The next row shows the gauges of the database pool and of
 the sessions on top of each other on the left, the HTTP requests in the middle, and on the right the state of the
-cluster event stream and of Redis. The last row starts with a legend for the catalog graphs, the article views, and
-the graph of `items`, followed by one small graph for each other catalog category.
+cluster event stream and of Redis. The last row starts with a legend for the catalog graphs, the article views, the
+error pages, and the graph of `items`, followed by one small graph for each other catalog category.
 
 .Wireframe of the {system} dashboard, from top to bottom
 [plantuml, grafana-dashboard-wireframe, svg]
@@ -169,22 +169,19 @@ the graph of `items`, followed by one small graph for each other catalog categor
   {#
     {<b>Legend
      ■ blue: list views
-     ■ orange: detail views} | {<b>Articles
-                                changelog ████
-                                credits ██
-                                imprint █} | {<b>Article views
-                                              one line per article ~~~} | {<b>items
-                                                                           list + detail ~~}
-    {<b>articles
-     list + detail ~~} | {<b>cosms
-                         list + detail ~~} | {<b>decks
-                                             list + detail ~~} | {<b>groups
+     ■ orange: detail views} | {<b>/error
+                                one line per status ~~~} | {<b>Article views
+                                                            one line per article ~~~} | {<b>items
+                                                                                         list + detail ~~}
+    {<b>cosms
+     list + detail ~~} | {<b>decks
+                         list + detail ~~} | {<b>groups
+                                             list + detail ~~} | {<b>vehicles
                                                                  list + detail ~~}
-    {<b>vehicles
-     list + detail ~~} | {<b>miracle-lists
-                         list + detail ~~} | {<b>miracles
-                                             list + detail ~~} | {<b>perks
-                                                                 list + detail ~~}
+    {<b>miracle-lists
+     list + detail ~~} | {<b>miracles
+                         list + detail ~~} | {<b>perks
+                                             list + detail ~~} | .
     {<b>…
      power-lists, powers, … threats} | . | . | .
   }
@@ -235,9 +232,12 @@ are stacked, so the top line shows the total.
 | **Legend**
 | Colours of the catalog graphs: blue for list views (category pages), orange for detail views (single entries).
 
-| **Articles**, **Article views**
-| On the left, the views of each file-based article in the selected time range; it serves as legend for the graph on
-the right, which shows one line for each article. Both use the same colour for an article. The counter
+| **/error**
+| Number of error pages (`/error`) per interval by HTTP status, as stacked lines. Spring forwards failed requests to
+this path, so they appear here instead of under their own route. The tooltip names the status of each line.
+
+| **Article views**
+| Views of each file-based article per interval, with one line for each article. The counter
 `torg_codex_article_views_total` exists from version 1.5.0 on.
 
 | **Cluster event stream**

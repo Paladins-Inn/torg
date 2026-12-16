@@ -133,7 +133,7 @@
         "name": "category",
         "label": "Category",
         "type": "custom",
-        "query": "articles,cosms,decks,groups,vehicles,miracle-lists,miracles,perks,power-lists,powers,publications,races,shards,spell-lists,spells,tags,threats",
+        "query": "cosms,decks,groups,vehicles,miracle-lists,miracles,perks,power-lists,powers,publications,races,shards,spell-lists,spells,tags,threats",
         "multi": true,
         "includeAll": true,
         "current": {
@@ -149,11 +149,6 @@
             "text": "All",
             "value": "$__all",
             "selected": true
-          },
-          {
-            "text": "articles",
-            "value": "articles",
-            "selected": false
           },
           {
             "text": "cosms",
@@ -3671,9 +3666,9 @@
     },
     {
       "id": 57,
-      "type": "bargauge",
-      "title": "Articles",
-      "description": "Views of each file-based article in the selected time range. The colours match the lines of \"Article views\".",
+      "type": "timeseries",
+      "title": "/error",
+      "description": "Number of error pages (`/error`) per interval by HTTP status. Spring forwards failed requests there, so they appear under this path instead of their own route.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -3691,57 +3686,54 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "sum by (slug) (increase(torg_codex_article_views_total{namespace=\"torganized-play\", job=\"$job\"}[$__range]))",
-          "legendFormat": "{{slug}}",
+          "expr": "sum by (status) (increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"$job\", uri=\"/error\"}[$__interval]))",
+          "legendFormat": "{{status}}",
           "refId": "A",
-          "instant": true,
-          "range": false
+          "range": true
         }
       ],
       "fieldConfig": {
         "defaults": {
           "unit": "short",
-          "decimals": 0,
-          "min": 0,
-          "color": {
-            "mode": "palette-classic-by-name"
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 30,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            },
+            "axisPlacement": "auto",
+            "axisSoftMin": 0
           },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          }
+          "color": {
+            "mode": "palette-classic"
+          },
+          "decimals": 0
         },
         "overrides": []
       },
       "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": [],
+          "showLegend": false
         },
-        "orientation": "horizontal",
-        "displayMode": "basic",
-        "valueMode": "color",
-        "namePlacement": "left",
-        "showUnfilled": true,
-        "sizing": "auto",
-        "minVizHeight": 16,
-        "minVizWidth": 8,
-        "maxVizHeight": 300
-      }
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "interval": "5m"
     },
     {
       "id": 58,
       "type": "timeseries",
       "title": "Article views",
-      "description": "Number of views of each file-based article per interval; the legend is the panel \"Articles\" on the left.",
+      "description": "Number of views of each file-based article per interval, one line for each article.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
