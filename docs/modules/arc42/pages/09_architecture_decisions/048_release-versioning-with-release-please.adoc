@@ -117,7 +117,8 @@ replaces the version between the lines `x-release-please-start-version` and `x-r
   a component whose release version GitHub Packages already holds, which happens until the snapshot pull request is
   merged. A release MUST NOT depend on a `-SNAPSHOT` version, so a component is released after the components it
   depends on.
-. **First release.** The configuration starts after the commit `9156ff1` (`bootstrap-sha`). Until the first automated
+. **First release.** The configuration starts after the commit `0457b15` (`bootstrap-sha`). The manifest holds the
+  current `-SNAPSHOT` versions, so release-please proposes the first release and no snapshot. Until the first automated
   release of each component, `release-as` fixes its version: `1.0.0` for `torg-parent`, `5.0.0` for the shared parent,
   `1.0.0` for `core-root`, `1.5.0` for `codex-root`, and `2.0.0` for `dcis-root`. After that release, the entry
   `release-as` of the component MUST be removed.
