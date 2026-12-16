@@ -15,6 +15,7 @@ id: b3a08d46-d21c-48f4-a733-db747f9051f3
   how many entries a page shows, and the Codex keeps your choice for all lists while you browse.
 * The page of a spell list, miracle list, power list, or perk group now shows its members as a table below the
   description. You can sort, search, and filter the members there like any other list.
+* Signing out or leaving a tab open until your sign-in expires no longer causes a server error in the background.
 
 ## Version 1.4.0 (2026-12-15)
 * Sign-ins can be kept outside the application, so they survive restarts and work on every server of the Codex.

@@ -4,6 +4,11 @@
 # of requests (ADR-023), so the session store can be shared between replicas.
 spring:
   session:
+    servlet:
+      # No ASYNC (default: async, error, request). The initial dispatch has already saved the session. An SSE stream
+      # ends with an ASYNC dispatch, often after sign-out or expiry deleted the session; saving the stale session
+      # again failed with "Session was invalidated" and turned the stream into an HTTP 500 (ADR-024, ADR-027).
+      filter-dispatcher-types: request, error
     data:
       redis:
         # Only attributes a request set are written back; long-running requests (SSE streams) never overwrite the

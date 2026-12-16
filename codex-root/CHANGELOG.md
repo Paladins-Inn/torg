@@ -41,6 +41,13 @@ Bugfixes and Chores (constitution, section 7); commits follow Conventional Commi
 
 ### Bugfixes
 
+* With the Redis session store (profile `redis`), the end of a notification stream (`GET /notifications/stream`,
+  `GET /admin/notifications/stream`) no longer fails with HTTP 500. The stream ends after sign-out or together with
+  the session, and then the container dispatches the request again (`ASYNC`). Spring Session saved the deleted
+  session again and failed with `IllegalStateException: Session was invalidated`. The request was recorded as
+  `uri="/error"`, `status="500"` with a duration of up to 30 minutes, which broke the web SLA of the Grafana
+  dashboard. `application-redis.yaml` now sets `spring.session.servlet.filter-dispatcher-types` to `request, error`
+  (ADR-024, ADR-027).
 * `SyncActionsBrowserTest` no longer fails at random: the cancel test waits until `notifications.js` is loaded before
   it clicks **Cancel sync**. Before, the click could come while the page was still loading its scripts and had no
   click handler.
