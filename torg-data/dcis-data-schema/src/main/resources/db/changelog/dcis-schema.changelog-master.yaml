@@ -1,0 +1,17 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Schema master of the DCIS database (ADR-047): the DCIS schema (dcis-data-schema) plus the shared image function
+# (ADR-042), which keeps its own torg_image table in the DCIS database. Every variant master (open, closed, test)
+# includes this master first, so the schema is applied completely and in the same order everywhere.
+#
+# The two includes use the file names the DCIS application recorded before (db/changelog/...), so the identities
+# (file, id, author) of all applied changesets stay unchanged. The changelog of torg-images comes from the
+# torg-images module; the schema image bundles it, while the tests of this module run without it.
+databaseChangeLog:
+  - include:
+      file: db/changelog/dcis.changelog-master.yaml
+  - include:
+      file: db/changelog/torg-images/torg-images.changelog.yaml
+      errorIfMissing: false
+  - include:
+      file: db/changelog/dcis-data-version.yaml

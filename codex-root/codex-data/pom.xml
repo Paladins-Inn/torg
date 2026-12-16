@@ -84,13 +84,6 @@
       <artifactId>postgresql</artifactId>
       <scope>runtime</scope>
     </dependency>
-    <!-- Liquibase is provided only: the schema changelogs live here, but the application jar MUST NOT contain
-         liquibase-core, because only the database updater migrates (ADR-047). -->
-    <dependency>
-      <groupId>org.liquibase</groupId>
-      <artifactId>liquibase-core</artifactId>
-      <scope>provided</scope>
-    </dependency>
     <dependency>
       <groupId>org.hibernate.validator</groupId>
       <artifactId>hibernate-validator</artifactId>
@@ -120,7 +113,15 @@
     </dependency>
 
     <!-- Test dependencies -->
-    <!-- The module tests build their schema with Liquibase at startup (ADR-047). -->
+    <!-- The module tests build their schema with Liquibase at startup from the schema changelogs of
+         codex-data-schema (ADR-047). The jar of this module contains neither changelogs nor liquibase-core, because
+         only the database updater migrates. -->
+    <dependency>
+      <groupId>de.paladins-inn.torg.codex</groupId>
+      <artifactId>codex-data-schema</artifactId>
+      <version>${codex-data-schema.version}</version>
+      <scope>test</scope>
+    </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-liquibase</artifactId>

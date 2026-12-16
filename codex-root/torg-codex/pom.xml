@@ -26,6 +26,9 @@
     <torg.class-diagram.classes>de\.paladinsinn\.torg\.codex\.(?!(domain|application|markup|data)\.).*</torg.class-diagram.classes>
     <!-- Version of core-root that this application uses; release-please updates it with each release of core-root. -->
     <core.version>1.0.0-SNAPSHOT</core.version>
+    <!-- Version of codex-data-schema (and of codex-data-test, which follows it) that the tests use; release-please
+         updates it with each release of codex-data-schema (ADR-047, ADR-048). -->
+    <codex-data-schema.version>1.5.1-SNAPSHOT</codex-data-schema.version>
     <liquibase.resource.path>../codex-data/src/test/resources</liquibase.resource.path>
   </properties>
 
@@ -88,6 +91,7 @@
     <dependency>
       <groupId>de.paladins-inn.torg.codex</groupId>
       <artifactId>codex-data-test</artifactId>
+      <version>${codex-data-schema.version}</version>
       <scope>test</scope>
     </dependency>
     <dependency>

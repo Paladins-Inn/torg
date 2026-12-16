@@ -97,10 +97,10 @@ class DcisPersistenceIT {
                 "SELECT labels FROM databasechangelog WHERE id <> 'dcis-data-version' ORDER BY orderexecuted",
                 String.class))
                 .isNotEmpty()
-                .allMatch(label -> label.matches("(dcis-data|torg-images)-\\d+\\.\\d+\\.\\d+"));
+                .allMatch(label -> label.matches("(dcis-data-schema|torg-images)-\\d+\\.\\d+\\.\\d+"));
         assertThat(jdbc.queryForObject(
                 "SELECT labels FROM databasechangelog WHERE id = '2026-12-12-001-expand'", String.class))
-                .isEqualTo("dcis-data-2.0.0");
+                .isEqualTo("dcis-data-schema-2.0.0");
     }
 
     @Test
@@ -108,7 +108,7 @@ class DcisPersistenceIT {
         assertThat(jdbc.queryForList("SELECT tag FROM databasechangelog WHERE tag IS NOT NULL", String.class))
                 .singleElement()
                 .asString()
-                .matches("dcis-data-\\d+\\.\\d+\\.\\d+(-SNAPSHOT)?");
+                .matches("dcis-data-schema-\\d+\\.\\d+\\.\\d+(-SNAPSHOT)?");
         assertThat(jdbc.queryForObject(
                 "SELECT author FROM databasechangelog WHERE id = 'dcis-data-version'", String.class))
                 .isEqualTo("codex");

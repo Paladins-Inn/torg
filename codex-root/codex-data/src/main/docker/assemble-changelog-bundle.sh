@@ -7,11 +7,11 @@
 # (see Dockerfile next to this script and arc42 chapter 7). The bundle becomes /app/data in the image and is
 # put on the classpath of db-updater, so the changesets keep their file names (db/changelog/..., db/load/...).
 #
-# The public bundle holds the schema changelogs of codex-data (schema master codex-schema.changelog-master.yaml),
+# The public bundle holds the schema changelogs of codex-data-schema (schema master codex-schema.changelog-master.yaml),
 # the torg-images changelog, and the open data of codex-data-open. Its master is the open master
 # codex-open.changelog-master.yaml (ADR-047).
 #
-# Prerequisite: ./mvnw -pl :codex-data,:codex-data-open,:torg-images -am package (taken from target/classes).
+# Prerequisite: ./mvnw -pl :codex-data-schema,:codex-data-open,:torg-images -am package (taken from target/classes).
 #
 # Usage: assemble-changelog-bundle.sh [--closed <codex-data-closed resources directory>]
 #   default         public bundle: schema, torg-images, and open data; master codex-open.changelog-master.yaml
@@ -34,7 +34,8 @@ esac
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../.." && pwd)"
 CODEX_DATA="${ROOT}/codex-root/codex-data"
-CODEX_DATA_OPEN="${ROOT}/codex-root/codex-data-open"
+CODEX_DATA_SCHEMA="${ROOT}/torg-data/codex-data-schema"
+CODEX_DATA_OPEN="${ROOT}/torg-data/codex-data-open"
 TORG_IMAGES="${ROOT}/core-root/torg-images"
 BUNDLE="${CODEX_DATA}/target/db-updater"
 
@@ -44,7 +45,7 @@ CLOSED_MASTER="db/changelog/codex-closed.changelog-master.yaml"
 
 fail() { echo "ERROR: $*" >&2; exit 1; }
 
-[[ -f "${CODEX_DATA}/target/classes/${SCHEMA_MASTER}" ]] || fail "schema changelogs missing - build codex-data first"
+[[ -f "${CODEX_DATA_SCHEMA}/target/classes/${SCHEMA_MASTER}" ]] || fail "schema changelogs missing - build codex-data-schema first"
 [[ -f "${CODEX_DATA_OPEN}/target/classes/${OPEN_MASTER}" ]] || fail "open data missing - build codex-data-open first"
 [[ -d "${TORG_IMAGES}/target/classes/db/changelog/torg-images" ]] \
   || fail "torg-images changelogs missing - build torg-images first"
@@ -69,7 +70,7 @@ copy_resources() {
       done
 }
 
-copy_resources "${CODEX_DATA}"
+copy_resources "${CODEX_DATA_SCHEMA}"
 copy_resources "${CODEX_DATA_OPEN}"
 copy_resources "${TORG_IMAGES}"
 

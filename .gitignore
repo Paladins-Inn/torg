@@ -23,6 +23,11 @@ jte-classes/
 *.pdf
 *.PDF
 !/KES Corporate Contributor License Agreement (2019-12-31).pdf
+# Protected data never lies in the public data modules of torg-data/ (ADR-047): the closed loads and the closed
+# modules live only in the private repository torg-data-closed.
+/torg-data/*/src/main/resources/db/load/closed/
+/torg-data/*-data-closed/
+# Older checkouts kept protected loads in codex-data; these rules keep them out of commits.
 /codex-root/codex-data/src/main/resources/db/load/*.csv
 /codex-root/codex-data/src/main/resources/db/load/*.yaml
 !/codex-root/codex-data/src/main/resources/db/load/torg-free-load.yaml

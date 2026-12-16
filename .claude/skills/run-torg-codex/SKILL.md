@@ -64,7 +64,7 @@ DriveThruRPG stand-in (WireMock) 8089, application 8080 (override with `PG_PORT`
 
 `torg-local.sh db` is independent of the application; select it with `DB_PREP`:
 
-- `updater` (default): the generic `db-updater` with the changelog bundle of `codex-data` (schema master
+- `updater` (default): the generic `db-updater` with the changelog bundle of `codex-data-schema` (schema master
   `codex-schema.changelog-master.yaml`), `torg-images`, and `codex-data-open` (open data), run with the open master
   `codex-open.changelog-master.yaml`. `assemble-changelog-bundle.sh` builds it from the working copy (only
   git-tracked or new files). This is the cluster mechanism of ADR-047 (a `PreSync` job); the application never

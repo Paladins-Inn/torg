@@ -21,6 +21,7 @@
     <module>core-root</module>
     <module>codex-root</module>
     <module>dcis-root</module>
+    <module>torg-data</module>
   </modules>
 
   <properties>

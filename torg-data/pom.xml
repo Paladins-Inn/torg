@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  ~ Copyright (c) 2026 Roland T. Lichti
+  ~ SPDX-License-Identifier: AGPL-3.0-or-later
+  -->
+
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>de.paladins-inn.torg</groupId>
+    <artifactId>torg-parent</artifactId>
+    <version>1.0.1-SNAPSHOT</version>
+    <relativePath>../torg-parent/pom.xml</relativePath>
+  </parent>
+
+  <groupId>de.paladins-inn.torg</groupId>
+  <artifactId>torg-data</artifactId>
+  <version>1.0.0-SNAPSHOT</version>
+  <packaging>pom</packaging>
+  <name>torg-data</name>
+  <description>Aggregator of the data modules of the Torg Codex and of DCIS (ADR-036, ADR-047, ADR-048). It is no
+    release component, no parent of any module, and is never published: each data module has torg-parent as parent,
+    and the schema and open data modules are release components with versions of their own.</description>
+
+  <modules>
+    <module>codex-data-schema</module>
+    <module>codex-data-test</module>
+    <module>codex-data-open</module>
+    <module>dcis-data-schema</module>
+    <module>dcis-data-test</module>
+    <module>dcis-data-open</module>
+  </modules>
+
+  <properties>
+    <!-- The aggregator is never published (ADR-048). -->
+    <maven.deploy.skip>true</maven.deploy.skip>
+  </properties>
+</project>

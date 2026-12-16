@@ -1,0 +1,19 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Version tag of codex-data-schema (ADR-047): the last changeset of the schema master. It tags the database state
+# after the schema changesets with the version of codex-data-schema. The version comes from
+# codex-data-schema-version.properties, which release-please keeps equal to the version of the module (ADR-048). The
+# file name and the id keep the old module name codex-data, because the identity of a changeset never changes. A new version changes the checksum of the
+# changeset, so it runs again (runOnChange) and tags the database state of the rollout.
+databaseChangeLog:
+  - property:
+      file: codex-data-schema-version.properties
+      relativeToChangelogFile: true
+  - changeSet:
+      id: codex-data-version
+      author: codex
+      runOnChange: true
+      comment: Tags the database state after the schema changesets of codex-data-schema with the version of the module.
+      changes:
+        - tagDatabase:
+            tag: codex-data-schema-${codex-data-schema.version}

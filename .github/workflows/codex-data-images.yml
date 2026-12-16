@@ -1,12 +1,13 @@
 # Builds the data images of the Torg Codex (ADR-047) and pushes their snapshots to
-#   quay.io/paladinsinn/codex-data-schema  (schema changelogs of codex-data and torg-images, /schema)
+#   quay.io/paladinsinn/codex-data-schema  (schema changelogs of codex-data-schema and torg-images, /schema)
 #   quay.io/paladinsinn/codex-data-open    (open master changelog, open data, and the credits article, /data)
-# tagged with the version from the POM of the module that builds the image.
+# tagged with the version from the POM of the module that builds the image: the schema image with the version of
+# codex-data-schema, the open data image with the version of codex-data-open (ADR-047).
 #
-# Before it pushes, the workflow runs the data checks of codex-data-open (./mvnw verify), extracts the content of both
-# images, and runs the database updater against an empty PostgreSQL with the schema and the open master. The closed
-# data image codex-data-closed is built in the private repository torg-data-closed from the open image of the same
-# version; this workflow holds no token for it.
+# Before it pushes, the workflow runs the schema checks of codex-data-schema and the data checks of codex-data-open
+# (./mvnw verify), extracts the content of both images, and runs the database updater against an empty PostgreSQL
+# with the schema and the open master. The closed data image codex-data-closed is built in the private repository
+# torg-data-closed from an open image codex-data-open; this workflow holds no token for it.
 #
 # This workflow uses actions that are not certified by GitHub.
 # They are provided by a third-party and are governed by
@@ -19,10 +20,11 @@ on:
   push:
     branches: [ "main" ]
     paths:
-      # Only the inputs of the images: the modules codex-data and codex-data-open, the changelogs of the core module
-      # torg-images, and the build setup of the reactor (ADR-036). Other changes skip this build.
-      - 'codex-root/codex-data/**'
-      - 'codex-root/codex-data-open/**'
+      # Only the inputs of the images: the modules codex-data-schema and codex-data-open, the changelogs of the core
+      # module torg-images, and the build setup of the reactor (ADR-036). Other changes skip this build.
+      - 'torg-data/codex-data-schema/**'
+      - 'torg-data/codex-data-open/**'
+      - 'torg-data/pom.xml'
       - 'core-root/torg-images/src/main/resources/db/**'
       - 'torg-parent/pom.xml'
       - 'pom.xml'
@@ -32,8 +34,9 @@ on:
   pull_request:
     branches: [ "main" ]
     paths:
-      - 'codex-root/codex-data/**'
-      - 'codex-root/codex-data-open/**'
+      - 'torg-data/codex-data-schema/**'
+      - 'torg-data/codex-data-open/**'
+      - 'torg-data/pom.xml'
       - 'core-root/torg-images/src/main/resources/db/**'
       - 'torg-parent/pom.xml'
       - 'pom.xml'
@@ -49,10 +52,10 @@ env:
   # Every Maven call builds fully and stores nothing in the build cache: the runner starts with an empty cache, and the
   # images must come from a full build (CONTRIBUTING.md, section "Scoped and Cached Builds").
   MAVEN_ARGS: -Dmaven.build.cache.enabled=false
-  SCHEMA_DOCKERFILE: codex-root/codex-data/src/main/docker/schema/Dockerfile
-  OPEN_DOCKERFILE: codex-root/codex-data-open/src/main/docker/Dockerfile
-  SCHEMA_CONTEXT: codex-root/codex-data/target/docker/schema
-  OPEN_CONTEXT: codex-root/codex-data-open/target/docker
+  SCHEMA_DOCKERFILE: torg-data/codex-data-schema/src/main/docker/Dockerfile
+  OPEN_DOCKERFILE: torg-data/codex-data-open/src/main/docker/Dockerfile
+  SCHEMA_CONTEXT: torg-data/codex-data-schema/target/docker/schema
+  OPEN_CONTEXT: torg-data/codex-data-open/target/docker
   # Generic database updater (ADR-047); the smoke test runs it like the Kubernetes job does, with both images mounted.
   DB_UPDATER_IMAGE: quay.io/paladinsinn/db-updater:latest
 
@@ -101,10 +104,11 @@ jobs:
           ]
 
     # The versions are evaluated inside the reactor, because the shared parent imports the BOM torg-root, which exists
-    # only in the reactor. The schema has the version of codex-data, the data image the version of codex-data-open.
+    # only in the reactor. The schema image has the version of codex-data-schema, the data image the version of
+    # codex-data-open.
     - name: Get Versions
       run: |
-        SCHEMA_VERSION=$(./mvnw -B -q help:evaluate -pl :codex-data -Dexpression=project.version -DforceStdout)
+        SCHEMA_VERSION=$(./mvnw -B -q help:evaluate -pl :codex-data-schema -Dexpression=project.version -DforceStdout)
         DATA_VERSION=$(./mvnw -B -q help:evaluate -pl :codex-data-open -Dexpression=project.version -DforceStdout)
         SCHEMA_VERSIONS=$(./mvnw -B -q help:evaluate -pl :codex-data-open -Dexpression=torg.data.schema-versions -DforceStdout)
         echo "SCHEMA_VERSION=${SCHEMA_VERSION}" >> "$GITHUB_ENV"
@@ -112,16 +116,17 @@ jobs:
         echo "SCHEMA_VERSIONS=${SCHEMA_VERSIONS}" >> "$GITHUB_ENV"
         echo "SHORT_SHA=$(git rev-parse --short HEAD)" >> "$GITHUB_ENV"
 
-    # verify runs the guards and the data checks of codex-data-open (Testcontainers) and the schema tests of codex-data.
-    - name: Build and check codex-data and codex-data-open
-      run: ./mvnw verify -U --batch-mode --no-transfer-progress -pl :codex-data,:codex-data-open -am
+    # verify runs the guards and schema tests of codex-data-schema and the guards and data checks of codex-data-open
+    # (Testcontainers). The tests of codex-data run with -am, because the data checks use its persistence code.
+    - name: Build and check codex-data-schema and codex-data-open
+      run: ./mvnw verify -U --batch-mode --no-transfer-progress -pl :codex-data-schema,:codex-data-open -am
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
     - name: Stage the build contexts
       run: |
-        codex-root/codex-data/src/main/docker/stage-schema-image.sh
-        codex-root/codex-data-open/src/main/docker/stage-open-image.sh
+        torg-data/codex-data-schema/src/main/docker/stage-schema-image.sh
+        torg-data/codex-data-open/src/main/docker/stage-open-image.sh
 
     - name: Build the schema image
       run: |
@@ -168,7 +173,9 @@ jobs:
         ls -R "${WORK}/schema" | head -n 30
         test -f "${WORK}/data/articles/credits.md"
         test -f "${WORK}/data/torg-data.yaml"
-        test -f "${WORK}/schema/lib/codex-data.jar"
+        test -f "${WORK}/schema/db/changelog/codex-schema.changelog-master.yaml"
+        # The schema has no Liquibase custom changes, so the schema image holds no jar (a jar would duplicate db/).
+        test ! -e "${WORK}/schema/lib"
 
         run_updater() {
           docker run --rm --network host \
@@ -191,7 +198,7 @@ jobs:
         run_updater
         FIRST=$(applied)
         echo "changesets applied by the first run: ${FIRST}"
-        # baseline, torg-images, version tag of codex-data, open loads, version tag of codex-data-open (ADR-047)
+        # baseline, torg-images, version tag of codex-data-schema, open loads, version tag of codex-data-open (ADR-047)
         test "${FIRST}" = "5"
         test "$(psql -At -c "SELECT to_regclass('codex.torg_spell') IS NOT NULL")" = "t"
         test "$(psql -At -c "SELECT to_regclass('codex.torg_image') IS NOT NULL")" = "t"
@@ -200,7 +207,7 @@ jobs:
         test "$(psql -At -c "SELECT count(*) FROM codex.torg_publication")" -gt 0
         # Decks are closed data (ADR-047).
         test "$(psql -At -c "SELECT count(*) FROM codex.torg_deck")" = "0"
-        # The version tags of codex-data and codex-data-open (ADR-047).
+        # The version tags of codex-data-schema and codex-data-open (ADR-047).
         test "$(psql -At -c "SELECT count(*) FROM codex.databasechangelog WHERE tag LIKE 'codex-data-%'")" = "2"
 
         # The changesets must carry the file names of the new chain.

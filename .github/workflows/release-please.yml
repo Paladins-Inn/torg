@@ -6,6 +6,12 @@
 #   core-root                   tag core/v<version>
 #   codex-root                  tag codex/v<version>
 #   dcis-root                   tag dcis/v<version>
+#   torg-data/codex-data-schema tag codex-data-schema/v<version> (codex-data-test follows its version)
+#   torg-data/codex-data-open   tag codex-data-open/v<version>
+#   torg-data/dcis-data-schema  tag dcis-data-schema/v<version> (dcis-data-test follows its version)
+#   torg-data/dcis-data-open    tag dcis-data-open/v<version>
+#
+# The aggregator torg-data is no component (ADR-047, ADR-048).
 #
 # A release pull request sets the release version in the POMs and in the version properties of the root POM and
 # writes the changelog of the component. Merging it creates the tag and the GitHub release. The next run opens a

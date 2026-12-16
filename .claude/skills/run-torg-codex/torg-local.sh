@@ -36,7 +36,7 @@ free_port() { ! (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
 build() {
   cd "${ROOT}"
   ./mvnw -o -B -q package -Dmaven.test.skip=true -Djacoco.skip=true \
-    -pl :torg-codex,:codex-data,:codex-data-open,:torg-images -am 2>&1 \
+    -pl :torg-codex,:codex-data-schema,:codex-data-open,:torg-images -am 2>&1 \
     | grep -E "ERROR|BUILD" || true
   test -f codex-root/torg-codex/target/app.jar
   codex-root/codex-data/src/main/docker/assemble-changelog-bundle.sh   # public bundle: schema and open data

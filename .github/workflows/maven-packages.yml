@@ -1,16 +1,18 @@
 # Publishes the public Maven artefacts that the private repository Paladins-Inn/torg-data-closed builds against
 # (ADR-047) to GitHub Packages of this repository, https://maven.pkg.github.com/Paladins-Inn/torg:
 #
-# * the data modules codex-data-open and dcis-data-open, and everything they need from this reactor (Maven -am),
-#   including the build parent torg-parent;
+# * the data modules codex-data-schema, codex-data-open, dcis-data-schema, and dcis-data-open, and everything they
+#   need from this reactor (Maven -am), including the build parent torg-parent. The test data modules codex-data-test
+#   and dcis-data-test and the aggregator torg-data are never published;
 # * the BOMs torg-core-bom, codex-bom, and dcis-bom (ADR-048);
 # * the shared parent spring-boot-starter-parent (ADR-039).
 #
 # torg-root, the aggregator of the reactor, is never published.
 #
 # The versions of the POMs decide what is published: snapshots on every run, a release version once. GitHub Packages
-# refuses to overwrite a release version, so the job skips a release component (torg-parent, core, codex, dcis, or
-# the shared parent) whose release version GitHub Packages already holds. This happens between the merge of a release pull
+# refuses to overwrite a release version, so the job skips a release component (torg-parent, core, codex, dcis,
+# codex-data-schema, codex-data-open, dcis-data-schema, dcis-data-open, or the shared parent) whose release version
+# GitHub Packages already holds. This happens between the merge of a release pull
 # request and the merge of the following snapshot pull request of release-please (release-please.yml).
 #
 # No POM of this repository holds a distributionManagement: the deploy target exists only in this workflow. The
@@ -26,6 +28,7 @@ on:
       - 'codex-root/**'
       - 'core-root/**'
       - 'dcis-root/**'
+      - 'torg-data/**'
       - 'spring-boot-starter-parent/**'
       - 'torg-parent/**'
       - 'pom.xml'
@@ -45,7 +48,7 @@ env:
   MAVEN_ARGS: -Dmaven.build.cache.enabled=false
   PACKAGES_ID: github-torg
   PACKAGES_URL: https://maven.pkg.github.com/${{ github.repository }}
-  DATA_MODULES: ':codex-data-open,:dcis-data-open,:torg-core-bom,:codex-bom,:dcis-bom'
+  DATA_MODULES: ':codex-data-schema,:codex-data-open,:dcis-data-schema,:dcis-data-open,:torg-core-bom,:codex-bom,:dcis-bom'
 
 jobs:
   deploy:
@@ -92,6 +95,14 @@ jobs:
         published :core-root de/paladins-inn/torg/core core-root && FLAGS="${FLAGS} -Dtorg.deploy.skip.core=true"
         published :codex-root de/paladins-inn/torg/codex codex-root && FLAGS="${FLAGS} -Dtorg.deploy.skip.codex=true"
         published :dcis-root de/paladins-inn/torg/dcis dcis-root && FLAGS="${FLAGS} -Dtorg.deploy.skip.dcis=true"
+        published :codex-data-schema de/paladins-inn/torg/codex codex-data-schema \
+          && FLAGS="${FLAGS} -Dtorg.deploy.skip.codex-data-schema=true"
+        published :codex-data-open de/paladins-inn/torg/codex codex-data-open \
+          && FLAGS="${FLAGS} -Dtorg.deploy.skip.codex-data-open=true"
+        published :dcis-data-schema de/paladins-inn/torg/dcis dcis-data-schema \
+          && FLAGS="${FLAGS} -Dtorg.deploy.skip.dcis-data-schema=true"
+        published :dcis-data-open de/paladins-inn/torg/dcis dcis-data-open \
+          && FLAGS="${FLAGS} -Dtorg.deploy.skip.dcis-data-open=true"
         PARENT=true
         published :spring-boot-starter-parent de/paladins-inn/torg/core spring-boot-starter-parent && PARENT=false
         echo "skip-flags=${FLAGS}" >> "${GITHUB_OUTPUT}"

@@ -1,0 +1,42 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-14-002-migrate
+      author: codex
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: dcis-data-schema-2.0.0
+      comment: >-
+        Migrate phase (ADR-041, ADR-011): backfills the new columns of existing operatives. All existing operatives
+        belong to the Delphi Council; cosm_slug is derived from the Torg Codex cosm id (cosm_id), unknown ids fall
+        back to core-earth. ADR-018 single-deployment exception applies (DCIS not in production); this changeset is
+        ordered strictly before the contract changeset.
+      changes:
+        - sql:
+            sql: |
+              UPDATE dcis_operative SET faction_slug = 'delphi-council' WHERE faction_slug IS NULL;
+              UPDATE dcis_operative SET cosm_slug = CASE cosm_id::text
+                WHEN 'f56ffdc1-8637-4ebb-835f-4a39e24f21da' THEN 'core-earth'
+                WHEN '6cf031c3-ab0a-4d12-9173-91d74f7c809f' THEN 'aysle'
+                WHEN '68e5839e-7687-4b9e-881f-efeb0a8aeed8' THEN 'cyberpapacy'
+                WHEN '07efcfee-4fb5-4b74-bb30-bf71c927e691' THEN 'living-land'
+                WHEN 'db0a4833-3c91-46e3-b952-dca689018840' THEN 'nile-empire'
+                WHEN 'af5b89f6-755a-4c5d-bc4b-f0d72251cdd1' THEN 'orrorsh'
+                WHEN 'ac0f5890-cfe3-4a06-8b92-3b46d630544d' THEN 'pan-pacifica'
+                WHEN '59e13c3d-c815-4c40-af50-8b788ecb43ff' THEN 'tharkold'
+                WHEN '8f857f27-6fea-4c6d-b8c4-85fe5cf99e3a' THEN 'universal'
+                WHEN '601c22b6-f14d-4dba-a072-0032c1e3c08e' THEN 'unknown'
+                WHEN '3377a8ec-57e5-4430-bfaf-4913d5a38b04' THEN 'akasha'
+                WHEN 'c9b12d63-19bf-46cc-9a18-23e853c7da63' THEN 'mechopotamia'
+                WHEN '63cf6d3f-e2df-402e-b6d2-c57092995eab' THEN 'ukhaan'
+                WHEN '478c9556-f840-4386-a2ef-1230e01b7e47' THEN 'the-dead-world'
+                WHEN '3c74738a-9fee-4bf0-88f4-0edd90da9d4b' THEN 'tombspace'
+                WHEN '9dfddf6b-bc07-45d7-a3ed-e0cbf8e633ea' THEN 'waldeck'
+                WHEN '76474097-a821-4e3c-8f3a-051c84969388' THEN 'elfame'
+                WHEN '06d1e0b3-e20f-4441-b49c-3d3d9419b204' THEN 'fairy-tale-aysle'
+                WHEN 'c8c5c75e-af0b-449c-b81c-77cdef9bed26' THEN 'aysle-tharkold'
+                ELSE 'core-earth'
+              END
+              WHERE cosm_slug IS NULL;
+            splitStatements: true
+            stripComments: true

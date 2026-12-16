@@ -125,8 +125,9 @@ These are some of the rules we try to follow:
 
 ### Scoped and Cached Builds
 
-The repository is one Maven reactor with three aggregators: `core-root` (shared Torg core modules), `codex-root`
-(Torg Codex), and `dcis-root` (Delphi Council Information System, DCIS) (ADR-036). While you work on one system,
+The repository is one Maven reactor with four aggregators: `core-root` (shared Torg core modules), `codex-root`
+(Torg Codex), `dcis-root` (Delphi Council Information System, DCIS), and `torg-data` (the schema, test data, and open
+data modules of both systems, each with a version of its own) (ADR-036, ADR-047). While you work on one system,
 build only that system and the modules it uses. The same rules apply to developers and to AI agents.
 
 The following table lists the scoped build of each system:
@@ -137,6 +138,8 @@ The following table lists the scoped build of each system:
 | DCIS (`dcis-root/`) | `./mvnw clean verify -pl :dcis -am` |
 | One module, for example `codex-data` | `./mvnw clean verify -pl :codex-data -am` |
 | One core module, for example `torg-images` | `./mvnw clean verify -pl :torg-images -am` |
+| Data modules of the Torg Codex (`torg-data/codex-data-*`) | `./mvnw clean verify -pl :codex-data-schema,:codex-data-test,:codex-data-open -am` |
+| Data modules of DCIS (`torg-data/dcis-data-*`) | `./mvnw clean verify -pl :dcis-data-schema,:dcis-data-test,:dcis-data-open -am` |
 
 The option `-am` (`--also-make`) adds the modules that the selected module depends on. The module `torg-codex` uses
 all other Torg Codex modules, and `dcis` uses all other DCIS modules and `codex-domain`. A module that the
@@ -190,8 +193,8 @@ The GitHub workflows build only what a change affects:
   shared parent `spring-boot-starter-parent/`, of the root `pom.xml`, of `.mvn/`, of `mvnw`, or of the workflow
   itself. The DCIS workflow also starts for changes of
   `codex-domain`. Each builds only its application with `-pl :<module> -am`.
-- `codex-data-images.yml` builds the schema image and the open data image of the Torg Codex (ADR-047) for changes
-  of their inputs. The combined database updater image `torg-codex-db-update` is no longer built in CI.
+- `codex-data-images.yml` and `dcis-data-images.yml` build the schema image and the open data image of their system
+  (ADR-047) for changes of their inputs below `torg-data/`. The combined database updater image `torg-codex-db-update` is no longer built in CI.
 - `maven-packages.yml` starts for changes of the reactor on `main`. It publishes the Maven artifacts that
   `torg-data-closed` builds against to GitHub Packages, after a full build of these modules with tests.
 - `release-please.yml` starts for every push to `main` and keeps the release pull requests of release-please up to

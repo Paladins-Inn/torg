@@ -2,14 +2,15 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # Builds the data images of DCIS (ADR-047) and pushes them to
-#   quay.io/paladinsinn/dcis-data-schema  (schema changelogs of dcis-data and torg-images, /schema)
+#   quay.io/paladinsinn/dcis-data-schema  (schema changelogs of dcis-data-schema and torg-images, /schema)
 #   quay.io/paladinsinn/dcis-data-open    (open master changelog and open data, /data)
-# tagged with the version from the POM of the module that builds the image.
+# tagged with the version from the POM of the module that builds the image: the schema image with the version of
+# dcis-data-schema, the open data image with the version of dcis-data-open (ADR-047).
 #
-# Before it pushes, the workflow runs the checks of dcis-data and dcis-data-open (./mvnw verify), extracts the content
-# of both images, and runs the database updater against an empty PostgreSQL with the schema and the open master. The
-# closed data image dcis-data-closed is built in the private repository torg-data-closed FROM the open image of the
-# same version; this workflow holds no token for it.
+# Before it pushes, the workflow runs the checks of dcis-data-schema and dcis-data-open (./mvnw verify), extracts the
+# content of both images, and runs the database updater against an empty PostgreSQL with the schema and the open
+# master. The closed data image dcis-data-closed is built in the private repository torg-data-closed FROM an open image
+# dcis-data-open; this workflow holds no token for it.
 #
 # This workflow uses actions that are not certified by GitHub.
 # They are provided by a third-party and are governed by
@@ -22,13 +23,11 @@ on:
   push:
     branches: [ "main" ]
     paths:
-      # Only the inputs of the images: the main sources and POMs of dcis-data and dcis-data-open, the changelogs of the
-      # core module torg-images, and the build setup of the reactor. Other changes skip this build.
-      - 'dcis-root/dcis-data/src/main/**'
-      - 'dcis-root/dcis-data/pom.xml'
-      - 'dcis-root/dcis-data-open/src/main/**'
-      - 'dcis-root/dcis-data-open/pom.xml'
-      - 'dcis-root/pom.xml'
+      # Only the inputs of the images: the modules dcis-data-schema and dcis-data-open, the changelogs of the core
+      # module torg-images, and the build setup of the reactor. Other changes skip this build.
+      - 'torg-data/dcis-data-schema/**'
+      - 'torg-data/dcis-data-open/**'
+      - 'torg-data/pom.xml'
       - 'core-root/torg-images/src/main/resources/db/**'
       - 'torg-parent/pom.xml'
       - 'pom.xml'
@@ -38,11 +37,9 @@ on:
   pull_request:
     branches: [ "main" ]
     paths:
-      - 'dcis-root/dcis-data/src/main/**'
-      - 'dcis-root/dcis-data/pom.xml'
-      - 'dcis-root/dcis-data-open/src/main/**'
-      - 'dcis-root/dcis-data-open/pom.xml'
-      - 'dcis-root/pom.xml'
+      - 'torg-data/dcis-data-schema/**'
+      - 'torg-data/dcis-data-open/**'
+      - 'torg-data/pom.xml'
       - 'core-root/torg-images/src/main/resources/db/**'
       - 'torg-parent/pom.xml'
       - 'pom.xml'
@@ -59,8 +56,8 @@ env:
   # images must come from a full build (CONTRIBUTING.md, section "Scoped and Cached Builds").
   MAVEN_ARGS: -Dmaven.build.cache.enabled=false
   # Maven stages both build contexts in the phase package, with the Dockerfiles filtered (version and schema range).
-  SCHEMA_CONTEXT: dcis-root/dcis-data/target/image
-  OPEN_CONTEXT: dcis-root/dcis-data-open/target/image
+  SCHEMA_CONTEXT: torg-data/dcis-data-schema/target/image
+  OPEN_CONTEXT: torg-data/dcis-data-open/target/image
   # Generic database updater (ADR-047); the smoke test runs it like the Kubernetes job does, with both images mounted.
   DB_UPDATER_IMAGE: quay.io/paladinsinn/db-updater:latest
 
@@ -108,18 +105,19 @@ jobs:
             { "id": "torganized-play-commons", "username": "${{ secrets.ARTIFACTSTORE_USER }}", "password": "${{ secrets.ARTIFACTSTORE_PASSWORD }}"}
           ]
 
-    # The schema image has the version of dcis-data, the data image the version of dcis-data-open.
+    # The schema image has the version of dcis-data-schema, the data image the version of dcis-data-open.
     - name: Get Versions
       run: |
-        SCHEMA_VERSION=$(./mvnw -B -q help:evaluate -pl :dcis-data -Dexpression=project.version -DforceStdout)
+        SCHEMA_VERSION=$(./mvnw -B -q help:evaluate -pl :dcis-data-schema -Dexpression=project.version -DforceStdout)
         DATA_VERSION=$(./mvnw -B -q help:evaluate -pl :dcis-data-open -Dexpression=project.version -DforceStdout)
         echo "SCHEMA_VERSION=${SCHEMA_VERSION}" >> "$GITHUB_ENV"
         echo "DATA_VERSION=${DATA_VERSION}" >> "$GITHUB_ENV"
         echo "SHORT_SHA=$(git rev-parse --short HEAD)" >> "$GITHUB_ENV"
 
-    # verify runs the guards and checks of dcis-data and dcis-data-open (Testcontainers) and stages both build contexts.
-    - name: Build and check dcis-data and dcis-data-open
-      run: ./mvnw verify -U --batch-mode --no-transfer-progress -pl :dcis-data,:dcis-data-open -am
+    # verify runs the guards and checks of dcis-data-schema and dcis-data-open (Testcontainers) and stages both build
+    # contexts.
+    - name: Build and check dcis-data-schema and dcis-data-open
+      run: ./mvnw verify -U --batch-mode --no-transfer-progress -pl :dcis-data-schema,:dcis-data-open -am
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -187,7 +185,7 @@ jobs:
         run_updater
         FIRST=$(applied)
         echo "changesets applied by the first run: ${FIRST}"
-        # four schema changesets, torg-images, version tags of dcis-data and dcis-data-open (ADR-047)
+        # four schema changesets, torg-images, version tags of dcis-data-schema and dcis-data-open (ADR-047)
         test "${FIRST}" = "7"
         test "$(psql -At -c "SELECT to_regclass('dcis.dcis_operative') IS NOT NULL")" = "t"
         test "$(psql -At -c "SELECT to_regclass('dcis.torg_image') IS NOT NULL")" = "t"

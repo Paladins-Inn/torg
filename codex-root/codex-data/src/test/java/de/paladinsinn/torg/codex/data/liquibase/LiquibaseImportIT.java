@@ -171,12 +171,12 @@ class LiquibaseImportIT {
     }
 
     @Test
-    @DisplayName("The version changeset tags the database state with the version of codex-data")
+    @DisplayName("The version changeset tags the database state with the version of codex-data-schema")
     void theDatabaseIsTaggedWithTheVersionOfCodexData() {
         assertThat(jdbcTemplate.queryForList(
                 "SELECT tag FROM databasechangelog WHERE tag IS NOT NULL", String.class))
                 .singleElement(STRING)
-                .matches("codex-data-\\d+\\.\\d+\\.\\d+(-SNAPSHOT)?");
+                .matches("codex-data-schema-\\d+\\.\\d+\\.\\d+(-SNAPSHOT)?");
         assertThat(changeLogRepository.findByChangesetId("codex-data-version")).singleElement()
                 .satisfies(log -> assertThat(log.getAuthor()).isEqualTo("codex"));
     }
