@@ -450,6 +450,18 @@ java -jar codex-root/torg-codex/target/app.jar
 
 Afterwards continue with Steps 5 and 6.
 
+[[local-mock-idp]]
+=== Alternative: Mock Identity Provider
+
+To test the admin interface without Keycloak, run the helper script of the project skill `run-torg-codex`:
+`.claude/skills/run-torg-codex/torg-local.sh up`.
+It starts PostgreSQL, `mock-oauth2-server` as the issuer `http://localhost:8180/torg`, a WireMock stand-in of the DriveThruRPG API,
+and {system} with the profile `editorial`.
+The mock server signs any claims that you enter at the login, so use it for local runs only.
+`ROLE_CHIEF_EDITOR` works completely.
+`ROLE_EDITOR_<codex-id>` signs in, but the catalog pages answer `403`, because the publication grants need
+Keycloak Authorization Services.
+
 == Step 8: Verify the setup
 
 === Browser login

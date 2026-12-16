@@ -1,0 +1,5 @@
+{
+  "request": { "method": "POST", "urlPath": "/api/vBeta/auth_key" },
+  "priority": 10,
+  "response": { "status": 401, "headers": { "Content-Type": "application/json" }, "jsonBody": { "error": "invalid key" } }
+}

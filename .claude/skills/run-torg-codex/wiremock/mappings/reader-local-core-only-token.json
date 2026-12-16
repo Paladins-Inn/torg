@@ -1,0 +1,23 @@
+{
+  "request": {
+    "method": "POST",
+    "urlPath": "/api/vBeta/auth_key",
+    "queryParameters": {
+      "applicationKey": {
+        "equalTo": "local-core-only"
+      }
+    }
+  },
+  "priority": 1,
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "token": "local-token-local-core-only",
+      "refreshToken": "local-refresh",
+      "refreshTokenTTL": 4102444800
+    }
+  }
+}

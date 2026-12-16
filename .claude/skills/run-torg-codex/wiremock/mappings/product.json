@@ -1,0 +1,9 @@
+{
+  "request": { "method": "GET", "urlPathPattern": "/api/vBeta/products/[0-9]+" },
+  "response": {
+    "status": 200,
+    "headers": { "Content-Type": "application/vnd.api+json" },
+    "body": "{\"data\":{\"id\":\"/api/vBeta/products/{{request.pathSegments.[3]}}\",\"type\":\"Product\",\"attributes\":{\"productId\":{{request.pathSegments.[3]}},\"publisherId\":3444,\"description\":{\"name\":\"Local product {{request.pathSegments.[3]}}\",\"slug\":\"local-product-{{request.pathSegments.[3]}}\"}}}}",
+    "transformers": ["response-template"]
+  }
+}

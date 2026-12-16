@@ -1,0 +1,5 @@
+{
+  "request": { "method": "GET", "urlPath": "/api/vBeta/order_products" },
+  "priority": 10,
+  "response": { "status": 401, "headers": { "Content-Type": "application/json" }, "jsonBody": { "error": "invalid token" } }
+}

@@ -1,0 +1,9 @@
+{
+  "request": { "method": "GET", "urlPathPattern": "/api/vBeta/publishers/[0-9]+" },
+  "response": {
+    "status": 200,
+    "headers": { "Content-Type": "application/vnd.api+json" },
+    "body": "{\"data\":{\"id\":\"/api/vBeta/publishers/{{request.pathSegments.[3]}}\",\"type\":\"Publisher\",\"attributes\":{\"publisherId\":{{request.pathSegments.[3]}},\"name\":\"Local publisher\"}}}",
+    "transformers": ["response-template"]
+  }
+}

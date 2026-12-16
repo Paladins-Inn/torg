@@ -1,0 +1,38 @@
+{
+  "links": {
+    "self": "/api/vBeta/order_products?page=1",
+    "first": "/api/vBeta/order_products?page=1",
+    "last": "/api/vBeta/order_products?page=1",
+    "prev": null,
+    "next": null
+  },
+  "meta": {
+    "itemsPerPage": 50,
+    "currentPage": 1
+  },
+  "data": [
+    {
+      "id": "/api/vBeta/order_products/900000",
+      "type": "OrderProduct",
+      "attributes": {
+        "orderId": 800000,
+        "productId": 216248,
+        "royaltyPublisherId": 3444,
+        "isbn": null,
+        "name": "Local product 216248",
+        "datePurchased": null,
+        "filesize": null,
+        "finalPrice": 0,
+        "quantity": 1,
+        "bundleId": 0,
+        "archived": 0,
+        "addOnInfo": null,
+        "orderProductId": 900000,
+        "customerId": 1,
+        "fileLastModified": "2020-01-01T00:00:00+00:00",
+        "fileLastDownloaded": null,
+        "files": []
+      }
+    }
+  ]
+}

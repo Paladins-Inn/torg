@@ -1,0 +1,14 @@
+{
+  "links": {
+    "self": "/api/vBeta/order_products?page=1",
+    "first": "/api/vBeta/order_products?page=1",
+    "last": "/api/vBeta/order_products?page=1",
+    "prev": null,
+    "next": null
+  },
+  "meta": {
+    "itemsPerPage": 50,
+    "currentPage": 1
+  },
+  "data": []
+}
