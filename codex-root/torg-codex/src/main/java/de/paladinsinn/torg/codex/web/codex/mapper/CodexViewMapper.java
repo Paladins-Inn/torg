@@ -127,7 +127,7 @@ public class CodexViewMapper {
 
         List<GroupingFacetGroup> groupingGroups = new ArrayList<>();
         for (FilterFacetDescriptor facet : descriptor.facets()) {
-            if (!facet.cosmFacet() && facet.dimension() != null) {
+            if (!facet.cosmFacet()) {
                 GroupingDimension dim = facet.dimension();
                 List<FacetOption> opts = result.availableFacets().getOrDefault(dim, List.of());
                 if (!opts.isEmpty()) {
@@ -518,7 +518,7 @@ public class CodexViewMapper {
         List<PublicationDeckGroupViewModel> groups = new ArrayList<>();
         for (DeckType type : DeckType.values()) {
             List<PublicationDeckLinkViewModel> decks = byType.get(type);
-            if (decks != null && !decks.isEmpty()) {
+            if (decks != null) {
                 groups.add(new PublicationDeckGroupViewModel(type.getDisplayName(), List.copyOf(decks)));
             }
         }

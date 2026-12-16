@@ -43,6 +43,12 @@ Bugfixes and Chores (constitution, section 7); commits follow Conventional Commi
 * Integration tests run against PostgreSQL 19 (`postgres:19-alpine`) instead of 17, like the production database
   since 2026-12-15. `TestcontainersConfiguration` no longer takes the floating `postgres:latest`, and the CI check of
   the `torg-codex-db-update` image uses the same image.
+* New tests cover the code of `torg-codex` that no test reached before. Unreachable branches are removed:
+  `FilterFacetDescriptor` requires a dimension for a grouping facet, `CodexAuthController` rejects a referer with a
+  backslash or a control character before it parses the referer, and `TorgCodexApplication.main` hands the exit code
+  of a job to `launch(args, exit)`. The unused `EntitySummaryDto`, `EntityDetailDto`, two overloads of
+  `TorgMappingSupport`, and convenience constructors of `NavContextViewModel`, `TableViewModel`, and
+  `AuthPageViewModel` are removed.
 
 ## 1.4.0 (2026-12-15)
 

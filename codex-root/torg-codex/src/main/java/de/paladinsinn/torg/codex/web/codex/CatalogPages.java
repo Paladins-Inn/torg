@@ -81,7 +81,7 @@ final class CatalogPages {
         CatalogCategoryDescriptor<?> descriptor = CatalogCategoryRegistry.forArea(area);
         Map<GroupingDimension, Set<String>> groupings = new EnumMap<>(GroupingDimension.class);
         for (FilterFacetDescriptor facet : descriptor.facets()) {
-            if (!facet.cosmFacet() && facet.dimension() != null) {
+            if (!facet.cosmFacet()) {
                 GroupingDimension dim = facet.dimension();
                 Set<String> values = nonBlankValues(params.get(dim.getQueryParam()));
                 if (!values.isEmpty()) {

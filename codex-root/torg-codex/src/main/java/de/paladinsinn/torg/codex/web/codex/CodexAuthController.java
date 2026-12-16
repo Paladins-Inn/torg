@@ -275,8 +275,14 @@ public class CodexAuthController {
         if (referer == null || referer.isBlank()) {
             return "/";
         }
+        String stripped = referer.strip();
+        // Backslashes and control characters are rejected before parsing, so the protection does not depend on
+        // the URI parser.
+        if (stripped.contains("\\") || stripped.chars().anyMatch(Character::isISOControl)) {
+            return "/";
+        }
         try {
-            URI uri = URI.create(referer.strip());
+            URI uri = URI.create(stripped);
             if (uri.getScheme() != null && !Objects.equals(uri.getScheme(), request.getScheme())) {
                 return "/";
             }
@@ -291,17 +297,12 @@ public class CodexAuthController {
             if (rawPath == null || rawPath.isEmpty()
                     || !rawPath.startsWith("/")
                     || rawPath.startsWith("//")
-                    || rawPath.contains("\\")
                     || "/login".equals(rawPath)
                     || "/logout".equals(rawPath)) {
                 return "/";
             }
             String rawQuery = uri.getRawQuery();
-            String candidate = rawQuery != null && !rawQuery.isEmpty() ? rawPath + "?" + rawQuery : rawPath;
-            if (candidate.chars().anyMatch(Character::isISOControl)) {
-                return "/";
-            }
-            return candidate;
+            return rawQuery != null && !rawQuery.isEmpty() ? rawPath + "?" + rawQuery : rawPath;
         } catch (IllegalArgumentException malformed) {
             return "/";
         }

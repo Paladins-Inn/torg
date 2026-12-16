@@ -92,7 +92,7 @@ public class SseNotificationBroadcaster {
             return;
         }
         Set<EmitterRegistration> registrations = registrationsByChannel.get(event.channelId());
-        if (registrations == null || registrations.isEmpty()) {
+        if (registrations == null) {
             return;
         }
 
@@ -130,7 +130,7 @@ public class SseNotificationBroadcaster {
         }
         String key = channelId.strip();
         Set<EmitterRegistration> registrations = registrationsByChannel.get(key);
-        if (registrations == null || registrations.isEmpty()) {
+        if (registrations == null) {
             return;
         }
         String html = null;

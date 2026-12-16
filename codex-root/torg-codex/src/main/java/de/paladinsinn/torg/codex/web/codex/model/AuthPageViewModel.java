@@ -20,18 +20,4 @@ public record AuthPageViewModel(
         String errorMessage,
         boolean signedOutBanner,
         CsrfViewModel csrf) {
-
-    /**
-     * Backward-compatible constructor deriving CSRF metadata from {@code nav} when available.
-     *
-     * @param nav             navigation model
-     * @param errorMessage    optional error message
-     * @param signedOutBanner signed-out banner flag
-     */
-    public AuthPageViewModel(
-            final NavContextViewModel nav,
-            final String errorMessage,
-            final boolean signedOutBanner) {
-        this(nav, errorMessage, signedOutBanner, nav != null ? nav.csrf() : null);
-    }
 }

@@ -2585,21 +2585,6 @@ class EntityBlockProcessor {
 }
 
 
-class EntityDetailDto {
-	{field} -details : Map
-	{field} -id : UUID
-	{field} -name : String
-	{method} +clearanceLevel () : ClearanceLevel
-	{method} +cosm () : CosmRefDto
-	{method} +details () : Map
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method} +id () : UUID
-	{method} +name () : String
-	{method} +publications () : List
-	{method} +toString () : String
-}
-
 
 class EntityReferenceProcessor {
 	{field} {static} -ENTITY_REF : Pattern
@@ -2607,19 +2592,6 @@ class EntityReferenceProcessor {
 	{method}  {static} +references ( text : String ) : Set
 }
 
-
-class EntitySummaryDto {
-	{field} -id : UUID
-	{field} -name : String
-	{method} +clearanceLevel () : ClearanceLevel
-	{method} +cosm () : CosmRefDto
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method} +id () : UUID
-	{method} +name () : String
-	{method} +publications () : List
-	{method} +toString () : String
-}
 
 
 enum EntityType {
@@ -6567,8 +6539,6 @@ class TorgMappingSupport {
 	{method} +foldSlugs ( slugs : Set ) : String
 	{method} +toAreaTag ( area : EntityType ) : String
 	{method} +toCosmRef ( cosmSlugs : Set ) : CosmRefDto
-	{method} +toCosmRef ( cosmSlug : String ) : CosmRefDto
-	{method} +toDifficultyNumberDto ( dn : DifficultyNumber ) : DifficultyNumberDto
 	{method} +toDifficultyNumberDto ( dn : DifficultyNumber ) : DifficultyNumberDto
 	{method} +toPublicationRefs ( products : Set ) : List
 	{method} +toRequiredProducts ( codexIds : Set ) : List
@@ -7259,12 +7229,6 @@ EntityBlockProcessor *--  EntityReferenceProcessor : entityProcessor
 EntityBlockProcessor *--  GameTokenProcessor : gameTokenProcessor
 EntityBlockProcessor *--  MarkdownProcessor : markdownProcessor
 EntityBlockProcessor *--  RawHtmlProcessor : rawHtmlProcessor
-EntityDetailDto "1" o-- "0..*"  PublicationRefDto : publications
-EntityDetailDto *--  ClearanceLevel : clearanceLevel
-EntityDetailDto *--  CosmRefDto : cosm
-EntitySummaryDto "1" o-- "0..*"  PublicationRefDto : publications
-EntitySummaryDto *--  ClearanceLevel : clearanceLevel
-EntitySummaryDto *--  CosmRefDto : cosm
 EntryTagPort *--  EntryTagPort : NONE
 EntryTeaserDto "1" o-- "0..*"  RequiredProductDto : requiredProducts
 EntryTeaserMapperImpl *--  TorgMappingSupport : torgMappingSupport

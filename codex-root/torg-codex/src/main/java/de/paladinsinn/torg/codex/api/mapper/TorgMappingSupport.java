@@ -12,7 +12,7 @@ import de.paladinsinn.torg.codex.api.dto.RequiredProductDto;
 import de.paladinsinn.torg.codex.application.port.in.CatalogReferenceQuery;
 import de.paladinsinn.torg.codex.domain.markup.Censor;
 import de.paladinsinn.torg.codex.domain.markup.EntityType;
-import de.paladinsinn.torg.codex.data.model.DifficultyNumber;
+import de.paladinsinn.torg.codex.domain.model.DifficultyNumber;
 import lombok.RequiredArgsConstructor;
 import org.mapstruct.Context;
 import org.mapstruct.Named;
@@ -34,21 +34,10 @@ public class TorgMappingSupport {
     private final CatalogReferenceQuery catalogReferenceQuery;
 
     /**
-     * Converts the cosm slug held in an entity into a {@link CosmRefDto} carrying the
-     * cosm id and its display name.
-     *
-     * <p>Falls back to {@code CosmRefDto(null, cosmSlug)} if the slug cannot be resolved,
-     * so an unknown reference still identifies itself.</p>
-     */
-    public CosmRefDto toCosmRef(String cosmSlug) {
-        if (cosmSlug == null || cosmSlug.isBlank()) return null;
-        return catalogReferenceQuery.findCosmBySlug(cosmSlug)
-                .map(c -> new CosmRefDto(c.id(), c.name()))
-                .orElse(new CosmRefDto(null, cosmSlug));
-    }
-
-    /**
      * Folds zero, one, or many cosm slugs into the existing single cosm response field.
+     *
+     * <p>An unresolvable slug falls back to {@code CosmRefDto(null, slug)}, so an unknown reference still
+     * identifies itself.</p>
      */
     public CosmRefDto toCosmRef(Set<String> cosmSlugs) {
         if (cosmSlugs == null || cosmSlugs.isEmpty()) return null;
@@ -115,15 +104,8 @@ public class TorgMappingSupport {
         return area == null ? null : area.tag();
     }
 
-    /** Converts a {@link DifficultyNumber} embeddable to its DTO. */
-    public DifficultyNumberDto toDifficultyNumberDto(DifficultyNumber dn) {
-        if (dn == null) return null;
-        return new DifficultyNumberDto(dn.getLevel(), dn.getText());
-    }
-
     /** Converts a domain-model difficulty number to its DTO. */
-    public DifficultyNumberDto toDifficultyNumberDto(
-            de.paladinsinn.torg.codex.domain.model.DifficultyNumber dn) {
+    public DifficultyNumberDto toDifficultyNumberDto(DifficultyNumber dn) {
         if (dn == null) return null;
         return new DifficultyNumberDto(dn.level(), dn.text());
     }

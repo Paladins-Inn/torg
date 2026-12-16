@@ -5,6 +5,8 @@
 
 package de.paladinsinn.torg.codex.domain.catalog;
 
+import java.util.Objects;
+
 /**
  * Declares a structured filter facet enabled for a {@link CatalogArea} table view (FR-004, FR-016).
  *
@@ -12,6 +14,15 @@ package de.paladinsinn.torg.codex.domain.catalog;
  * @param dimension the grouping dimension when {@code cosmFacet} is {@code false}; {@code null} for Cosm
  */
 public record FilterFacetDescriptor(boolean cosmFacet, GroupingDimension dimension) {
+
+    /**
+     * @throws NullPointerException if a grouping facet has no dimension
+     */
+    public FilterFacetDescriptor {
+        if (!cosmFacet) {
+            Objects.requireNonNull(dimension, "A grouping facet needs a grouping dimension");
+        }
+    }
 
     public static FilterFacetDescriptor cosm() {
         return new FilterFacetDescriptor(true, null);

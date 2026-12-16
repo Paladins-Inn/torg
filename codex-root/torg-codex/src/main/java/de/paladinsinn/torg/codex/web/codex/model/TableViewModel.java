@@ -41,29 +41,6 @@ public record TableViewModel(
         publicationCards = publicationCards == null ? List.of() : List.copyOf(publicationCards);
     }
 
-    public TableViewModel(
-            final NavContextViewModel nav,
-            final CatalogArea area,
-            final FilterPanelViewModel filterPanel,
-            final List<ColumnHeaderViewModel> headers,
-            final List<TableRowViewModel> rows,
-            final int matchingCount,
-            final int totalAccessibleCount,
-            final PublicationFilterStatus publicationFilter) {
-        this(nav, area, filterPanel, headers, rows, matchingCount, totalAccessibleCount, publicationFilter, List.of());
-    }
-
-    public TableViewModel(
-            final NavContextViewModel nav,
-            final CatalogArea area,
-            final FilterPanelViewModel filterPanel,
-            final List<ColumnHeaderViewModel> headers,
-            final List<TableRowViewModel> rows,
-            final int matchingCount,
-            final int totalAccessibleCount) {
-        this(nav, area, filterPanel, headers, rows, matchingCount, totalAccessibleCount, null);
-    }
-
     /**
      * Active publication filter status shown in the category results header.
      *

@@ -33,40 +33,6 @@ public record NavContextViewModel(
         ToastRegionViewModel toastRegion) {
 
     /**
-     * Backward-compatible constructor without resolved CSRF or toast region metadata.
-     *
-     * @param activeArea    currently active catalog area
-     * @param sections      navigation dropdown groups
-     * @param signedIn      signed-in flag
-     * @param authStatusTag status badge text
-     */
-    public NavContextViewModel(
-            final CatalogArea activeArea,
-            final List<NavSectionGroup> sections,
-            final boolean signedIn,
-            final String authStatusTag) {
-        this(activeArea, sections, signedIn, authStatusTag, null, ToastRegionViewModel.empty());
-    }
-
-    /**
-     * Backward-compatible constructor without explicit toast region metadata.
-     *
-     * @param activeArea    currently active catalog area
-     * @param sections      navigation dropdown groups
-     * @param signedIn      signed-in flag
-     * @param authStatusTag status badge text
-     * @param csrf          CSRF view model
-     */
-    public NavContextViewModel(
-            final CatalogArea activeArea,
-            final List<NavSectionGroup> sections,
-            final boolean signedIn,
-            final String authStatusTag,
-            final CsrfViewModel csrf) {
-        this(activeArea, sections, signedIn, authStatusTag, csrf, ToastRegionViewModel.empty());
-    }
-
-    /**
      * Navigation dropdown section with its ordered catalog categories.
      *
      * @param section navigation group

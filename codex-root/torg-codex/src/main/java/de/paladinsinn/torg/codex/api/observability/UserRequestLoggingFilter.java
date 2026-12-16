@@ -60,7 +60,8 @@ public class UserRequestLoggingFilter extends OncePerRequestFilter {
         } finally {
             if (!unhandledFailure && request.isAsyncStarted()) {
                 registerAsyncCompletion(request, response, classification, method, startedNanos, completedOnce);
-            } else if (completedOnce.compareAndSet(false, true)) {
+            } else {
+                // Only the async listener shares completedOnce, so a synchronous completion is always the first.
                 int finalStatus = unhandledFailure
                         ? HttpStatus.INTERNAL_SERVER_ERROR.value()
                         : response.getStatus();
