@@ -36,8 +36,8 @@ orig-data/decks/deck_images/
 <2> Same deck slug, second contributing publication (card codes continue, not restart)
 <3> Infiniverse booster cards use an `IE-<cosm>NN` code instead of a plain number
 
-This source tree is proprietary and exists only locally in `torg-data-closed`; it is git-ignored there, like the
-rest of `orig-data/` except the import scripts.
+This source tree is proprietary and exists only locally in `torg-data-closed`, where the whole `orig-data/`
+directory, including the import scripts, is git-ignored.
 
 == Import
 
