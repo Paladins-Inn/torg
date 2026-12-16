@@ -64,6 +64,8 @@
     <spring-modulith.version>2.0.6</spring-modulith.version>
     <archunit.version>1.5.1</archunit.version>
     <jacoco.version>0.8.14</jacoco.version>
+    <!-- Security override of a transitive dependency (see dependencyManagement), as in spring-boot-starter-parent. -->
+    <jsoup.version>1.24.1</jsoup.version>
     <!-- Environment variables the applications read. Surefire and Failsafe remove them from the forked test JVM so
          a developer's local configuration (e.g. a .env file loaded by the IDE) cannot change test results
          (constitution Principle VIII: tests must not rely on external state). One line without blanks:
@@ -121,6 +123,16 @@
         <version>${spring-modulith.version}</version>
         <type>pom</type>
         <scope>import</scope>
+      </dependency>
+      <!--
+        Security override of a transitive runtime dependency; remove once flexmark-html2md-converter ships a fixed jsoup.
+        jsoup: Dependabot alerts for versions below 1.23.1 (medium) and 1.23.2 (high). Same override as in
+        spring-boot-starter-parent (ADR-048: both parents use the same versions).
+      -->
+      <dependency>
+        <groupId>org.jsoup</groupId>
+        <artifactId>jsoup</artifactId>
+        <version>${jsoup.version}</version>
       </dependency>
       <dependency>
         <groupId>com.tngtech.archunit</groupId>

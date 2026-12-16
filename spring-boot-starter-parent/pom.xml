@@ -94,8 +94,9 @@
     <torg.class-diagram.classes>.*</torg.class-diagram.classes>
     <skipTests>false</skipTests>
     <skipITs>${skipTests}</skipITs>
-    <!-- Security overrides of transitive test dependencies (see dependencyManagement). -->
+    <!-- Security overrides of transitive dependencies (see dependencyManagement). -->
     <handlebars.version>4.5.8</handlebars.version>
+    <jsoup.version>1.24.1</jsoup.version>
   </properties>
 
   <dependencyManagement>
@@ -137,6 +138,16 @@
         <groupId>com.github.jknack</groupId>
         <artifactId>handlebars</artifactId>
         <version>${handlebars.version}</version>
+      </dependency>
+      <!--
+        Security override of a transitive runtime dependency; remove once flexmark-html2md-converter ships a fixed jsoup.
+        jsoup: Dependabot alerts for versions below 1.23.1 (medium) and 1.23.2 (high), via flexmark-html2md-converter
+        0.64.8 (jsoup 1.15.4). The same override is in torg-parent (ADR-048: both parents use the same versions).
+      -->
+      <dependency>
+        <groupId>org.jsoup</groupId>
+        <artifactId>jsoup</artifactId>
+        <version>${jsoup.version}</version>
       </dependency>
     </dependencies>
   </dependencyManagement>
