@@ -1,64 +1,80 @@
 = Deployment View
 include::partial$config.adoc[]
 
-[plantuml, deployment-view]
+.Deployment of {system} on the Kubernetes cluster pandur.
+[plantuml, deployment-view, svg]
 ----
 @startuml deployment-view
+    !include <k8s/Common>
+    !include <k8s/Simplified>
+    !include <k8s/OSS/all>
+    !include <C4/C4_Container>
 
-skinparam actorStyle awesome
-
-together {
-  actor "Player" <<Human>> as player
-  actor "Editor" <<Human>> as editor
-  actor "Editor-in-Chief" <<Human>> as chief
-
-  editor .l.|> player : is a
-  chief .l.|> editor : is a
-}
-
-component "k8s Cluster" <<Cluster>> as k8s {
-  component "torganized-play" <<Namespace>> as ns {
-    component ""torg-codex-ng" <<ArgoCD Application>> as app {
-      component "torg-codex-ng" <<Helm Deployment>> {
-        [torg-codex-ng] <<Ingress>> as ingress
-
-        [torg-codex-ng] <<Service>> as service
-
-        [torg-codex-ng] <<Deployment>> as deployment
-        [torg-codex-ng] <<Pod>> as scs
-
-        [torg-codex-db-update] <<Job>> as dbupdate
-
-        database "torg-codex-ng-db\n\nCNPG Cluster" <<Postgres Cluster>> as data
-        rectangle "torg-codex-ng-db" <<PVC>> as pvc
-
-        ingress -right-> service : HTML, REST\n(Port 8080)
-        service --> scs : HTML, REST\n(Port 8080, 8081)
-        deployment ..> scs : manages
-        scs -left-> data : Postgresql\n(Port 5432)
-        dbupdate --> data : Postgresql\n(Port 5432)\nupdates schema and catalog data
-
-        data .left. pvc : uses
-      }
+    footer "Torg Codex on the cluster pandur"
+    scale max 1024 width
+    skinparam {
+        nodesep 60
+        ranksep 80
     }
-  }
-}
+    left to right direction
 
-interface "DriveThruRPG" as drivethru
-interface "Torganized Play SSO" as sso
-interface "Discord" as discord
+    Person(player, "Player", "reads the catalog")
+    Person(editor, "Editor, Editor-in-Chief", "maintain the catalog")
 
-player --> ingress : HTTPS (HTML, REST)\n(Port 443)
+    Cluster_Boundary(cluster, "Kubernetes cluster pandur") {
+        Namespace_Boundary(ns, "torganized-play (Argo CD Application torg-codex-ng, Helm chart microservice)") {
+            KubernetesIng(ingress, "torg-codex-ng", "")
+            KubernetesSvc(service, "torg-codex-ng", "")
+            KubernetesDeploy(deployment, "torg-codex-ng", "")
+            KubernetesPod(pod, "torg-codex-ng", "")
+            KubernetesSecret(secrets, "editorial, database", "")
+            KubernetesDeploy(watcher, "configuration-watcher", "")
 
-editor -d-> sso : OIDC\n(Port 443)
-editor --> ingress : HTTPS (HTML, REST)\n(Port 443)
+            KubernetesJob(dbupdate, "torg-codex-ng-db-update", "")
+            KubernetesVol(schemaImage, "codex-data-schema", "")
+            KubernetesVol(dataImage, "codex-data-open or -closed", "")
 
-scs -d-> drivethru : HTTPS (REST)\n(Port 443)
-scs -r-> sso : HTTPS (OIDC, UMA)\n(Port 443)
+            ContainerDb(db, "torg-codex-ng-db", "PostgreSQL, CloudNativePG")
+            KubernetesPvc(dbPvc, "torg-codex-ng-db", "")
+            ContainerDb(redis, "torg-codex-ng-redis", "Redis, session store")
+            KubernetesPvc(redisPvc, "torg-codex-ng-redis", "")
 
-discord --> ingress : HTTPS POST /discord/interactions\n(signed, Port 443)
-scs -d-> discord : HTTPS (REST, Bot Token)\n(Port 443)
+            Rel(ingress, service, "HTML, REST", "8080")
+            Rel(service, pod, "load balances to the pods", "8080, 8081")
+            Rel(deployment, pod, "manages", "")
+            Rel(pod, secrets, "mounts", "config trees")
+            Rel(watcher, pod, "restarts on Secret changes", "8081")
+            Rel(pod, dataImage, "mounts read-only", "/data")
+            Rel(pod, db, "reads, writes", "5432")
+            Rel(pod, redis, "sessions", "6379")
+            Rel(db, dbPvc, "mounts", "")
+            Rel(redis, redisPvc, "mounts", "")
 
+            Rel(dbupdate, schemaImage, "mounts read-only", "/schema")
+            Rel(dbupdate, dataImage, "mounts read-only", "/data")
+            Rel(dbupdate, db, "updates schema and data before each rollout", "5432")
+        }
+
+        Namespace_Boundary(messaging, "messaging") {
+            ContainerQueue(rabbitmq, "rabbitmq", "RabbitMQ", "exchange torg-codex.events, stream torg-codex.cluster-events")
+        }
+    }
+
+    System_Ext(sso, "Torganized Play SSO", "Keycloak")
+    System_Ext(drivethru, "DriveThruRPG", "library API")
+    System_Ext(discord, "Discord", "interactions, bot API")
+    System_Ext(bitwarden, "Bitwarden Secrets Manager", "via External Secrets Operator")
+
+    Rel(player, ingress, "HTTPS (HTML, REST)", "443")
+    Rel(editor, ingress, "HTTPS (HTML, REST)", "443")
+    Rel(editor, sso, "OIDC", "443")
+    Rel(discord, ingress, "POST /discord/interactions, signed", "443")
+
+    Rel(pod, sso, "OIDC, UMA", "443")
+    Rel(pod, drivethru, "REST", "443")
+    Rel(pod, discord, "REST, bot token", "443")
+    Rel(pod, rabbitmq, "cluster events", "5672")
+    Rel(bitwarden, secrets, "provides", "")
 @enduml
 ----
 
