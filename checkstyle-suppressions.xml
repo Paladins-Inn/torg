@@ -7,6 +7,9 @@
   <suppress checks="JavadocVariable|VisibilityModifier" files=".*\.java$"/>
   <!-- Final parameters and constructor parameter names add no value to immutable Java records and Lombok classes. -->
   <suppress checks="FinalParameters|HiddenField" files=".*\.java$"/>
+  <!-- The number of parameters is not limited (project owner decision 2026-12-16): Spring injection, records, view
+       models, and request binding need as many parameters as they have collaborators or values. -->
+  <suppress checks="ParameterNumber" files=".*\.java$"/>
   <!-- Asterisk imports are allowed project-wide. -->
   <suppress checks="AvoidStarImport" files=".*\.java$"/>
   <!-- Package and framework wiring types do not expose application-facing API contracts. -->
@@ -18,8 +21,6 @@
   <suppress checks="MagicNumber|AvoidStarImport" files=".*/(data/model|data/repository|data/mapper|de/kaiserpfalz/liquibase)/.*\.java$"/>
   <!-- Dice and bonus chart encode the published Torg Eternity rule tables (ADR-033). -->
   <suppress checks="MagicNumber" files=".*/torg/core/domain/dice/.*\.java$"/>
-  <!-- Result records keep their former canonical constructors for existing callers after gaining tags (ADR-035). -->
-  <suppress checks="ParameterNumber" files=".*/application/port/in/Catalog(Browse|Detail)Result\.java$"/>
   <!-- Spring Boot configuration classes must retain a constructor visible to CGLIB. -->
   <suppress checks="HideUtilityClassConstructor" files=".*/(TorgCodexDataApplication|DcisApplication)\.java$"/>
 </suppressions>
