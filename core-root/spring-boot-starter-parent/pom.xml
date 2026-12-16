@@ -709,7 +709,21 @@
             <groupId>org.springframework.cloud</groupId>
             <artifactId>spring-cloud-contract-maven-plugin</artifactId>
             <version>${spring-cloud-contract.version}</version>
-            <extensions>true</extensions>
+            <!-- No <extensions>true</extensions>: as a build extension, the plugin brings its own Apache HttpClient
+                 into Maven's class realms, and a cold local repository then fails with a ClassCastException
+                 (BasicAuthCache to AuthCache, Maven issue #1919). The extension only binds these three goals to
+                 their default phases (generate-test-sources, process-test-resources, package); the execution does
+                 the same. -->
+            <executions>
+              <execution>
+                <id>spring-cloud-contract</id>
+                <goals>
+                  <goal>generateTests</goal>
+                  <goal>convert</goal>
+                  <goal>generateStubs</goal>
+                </goals>
+              </execution>
+            </executions>
             <configuration>
               <!-- JUNIT5 = generate Jupiter tests; they run on the JUnit 6 platform managed by Spring Boot 4.2
                    (SCC 5.0.x has no JUNIT6 value). -->

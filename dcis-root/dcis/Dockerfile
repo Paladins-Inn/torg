@@ -11,4 +11,4 @@ EXPOSE 8080 8081
 ENTRYPOINT ["java", "-jar", "-Dfile.encoding=UTF-8", "-XX:+CrashOnOutOfMemoryError", "-XX:+UseContainerSupport", "-XX:MaxRAMPercentage=75.0", "-XX:InitialRAMPercentage=25.0", "-XX:+ExitOnOutOfMemoryError", "-XX:+HeapDumpOnOutOfMemoryError", "-XX:HeapDumpPath=/dumps", "-XX:+UseG1GC", "-XX:+AlwaysPreTouch", "-Djava.security.egd=file:/dev/urandom", "-Dio.netty.transport.noNative=true", "/app.jar"]
 
 WORKDIR /
-COPY ../../LICENSE CODE_OF_CONDUCT.md ../../CONTRIBUTING.md ../../SECURITY.md target/app.jar /
+COPY target/app.jar /

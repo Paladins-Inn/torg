@@ -24,9 +24,13 @@ on:
 env:
   REGISTRY: quay.io
   IMAGE_NAME: paladinsinn/torg-codex
-  MODULE_POM: codex-root/torg-codex/pom.xml
+  # Reactor module whose version tags the image; evaluated inside the reactor, because the shared parent imports the
+  # BOM torg-root, which exists only in the reactor.
+  MODULE: torg-codex
   APP_JAR_DIR: codex-root/torg-codex/target
   DOCKERFILE: codex-root/torg-codex/Dockerfile
+  # Build context: the module directory, because the Dockerfile copies target/app.jar relative to it.
+  DOCKER_CONTEXT: codex-root/torg-codex
 
 jobs:
   build:
@@ -63,7 +67,7 @@ jobs:
     - name: Get torg-codex POM Version
       id: version
       run: |
-        POM_VERSION=$(./mvnw -B -q help:evaluate -f "${MODULE_POM}" -Dexpression=project.version -DforceStdout)
+        POM_VERSION=$(./mvnw -B -q help:evaluate -pl ":${MODULE}" -Dexpression=project.version -DforceStdout)
         SHORT_SHA=$(git rev-parse --short HEAD)
         echo "release-version=${POM_VERSION}" >> $GITHUB_OUTPUT
         echo "short-sha=${SHORT_SHA}" >> $GITHUB_OUTPUT
@@ -125,7 +129,7 @@ jobs:
     - name: Build and push OCI Container
       uses: docker/build-push-action@v7
       with:
-        context: .
+        context: ${{ env.DOCKER_CONTEXT }}
         file: ${{ env.DOCKERFILE }}
         platforms: linux/amd64
         push: ${{ github.event_name != 'pull_request' }}

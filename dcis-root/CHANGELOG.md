@@ -11,6 +11,22 @@ Chores (constitution, section 7); commits follow Conventional Commits.
   a request carries the correlation id of the session (the `traceId` of its first request) or, without a session, the
   `traceId` of the request. Support finds all log lines of one user session; the HTTP session id is never logged.
 
+### Bugfixes
+
+* The GitHub workflow `dcis-container.yml` has failed since 2026-12-15 before its build. The following faults are
+  fixed:
+  * The version step evaluated `dcis-root/dcis/pom.xml` outside the Maven reactor, where Maven cannot resolve the
+    imported bill of materials (BOM) `torg-root`. The step now evaluates the version inside the reactor.
+  * On a runner with an empty local repository, Maven failed with a `ClassCastException`, because
+    `spring-cloud-contract-maven-plugin` was a build extension. The shared parent now binds its goals without the
+    extension (see `core-root/CHANGELOG.md`).
+  * The build job uploaded `dcis.jar`, but the build produces `app.jar`. The job now uploads `app.jar`.
+  * The former `Dockerfile` fitted no build context: it copied the legal files from the repository root and
+    `target/app.jar` from the module. The `Dockerfile` and the `.dockerignore` are now copies of those of
+    `torg-codex` with the labels of `dcis`, and the workflow uses `dcis-root/dcis` as build context. The image
+    contains only `/app.jar`. It no longer contains `LICENSE`, `CODE_OF_CONDUCT.md`, `CONTRIBUTING.md`, and
+    `SECURITY.md`; the licence stays in the label `org.opencontainers.image.licenses`.
+
 ### Chores
 
 * Integration tests run against PostgreSQL 19 (`postgres:19-alpine`) instead of 17.

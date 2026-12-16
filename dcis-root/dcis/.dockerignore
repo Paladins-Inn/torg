@@ -6,8 +6,3 @@
 **/*.log
 **/coverage
 .dockerignore
-!LICENSE
-!CODE_OF_CONDUCT.md
-!CONTRIBUTING.md
-!SECURITY.md
-!dcis-root/dcis/target/app.jar

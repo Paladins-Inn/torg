@@ -37,7 +37,9 @@ on:
 env:
   REGISTRY: quay.io
   IMAGE_NAME: paladinsinn/torg-codex-db-update
-  VERSION_POM: codex-root/torg-codex/pom.xml
+  # Reactor module whose version tags the image; evaluated inside the reactor, because the shared parent imports the
+  # BOM torg-root, which exists only in the reactor.
+  VERSION_MODULE: torg-codex
   DOCKER_DIR: codex-root/codex-data/src/main/docker
   BUNDLE_DIR: codex-root/codex-data/target/db-updater
   DB_UPDATER_IMAGE: quay.io/paladinsinn/db-updater:latest
@@ -88,7 +90,7 @@ jobs:
 
     - name: Get torg-codex POM Version
       run: |
-        POM_VERSION=$(./mvnw -B -q help:evaluate -f "${VERSION_POM}" -Dexpression=project.version -DforceStdout)
+        POM_VERSION=$(./mvnw -B -q help:evaluate -pl ":${VERSION_MODULE}" -Dexpression=project.version -DforceStdout)
         echo "RELEASE_VERSION=${POM_VERSION}" >> "$GITHUB_ENV"
         echo "SHORT_SHA=$(git rev-parse --short HEAD)" >> "$GITHUB_ENV"
 

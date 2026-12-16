@@ -22,6 +22,16 @@ Bugfixes and Chores (constitution, section 7); commits follow Conventional Commi
   asynchronous messaging between the replicas of an application (ADR-003). Applications exclude the RabbitMQ and binder
   auto-configurations in `application.yaml` and opt in with a profile.
 
+### Bugfixes
+
+* Builds with an empty local repository, such as on a fresh CI runner, no longer fail with a `ClassCastException`
+  (`BasicAuthCache` to `AuthCache`, Maven issue #1919). `spring-boot-starter-parent` loaded
+  `spring-cloud-contract-maven-plugin` as a build extension, which brought its own Apache HttpClient into the class
+  realms of Maven. The parent now binds the goals `generateTests`, `convert`, and `generateStubs` through an
+  execution. The goals keep their phases, and the generated stubs do not change. This fault blocked the container
+  workflows of `torg-codex` and `dcis` together with their version step (see `codex-root/CHANGELOG.md` and
+  `dcis-root/CHANGELOG.md`).
+
 ### Chores
 
 * Spring Cloud 2025.1.1 → 2026.0.0 (Spring Cloud Stream 5.1.0). The release train no longer contains Spring Cloud

@@ -37,6 +37,16 @@ Bugfixes and Chores (constitution, section 7); commits follow Conventional Commi
 * `DriveThruRPGServiceParallelLoadTest.ignoresFailuresOfSpeculativePagesBehindTheEnd` no longer fails at random: it
   waits until its executor has finished the speculative page requests before it checks the request for page 3.
   Before, the check could run while that request was still on its way, which happened in 42 of 300 runs.
+* The GitHub workflows `torg-codex-container.yml` and `torg-codex-db-update.yml` have failed since 2026-12-15 before
+  their build. The following faults are fixed:
+  * The version step evaluated `codex-root/torg-codex/pom.xml` outside the Maven reactor, where Maven cannot resolve
+    the imported bill of materials (BOM) `torg-root`. The step now evaluates the version inside the reactor (both
+    workflows).
+  * On a runner with an empty local repository, Maven failed with a `ClassCastException`, because
+    `spring-cloud-contract-maven-plugin` was a build extension. The shared parent now binds its goals without the
+    extension (see `core-root/CHANGELOG.md`; both workflows).
+  * `torg-codex-container.yml` built the image with the repository root as build context, but the `Dockerfile`
+    copies `target/app.jar` relative to the module. The build context is now `codex-root/torg-codex`.
 
 ### Chores
 

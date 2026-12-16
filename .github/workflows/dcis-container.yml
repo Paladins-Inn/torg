@@ -24,9 +24,13 @@ on:
 env:
   REGISTRY: quay.io
   IMAGE_NAME: paladinsinn/dcis
-  MODULE_POM: dcis-root/dcis/pom.xml
+  # Reactor module whose version tags the image; evaluated inside the reactor, because the shared parent imports the
+  # BOM torg-root, which exists only in the reactor.
+  MODULE: dcis
   APP_JAR_DIR: dcis-root/dcis/target
   DOCKERFILE: dcis-root/dcis/Dockerfile
+  # Build context: the module directory, because the Dockerfile copies target/app.jar relative to it.
+  DOCKER_CONTEXT: dcis-root/dcis
 
 jobs:
   build:
@@ -63,7 +67,7 @@ jobs:
     - name: Get dcis POM Version
       id: version
       run: |
-        POM_VERSION=$(./mvnw -B -q help:evaluate -f "${MODULE_POM}" -Dexpression=project.version -DforceStdout)
+        POM_VERSION=$(./mvnw -B -q help:evaluate -pl ":${MODULE}" -Dexpression=project.version -DforceStdout)
         SHORT_SHA=$(git rev-parse --short HEAD)
         echo "release-version=${POM_VERSION}" >> $GITHUB_OUTPUT
         echo "short-sha=${SHORT_SHA}" >> $GITHUB_OUTPUT
@@ -77,7 +81,7 @@ jobs:
       uses: actions/upload-artifact@v7
       with:
         name: dcis-jar
-        path: ${{ env.APP_JAR_DIR }}/dcis.jar
+        path: ${{ env.APP_JAR_DIR }}/app.jar
         if-no-files-found: error
         retention-days: 1
 
@@ -121,7 +125,7 @@ jobs:
     - name: Build and push OCI Container
       uses: docker/build-push-action@v7
       with:
-        context: .
+        context: ${{ env.DOCKER_CONTEXT }}
         file: ${{ env.DOCKERFILE }}
         platforms: linux/amd64
         push: ${{ github.event_name != 'pull_request' }}
