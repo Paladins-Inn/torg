@@ -2,6 +2,6 @@
   "torg-parent": "1.0.0-SNAPSHOT",
   "spring-boot-starter-parent": "5.0.0-SNAPSHOT",
   "core-root": "1.0.0-SNAPSHOT",
-  "codex-root": "1.5.0-SNAPSHOT",
+  "codex-root": "1.5.0",
   "dcis-root": "2.0.0-SNAPSHOT"
 }
