@@ -11,7 +11,7 @@ metadata:
     app.kubernetes.io/component: torg-codex
     app.kubernetes.io/instance: torganized-play
     app.kubernetes.io/name: torg-codex-ng
-    app.kubernetes.io/version: "1.0.0-SNAPSHOT"
+    app.kubernetes.io/version: "1.5.0"
 spec:
   project: paladins-inn
   destination:
