@@ -168,8 +168,8 @@ set.
 `codex-root/torg-codex/src/main/resources/gated/` becomes git-ignored in full (it previously held 470 tracked
 files, ~52 MiB). Card artwork added by this feature would otherwise add roughly 418 MiB across 1,600
 files to the repository; rather than accept that growth, the whole directory follows the same model
-as the original data `orig-data/` -- proprietary binary content that exists only locally in the private repository
-`torg-data-closed` and is reconstructed by its import script `orig-data/import-scripts/decks_import.py`, never
+as the original data `.orig-data/` -- proprietary binary content that exists only locally in the private repository
+`torg-data-closed` and is reconstructed by its import script `.orig-data/import-scripts/decks_import.py`, never
 pushed to the public repository. The two CSVs the script emits (`torg_deck.csv`, `torg_deck_card.csv`) are deck
 *metadata* only -- no artwork, no licensed card text -- and belong to the closed data of `codex-data-closed`
 ({adr-047}). Tests do not read
@@ -226,7 +226,7 @@ The following table lists the changes of this ADR ({adr-001}).
 |===
 | Date | Change
 | 2026-12-16
-| The original data `orig-data/` with the import scripts moves from the public repository into the private
+| The original data `.orig-data/` with the import scripts moves from the public repository into the private
 repository `torg-data-closed`; the deck metadata belongs to the closed data ({adr-047}).
 | 2026-12-16
 | Follows {adr-047}: the gated artwork moves into `codex-data-ip` in `torg-data`, and the CI of `torg-data` builds
