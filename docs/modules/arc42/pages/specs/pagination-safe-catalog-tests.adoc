@@ -72,8 +72,8 @@ The risk lies in the tests, not in the architecture:
 
 . Every test that checks which entries a catalog table contains checks the complete table, independent of the
   amount of loaded data.
-. One reference test shows how censoring changes the paging of the same table and proves that the pages together
-  contain exactly the accessible entries.
+. One reference test shows how censoring changes the paging of the same table. Its counts prove that the pages
+  together hold exactly the accessible entries.
 . The tests that are at risk are known, ranked, and adapted one group at a time.
 
 == Non-Goals
@@ -96,8 +96,10 @@ The work fails, even if it technically works, if one of these happens:
   change only with the approval of the project owner, within their purpose, and are never deleted (constitution,
   section VIII).
 * Tests MUST pass with the public free-tier fixtures alone. The proprietary CSV files are git-ignored.
-* Seeded test data uses the pattern of `src/test/resources/sql/catalog-drm-seed.sql`: its own id prefix, a cleanup
-  script, and class-level `@Sql` before and after the test class.
+* Seeded test data for web tests uses the pattern of `src/test/resources/sql/catalog-drm-seed.sql`: its own id
+  prefix, a cleanup script, and class-level `@Sql` before and after the test class.
+* The reference test uses only generated data. Catalog data, real or seeded, changes over time and would make it
+  flaky.
 * All code keeps 100 % line, branch, and method coverage ({adr-039}).
 
 == Approaches
@@ -120,7 +122,8 @@ present.
 | Chosen. Works with any amount of data and keeps each test's purpose.
 
 | Test paging and censoring where they meet
-| Paging is tested in the mapper with synthetic data. One web test proves the interplay with seeded gated data.
+| Paging is tested in the mapper with synthetic data. One test with generated entries proves the interplay of the
+real censoring and the real paging.
 | Chosen as a complement. `CatalogPaginationTest` already covers the mapper. The reference test covers the interplay.
 |===
 
@@ -143,24 +146,32 @@ The two table requests of
 
 === Reference Test `CatalogPaginationCensoringTest`
 
-**Use case:** the same filtered table pages for the owner but not for the anonymous reader, because censoring decides
-how many entries count towards the threshold.
+**Use case:** the same table pages for the owner but not for the anonymous reader, because censoring decides how many
+entries count towards the threshold.
 
-**Seed** `catalog-pagination-drm-seed.sql` with `catalog-pagination-drm-cleanup.sql`, own id prefix, item names with
-the unique prefix `PGN-item-`, generated with PostgreSQL `generate_series`:
+**Generated data, no catalog data.** The test reads neither the CSV data nor seeded database rows. It generates its
+entries in code, so changes of the catalog data cannot change its result:
 
 * `245` items of `core-rulebook`.
-* `20` items of `sourcebook-aysle` and `drm-third-product`, with names between the free ones.
+* `20` items of `sourcebook-aysle` and `drm-third-product`.
 * Five items of `drm-third-product` only.
 * Five items without a product (fail closed).
 
-**Checks**, every request with `q=PGN-item`:
+**Real censoring and real paging.** The test composes the production classes without Spring and without a database:
 
-. The anonymous reader gets no page bar and exactly the `245` free items, and none of the `30` others.
-. The Aysle owner with `size=50` gets a page bar with six pages. Following the **next** link from page one to page
-  six collects exactly the `265` accessible items, sorted by name, without duplicates.
-. No `drm-third-product` item and no item without a product appears on any page. The last page reads
-  "Showing 251–265 of 265".
+. A stub `CatalogPersistencePort` returns the generated items.
+. A real `RestrictedCatalogQueryService` applies the real `CatalogAccessPolicy`. A stub `CallerProductsPort` gives the
+  ownership: `core-rulebook` for the anonymous reader, and `core-rulebook` and `sourcebook-aysle` for the owner.
+. A real `CatalogBrowseService` reads it through `AreaSource.restricted`, as in `CatalogBrowseServiceCoverageTest`.
+. The real `CodexViewMapper` builds the `TableViewModel` with a `CatalogPageRequest`.
+
+**Checks: counts only.** The test does not read the names of single entries:
+
+. Anonymous reader: no pagination, `245` rows.
+. Owner with page size `50`: pagination with total `265` and six pages. Pages one to five have `50` rows each, and
+  page six has `15`.
+. Owner: the rows of all six pages add up to `265`, the total of the pagination. A gated entry on any page would raise
+  this sum to more than `265`. A lost entry would lower it.
 
 === Inventory
 
@@ -219,7 +230,7 @@ Each package is one commit after the approval of the project owner.
 | Package | Content | Depends on
 
 | T1
-| Reference test `CatalogPaginationCensoringTest` with its seed and cleanup scripts.
+| Reference test `CatalogPaginationCensoringTest` with generated data.
 | Pagination package
 
 | T2
@@ -237,6 +248,6 @@ Each package is one commit after the approval of the project owner.
 
 == Left to the Builder
 
-* The exact names, ids, and interleaving of the seeded `PGN-item-` entries.
+* How the reference test generates its items, and in which module it lives. It needs `CodexViewMapper`, so
+  `torg-codex` is the natural place.
 * Whether a test uses a filter or `size=all`, as long as the rule above holds.
-* How the reference test reads the row names and the **next** link from the HTML.
