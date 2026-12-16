@@ -69,7 +69,8 @@ any catalog text and is censored through the current user's `Censor` (`<IF:...>`
   operations cannot remain functional, because the articles are no longer stored; the project owner approved this
   exception from the six-month availability rule of the constitution (section III). Reads of the article area in
   the admin API answer `404` like any unknown area.
-. **Database.** `torg_article` stays until a later contract changeset. For migration purposes
+. **Database.** `torg_article` is dropped by a contract changeset of {adr-047}, after the application no longer uses
+  the table; the baseline schema has no such table. For migration purposes
   `2026-12-15-001-migrate` copies the 1.3.1 changelog into the Changelog row; `2026-12-15-002-migrate` removes the
   orphaned tag assignments of the article area. The application no longer reads the table.
 . **Articles in data images.** The credits (`credits.md`) live in `codex-data-open`, and the data image
@@ -115,6 +116,10 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-16
+| Follows the schema baseline of {adr-047}: `torg_article` is dropped without replacement by a contract changeset
+that also runs on existing databases, after the application no longer uses the table. The new schema has no such
+table.
 | 2026-12-16
 | Project owner decision: `changelog.md` and `imprint.md` stay in `torg-codex`, `credits.md` moves to
 `codex-data-open`, and the protected articles live in `codex-data-closed`. The application merges the articles of

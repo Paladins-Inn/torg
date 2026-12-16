@@ -57,12 +57,19 @@ Liquibase identifies a changeset by its file path relative to the classpath root
 example `db/changelog/2026-12-13-001-expand.yaml` or `db/load/torg-data-load.yaml`. Changesets with custom changes
 name the classes by their fully qualified names.
 
+The Torg Codex chain has grown over many releases. It mixes schema changes, data loads, and repairs, and its
+changelogs, load files, and custom changes depend on each other. A split into data modules would have to keep every
+path and checksum of this chain. A schema baseline avoids this: it replaces the chain by a short new one and leaves
+the existing databases unchanged.
+
 == Decision Drivers
 
 * Tests are deterministic and independent of the data of a machine.
 * No public repository or public CI job holds protected data or a token for it.
 * Only the database updater migrates.
-* Changeset identities and checksums MUST NOT change.
+* Existing databases keep their schema and data, and no changeset runs on them twice.
+* A fresh database gets the full schema and the data from one short chain of changesets.
+* What the free tier displays is open data, and everything else is protected.
 * Maven resolves every dependency in every phase of a reactor build, including `./mvnw test`.
 * Every system uses the same structure.
 
@@ -114,6 +121,28 @@ scope `provided`.
 it cannot migrate.
 |===
 
+The following table compares the options for the changelog chain of the Torg Codex.
+
+.Options for the Changelog Chain
+[cols="<.<2h,<.<4a,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Option | Description | Assessment
+
+| C1: Keep the old chain
+| Every file keeps its path and content when it moves between modules, so identities and checksums stay the same.
+| Rejected. The chain keeps its custom changes, its mixed schema and data steps, and its dependence on files that
+no longer exist in every module.
+
+| C2: Baseline with `MARK_RAN`
+| One new changeset creates the schema. New load changesets fill the data. Every changeset of the new chain has a
+precondition that marks it as ran on a database that the old chain built.
+| Chosen. Existing databases keep their schema and data, and fresh databases get the full chain.
+
+| C3: Rebuild the databases
+| The new chain runs against empty databases, and the data is imported again.
+| Rejected. It needs downtime and a data migration of every environment, and it gains nothing over C2.
+|===
+
 The following table compares the options for building protected data.
 
 .Options for Protected Data
@@ -149,10 +178,86 @@ The following table compares the options for building protected data.
   cases of `<system>-application` directly, without HTTP, so these two modules MAY depend on `<system>-application`.
   Censoring and DRM of the API and the UI are tested only with synthetic data.
 . **No protected text in public repositories.** A public repository MUST NOT contain a string longer than 30
-  characters that comes from protected data.
-. **Stable paths.** Every changelog and data file keeps its path below `db/` on the classpath when it moves between
-  modules. Each variant has its own master changelog, which includes the schema changesets in their production
-  order. A guard in each variant module checks this order against the schema master.
+  characters that comes from protected data. Names that the free tier displays as teasers are public listings, like
+  the titles and product identifiers of publications, and do not count as protected. The recurring leak check in
+  `torg-data-closed` excludes them.
+. **Schema baseline.** The schema of the Torg Codex is squashed into one new changeset in `codex-data`, 
+  `db/changelog/2026-12-17-001-baseline.yaml` (with a `.sql` file) with author `codex`. It is generated from the schema of the production
+  database. It excludes `torg_image`, which stays with the changelog of `torg-images` ({adr-042}), the tables of
+  Liquibase, and `torg_article`. DCIS keeps its changesets and gets no baseline. Each variant has its own master
+  changelog, which includes the schema master completely and in the same order. A guard in each variant module checks
+  this order against the schema master.
+. **Existing databases.** Every changeset of the new chain carries the precondition `onFail: MARK_RAN` with a
+  `sqlCheck` that expects the result `0` for this query:
+  `SELECT COUNT(*) FROM databasechangelog WHERE filename = 'db/changelog/torg-data-entity.yaml' AND id = '1' AND
+  author = 'codex'`. The new chain covers the schema baseline, the open loads, the closed loads, and the closed text
+  updates. On a database that the old chain built, such as `torg-codex-ng` and `torg-codex-ng-dev`, the check finds
+  the old changeset, and Liquibase marks the new changesets as ran. These databases keep their schema and data, and
+  their old `DATABASECHANGELOG` rows stay as history. A fresh database runs the full chain.
+. **Old files go away.** The old changelogs, the old load files, and the custom changes `EncodedListTokenizer` and
+  `ProseListToMarkdownChange` are removed. Their tests are not deleted before the project owner has approved a list
+  of their purposes and replacements.
+. **`torg_article` is dropped.** The table has no replacement ({adr-045}). The contract changeset
+  `db/changelog/2026-12-17-002-contract.yaml` (`DROP TABLE IF EXISTS torg_article`) runs without the `MARK_RAN` precondition, so it also runs on the existing
+  databases. It MUST come after the release in which no entity or query uses the table.
+. **Distributed data.** The data loads cover all tables except these:
+** `torg_image`, which users maintain and Liquibase does not manage;
+** `torg_editorial_identity`, `torg_editorial_audit`, `torg_editorial_audit_review`, and
+   `torg_editorial_publication_resource`, which hold personal data or runtime state;
+** `torg_article`, which is dropped;
+** the tables of Liquibase.
+. **Data source.** The loads are generated from an export of the production database and reconciled with the old
+  load files. The export is a set of CSV files with a header row, one for each table, with the rows ordered by all
+  columns.
+. **Open and closed.** What the free tier displays is open data and lives in `<system>-data-open`. The free tier is
+  the product `core-rulebook` (`OwnedProducts.FREE_TIER`) and shows what an anonymous reader sees. Everything else is
+  closed data and lives in `<system>-data-closed`. The following table gives the rule for every kind of row.
+. **Files of the new chain.** The chain has these changesets: `2026-12-17-001-baseline.yaml` and
+  `2026-12-17-002-contract.yaml` in `codex-data`, `2026-12-17-003-migrate.yaml` (open loads) in `codex-data-open`, and
+  `2026-12-17-004-migrate.yaml` (closed loads), `2026-12-17-005-migrate.yaml` (full text of censored open values), and
+  `2026-12-17-006-migrate.yaml` (full content of the teaser rows) in `codex-data-closed`. The masters are
+  `codex-schema.changelog-master.yaml` (baseline, contract, `torg-images`), `codex-open.changelog-master.yaml` (schema
+  and `003`), and `codex-closed.changelog-master.yaml` (schema and `003` to `006`).
+. **One file per table.** The closed data is one load file for each table, not one directory for each publication.
+  The export does not record from which publication a row came, and many rows belong to several publications.
+  Future loads MAY use a directory for each publication ({adr-037}).
+. **Generator.** The generator lives in the private repository, in `torg-data-closed/tools/codex-data-generator/`. It
+  is repeatable and writes byte-identical output. The production export it reads is never committed.
+. **Large text values.** The CSV loading of Liquibase drops empty lines, carriage returns, and lines that start with
+  `#`. Text values with such content are loaded from separate CLOB files (`*.clob.csv` with the column type `CLOB`, and
+  `valueClobFile` for updates).
+
+.Open and Closed Rows
+[cols="<.<2h,<.<5a", options="header", frame="topbot", grid="rows"]
+|===
+| Row | Rule
+
+| Entry
+| Fully open when its products contain `core-rulebook`.
+
+| Teaser entry
+| Open with only the teaser columns `id`, `name`, `slug` (cosms), `slug_seed`, and the `*_products` rows. All other
+columns are `NULL`, or a neutral placeholder for `NOT NULL` columns: `editorial_revision = 0`, and `false` for
+`torg_perk.contradiction`, `torg_race.major`, `torg_threat.unique`, and `torg_vehicle.unique`. The changeset
+`2026-12-17-006-migrate` restores the content.
+
+| Child row
+| Open only under a fully open parent. Child rows are cosms, axioms, skills, unlocking perks, attribute limits, and
+threat tables.
+
+| Link row
+| Open only when both sides are fully open. Link rows are list entries, vehicle weaponry, and entry tags.
+
+| Publication, product id, tag
+| Always open.
+
+| Deck, deck card
+| They follow `DeckAccessPolicy`. Today all are closed.
+
+| Markup text of an open row
+| Censored to the free tier: the `<IF:...>` blocks that the free tier does not see are removed. The changeset
+`2026-12-17-005-migrate` restores the full text.
+|===
 . **Images.** `<system>-data` builds the schema image `<system>-data-schema`. `<system>-data-open` builds the data
   image `<system>-data-open`. `<system>-data-closed` builds the data image `<system>-data-closed` from the `open`
   image of the same version.
@@ -230,9 +335,14 @@ job ..> closedImage : /data (closed)
   no longer need `SPRING_LIQUIBASE_ENABLED`.
 * DCIS gets the same modules and a database updater job. It no longer migrates at startup.
 * The generic database updater needs two changelog roots and an additional class path for the custom changes.
-* The move changes no file content and no classpath path, so changeset identities and checksums stay the same. The
-  implementation proves this by comparing the changeset identities of a full update with those of the production
-  database.
+* The baseline replaces the old chain, so changeset identities and checksums of the old chain no longer matter for
+  the new files. Existing databases mark the new chain as ran and keep their data. The implementation proves this
+  by running the new chain against a copy of the production database and by comparing the schema and the data of a
+  fresh database with the production export.
+* The baseline is a one-time exception to the immutability of applied changesets ({adr-011}, {adr-018}). The rule
+  applies again to every changeset of the new chain.
+* The old `DATABASECHANGELOG` rows stay in the databases. They do no harm and document the history.
+* The editorial runtime tables are never distributed as data loads. Their content stays in the production database.
 * Tests that use real data move to the data variant modules or switch to synthetic data. They keep their purpose.
   The project owner approved these changes on 2026-12-16.
 * The constitution (module table and sections IV and VIII), {adr-011}, {adr-032}, {adr-033}, {adr-036}, {adr-037},
@@ -248,6 +358,15 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-16
+| Project owner decision: the schema of the Torg Codex is squashed into one baseline changeset, and the point
+"Stable paths" is replaced. Every changeset of the new chain has the precondition `MARK_RAN` for databases that the
+old chain built. What the free tier displays is open data, and everything else is closed data. The distributed tables
+are all tables except `torg_image`, the four editorial runtime tables, and `torg_article`, which is dropped without
+replacement. The data is generated from an export of the production database. The old changelogs, load files, and
+custom changes go away. The options C1 to C3 and the decision drivers are added. The files of the new chain, the open and closed rule, the one
+file for each table, the CLOB workaround, the generator, and the exception of the 30-character rule for teaser names are
+recorded.
 | 2026-12-16
 | Project owner decisions: the protected data module `<system>-data-ip` is renamed `<system>-data-closed`
 (image `<system>-data-closed`, release tags `codex-data-closed/v<version>`), and the private repository `torg-data`
@@ -269,6 +388,7 @@ Title changed from "Database Migrations Outside the Application".
 * {adr-033}
 * {adr-036}
 * {adr-037}
+* {adr-042}
 * {adr-046}
 * xref:specs/data-management-and-synthetic-test-data.adoc[Data Management and Synthetic Test Data]
 * xref:08_concepts/testing.adoc[Testing]

@@ -257,6 +257,13 @@ Tests MUST NOT use production data or real personal data ({adr-047}).
 
 The concept xref:08_concepts/testing.adoc[Testing] describes the rules for test data.
 
+=== Distributed Data
+
+Data loads of the data images ({adr-047}) contain no personal data and no runtime state. The editorial runtime tables
+`torg_editorial_identity`, `torg_editorial_audit`, `torg_editorial_audit_review`, and
+`torg_editorial_publication_resource` are never distributed as data loads. The table `torg_image` holds user-uploaded
+portraits, which users maintain, and is not distributed either.
+
 
 [[section-concepts-retention-period]]
 == Retention Period

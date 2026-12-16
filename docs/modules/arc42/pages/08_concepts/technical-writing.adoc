@@ -161,7 +161,7 @@ integration tests!), and then the changeset will be applied by the db-updater."
 Write:
 
 . Create the changeset `db/changelog/<YYYY-MM-DD>-<seq>-expand.yaml` in `codex-data`.
-. Add the changeset to `db/changelog/db.changelog-master.yaml`.
+. Add the changeset to the schema master changelog of `codex-data`.
 . Run `./mvnw -pl codex-root/codex-data -am verify`.
 
 The `db-updater` applies the changeset before the next rollout.

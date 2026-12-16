@@ -111,4 +111,18 @@ are not a precedent beyond what the constitution allows.
   the Principle IV exception.
 * Applied changesets, including their file, id and author, are guarded against modification.
 
+== Changelog
+
+The following table lists the changes of this ADR ({adr-001}).
+
+.Changes of ADR-018
+[cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Date | Change
+| 2026-12-16
+| The schema baseline of {adr-047} replaces the changelog `data-fix-lists` and the custom changes of this ADR for
+fresh databases. It is a one-time exception to the immutability of applied changesets. Existing databases mark the new
+chain as ran (`MARK_RAN`) and keep the repaired data, so no rolling-update problem arises.
+|===
+
 <<<

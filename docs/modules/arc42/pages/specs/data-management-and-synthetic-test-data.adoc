@@ -49,15 +49,20 @@ changelogs out of the application. This work extends it to a data management dec
 
 == Non-Goals
 
-* The content of existing changesets does not change. Their identities and checksums stay the same.
-* The schema does not change.
+* The content of the new schema is the content of the production schema. The baseline adds no table and no column,
+  and it removes only `torg_article`.
+* DCIS keeps its changesets and gets no baseline.
+* Existing databases are not rebuilt and lose no data.
 * This work does not rewrite the Git history. The project owner closes the leak in the history separately.
 
 == Anti-Goals
 
 The work fails, even if it technically works, if one of these happens:
 
-* A changeset path changes, so the database updater applies changesets again in production.
+* The new chain runs on an existing database and changes its schema or data, because the `MARK_RAN` precondition
+  fails to match.
+* A fresh database differs from the production schema or the production data in distributed tables.
+* A closed row, or a gated block that the free tier does not see, appears in `codex-data-open`.
 * Synthetic data copies text from protected publications.
 * The public repository or its CI holds a token for the private repository, or a public CI job loads protected data.
 * A test passes or fails depending on how much real data a machine has.
@@ -66,7 +71,12 @@ The work fails, even if it technically works, if one of these happens:
 == Constraints
 
 * Applied changesets MUST NEVER be modified (constitution, section IV). Liquibase identifies a changeset by its file
-  path relative to the classpath root, its `id`, and its author.
+  path relative to the classpath root, its `id`, and its author. The schema baseline of {adr-047} is the one-time
+  exception: the new chain replaces the old one, and existing databases mark it as ran. Applied changesets of the new
+  chain are immutable again.
+* The `MARK_RAN` precondition of every changeset of the new chain asks for the old changeset `torg-data-entity.yaml`,
+  `id` `1`, author `codex` in `DATABASECHANGELOG`. A database without this row gets the full chain.
+* `torg_image` stays with the changelog of `torg-images`, which is not squashed.
 * Maven 3 resolves an attached artifact with a custom classifier of a reactor module only after `package`. Only the
   standard `test-jar` resolves to `target/test-classes` in earlier phases. A spike on 2026-12-16 confirmed this with
   Maven 3.9.14.
@@ -215,26 +225,57 @@ openImage <-- closedImage : FROM
 
 === Changelogs
 
-* **Paths stay.** Every changelog and data file keeps its path below `db/` on the classpath. Moving a file into
-  another module MUST NOT change this path. The implementation proves it: the changeset identities after a full
-  update with the new `closed` bundle equal those of the current production database.
-* **Schema master.** `<system>-data` provides a master changelog with all schema changesets in their order. The
-  existing `liquibase/catalog-schema-only.yaml` of the Torg Codex becomes this master.
-* **Variant masters.** Each variant module has its own master changelog. It includes the schema changesets of
-  `<system>-data` and its own data changesets in the order that production needs. Schema and data are interleaved
-  today, for example `data-fix-lists` needs loaded data before its contract step removes the old columns. A master
-  changelog contains no changesets, so its file name may differ between the variants.
+* **Schema baseline.** The old Torg Codex chain is replaced by one new changeset in `codex-data`, 
+  `db/changelog/2026-12-17-001-baseline.yaml` (with a `.sql` file) and author `codex`. It is generated from the
+  production schema (`pg_dump --schema-only`). It excludes `torg_image`, the tables of Liquibase, and `torg_article`.
+* **`MARK_RAN` for existing databases.** Every changeset of the new chain (schema baseline, open loads, closed loads,
+  closed text updates) has the precondition `onFail: MARK_RAN` with a `sqlCheck` that expects `0` for the count of
+  `databasechangelog` rows with the file `db/changelog/torg-data-entity.yaml`, `id` `1`, and author `codex`. The
+  `sqlCheck` is the only condition. The
+  production database `torg-codex-ng` and the development database `torg-codex-ng-dev` keep schema and data, and the
+  new chain is marked as ran. Their old rows stay as history.
+* **`torg_article` is dropped.** The contract changeset `2026-12-17-002-contract.yaml`
+  (`DROP TABLE IF EXISTS torg_article`) has no `MARK_RAN` precondition and runs on every database. Before it ships, the implementation verifies that no entity or query uses
+  the table (`ddl-auto: validate`).
+* **Distributed data.** All tables except `torg_image`, `torg_editorial_identity`, `torg_editorial_audit`,
+  `torg_editorial_audit_review`, `torg_editorial_publication_resource`, `torg_article`, and the tables of Liquibase.
+  The source is the export of the production database (one CSV file per table, header row, rows ordered by all
+  columns), reconciled with the old load files.
+* **Open and closed.** What the free tier (`core-rulebook`, what an anonymous reader sees) displays goes to
+  `<system>-data-open`. Everything else goes to `<system>-data-closed`. See the table "Open and Closed Rows" in
+  {adr-047}. The rule follows `OwnedProducts`, the censoring, and {adr-019}.
+* **Files of the new chain.** The new chain consists of these changesets:
+** `codex-data`: `2026-12-17-001-baseline.yaml` (with `.sql`) and `2026-12-17-002-contract.yaml`, which drops
+   `torg_article` and runs on all databases.
+** `codex-data-open`: `2026-12-17-003-migrate.yaml`, the open loads.
+** `codex-data-closed`: `2026-12-17-004-migrate.yaml` (the closed loads), `2026-12-17-005-migrate.yaml` (the full
+   text of censored open values), and `2026-12-17-006-migrate.yaml` (the full content of the teaser rows).
+** Masters: `codex-schema.changelog-master.yaml` (baseline, contract, `torg-images`),
+   `codex-open.changelog-master.yaml` (schema and `003`), and `codex-closed.changelog-master.yaml` (schema and `003`
+   to `006`).
+* **One file per table.** The closed data is one load file for each table, not one directory for each publication. The
+  export does not record from which publication a row came, and many rows belong to several publications. Future
+  loads MAY still use a directory for each publication ({adr-037}).
+* **Generator.** The generator lives in the private repository, in `torg-data-closed/tools/codex-data-generator/`.
+  It is repeatable and writes byte-identical output. The production export it reads is never committed.
+* **Old files go away.** The old changelogs, the old load files, and the custom changes `EncodedListTokenizer` and
+  `ProseListToMarkdownChange` are removed. Their tests stay until the project owner has approved the list in the
+  section "Tests to Move or Convert".
+* **Schema master.** `<system>-data` provides a master changelog with the baseline and the later schema changesets
+  in their order. The changelog of `torg-images` stays included.
+* **Variant masters.** Each variant module has its own master changelog. It includes the schema master completely and
+  in the same order, followed by its own data changesets. A master changelog contains no changesets, so its file
+  name may differ between the variants.
 * **Guard.** A test in each variant module checks that its master includes the schema changesets of the schema
   master completely and in the same order.
 * **Changelog guards per module.** Each module with changelogs keeps its own manifest of file checksums and its own
-  append-only list of changeset identities, as `LiquibaseChangelogGuardTest` does today. The guard of the protected
-  changelogs moves to `<system>-data-closed`.
-* **Proof of stable identities.** The project owner provides a read-only export of `DATABASECHANGELOG` (file name,
-  `id`, author) from `torg-codex-ng` and `torg-codex-ng-dev`. The implementation completes the identity lists from
-  it and compares them with a full update of the new `closed` bundle. The current list lacks, for example,
-  `2026-12-15-001-migrate`, `2026-12-15-002-migrate`, and the changesets of `torg-images`.
-* **Core module changelogs.** The schema master includes the changelogs of shared core modules, today
-  `torg-images`. The schema image bundles them together with the changelogs of `<system>-data`.
+  append-only list of changeset identities, as `LiquibaseChangelogGuardTest` does today. The guard of the closed
+  changelogs moves to `<system>-data-closed`. The lists start again with the new chain.
+* **Proof.** The implementation runs the new chain twice. A run against a copy of the production database applies
+  only the `torg_article` drop and leaves schema and data unchanged. A run against an empty database yields the
+  production schema and the production data of the distributed tables, split into open and closed.
+* **Core module changelogs.** The schema master includes the changelogs of shared core modules, today `torg-images`.
+  The schema image bundles them together with the changelogs of `<system>-data`.
 * **Synthetic data at the end.** The test master appends the synthetic data after the last schema changeset, in the
   final schema.
 
@@ -272,7 +313,8 @@ updater job for DCIS follows when DCIS is rolled out through GitOps. The synthet
   smoke tests during a deployment use production data.
 * **No protected text in public repositories.** A recurring check in the CI of `torg-data-closed` searches the public
   repository for strings longer than 30 characters from the protected data. Titles and product identifiers of
-  publications are public listings and do not count as protected.
+  publications and the names that the free tier displays as teasers are public listings and do not count as
+  protected.
 
 === Images and Database Updater
 
@@ -392,6 +434,13 @@ The following table maps the tests that use real data today. Paths are relative 
 `codex-data-test`
 |===
 
+The old changelogs, load files, and custom changes go away ({adr-047}). The following tests cover them. The project
+owner approves a list of their purposes and replacements before any of them is changed or removed:
+
+* `LiquibaseChangelogGuardTest` and its manifest, which guard the old chain.
+* The tests of the custom changes `EncodedListTokenizer` and `ProseListToMarkdownChange`.
+* `LiquibaseImportIT`, `DeckSeedDataIT`, and the tests of the encoded-list repair ({adr-018}).
+
 `ProprietaryCatalogData`, the test resource directory `liquibase.resource.path` of the shared parent, and the
 `assume` checks for missing data are no longer needed.
 
@@ -421,9 +470,12 @@ other affected ADRs and concepts.
 | D1
 
 | D3 + D4
-| One package. `codex-data-open`: open data, the credits article, open master, guard, checks, image. `torg-data-closed`
-with `codex-data-closed`: protected data, gated assets (Git LFS), protected articles, fixtures, checks, image,
-workflow, and the duplicate check of the articles. Leak closure.
+| One package. The schema baseline in `codex-data` with the `MARK_RAN` precondition and the `torg_article` drop. The
+open and closed loads, generated from the export of the production database and reconciled with the old load files.
+`codex-data-open`: open data, the credits article, open master, guard, checks, image. `torg-data-closed` with
+`codex-data-closed`: protected data, text updates, gated assets (Git LFS), protected articles, fixtures, checks, image,
+workflow, and the duplicate check of the articles. Removal of the old changelogs, load files, and custom changes after
+the project owner has approved the list of their tests. Leak closure.
 | D1, D2, private repository
 
 | D5

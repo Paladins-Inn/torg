@@ -31,7 +31,7 @@ the pod mounts it as an image volume for the gated publication assets.
 . CI builds the only application image, and the cluster runs it.
 . The data image `codex-data-closed` declares the schema versions it applies to. The schema version equals the version
   of `codex-root/torg-codex/pom.xml` ({adr-047}).
-. Changeset identities and checksums stay the same.
+. Existing databases keep their schema and data: the new chain is marked as ran on them (schema baseline, {adr-047}).
 
 == Non-Goals
 
@@ -93,7 +93,7 @@ assets into the data image `codex-data-closed` ({adr-046}), and the strategy pag
 {adr-047} and the spec xref:specs/data-management-and-synthetic-test-data.adoc[Data Management and Synthetic Test
 Data] decide this part:
 
-* `codex-data` keeps the schema changelogs with unchanged paths and the custom changes. It depends on `liquibase-core`
+* `codex-data` holds the schema changelogs (the schema baseline of {adr-047}) and, until they are replaced, the custom changes. It depends on `liquibase-core`
   in scope `provided`.
 * `torg-codex` depends on `codex-data-test` and on `spring-boot-starter-liquibase` in test scope only.
 * The main configuration contains no `spring.liquibase` properties. The test configurations enable Liquibase with

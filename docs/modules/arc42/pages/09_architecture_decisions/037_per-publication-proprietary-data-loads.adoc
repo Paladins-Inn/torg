@@ -35,26 +35,24 @@ New publications, such as Infiniverse titles, still need to be added to the cata
 
 == Decision
 
-. **One directory per publication.** The data of a newly added publication lives in its own directory
-  `db/load/<name>/`, for example `db/load/alternative-home-rules/`. Like the other protected data, the directory
-  lives in the module `codex-data-closed` in the private repository `torg-data-closed` ({adr-047}).
-. **Changelogs in the directory.** The initial load is the changelog `<name>.yaml` with the changeset
-  `<name>-001` (for example `alternative-home-rules-001`). Later corrections are separate changelogs
-  `<name>-NNN.yaml` with the changeset `<name>-NNN` in the same directory (for example
-  `alternative-home-rules-002.yaml`); applied changelogs are never edited. The master changelog of `codex-data-closed`
-  includes each of them, in order and after all other changelogs ({adr-047}).
-. **Current schema format.** The CSV files of such a directory match the *current* schema: one CSV per table,
-  including the collection tables (`torg_perk_cosms`, `torg_threat_cosms`, `torg_entry_tag`, …). No staging or
-  temporary tables are used. The changeset loads the files in foreign-key order with `loadData`.
-. **Self-contained.** The directory also carries the publication itself (`torg_publication`,
+. **Loads in `codex-data-closed`.** The protected catalog data lives in the loads of the module `codex-data-closed`
+  in the private repository `torg-data-closed` ({adr-047}). The loads are regenerated from an export of the
+  production database. The generator decides whether a load covers a publication or a table. The old CSV files, the
+  changeset `2` (`db/load/torg-data-load.yaml`), `free-1`, and the per-publication directories go away. Existing
+  databases mark the new loads as ran (`MARK_RAN`).
+. **New changes are new changesets.** A later change of the data is a new changeset in `codex-data-closed`. Applied
+  changesets of the new chain are never edited. The master changelog of `codex-data-closed` includes each of them,
+  in order and after the loads ({adr-047}).
+. **Current schema format.** The CSV files of a load match the *current* schema: one CSV per table, including the
+  collection tables (`torg_perk_cosms`, `torg_threat_cosms`, `torg_entry_tag`, …). No staging or temporary tables
+  are used. The changeset loads the files in foreign-key order with `loadData`.
+. **Self-contained.** A load of a new publication also carries the publication itself (`torg_publication`,
   `torg_publication_product_ids`), the product assignments of new and extended perk groups, and the tags of
-  its entries ({adr-035}). Existing CSV files and the changesets `2` and `free-1` are never modified.
-. **Supplements of already loaded publications.** Missing entries and corrections of a publication whose data
-  came with changeset `2` follow the same rules in a directory named after its codex id, for example
-  `db/load/sourcebook-aysle/`: `<codex id>.yaml` (`<codex id>-001`) adds the missing entries, `<codex id>-NNN.yaml`
-  holds data fixes. Such a directory carries no `torg_publication` rows, because the publication exists.
-  Updates of existing rows are guarded by their old values in the `where` clause, so they are no-ops where they
-  do not apply.
+  its entries ({adr-035}).
+. **Supplements of already loaded publications.** Missing entries and corrections of a publication that is already
+  loaded are new changesets in `codex-data-closed`. Such a change carries no `torg_publication` rows, because the
+  publication exists. Updates of existing rows are guarded by their old values in the `where` clause, so they are
+  no-ops where they do not apply.
 . **Cross-publication corrections.** Corrections that span several publications (unique ids, publication assignments
   of reprints, values the original import dropped, entries found missing by the PDF analysis) are regular dated
   migrate changesets in `db/changelog/` (decision of 2026-12-15, first `2026-12-15-003-migrate` to
@@ -72,8 +70,8 @@ New publications, such as Infiniverse titles, still need to be added to the cata
   `codex-data-closed` like the per-publication directories and are never published, whether they carry catalog content
   (stat blocks, perks, equipment, entries transcribed from the books) or only ids, assignments and guarded updates,
   which still reveal values from the books (decision of 2026-12-15; today `2026-12-15-001-migrate` to
-  `2026-12-15-009-migrate`). Such a changeset keeps its path `db/changelog/` on the classpath, so its changeset
-  identity does not change. Only the master changelog of `codex-data-closed` includes it ({adr-047}).
+  `2026-12-15-009-migrate`, which the regenerated loads of {adr-047} replace). Only the master changelog of
+  `codex-data-closed` includes such a changeset.
 . **Guard tests.** `LiquibaseChangelogGuardTest` treats every changelog below such a directory, and every changelog
   the master changelog includes with `errorIfMissing: false`, like `load/torg-data-load.yaml`: its manifest entry and
   its changeset identities are checked only when the file is present.
@@ -101,6 +99,10 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-16
+| Follows the schema baseline of {adr-047}: the loads are regenerated from an export of the production database into
+`codex-data-closed`, and the old CSV files, load changelogs, and per-publication directories go away. Decision points
+1 to 5 and 7 describe the new state. Existing databases mark the new loads as ran (`MARK_RAN`).
 | 2026-12-16
 | Follows {adr-047}: the per-publication loads and the data changesets of the catalog live in `codex-data-ip`.
 | 2026-12-16

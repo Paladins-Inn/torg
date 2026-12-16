@@ -225,11 +225,11 @@ changelogs.
 * *Modules.* `<system>-data` holds the schema changelogs, the custom changes, and the schema master changelog. It
   holds no data. `<system>-data-open` holds the open data, and `<system>-data-closed` holds the protected data in the
   private repository `torg-data-closed`. `<system>-data-test` holds the synthetic test data.
-* *Stable paths.* Liquibase identifies a changeset by file, `id`, and author. Every changelog and data file keeps its
-  path below `db/` on the classpath when it moves between modules. The recorded file names (`db/changelog/…`,
-  `db/load/…`) therefore do not change.
+* *Schema baseline.* The schema of the Torg Codex is one new changeset in `codex-data`, generated from the
+  production schema. It excludes `torg_image`, which stays with the changelog of `torg-images`, the tables of
+  Liquibase, and `torg_article`. DCIS keeps its changesets. See the section "Schema Baseline" below.
 * *Variant masters.* Each data module has its own master changelog. It includes the schema changesets of
-  `<system>-data` and its own data changesets in the order that production needs. A guard in each variant module
+  `<system>-data` and its own data changesets in the order of the new chain. A guard in each variant module
   checks that its master includes the schema changesets of the schema master completely and in the same order. A
   master changelog holds no changesets, so its file name is not recorded.
 * *Torg images.* The schema master of the Torg Codex also includes the changelog of `torg-images` ({adr-042}).
@@ -247,6 +247,46 @@ changelogs.
 Until the spec xref:specs/data-management-and-synthetic-test-data.adoc[Data Management and Synthetic Test Data] is
 implemented, the Torg Codex runs the image `torg-codex-db-update`, which bundles all changelogs (see
 xref:07_deployment_view.adoc#_database_updater[Deployment View]).
+
+== Schema Baseline
+
+{adr-047} replaces the old Torg Codex chain by a baseline. This is a one-time exception to the immutability of applied
+changesets. The new chain has the following parts:
+
+. The schema baseline `db/changelog/2026-12-17-001-baseline.yaml` (with a `.sql` file) in `codex-data`, author `codex`.
+. The contract changeset `2026-12-17-002-contract.yaml`, which drops `torg_article`.
+. The open loads `2026-12-17-003-migrate.yaml` in `codex-data-open`.
+. The closed loads `2026-12-17-004-migrate.yaml`, the full text of censored open values `2026-12-17-005-migrate.yaml`,
+  and the full content of the teaser rows `2026-12-17-006-migrate.yaml` in `codex-data-closed`.
+
+The loads are generated from an export of the production database, one file for each table. Every changeset except
+the contract changeset has the precondition `onFail: MARK_RAN` with a `sqlCheck` that expects the
+result `0` for this query:
+
+[source,sql]
+----
+SELECT COUNT(*) FROM databasechangelog
+ WHERE filename = 'db/changelog/torg-data-entity.yaml' AND id = '1' AND author = 'codex'
+----
+
+The result is `1` on a database that the old chain built. Liquibase then marks the changeset as ran and changes
+nothing. The databases `torg-codex-ng` and `torg-codex-ng-dev` keep their schema and data, and their old
+`DATABASECHANGELOG` rows stay as history. A fresh database gets the full chain. The baseline causes no rolling-update
+problem, because it changes no existing database.
+
+The masters are `codex-schema.changelog-master.yaml` (baseline, contract, `torg-images`),
+`codex-open.changelog-master.yaml` (schema and `003`), and `codex-closed.changelog-master.yaml` (schema and `003` to
+`006`).
+
+The `torg_article` drop has no precondition and runs on every database. It is a contract changeset, so it ships only
+after the application no longer uses the table ({adr-045}). The rule of immutability applies again to every changeset
+of the new chain.
+
+=== Large Text Values in Loads
+
+The CSV loading of Liquibase (`loadData`) drops empty lines, carriage returns, and lines that start with `#`. A text
+value with such content would change on loading. These values are loaded from separate CLOB files: `*.clob.csv`
+files with the column type `CLOB` for loads, and `valueClobFile` for updates.
 
 == 📚 Further Reading and References
 

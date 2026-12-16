@@ -15,7 +15,7 @@ implementation. In this page, `<system>` stands for the name of a system, today 
   service (use WireMock, see xref:08_concepts/wiremock.adoc[WireMock]) and on no data that a machine happens to have.
 * **Known data.** A test knows every row it reads. It checks absence only on data it knows to be complete.
 * **No protected text.** A public repository MUST NOT contain a string longer than 30 characters that comes from
-  protected data. Synthetic data MUST NOT contain real personal data ({gdpr}, Article 5 and Article 25).
+  protected data. Names that the free tier displays as teasers are public listings, like the titles and product identifiers of publications, and do not count as protected. Synthetic data MUST NOT contain real personal data ({gdpr}, Article 5 and Article 25).
 * **Full coverage.** All code has 100 % line, branch, and method coverage ({adr-039}).
 * **Censoring proof.** Tests of gated content show an output difference between at least two ownership states
   ({adr-019}).

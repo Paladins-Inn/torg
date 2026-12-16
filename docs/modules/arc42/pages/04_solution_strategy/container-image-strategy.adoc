@@ -358,19 +358,20 @@ local development.
 * Tests use only synthetic data (concept xref:08_concepts/testing.adoc[Testing]). `torg-codex` uses
   `codex-data-test` and `spring-boot-starter-liquibase` in test scope and builds its database with the test master
   changelog.
-* The test changelog `liquibase/catalog-schema-only.yaml` becomes the schema master of `codex-data`.
-* The tests of the changelogs, the migrations, and the custom changes stay in `codex-data`, for example
-  `LiquibaseChangelogGuardTest`, `PriceMigrationIT`, and `ProseListToMarkdownChangeIT`.
+* The schema master of `codex-data` includes the schema baseline ({adr-047}). The test changelog
+  `liquibase/catalog-schema-only.yaml` stays until the clean-up work package.
+* The tests of the changelogs, the migrations, and the custom changes, for example `LiquibaseChangelogGuardTest`,
+  `PriceMigrationIT`, and `ProseListToMarkdownChangeIT`, stay until the project owner has approved a list of their
+  replacements, because the old chain goes away ({adr-047}).
 * Checks of real data move to `codex-data-open` and `codex-data-closed`. `ProprietaryCatalogData` and the `assume`
   checks for missing data are no longer needed.
 
 === Handling the Migrations
 
 Liquibase identifies a changeset by its file path, its `id`, and its author. The file path is relative to the
-classpath root. Every changelog and data file keeps its path below `db/` when it moves into a data module, and the
-custom changes keep their package. The move therefore changes no identity and no checksum. To prove this, compare the
-changeset identities after a full update with the `closed` data image with those of the production database
-({adr-047}).
+classpath root. The Torg Codex does not move the old chain into the data modules. A schema baseline replaces it, and
+every changeset of the new chain is marked as ran on existing databases (`MARK_RAN`, {adr-047}). To prove this, run
+the new chain against a copy of the production database. Only the drop of `torg_article` changes it.
 
 The protected files are git-ignored and are not tracked. They include the gated publication assets and the protected
 articles. They move into `codex-data-closed` in the private repository `torg-data-closed`. After the move, run
