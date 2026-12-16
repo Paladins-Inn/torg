@@ -49,10 +49,11 @@ shared Torg core modules. The product and deployment name of the application, ho
   also lists the data modules `codex-data-test` and `codex-data-open` ({adr-047}).
 . **Protected data modules.** `codex-data-closed` and `dcis-data-closed` live in the private repository
   `torg-data-closed`, not in this reactor ({adr-047}).
-. **Root POM.** The root POM lists the aggregators `codex-root`, `core-root`, and `dcis-root` and the shared parent
-  `spring-boot-starter-parent`. It keeps the managed dependency versions and the shared build configuration (Java
-  profile, JaCoCo gate, Checkstyle, flattening of the published POMs), which the aggregators pass on to their modules.
-  It is never published, and its version is not a release version ({adr-048}).
+. **Root POM.** The root POM `torg-root` only aggregates: it lists `torg-parent`, `spring-boot-starter-parent`,
+  `core-root`, `codex-root`, and `dcis-root`. It is no parent of any module and is never published ({adr-048}). The
+  build parent `torg-parent` keeps the versions of third-party libraries and the shared build configuration (test
+  setup, JaCoCo gate, Checkstyle), which the aggregators pass on to their modules. The versions of the modules of
+  this repository come from the BOMs of the components.
 . **torg-codex application module.** The Spring Boot application module of the Torg Codex is renamed
   from `codex` to `torg-codex` (directory and artifactId), matching the product and deployment name.
   `codex-domain`, `codex-application` and `codex-data` keep their names.
@@ -111,6 +112,9 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-16
+| The root POM only aggregates; the build parent `torg-parent` takes over its build configuration, and the BOMs of
+the components take over the versions of the modules ({adr-048}).
 | 2026-12-16
 | The shared parent moves to the top level and the root POM lists it. The root POM is never published ({adr-048}).
 | 2026-12-16

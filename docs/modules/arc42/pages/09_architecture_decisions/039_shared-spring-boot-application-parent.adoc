@@ -40,6 +40,10 @@ Both applications also need the same developer-facing API documentation (Swagger
   the Spring Boot version and of the versions of `core-root`, `codex-root`, and `dcis-root`. It is a release component
   of release-please ({adr-048}). The changelog of each release names the Spring Boot version it uses: a change of the
   Spring Boot version is a commit of type `deps` that names the new version.
+. **Same build as torg-parent.** The shared parent builds like the build parent `torg-parent` of the libraries
+  ({adr-048}): the same versions of third-party libraries, test setup, JaCoCo coverage gate, Failsafe, and Checkstyle
+  for modules with Java sources. It adds the Spring Boot parts. A change of a shared setting MUST be made in both
+  parents.
 . **Content.** The shared parent carries:
   * the BOM imports (Spring Cloud, Spring Modulith, datasource-micrometer) and the security overrides of
     transitive dependencies. Spring Cloud is the release train 2026.0.0 (Spring Cloud Stream 5.1), which starts on
@@ -105,6 +109,9 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-16
+| The shared parent builds like the new build parent `torg-parent` and also runs Checkstyle ({adr-048}). `torg-codex`
+and `dcis` import the BOMs of the components.
 | 2026-12-16
 | The shared parent moves from `core-root/` to the top level and is a release component of its own ({adr-048}). It no
 longer imports the BOM `torg-root`; `torg-codex` and `dcis` import it themselves, so the parent knows no versions of

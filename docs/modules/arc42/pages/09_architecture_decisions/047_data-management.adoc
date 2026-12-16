@@ -292,7 +292,8 @@ threat tables.
   open articles, no gated assets, and no protected articles.
 . **Repositories and releases.** The public CI builds only the public modules and holds no token for `torg-data-closed`.
   The workflow `maven-packages.yml` publishes the public artifacts and snapshots to GitHub Packages on every push to
-  `main`. `torg-data-closed` uses Git LFS, has one workflow per system, and reads these artifacts. The workflows of
+  `main`. `torg-data-closed` uses Git LFS, has one workflow per system, and reads these artifacts. Its parent is the
+  build parent `torg-parent`, and it imports the BOMs `codex-bom` and `dcis-bom` ({adr-048}). The workflows of
   `torg-data-closed` never start automatically: a user starts each run manually and decides whether it pushes an
   image.
 
@@ -370,6 +371,9 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-16
+| `torg-data-closed` uses the build parent `torg-parent` instead of the application parent and imports the BOMs
+`codex-bom` and `dcis-bom` ({adr-048}).
 | 2026-12-16
 | Project owner decision: the workflows of `torg-data-closed` start only manually, also the leak check. The public
 workflow `maven-packages.yml` publishes the artifacts that `torg-data-closed` reads.

@@ -204,21 +204,23 @@ so the cache would only cost time there. A release and an image MUST come from a
 #### Releases
 
 release-please releases the components of this repository from the Conventional Commits on `main` (ADR-048):
-`spring-boot-starter-parent`, `core-root`, `codex-root`, and `dcis-root`. Each has its own SemVer version, changelog,
-and tags such as `codex/v1.5.0`. Between releases, the versions end with `-SNAPSHOT`.
+`torg-parent`, `spring-boot-starter-parent`, `core-root`, `codex-root`, and `dcis-root`. Each has its own SemVer
+version, changelog, and tags such as `codex/v1.5.0`. Between releases, the versions end with `-SNAPSHOT`.
 
 1. Write every commit as a Conventional Commit. `fix` raises the patch version, `feat` the minor version, and `!` or a
    `BREAKING CHANGE:` footer the major version. The commit counts for the components whose directories it changes.
 2. Write the commit message for the reader of the changelog: release-please copies the description of each `feat`,
-   `fix`, `perf`, `deps`, `revert`, and `chore` commit into the changelog of the component.
+   `fix`, `perf`, `deps`, and `revert` commit into the changelog of the component. Other types, `chore` included,
+   start no release.
 3. Name the new Spring Boot version in a commit of type `deps` when the shared parent changes it, so its changelog
    names the Spring Boot version of each release.
 4. To release a component, review and merge its release pull request `chore(main): release <component> <version>`.
 5. Merge the following snapshot pull request soon. Until then, `maven-packages.yml` skips the released component.
 6. Release a component after the components it depends on: a release MUST NOT depend on a `-SNAPSHOT` version.
 
-Do not change versions or the module changelogs by hand. The reader changelog
-`codex-root/torg-codex/src/main/resources/articles/changelog.md` stays hand-written (constitution, section 7).
+Change a shared build setting (test setup, coverage gate, Checkstyle, versions of third-party libraries) in both
+`torg-parent` and `spring-boot-starter-parent`. Do not change versions or the module changelogs by hand. The reader
+changelog `codex-root/torg-codex/src/main/resources/articles/changelog.md` stays hand-written (constitution, section 7).
 
 ### How to contribute - the Process
 
