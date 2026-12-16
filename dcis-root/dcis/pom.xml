@@ -27,7 +27,7 @@
     <!-- Versions of core-root and codex-root that this application uses; release-please updates them with each release
          of the component. -->
     <core.version>1.0.0-SNAPSHOT</core.version>
-    <codex.version>1.5.0-SNAPSHOT</codex.version>
+    <codex.version>1.5.0</codex.version>
   </properties>
 
   <!-- The versions of the modules come from the BOMs of dcis-root (same version as this application), codex-root, and

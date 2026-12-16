@@ -3,6 +3,32 @@
 All notable changes of the Torg Codex modules. release-please writes the entries of each release
 from the Conventional Commits (ADR-048). The entries up to the first automated release were written by hand.
 
+## [1.5.0](https://github.com/Paladins-Inn/torg/compare/codex/v1.5.0-SNAPSHOT...codex/v1.5.0) (2026-12-16)
+
+
+### ⚠ BREAKING CHANGES
+
+* **codex:** the database updater needs LIQUIBASE_DEFAULT_SCHEMA=codex and an existing schema codex; tables in public are no longer used.
+* modules and consumers build on torg-parent and import the BOMs; torg-root is no parent any more.
+* the shared parent lives in spring-boot-starter-parent/ and no longer imports torg-root; modules that inherit it import the BOM themselves. Versions and module changelogs are no longer changed by hand.
+* **core:** modules that inherit the shared parent reference version 5.0.0-SNAPSHOT instead of 4.2.0.
+
+### Features
+
+* **codex:** all database objects of the Torg Codex live in the schema codex ([a4e9cff](https://github.com/Paladins-Inn/torg/commit/a4e9cff1d0dde763c57917b99c0fd26c153be067))
+* **core:** the shared parent has a SemVer version of its own ([547aa3d](https://github.com/Paladins-Inn/torg/commit/547aa3d5e855f7e3b8041d84d601ca5f3ad08a97))
+
+
+### Bugfixes
+
+* **build:** always run install and deploy for modules restored from the build cache ([6b1adbf](https://github.com/Paladins-Inn/torg/commit/6b1adbf5bd7abdecd5fc76575a13130323ef684f))
+
+
+### Build
+
+* build parent torg-parent and BOMs for the release components ([4707b2b](https://github.com/Paladins-Inn/torg/commit/4707b2ba189a9e5bbc8b64634e22669892854496))
+* release-please manages the versions of the release components ([138d138](https://github.com/Paladins-Inn/torg/commit/138d138c4de89ef3ce52312dff2f2c6f4557670b))
+
 ## 1.5.0 (Changes Recorded by Hand Before the Release Automation)
 
 ### Breaking Features
