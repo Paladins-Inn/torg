@@ -34,6 +34,9 @@ Bugfixes and Chores (constitution, section 7); commits follow Conventional Commi
 * `SyncActionsBrowserTest` no longer fails at random: the cancel test waits until `notifications.js` is loaded before
   it clicks **Cancel sync**. Before, the click could come while the page was still loading its scripts and had no
   click handler.
+* `DriveThruRPGServiceParallelLoadTest.ignoresFailuresOfSpeculativePagesBehindTheEnd` no longer fails at random: it
+  waits until its executor has finished the speculative page requests before it checks the request for page 3.
+  Before, the check could run while that request was still on its way, which happened in 42 of 300 runs.
 
 ### Chores
 

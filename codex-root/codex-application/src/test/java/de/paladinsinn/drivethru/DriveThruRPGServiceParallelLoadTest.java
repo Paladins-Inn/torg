@@ -107,6 +107,9 @@ class DriveThruRPGServiceParallelLoadTest {
                 .streamOwnedProductBatches(token(TOKEN), batch -> { });
 
         assertThat(snapshot.productIds()).containsExactly(1, 2);
+        // The run returns without waiting for the speculative pages behind the end, so the request for page 3 may
+        // still be in flight. It was submitted before page 2 was consumed; once the executor is idle, it is journaled.
+        awaitSpeculativeRequests();
         verify(getRequestedFor(urlPathEqualTo(LIBRARY_PATH)).withQueryParam("page", equalTo("3")));
     }
 
@@ -313,6 +316,11 @@ class DriveThruRPGServiceParallelLoadTest {
 
         assertThat(snapshot.productIds()).containsExactly(1, 2);
         verify(0, getRequestedFor(urlPathEqualTo(LIBRARY_PATH)).withQueryParam("page", equalTo("3")));
+    }
+
+    private void awaitSpeculativeRequests() throws InterruptedException {
+        executor.shutdown();
+        assertThat(executor.awaitTermination(10, TimeUnit.SECONDS)).isTrue();
     }
 
     private DriveThruRPGService service(final int parallel, final List<Integer> publisherIds) {
