@@ -644,7 +644,7 @@
       "id": 4,
       "type": "gauge",
       "title": "SLA API",
-      "description": "Share of API (/api/**) requests answered within the limits of US02 in the selected time range: 1.5 s (target 95 %), 2 s (target 90 %), and 5 s (target 100 %). Green from the target, yellow up to 5 percentage points below it, red below that.",
+      "description": "Share of API (/api/**) requests answered within the limits of US02 in the selected time range: 1.5 s (target 95 %), 2 s (target 90 %), and 5 s (target 100 %). Green from the target, yellow up to 5 percentage points below it, red below that. Without requests in the time range, a gauge shows 100 %.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -662,7 +662,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"$job\", uri=~\"/api/.*\", le=\"1.5\"}[$__range]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"$job\", uri=~\"/api/.*\"}[$__range])) > 0)",
+          "expr": "(100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"$job\", uri=~\"/api/.*\", le=\"1.5\"}[$__range]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"$job\", uri=~\"/api/.*\"}[$__range])) > 0))\n  or vector(100)",
           "legendFormat": "≤ 1.5 s · target 95 %",
           "refId": "A",
           "instant": true,
@@ -674,7 +674,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"$job\", uri=~\"/api/.*\", le=\"2.0\"}[$__range]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"$job\", uri=~\"/api/.*\"}[$__range])) > 0)",
+          "expr": "(100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"$job\", uri=~\"/api/.*\", le=\"2.0\"}[$__range]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"$job\", uri=~\"/api/.*\"}[$__range])) > 0))\n  or vector(100)",
           "legendFormat": "≤ 2 s · target 90 %",
           "refId": "B",
           "instant": true,
@@ -686,7 +686,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"$job\", uri=~\"/api/.*\", le=\"5.0\"}[$__range]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"$job\", uri=~\"/api/.*\"}[$__range])) > 0)",
+          "expr": "(100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"$job\", uri=~\"/api/.*\", le=\"5.0\"}[$__range]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"$job\", uri=~\"/api/.*\"}[$__range])) > 0))\n  or vector(100)",
           "legendFormat": "≤ 5 s · target 100 %",
           "refId": "C",
           "instant": true,
@@ -820,7 +820,7 @@
       "id": 5,
       "type": "gauge",
       "title": "SLA Discord",
-      "description": "Share of Discord (/discord/**) requests answered within the limits of US02 in the selected time range: 1.5 s (target 95 %), 2 s (target 90 %), and 5 s (target 100 %). Green from the target, yellow up to 5 percentage points below it, red below that.",
+      "description": "Share of Discord (/discord/**) requests answered within the limits of US02 in the selected time range: 1.5 s (target 95 %), 2 s (target 90 %), and 5 s (target 100 %). Green from the target, yellow up to 5 percentage points below it, red below that. Without requests in the time range, a gauge shows 100 %.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -838,7 +838,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"$job\", uri=~\"/discord/.*\", le=\"1.5\"}[$__range]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"$job\", uri=~\"/discord/.*\"}[$__range])) > 0)",
+          "expr": "(100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"$job\", uri=~\"/discord/.*\", le=\"1.5\"}[$__range]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"$job\", uri=~\"/discord/.*\"}[$__range])) > 0))\n  or vector(100)",
           "legendFormat": "≤ 1.5 s · target 95 %",
           "refId": "A",
           "instant": true,
@@ -850,7 +850,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"$job\", uri=~\"/discord/.*\", le=\"2.0\"}[$__range]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"$job\", uri=~\"/discord/.*\"}[$__range])) > 0)",
+          "expr": "(100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"$job\", uri=~\"/discord/.*\", le=\"2.0\"}[$__range]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"$job\", uri=~\"/discord/.*\"}[$__range])) > 0))\n  or vector(100)",
           "legendFormat": "≤ 2 s · target 90 %",
           "refId": "B",
           "instant": true,
@@ -862,7 +862,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"$job\", uri=~\"/discord/.*\", le=\"5.0\"}[$__range]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"$job\", uri=~\"/discord/.*\"}[$__range])) > 0)",
+          "expr": "(100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"$job\", uri=~\"/discord/.*\", le=\"5.0\"}[$__range]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"$job\", uri=~\"/discord/.*\"}[$__range])) > 0))\n  or vector(100)",
           "legendFormat": "≤ 5 s · target 100 %",
           "refId": "C",
           "instant": true,
