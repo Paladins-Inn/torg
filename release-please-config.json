@@ -143,13 +143,39 @@
           "type": "xml",
           "path": "/dcis-root/dcis/pom.xml",
           "xpath": "//*[local-name()='properties']/*[local-name()='codex.version']"
+        },
+        {
+          "type": "generic",
+          "path": "/codex-root/codex-data/src/main/resources/db/changelog/codex-data-version.properties"
+        },
+        {
+          "type": "generic",
+          "path": "/codex-root/codex-data-open/src/main/resources/db/changelog/codex-data-open-version.properties"
+        },
+        {
+          "type": "generic",
+          "path": "/codex-root/codex-data-test/src/main/resources/db/changelog/codex-data-test-version.properties"
         }
       ]
     },
     "dcis-root": {
       "release-type": "maven",
       "component": "dcis",
-      "release-as": "2.0.0"
+      "release-as": "2.0.0",
+      "extra-files": [
+        {
+          "type": "generic",
+          "path": "/dcis-root/dcis-data/src/main/resources/db/changelog/dcis-data-version.properties"
+        },
+        {
+          "type": "generic",
+          "path": "/dcis-root/dcis-data-open/src/main/resources/db/changelog/dcis-data-open-version.properties"
+        },
+        {
+          "type": "generic",
+          "path": "/dcis-root/dcis-data-test/src/main/resources/db/changelog/dcis-data-test-version.properties"
+        }
+      ]
     }
   }
 }
