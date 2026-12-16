@@ -42,8 +42,6 @@ jte-classes/
 .env
 .env.local
 **/logs/
-/codex-root/codex-data/orig-data/*
-!/codex-root/codex-data/orig-data/import-scripts/
 ### Proprietary gated artwork -- never pushed (ADR-032) ###
 /codex-root/torg-codex/src/main/resources/gated/
 # Article with sourcebook rules text (ADR-045); absent in public checkouts.

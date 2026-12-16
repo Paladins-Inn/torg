@@ -88,6 +88,8 @@ Bugfixes and Chores (constitution, section 7); commits follow Conventional Commi
 
 ### Chores
 
+* The original data of the first Torg Codex (`orig-data/`) and its import scripts moved from `codex-data` into the
+  private repository `torg-data-closed` (ADR-032, ADR-047).
 * The workflows `torg-codex-container.yml` and `torg-codex-db-update.yml` also start for changes of the root
   `pom.xml`, of `.mvn/`, of `mvnw`, and of themselves, and they build without the build cache (ADR-036). The database
   updater workflow also starts for changes of the POMs on the path from its modules to the root.

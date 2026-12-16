@@ -168,11 +168,11 @@ set.
 `codex-root/torg-codex/src/main/resources/gated/` becomes git-ignored in full (it previously held 470 tracked
 files, ~52 MiB). Card artwork added by this feature would otherwise add roughly 418 MiB across 1,600
 files to the repository; rather than accept that growth, the whole directory follows the same model
-as `codex-root/codex-data/orig-data/` -- proprietary binary content that exists only in a full local
-checkout and is reconstructed by a committed import script
-(`codex-root/codex-data/orig-data/import-scripts/decks_import.py`), never pushed to the public repository. The two CSVs
-the script emits (`torg_deck.csv`, `torg_deck_card.csv`) are deck *metadata* only -- no artwork, no
-licensed card text -- and are committed as open data in the module `codex-data-open` ({adr-047}). Tests do not read
+as the original data `orig-data/` -- proprietary binary content that exists only locally in the private repository
+`torg-data-closed` and is reconstructed by its import script `orig-data/import-scripts/decks_import.py`, never
+pushed to the public repository. The two CSVs the script emits (`torg_deck.csv`, `torg_deck_card.csv`) are deck
+*metadata* only -- no artwork, no licensed card text -- and belong to the closed data of `codex-data-closed`
+({adr-047}). Tests do not read
 them; they use synthetic decks from `codex-data-test`. The gated artwork moves into the module `codex-data-closed`
 of the private repository `torg-data-closed`, which stores it with Git LFS ({adr-046}, {adr-047}). The CI of
 `torg-data-closed` builds the data image `codex-data-closed` with the artwork below `/data/gated/`. The deployable
@@ -225,6 +225,9 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-16
+| The original data `orig-data/` with the import scripts moves from the public repository into the private
+repository `torg-data-closed`; the deck metadata belongs to the closed data ({adr-047}).
 | 2026-12-16
 | Follows {adr-047}: the gated artwork moves into `codex-data-ip` in `torg-data`, and the CI of `torg-data` builds
 the data image that ships it; a full working copy is no longer needed for the deployable artifacts ({adr-046}).
