@@ -74,7 +74,8 @@ It is executed as a Kubernetes Job *before* the new application version is rolle
 Every system, today the Torg Codex and DCIS, packages its changelogs into images as {adr-047} decides. In this list,
 `<system>` stands for the name of a system, `codex` or `dcis`:
 
-* `<system>-data` builds the schema image `<system>-data-schema` with the schema changelogs and the custom changes.
+* `<system>-data-schema` builds the schema image `<system>-data-schema` with the schema changelogs and the schema
+  master changelog.
   The schema master of the Torg Codex also includes the changelog of `torg-images` ({adr-042}).
 * `<system>-data-open` builds the data image `<system>-data-open`. In the private repository `torg-data-closed`,
   `<system>-data-closed` builds the data image `<system>-data-closed` from the `open` image.
@@ -119,6 +120,8 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-17
+| Follows {adr-047}: the module `<system>-data-schema` builds the schema image instead of `<system>-data`.
 | 2026-12-16
 | Project owner decision ({adr-047}, option C3): the databases `torg-codex-ng` and `torg-codex-ng-dev` are rebuilt from
 the new chain. The `MARK_RAN` statement and the contract changeset for `torg_article` are replaced. The old chain is

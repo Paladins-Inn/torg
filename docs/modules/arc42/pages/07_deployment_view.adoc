@@ -147,10 +147,12 @@ in the application's values (`gitops-paladins-inn`, `pandur/torganized-play/conf
 {adr-047} replaces the combined database updater image with two images that the generic database updater mounts as
 image volumes at `/schema` and `/data`. The GitHub workflow `codex-data-images.yml` builds and pushes the public ones:
 
-* `quay.io/paladinsinn/codex-data-schema` holds the schema changelogs of `codex-data` and `torg-images`.
+* `quay.io/paladinsinn/codex-data-schema` holds the schema changelogs of `codex-data-schema` and `torg-images`.
 * `quay.io/paladinsinn/codex-data-open` holds the open master, the open data, and the credits article.
 
-Both images have the tags `<version>`, `<version>-<sha>`, and `latest`. The building block page
+Both images have the tags `<version>`, `<version>-<sha>`, and `latest`. `<version>` is the version of the module
+that builds the image, `codex-data-schema` or `codex-data-open`, not the version of the application. The building
+block page
 xref:05_building_block_view/level2_codex-data.adoc[Level 2: Building Blocks of codex-data] describes their content. The
 protected image `codex-data-closed` is built in the private repository `torg-data-closed`.
 
@@ -164,9 +166,12 @@ After it, the following applies to every system `<system>`, today `codex` and `d
 * The job mounts the schema image `<system>-data-schema` at `/schema` and one data image at `/data`. Both are
   read-only image volumes ({k8s-image-volume}).
 * The data image is `<system>-data-open` or `<system>-data-closed`. The private repository `torg-data-closed` builds
-  the `closed` image from the `open` image of the same version.
-* The schema image has the version of its application. Data images have versions of their own. Each data image
-  declares the schema versions it applies to, and the database updater refuses any other schema version.
+  the `closed` image `FROM` the `open` image of the open data version that it names.
+* The application image, the schema image, and each data image have versions of their own ({adr-048}). Each data
+  image declares the schema versions it applies to in `torg.data.schema-versions`, and the database updater refuses
+  any other schema version. The application declares no schema version: Hibernate validates the schema at startup.
+  The concept xref:08_concepts/release-workflow.adoc#_image_dependencies[Release Workflow] shows the dependencies of
+  the images.
 * For the Torg Codex, the data image `codex-data-open` ships the credits below `/data/articles/`. The data image
   `codex-data-closed` also ships the gated publication assets below `/data/gated/` and the protected articles below
   `/data/articles/`. Every pod of `torg-codex` mounts one data image as a read-only image volume and reads the assets
@@ -188,10 +193,11 @@ After it, the following applies to every system `<system>`, today `codex` and `d
 
 The GitHub workflow `maven-packages.yml` publishes the Maven artifacts that `torg-data-closed` builds against to GitHub
 Packages of this repository (`https://maven.pkg.github.com/Paladins-Inn/torg`). On every push to `main`, it deploys
-`codex-data-open`, `dcis-data-open`, their reactor dependencies, and the shared parent `spring-boot-starter-parent`
-({adr-039}), after a full build with tests. A release version is published once. The workflow also publishes the build
-parent `torg-parent` and the BOMs `torg-core-bom`, `codex-bom`, and `dcis-bom` ({adr-048}). The deploy target exists
-only in the workflow, so the private repository cannot inherit it.
+`codex-data-schema`, `codex-data-open`, `dcis-data-schema`, `dcis-data-open`, their reactor dependencies, and the
+shared parent `spring-boot-starter-parent` ({adr-039}), after a full build with tests. It never deploys
+`codex-data-test`, `dcis-data-test`, or the aggregator `torg-data`. A release version is published once. The
+workflow also publishes the build parent `torg-parent` and the BOMs `torg-core-bom`, `codex-bom`, and `dcis-bom`
+({adr-048}). The deploy target exists only in the workflow, so the private repository cannot inherit it.
 
 == Discord
 

@@ -6,8 +6,8 @@ come from an image volume ({adr-046}), and Liquibase leaves the application ({ad
 constraints, the decisions, and the work packages. Builders use it to plan and to implement the work. The page
 xref:04_solution_strategy/container-image-strategy.adoc[Container Image Strategy] explains the background.
 
-NOTE: {adr-047} no longer plans the module `codex-db`. It decides that `<system>-data` holds the schema, and that the
-data modules `<system>-data-test`, `<system>-data-open`, and `<system>-data-closed` hold the data. The spec
+NOTE: {adr-047} no longer plans the module `codex-db`. It decides that `<system>-data-schema` holds the schema, and
+that the data modules `<system>-data-test`, `<system>-data-open`, and `<system>-data-closed` hold the data. The spec
 xref:specs/data-management-and-synthetic-test-data.adoc[Data Management and Synthetic Test Data] plans that work. It
 replaces the Liquibase parts of this page, including work package 2. The project owner also decided on 2026-12-16
 that no separate asset image exists. The gated publication assets and the protected articles live in the data image
@@ -29,8 +29,8 @@ the pod mounts it as an image volume for the gated publication assets.
 . The pod of `torg-codex` reads the gated publication assets below `/data/gated/` from the read-only image volume
   of the data image `codex-data-closed`.
 . CI builds the only application image, and the cluster runs it.
-. The data image `codex-data-closed` declares the schema versions it applies to. The schema version equals the version
-  of `codex-root/torg-codex/pom.xml` ({adr-047}).
+. The data image `codex-data-closed` declares the schema versions it applies to. The schema has the version of
+  `codex-data-schema`, which is independent of the application version ({adr-047}).
 . The project owner sets up the databases anew from the new chain, which has no precondition for an old chain (schema baseline, {adr-047}).
 
 == Non-Goals

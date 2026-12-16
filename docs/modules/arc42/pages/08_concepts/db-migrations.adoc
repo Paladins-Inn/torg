@@ -147,23 +147,27 @@ This makes the migration history self-documenting and allows teams to identify w
 {adr-047} adds two version marks to the changelogs:
 
 * *Label.* Every changeset carries a Liquibase `labels` value `<module>-<version>` with the version of the module
-  that ships it, without `-SNAPSHOT`, for example `codex-data-1.5.0` or `torg-images-1.0.0`. Set the label when you
-  write the changeset, and never change it later. Liquibase does not include labels in the checksum. A guard test in
-  each data module checks the label of every changeset.
+  that ships it, without `-SNAPSHOT`, for example `codex-data-schema-1.5.1` or `torg-images-1.0.0`. Set the label
+  when you write the changeset, and never change it later. Changesets released before the move into
+  `codex-data-schema` keep the label `codex-data-<version>`. Liquibase does not include labels in the checksum. A
+  guard test in each data module checks the label of every changeset.
 * *Version tag.* Every data module ends its changelog with the tag changeset `<module>-version` in
   `db/changelog/<module>-version.yaml`. It has `runOnChange: true` and the change `tagDatabase` with the tag
   `<module>-${<module>.version}`. The value comes from `db/changelog/<module>-version.properties`, which release-please
   keeps equal to the version of the module ({adr-048}), so it ends with `-SNAPSHOT` between releases. The tag
   changeset carries no label.
+* *Tag of the schema module.* The tag changeset of `<system>-data-schema` keeps the file and the id that it had in
+  `<system>-data`, because changeset identities are append-only. Only its tag and its version file carry the new
+  module name.
 
-The following example shows the version tag changeset of `codex-data`:
+The following example shows the version tag changeset of `codex-data-schema`:
 
-.`db/changelog/codex-data-version.yaml` in `codex-data`
+.`db/changelog/codex-data-version.yaml` in `codex-data-schema`
 [source,yaml]
 ----
 databaseChangeLog:
   - property:
-      file: codex-data-version.properties
+      file: codex-data-schema-version.properties
       relativeToChangelogFile: true
   - changeSet:
       id: codex-data-version
@@ -171,7 +175,7 @@ databaseChangeLog:
       runOnChange: true
       changes:
         - tagDatabase:
-            tag: codex-data-${codex-data.version}
+            tag: codex-data-schema-${codex-data-schema.version}
 ----
 
 A new module version changes the checksum of the tag changeset. The changeset therefore runs again and tags the
@@ -262,10 +266,11 @@ These changesets only insert or correct rows; they make no schema change and nee
 of a system, today `codex` and `dcis`. The concept xref:08_concepts/testing.adoc[Testing] shows how tests use the
 changelogs.
 
-* *Modules.* `<system>-data` holds the schema changelogs, the custom changes, and the schema master changelog. It
-  holds no data. `<system>-data-open` holds the open data, and `<system>-data-closed` holds the protected data in the
-  private repository `torg-data-closed`. `<system>-data-test` holds the synthetic test data.
-* *Schema baseline.* The schema of the Torg Codex is one new changeset in `codex-data`, generated from the
+* *Modules.* `<system>-data-schema` holds the schema changelogs and the schema master changelog. It holds no data and
+  no Java main code. `<system>-data-open` holds the open data, and `<system>-data-closed` holds the protected data in
+  the private repository `torg-data-closed`. `<system>-data-test` holds the synthetic test data. The public modules
+  lie in the directory `torg-data/`. `<system>-data` holds only the persistence code and stays in `<system>-root`.
+* *Schema baseline.* The schema of the Torg Codex is one new changeset in `codex-data-schema`, generated from the
   production schema. It excludes `torg_image`, which stays with the changelog of `torg-images`, the tables of
   Liquibase, and `torg_article`. DCIS keeps its changesets. See the section "Schema Baseline" below.
 * *Schema per system.* All database objects of a system live in a PostgreSQL schema of its own: `codex`, `dcis`, and,
@@ -278,22 +283,25 @@ changelogs.
   `CREATE SCHEMA IF NOT EXISTS` for the schema of `LIQUIBASE_DEFAULT_SCHEMA` before Liquibase starts. Until the
   database updater has this feature, the CI smoke tests create the schema with `psql`.
 * *Variant masters.* Each data module has its own master changelog. It includes the schema changesets of
-  `<system>-data`, including the version tag changeset of `<system>-data`, and its own data changesets in the order of
+  `<system>-data-schema`, including its version tag changeset, and its own data changesets in the order of
   the new chain. Every master includes its own version tag changeset last (see <<_version_labels_and_tags>>). A guard
   in each variant module checks that its master includes the schema changesets of the schema master completely and
   in the same order. A master changelog holds no changesets, so its file name is not recorded.
 * *Torg images.* The schema masters of the Torg Codex and of DCIS also include the changelog of `torg-images`
   ({adr-042}). Its table `torg_image` lives in the schema of the system that includes it.
-* *Two images.* `<system>-data` builds the schema image `<system>-data-schema`. `<system>-data-open` builds the data
-  image `<system>-data-open`. `<system>-data-closed` builds the data image `<system>-data-closed` from the `open`
-  image of the same version.
+* *Two images.* `<system>-data-schema` builds the schema image `<system>-data-schema`. `<system>-data-open` builds the
+  data image `<system>-data-open`. `<system>-data-closed` builds the data image `<system>-data-closed` `FROM` the
+  `open` image of the open data version that it names.
 * *Generic job.* A Kubernetes job runs the generic image `quay.io/paladinsinn/db-updater`. It mounts the schema image
   at `/schema` and one data image at `/data` as image volumes ({k8s-image-volume}), and it runs the master of the
   data image. The variants `open` and `closed` differ only in the data image.
-* *Versions.* The schema image has the version of its application. Data images have versions of their own. Each data
-  image declares the schema versions it applies to, and the database updater refuses any other schema version.
-* *No migration in the application.* The applications contain no `liquibase-core` and no `spring.liquibase`
-  properties. Only tests run Liquibase, with the test master of `<system>-data-test`.
+* *Versions.* The schema image has the version of `<system>-data-schema`, and each data image has the version of its
+  data module ({adr-048}). Each data image declares the schema versions it applies to in
+  `torg.data.schema-versions`, and the database updater refuses any other schema version. The application declares
+  no schema version; Hibernate validates the schema at startup. The concept
+  xref:08_concepts/release-workflow.adoc#_image_dependencies[Release Workflow] shows the dependencies of the images.
+* *No migration in the application.* The applications contain no changelogs, no `liquibase-core`, and no
+  `spring.liquibase` properties. Only tests run Liquibase, with the test master of `<system>-data-test`.
 
 Until the spec xref:specs/data-management-and-synthetic-test-data.adoc[Data Management and Synthetic Test Data] is
 implemented, the Torg Codex runs the image `torg-codex-db-update`, which bundles all changelogs (see
@@ -305,7 +313,8 @@ xref:07_deployment_view.adoc#_database_updater[Deployment View]).
 and `torg-codex-ng-dev` anew from the new chain ("rebuild the databases"). They hold no runtime data and will hold
 none before the switch, so nothing has to be kept. The new chain has the following parts:
 
-. The schema baseline `db/changelog/2026-12-17-001-baseline.yaml` (with a `.sql` file) in `codex-data`, author `codex`.
+. The schema baseline `db/changelog/2026-12-17-001-baseline.yaml` (with a `.sql` file) in `codex-data-schema`,
+  author `codex`.
 . The changelog of `torg-images`, included by the schema master.
 . The open loads `2026-12-17-003-migrate.yaml` in `codex-data-open`.
 . The closed loads `2026-12-17-004-migrate.yaml`, the full text of censored open values `2026-12-17-005-migrate.yaml`,

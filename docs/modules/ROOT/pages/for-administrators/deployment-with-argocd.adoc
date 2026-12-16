@@ -18,8 +18,8 @@ Both files can be downloaded and adapted:
 
 Replace the names, host names, namespaces and repositories with your own.
 
-IMPORTANT: Publish chart version `4.0.0-alpha.5` before syncing, and make the application image and the data images of
-the same version available.
+IMPORTANT: Publish chart version `4.0.0-alpha.5` before syncing, and make the application image and matching versions
+of the schema image and the data image available.
 The data images and the database update job require the chart features described in <<chart-known-issues>>.
 
 == Overview
@@ -98,7 +98,8 @@ The resulting data flow at startup:
 == Step 1: Provide the container image
 
 The GitHub workflow `torg-codex-container.yml` builds the application image and pushes it to Quay; the workflow
-`codex-data-images.yml` builds the data images of the same version (<<step-data-images>>).
+`codex-data-images.yml` builds the schema image and the open data image, each with the version of its own module
+(<<step-data-images>>).
 The example values use the public image `quay.io/paladinsinn/torg-codex:1.5.0`.
 
 [source,yaml]
@@ -463,14 +464,24 @@ images, which the chart mounts as read-only image volumes
 |===
 | Data image | Mount | Content
 
-| `quay.io/paladinsinn/codex-data-schema:<version>`
+| `quay.io/paladinsinn/codex-data-schema:<schema-version>`
 | `/schema` (job only)
-| The schema changelogs of the Torg Codex and of the image function. Its version is the version of {system}.
+| The schema changelogs of the Torg Codex and of the image function. The schema has a version of its own, independent
+of the version of {system}.
 
-| `quay.io/paladinsinn/codex-data-open:<version>`
+| `quay.io/paladinsinn/codex-data-open:<data-version>`
 | `/data` (job and application)
-| The open master changelog, the open data, and the credits article below `/data/articles/`.
+| The open master changelog, the open data, and the credits article below `/data/articles/`. The open data has a
+version of its own.
 |===
+
+The versions of {system}, the schema image, and the data image have to match:
+
+* The data image accepts only the schema versions in its label `de.paladins-inn.torg.schema-versions` (the Maven
+  property `torg.data.schema-versions`), for example `[1.5.0,1.6.0)`. The database updater refuses any other schema
+  version.
+* {system} declares no schema version. It validates the schema at startup and stops if a table or a column is
+  missing. Use the schema version that the documentation lists for the version of {system}.
 
 The private variant `quay.io/klenkes74/codex-data-closed` replaces `codex-data-open`. It also carries the protected
 data, the protected articles, and the gated publication assets. It needs a pull secret with read access
@@ -501,13 +512,13 @@ dbUpdate:
 dataImages:
 - name: schema
   repository: quay.io/paladinsinn/codex-data-schema
-  tag: *version
+  tag: "1.5.0"                           # schema version, independent of the application version
   mountPath: /schema
   deployment: false                      # only the job reads the schema
   dbUpdate: true
 - name: data
   repository: quay.io/paladinsinn/codex-data-open
-  tag: *version
+  tag: "1.5.0"                           # open data version, independent of the application version
   mountPath: /data
   dbUpdate: true                         # the job reads the data, the application the articles
 ----
@@ -672,9 +683,11 @@ Verify that the application container's restart count increases and that the adm
 
 == Step 6: Operations
 
-* *Updating {system}*: change `image.tag` and `global.version` in the values file and commit; the data images follow
-  `*version`. Argo CD runs the database update job first and then rolls out the new version. Data images have versions
-  of their own: a new data release changes only `dataImages[].tag`.
+* *Updating {system}*: change `image.tag` and `global.version` in the values file and commit. If the new version
+  needs a new schema, also change the tag of the schema image in `dataImages`. Argo CD runs the database update job
+  first and then rolls out the new version. The schema image and the data image have versions of their own: a new
+  schema release or data release changes only its `dataImages[].tag`. The data image must accept the schema version
+  (<<step-data-images>>).
   Breaking schema changes follow the expand/migrate/contract phases of
   xref:arc42:09_architecture_decisions/011_zero-downtime-database-migrations.adoc[ADR-011].
 * *Updating the chart*: change `targetRevision` of the first source in the Application.
@@ -728,6 +741,10 @@ Verify that the application container's restart count increases and that the adm
 | Pod or job stays in `ContainerCreating` with `ErrImagePull` for a data image
 | Wrong repository, tag, or digest in `dataImages`, a missing pull secret for a private data image, or a cluster
   without image volumes (Kubernetes 1.36, containerd 2.1).
+
+| Job `torg-codex-ng-db-update` refuses the schema version
+| The schema image lies outside the schema versions that the data image accepts. Use a matching pair of tags in
+  `dataImages` (<<step-data-images>>).
 
 | Job `torg-codex-ng-db-update` fails with "changelog not found"
 | `dbUpdate.command` is missing, so the updater ignores `/schema` and `/data`, or `SPRING_LIQUIBASE_CHANGE_LOG` names a

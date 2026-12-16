@@ -29,18 +29,19 @@ include::partial$config.adoc[]
 
 | [[bb-codex-data,codex-data]] **codex-data**
 | Outbound (driven) adapter layer. It provides only persistence building blocks: JPA persistence adapters
-  (`Jpa<Area>PersistenceAdapter` with MapStruct mappers between entities and domain objects), entities and
-  repositories below `data..`, and the schema changelogs and custom changes of Liquibase.
-  It contains no data. `liquibase-core` is only in the `provided` scope ({adr-047}).
-| Java 25, Spring Boot 4, JPA, MapStruct, Liquibase, PostgreSQL
+  (`Jpa<Area>PersistenceAdapter` with MapStruct mappers between entities and domain objects), and entities and
+  repositories below `data..`. It contains no changelogs and no data ({adr-047}).
+| Java 25, Spring Boot 4, JPA, MapStruct, PostgreSQL
 
-| [[bb-codex-data-modules,codex-data-test / codex-data-open / codex-data-closed]] **codex-data-test / codex-data-open /
-  codex-data-closed**
-| Data modules as specified in {adr-047}. The module `codex-data-test` contains the synthetic test data and is used
-  only in test scope. The module `codex-data-open` contains the open data (publications and decks). The module
-  `codex-data-closed` contains the protected data in the private repository `torg-data-closed`. Each module has its
-  own master changelog and checks its data. The modules `codex-data-open` and `codex-data-closed` build the data
-  images of the same name for the database updater.
+| [[bb-codex-data-modules,codex-data-schema / codex-data-test / codex-data-open / codex-data-closed]]
+  **codex-data-schema / codex-data-test / codex-data-open / codex-data-closed**
+| Schema and data modules as specified in {adr-047}. The module `codex-data-schema` contains the schema changelogs
+  and builds the schema image of the same name. The module `codex-data-test` contains the synthetic test data and
+  is used only in test scope. The module `codex-data-open` contains the open data (publications and tags). The
+  module `codex-data-closed` contains the protected data in the private repository `torg-data-closed`. Each data
+  module has its own master changelog and checks its data. The modules `codex-data-open` and `codex-data-closed`
+  build the data images of the same name for the database updater. The public modules lie in `torg-data/` and have
+  versions of their own ({adr-048}).
 | Liquibase, PostgreSQL
 
 | [[bb-codex,torg-codex]] **torg-codex**
@@ -66,8 +67,9 @@ include::partial$config.adoc[]
 | Independent self-contained system for the operatives of Torganized Play, with its own database. From the Torg
   Codex, it uses only `codex-domain`. The module `dcis` now provides a multi-tenant web UI (`dcis.web`, JTE) and a
   REST API (`dcis.api`); each faction is a tenant ({adr-043}). The module uses `torg-application`, `torg-images`,
-  `torg-i18n`, and `torg-observability`. In addition, the system has the data modules `dcis-data-test`,
-  `dcis-data-open`, and `dcis-data-closed` ({adr-047}). See xref:05_building_block_view/level2_dcis.adoc[].
+  `torg-i18n`, and `torg-observability`. In addition, the system has the modules `dcis-data-schema`,
+  `dcis-data-test`, and `dcis-data-open` in `torg-data/` and `dcis-data-closed` ({adr-047}). See
+  xref:05_building_block_view/level2_dcis.adoc[].
 | Java 25, Spring Boot 4, JPA, Liquibase, JTE, Bootstrap 5, htmx
 
 
@@ -124,7 +126,7 @@ include::partial$config.adoc[]
 
 | [[bb-model,Data Model and Repositories]] **Data Model and Repositories**
 | JPA entities for all Torg Eternity game objects (threats, spells, items, perks, …) with UUID primary keys.
-  Liquibase changesets manage the database schema in `codex-data`. The synthetic test data is in `codex-data-test`
+  Liquibase changesets manage the database schema in `codex-data-schema`. The synthetic test data is in `codex-data-test`
   ({adr-047}). Spring Data JPA repositories give typed access for CRUD operations and queries.
 | Java, JPA/Hibernate, Spring Data JPA, Liquibase, PostgreSQL
 |===

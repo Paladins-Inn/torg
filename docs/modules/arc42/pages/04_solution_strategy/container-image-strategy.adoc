@@ -195,7 +195,7 @@ The following table lists the images of the target state.
 | Schema image
 | Public CI
 | `quay.io/paladinsinn/codex-data-schema`
-| Schema changelogs, schema master, and the jar of `codex-data` with the custom changes, `FROM scratch`
+| Schema changelogs and schema master of `codex-data-schema` and `torg-images`, `FROM scratch`
 | Image volume `/schema` of the `PreSync` job
 
 | Open data image
@@ -218,11 +218,13 @@ The following table lists the images of the target state.
 | `PreSync` job in the cluster
 |===
 
-The application image and the schema image carry the version of `codex-root/torg-codex/pom.xml` as their tag. The
-data images `codex-data-open` and `codex-data-closed` have versions of their own. Each data image declares the schema
-versions it applies to, and the database updater refuses any other schema version ({adr-047}). The generic database
-updater has its own version. The GitOps values name the application version for the application image and the
-schema image, and a compatible data version for the data image.
+The application image carries the version of `codex-root` as its tag. The schema image carries the version of
+`codex-data-schema`, and the data images `codex-data-open` and `codex-data-closed` have versions of their own
+({adr-048}). Each data image declares the schema versions it applies to, and the database updater refuses any other
+schema version ({adr-047}). The application declares no schema version; Hibernate validates the schema at startup.
+The generic database updater has its own version. The GitOps values name the application version for the
+application image, a matching schema version for the schema image, and a compatible data version for the data
+image.
 
 The following diagram shows the build paths of the target state.
 
@@ -307,12 +309,12 @@ participant "kubelet" as kubelet
 participant "Application\ncontainer" as app
 actor "Reader" as reader
 
-ci -> publicRegistry : push torg-codex:<version>,\ncodex-data-schema:<version>,\nand codex-data-open:<data-version>
+ci -> publicRegistry : push torg-codex:<version>,\ncodex-data-schema:<schema-version>,\nand codex-data-open:<data-version>
 ci -> privateRegistry : push codex-data-closed:<data-version>\n(CI of torg-data-closed)
 maintainer -> gitops : set <version> and a\ncompatible <data-version>
 argo -> gitops : detect change
 argo -> job : start PreSync hook
-job -> publicRegistry : pull db-updater and\ncodex-data-schema:<version>
+job -> publicRegistry : pull db-updater and\ncodex-data-schema:<schema-version>
 job -> privateRegistry : pull codex-data-closed:<data-version>
 job -> db : apply pending changesets
 job --> argo : succeeded
@@ -342,10 +344,10 @@ local development.
 
 === Effects on the Application
 
-* `codex-data` keeps the schema changelogs and the custom changes. It depends on `liquibase-core` in scope `provided`.
+* `codex-data-schema` in `torg-data/` holds the schema changelogs. `codex-data` keeps only the persistence code and
+  uses `codex-data-schema` and Liquibase in test scope only.
 * The main `application.yaml` of `codex-data` contains no `spring.liquibase` properties.
-* The application jar contains the schema changelog files and the custom change classes, but no `liquibase-core` and
-  no `db/load/`.
+* The application jar contains no changelog files, no `liquibase-core`, and no `db/load/`.
 * The application starts only against a migrated schema. Hibernate validates the schema at startup
   (`ddl-auto: validate`) and stops the start if a table or column is missing.
 * The GitOps values no longer need `SPRING_LIQUIBASE_ENABLED`.
@@ -358,7 +360,7 @@ local development.
 * Tests use only synthetic data (concept xref:08_concepts/testing.adoc[Testing]). `torg-codex` uses
   `codex-data-test` and `spring-boot-starter-liquibase` in test scope and builds its database with the test master
   changelog.
-* The schema master of `codex-data` includes the schema baseline ({adr-047}). The test changelog
+* The schema master of `codex-data-schema` includes the schema baseline ({adr-047}). The test changelog
   `liquibase/catalog-schema-only.yaml` stays until the clean-up work package.
 * The tests of the changelogs, the migrations, and the custom changes, for example `LiquibaseChangelogGuardTest`,
   `PriceMigrationIT`, and `ProseListToMarkdownChangeIT`, stay until the project owner has approved a list of their
@@ -391,7 +393,7 @@ The following table lists the build scripts and files that change.
 
 | `assemble-changelog-bundle.sh`
 | `codex-root/codex-data/src/main/docker/`, bundle from `codex-data/target/classes`
-| Replaced by the image builds of `codex-data` and `codex-data-open`
+| Replaced by the image builds of `codex-data-schema` and `codex-data-open`
 
 | `build-full-image.sh` and the `Dockerfile` of the database updater
 | `tools/` of `torg-data-closed` and `codex-root/codex-data/src/main/docker/`, Maven build of `:codex-data,:torg-images`
@@ -411,7 +413,7 @@ The following table lists the build scripts and files that change.
 | Evaluates the version inside the reactor and pushes the only application image
 |===
 
-The changelog of `torg-images` stays in `torg-images`. The schema master of `codex-data` includes it.
+The changelog of `torg-images` stays in `torg-images`. The schema master of `codex-data-schema` includes it.
 
 === Local Development
 
@@ -427,16 +429,15 @@ The following diagram shows how the changelogs and the data flow into the tests 
 skinparam componentStyle rectangle
 skinparam defaultFontSize 12
 
-package "codex-root/codex-data" {
+package "torg-data/codex-data-schema" {
   folder "db/\nschema changelogs, schema master" as schema
-  folder "custom changes" as customChanges
 }
 
-package "codex-root/codex-data-test" {
+package "torg-data/codex-data-test" {
   folder "db/\nsynthetic data, test master" as testData
 }
 
-package "codex-root/codex-data-open" {
+package "torg-data/codex-data-open" {
   folder "db/\nopen data, open master" as openData
 }
 
@@ -450,7 +451,7 @@ package "core-root/torg-images" {
 }
 
 package "Tests" {
-  [codex-data tests\nchangelogs and migrations] as dbTests
+  [codex-data-schema tests\nchangelogs and migrations] as dbTests
   [torg-codex tests\nsynthetic data] as appTests
   [data checks\nopen and closed] as dataChecks
 }
@@ -460,13 +461,11 @@ artifact "codex-data-open" as openImage
 artifact "codex-data-closed" as closedImage
 
 schema ..> dbTests
-customChanges ..> dbTests
 testData ..> appTests
 openData ..> dataChecks
 closedData ..> dataChecks
 imagesChangelog --> schema : included by\nthe schema master
 schema --> schemaImage
-customChanges --> schemaImage
 openData --> openImage
 closedData --> closedImage
 closedFiles --> closedImage
@@ -589,8 +588,8 @@ The target state needs the following prerequisites:
   accepts them under the Pod Security level `restricted` (server-side dry run on 2026-12-16).
 * The kubelet pulls the data image `codex-data-closed` from its private repository with the pull secrets of the pod.
   Verify this in the dev environment first.
-* The generic database updater supports two changelog roots and an additional class path for the custom changes
-  ({adr-047}).
+* The generic database updater supports two changelog roots ({adr-047}). It needs no additional class path, because
+  the custom changes are gone.
 
 The target state has the following risks:
 

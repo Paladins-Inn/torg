@@ -34,9 +34,9 @@ changelogs out of the application. This work extends it to a data management dec
 
 == Goals
 
-. Every system `<system>` uses the same modules: `<system>-data`, `<system>-data-test`, `<system>-data-open`, and
-  `<system>-data-closed`. Today the systems are `codex` and `dcis`. Future systems such as Torgen follow the same
-  pattern.
+. Every system `<system>` uses the same modules: `<system>-data`, `<system>-data-schema`, `<system>-data-test`,
+  `<system>-data-open`, and `<system>-data-closed`. Today the systems are `codex` and `dcis`. Future systems such as
+  Torgen follow the same pattern.
 . Tests outside the data variant modules use only synthetic data from
   `<system>-data-test`.
 . Only `<system>-data-open` and `<system>-data-closed` check real data. Each of them, and `<system>-data-test`, checks
@@ -123,15 +123,18 @@ The following table compares the places of the schema.
 |===
 | Approach | Description | Assessment
 
-| Module `<system>-db` or `<system>-schema`
-| A module of its own holds the changelogs and the custom changes, as {adr-047} planned with `codex-db`.
-| Rejected by the project owner. It adds a fifth module per system.
+| Module `<system>-data-schema`
+| A module of its own in `torg-data/` holds the schema changelogs and the schema master, as {adr-047} first planned
+with `codex-db`.
+| Chosen on 2026-12-17. The schema gets a version of its own, which release-please can manage only outside the
+directory of the application component ({adr-048}). It adds a fifth module per system, which was the reason to
+reject it first.
 
 | Schema in `<system>-data`
 | `<system>-data` holds the persistence code, the schema changelogs, and the custom changes. `liquibase-core` is a
 `provided` dependency.
-| Chosen. The application jar carries the changelog files and the custom change classes, but no `liquibase-core`, so
-it cannot migrate.
+| Rejected on 2026-12-17. The schema would share the version of the application and could not be released on its
+own.
 |===
 
 The following table compares the places where protected data is built.
@@ -154,7 +157,9 @@ The following table compares the places where protected data is built.
 
 === Modules
 
-Each system has four data modules:
+Each system has five data modules. `<system>-data` lies in `<system>-root` and has the version of the application.
+The public modules `<system>-data-schema`, `<system>-data-test`, and `<system>-data-open` lie in the aggregator
+`torg-data/` ({adr-036}).
 
 .Data Modules of a System
 [cols="<.<2h,<.<1a,<.<4a,<.<2a", options="header", frame="topbot", grid="rows"]
@@ -163,21 +168,28 @@ Each system has four data modules:
 
 | `<system>-data`
 | public
-| Persistence code (JPA entities, repositories, adapters, mappers), schema changelogs, custom changes, and the schema
-master changelog. No data. `liquibase-core` in scope `provided`.
-| jar, used by the application; image `<system>-data-schema`
+| Persistence code (JPA entities, repositories, adapters, mappers). No changelogs and no data. Version of the
+application.
+| jar, used by the application
+
+| `<system>-data-schema`
+| public
+| The schema changelogs, the schema master changelog, the version tag changeset, and the changelog guards. No Java
+main code. Version of its own.
+| jar, used in scope `test` only; image `<system>-data-schema`
 
 | `<system>-data-test`
 | public
 | Synthetic test data and the test master changelog. Checks of the scope of the test data. For the Torg Codex, also
-synthetic articles for the tests of `torg-codex`.
-| jar, used in scope `test` only
+synthetic articles for the tests of `torg-codex`. Version of `<system>-data-schema`.
+| jar, used in scope `test` only, not published
 
 | `<system>-data-open`
 | public
-| Open data: data that is not protected intellectual property, for example the committed publications and decks of
-the Torg Codex. For the Torg Codex, also the credits article `credits.md` ({adr-045}). The open master changelog and
-the checks of the open data. Depends on `<system>-data` and `<system>-application`.
+| Open data: data that is not protected intellectual property, for example the committed publications of the Torg
+Codex. For the Torg Codex, also the credits article `credits.md` ({adr-045}). The open master changelog and the
+checks of the open data. Depends on `<system>-data-schema`, `<system>-data`, and `<system>-application`. Version of
+its own.
 | image `<system>-data-open`
 
 | `<system>-data-closed`
@@ -185,7 +197,8 @@ the checks of the open data. Depends on `<system>-data` and `<system>-applicatio
 | Protected data: the proprietary data loads, the per-publication loads ({adr-037}), the gated publication assets
 ({adr-046}, with Git LFS), the protected articles ({adr-045}), and the characterization fixtures. The closed master
 changelog and the checks of
-the protected data. Depends on `<system>-data-open`, `<system>-data`, and `<system>-application`.
+the protected data. Depends on `<system>-data-open`, `<system>-data-schema`, `<system>-data`, and
+`<system>-application`.
 | image `<system>-data-closed`
 |===
 
@@ -200,7 +213,8 @@ skinparam defaultFontSize 12
 package "public repository" {
   [«system»\napplication] as app
   [«system»-application\nuse cases, ports] as appl
-  [«system»-data\npersistence, schema] as data
+  [«system»-data\npersistence] as data
+  [«system»-data-schema\nschema changelogs] as schema
   artifact "«system»-data-schema\nimage" as schemaImage
   [«system»-data-test\nsynthetic data] as test
   [«system»-data-open\nopen data, checks] as open
@@ -212,12 +226,15 @@ package "private repository torg-data-closed" {
 }
 app --> data
 app ..> test : test
-test --> data
+data ..> schema : test
+test --> schema
+open --> schema
 open --> data
 open --> appl
 closed --> open
+closed --> schema
 closed --> appl
-data --> schemaImage : bundle
+schema --> schemaImage : bundle
 open --> openImage : bundle
 closed --> closedImage : bundle
 openImage <-- closedImage : FROM
@@ -226,7 +243,7 @@ openImage <-- closedImage : FROM
 
 === Changelogs
 
-* **Schema baseline.** The old Torg Codex chain is replaced by one new changeset in `codex-data`, 
+* **Schema baseline.** The old Torg Codex chain is replaced by one new changeset in `codex-data-schema`,
   `db/changelog/2026-12-17-001-baseline.yaml` (with a `.sql` file) and author `codex`. It is generated from the
   production schema (`pg_dump --schema-only`). It excludes `torg_image`, the tables of Liquibase, and `torg_article`.
 * **Rebuild of the databases.** The project owner sets up the databases `torg-codex-ng` and `torg-codex-ng-dev` anew
@@ -241,7 +258,7 @@ openImage <-- closedImage : FROM
   `<system>-data-open`. Everything else goes to `<system>-data-closed`. See the table "Open and Closed Rows" in
   {adr-047}. The rule follows `OwnedProducts`, the censoring, and {adr-019}.
 * **Files of the new chain.** The new chain consists of these changesets:
-** `codex-data`: `2026-12-17-001-baseline.yaml` (with `.sql`). The schema master also includes the changelog of
+** `codex-data-schema`: `2026-12-17-001-baseline.yaml` (with `.sql`). The schema master also includes the changelog of
    `torg-images`.
 ** `codex-data-open`: `2026-12-17-003-migrate.yaml`, the open loads.
 ** `codex-data-closed`: `2026-12-17-004-migrate.yaml` (the closed loads), `2026-12-17-005-migrate.yaml` (the full
@@ -260,7 +277,7 @@ openImage <-- closedImage : FROM
 * **Old files go away.** The old changelogs, the old load files, and the custom changes `EncodedListTokenizer` and
   `ProseListToMarkdownChange` are removed. Their tests stay until the project owner has approved the list in the
   section "Tests to Move or Convert".
-* **Schema master.** `<system>-data` provides a master changelog with the baseline and the later schema changesets
+* **Schema master.** `<system>-data-schema` provides a master changelog with the baseline and the later schema changesets
   in their order. The changelog of `torg-images` stays included.
 * **Variant masters.** Each variant module has its own master changelog. It includes the schema master completely and
   in the same order, followed by its own data changesets. A master changelog contains no changesets, so its file
@@ -275,7 +292,7 @@ openImage <-- closedImage : FROM
   distributed tables, split into open and closed. No check compares the data byte for byte with the old production
   database.
 * **Core module changelogs.** The schema master includes the changelogs of shared core modules, today `torg-images`.
-  The schema image bundles them together with the changelogs of `<system>-data`.
+  The schema image bundles them together with the changelogs of `<system>-data-schema`.
 * **Synthetic data at the end.** The test master appends the synthetic data after the last schema changeset, in the
   final schema.
 * **Schema per system.** The tables of a system and its Liquibase tables live in the PostgreSQL schema of the system,
@@ -286,7 +303,8 @@ openImage <-- closedImage : FROM
   `-SNAPSHOT`. The label never changes. A guard in each data module checks the labels.
 * **Version tag.** Every master ends with the version tag changeset `<module>-version` of its module
   (`db/changelog/<module>-version.yaml`, `runOnChange: true`, `tagDatabase`). A variant master includes the version tag
-  changeset of `<system>-data` together with the schema changesets. The concept
+  changeset of `<system>-data-schema` together with the schema changesets. This changeset keeps the file and the id
+  that it had in `<system>-data`. The concept
   xref:08_concepts/db-migrations.adoc#_version_labels_and_tags[Database Migrations] shows an example.
 
 === Synthetic Test Data
@@ -332,29 +350,30 @@ updater job for DCIS follows when DCIS is rolled out through GitOps. The synthet
 
 * **Two kinds of images.** The database updater needs the schema and the data, so it loads two images. Both are
   built `FROM scratch`:
-** `<system>-data` builds the schema image `<system>-data-schema`. It holds the schema changelogs and the schema
-   master below `/schema/db/`, and the jar of `<system>-data` with the custom changes below `/schema/lib/`.
+** `<system>-data-schema` builds the schema image `<system>-data-schema`. It holds the schema changelogs and the
+   schema master below `/schema/db/`.
 ** `<system>-data-open` builds the data image `<system>-data-open`. It holds the open master and the open data files
    below `/data/db/`. For the Torg Codex, it also holds the credits below `/data/articles/`.
-** `<system>-data-closed` builds the data image `<system>-data-closed` `FROM` the `open` image of the same version and
-   adds the closed master and the protected data files. For the Torg Codex, it also holds the gated assets below
-   `/data/gated/` and the protected articles below `/data/articles/`.
+** `<system>-data-closed` builds the data image `<system>-data-closed` `FROM` the `open` image of the open data
+   version that it names and adds the closed master and the protected data files. For the Torg Codex, it also holds
+   the gated assets below `/data/gated/` and the protected articles below `/data/articles/`.
 ** The build of the closed image checks the closed articles against the open articles (file names, slugs, and ids)
    and fails on a duplicate, because image layers replace files of the same name silently.
 * **Generic job.** A Kubernetes job runs the generic image `quay.io/paladinsinn/db-updater`. It mounts the schema
-  image at `/schema` and one data image at `/data`, both as image volumes. The database updater adds the jars below
-  `/schema/lib/` to its class path and resolves changelogs from both roots, so every file keeps its path below `db/`.
+  image at `/schema` and one data image at `/data`, both as image volumes. The database updater resolves changelogs
+  from both roots, so every file keeps its path below `db/`.
   It runs the master of the data image. The variants `open` and `closed` differ only in the reference to the data image.
   The job sets `LIQUIBASE_DEFAULT_SCHEMA` to the schema of the system. The database updater creates this schema
   before it starts Liquibase.
   If a cluster cannot mount images, init containers copy both bundles into `emptyDir` volumes.
-* **Compatible versions.** The schema has the version of its application, because both come from one release.
-  Data images have versions of their own. Each data image declares the schema versions it applies to, as an image
+* **Compatible versions.** The schema, the open data, and the closed data have versions of their own, independent of
+  the application ({adr-048}). Each data image declares the schema versions it applies to, as an image
   label and in a metadata file below `/data`. The database updater refuses a schema image outside this range.
-* **Database updater changes.** The generic database updater needs three features: a list of changelog roots instead
-  of one bundle, an additional class path for the custom changes, and `CREATE SCHEMA IF NOT EXISTS` for the schema of
-  `LIQUIBASE_DEFAULT_SCHEMA` before Liquibase starts. These are changes to `quay.io/paladinsinn/db-updater`. Until the
-  release with the schema creation exists, the CI smoke tests create the schema with `psql`.
+* **Database updater changes.** The generic database updater needs two features: a list of changelog roots instead
+  of one bundle, and `CREATE SCHEMA IF NOT EXISTS` for the schema of `LIQUIBASE_DEFAULT_SCHEMA` before Liquibase
+  starts. The custom changes are gone, so it needs no additional class path. These are changes to
+  `quay.io/paladinsinn/db-updater`. Until the release with the schema creation exists, the CI smoke tests create the
+  schema with `psql`.
 * **Applications.** The applications contain no `liquibase-core` and no `spring.liquibase` properties. Spring Boot
   therefore cannot run Liquibase at startup. This also applies to DCIS, which migrates at startup today.
 * **Local development.** `docker-compose.yaml` runs the database updater with the schema image and the `open` image
@@ -389,17 +408,18 @@ The Torg Codex application also reads files from a data image at runtime:
 * **Separate workflows.** Each system has its own workflow in `torg-data-closed` and its own release tags, for example
   `codex-data-closed/v1.5.0`. A user starts every workflow run manually. The data of the systems have different release
   dates.
-* **Independent data versions.** The data of a system can be released without a release of its application, for
-  example a new publication. The compatibility resolves from the data image (`open` or `closed`) to the schema version,
-  and the schema version equals the application version.
-* **Compatibility configuration.** Each data module keeps a configuration of the schema versions it applies to. The
-  documentation of `torg-data-closed` and of `<system>-data-open` lists which data version applies to which application
-  version. A deployment references the application image, the schema image of the same version, and a compatible
-  data image.
-* **Snapshots.** The public CI publishes snapshots of `<system>-data`, `<system>-data-open`, and
-  `<system>-application` from `main`. `torg-data-closed` checks the protected data against them before an application
+* **Independent versions.** The schema and the data of a system can each be released without a release of its
+  application, for example a new publication. The compatibility resolves from the data image (`open` or `closed`) to
+  the schema version. The application declares no schema version; Hibernate validates the schema at startup.
+* **Compatibility configuration.** Each data module keeps a configuration of the schema versions it applies to
+  (`torg.data.schema-versions`). The documentation of `torg-data-closed` and of `<system>-data-open` lists which
+  schema and data versions apply to which application version. A deployment references the application image, a
+  schema image that the application accepts, and a data image that accepts this schema version.
+* **Snapshots.** The public CI publishes snapshots of `<system>-data`, `<system>-data-schema`, `<system>-data-open`,
+  and `<system>-application` from `main`. `torg-data-closed` checks the protected data against them before an application
   release.
-* **Public artifacts.** The public CI publishes `<system>-data` and `<system>-data-open` to GitHub Packages. The
+* **Public artifacts.** The public CI publishes `<system>-data`, `<system>-data-schema`, and `<system>-data-open` to
+  GitHub Packages. The
   workflows of `torg-data-closed` read them with a token that exists only in `torg-data-closed`.
 * **No protected data in public CI.** The public CI builds and checks only public modules. It holds no token for
   `torg-data-closed`.

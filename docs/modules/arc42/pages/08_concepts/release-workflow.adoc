@@ -2,10 +2,11 @@
 include::partial$config.adoc[]
 
 This concept describes how a change travels from a developer to the published artefacts and images, how a release
-is built, and how the next development phase starts. It also separates software releases from data releases and
-shows which changes need which releases. {adr-048} decides the release automation with release-please, and {adr-047}
-decides the data images. The process diagrams use BPMN, and Kroki renders them. Their sources lie in
-`images/bpmn/release-workflow/` of this module.
+is built, and how the next development phase starts. It also separates software releases, schema releases, and data
+releases, shows which images depend on each other, and shows which changes need which releases. {adr-048} decides
+the release automation with release-please, and {adr-047} decides the data modules and the data images. The
+process diagrams use BPMN, and Kroki renders them. Their sources lie in `images/bpmn/release-workflow/` of this
+module.
 
 == Roles
 
@@ -48,11 +49,20 @@ The diagrams also show the following BPMN elements:
 
 == Versions, Tags, and Images
 
-The repository has five release components: `torg-parent`, `spring-boot-starter-parent`, `core-root`, `codex-root`,
-and `dcis-root` ({adr-048}). Each component has its own version, its own tag `<component>/v<version>`, and its own
-changelog. Between two releases, a component has the next patch version with the suffix `-SNAPSHOT`, for example
-`1.5.1-SNAPSHOT` after the release `1.5.0`. release-please sets every version, including the version files
-`<module>-version.properties` of the data modules. Nobody changes a version of this repository by hand.
+The repository has nine release components ({adr-048}):
+
+* the parents `torg-parent` and `spring-boot-starter-parent`,
+* the software components `core-root`, `codex-root`, and `dcis-root`,
+* the data components `codex-data-schema`, `codex-data-open`, `dcis-data-schema`, and `dcis-data-open` below the
+  directory `torg-data/` ({adr-047}).
+
+Each component has its own version, its own tag `<component>/v<version>`, and its own changelog. The module
+`<system>-data-test` is no component: it has the version of `<system>-data-schema`. The aggregators `torg-root` and
+`torg-data` are no components and are never released. Between two releases, a component has the next patch version
+with the suffix `-SNAPSHOT`, for example `1.5.1-SNAPSHOT` after the release `1.5.0`. release-please sets every
+version: the POMs, the version files `<module>-version.properties` of the data modules, and the version properties
+that other components use, such as `core.version` or `codex-data-schema.version`. Nobody changes a version of this
+repository by hand.
 
 === Version Notation
 
@@ -94,7 +104,8 @@ release `1.7.0`, not to `1.6.24`.
 
 Every image workflow tags an image with the version of its module, with the version and the short commit SHA, and
 with `latest`. A snapshot build therefore pushes tags such as `1.5.1-SNAPSHOT`, `1.5.1-SNAPSHOT-<sha>`, and
-`latest`.
+`latest`. The application image has the version of `<system>-root`, the schema image the version of
+`<system>-data-schema`, and the open data image the version of `<system>-data-open`.
 
 .Images and Their Workflows
 [cols="<.<3m,<.<3a,<.<2a,<.<2a", options="header", frame="topbot", grid="rows"]
@@ -135,61 +146,153 @@ quay.io/paladinsinn/dcis-data-open
 |===
 
 The workflow `maven-packages.yml` publishes the Maven artefacts that `torg-data-closed` builds against to GitHub
-Packages. It publishes snapshots on every run and a release version once.
+Packages, including `<system>-data-schema` and `<system>-data-open`, but not `<system>-data-test`. It publishes
+snapshots on every run and a release version once.
 
 Each workflow of `Paladins-Inn/torg` starts only for changes of its inputs. Its path filter lists the main sources
 and POMs of the modules that it builds, its Dockerfile, the parents, the BOMs, and the build setup. A change of tests,
 data modules of other systems, or documentation starts no image build.
 
-== Software Releases and Data Releases
+=== Image Dependencies
 
-A **software release** is the release of a release component in `Paladins-Inn/torg`. release-please creates it from
-the Conventional Commits. It sets one version for every module of the component: the application, its libraries,
-and its data modules `<system>-data`, `<system>-data-open`, and `<system>-data-test`. It publishes the Maven
-artefacts, the application image, the schema image `<system>-data-schema`, and the open data image
-`<system>-data-open`.
+The following diagram shows which images depend on which other images and on the database, for one system
+`<system>`. Each image has its own version. An arrow points from a dependent element to the element that it needs.
 
-A **data release** is the release of the protected data in `Paladins-Inn/torg-data-closed`. The release manager
-starts it by hand. It builds the closed data image `<system>-data-closed` `FROM` the open data image of the same
-version. Its version is set by hand: today it follows the version of the software release that it builds on.
+.Image Dependencies of a System
+[plantuml, release-workflow-containers, svg]
+----
+@startuml release-workflow-containers
+skinparam componentStyle rectangle
+skinparam defaultFontSize 12
+skinparam ArrowFontSize 11
+skinparam nodesep 50
+skinparam ranksep 60
+skinparam artifact<<private>> {
+  BackgroundColor #F8D7DA
+}
 
-The following table compares both kinds of release.
+node "database update job\n(Argo CD PreSync hook)" as job
+node "<system> pod" as pod
+database "PostgreSQL\nschema <system>" as db
 
-.Software Release and Data Release
-[cols="<.<2h,<.<4a,<.<4a", options="header", frame="topbot", grid="rows"]
+artifact "db-updater\n(own version)" as updater
+artifact "<system>-data-closed\nclosed data image\n(closed data version)" <<private>> as closed
+artifact "<system>\napplication image\n(version of <system>-root)" as app
+artifact "<system>-data-open\nopen data image\n(open data version)" as open
+artifact "<system>-data-schema\nschema image\n(schema version)" as schema
+
+job -down-> updater : runs
+job -down-> closed : /data\n(closed variant)
+job -down-> open : /data\n(open variant)
+job -down-> schema : /schema
+job -left-> db : migrates
+
+pod -down-> app : runs
+pod -down-> closed : /data\n(closed variant)
+pod -down-> open : /data\n(open variant)
+pod -right-> db : uses; Hibernate\nvalidates the schema
+
+closed -down-> open : FROM <system>-data-open:\n<open data version>
+open -down-> schema : accepts the versions in\ntorg.data.schema-versions
+closed -down-> schema : accepts the versions in\ntorg.data.schema-versions
+
+legend right
+  /schema, /data: read-only image volume
+  «private»: image in quay.io/klenkes74
+  other images: quay.io/paladinsinn
+endlegend
+@enduml
+----
+
+The diagram shows the following dependencies:
+
+* The database update job runs the generic image `db-updater`. It mounts the schema image at `/schema` and exactly
+  one data image at `/data`: `<system>-data-open` or `<system>-data-closed`. It migrates the database schema of the
+  system ({adr-047}).
+* The closed data image is built `FROM` the open data image of the open data version that `torg-data-closed` names.
+  It therefore contains the open data, and the job and the pod need only one data image.
+* Each data image declares the schema versions that it applies to in the property `torg.data.schema-versions`, a
+  version range of `<system>-data-schema`, for example `[1.5.0,1.6.0)`. The database updater refuses a schema image
+  outside this range.
+* The pod runs the application image and mounts the same data image as the job, if the application reads files from
+  it; the Torg Codex reads its articles and gated assets there ({adr-045}, {adr-046}).
+* The application declares no schema version. It uses the database that the job has migrated, and Hibernate
+  validates the schema at startup (`ddl-auto: validate`). An application that does not match the schema stops at
+  startup.
+
+== Software, Schema, and Data Releases
+
+There are four kinds of release:
+
+* A **software release** is the release of `torg-parent`, `spring-boot-starter-parent`, `core-root`, `codex-root`,
+  or `dcis-root`. It sets one version for every module of the component, for example the application, its
+  libraries, and the persistence module `<system>-data`. It publishes the Maven artefacts and, for `codex-root` and
+  `dcis-root`, the application image.
+* A **schema release** is the release of `<system>-data-schema`. The synthetic test data of `<system>-data-test` gets
+  the same version. It publishes the schema artefact and the schema image `<system>-data-schema`. The test data is
+  not published.
+* An **open data release** is the release of `<system>-data-open`. It publishes the open data artefact and the open
+  data image `<system>-data-open`.
+* A **closed data release** is the release of the protected data in `Paladins-Inn/torg-data-closed`. The release
+  manager starts it by hand. It builds the closed data image `<system>-data-closed` `FROM` the open data image.
+
+release-please creates the first three kinds from the Conventional Commits. The following table compares the four
+kinds.
+
+.Kinds of Release
+[cols="<.<2h,<.<3a,<.<3a,<.<3a,<.<3a", options="header", frame="topbot", grid="rows"]
 |===
-| | Software release | Data release
+| | Software release | Schema release | Open data release | Closed data release
 
 | Repository
+| `Paladins-Inn/torg`
+| `Paladins-Inn/torg`
 | `Paladins-Inn/torg`
 | `Paladins-Inn/torg-data-closed`
 
 | Start
 | merge of the release pull request
+| merge of the release pull request
+| merge of the release pull request
 | manual start of `<system>-data-closed.yml`
 
 | Version
 | release-please, from the commit types
+| release-please, from the commit types
+| release-please, from the commit types
 | by hand, checked against the POM by a guard
 
 | Content
-| code, schema changelogs, open data
+| code, the persistence module `<system>-data`
+| schema changelogs, synthetic test data
+| open data, for the Torg Codex the credits article
 | protected data, gated assets, protected articles
 
 | Images
-| `quay.io/paladinsinn/...` (public)
-| `quay.io/klenkes74/<system>-data-closed` (private)
+| `quay.io/paladinsinn/<system>`
+| `quay.io/paladinsinn/<system>-data-schema`
+| `quay.io/paladinsinn/<system>-data-open`
+| `quay.io/klenkes74/<system>-data-closed`
 
 | Needed for
-| every change of code, schema, or open data that shall reach production
-| every change of the protected data, and every software release that changes the schema or the open data
+| every change of code that shall reach production
+| every change of the schema that shall reach production
+| every change of the open data, and every schema release outside the declared schema versions of the open data
+| every change of the protected data, every open data release, and every schema release outside the declared schema
+versions of the closed data
 |===
 
-A schema image declares no compatibility of its own. A data image declares the schema versions that it applies to in
-the property `torg.data.schema-versions`, for example `[1.5.0,1.6.0)`, and the database updater refuses any other
-schema version ({adr-047}). A data release is therefore needed only when the protected data changes, or when the
-schema or the open data of a software release changes. A software release without such a change can run with the
-existing closed data image, as long as its schema version lies in the declared range.
+The versions of the four kinds are independent. A deployment names three of them: the application version, the
+schema version, and the version of the data image (see <<_image_dependencies>>). The rules are the following:
+
+* A schema release that stays within the range `torg.data.schema-versions` of the data images needs no data release.
+  A schema release outside this range needs an open data release and a closed data release that declare the new
+  range.
+* An open data release needs a closed data release, because the closed data image builds `FROM` the open data image.
+* An application release needs a schema release only if the application needs a new schema. Only Hibernate checks
+  at startup that the application and the schema match.
+* The documentation lists which schema version and which data versions apply to which application version
+  ({adr-047}).
 
 == Changes and the Releases They Need
 
@@ -205,8 +308,8 @@ writes its new version into the components that use it (extra files of release-p
 
 | `torg-parent`
 | `torg-parent`
-| `core-root`, `codex-root`, `dcis-root`, and a data release, when the change affects their build or their
-artefacts
+| `core-root`, `codex-root`, `dcis-root`, the data components, and a closed data release, when the change affects
+their build or their artefacts
 
 | `spring-boot-starter-parent`
 | `spring-boot-starter-parent`
@@ -214,44 +317,56 @@ artefacts
 
 | `core-root` (`torg-domain`, `torg-application`, `torg-images`, `torg-i18n`, `torg-observability`)
 | `core-root`
-| `codex-root` and `dcis-root`; a change of the `torg-images` changelog also needs a data release
+| `codex-root` and `dcis-root`; a change of the `torg-images` changelog also needs a schema release of
+`codex-data-schema` and `dcis-data-schema`, because their schema images bundle it
 
 | `codex-domain`
 | `codex-root`
-| `dcis-root` (`dcis-domain` uses it) and a data release (the checks of `codex-data-closed` use it)
+| `dcis-root` (`dcis-domain` uses it)
 
-| `codex-application`, `torg-codex`
+| `codex-application`, `codex-data`, `torg-codex`
 | `codex-root`
 | ./.
 
-| `codex-data` (schema changelogs, persistence)
-| `codex-root`
-| a data release of `codex-data-closed`, when the schema changes
-
-| `codex-data-open` (open data)
-| `codex-root`
-| a data release of `codex-data-closed`, because it builds `FROM` the open data image
+| `codex-data-schema` (schema changelogs)
+| `codex-data-schema`
+| an open data release and a closed data release, when the new schema version lies outside their declared schema
+versions
 
 | `codex-data-test`
-| `codex-root` (with the next regular release)
+| `codex-data-schema` (with the next regular release)
 | ./.
 
-| `dcis-domain`, `dcis-application`, `dcis`
+| `codex-data-open` (open data)
+| `codex-data-open`
+| a closed data release of `codex-data-closed`, because it builds `FROM` the open data image
+
+| `dcis-domain`, `dcis-application`, `dcis-data`, `dcis`
 | `dcis-root`
 | ./.
 
-| `dcis-data`, `dcis-data-open`
-| `dcis-root`
-| a data release of `dcis-data-closed`
+| `dcis-data-schema`
+| `dcis-data-schema`
+| an open data release and a closed data release, when the new schema version lies outside their declared schema
+versions
+
+| `dcis-data-open`
+| `dcis-data-open`
+| a closed data release of `dcis-data-closed`
 
 | protected data in `torg-data-closed`
 | ./.
-| a data release of the changed system
+| a closed data release of the changed system
 |===
 
-Release the components in the order of their dependencies: `torg-parent`, `spring-boot-starter-parent`, `core-root`,
-`codex-root`, and `dcis-root`, then the data releases. A release MUST NOT depend on a `-SNAPSHOT` version
-({adr-048}).
+The checks of `<system>-data-open` and `<system>-data-closed` use the application modules of their system. A change
+of these modules needs no data release; the next data release runs its checks against the released modules.
+
+Release the components in the order of their dependencies: `torg-parent`, `spring-boot-starter-parent`,
+`core-root`, `codex-data-schema`, `codex-root`, `codex-data-open`, `dcis-data-schema`, `dcis-root`, and
+`dcis-data-open`, then the closed data releases. `<system>-data-schema` comes before `<system>-root`, because the
+modules of `<system>-root` use it in test scope. `<system>-data-open` comes after `<system>-root`, because its
+checks use the application modules. A release MUST NOT depend on a `-SNAPSHOT` version ({adr-048}).
 
 == Development Push
 
@@ -268,8 +383,8 @@ The developer works in the following steps:
 . Pull `main`.
 . Change the code, the tests, and the documentation. A change of `torg-codex` or `codex-data` also gets an entry in
   the reader changelog `articles/changelog.md`.
-. Build and test the affected aggregator locally, for example `codex-root`. The full reactor build is not needed for
-  every push.
+. Build and test the affected aggregator locally, for example `codex-root` or `torg-data`. The full reactor build
+  is not needed for every push.
 . Commit with a Conventional Commit message and a sign-off, and push to `main`.
 
 Git adds the commit to `main`. The POMs and the version files keep the development version `x.y.<z+1>-SNAPSHOT`,
@@ -306,21 +421,21 @@ The release manager works in the following steps:
 . Review the release pull request: the new version and the changelog entry. No check runs on a release pull
   request, because release-please creates it with the `GITHUB_TOKEN` of its run ({adr-048}).
 . Merge the release pull request. Release components that others depend on come first, because a release MUST NOT
-  depend on a `-SNAPSHOT` version: `torg-parent`, `spring-boot-starter-parent`, `core-root`, `codex-root`, and then
-  `dcis-root`.
-. After the public data images of the release exist, set the released versions in `torg-data-closed`: the
-  properties `codex.version` and `dcis.version`, the versions of the closed data modules, and their version files.
-  These versions are set by hand, and a guard checks that the version file matches the POM.
+  depend on a `-SNAPSHOT` version. Use the order of <<_changes_and_the_releases_they_need>>.
+. After the public images of the release exist, set the released versions in `torg-data-closed`: the properties
+  `codex.version` and `dcis.version`, the versions of `<system>-data-schema` and `<system>-data-open`, the versions
+  of the closed data modules, and their version files. These versions are set by hand, and a guard checks that the
+  version file matches the POM.
 . Start the workflows `codex-data-closed.yml` and `dcis-data-closed.yml` of `torg-data-closed` with the input
-  `image`. They build the closed data images `FROM` the open data images of the same version and push them to the
-  private namespace `klenkes74`.
+  `image`. They build the closed data images `FROM` the open data images of the open data versions that they name,
+  and they push them to the private namespace `klenkes74`.
 
 The merge of the release pull request adds the release commit to `main`. Its POMs and version files carry the release
 version, for example `1.6.24`. The merge is a push to `main` by a user, so GitHub.com starts the usual workflows with
 the release version:
 
-* release-please creates the tag `<component>/v<version>` in Git, for example `codex/v1.6.24`, and the GitHub
-  release. Then it opens the snapshot pull request.
+* release-please creates the tag `<component>/v<version>` in Git, for example `codex/v1.6.24` or
+  `codex-data-schema/v1.5.1`, and the GitHub release. Then it opens the snapshot pull request.
 * `maven-packages.yml` publishes the release artefacts to GitHub Packages.
 * The image workflows build, check, and push the release images to quay.io, tagged `1.6.24`, `1.6.24-<sha>`, and
   `latest`.

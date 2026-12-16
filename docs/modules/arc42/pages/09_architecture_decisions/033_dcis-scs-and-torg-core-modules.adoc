@@ -48,13 +48,14 @@ be rebuilt with the reader UI stack ({adr-020}, {adr-021}).
   (`OperativePersistencePort`), paging types and the use-case service `OperativeService`
   (`de.paladinsinn.torg.dcis.application`); the Keycloak integration (`KeycloakGroupAuthoritiesMapper`,
   `OperativeCallerFactory`) lives in the integration package `de.paladinsinn.torg.dcis.security`.
-| `dcis-data` | JPA entities, Spring Data repository, MapStruct mapper, `JpaOperativePersistenceAdapter`,
-  `@EnableDcisData`, the DCIS schema changelogs, and the schema master changelog. It holds no data ({adr-047}).
+| `dcis-data` | JPA entities, Spring Data repository, MapStruct mapper, `JpaOperativePersistenceAdapter`, and
+  `@EnableDcisData`. It holds no changelogs and no data ({adr-047}).
 | `dcis` | Spring Boot application (`DcisApplication`), wiring of use cases and adapters, security filter
   chain, the web UI, and the REST API ({adr-043}, {adr-044}).
 |===
 +
-DCIS also has the data modules of {adr-047}: `dcis-data-test` (synthetic test data), `dcis-data-open` (open data),
+DCIS also has the data modules of {adr-047}: `dcis-data-schema` (the DCIS schema changelogs and the schema master
+changelog), `dcis-data-test` (synthetic test data), and `dcis-data-open` (open data) in the directory `torg-data/`,
 and `dcis-data-closed` (protected data, in the private repository `torg-data-closed`).
 . **Self-contained system.** DCIS owns its own database (tables `dcis_operative`,
   `dcis_operative_history`) and shares no database or synchronous API with the Torg Codex (SCS concept). The
@@ -74,12 +75,13 @@ and `dcis-data-closed` (protected data, in the private repository `torg-data-clo
 . **Module naming.** Each self-contained system uses its own module prefix: the Torg Codex modules are
   `codex-domain`, `codex-application` and `codex-data` (formerly `torg-codex*`) and the application module
   `torg-codex` ({adr-036}), the DCIS modules `dcis*`. The prefix `torg-` is reserved for the shared Torg core
-  modules, the reactor root `torg-root`, and the Torg Codex application module `torg-codex`. Aggregators are named
-  `<system>-root`: `codex-root`, `core-root`, and `dcis-root` ({adr-036}). Java packages
+  modules, the reactor root `torg-root`, the build parent `torg-parent`, the data aggregator `torg-data`, and the
+  Torg Codex application module `torg-codex`. Aggregators of one system are named `<system>-root`: `codex-root`,
+  `core-root`, and `dcis-root` ({adr-036}). Java packages
   (`de.paladinsinn.torg.codex..`) and the product/deployment name `torg-codex` are unchanged.
 . **New Liquibase baseline.** The legacy changesets are dropped. The single expand changeset
   `2026-12-12-001-expand` creates the current schema; it is guarded by `LiquibaseChangelogGuardTest`
-  in `dcis-data` ({adr-011}).
+  in `dcis-data-schema` ({adr-011}, {adr-047}).
 . **Legacy UI removed.** The Thymeleaf controllers and templates are removed. Their use cases (listing,
   creating, editing with field protection, retiring, deleting) are available as driving ports. Players may change
   the name, description, portrait, cosm, and occupation of their own operative, and deleting an operative
@@ -111,6 +113,9 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-17
+| Follows {adr-047}: the DCIS schema changelogs move from `dcis-data` into `dcis-data-schema`, and the public DCIS
+data modules move into the aggregator `torg-data/`. The naming rule names `torg-parent` and `torg-data`.
 | 2026-12-16
 | Follows {adr-047}: DCIS gains the data modules and the database updater job and no longer migrates at startup.
 | 2026-12-14

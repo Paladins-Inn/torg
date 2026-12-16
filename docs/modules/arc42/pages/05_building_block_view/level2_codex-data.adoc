@@ -2,9 +2,10 @@
 include::partial$config.adoc[]
 
 The module `codex-data` is the persistence layer of the {system} system.
-It encapsulates the persistence adapters and the schema changelogs, and it holds no data ({adr-047}).
-The data lives in the modules `codex-data-test` and `codex-data-open` (see <<_data_modules_and_images>>) and, for the
-protected data, in `codex-data-closed` of the private repository `torg-data-closed`.
+It encapsulates the persistence adapters, and it holds no changelogs and no data ({adr-047}).
+The schema lives in the module `codex-data-schema`, and the data lives in the modules `codex-data-test` and
+`codex-data-open` (see <<_data_modules_and_images>>). All three lie in the directory `torg-data/`. The protected
+data lives in `codex-data-closed` of the private repository `torg-data-closed`.
 As specified in {adr-015}, the DriveThruRPG and API key integration belongs to the module `codex-application`.
 
 == Overview Diagram
@@ -53,7 +54,7 @@ rectangle "codex-data" <<Spring Boot, JPA>> {
 
 ' --- external dependencies ---
 frontend -down-> model      : reads entities & repos
-repos    -down-> db         : JPA / Liquibase
+repos    -down-> db         : JPA
 
 @enduml
 ----
@@ -62,8 +63,9 @@ repos    -down-> db         : JPA / Liquibase
 
 === Data Model and Repositories
 
-The module stores all Torg Eternity game objects through JPA/Hibernate. `codex-data` contains the schema changelogs
-of Liquibase. Only the database updater runs them ({adr-011}, {adr-047}).
+The module stores all Torg Eternity game objects through JPA/Hibernate. The schema changelogs of Liquibase are in
+`codex-data-schema`. Only the database updater runs them ({adr-011}, {adr-047}). The tests of `codex-data` use
+`codex-data-schema` in test scope.
 
 Catalog entries model cosm assignments as unordered sets of slugs without duplicates.
 `Item`, `MiracleList`, `Perk`, `PowerList`, `Shard`, `SpellList`, `Threat`, and `Vehicle` use eagerly loaded JPA
@@ -124,8 +126,11 @@ alphabetically and separated by commas.
 [#_data_modules_and_images]
 == Data Modules and Images
 
-{adr-047} splits the data of the {system} system into modules. Each module has one purpose, and only the database
-updater applies its changelogs. The following table lists the modules and the images that they build.
+{adr-047} splits the schema and the data of the {system} system into modules. Each module has one purpose, and only
+the database updater applies its changelogs. `codex-data` lies in `codex-root/` and has the version of the
+application. The other modules lie in `torg-data/`: `codex-data-schema` and `codex-data-open` have versions of their
+own, and `codex-data-test` has the version of `codex-data-schema` ({adr-048}). The following table lists the modules
+and the images that they build.
 
 .Modules and Images of the Torg Codex Data
 [cols="<.<2h,<.<5a,<.<3a",options="header",frame="topbot",grid="rows"]
@@ -133,14 +138,18 @@ updater applies its changelogs. The following table lists the modules and the im
 | Module | Content | Image
 
 | `codex-data`
-| Persistence adapters, schema changelogs, and the schema master. `liquibase-core` has the scope `provided`, so the
-  application jar cannot migrate.
-| `quay.io/paladinsinn/codex-data-schema`: `/schema/db/` (the changelogs of `codex-data` and `torg-images`) and
-  `/schema/lib/codex-data.jar` (the classes of `codex-data`, without a second copy of the changelogs).
+| Persistence adapters, entities, repositories, and mappers. The application jar contains no changelogs and no
+  `liquibase-core`, so it cannot migrate.
+| None.
+
+| `codex-data-schema`
+| The schema changelogs, the schema master `codex-schema.changelog-master.yaml`, the version tag changeset, and the
+  changelog guards. No Java main code.
+| `quay.io/paladinsinn/codex-data-schema`: `/schema/db/` (the changelogs of `codex-data-schema` and `torg-images`).
 
 | `codex-data-test`
 | Synthetic test data, the test master changelog, synthetic articles, and the checks of their scope. Other modules use
-  it in scope `test` only.
+  it in scope `test` only. It has the version of `codex-data-schema` and is never published.
 | None.
 
 | `codex-data-open`
@@ -150,8 +159,8 @@ updater applies its changelogs. The following table lists the modules and the im
   free-tier text of censored values. It also holds the credits article `credits.md`. Decks are closed data and are not
   part of it.
 | `quay.io/paladinsinn/codex-data-open`: `/data/db/` (the master, the load changeset, the CSV files, and the CLOB
-  files), `/data/articles/credits.md`, and `/data/torg-data.yaml` (the data version and the compatible schema
-  versions).
+  files), `/data/articles/credits.md`, and `/data/torg-data.yaml` (the data version and the compatible versions of
+  `codex-data-schema`).
 |===
 
 The checks of `codex-data-open` run against a database that the open master builds. They call the use cases of
@@ -196,18 +205,19 @@ The checks do not test the censoring itself. Synthetic data tests the censoring 
 The GitHub workflow `codex-data-images.yml` builds and checks both images, and it pushes their snapshots from the
 branch `main` to Quay.io. It follows these steps:
 
-. Run `./mvnw verify` for `codex-data` and `codex-data-open` with their dependencies, without the build cache.
-. Run the scripts `stage-schema-image.sh` (in `codex-data`) and `stage-open-image.sh` (in `codex-data-open`). They
-  copy the files that Git tracks into the build contexts `codex-data/target/docker/schema` and
-  `codex-data-open/target/docker`.
+. Run `./mvnw verify` for `codex-data-schema` and `codex-data-open` with their dependencies, without the build
+  cache.
+. Run the scripts `stage-schema-image.sh` (in `codex-data-schema`) and `stage-open-image.sh` (in `codex-data-open`).
+  They copy the files that Git tracks into the build contexts below `target/docker` of each module.
 . Build the images from the `Dockerfile`s of the modules. Both images are built `FROM scratch`.
 . Copy the content of both images into two directories.
 . Create the schema `codex` with `psql` in an empty PostgreSQL service. The released database updater does not create
   the schema yet ({adr-047}).
 . Run the database updater with these directories as `/schema` and `/data`, with the open master, and with
   `LIQUIBASE_DEFAULT_SCHEMA=codex`. The run must apply the expected number of changesets, put no table into `public`,
-  and record the version tags of `codex-data` and `codex-data-open`.
+  and record the version tags of `codex-data-schema` and `codex-data-open`.
 . Run the database updater a second time. The run must apply no changeset.
-. Push the tags `<version>`, `<version>-<sha>`, and `latest`.
+. Push the tags `<version>`, `<version>-<sha>`, and `latest`. The schema image gets the version of
+  `codex-data-schema`, and the open data image the version of `codex-data-open`.
 
 The closed data image `codex-data-closed` is built `FROM` the open image in the private repository `torg-data-closed`.

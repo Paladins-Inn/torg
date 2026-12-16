@@ -44,6 +44,9 @@ rectangle "dcis-data" as data {
   [JpaOperativePersistenceAdapter] as adapter
   [OperativeEntityMapper]
   [OperativeRepository]
+}
+
+rectangle "dcis-data-schema" as schema {
   [Liquibase schema changelogs] as liquibase
 }
 
@@ -94,18 +97,20 @@ The following table describes the modules of the DCIS.
 | Java 25, Spring Security
 
 | **dcis-data**
-| JPA entities (`dcis_operative`, `dcis_operative_history`), Spring Data repository, MapStruct mapper,
-  `JpaOperativePersistenceAdapter` (transaction boundary for write access), and the schema changelogs of Liquibase
-  without data ({adr-011}, {adr-047}).
-| Java 25, Spring Data JPA, MapStruct, Liquibase, PostgreSQL
+| JPA entities (`dcis_operative`, `dcis_operative_history`), Spring Data repository, MapStruct mapper, and
+  `JpaOperativePersistenceAdapter` (transaction boundary for write access). It holds no changelogs and no data
+  ({adr-047}).
+| Java 25, Spring Data JPA, MapStruct, PostgreSQL
 
-| **dcis-data-test / dcis-data-open / dcis-data-closed**
-| Data modules as specified in {adr-047}: synthetic test data (test scope only), open data (no data yet), and
-  protected data (private repository `torg-data-closed`). Each module has its own master changelog (the schema master
-  of `dcis-data` first), an order guard, a changelog guard, and a scope check. The test data contains only fictitious
-  people. `dcis-data` builds the schema image `dcis-data-schema`, and `dcis-data-open` builds the data image
-  `dcis-data-open`. The database updater migrates the DCIS database. The application `dcis` does not migrate at
-  startup.
+| **dcis-data-schema / dcis-data-test / dcis-data-open / dcis-data-closed**
+| Schema and data modules as specified in {adr-047}: the schema changelogs, synthetic test data (test scope only),
+  open data (no data yet), and protected data (private repository `torg-data-closed`). Each data module has its own
+  master changelog (the schema master of `dcis-data-schema` first), an order guard, a changelog guard, and a scope
+  check. The test data contains only fictitious people. `dcis-data-schema` builds the schema image
+  `dcis-data-schema`, and `dcis-data-open` builds the data image `dcis-data-open`. The public modules lie in
+  `torg-data/`; `dcis-data-schema` and `dcis-data-open` have versions of their own, and `dcis-data-test` has the
+  version of `dcis-data-schema` ({adr-048}). The database updater migrates the DCIS database. The application `dcis`
+  does not migrate at startup.
 | Liquibase, PostgreSQL
 
 | **dcis**

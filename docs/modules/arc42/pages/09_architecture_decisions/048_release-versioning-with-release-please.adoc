@@ -30,13 +30,16 @@ and the module changelogs were changed by hand. The legacy workflow `release.yml
 not match the reactor. The private repository `torg-data-closed` builds against the published artifacts of this
 repository ({adr-047}), so a published release must stay the same: a later build MUST resolve the same versions.
 
-Three facts of the reactor shaped the decision:
+Four facts of the reactor shaped the decision:
 
 * The shared parent `spring-boot-starter-parent` ({adr-039}) lay inside `core-root/` and had a version of its own.
 * The root POM `torg-root` held the versions of all three components as properties. Its own version belonged to no
   component.
 * The modules took the versions of their dependencies from the dependency management of `torg-root`. A published
   release POM would resolve them through a snapshot of `torg-root`, which changes later.
+* The data modules of {adr-047} lay inside `codex-root/` and `dcis-root/` and had the version of the application.
+  The release type `maven` of release-please writes the new version into every `pom.xml` below the directory of a
+  component; the setting `exclude-paths` filters only the commits.
 
 The project owner decided on 2026-12-16:
 
@@ -45,9 +48,12 @@ The project owner decided on 2026-12-16:
 * release-please writes the module changelogs from the commits.
 * release-please uses the `GITHUB_TOKEN` of the workflow run, not a personal access token.
 
+On 2026-12-17, the project owner decided that the schema and the open data of each system have versions of their
+own ({adr-047}).
+
 == Decision
 
-. **Release components.** release-please manages five components, configured in `release-please-config.json` and
+. **Release components.** release-please manages nine components, configured in `release-please-config.json` and
   `.release-please-manifest.json`:
 +
 .Release Components
@@ -57,7 +63,8 @@ The project owner decided on 2026-12-16:
 
 | `torg-parent`
 | `torg-parent/v<version>`
-| the parent version in `core-root/pom.xml`, `codex-root/pom.xml`, and `dcis-root/pom.xml`
+| the parent version in `core-root/pom.xml`, `codex-root/pom.xml`, `dcis-root/pom.xml`, `torg-data/pom.xml`, and
+the POMs of the data modules below `torg-data/`
 
 | `spring-boot-starter-parent`
 | `spring-boot-starter-parent/v<version>`
@@ -69,18 +76,46 @@ The project owner decided on 2026-12-16:
 
 | `codex-root`
 | `codex/v<version>`
-| the property `codex.version` in `dcis-root` and `dcis`, and the version files
-`<module>-version.properties` of `codex-data`, `codex-data-open`, and `codex-data-test` ({adr-047})
+| the property `codex.version` in `dcis-root`, `dcis`, and `codex-data-open`
+
+| `torg-data/codex-data-schema`
+| `codex-data-schema/v<version>`
+| the project version of `torg-data/codex-data-test/pom.xml`, the version files
+`codex-data-schema-version.properties` and `codex-data-test-version.properties` ({adr-047}), and the property
+`codex-data-schema.version` in the POMs that use the schema or the test data
+
+| `torg-data/codex-data-open`
+| `codex-data-open/v<version>`
+| the version file `codex-data-open-version.properties` ({adr-047}) and the property `codex-data-open.version` in the
+POMs that use the open data
 
 | `dcis-root`
 | `dcis/v<version>`
-| the version files `<module>-version.properties` of `dcis-data`, `dcis-data-open`, and `dcis-data-test`
-({adr-047})
+| the property `dcis.version` in `dcis-data-open`
+
+| `torg-data/dcis-data-schema`
+| `dcis-data-schema/v<version>`
+| the project version of `torg-data/dcis-data-test/pom.xml`, the version files `dcis-data-schema-version.properties`
+and `dcis-data-test-version.properties` ({adr-047}), and the property `dcis-data-schema.version` in the POMs that
+use the schema or the test data
+
+| `torg-data/dcis-data-open`
+| `dcis-data-open/v<version>`
+| the version file `dcis-data-open-version.properties` ({adr-047}) and the property `dcis-data-open.version` in the
+POMs that use the open data
 |===
 +
 Each component uses the release type `maven`: a release sets the version of every POM in its directory. A commit
-counts for the components whose directories it changes. The version files of the data modules are generic extra files: release-please
-replaces the version between the lines `x-release-please-start-version` and `x-release-please-end`.
+counts for the components whose directories it changes. The version files of the data modules are generic extra
+files: release-please replaces the version between the lines `x-release-please-start-version` and
+`x-release-please-end`. A version property in another component is an extra file of type `xml` with the XPath
+`//*[local-name()='properties']/*[local-name()='<name>']`. The commits that release-please writes into other
+components have the type `chore`, so they start no release there.
+. **Data components.** The aggregator `torg-data/` is no release component: release-please never manages
+  `torg-data/pom.xml` as a component, and the aggregator is never published. Each data component lies in a
+  directory of its own below `torg-data/`, outside every other component, because the release type `maven` changes
+  every POM below the directory of a component ({adr-047}). `<system>-data-test` is no component. It has the version
+  of `<system>-data-schema`, which writes it through an extra file of type `xml` on the project version of its POM.
 . **Versions from commits.** `fix` raises the patch version, `feat` the minor version, and `!` or a `BREAKING CHANGE:`
   footer the major version. Versions are pure SemVer. Between releases, they end with `-SNAPSHOT`.
 . **Release flow.** For each component, release-please keeps a release pull request on `main` with the new version and
@@ -98,30 +133,47 @@ replaces the version between the lines `x-release-please-start-version` and `x-r
   (`articles/changelog.md`) stays hand-written.
 . **Spring Boot version.** A change of the Spring Boot version in the shared parent is a commit of type `deps` that
   names the new version, so the changelog of the parent names the Spring Boot version of each release ({adr-039}).
-. **Aggregator and parents.** The root POM `torg-root` only aggregates the components. It is no parent of any
-  module, is never published, and its version is not a release version. The build parent `torg-parent` and the
+. **Aggregator and parents.** The root POM `torg-root` only aggregates the components and the aggregator
+  `torg-data`. It is no parent of any module, is never published, and its version is not a release version. The
+  aggregator `torg-data` follows the same rules. The build parent `torg-parent` and the
   shared parent `spring-boot-starter-parent` ({adr-039}) lie at the top level, outside every other component, because
   the release type `maven` changes every POM below the directory of a component. Neither parent knows a version of a
   component.
-. **Same build in both parents.** `torg-parent` is the parent of `core-root`, `codex-root`, `dcis-root`, and of
-  `torg-data-closed` ({adr-047}). It builds like `spring-boot-starter-parent` without the Spring Boot parts: the same
-  versions of third-party libraries, compiler and encoding defaults, plugin versions of Spring Boot, test setup, JaCoCo
-  coverage gate in every module, Failsafe, and Checkstyle and a class diagram for modules with Java sources. A change of
-  one of these settings MUST be made in both parents.
+. **Same build in both parents.** `torg-parent` is the parent of `core-root`, `codex-root`, `dcis-root`,
+  `torg-data`, the data modules below `torg-data/`, and `torg-data-closed` ({adr-047}). It builds like
+  `spring-boot-starter-parent` without the Spring Boot parts: the same versions of third-party libraries, compiler and
+  encoding defaults, plugin versions of Spring Boot, test setup, JaCoCo coverage gate in every module, Failsafe, and
+  Checkstyle and a class diagram for modules with Java sources. A change of one of these settings MUST be made in both
+  parents. Every module with Java main code sets the property `torg.class-diagram.classes` to a regular expression of
+  its own packages; modules without Java main code, such as the data modules below `torg-data/`, do not need it.
 . **BOMs.** Each component has a BOM with only the versions of its own modules: `torg-core-bom` in `core-root`,
   `codex-bom` in `codex-root`, and `dcis-bom` in `dcis-root`. A BOM has no parent and the version of its component.
   A component root imports its own BOM and the BOMs of the components it uses, in the versions of the properties
   `core.version` and `codex.version`. The applications and `torg-data-closed` import the BOMs they need. Released
   POMs therefore reference only released parents and BOMs.
+. **No BOM for data components.** The data components `<system>-data-schema` and `<system>-data-open` have no BOM.
+  This is an exception to the rule above: each data component holds only one published module, and a shared BOM of
+  several separately versioned data components would need releases of its own. Their consumers name the version in
+  the properties `codex-data-schema.version`, `codex-data-open.version`, `dcis-data-schema.version`, and
+  `dcis-data-open.version`, which release-please keeps up to date through extra files. `codex-bom` and `dcis-bom` do
+  not list the data modules below `torg-data/`.
 . **Publishing.** `maven-packages.yml` publishes snapshots on every push to `main` and a release version once. It skips
   a component whose release version GitHub Packages already holds, which happens until the snapshot pull request is
-  merged. A release MUST NOT depend on a `-SNAPSHOT` version, so a component is released after the components it
-  depends on.
+  merged. For this, every release component sets the property `torg.deploy.skip.<component>` (default `false`) and
+  `maven.deploy.skip=${torg.deploy.skip.<component>}`. The workflow looks up the root POM of each component in GitHub
+  Packages and sets the property to `true` for a release version that is already published. A new component MUST
+  set both properties. `torg-data`, `codex-data-test`, and `dcis-data-test` are never published
+  (`maven.deploy.skip=true`). A release MUST NOT depend on a `-SNAPSHOT` version, so a component is released after
+  the components it depends on.
 . **First release.** The configuration starts after the commit `0457b15` (`bootstrap-sha`). The manifest holds the
   current `-SNAPSHOT` versions, so release-please proposes the first release and no snapshot. Until the first automated
   release of each component, `release-as` fixes its version: `1.0.0` for `torg-parent`, `5.0.0` for the shared parent,
-  `1.0.0` for `core-root`, `1.5.0` for `codex-root`, and `2.0.0` for `dcis-root`. After that release, the entry
-  `release-as` of the component MUST be removed.
+  `1.0.0` for `core-root`, `1.5.0` for `codex-root`, and `2.0.0` for `dcis-root`, `dcis-data-schema`, and
+  `dcis-data-open`. After that release, the entry `release-as` of the component MUST be removed.
+. **Start of the data components.** `codex-data-schema` and `codex-data-open` continue the numbering of the Torg
+  Codex. Their manifest entry is `1.5.0`, the last release as part of `codex-root`, and they start with
+  `1.5.1-SNAPSHOT`. `dcis-data-schema` and `dcis-data-open` start like `dcis-root` with `2.0.0-SNAPSHOT` and
+  `release-as: 2.0.0`. `codex-data-test` and `dcis-data-test` start with the version of their schema module.
 
 == Consequences
 
@@ -131,8 +183,13 @@ replaces the version between the lines `x-release-please-start-version` and `x-r
 * The repository setting "Allow GitHub Actions to create and approve pull requests" MUST be on.
 * No CI check runs on a release pull request, because the `GITHUB_TOKEN` starts no workflows. The pull request
   changes only versions and changelogs.
-* `torg-data-closed` references the published release versions or snapshots of `torg-parent` and of the BOMs
-  `codex-bom` and `dcis-bom`. Its versions are not managed by this release automation.
+* `torg-data-closed` references the published release versions or snapshots of `torg-parent`, of the BOMs
+  `codex-bom` and `dcis-bom`, and of the data components `<system>-data-schema` and `<system>-data-open`. Its
+  versions are not managed by this release automation.
+* A schema change and an open data change each start a release of their own data component, not of the
+  application. The release order follows the dependencies: `<system>-data-schema` before `<system>-root`, whose
+  modules use it in test scope, and `<system>-root` before `<system>-data-open`, whose checks use the application
+  modules.
 * The first release pull request changes the version lines of all POMs of a component. To keep it small, the POMs
   write the element `project` with all attributes on one line, as the XML writer of release-please does.
 
@@ -144,6 +201,11 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-17
+| Project owner decision: the data components `codex-data-schema`, `codex-data-open`, `dcis-data-schema`, and
+`dcis-data-open` below the aggregator `torg-data/` join with versions of their own ({adr-047}). `torg-data` is never
+a component, `<system>-data-test` has the schema version, the data components have no BOM, and every release
+component sets the deploy-skip properties.
 | 2026-12-16
 | Project owner decision: release-please also keeps the version files `<module>-version.properties` of the data
 modules equal to the version of their component. The tag changesets of the data modules read them ({adr-047}).
