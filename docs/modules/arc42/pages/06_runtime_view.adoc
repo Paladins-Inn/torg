@@ -45,6 +45,45 @@ comma-separated slugs.
 authorization are unchanged by the multi-valued reference support.
 
 
+[[runtime-list-detail]]
+== List Detail Page
+
+The detail page of a spell list, a miracle list, a power list, or a perk group shows the description of the list and
+below it the readable members in the catalog table ({adr-021}). The table state, such as sorting, search, filters,
+and the page, stays on the detail URL. A sort, filter, or page change of the table is an htmx request that returns
+only the results fragment. Every request counts one view of the list; the members are read by the id of the list.
+
+[plantuml, runtime-list-detail]
+----
+@startuml runtime-list-detail
+skinparam sequenceMessageAlign center
+
+actor "Reader" as reader
+participant "Browser\n(htmx)" as browser
+participant "CodexEntryDetail\nController" as controller
+participant "CatalogBrowseQuery" as browse
+participant "CodexViewMapper" as mapper
+
+reader -> browser : opens /spell-lists/cantrips
+browser -> controller : GET /spell-lists/cantrips
+controller -> browse : findDetail(SPELL_LIST, "cantrips")
+note right : counts one view of the list
+browse --> controller : list (censored per reader)
+controller -> browse : browseMembers(SPELL_LIST, <list id>, criteria)
+browse --> controller : readable members, sorted by name
+controller -> mapper : detail and member table\n(basePath = /spell-lists/cantrips)
+controller --> browser : full page: description, filter panel, table
+reader -> browser : sorts by a column
+browser -> controller : GET /spell-lists/cantrips?sort=...\nHX-Request, HX-Target: catalog-results
+controller -> browse : findDetail(...)
+note right : counts one view of the list
+controller -> browse : browseMembers(...)
+controller --> browser : results fragment (Vary: HX-Request)
+browser -> browser : swaps #catalog-results,\npushes the URL
+@enduml
+----
+
+
 [[runtime-pandurart-transcludes]]
 == Transcludes
 .Transcludes of {system} to be included on other pages.

@@ -41,7 +41,7 @@
             @endif
         </div>
         @if(model.filterPanel().hasActiveFilters())
-            <a href="${model.area().canonicalPath()}" class="small text-decoration-none">
+            <a href="${model.basePath()}" class="small text-decoration-none">
                 <i class="bi bi-x-circle me-1"></i>Clear active filters
             </a>
         @endif
@@ -53,7 +53,7 @@
                 <div class="text-center py-5 text-muted">
                     <i class="bi bi-inbox fs-3 d-block mb-2"></i>
                     <p class="mb-2">No matching entries found for the selected criteria.</p>
-                    <a href="${model.area().canonicalPath()}" class="btn btn-sm btn-outline-secondary">
+                    <a href="${model.basePath()}" class="btn btn-sm btn-outline-secondary">
                         Reset filters
                     </a>
                 </div>
@@ -100,7 +100,7 @@
                         <td colspan="${model.headers().size()}" class="text-center py-5 text-muted">
                             <i class="bi bi-inbox fs-3 d-block mb-2"></i>
                             <p class="mb-2">No matching entries found for the selected criteria.</p>
-                            <a href="${model.area().canonicalPath()}" class="btn btn-sm btn-outline-secondary">
+                            <a href="${model.basePath()}" class="btn btn-sm btn-outline-secondary">
                                 Reset filters
                             </a>
                         </td>

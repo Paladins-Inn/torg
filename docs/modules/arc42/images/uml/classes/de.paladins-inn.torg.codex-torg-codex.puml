@@ -1058,9 +1058,12 @@ class CodexCategoryController {
 
 
 class CodexEntryDetailController {
+	{field} {static} -DETAIL_VIEW : String
 	{field} {static} -log : Logger
-	{method} +viewEntryDetail ( identifier : String , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+	{method} -render ( area : CatalogArea , identifier : String , queryParams : MultiValueMap , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+	{method} -renderEntry ( detail : DetailViewModel , entryId : UUID , canonicalSlug : String , queryParams : MultiValueMap , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
 	{method} +viewEntryDetail ( categorySegment : String , identifier : String , authentication : Authentication , response : HttpServletResponse , model : Model ) : String
+	{method} +viewEntryDetail ( identifier : String , queryParams : MultiValueMap , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 }
 
 
@@ -1126,13 +1129,13 @@ class CodexViewMapper {
 	{method}  {static} -tagBadges ( area : CatalogArea , tags : List ) : List
 	{method} +toArticleViewModel ( article : Article , authentication : Authentication ) : ArticleViewModel
 	{method} -toCell ( col : ColumnDescriptor , entry : CatalogEntry , detailPath : String , cosmLabels : Map , censor : Censor ) : TableCellViewModel
-	{method} -toColumnHeader ( area : CatalogArea , col : ColumnDescriptor , criteria : CatalogFilterCriteria ) : ColumnHeaderViewModel
+	{method} -toColumnHeader ( basePath : String , col : ColumnDescriptor , criteria : CatalogFilterCriteria ) : ColumnHeaderViewModel
 	{method} +toDetailViewModel ( granted : GrantedProductEntry , authentication : Authentication ) : DetailViewModel
 	{method} +toDetailViewModel ( pubRef : PublicReferenceEntry , authentication : Authentication ) : DetailViewModel
 	{method} +toHomeViewModel ( overview : CodexHomeOverview , authentication : Authentication ) : HomeViewModel
 	{method} +toNavContext ( activeArea : CatalogArea , authentication : Authentication ) : NavContextViewModel
 	{method} +toNotFoundViewModel ( activeArea : CatalogArea , title : String , message : String , authentication : Authentication ) : NotFoundViewModel
-	{method} -toPagination ( area : CatalogArea , criteria : CatalogFilterCriteria , pageRequest : CatalogPageRequest , page : int , totalPages : int , from : int , to : int , matching : int ) : PaginationViewModel
+	{method} -toPagination ( basePath : String , criteria : CatalogFilterCriteria , pageRequest : CatalogPageRequest , page : int , totalPages : int , from : int , to : int , matching : int ) : PaginationViewModel
 	{method} -toPublicationCard ( pub : Publication , detailPath : String , owned : boolean ) : PublicationCard
 	{method} -toPublicationCards ( area : CatalogArea , entries : List , authentication : Authentication ) : List
 	{method}  {static} -toPublicationDeckGroups ( contributions : List ) : List
@@ -1141,6 +1144,7 @@ class CodexViewMapper {
 	{method} -toTableRow ( area : CatalogArea , descriptor : CatalogCategoryDescriptor , resolved : ResolvedEntry , cosmLabels : Map , censor : Censor ) : TableRowViewModel
 	{method} +toTableViewModel ( result : CatalogBrowseResult , authentication : Authentication ) : TableViewModel
 	{method} +toTableViewModel ( result : CatalogBrowseResult , authentication : Authentication , pageRequest : CatalogPageRequest ) : TableViewModel
+	{method} +toTableViewModel ( result : CatalogBrowseResult , authentication : Authentication , pageRequest : CatalogPageRequest , basePath : String ) : TableViewModel
 	{method} +toTeaserViewModel ( teaserResult : ReferenceTeaser , authentication : Authentication ) : TeaserViewModel
 	{method} +toTeaserViewModel ( teaserResult : RestrictedTeaser , authentication : Authentication ) : TeaserViewModel
 	{method}  {static} -toThumbnail ( pub : Publication ) : PublicationThumbnailViewModel
@@ -1705,6 +1709,7 @@ class DetailViewModel {
 	{method} +gallerySections () : List
 	{method} +hashCode () : int
 	{method} +header () : DetailHeader
+	{method} +members () : TableViewModel
 	{method} +nav () : NavContextViewModel
 	{method} +proseSections () : List
 	{method} +publications () : List
@@ -1716,6 +1721,7 @@ class DetailViewModel {
 	{method} +withContentTiles ( tiles : List ) : DetailViewModel
 	{method} +withDeckGroups ( groups : List ) : DetailViewModel
 	{method} +withGallerySections ( sections : List ) : DetailViewModel
+	{method} +withMembers ( table : TableViewModel ) : DetailViewModel
 	{method} +withTags ( badges : List ) : DetailViewModel
 	{method} +withThumbnail ( pubThumbnail : PublicationThumbnailViewModel ) : DetailViewModel
 }
@@ -6653,9 +6659,11 @@ class TableRowViewModel {
 
 
 class TableViewModel {
+	{field} -basePath : String
 	{field} -matchingCount : int
 	{field} -totalAccessibleCount : int
 	{method} +area () : CatalogArea
+	{method} +basePath () : String
 	{method} +equals ( o : Object ) : boolean
 	{method} +filterPanel () : FilterPanelViewModel
 	{method} +hashCode () : int
@@ -7850,6 +7858,7 @@ DetailViewModel *--  CatalogArea : area
 DetailViewModel *--  DetailHeader : header
 DetailViewModel *--  NavContextViewModel : nav
 DetailViewModel *--  PublicationThumbnailViewModel : thumbnail
+DetailViewModel *--  TableViewModel : members
 DiscordCard "1" o-- "0..*"  Embed : front
 DiscordCard "1" o-- "0..*"  Embed : full
 DiscordCard *--  Kind : kind

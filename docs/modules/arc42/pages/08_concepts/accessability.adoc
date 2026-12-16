@@ -159,6 +159,16 @@ the page-size selector has the visible label **Entries per page**. Without JavaS
 and the selector is a GET form with an **Apply** button.
 ====
 
+[NOTE]
+.Member tables of list detail pages (2026-12-16)
+====
+The detail page of a spell list, a miracle list, a power list, or a perk group shows its members in the catalog
+table ({adr-021}). The table has its own `<h2>` heading with the name of the member area, so the heading order of the
+page stays `<h1>` (the list) and `<h2>` (the members). The persistent region `#catalog-status` stands outside the swap
+target `#catalog-results`, as on the category page, and announces the `data-announce` text after each update. The
+sort headers keep `aria-sort`, and the filter panel keeps its native `<details>` element.
+====
+
 === A11Y-02: Expose the active sort state on the table header
 
 [cols="1,3"]

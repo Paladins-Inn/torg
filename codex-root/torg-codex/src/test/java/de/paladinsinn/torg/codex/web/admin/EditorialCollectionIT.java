@@ -143,7 +143,7 @@ class EditorialCollectionIT extends EditorialTestSupport {
         assertThat(forA.getContentAsString()).contains("collections Spell A2").doesNotContain("collections Spell B")
                 .doesNotContain("Editorial spell 4");
         String both = reader("/spell-lists/editorial-spells", BOTH).getContentAsString();
-        assertThat(both.indexOf("collections Spell B")).isPositive().isLessThan(both.indexOf("collections Spell A2"));
+        assertThat(both.indexOf("collections Spell A2")).isPositive().isLessThan(both.indexOf("collections Spell B"));
         assertThat(reader("/spell-lists/editorial-spells", B_OWNER).getContentAsString())
                 .doesNotContain("collections Spell B");
         assertThat(reader("/miracle-lists/editorial-miracles", A_OWNER).getContentAsString())

@@ -258,6 +258,11 @@ caller identity, credentials, or `ROLE_<codex-id>` authorities:
   - `torg.codex.catalog.usage.family.grouping`
   - `torg.codex.catalog.usage.family.detail`
 
+Each request of a list detail page counts one view of the list, also each sort, filter, search, or page request of
+its member table ({adr-021}). The controller calls `CatalogBrowseQuery.findDetail` for every request, which counts
+the detail access and the access of the list in `torg.codex.catalog.usage.grouping`. It then reads the members with
+`CatalogBrowseQuery.browseMembers`, which records no usage, so the member area is not counted.
+
 === Article views ({adr-045})
 
 Reader views of the file-based articles are counted as `torg.codex.article.views\{slug}`

@@ -40,8 +40,11 @@ kept its own prefix list.This had three consequences:
   route and no list of reserved prefixes; `CatalogArea.RESERVED_PATH_PREFIXES` is removed. A slug that clashes with
   another route fails the start-up with Spring's ambiguous-mapping error.
 . **Split controller.** `CodexCategoryController` handles the category lists (and htmx table updates),
-  `CodexEntryDetailController` the entry details. Shared helpers live in `CatalogPages`. The page timer
-  `torg.codex.web.page` keeps its tag values (`page=category|detail`) and its tag-key set.
+  `CodexEntryDetailController` the entry details, including the member tables of list detail pages and their htmx
+  table updates ({adr-021}). Both handlers take the query parameters of a table. An alias path redirects to the
+  canonical path with the same query, and without `?` when the query is empty. Shared helpers live in
+  `CatalogPages`. The page timer `torg.codex.web.page` keeps its tag values (`page=category|detail`) and its tag-key
+  set.
 . **Unknown paths.** Requests without a handler end in Spring's resource handler. `CodexNotFoundAdvice` renders the
   reader's not-found page for browser requests (accepting HTML) outside `/api` and `/admin`; everything else keeps
   Spring's default `404`.
@@ -59,5 +62,19 @@ kept its own prefix list.This had three consequences:
   on the former regex value have to be switched to the new templates.
 * New top-level routes need no change in the reader. The reserved-prefix sections of {adr-031} and {adr-032} are
   superseded by this ADR.
+
+== Changelog
+
+The following table lists the changes of this ADR.
+
+.Changes of ADR-040
+[cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Date | Change
+| 2026-12-16
+| The detail handler takes the query parameters of the member table of a list detail page.
+| 2026-12-14
+| Decision accepted.
+|===
 
 <<<

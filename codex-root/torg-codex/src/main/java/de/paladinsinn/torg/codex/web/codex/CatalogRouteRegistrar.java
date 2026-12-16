@@ -41,7 +41,8 @@ public class CatalogRouteRegistrar implements SmartInitializingSingleton {
     private static final Method BROWSE = handler(CodexCategoryController.class, "browseCategory",
             MultiValueMap.class, Authentication.class, HttpServletRequest.class, HttpServletResponse.class, Model.class);
     private static final Method DETAIL = handler(CodexEntryDetailController.class, "viewEntryDetail",
-            String.class, Authentication.class, HttpServletRequest.class, HttpServletResponse.class, Model.class);
+            String.class, MultiValueMap.class, Authentication.class, HttpServletRequest.class,
+            HttpServletResponse.class, Model.class);
 
     private final RequestMappingHandlerMapping handlerMapping;
     private final CodexCategoryController categoryController;

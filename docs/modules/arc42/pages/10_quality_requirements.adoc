@@ -63,6 +63,7 @@ This includes using widely used frameworks so help can be given quite easily.
 +++_ Ready for tablet usage (US04)
 +++_ Response time on Discord (US05)
 +++_ Self-explanatory bot (US06)
++++_ Browsable list members (US07)
 ++ Reliability (RE)
 +++_ Working Hours 24/7 (RE01)
 +++_ Independence from the Discord channel (RE02)
@@ -138,6 +139,11 @@ Cards for a cached library are delivered within the percentiles of {us02}; the f
 
 |[[US06,Self-explanatory bot (US06)]] **US06**
 |`/codex help` explains all commands and their options, including the option `subarea` of `/codex list`, the registration, the privacy rules, and the behaviour in channels and direct messages. It links to the user documentation xref:ROOT:for-gamers/register-to-discord.adoc[].
+
+|[[US07,Browsable list members (US07)]] **US07**
+|A reader opens the detail page of a spell list, a miracle list, a power list, or a perk group. The page shows the
+description and below it the readable members in the catalog table. The reader sorts, searches, filters, and pages
+the members on the same page, and a bookmark of the page returns to the same table state ({adr-021}).
 
 2+h| Reliability
 

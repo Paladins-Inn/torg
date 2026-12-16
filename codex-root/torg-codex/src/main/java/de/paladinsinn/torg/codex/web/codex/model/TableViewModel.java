@@ -27,6 +27,9 @@ import java.util.List;
  * @param publicationCards      publication tiles of the shown page replacing the table in the publication overview
  *                              (empty otherwise)
  * @param pagination            pagination bar ({@code null} when all matching entries are shown without one)
+ * @param basePath              path of the page that shows the table, used by the filter, sort, page, and reset
+ *                              links: the canonical category path, or the canonical detail path of a list whose
+ *                              detail page shows its members; {@code null} means the canonical category path
  */
 public record TableViewModel(
         NavContextViewModel nav,
@@ -38,10 +41,12 @@ public record TableViewModel(
         int totalAccessibleCount,
         PublicationFilterStatus publicationFilter,
         List<PublicationCard> publicationCards,
-        PaginationViewModel pagination) {
+        PaginationViewModel pagination,
+        String basePath) {
 
     public TableViewModel {
         publicationCards = publicationCards == null ? List.of() : List.copyOf(publicationCards);
+        basePath = basePath == null ? area.canonicalPath() : basePath;
     }
 
     /** Creates a table that shows all matching entries without a pagination bar. */
@@ -56,7 +61,7 @@ public record TableViewModel(
             final PublicationFilterStatus publicationFilter,
             final List<PublicationCard> publicationCards) {
         this(nav, area, filterPanel, headers, rows, matchingCount, totalAccessibleCount, publicationFilter,
-                publicationCards, null);
+                publicationCards, null, null);
     }
 
     /**

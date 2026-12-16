@@ -7,6 +7,7 @@ package de.paladinsinn.torg.codex.web.codex.model;
 
 import de.paladinsinn.torg.codex.domain.catalog.CatalogArea;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -25,6 +26,8 @@ import java.util.Map;
  * @param thumbnail        optional publication thumbnail URLs (publication details only)
  * @param gallerySections  image gallery sections (e.g. a card deck's owned cards)
  * @param deckGroups       deck-type groups of a publication's deck contributions (ADR-032)
+ * @param tags             tag badges of the entry (ADR-035)
+ * @param members          member table of a list detail page ({@code null} for other entries)
  */
 public record DetailViewModel(
         NavContextViewModel nav,
@@ -38,10 +41,30 @@ public record DetailViewModel(
         PublicationThumbnailViewModel thumbnail,
         List<GallerySectionViewModel> gallerySections,
         List<PublicationDeckGroupViewModel> deckGroups,
-        List<TagBadgeViewModel> tags) {
+        List<TagBadgeViewModel> tags,
+        TableViewModel members) {
 
     public DetailViewModel {
         tags = tags == null ? List.of() : List.copyOf(tags);
+    }
+
+    /** Creates the page of an entry without a member table. */
+    @SuppressWarnings("java:S107") // mirrors the record components
+    public DetailViewModel(
+            final NavContextViewModel nav,
+            final CatalogArea area,
+            final DetailHeader header,
+            final List<AttributeGroupViewModel> attributeGroups,
+            final List<RenderedProseSection> proseSections,
+            final Map<String, List<LinkedEntryViewModel>> embeddedGroups,
+            final List<PublicationLinkViewModel> publications,
+            final List<PublicationContentTile> contentTiles,
+            final PublicationThumbnailViewModel thumbnail,
+            final List<GallerySectionViewModel> gallerySections,
+            final List<PublicationDeckGroupViewModel> deckGroups,
+            final List<TagBadgeViewModel> tags) {
+        this(nav, area, header, attributeGroups, proseSections, embeddedGroups, publications, contentTiles, thumbnail,
+                gallerySections, deckGroups, tags, null);
     }
 
     public DetailViewModel(
@@ -53,33 +76,53 @@ public record DetailViewModel(
             final Map<String, List<LinkedEntryViewModel>> embeddedGroups,
             final List<PublicationLinkViewModel> publications) {
         this(nav, area, header, attributeGroups, proseSections, embeddedGroups, publications,
-                List.of(), null, List.of(), List.of(), List.of());
+                List.of(), null, List.of(), List.of(), List.of(), null);
     }
 
     public DetailViewModel withContentTiles(final List<PublicationContentTile> tiles) {
         return new DetailViewModel(nav, area, header, attributeGroups, proseSections, embeddedGroups,
-                publications, tiles, thumbnail, gallerySections, deckGroups, tags);
+                publications, tiles, thumbnail, gallerySections, deckGroups, tags, members);
     }
 
     public DetailViewModel withThumbnail(final PublicationThumbnailViewModel pubThumbnail) {
         return new DetailViewModel(nav, area, header, attributeGroups, proseSections, embeddedGroups,
-                publications, contentTiles, pubThumbnail, gallerySections, deckGroups, tags);
+                publications, contentTiles, pubThumbnail, gallerySections, deckGroups, tags, members);
     }
 
     public DetailViewModel withGallerySections(final List<GallerySectionViewModel> sections) {
         return new DetailViewModel(nav, area, header, attributeGroups, proseSections, embeddedGroups,
-                publications, contentTiles, thumbnail, sections == null ? List.of() : sections, deckGroups, tags);
+                publications, contentTiles, thumbnail, sections == null ? List.of() : sections, deckGroups, tags,
+                members);
     }
 
     public DetailViewModel withDeckGroups(final List<PublicationDeckGroupViewModel> groups) {
         return new DetailViewModel(nav, area, header, attributeGroups, proseSections, embeddedGroups,
-                publications, contentTiles, thumbnail, gallerySections, groups == null ? List.of() : groups, tags);
+                publications, contentTiles, thumbnail, gallerySections, groups == null ? List.of() : groups, tags,
+                members);
     }
 
     /** This page with the entry's tag badges (ADR-035). */
     public DetailViewModel withTags(final List<TagBadgeViewModel> badges) {
         return new DetailViewModel(nav, area, header, attributeGroups, proseSections, embeddedGroups,
-                publications, contentTiles, thumbnail, gallerySections, deckGroups, badges);
+                publications, contentTiles, thumbnail, gallerySections, deckGroups, badges, members);
+    }
+
+    /**
+     * This list detail page with the table of its members. The former link list of the members is removed, so the
+     * members appear only in the table.
+     *
+     * @param table the member table
+     * @return the page with the member table
+     */
+    public DetailViewModel withMembers(final TableViewModel table) {
+        Map<String, List<LinkedEntryViewModel>> others = new LinkedHashMap<>();
+        embeddedGroups.forEach((title, links) -> {
+            if (links.stream().noneMatch(link -> link.targetArea() == table.area())) {
+                others.put(title, links);
+            }
+        });
+        return new DetailViewModel(nav, area, header, attributeGroups, proseSections, Map.copyOf(others),
+                publications, contentTiles, thumbnail, gallerySections, deckGroups, tags, table);
     }
 
     public String thumbnailUrl() {

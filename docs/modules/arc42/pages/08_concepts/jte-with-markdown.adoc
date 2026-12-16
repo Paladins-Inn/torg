@@ -313,4 +313,21 @@ Publication detail pages (`codex/pages/detail.jte` for `CatalogArea.PUBLICATION`
 - **Sign-in-gated navigation**: Signed-out readers see readable, noninteractive cards (no `href`, link role, `tabindex`, or activation handler). Signed-in readers receive named links to `/{category}?publication={uuid}`.
 - **Authoritative GET filtering**: Product-bound category routes (`CodexCategoryController`, `filterPanel.jte`, `categoryResults.jte`) preserve `?publication={uuid}` across search, facets, sorting, and reloads, scope the result denominator to the publication, render `Publication unavailable` with zero matches for unknown or invalid values, and use full-page GETs to clear the publication or reset filters. Publication details and publication-filtered category pages set `hx-history="false"` to keep caller-dependent output out of htmx's client-side history cache.
 
+== List detail pages with member tables
+
+The detail page of a spell list, a miracle list, a power list, or a perk group (`codex/pages/detail.jte`) shows the
+sanitised prose of the list first. Below the `row g-4` block, the page shows the members in full width ({adr-021}):
+
+. a `<h2>` with the name of the member area, for example "Spells",
+. the status region `#catalog-status` for screen readers,
+. the filter panel `codex/fragments/filterPanel.jte`,
+. the results `#catalog-results` with `codex/fragments/categoryResults.jte`.
+
+The page uses the same fragments as the category page, so no second table implementation exists. The table view
+model `TableViewModel` carries a `basePath`: the canonical detail path of the list instead of the category path. The
+filter form, the sort links, the page links, and the reset links use it, so the slug and the UUID of a list render
+byte-identical pages. `CodexEntryDetailController` reads the members through `CatalogBrowseQuery.browseMembers`, which
+uses `RestrictedCatalogQuery` ({adr-019}). An htmx request with the target `#catalog-results` gets
+`codex/fragments/categoryResultsPartial.jte`, the results with the out-of-band count badge of the filter panel. The
+former link list of the members is removed.
 

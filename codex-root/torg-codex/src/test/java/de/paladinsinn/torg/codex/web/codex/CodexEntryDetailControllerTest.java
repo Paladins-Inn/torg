@@ -130,7 +130,8 @@ class CodexEntryDetailControllerTest {
 
         assertThat(bySlugHtml).isEqualTo(byUuidHtml);
         assertThat(bySlugHtml)
-                .contains("DRM-group-Core", ">Perks</div>", "href=\"/perks/drm-perk-core\"", ">DRM-perk-Core</a>")
+                .contains("DRM-group-Core", "aria-hidden=\"true\"></i>Perks", "href=\"/perks/drm-perk-core\"",
+                        ">DRM-perk-Core</a>")
                 .doesNotContain("DRM-perk-Aysle", "DRM-perk-Third", "DRM-perk-Unassigned");
     }
 

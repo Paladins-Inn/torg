@@ -91,6 +91,22 @@
         @endif
     </div>
 
+    @if(model.members() != null)
+        <section class="mt-4" aria-labelledby="member-table-heading">
+            <h2 id="member-table-heading" class="h4 mb-3">
+                <i class="bi ${model.members().area().icon()} me-2 text-primary" aria-hidden="true"></i>${model.members().area().displayName()}
+            </h2>
+
+            <div id="catalog-status" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></div>
+
+            @template.codex.fragments.filterPanel(filter = model.members().filterPanel())
+
+            <div id="catalog-results">
+                @template.codex.fragments.categoryResults(model = model.members())
+            </div>
+        </section>
+    @endif
+
     @for(int galleryIndex = 0; galleryIndex < model.gallerySections().size(); galleryIndex++)
         !{var gallerySection = model.gallerySections().get(galleryIndex);}
         @template.codex.fragments.imageGallery(section = gallerySection, galleryId = String.valueOf(galleryIndex))

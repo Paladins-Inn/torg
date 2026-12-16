@@ -56,6 +56,14 @@ We adopt **htmx** as the hypermedia-driven interactivity library for the {system
   A request without a valid `size` creates no session.
 * Sort, filter, and search URLs carry no `page`, so they return to the first page and keep the page size. A page
   number beyond the last page shows the last page, and a number below `1` or an invalid value shows the first page.
+8. **Member Tables of List Detail Pages**: The detail page of a spell list, a miracle list, a power list, or a perk
+   group shows the description of the list and below it the category table of its members. The page uses the same
+   filter panel and results fragments as the category page.
+* The table state stays on the detail URL, for example `/spell-lists/cantrips?sort=name&dir=desc`. For an htmx request
+  with the target `#catalog-results`, the detail route renders only the results fragment; the response carries
+  `Vary: HX-Request`. The restricted teaser and the not-found page stay full pages.
+* The list itself is a fixed filter. It never appears in a URL, the filter panel does not show it, and it does not
+  count as an active filter. The members start sorted by name, and the pagination of item 7 applies.
 
 == Benefits for {system}
 
@@ -125,6 +133,8 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-16
+| List detail pages show their members in the category table, with the table state on the detail URL.
 | 2026-12-16
 | Catalog tables with more than `250` matching entries are paginated, with a page size for the whole session.
 | 2026-12-14

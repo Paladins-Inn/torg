@@ -134,9 +134,25 @@ public class CodexViewMapper {
      * @param pageRequest    requested page and page size
      * @return the table view model
      */
-    @SuppressWarnings("unchecked")
     public TableViewModel toTableViewModel(final CatalogBrowseResult result, final Authentication authentication,
                                            final CatalogPageRequest pageRequest) {
+        return toTableViewModel(result, authentication, pageRequest, result.area().canonicalPath());
+    }
+
+    /**
+     * Maps a browse result to a table view model that a page with the path {@code basePath} shows, for example the
+     * member table of a list detail page. The filter, sort, page, and reset links of the table lead to
+     * {@code basePath}.
+     *
+     * @param result         sorted and filtered browse result
+     * @param authentication caller (nullable)
+     * @param pageRequest    requested page and page size
+     * @param basePath       path of the page that shows the table, without query
+     * @return the table view model
+     */
+    @SuppressWarnings("unchecked")
+    public TableViewModel toTableViewModel(final CatalogBrowseResult result, final Authentication authentication,
+                                           final CatalogPageRequest pageRequest, final String basePath) {
         CatalogArea area = result.area();
         CatalogFilterCriteria criteria = result.appliedCriteria();
         CatalogCategoryDescriptor<CatalogEntry> descriptor =
@@ -160,7 +176,7 @@ public class CodexViewMapper {
 
         String publicationParam = toPublicationParam(criteria.publication());
         String clearPublicationUrl = publicationParam != null
-                ? buildCategoryUrl(area.canonicalPath(), criteria, null, criteria.sortKey(), criteria.direction())
+                ? buildCategoryUrl(basePath, criteria, null, criteria.sortKey(), criteria.direction())
                 : null;
 
         // The badge of the collapsible facets counts the selected options that the panel shows; the search
@@ -169,7 +185,7 @@ public class CodexViewMapper {
         int activeFacetCount = FilterPanelViewModel.countSelected(
                 result.availableCosms(), groupingFacets, result.availableTags());
         FilterPanelViewModel filterPanel = new FilterPanelViewModel(
-                area.canonicalPath(),
+                basePath,
                 criteria.query(),
                 result.availableCosms(),
                 groupingFacets,
@@ -188,7 +204,7 @@ public class CodexViewMapper {
         };
 
         List<ColumnHeaderViewModel> headers = descriptor.columns().stream()
-                .map(col -> toColumnHeader(area, col, criteria))
+                .map(col -> toColumnHeader(basePath, col, criteria))
                 .toList();
 
         List<ResolvedEntry> entries = result.entries();
@@ -200,7 +216,7 @@ public class CodexViewMapper {
             int page = Math.min(pageRequest.page(), totalPages);
             int from = (page - 1) * limit;
             int to = Math.min(from + limit, matching);
-            pagination = toPagination(area, criteria, pageRequest, page, totalPages, from + 1, to, matching);
+            pagination = toPagination(basePath, criteria, pageRequest, page, totalPages, from + 1, to, matching);
             entries = entries.subList(from, to);
         }
 
@@ -219,12 +235,13 @@ public class CodexViewMapper {
                 result.totalAccessibleInCategory(),
                 pubStatus,
                 toPublicationCards(area, entries, authentication),
-                pagination);
+                pagination,
+                basePath);
     }
 
     /** Builds the pagination bar; page links repeat {@code size} only if the reader chose it in this request. */
     private PaginationViewModel toPagination(
-            final CatalogArea area,
+            final String basePath,
             final CatalogFilterCriteria criteria,
             final CatalogPageRequest pageRequest,
             final int page,
@@ -232,7 +249,6 @@ public class CodexViewMapper {
             final int from,
             final int to,
             final int matching) {
-        String basePath = area.canonicalPath();
         String publicationParam = toPublicationParam(criteria.publication());
         String size = pageRequest.explicitSize() ? pageRequest.size() : null;
         List<PageLink> links = new ArrayList<>();
@@ -622,7 +638,7 @@ public class CodexViewMapper {
     }
 
     private ColumnHeaderViewModel toColumnHeader(
-            final CatalogArea area,
+            final String basePath,
             final ColumnDescriptor<CatalogEntry> col,
             final CatalogFilterCriteria criteria) {
         if (!col.sortable()) {
@@ -630,7 +646,7 @@ public class CodexViewMapper {
         }
         boolean active = col.key().equalsIgnoreCase(criteria.sortKey());
         SortDirection nextDir = active ? criteria.direction().toggled() : SortDirection.ASC;
-        String sortUrl = buildSortUrl(area.canonicalPath(), criteria, col.key(), nextDir);
+        String sortUrl = buildSortUrl(basePath, criteria, col.key(), nextDir);
         return new ColumnHeaderViewModel(
                 col.key(),
                 col.header(),

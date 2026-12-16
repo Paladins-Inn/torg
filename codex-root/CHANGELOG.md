@@ -33,6 +33,11 @@ Bugfixes and Chores (constitution, section 7); commits follow Conventional Commi
   page links and an **Entries per page** selector, and htmx page updates with `hx-push-url`. A valid `size` is stored
   as session attribute `torg.codex.catalog.pageSize` and applies to all tables of the session (ADR-027); reading
   without a size choice creates no session.
+* The detail pages of spell lists, miracle lists, power lists, and perk groups show their members in the category
+  table of the member area below the description (ADR-021, ADR-040), with the shared filter panel and results
+  fragments. Sorting, search, filters, and pages stay on the detail URL; htmx table updates get the results fragment
+  with `Vary: HX-Request`. The list is a fixed, hidden filter, the members start sorted by name, and every request
+  counts one view of the list. The former link list of the members is removed.
 
 ### Bugfixes
 
