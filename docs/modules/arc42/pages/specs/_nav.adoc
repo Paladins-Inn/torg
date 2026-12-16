@@ -1,3 +1,4 @@
 // Add new entries on top.
+**** xref:specs/pagination-safe-catalog-tests.adoc[]
 **** xref:specs/lean-application-image.adoc[]
 **** xref:specs/feature-list-view-design.adoc[]

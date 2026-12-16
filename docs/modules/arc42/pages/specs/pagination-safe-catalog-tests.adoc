@@ -1,0 +1,242 @@
+= Pagination-Safe Catalog Table Tests
+include::partial$config.adoc[]
+
+This page describes how the tests of the reader catalog tables stay meaningful now that tables with more than `250`
+entries are paginated. It explains why censoring and paging fit together, records the reasons, the scope, the chosen
+approach, and the decisions, and lists the tests that need attention. Builders use it to plan and to implement the
+work later.
+
+== Intent
+
+Catalog tables and the publication tiles show one page of entries when more than `250` entries match
+(xref:specs/feature-list-view-design.adoc[List View Design], {adr-021}). Many web tests open a table and check which
+entries it contains. Paging changes what these checks prove:
+
+* **Local runs and CI check different data.** CI loads only the public free-tier fixtures, so no area has more than
+  `250` entries and no table pages. A local checkout also loads the git-ignored proprietary data. There, `/items`
+  has `276` free entries, and a reader who owns more products sees more than `250` threats, items, or perks. The
+  same test can pass in CI and fail locally.
+* **Presence checks fail.** When local data pushes a seeded fixture such as `DRM-item-Core` past the first page, a
+  check that expects the fixture in the table fails. This happened in
+  `CodexWebUiDifferentialTest.enforcesDifferentialDrmInTablesPurchaseTeasersAndUnassignedFailClosedAcrossAllAreas`
+  for the Aysle owner on `/items`.
+* **Absence checks pass without proof.** A censoring test asserts that a gated entry is not in the table. On a paged
+  table, the check also passes when the entry is only on another page. The test then proves nothing, and nobody
+  notices.
+* **No test walks the pages.** No test checks that all pages together contain exactly the accessible entries: none
+  lost, none twice, and no gated entry on any page.
+
+== Censoring and Paging
+
+Censoring and paging are compatible. Paging stays in the web adapter. This section gives the reasons.
+
+=== How a Table Page Is Built
+
+. `CatalogBrowseService` reads the entries only from the restricted source, `source.findAllWithUsage()` or
+  `source.peekAll()` through `RestrictedCatalogQuery` ({adr-019}). Entries the reader may not see are removed here.
+. Search, facets, and tags filter this censored list. The service then sorts it by name.
+. `CodexViewMapper` cuts the requested page out of `CatalogBrowseResult.entries()`. This list holds only accessible
+  entries.
+. The censor masks the gated passages of the visible rows, as before.
+
+=== Consequences
+
+* **No leak.** A censored entry never reaches the web adapter, so it cannot appear on any page.
+* **Correct counts.** "Showing 101–200 of 612" and the threshold of `250` count only the entries the reader may see.
+  Censoring therefore decides whether a table pages at all. This is intended.
+* **Nothing lost.** The pages are consecutive slices of one sorted, censored list.
+
+=== When Paging Moves to the Application Layer
+
+Paging belongs in the application layer only in one of these cases:
+
+. **A second adapter needs paging**, for example the REST API or Discord. The rule must then not exist twice.
+  `CatalogBrowseQuery` would take a page request and return the page and the total.
+. **The database pages** with `LIMIT` and `OFFSET` to save memory. Today the service reads all entries from the
+  in-memory cache, so this would save nothing. It would also work only if the DRM filter moved into the SQL query.
+  That is a large change to {adr-019} and the most likely place for a leak.
+
+Neither case applies today. The threshold of `250` and the page bar are a display rule of the web reader, so the web
+adapter is the right place for them ({adr-021}).
+
+=== What Follows for the Tests
+
+The risk lies in the tests, not in the architecture:
+
+* The paging logic is tested deterministically with synthetic data (`CatalogPaginationTest`).
+* Censoring is proven in the service and in the differential web tests.
+* A web test that checks the entries of a table MUST narrow the table to its seeded data. Otherwise the amount of
+  local data decides what the test checks.
+
+== Goals
+
+. Every test that checks which entries a catalog table contains checks the complete table, independent of the
+  amount of loaded data.
+. One reference test shows how censoring changes the paging of the same table and proves that the pages together
+  contain exactly the accessible entries.
+. The tests that are at risk are known, ranked, and adapted one group at a time.
+
+== Non-Goals
+
+* Paging does not move to the application layer.
+* Production code does not change.
+* Local test runs keep loading the proprietary data. Tests treat newly added proprietary data as always present.
+
+== Anti-Goals
+
+The work fails, even if it technically works, if one of these happens:
+
+* A censoring test passes because the gated entry is on another page, not because it is censored.
+* Tests are changed in bulk without a failure or a concrete risk, or without the approval of the project owner.
+* A test depends on the number of proprietary entries, for example on the page on which a fixture lands.
+
+== Constraints
+
+* Tests of gated content show an output difference between two ownership states on known gated data. Old tests
+  change only with the approval of the project owner, within their purpose, and are never deleted (constitution,
+  section VIII).
+* Tests MUST pass with the public free-tier fixtures alone. The proprietary CSV files are git-ignored.
+* Seeded test data uses the pattern of `src/test/resources/sql/catalog-drm-seed.sql`: its own id prefix, a cleanup
+  script, and class-level `@Sql` before and after the test class.
+* All code keeps 100 % line, branch, and method coverage ({adr-039}).
+
+== Approaches
+
+The following table compares the approaches that were considered.
+
+.Approaches for Pagination-Safe Tests
+[cols="<.<1h,<.<3a,<.<3a", options="header", frame="topbot", grid="rows"]
+|===
+| Approach | Description | Assessment
+
+| Keep the proprietary data out of tests
+| The test profile skips the proprietary data loads. A separate opt-in run covers the real data.
+| Rejected. Results become reproducible, but this reverses the decision that tests treat proprietary data as always
+present.
+
+| Narrow each table test to its seeded data
+| A test that checks table entries filters the table to its fixtures (`q`, `publication`, or `tag`) or requests
+`size=all`.
+| Chosen. Works with any amount of data and keeps each test's purpose.
+
+| Test paging and censoring where they meet
+| Paging is tested in the mapper with synthetic data. One web test proves the interplay with seeded gated data.
+| Chosen as a complement. `CatalogPaginationTest` already covers the mapper. The reference test covers the interplay.
+|===
+
+== Decisions
+
+=== Rule for Table Tests
+
+* A test that asserts the presence or absence of entries in a catalog table or in the publication tiles MUST make
+  the table complete. It narrows the table to seeded data with `q`, `publication`, or `tag`, or requests
+  `size=all`.
+* A filter is preferred: it keeps the test independent of the proprietary data and of the page size.
+* An old test is adapted only when it fails, or when its data can pass `250` entries. Each change needs the
+  approval of the project owner.
+
+=== Approved Change
+
+The two table requests of
+`CodexWebUiDifferentialTest.enforcesDifferentialDrmInTablesPurchaseTeasersAndUnassignedFailClosedAcrossAllAreas`
+(anonymous and Aysle owner) request `size=all`. This change belongs to the pagination package.
+
+=== Reference Test `CatalogPaginationCensoringTest`
+
+**Use case:** the same filtered table pages for the owner but not for the anonymous reader, because censoring decides
+how many entries count towards the threshold.
+
+**Seed** `catalog-pagination-drm-seed.sql` with `catalog-pagination-drm-cleanup.sql`, own id prefix, item names with
+the unique prefix `PGN-item-`, generated with PostgreSQL `generate_series`:
+
+* `245` items of `core-rulebook`.
+* `20` items of `sourcebook-aysle` and `drm-third-product`, with names between the free ones.
+* Five items of `drm-third-product` only.
+* Five items without a product (fail closed).
+
+**Checks**, every request with `q=PGN-item`:
+
+. The anonymous reader gets no page bar and exactly the `245` free items, and none of the `30` others.
+. The Aysle owner with `size=50` gets a page bar with six pages. Following the **next** link from page one to page
+  six collects exactly the `265` accessible items, sorted by name, without duplicates.
+. No `drm-third-product` item and no item without a product appears on any page. The last page reads
+  "Showing 251–265 of 265".
+
+=== Inventory
+
+The following table lists the tests that check the entries of a catalog table, ranked by risk. Line numbers refer to
+commit `e8b3e76`. Paths are relative to `codex-root/torg-codex/src/test/java/de/paladinsinn/torg/codex/`.
+
+.Tests That Check Catalog Table Entries
+[cols="<.<1h,<.<3a,<.<3a", options="header", frame="topbot", grid="rows"]
+|===
+| Risk | Test | Proposed Adaptation
+
+| High
+| `web/codex/CodexCategoryBrowseControllerTest`
+`everyCategoryRendersTabularViewWithVaryHeaderDrmFilteringAndUsageIncrement`: request at line 119, presence and
+absence checks at lines 131–138 for all 18 areas without a filter.
+| Add `q=DRM-` to the request, or `size=all`.
+
+| High
+| `web/codex/CodexWebUiDifferentialTest` `embeddedListsShowAysleChildren…` (lines 169–178) and
+`web/codex/AsyncLibraryAccessTest` (lines 178 and 213): list detail pages, which get a paged member table with the
+list detail pages package.
+| Check after that package. The lists are small, so no change is expected.
+
+| Medium
+| `web/codex/PublicationOverviewTilesTest`: absence checks on `/publications` (lines 89–123). There are `76`
+publications today.
+| Add `size=all` or a `q` filter to the absence checks.
+
+| Low
+| `web/codex/CodexCategoryBrowseControllerTest` (lines 160 and 217–290), `web/codex/AsyncLibraryAccessTest`
+(lines 175–228), `web/codex/PublicationContentTilesTest` (lines 185–195), `web/admin/EditorialTagsIT`
+(lines 97–99), and `web/admin/EditorialCatalogIT` (lines 377–379): narrowed by `q`, `publication`, or `tag`.
+| None while the filter keeps the table below `250` entries.
+
+| Low
+| `web/admin/EditorialLinkStabilityIT` (lines 74–136): presence checks on unfiltered `/spells`, `/spell-lists`, and
+`/perks`.
+| Add a filter when spells or perks can pass `250` entries for the test user.
+
+| Low
+| `web/codex/DeckCensoringDifferentialTest` (lines 88–91, `21` decks) and
+`web/codex/ShardPossibilitiesTokenTest` (lines 76–96, about `70` shards).
+| None.
+|===
+
+Tests that open a table but check no entries are safe, for example `CatalogFilterPanelTest`,
+`CatalogAccessibilityTest`, `WebPageMetricsTest`, `UserRequestTelemetryTest`, and `CatalogRoutesIT`.
+
+== Work Packages
+
+Each package is one commit after the approval of the project owner.
+
+.Work Packages
+[cols="<.<1h,<.<4a,<.<2a", options="header", frame="topbot", grid="rows"]
+|===
+| Package | Content | Depends on
+
+| T1
+| Reference test `CatalogPaginationCensoringTest` with its seed and cleanup scripts.
+| Pagination package
+
+| T2
+| High-risk tests: `CodexCategoryBrowseControllerTest`, and a check of the embedded list tests.
+| T1, list detail pages package
+
+| T3
+| Medium-risk tests: `PublicationOverviewTilesTest`.
+| T1
+
+| T4
+| Review of the low-risk tests when the data of their areas grows.
+| T1
+|===
+
+== Left to the Builder
+
+* The exact names, ids, and interleaving of the seeded `PGN-item-` entries.
+* Whether a test uses a filter or `size=all`, as long as the rule above holds.
+* How the reference test reads the row names and the **next** link from the HTML.
