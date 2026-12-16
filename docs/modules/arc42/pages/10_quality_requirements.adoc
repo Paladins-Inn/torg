@@ -124,6 +124,8 @@ The Discord user id of the bot is personal data: it is kept only in memory with 
 |[[US03,Accessible (US03)]] **US03**
 |The system should be as accessible as possible.
 This includes following the {w3c01} and the {eu-barrierefreiheit}.
+For example, a reader opens and closes the filters of a catalog table with the keyboard and without JavaScript, and a
+screen reader reads the number of active filters (xref:08_concepts/accessability.adoc[]).
 
 |[[US04,Ready for tablet usage (US04)]] **US04**
 |The system should be usable on tablets as well as on desktop computers.

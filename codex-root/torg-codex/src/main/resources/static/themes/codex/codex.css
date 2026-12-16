@@ -311,6 +311,24 @@ body.codex-reader-theme {
     width: auto;
 }
 
+/* Collapsible facets of the catalog filter panel: a native <details> disclosure (ADR-020) */
+.codex-filter-summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    cursor: pointer;
+    list-style: none;
+}
+.codex-filter-summary::-webkit-details-marker {
+    display: none;
+}
+.codex-filter-chevron {
+    transition: transform 120ms ease-in;
+}
+.codex-filter-facets[open] > .codex-filter-summary .codex-filter-chevron {
+    transform: rotate(180deg);
+}
+
 /* Clearance level Greek symbol badge */
 .clearance-badge {
     font-family: Georgia, "Times New Roman", serif;

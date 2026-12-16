@@ -2956,6 +2956,7 @@ class FilterFacetDescriptor {
 
 class FilterPanelViewModel {
 	{field} -actionPath : String
+	{field} -activeFacetCount : int
 	{field} -clearPublicationUrl : String
 	{field} -hasActiveFilters : boolean
 	{field} -publicationParam : String
@@ -2963,11 +2964,15 @@ class FilterPanelViewModel {
 	{field} -sortDir : String
 	{field} -sortKey : String
 	{method} +actionPath () : String
+	{method} +activeFacetCount () : int
 	{method} +clearPublicationUrl () : String
 	{method} +cosms () : List
+	{method}  {static} -countSelected ( options : List ) : int
+	{method}  {static} +countSelected ( cosms : List , groupingFacets : List , tags : List ) : int
 	{method} +equals ( o : Object ) : boolean
 	{method} +groupingFacets () : List
 	{method} +hasActiveFilters () : boolean
+	{method} +hasFacets () : boolean
 	{method} +hashCode () : int
 	{method} +publicationParam () : String
 	{method} +searchQuery () : String

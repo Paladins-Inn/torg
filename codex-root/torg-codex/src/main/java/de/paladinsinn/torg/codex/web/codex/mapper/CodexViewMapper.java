@@ -141,17 +141,23 @@ public class CodexViewMapper {
                 ? buildCategoryUrl(area.canonicalPath(), criteria, null, criteria.sortKey(), criteria.direction())
                 : null;
 
+        // The badge of the collapsible facets counts the selected options that the panel shows; the search
+        // text and the publication filter stay outside of it.
+        List<GroupingFacetGroup> groupingFacets = List.copyOf(groupingGroups);
+        int activeFacetCount = FilterPanelViewModel.countSelected(
+                result.availableCosms(), groupingFacets, result.availableTags());
         FilterPanelViewModel filterPanel = new FilterPanelViewModel(
                 area.canonicalPath(),
                 criteria.query(),
                 result.availableCosms(),
-                List.copyOf(groupingGroups),
+                groupingFacets,
                 criteria.sortKey(),
                 criteria.direction().paramValue(),
                 criteria.hasActiveFilters(),
                 publicationParam,
                 clearPublicationUrl,
-                result.availableTags());
+                result.availableTags(),
+                activeFacetCount);
 
         PublicationFilterStatus pubStatus = switch (result.publicationSelection()) {
             case PublicationSelection.None ignored -> null;

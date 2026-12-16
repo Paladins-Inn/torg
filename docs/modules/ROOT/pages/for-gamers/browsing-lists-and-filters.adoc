@@ -1,0 +1,36 @@
+= Browsing Lists and Filters
+include::partial$config.adoc[]
+:description: How to search and filter the lists of the {system} web reader, such as spells, perks, or items.
+
+The web reader of {system} shows each area, such as spells, perks, or items, as a list. This page explains how you
+find entries in such a list. You see only the entries of the publications that you own and the free content of the
+Core Rules.
+
+== Filters
+
+Above each list is the filter panel. The panel has two parts:
+
+* The search field and **Reset** are always visible. Type a part of a name into the search field, and the list
+  shows only the matching entries.
+* The filters, such as clearance, cosm, or tag, are below **Filters**. They are hidden until you open them.
+
+To use the filters:
+
+. Click **Filters**. The filters appear.
+. Select the values that you want, for example the clearance "α (Alpha)" or the cosm "Aysle". The list changes at
+  once.
+. Click **Filters** again to hide the filters. The selected values stay active.
+
+With the keyboard, move the focus to **Filters** with the Tab key and press Enter or Space to open or close it.
+
+The number next to **Filters** shows how many filter values are active. It counts each selected clearance, cosm,
+tag, and other value. The text in the search field does not count. Without active filter values, the number is not
+shown.
+
+If filter values are active when the page loads, the filters are already open. This happens, for example, when you
+open a link that a friend shared with you.
+
+To remove all filters and the search text, click **Reset**.
+
+TIP: The address of the page contains your search and your filters. Bookmark it or share it to return to the same
+list later.

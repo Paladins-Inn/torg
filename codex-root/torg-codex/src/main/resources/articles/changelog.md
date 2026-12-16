@@ -7,6 +7,8 @@ id: b3a08d46-d21c-48f4-a733-db747f9051f3
 * The operators now measure whether the Codex answers within the promised response times.
 * Support can follow the steps of one visit in the logs, so problems you report are easier to trace.
 * The Codex counts how often each article is read, so we can see which articles help you most.
+* The filters above each list fold away behind **Filters**, so the list starts higher on the page. The search field
+  stays visible, and a number next to **Filters** shows how many filters are active.
 
 ## Version 1.4.0 (2026-12-15)
 * Sign-ins can be kept outside the application, so they survive restarts and work on every server of the Codex.

@@ -17,6 +17,10 @@ Bugfixes and Chores (constitution, section 7); commits follow Conventional Commi
   time SLAs for web, API, and Discord.
 * Reader views of the file-based articles are counted per article as `torg.codex.article.views{slug}` (ADR-045).
   Only existing articles are counted, so the tag values stay bounded by the article files.
+* The facets of the reader filter panel collapse into a native `<details>` disclosure (ADR-020). The search field,
+  the loading indicator, and **Reset** stay visible; the summary **Filters** shows the number of active facet and tag
+  values, and htmx result updates refresh it with an out-of-band swap. The panel is open when a value is active.
+  Clearance and cosm stand side by side from the `md` breakpoint.
 
 ### Bugfixes
 

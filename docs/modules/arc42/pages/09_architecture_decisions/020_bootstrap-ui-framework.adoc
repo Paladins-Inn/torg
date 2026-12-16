@@ -49,6 +49,13 @@ We adopt **Bootstrap 5** as the CSS and UI component framework, paired with **Bo
    It has its own JTE layout (`layout/page.jte`, sidebar, footer) and its own theme `themes/dcis/dcis.css`. The DCIS
    MUST NOT use `codex.web`; it copies shared static helpers, such as `csrf.js`. Its texts come from resource bundles
    ({adr-044}).
+6. **Native Disclosure for the Reader Filter Panel**: The facets of the catalog filter panel are inside a native
+   `<details>` element (`#catalog-filter-facets`). Its `<summary>` shows **Filters** and a count badge
+   (`#catalog-filter-count`) with the number of active facet and tag values. The search field, the loading
+   indicator, and **Reset** stay outside the element and always visible. The panel is open when at least one facet or
+   tag value is active. We use the native element instead of Bootstrap's `collapse` for two reasons:
+* It opens and closes without JavaScript. Bootstrap's `collapse` needs JavaScript to open.
+* Browsers give it the keyboard operation and the expanded or collapsed state for screen readers.
 
 == Benefits for {system}
 
@@ -112,6 +119,8 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-16
+| The facets of the reader filter panel are inside a native `<details>` disclosure with a count badge.
 | 2026-12-14
 | Extended the scope to the DCIS UI.
 | 2026-11-15

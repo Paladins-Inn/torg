@@ -12,7 +12,8 @@ import java.util.List;
 
 /**
  * Complete view model for both full-page category tables ({@code codex/pages/category.jte}) and
- * htmx partial table updates ({@code codex/fragments/categoryResults.jte}). The publication overview renders
+ * htmx partial table updates ({@code codex/fragments/categoryResultsPartial.jte}, which wraps
+ * {@code codex/fragments/categoryResults.jte}). The publication overview renders
  * {@link #publicationCards()} as tiles instead of the table.
  *
  * @param nav                  shared global navigation model

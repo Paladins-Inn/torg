@@ -81,8 +81,9 @@ public class CodexCategoryController {
         response.setHeader(HttpHeaders.CACHE_CONTROL, "private, no-store");
 
         if (CatalogPages.isPartialResultsRequest(request)) {
+            // The results plus the out-of-band count badge of the filter panel.
             //noinspection SpringMVCViewInspection
-            return "codex/fragments/categoryResults";
+            return "codex/fragments/categoryResultsPartial";
         }
         //noinspection SpringMVCViewInspection
         return "codex/pages/category";
