@@ -4,6 +4,17 @@ All notable changes of the build parent of `core-root`, `codex-root`, `dcis-root
 `torg-data-closed` (ADR-048). release-please writes the entries of each release from the Conventional Commits. The
 entries up to the first automated release were written by hand.
 
+## [1.0.0](https://github.com/Paladins-Inn/torg/compare/torg-parent/v1.0.0-SNAPSHOT...torg-parent/v1.0.0) (2026-12-16)
+
+
+### ⚠ BREAKING CHANGES
+
+* modules and consumers build on torg-parent and import the BOMs; torg-root is no parent any more.
+
+### Build
+
+* build parent torg-parent and BOMs for the release components ([4707b2b](https://github.com/Paladins-Inn/torg/commit/4707b2ba189a9e5bbc8b64634e22669892854496))
+
 ## 1.0.0 (Changes Recorded by Hand Before the Release Automation)
 
 ### Features
