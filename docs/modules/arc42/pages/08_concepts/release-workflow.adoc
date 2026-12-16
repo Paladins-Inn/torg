@@ -2,8 +2,9 @@
 include::partial$config.adoc[]
 
 This concept describes how a change travels from a developer to the published artefacts and images, how a release
-is built, and how the next development phase starts. {adr-048} decides the release automation with release-please,
-and {adr-047} decides the data images. The process diagrams use BPMN, and Kroki renders them. Their sources lie in
+is built, and how the next development phase starts. It also separates software releases from data releases and
+shows which changes need which releases. {adr-048} decides the release automation with release-please, and {adr-047}
+decides the data images. The process diagrams use BPMN, and Kroki renders them. Their sources lie in
 `images/bpmn/release-workflow/` of this module.
 
 == Roles
@@ -24,14 +25,26 @@ checks in a new commit.
 `release-please-config.json` after a first release, and starts the workflows of the private repository
 `torg-data-closed`.
 
+| Git
+| Holds the repositories `Paladins-Inn/torg` and `Paladins-Inn/torg-data-closed`: the branch `main` with the POMs
+and the version files, and the tags `<component>/v<version>`.
+
 | GitHub.com
-| Runs the workflows of the repositories `Paladins-Inn/torg` and `Paladins-Inn/torg-data-closed`, holds the Maven
-artefacts in GitHub Packages, and holds the tags and the GitHub releases.
+| Runs the workflows, holds the pull requests and the GitHub releases, and holds the Maven artefacts in GitHub
+Packages.
 
 | quay.io
 | Stores the container images: the public images in the namespace `paladinsinn` and the images with protected
 content in the private namespace `klenkes74`.
 |===
+
+The diagrams also show the following BPMN elements:
+
+* A **data object** (a page with a folded corner) is a file that a task reads or writes, for example the POMs or a
+  pull request.
+* A **data store** (a cylinder) is a place that keeps artefacts, for example GitHub Packages or a namespace of
+  quay.io.
+* A **text annotation** (a bracket with text) gives the version that a step sets.
 
 == Versions, Tags, and Images
 
@@ -40,6 +53,44 @@ and `dcis-root` ({adr-048}). Each component has its own version, its own tag `<c
 changelog. Between two releases, a component has the next patch version with the suffix `-SNAPSHOT`, for example
 `1.5.1-SNAPSHOT` after the release `1.5.0`. release-please sets every version, including the version files
 `<module>-version.properties` of the data modules. Nobody changes a version of this repository by hand.
+
+=== Version Notation
+
+The page writes a version as `x.y.z` and marks a computed part with angle brackets, for example `x.y.<z+1>`. The
+last release of the component is `x.y.z`. The commit types since that release decide the next release version: `fix`
+raises the patch version, `feat` the minor version, and `!` or a `BREAKING CHANGE:` footer the major version. The
+following table shows the versions of one release cycle, generic and with the example `1.6.23` as the last release.
+
+.Versions of One Release Cycle
+[cols="<.<2h,<.<2m,<.<2m,<.<2m", options="header", frame="topbot", grid="rows"]
+|===
+| Phase | `fix` only | with `feat` | with `!`
+
+| Development
+3+| x.y.<z+1>-SNAPSHOT +
+1.6.24-SNAPSHOT
+
+| Release
+| x.y.<z+1> +
+1.6.24
+| x.<y+1>.0 +
+1.7.0
+| <x+1>.0.0 +
+2.0.0
+
+| Next development
+| x.y.<z+2>-SNAPSHOT +
+1.6.25-SNAPSHOT
+| x.<y+1>.1-SNAPSHOT +
+1.7.1-SNAPSHOT
+| <x+1>.0.1-SNAPSHOT +
+2.0.1-SNAPSHOT
+|===
+
+The snapshot version always names the next patch. A `feat` commit therefore leads from `1.6.24-SNAPSHOT` to the
+release `1.7.0`, not to `1.6.24`.
+
+=== Image Tags
 
 Every image workflow tags an image with the version of its module, with the version and the short commit SHA, and
 with `latest`. A snapshot build therefore pushes tags such as `1.5.1-SNAPSHOT`, `1.5.1-SNAPSHOT-<sha>`, and
@@ -90,6 +141,118 @@ Each workflow of `Paladins-Inn/torg` starts only for changes of its inputs. Its 
 and POMs of the modules that it builds, its Dockerfile, the parents, the BOMs, and the build setup. A change of tests,
 data modules of other systems, or documentation starts no image build.
 
+== Software Releases and Data Releases
+
+A **software release** is the release of a release component in `Paladins-Inn/torg`. release-please creates it from
+the Conventional Commits. It sets one version for every module of the component: the application, its libraries,
+and its data modules `<system>-data`, `<system>-data-open`, and `<system>-data-test`. It publishes the Maven
+artefacts, the application image, the schema image `<system>-data-schema`, and the open data image
+`<system>-data-open`.
+
+A **data release** is the release of the protected data in `Paladins-Inn/torg-data-closed`. The release manager
+starts it by hand. It builds the closed data image `<system>-data-closed` `FROM` the open data image of the same
+version. Its version is set by hand: today it follows the version of the software release that it builds on.
+
+The following table compares both kinds of release.
+
+.Software Release and Data Release
+[cols="<.<2h,<.<4a,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| | Software release | Data release
+
+| Repository
+| `Paladins-Inn/torg`
+| `Paladins-Inn/torg-data-closed`
+
+| Start
+| merge of the release pull request
+| manual start of `<system>-data-closed.yml`
+
+| Version
+| release-please, from the commit types
+| by hand, checked against the POM by a guard
+
+| Content
+| code, schema changelogs, open data
+| protected data, gated assets, protected articles
+
+| Images
+| `quay.io/paladinsinn/...` (public)
+| `quay.io/klenkes74/<system>-data-closed` (private)
+
+| Needed for
+| every change of code, schema, or open data that shall reach production
+| every change of the protected data, and every software release that changes the schema or the open data
+|===
+
+A schema image declares no compatibility of its own. A data image declares the schema versions that it applies to in
+the property `torg.data.schema-versions`, for example `[1.5.0,1.6.0)`, and the database updater refuses any other
+schema version ({adr-047}). A data release is therefore needed only when the protected data changes, or when the
+schema or the open data of a software release changes. A software release without such a change can run with the
+existing closed data image, as long as its schema version lies in the declared range.
+
+== Changes and the Releases They Need
+
+A change reaches production only with a release of its own component and with a release of every component that
+builds on it. The following table shows which releases a change needs. The release pull request of a component
+writes its new version into the components that use it (extra files of release-please). Such a commit has the type
+`chore`, so it does not start a release of these components by itself.
+
+.Changes and the Releases They Need
+[cols="<.<2h,<.<3a,<.<3a", options="header", frame="topbot", grid="rows"]
+|===
+| Change in | Release of | Then a release of
+
+| `torg-parent`
+| `torg-parent`
+| `core-root`, `codex-root`, `dcis-root`, and a data release, when the change affects their build or their
+artefacts
+
+| `spring-boot-starter-parent`
+| `spring-boot-starter-parent`
+| `codex-root` and `dcis-root` (the applications `torg-codex` and `dcis`)
+
+| `core-root` (`torg-domain`, `torg-application`, `torg-images`, `torg-i18n`, `torg-observability`)
+| `core-root`
+| `codex-root` and `dcis-root`; a change of the `torg-images` changelog also needs a data release
+
+| `codex-domain`
+| `codex-root`
+| `dcis-root` (`dcis-domain` uses it) and a data release (the checks of `codex-data-closed` use it)
+
+| `codex-application`, `torg-codex`
+| `codex-root`
+| ./.
+
+| `codex-data` (schema changelogs, persistence)
+| `codex-root`
+| a data release of `codex-data-closed`, when the schema changes
+
+| `codex-data-open` (open data)
+| `codex-root`
+| a data release of `codex-data-closed`, because it builds `FROM` the open data image
+
+| `codex-data-test`
+| `codex-root` (with the next regular release)
+| ./.
+
+| `dcis-domain`, `dcis-application`, `dcis`
+| `dcis-root`
+| ./.
+
+| `dcis-data`, `dcis-data-open`
+| `dcis-root`
+| a data release of `dcis-data-closed`
+
+| protected data in `torg-data-closed`
+| ./.
+| a data release of the changed system
+|===
+
+Release the components in the order of their dependencies: `torg-parent`, `spring-boot-starter-parent`, `core-root`,
+`codex-root`, and `dcis-root`, then the data releases. A release MUST NOT depend on a `-SNAPSHOT` version
+({adr-048}).
+
 == Development Push
 
 During development, every push to `main` publishes snapshots. The following diagram shows the flow.
@@ -109,11 +272,14 @@ The developer works in the following steps:
   every push.
 . Commit with a Conventional Commit message and a sign-off, and push to `main`.
 
-GitHub.com then runs the workflows whose path filters match:
+Git adds the commit to `main`. The POMs and the version files keep the development version `x.y.<z+1>-SNAPSHOT`,
+for example `1.6.24-SNAPSHOT`. GitHub.com then runs the workflows whose path filters match:
 
 * `maven-packages.yml` publishes the snapshots to GitHub Packages.
 * The image workflows build the images, run their checks and smoke tests, and push the snapshot images to quay.io.
-* `release-please.yml` updates the release pull request of every component that the commit changes.
+* `release-please.yml` updates the release pull request of every component that the commit changes. The release
+  pull request names the next release version, for example `1.6.24`, `1.7.0`, or `2.0.0` (see
+  <<_version_notation>>).
 
 If a check fails, the developer fixes the failure in a new commit on `main`. The release manager reads the release
 pull requests and decides when a component is released.
@@ -149,13 +315,15 @@ The release manager works in the following steps:
   `image`. They build the closed data images `FROM` the open data images of the same version and push them to the
   private namespace `klenkes74`.
 
-The merge of the release pull request is a push to `main` by a user, so GitHub.com starts the usual workflows with
+The merge of the release pull request adds the release commit to `main`. Its POMs and version files carry the release
+version, for example `1.6.24`. The merge is a push to `main` by a user, so GitHub.com starts the usual workflows with
 the release version:
 
-* release-please creates the tag `<component>/v<version>` and the GitHub release, and it opens the snapshot pull
-  request.
+* release-please creates the tag `<component>/v<version>` in Git, for example `codex/v1.6.24`, and the GitHub
+  release. Then it opens the snapshot pull request.
 * `maven-packages.yml` publishes the release artefacts to GitHub Packages.
-* The image workflows build, check, and push the release images to quay.io.
+* The image workflows build, check, and push the release images to quay.io, tagged `1.6.24`, `1.6.24-<sha>`, and
+  `latest`.
 
 == Preparation of the Next Development Phase
 
@@ -171,7 +339,8 @@ include::image$bpmn/release-workflow/next-development-phase.bpmn[]
 The release manager works in the following steps:
 
 . Review the snapshot pull request. It sets the next patch `-SNAPSHOT` version in the POMs of the component, in the
-  version properties that other components use, and in the version files of the data modules.
+  version properties that other components use, and in the version files of the data modules, for example
+  `1.6.25-SNAPSHOT` after the release `1.6.24`.
 . After the first release of a component, remove its entry `release-as` from `release-please-config.json` and push
   the change ({adr-048}). Otherwise, release-please proposes the same version again.
 . Merge the snapshot pull request. GitHub.com publishes the new snapshots and builds the snapshot images.
