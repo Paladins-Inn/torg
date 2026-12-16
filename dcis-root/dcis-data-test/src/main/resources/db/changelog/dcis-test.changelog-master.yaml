@@ -7,3 +7,6 @@ databaseChangeLog:
   - include:
       file: ../load/dcis-test-operatives.yaml
       relativeToChangelogFile: true
+  - include:
+      file: dcis-data-test-version.yaml
+      relativeToChangelogFile: true

@@ -14,7 +14,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Order guard (ADR-047): the test master includes the changesets of the schema master completely and in the same
- * order, and applies the synthetic data after them.
+ * order, and applies the synthetic data after them and the version changeset last.
  */
 class TestMasterOrderGuardTest {
     private static final String SCHEMA_MASTER = "db/changelog/dcis-schema.changelog-master.yaml";
@@ -35,6 +35,7 @@ class TestMasterOrderGuardTest {
         List<String> test = ChangelogTree.changesets(TEST_MASTER);
 
         assertThat(test.subList(schema.size(), test.size()))
-                .containsExactly("db/load/dcis-test-operatives.yaml|2026-12-16-001-test-data");
+                .containsExactly("db/load/dcis-test-operatives.yaml|2026-12-16-001-test-data",
+                        "db/changelog/dcis-data-test-version.yaml|dcis-data-test-version");
     }
 }

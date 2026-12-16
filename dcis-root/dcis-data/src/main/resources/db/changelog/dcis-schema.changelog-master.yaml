@@ -11,3 +11,5 @@ databaseChangeLog:
   - include:
       file: db/changelog/torg-images/torg-images.changelog.yaml
       errorIfMissing: false
+  - include:
+      file: db/changelog/dcis-data-version.yaml

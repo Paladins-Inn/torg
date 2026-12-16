@@ -39,8 +39,14 @@ class OpenMasterIT {
     void appliesTheMasterAndRecordsTheFileNamesOfTheSchema() throws Exception {
         // Liquibase closes its connection with the Liquibase object; the checks use a connection of their own.
         try (Connection migration = connect()) {
+            // The database updater creates the schema in the cluster (ADR-047); the test creates it itself.
+            try (Statement statement = migration.createStatement()) {
+                statement.execute("CREATE SCHEMA IF NOT EXISTS dcis");
+            }
             Database database = DatabaseFactory.getInstance()
                     .findCorrectDatabaseImplementation(new JdbcConnection(migration));
+            database.setDefaultSchemaName("dcis");
+            database.setLiquibaseSchemaName("dcis");
             try (Liquibase liquibase = new Liquibase(MASTER, new ClassLoaderResourceAccessor(), database)) {
                 liquibase.update("");
             }
@@ -55,13 +61,22 @@ class OpenMasterIT {
                             "db/changelog/2026-12-14-002-migrate.yaml",
                             "db/changelog/2026-12-14-003-contract.yaml");
 
-            assertThat(strings(connection, "SELECT count(*) FROM databasechangelog")).containsExactly("4");
+            // the four schema changesets and the version changesets of dcis-data and dcis-data-open
+            assertThat(strings(connection, "SELECT count(*) FROM databasechangelog")).containsExactly("6");
+            assertThat(strings(connection, "SELECT filename FROM databasechangelog ORDER BY orderexecuted").getLast())
+                    .isEqualTo("db/changelog/dcis-data-open-version.yaml");
+            assertThat(strings(connection, "SELECT table_schema FROM information_schema.tables"
+                    + " WHERE table_name IN ('dcis_operative', 'databasechangelog')")).containsOnly("dcis");
+            assertThat(strings(connection, "SELECT tag FROM databasechangelog WHERE tag IS NOT NULL ORDER BY orderexecuted"))
+                    .hasSize(2).allMatch(tag -> tag.matches("dcis-data(-open)?-\\d+\\.\\d+\\.\\d+(-SNAPSHOT)?"));
             assertThat(strings(connection, "SELECT count(*) FROM dcis_operative")).containsExactly("0");
         }
     }
 
     private static Connection connect() throws SQLException {
-        return DriverManager.getConnection(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
+        String url = POSTGRES.getJdbcUrl();
+        return DriverManager.getConnection(url + (url.contains("?") ? "&" : "?") + "currentSchema=dcis",
+                POSTGRES.getUsername(), POSTGRES.getPassword());
     }
 
     private static List<String> strings(final Connection connection, final String sql) throws SQLException {

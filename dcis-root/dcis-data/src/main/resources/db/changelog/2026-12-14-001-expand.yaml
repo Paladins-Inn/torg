@@ -2,6 +2,8 @@ databaseChangeLog:
   - changeSet:
       id: 2026-12-14-001-expand
       author: codex
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: dcis-data-2.0.0
       comment: >-
         Expand phase (ADR-041, ADR-011): operatives become tenant-scoped by faction and get an occupation and a
         portrait. Adds the nullable columns faction_slug, cosm_slug, occupation and portrait_url plus an index on

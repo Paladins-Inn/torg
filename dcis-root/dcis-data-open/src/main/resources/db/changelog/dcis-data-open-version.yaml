@@ -1,0 +1,16 @@
+# Version tag of dcis-data-open (ADR-047): the last changeset of the master that includes it. It tags the database state with
+# the version of dcis-data-open. The version comes from dcis-data-open-version.properties, which release-please keeps equal to
+# the version of the module (ADR-048). A new version changes the checksum of the changeset, so it runs again
+# (runOnChange) and tags the database state of the rollout.
+databaseChangeLog:
+  - property:
+      file: dcis-data-open-version.properties
+      relativeToChangelogFile: true
+  - changeSet:
+      id: dcis-data-open-version
+      author: dcis-data-open
+      runOnChange: true
+      comment: Tags the database state after the open data of dcis-data-open with the version of the module.
+      changes:
+        - tagDatabase:
+            tag: dcis-data-open-${dcis-data-open.version}

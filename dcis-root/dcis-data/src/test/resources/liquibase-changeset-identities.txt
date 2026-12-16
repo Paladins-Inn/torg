@@ -5,3 +5,4 @@ changelog/2026-12-12-001-expand.yaml|2026-12-12-001-expand|codex
 changelog/2026-12-14-001-expand.yaml|2026-12-14-001-expand|codex
 changelog/2026-12-14-002-migrate.yaml|2026-12-14-002-migrate|codex
 changelog/2026-12-14-003-contract.yaml|2026-12-14-003-contract|codex
+changelog/dcis-data-version.yaml|dcis-data-version|codex

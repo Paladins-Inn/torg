@@ -27,7 +27,8 @@ class OpenDataScopeTest {
     void holdsNoDataYet() throws IOException {
         try (var stream = Files.walk(DB)) {
             assertThat(stream.filter(Files::isRegularFile).map(path -> DB.relativize(path).toString()).toList())
-                    .containsExactly("changelog/dcis-open.changelog-master.yaml");
+                    .containsExactlyInAnyOrder("changelog/dcis-open.changelog-master.yaml",
+                            "changelog/dcis-data-open-version.yaml", "changelog/dcis-data-open-version.properties");
         }
     }
 

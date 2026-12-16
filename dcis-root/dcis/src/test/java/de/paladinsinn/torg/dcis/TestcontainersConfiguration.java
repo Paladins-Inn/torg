@@ -17,7 +17,8 @@ import org.testcontainers.utility.DockerImageName;
 @TestConfiguration(proxyBeanMethods = false)
 public class TestcontainersConfiguration {
     private static final PostgreSQLContainer POSTGRES =
-            new PostgreSQLContainer(DockerImageName.parse("postgres:19-alpine"));
+            new PostgreSQLContainer(DockerImageName.parse("postgres:19-alpine"))
+                    .withInitScript("dcis-schema.sql");
 
     @Bean(destroyMethod = "")
     @ServiceConnection

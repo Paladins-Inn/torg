@@ -2,6 +2,8 @@ databaseChangeLog:
   - changeSet:
       id: 2026-12-12-001-expand
       author: codex
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: dcis-data-2.0.0
       comment: >-
         Expand phase (ADR-033): baseline schema of the DCIS operatives (dcis_operative, dcis_operative_history).
         Replaces the legacy dcis-operatives changesets, which were never applied to a productive database.

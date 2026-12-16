@@ -46,7 +46,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class DcisPersistenceIT {
     @Container
     @ServiceConnection
-    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:19-alpine");
+    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:19-alpine")
+            .withInitScript("dcis-schema.sql");
 
     private static final Clock CLOCK = Clock.systemUTC();
 
@@ -69,13 +70,48 @@ class DcisPersistenceIT {
                         + " '2026-12-14-003-contract')",
                 Integer.class)).isEqualTo(4);
         assertThat(jdbc.queryForList(
-                "SELECT column_name FROM information_schema.columns WHERE table_name = 'dcis_operative'",
+                "SELECT column_name FROM information_schema.columns WHERE table_schema = 'dcis' AND table_name = 'dcis_operative'",
                 String.class))
                 .contains("faction_slug", "cosm_slug", "occupation", "portrait_url")
                 .doesNotContain("cosm_id", "cosm_name");
         assertThat(jdbc.queryForList(
-                "SELECT table_name FROM information_schema.tables WHERE table_name LIKE 'dcis_operative%'",
+                "SELECT table_name FROM information_schema.tables WHERE table_schema = 'dcis' AND table_name LIKE 'dcis_operative%'",
                 String.class)).containsExactlyInAnyOrder("dcis_operative", "dcis_operative_history");
+    }
+
+    @Test
+    void allTablesLiveInTheSchemaDcisNoneInPublic() {
+        assertThat(jdbc.queryForObject("SELECT current_schema()", String.class)).isEqualTo("dcis");
+        assertThat(jdbc.queryForList(
+                "SELECT table_name FROM information_schema.tables WHERE table_schema = 'dcis'", String.class))
+                .contains("dcis_operative", "dcis_operative_history", "databasechangelog", "databasechangeloglock");
+        assertThat(jdbc.queryForObject(
+                "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public'", Integer.class))
+                .as("no table of DCIS or of Liquibase in the schema public")
+                .isZero();
+    }
+
+    @Test
+    void everyChangesetCarriesTheVersionLabelOfTheModule() {
+        assertThat(jdbc.queryForList(
+                "SELECT labels FROM databasechangelog WHERE id <> 'dcis-data-version' ORDER BY orderexecuted",
+                String.class))
+                .isNotEmpty()
+                .allMatch(label -> label.matches("(dcis-data|torg-images)-\\d+\\.\\d+\\.\\d+"));
+        assertThat(jdbc.queryForObject(
+                "SELECT labels FROM databasechangelog WHERE id = '2026-12-12-001-expand'", String.class))
+                .isEqualTo("dcis-data-2.0.0");
+    }
+
+    @Test
+    void theDatabaseIsTaggedWithTheVersionOfDcisData() {
+        assertThat(jdbc.queryForList("SELECT tag FROM databasechangelog WHERE tag IS NOT NULL", String.class))
+                .singleElement()
+                .asString()
+                .matches("dcis-data-\\d+\\.\\d+\\.\\d+(-SNAPSHOT)?");
+        assertThat(jdbc.queryForObject(
+                "SELECT author FROM databasechangelog WHERE id = 'dcis-data-version'", String.class))
+                .isEqualTo("codex");
     }
 
     @Test

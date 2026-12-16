@@ -40,10 +40,18 @@ class DcisMigrationIT {
 
     @Test
     void migratesOperativesOfTheOldSchema() throws Exception {
+        String url = POSTGRES.getJdbcUrl();
         try (Connection connection = DriverManager.getConnection(
-                POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword())) {
+                url + (url.contains("?") ? "&" : "?") + "currentSchema=dcis",
+                POSTGRES.getUsername(), POSTGRES.getPassword())) {
+            // The database updater creates the schema in the cluster (ADR-047); the test creates it itself.
+            try (java.sql.Statement statement = connection.createStatement()) {
+                statement.execute("CREATE SCHEMA IF NOT EXISTS dcis");
+            }
             Database database = DatabaseFactory.getInstance()
                     .findCorrectDatabaseImplementation(new JdbcConnection(connection));
+            database.setDefaultSchemaName("dcis");
+            database.setLiquibaseSchemaName("dcis");
             try (Liquibase liquibase = new Liquibase(CHANGELOG, new ClassLoaderResourceAccessor(), database)) {
                 // only the baseline (2026-12-12-001-expand)
                 liquibase.update(1, "");
@@ -120,7 +128,7 @@ class DcisMigrationIT {
     private static java.util.List<String> columns(final Connection connection) throws SQLException {
         java.util.List<String> columns = new java.util.ArrayList<>();
         try (PreparedStatement query = connection.prepareStatement(
-                "SELECT column_name FROM information_schema.columns WHERE table_name = 'dcis_operative'");
+                "SELECT column_name FROM information_schema.columns WHERE table_schema = 'dcis' AND table_name = 'dcis_operative'");
              ResultSet result = query.executeQuery()) {
             while (result.next()) {
                 columns.add(result.getString(1));

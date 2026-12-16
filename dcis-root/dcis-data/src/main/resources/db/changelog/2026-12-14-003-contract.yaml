@@ -2,6 +2,8 @@ databaseChangeLog:
   - changeSet:
       id: 2026-12-14-003-contract
       author: codex
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: dcis-data-2.0.0
       comment: >-
         Contract phase (ADR-041, ADR-011): the new columns become NOT NULL with defaults and the legacy cosm_id and
         cosm_name columns are dropped. ADR-018 single-deployment exception: the DCIS is not in production, no rolling

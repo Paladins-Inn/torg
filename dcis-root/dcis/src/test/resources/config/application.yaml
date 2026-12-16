@@ -4,3 +4,8 @@ spring:
   liquibase:
     enabled: true
     change-log: classpath:db/changelog/dcis-test.changelog-master.yaml
+    default-schema: dcis
+    liquibase-schema: dcis
+  datasource:
+    hikari:
+      schema: dcis

@@ -2,6 +2,8 @@ databaseChangeLog:
   - changeSet:
       id: 2026-12-14-002-migrate
       author: codex
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: dcis-data-2.0.0
       comment: >-
         Migrate phase (ADR-041, ADR-011): backfills the new columns of existing operatives. All existing operatives
         belong to the Delphi Council; cosm_slug is derived from the Torg Codex cosm id (cosm_id), unknown ids fall

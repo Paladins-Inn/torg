@@ -1,0 +1,16 @@
+# Version tag of dcis-data (ADR-047): the last changeset of the master that includes it. It tags the database state with
+# the version of dcis-data. The version comes from dcis-data-version.properties, which release-please keeps equal to
+# the version of the module (ADR-048). A new version changes the checksum of the changeset, so it runs again
+# (runOnChange) and tags the database state of the rollout.
+databaseChangeLog:
+  - property:
+      file: dcis-data-version.properties
+      relativeToChangelogFile: true
+  - changeSet:
+      id: dcis-data-version
+      author: codex
+      runOnChange: true
+      comment: Tags the database state after the schema changesets of dcis-data with the version of the module.
+      changes:
+        - tagDatabase:
+            tag: dcis-data-${dcis-data.version}

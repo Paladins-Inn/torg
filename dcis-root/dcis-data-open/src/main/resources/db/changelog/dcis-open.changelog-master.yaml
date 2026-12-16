@@ -4,3 +4,6 @@ databaseChangeLog:
   - include:
       file: dcis-schema.changelog-master.yaml
       relativeToChangelogFile: true
+  - include:
+      file: dcis-data-open-version.yaml
+      relativeToChangelogFile: true

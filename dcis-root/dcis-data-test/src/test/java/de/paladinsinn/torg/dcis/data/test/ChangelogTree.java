@@ -56,6 +56,9 @@ final class ChangelogTree {
                 expand(target, result);
             } else {
                 Map<String, Object> changeSet = (Map<String, Object>) entry.get("changeSet");
+                if (changeSet == null) {
+                    continue; // for example a property entry of a version changelog
+                }
                 result.add(file + "|" + changeSet.get("id"));
             }
         }
