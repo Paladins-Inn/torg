@@ -154,9 +154,13 @@ jobs:
       run: |
         WORK="${RUNNER_TEMP}/image-content"
         mkdir -p "${WORK}/schema" "${WORK}/data"
+        # The images copy their directories read-only (--chmod=0555), and docker cp keeps these modes, so it cannot
+        # create a subdirectory inside a directory it has just created. tar sets the modes of the directories only
+        # after the extraction; the copy is made writable again, so the runner can clean it up.
         extract() {
           container=$(docker create "${REGISTRY}/$1" /unused)
-          docker cp "${container}:$2/." "${WORK}$2"
+          docker cp "${container}:$2/." - | tar -x --delay-directory-restore -C "${WORK}$2"
+          chmod -R u+w "${WORK}$2"
           docker rm "${container}" > /dev/null
         }
         extract "${SCHEMA_IMAGE}:${SCHEMA_VERSION}" /schema
