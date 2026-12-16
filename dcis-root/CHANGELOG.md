@@ -52,6 +52,9 @@ Chores (constitution, section 7); commits follow Conventional Commits.
   `dcis` build the schema with the test master of `dcis-data-test`
   (`dcis/src/test/resources/config/application.yaml`).
 * The tests use invented account names (`tester42`, `test-player-a`) instead of a real account name.
+* The workflow `dcis-container.yml` also starts for changes of `codex-domain` and `codex-root/pom.xml`, which the
+  DCIS uses, of the root `pom.xml`, of `.mvn/`, of `mvnw`, and of itself. It builds without the build cache
+  (ADR-036).
 * Integration tests run against PostgreSQL 19 (`postgres:19-alpine`) instead of 17.
 * The JaCoCo coverage gate comes from the shared parent `spring-boot-starter-parent` (ADR-039); `dcis` no longer
   declares its own.

@@ -123,6 +123,71 @@ These are some of the rules we try to follow:
 - Write a unit test
 - Do not do any incompatible changes, especially do not modify the name or behavior of public API methods or properties
 
+### Scoped and Cached Builds
+
+The repository is one Maven reactor with three aggregators: `core-root` (shared Torg core modules), `codex-root`
+(Torg Codex), and `dcis-root` (Delphi Council Information System, DCIS) (ADR-036). While you work on one system,
+build only that system and the modules it uses. The same rules apply to developers and to AI agents.
+
+The following table lists the scoped build of each system:
+
+| Change in | Command |
+| :-- | :-- |
+| Torg Codex (`codex-root/`) | `./mvnw clean verify -pl :torg-codex -am` |
+| DCIS (`dcis-root/`) | `./mvnw clean verify -pl :dcis -am` |
+| One module, for example `codex-data` | `./mvnw clean verify -pl :codex-data -am` |
+| One core module, for example `torg-images` | `./mvnw clean verify -pl :torg-images -am` |
+
+The option `-am` (`--also-make`) adds the modules that the selected module depends on. The module `torg-codex` uses
+all other Torg Codex modules, and `dcis` uses all other DCIS modules and `codex-domain`. A module that the
+application does not use needs its own entry in `-pl`.
+
+Run the full build `./mvnw clean verify` in these cases:
+
+- before you merge a change, to show that no other system breaks (constitution, Principle VIII);
+- after a change below `core-root/`, because all systems use the core modules;
+- after a change of the root `pom.xml`, of `.mvn/`, or of `mvnw`;
+- after a change of `codex-domain`, because the DCIS uses it too.
+
+#### Build Cache
+
+The [Maven Build Cache Extension](https://maven.apache.org/extensions/maven-build-cache-extension/) is active in
+every local build (`.mvn/extensions.xml`). Its rules are in `.mvn/maven-build-cache-config.xml`. The extension
+works as follows:
+
+- It computes a key for each module from the effective POM, all files below `src/`, the plugin and dependency
+  versions, and the keys of the reactor modules that the module depends on.
+- It stores the outputs of a module in `~/.m2/build-cache` only after a build that ran `clean`.
+- If a later build finds an entry with the same key, it restores the JAR files and `target/classes` of the module
+  and skips all plugins of the module, including Surefire, Failsafe, and the JaCoCo gate.
+- If you change a module, the module and every module that depends on it get a new key and build again.
+- It never reuses an entry from a build that skipped or filtered tests, ignored test failures, or skipped the JaCoCo
+  gate, Checkstyle, or the compiler. For example, an entry from `-DskipTests` does not replace a build with tests.
+
+Use these options to control the cache:
+
+- `-Dmaven.build.cache.enabled=false` switches the cache off for one build.
+- `-Dmaven.build.cache.skipCache=true` builds all modules again and stores the new result.
+- `rm -rf ~/.m2/build-cache` deletes all entries.
+
+The cache stays on your machine. It has no remote storage, and you MUST NOT share or upload it: in a checkout with
+the git-ignored protected data, its entries contain that data.
+
+#### Builds in CI
+
+The GitHub workflows build only what a change affects:
+
+- `torg-codex-container.yml` and `dcis-container.yml` start for changes of their system, of `core-root/`, of the
+  root `pom.xml`, of `.mvn/`, of `mvnw`, or of the workflow itself. The DCIS workflow also starts for changes of
+  `codex-domain`. Each builds only its application with `-pl :<module> -am`.
+- `torg-codex-db-update.yml` starts only for changes of the inputs of its image: the changelogs, the migration code,
+  the image build, the POMs on the path to the root, `.mvn/`, and `mvnw`.
+- `release.yml` starts by hand and builds the full reactor.
+
+CI switches the build cache off. Every workflow sets the environment variable
+`MAVEN_ARGS: -Dmaven.build.cache.enabled=false`, which Maven reads in every call. A runner starts with an empty cache,
+so the cache would only cost time there. A release and an image MUST come from a full build without cache entries.
+
 ### How to contribute - the Process
 
 1. Make sure the change would be welcome (e.g. a bugfix or a useful feature); best do so by proposing it in a GitHub issue

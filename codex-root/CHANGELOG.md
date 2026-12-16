@@ -60,6 +60,9 @@ Bugfixes and Chores (constitution, section 7); commits follow Conventional Commi
 
 ### Chores
 
+* The workflows `torg-codex-container.yml` and `torg-codex-db-update.yml` also start for changes of the root
+  `pom.xml`, of `.mvn/`, of `mvnw`, and of themselves, and they build without the build cache (ADR-036). The database
+  updater workflow also starts for changes of the POMs on the path from its modules to the root.
 * `codex-root/torg-codex/build-and-push-images.sh` builds a release locally in one run: `./mvnw install -DskipTests`
   for `torg-codex` and its modules, the application image `quay.io/klenkes74/torg-codex-ng:<version>`, and the full
   database updater `quay.io/klenkes74/torg-codex-db-update:<version>` with `build-full-image.sh`. It pushes both

@@ -59,6 +59,16 @@ shared Torg core modules. The product and deployment name of the application, ho
   (`torg-domain`, `torg-application`), the reactor root `torg-root` and the Torg Codex application module
   `torg-codex`. Aggregators are named `<system>-root`: `codex-root`, `core-root` and `dcis-root`. Java
   packages are unchanged. {adr-033} records this naming rule.
+. **Scoped builds.** The repository stays one reactor. A build that serves one system selects its application
+  module with `-pl :<module> -am`, for example `-pl :torg-codex -am` or `-pl :dcis -am`. A change below
+  `core-root/`, of the root POM, of `.mvn/`, or of `mvnw` affects all systems; a change of `codex-domain` also affects
+  the DCIS. Before a merge, the full reactor build `./mvnw clean verify` runs.
+. **Build cache.** The reactor uses the Maven Build Cache Extension (`.mvn/extensions.xml`, rules in
+  `.mvn/maven-build-cache-config.xml`). It restores a module with unchanged inputs from the local cache
+  `~/.m2/build-cache` instead of building it again. It stores only builds that ran `clean`, and it reuses no build
+  that skipped or filtered tests, ignored test failures, or skipped the JaCoCo gate, Checkstyle, or the compiler. CI
+  switches the cache off with `-Dmaven.build.cache.enabled=false` (environment variable `MAVEN_ARGS`). The cache has
+  no remote storage.
 
 == Consequences
 
@@ -75,6 +85,15 @@ shared Torg core modules. The product and deployment name of the application, ho
 * Dependency rules, ArchUnit tests and the JaCoCo gate are unaffected; they check packages and run per
   module.
 * IDE projects have to be re-imported from Maven.
+* Each GitHub workflow has path filters for its system and builds only its application with its dependencies.
+  `CONTRIBUTING.md` lists the scoped build commands for developers and AI agents.
+* A module restored from the build cache skips its tests and its JaCoCo gate. This is safe only because the cache key
+  covers all inputs below `src/`, the effective POM, and the keys of the reactor modules it depends on. Inputs outside
+  these paths MUST be added to `.mvn/maven-build-cache-config.xml`.
+* The class diagrams that the PlantUML plugin writes to `docs/` are no input of the cache key. A restored module does
+  not write its diagram again; the diagram changes only when the classes change.
+* In a checkout with the git-ignored protected data ({adr-047}), the local cache entries contain that data. The cache
+  MUST NOT be shared or uploaded.
 
 == Changelog
 
@@ -84,6 +103,8 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-16
+| Scoped builds per system and the Maven Build Cache Extension for local builds; CI switches the cache off.
 | 2026-12-16
 | Follows {adr-047}: the gated artwork moves from `codex-root/torg-codex/src/main/resources/gated/` into
 `codex-data-ip` in `torg-data` ({adr-046}).

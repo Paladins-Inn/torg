@@ -12,18 +12,31 @@ on:
   push:
     branches: [ "main" ]
     paths:
+      # The Torg Codex modules, the shared core modules, and the build setup of the reactor (ADR-036). Other changes,
+      # for example in dcis-root/ or docs/, skip this build.
       - 'codex-root/**'
       - 'core-root/**'
+      - 'pom.xml'
+      - '.mvn/**'
+      - 'mvnw'
+      - '.github/workflows/torg-codex-container.yml'
   pull_request:
     branches: [ "main" ]
     paths:
       - 'codex-root/**'
       - 'core-root/**'
+      - 'pom.xml'
+      - '.mvn/**'
+      - 'mvnw'
+      - '.github/workflows/torg-codex-container.yml'
   workflow_dispatch:
 
 env:
   REGISTRY: quay.io
   IMAGE_NAME: paladinsinn/torg-codex
+  # Every Maven call builds fully and stores nothing in the build cache: the runner starts with an empty cache, and the
+  # image must come from a full build (CONTRIBUTING.md, section "Scoped and Cached Builds").
+  MAVEN_ARGS: -Dmaven.build.cache.enabled=false
   # Reactor module whose version tags the image; evaluated inside the reactor, because the shared parent imports the
   # BOM torg-root, which exists only in the reactor.
   MODULE: torg-codex

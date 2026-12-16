@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  ~ Copyright (c) 2026 Roland T. Lichti
+  ~ SPDX-License-Identifier: AGPL-3.0-or-later
+  -->
+
+<!-- Rules of the Maven Build Cache Extension (.mvn/extensions.xml, ADR-036).
+
+     A module is restored from the local cache (~/.m2/build-cache) only if its inputs are unchanged: the effective POM,
+     all files below src/ (Java, JTE templates, resources, Liquibase changelogs and data, contracts, WireMock stubs),
+     the plugin and dependency versions, and the cache keys of the reactor modules it depends on. A change in a module
+     therefore rebuilds the module and every module that depends on it.
+
+     A restored module skips all its mojos, including Surefire, Failsafe, and the JaCoCo gate. This is safe because the
+     cache stores only builds that passed them: the reconciliation rules below reject a cached build that skipped or
+     filtered tests, ignored test failures, or skipped the coverage gate, Checkstyle, or the compiler. -->
+<cache xmlns="http://maven.apache.org/BUILD-CACHE-CONFIG/1.4.0"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:schemaLocation="http://maven.apache.org/BUILD-CACHE-CONFIG/1.4.0 https://maven.apache.org/xsd/build-cache-config-1.4.0.xsd">
+  <configuration>
+    <enabled>true</enabled>
+    <!-- SHA-256 uses the JDK. The faster XX and METRO hashes need sun.misc.Unsafe, which Java 25 marks as terminally
+         deprecated (warning on every build) and a later Java release removes. -->
+    <hashAlgorithm>SHA-256</hashAlgorithm>
+    <!-- Store only builds that ran "clean": an incremental build can leave stale classes of deleted sources in target/,
+         which must not end up in the cache under the key of the current sources. Restoring works without clean. -->
+    <mandatoryClean>true</mandatoryClean>
+    <local>
+      <maxBuildsCached>3</maxBuildsCached>
+    </local>
+    <attachedOutputs>
+      <dirNames>
+        <!-- Restore the compiled classes too (JTE precompiled templates and Hibernate-enhanced entities included), so
+             a later "-pl <module> -am" call below the package phase still finds the classes of a restored module. -->
+        <dirName>classes</dirName>
+      </dirNames>
+    </attachedOutputs>
+  </configuration>
+
+  <input>
+    <global>
+      <!-- Every file type counts (the default would be only some types): JTE templates, Markdown articles, CSV loads,
+           SQL scripts, WireMock JSON, and static web assets change the build result as well. -->
+      <glob>*</glob>
+      <includes>
+        <!-- src/main/jte and src/main/docker are no Maven source roots; src/ covers them and all other module input. -->
+        <include>src/</include>
+      </includes>
+    </global>
+    <plugins>
+      <!-- The class diagrams are written to the shared directory docs/modules/arc42/images/uml/classes of the repository.
+           Without this rule, the directory scan would count that output directory as input of every module, so a
+           diagram of one module would change the cache key of all others. -->
+      <plugin artifactId="plantuml-generator-maven-plugin">
+        <dirScan mode="skip"/>
+      </plugin>
+    </plugins>
+  </input>
+
+  <executionControl>
+    <reconcile>
+      <plugins>
+        <!-- A cached build is reused only if it ran the complete unit tests without ignoring failures. -->
+        <plugin artifactId="maven-surefire-plugin" goal="test">
+          <reconciles>
+            <reconcile propertyName="skip" skipValue="true"/>
+            <reconcile propertyName="skipExec" skipValue="true"/>
+            <reconcile propertyName="skipTests" skipValue="true"/>
+            <reconcile propertyName="testFailureIgnore" skipValue="true"/>
+            <reconcile propertyName="test"/>
+          </reconciles>
+        </plugin>
+        <!-- The same for the integration tests (Testcontainers PostgreSQL). Only parameters that the goal has may be
+             listed; the extension rejects every cached build that lacks a listed parameter. -->
+        <plugin artifactId="maven-failsafe-plugin" goal="integration-test">
+          <reconciles>
+            <reconcile propertyName="skip" skipValue="true"/>
+            <reconcile propertyName="skipExec" skipValue="true"/>
+            <reconcile propertyName="skipITs" skipValue="true"/>
+            <reconcile propertyName="skipTests" skipValue="true"/>
+            <reconcile propertyName="test"/>
+          </reconciles>
+        </plugin>
+        <plugin artifactId="maven-failsafe-plugin" goal="verify">
+          <reconciles>
+            <reconcile propertyName="skip" skipValue="true"/>
+            <reconcile propertyName="skipExec" skipValue="true"/>
+            <reconcile propertyName="skipITs" skipValue="true"/>
+            <reconcile propertyName="skipTests" skipValue="true"/>
+            <reconcile propertyName="testFailureIgnore" skipValue="true"/>
+          </reconciles>
+        </plugin>
+        <!-- The coverage gate of the constitution (Principle VIII, ADR-039) must have run and stopped on failure. -->
+        <plugin artifactId="jacoco-maven-plugin" goal="prepare-agent">
+          <reconciles>
+            <reconcile propertyName="skip" skipValue="true"/>
+          </reconciles>
+        </plugin>
+        <plugin artifactId="jacoco-maven-plugin" goal="check">
+          <reconciles>
+            <reconcile propertyName="skip" skipValue="true"/>
+            <reconcile propertyName="haltOnFailure" skipValue="false"/>
+          </reconciles>
+        </plugin>
+        <plugin artifactId="maven-checkstyle-plugin" goal="check">
+          <reconciles>
+            <reconcile propertyName="skip" skipValue="true"/>
+          </reconciles>
+        </plugin>
+        <plugin artifactId="maven-compiler-plugin" goal="compile">
+          <reconciles>
+            <reconcile propertyName="skipMain" skipValue="true"/>
+          </reconciles>
+        </plugin>
+        <plugin artifactId="maven-compiler-plugin" goal="testCompile">
+          <reconciles>
+            <reconcile propertyName="skip" skipValue="true"/>
+          </reconciles>
+        </plugin>
+      </plugins>
+    </reconcile>
+  </executionControl>
+</cache>

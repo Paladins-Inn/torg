@@ -34,6 +34,11 @@ Bugfixes and Chores (constitution, section 7); commits follow Conventional Commi
 
 ### Chores
 
+* Local builds use the Maven Build Cache Extension 1.3.0 (`.mvn/extensions.xml`, ADR-036). A module with unchanged
+  inputs is restored from `~/.m2/build-cache`; a change rebuilds the module and every module that depends on it. The
+  cache stores only builds that ran `clean` and reuses no build that skipped tests, the JaCoCo gate, or Checkstyle.
+  CI switches it off with `MAVEN_ARGS: -Dmaven.build.cache.enabled=false`. `CONTRIBUTING.md` describes the scoped
+  build of each system and when the full build is required.
 * Spring Cloud 2025.1.1 → 2026.0.0 (Spring Cloud Stream 5.1.0). The release train no longer contains Spring Cloud
   Contract: the parent imports `spring-cloud-contract-dependencies` 5.0.3 separately, and the contract plugin uses the
   same version (5.0.2 → 5.0.3) (ADR-039).

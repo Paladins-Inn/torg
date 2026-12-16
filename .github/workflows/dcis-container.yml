@@ -12,18 +12,35 @@ on:
   push:
     branches: [ "main" ]
     paths:
+      # The DCIS modules, the shared core modules, codex-domain (shared Torg vocabulary of dcis-domain) with its parent
+      # codex-root, and the build setup of the reactor (ADR-036). Other changes, for example in docs/, skip this build.
       - 'dcis-root/**'
       - 'core-root/**'
+      - 'codex-root/codex-domain/**'
+      - 'codex-root/pom.xml'
+      - 'pom.xml'
+      - '.mvn/**'
+      - 'mvnw'
+      - '.github/workflows/dcis-container.yml'
   pull_request:
     branches: [ "main" ]
     paths:
       - 'dcis-root/**'
       - 'core-root/**'
+      - 'codex-root/codex-domain/**'
+      - 'codex-root/pom.xml'
+      - 'pom.xml'
+      - '.mvn/**'
+      - 'mvnw'
+      - '.github/workflows/dcis-container.yml'
   workflow_dispatch:
 
 env:
   REGISTRY: quay.io
   IMAGE_NAME: paladinsinn/dcis
+  # Every Maven call builds fully and stores nothing in the build cache: the runner starts with an empty cache, and the
+  # image must come from a full build (CONTRIBUTING.md, section "Scoped and Cached Builds").
+  MAVEN_ARGS: -Dmaven.build.cache.enabled=false
   # Reactor module whose version tags the image; evaluated inside the reactor, because the shared parent imports the
   # BOM torg-root, which exists only in the reactor.
   MODULE: dcis

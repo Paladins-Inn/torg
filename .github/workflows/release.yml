@@ -24,6 +24,9 @@ on:
 env:
   REGISTRY: quay.io
   IMAGE_NAME: paladinsinn/${{ github.event.repository.name }}
+  # A release always builds fully and never reuses or stores build cache entries (CONTRIBUTING.md, section "Scoped and
+  # Cached Builds"). Maven 3.9 reads MAVEN_ARGS in every mvn call.
+  MAVEN_ARGS: -Dmaven.build.cache.enabled=false
 
 jobs:
   release-and-build:
