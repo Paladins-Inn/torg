@@ -25,7 +25,7 @@
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
     <!-- Schema versions (versions of codex-data) this data applies to, as a Maven version range. The data image
          declares it in /data/torg-data.yaml and in the label de.paladins-inn.torg.schema-versions (ADR-047). -->
-    <torg.data.schema-versions>[1.5.0-SNAPSHOT,1.6.0)</torg.data.schema-versions>
+    <torg.data.schema-versions>[1.5.0,1.6.0)</torg.data.schema-versions>
   </properties>
 
   <dependencies>
