@@ -119,9 +119,9 @@ default schema.
 
 *Variants* (same tag, separate repositories):
 
-* *Public:* `quay.io/paladinsinn/torg-codex-db-update` (`<version>`, `<version>-<sha>`, `latest`), built and
-  smoke-tested by the GitHub workflow `torg-codex-db-update.yml` whenever a changelog, a custom change or the
-  version of `torg-codex` changes. It contains the schema and the open data of `codex-data-open`.
+* *Public:* `quay.io/paladinsinn/torg-codex-db-update` is no longer built. The GitHub workflow
+  `torg-codex-db-update.yml` was removed on 2026-12-16; the schema image and the open data image replace it
+  (see below).
 * *Full:* `quay.io/klenkes74/torg-codex-db-update` (`<version>`), a private repository. Built and pushed only locally
   with `tools/build-full-image.sh --push` of the private repository `torg-data-closed`, next to a checkout of this
   repository. It additionally contains the closed data of `codex-data-closed`. The cluster deployment uses this variant.

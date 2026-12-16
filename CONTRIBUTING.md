@@ -190,8 +190,8 @@ The GitHub workflows build only what a change affects:
   shared parent `spring-boot-starter-parent/`, of the root `pom.xml`, of `.mvn/`, of `mvnw`, or of the workflow
   itself. The DCIS workflow also starts for changes of
   `codex-domain`. Each builds only its application with `-pl :<module> -am`.
-- `torg-codex-db-update.yml` starts only for changes of the inputs of its image: the changelogs, the migration code,
-  the image build, the POMs on the path to the root, `.mvn/`, and `mvnw`.
+- `codex-data-images.yml` builds the schema image and the open data image of the Torg Codex (ADR-047) for changes
+  of their inputs. The combined database updater image `torg-codex-db-update` is no longer built in CI.
 - `maven-packages.yml` starts for changes of the reactor on `main`. It publishes the Maven artifacts that
   `torg-data-closed` builds against to GitHub Packages, after a full build of these modules with tests.
 - `release-please.yml` starts for every push to `main` and keeps the release pull requests of release-please up to

@@ -49,10 +49,10 @@ The following table lists the images of the Torg Codex today.
 | Deployment in the cluster
 
 | Public database updater
-| GitHub workflow `torg-codex-db-update.yml`
-| `quay.io/paladinsinn/torg-codex-db-update`
+| ./. (workflow `torg-codex-db-update.yml` removed on 2026-12-16)
+| `quay.io/paladinsinn/torg-codex-db-update` (no new versions)
 | Public changelogs and data loads
-| Smoke test of the workflow
+| Nobody; the schema image and the open data image replace it ({adr-047})
 
 | Full database updater
 | `tools/build-full-image.sh` of `torg-data-closed`
