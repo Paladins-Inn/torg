@@ -1,6 +1,7 @@
 # Copyright (c) 2026 Roland T. Lichti
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
+# Dependabot keeps the Maven dependencies, the base images, and the GitHub Actions up to date.
 # The workflows pin every action to a full commit SHA, with the version as a comment. Dependabot proposes the update
 # of the SHA and the comment together.
 version: 2
@@ -15,3 +16,31 @@ updates:
       github-actions:
         patterns:
           - "*"
+
+  # Maven: the whole reactor from the root POM. The artefacts of this repository (de.paladins-inn.*) get their versions
+  # from release-please (ADR-048), not from Dependabot. Minor and patch updates come in one pull request a week, major
+  # updates one by one. Commit type deps: the update appears in the changelogs, and a change of the Spring Boot version
+  # is a deps commit that names the version (constitution, section 7).
+  - package-ecosystem: maven
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: deps
+    ignore:
+      - dependency-name: "de.paladins-inn*"
+    groups:
+      maven-minor-and-patch:
+        update-types:
+          - minor
+          - patch
+
+  # The base image eclipse-temurin of the application images. The data images are FROM scratch.
+  - package-ecosystem: docker
+    directories:
+      - /codex-root/torg-codex
+      - /dcis-root/dcis
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: deps
