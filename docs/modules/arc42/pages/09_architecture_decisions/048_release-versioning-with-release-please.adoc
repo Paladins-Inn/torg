@@ -202,8 +202,11 @@ components have the type `chore`, so they start no release there.
 * The GitHub App MUST be installed on the repository, and the organisation variable and secret MUST be shared with it.
 * The checks run on release pull requests like on all other pull requests.
 * `torg-data-closed` references the published release versions or snapshots of `torg-parent`, of the BOMs
-  `codex-bom` and `dcis-bom`, and of the data components `<system>-data-schema` and `<system>-data-open`. Its
-  versions are not managed by this release automation.
+  `codex-bom` and `dcis-bom`, and of the data components `<system>-data-schema` and `<system>-data-open`. Dependabot
+  proposes these versions, and the release manager merges them. The closed data modules `codex-data-closed` and
+  `dcis-data-closed` are release components of release-please in `torg-data-closed`, with tags
+  `<module>/v<version>`. Their workflow `release-please.yml` starts only manually, because no workflow of
+  `torg-data-closed` starts automatically ({adr-047}).
 * A schema change and an open data change each start a release of their own data component, not of the
   application. The release order follows the dependencies: `<system>-data-schema` before `<system>-root`, whose
   modules use it in test scope, and `<system>-root` before `<system>-data-open`, whose checks use the application
@@ -219,6 +222,9 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-17
+| Project owner decision: release-please also manages the versions of `codex-data-closed` and `dcis-data-closed` in
+`torg-data-closed`, with a workflow that starts only manually.
 | 2026-12-17
 | Project owner decision: release-please uses an installation token of a GitHub App of the organisation instead of the
 `GITHUB_TOKEN`, so its pull requests and merges start the usual workflows.

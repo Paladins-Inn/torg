@@ -228,10 +228,11 @@ There are four kinds of release:
   not published.
 * An **open data release** is the release of `<system>-data-open`. It publishes the open data artefact and the open
   data image `<system>-data-open`.
-* A **closed data release** is the release of the protected data in `Paladins-Inn/torg-data-closed`. The release
-  manager starts it by hand. It builds the closed data image `<system>-data-closed` `FROM` the open data image.
+* A **closed data release** is the release of the protected data in `Paladins-Inn/torg-data-closed`. release-please
+  manages it there as well, but its workflow starts only manually. It builds the closed data image
+  `<system>-data-closed` `FROM` the open data image.
 
-release-please creates the first three kinds from the Conventional Commits. The following table compares the four
+release-please creates all four kinds from the Conventional Commits. The following table compares the four
 kinds.
 
 .Kinds of Release
@@ -249,13 +250,13 @@ kinds.
 | merge of the release pull request
 | merge of the release pull request
 | merge of the release pull request
-| manual start of `<system>-data-closed.yml`
+| merge of the release pull request, then a manual start of `release-please.yml` of `torg-data-closed`
 
 | Version
 | release-please, from the commit types
 | release-please, from the commit types
 | release-please, from the commit types
-| by hand, checked against the POM by a guard
+| release-please, from the commit types; a guard checks the version file against the POM
 
 | Content
 | code, the persistence module `<system>-data`
@@ -417,13 +418,15 @@ The release manager works in the following steps:
   with the token of the GitHub App, so the checks run as on every pull request ({adr-048}).
 . Merge the release pull request. Release components that others depend on come first, because a release MUST NOT
   depend on a `-SNAPSHOT` version. Use the order of <<_changes_and_the_releases_they_need>>.
-. After the public images of the release exist, set the released versions in `torg-data-closed`: the properties
-  `codex.version` and `dcis.version`, the versions of `<system>-data-schema` and `<system>-data-open`, the versions
-  of the closed data modules, and their version files. These versions are set by hand, and a guard checks that the
-  version file matches the POM.
-. Start the workflows `codex-data-closed.yml` and `dcis-data-closed.yml` of `torg-data-closed` with the input
-  `image`. They build the closed data images `FROM` the open data images of the open data versions that they name,
-  and they push them to the private namespace `klenkes74`.
+. After the public images of the release exist, set the released versions of the public artefacts in
+  `torg-data-closed`: the properties `codex.version` and `dcis.version` and the versions of `<system>-data-schema` and
+  `<system>-data-open`. Dependabot proposes them; merge its pull requests or set them by hand.
+. Start the workflow `release-please.yml` of `torg-data-closed`. It opens or updates the release pull requests of
+  `codex-data-closed` and `dcis-data-closed`. Review and merge them.
+. Start `release-please.yml` of `torg-data-closed` again, with the input `image`. It creates the tags
+  `<module>/v<version>` and the GitHub releases, and it builds the closed data images from the tags `FROM` the open
+  data images of the open data versions that they name. It pushes them to the private namespace `klenkes74` and
+  merges the snapshot pull requests.
 . After the first release of a component, remove its entry `release-as` from `release-please-config.json` and push
   the change ({adr-048}). Otherwise, release-please proposes the same version again.
 
@@ -455,8 +458,9 @@ the snapshot pull request by the GitHub App is a push to `main`, so it builds th
   `release-please.yml` pushes images with a release version.
 * Release pull requests are merged by hand. Snapshot pull requests are merged by the release run.
 * The release manager MUST remove the entry `release-as` of a component after its first release ({adr-048}).
-* Nobody changes a version of `Paladins-Inn/torg` by hand. In `torg-data-closed`, the release manager sets the
-  versions by hand.
+* Nobody changes a version of `Paladins-Inn/torg` by hand, nor a version of the closed data modules in
+  `torg-data-closed`. In `torg-data-closed`, the release manager sets only the versions of the public artefacts that
+  it references, or merges the pull requests of Dependabot for them.
 * Images with protected content MUST be pushed only to the private namespace `quay.io/klenkes74` ({adr-047}).
 * Every workflow pins its actions to a full commit SHA, with the version as a comment. Dependabot proposes the
   updates of the actions, of the Maven dependencies, and of the base image of the application images
