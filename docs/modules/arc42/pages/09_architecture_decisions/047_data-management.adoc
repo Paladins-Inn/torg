@@ -518,9 +518,9 @@ job ..> closedImage : /data (closed)
   Until this release exists, the CI smoke tests create the schema with `psql` before they run the database updater.
 * release-please needs an extra file for each `<module>-version.properties` ({adr-048}).
 * The labels of the DCIS schema changesets change once from `dcis-data-2.0.0` to `dcis-data-schema-2.0.0`. Their
-  checksums stay the same, but their files and the SHA-256 manifests of the changelog guards change once. This is an
-  exception to the rule that a label never changes. The project owner approved it on 2026-12-17, because DCIS `2.0.0`
-  was never released.
+  checksums stay the same, but their files and the SHA-256 manifests of the changelog guards change once. The rule that
+  a label never changes does not apply to this one-time rename. The project owner approved it on 2026-12-17, because
+  DCIS `2.0.0` was never released.
 
 == Changelog
 

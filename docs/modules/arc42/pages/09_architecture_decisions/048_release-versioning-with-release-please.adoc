@@ -163,7 +163,7 @@ components have the type `chore`, so they start no release there.
   `core.version` and `codex.version`. The applications and `torg-data-closed` import the BOMs they need. Released
   POMs therefore reference only released parents and BOMs.
 . **No BOM for data components.** The data components `<system>-data-schema` and `<system>-data-open` have no BOM.
-  This is an exception to the rule above: each data component holds only one published module, and a shared BOM of
+  Unlike the other components, each data component holds only one published module, and a shared BOM of
   several separately versioned data components would need releases of its own. Their consumers name the version in
   the properties `codex-data-schema.version`, `codex-data-open.version`, `dcis-data-schema.version`, and
   `dcis-data-open.version`, which release-please keeps up to date through extra files. `codex-bom` and `dcis-bom` do
