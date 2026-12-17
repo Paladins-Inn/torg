@@ -156,7 +156,7 @@ data modules of other systems, or documentation starts no image build.
 === Image Dependencies
 
 The following tree shows the images of one system `<system>` and their dependencies. An arrow points from an image to
-the image that has to be built and released first. The text at an arrow names the condition under which a new
+the image that has to be built and released after it. The text at an arrow names the condition under which a new
 release of the upper image needs a new release of the lower image.
 
 .Image Dependencies of a System
@@ -177,9 +177,9 @@ release of the upper image needs a new release of the lower image.
     Container(open, "<system>-data-open", "open data image", "open data version")
     Container(closed, "<system>-data-closed", "closed data image", "closed data version, quay.io/klenkes74")
 
-    Rel_U(app, schema, "if the schema changes tables that the application maps")
-    Rel_U(open, schema, "if the new schema version lies outside torg.data.schema-versions")
-    Rel_U(closed, open, "always: FROM <system>-data-open of the same open data version")
+    Rel_D(schema, app, "if the schema changes tables that the application maps")
+    Rel_D(schema, open, "if the new schema version lies outside torg.data.schema-versions")
+    Rel_D(open, closed, "always: FROM <system>-data-open of the same open data version")
 @enduml
 ----
 
