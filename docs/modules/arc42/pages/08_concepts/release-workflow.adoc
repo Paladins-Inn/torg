@@ -413,8 +413,8 @@ include::image$bpmn/release-workflow/release.bpmn[]
 
 The release manager works in the following steps:
 
-. Review the release pull request: the new version and the changelog entry. No check runs on a release pull
-  request, because release-please creates it with the `GITHUB_TOKEN` of its run ({adr-048}).
+. Review the release pull request: the new version, the changelog entry, and its checks. release-please creates it
+  with the token of the GitHub App, so the checks run as on every pull request ({adr-048}).
 . Merge the release pull request. Release components that others depend on come first, because a release MUST NOT
   depend on a `-SNAPSHOT` version. Use the order of <<_changes_and_the_releases_they_need>>.
 . After the public images of the release exist, set the released versions in `torg-data-closed`: the properties
@@ -446,9 +446,8 @@ version, for example `1.6.24`. The merge is a push to `main` by a user. GitHub.c
 
 The developers then pull `main` and continue with the development push. Pushes to `main` can continue during a
 release: a push between the merge of the release pull request and the merge of the snapshot pull request pushes no
-image, because its versions carry no `-SNAPSHOT`, so it cannot overwrite the tags of a release image. A merge with the
-`GITHUB_TOKEN` starts no other workflow, so the new snapshots and snapshot images follow with the next push to
-`main`.
+image, because its versions carry no `-SNAPSHOT`, so it cannot overwrite the tags of a release image. The merge of
+the snapshot pull request by the GitHub App is a push to `main`, so it builds the new snapshots and snapshot images.
 
 == Rules
 
@@ -460,7 +459,8 @@ image, because its versions carry no `-SNAPSHOT`, so it cannot overwrite the tag
   versions by hand.
 * Images with protected content MUST be pushed only to the private namespace `quay.io/klenkes74` ({adr-047}).
 * Every workflow pins its actions to a full commit SHA, with the version as a comment. Dependabot proposes the
-  updates.
+  updates of the actions, of the Maven dependencies, and of the base image of the application images
+  (`eclipse-temurin`). The artefacts of `Paladins-Inn/torg` itself get their versions from release-please only.
 
 == Further Reading
 

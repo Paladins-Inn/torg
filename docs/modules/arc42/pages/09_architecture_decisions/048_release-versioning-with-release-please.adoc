@@ -49,7 +49,8 @@ The project owner decided on 2026-12-16:
 * release-please uses the `GITHUB_TOKEN` of the workflow run, not a personal access token.
 
 On 2026-12-17, the project owner decided that the schema and the open data of each system have versions of their
-own ({adr-047}).
+own ({adr-047}). On the same day, the project owner replaced the `GITHUB_TOKEN` with a GitHub App of the organisation:
+pull requests of the Actions bot started no checks without approval, and their runs failed or waited.
 
 == Decision
 
@@ -123,9 +124,12 @@ components have the type `chore`, so they start no release there.
 . **Release flow.** For each component, release-please keeps a release pull request on `main` with the new version and
   the new changelog entry. A project owner merges it to release. release-please then tags the merge commit, creates
   the GitHub release, and opens a pull request for the next `-SNAPSHOT` version.
-. **Token.** The workflow `release-please.yml` uses the `GITHUB_TOKEN` of its run. Pull requests, tags, and releases
-  that it creates start no other workflow. The merge of a release pull request is a push to `main` by a user, so it
-  starts `maven-packages.yml` and the image workflows.
+. **Token.** The workflow `release-please.yml` uses an installation token of the GitHub App of `Paladins-Inn`. The
+  organisation variable `RELEASE_APP_CLIENT_ID` holds the client ID of the app, and the organisation secret
+  `RELEASE_APP_PRIVATE_KEY` its private key. The app needs the repository permissions Contents, Pull requests, and
+  Issues (read and write). Pull requests, merges, and tags that the app creates start the usual workflows, like those
+  of a user. While the variable does not exist, the workflow falls back to the `GITHUB_TOKEN`. The merge of a release
+  pull request is a push to `main` by a user, so it starts `maven-packages.yml` and the image workflows.
 . **Release images from the release run.** The image workflows push an image for a push to `main` only if its version
   ends with `-SNAPSHOT`. In the run that creates a release, `release-please.yml` calls the image workflows of the
   released component with the input `release: true`; they build from the release commit and push only images with
@@ -133,8 +137,8 @@ components have the type `chore`, so they start no release there.
   release image, and developers need not hold their pushes during a release.
 . **Snapshot pull requests merge automatically.** `release-please.yml` merges every open pull request of release-please
   whose title ends with `-SNAPSHOT`. Its commit has the type `chore` and starts no release. Release pull requests stay
-  manual. The merge with the `GITHUB_TOKEN` starts no workflow, so the snapshot artefacts and images follow with the
-  next push to `main`.
+  manual. The merge by the app is a push to `main`, so it starts `maven-packages.yml` and the image workflows, which
+  build the snapshot artefacts and images.
 . **Changelogs.** release-please writes the changelog of each component (`CHANGELOG.md` in its directory) with the
   sections Features, Bugfixes, Performance, Dependencies, and Reverts. Breaking changes come first under the fixed
   heading of release-please. `chore`, `docs`, `style`, `refactor`, `test`, `build`, and `ci` commits are not listed
@@ -195,9 +199,8 @@ components have the type `chore`, so they start no release there.
 * No version and no module changelog is changed by hand any more. A wrong version is corrected with a `Release-As:`
   footer in a commit.
 * Commit messages become changelog entries. They have to be written for the reader of the changelog.
-* The repository setting "Allow GitHub Actions to create and approve pull requests" MUST be on.
-* No CI check runs on a release pull request, because the `GITHUB_TOKEN` starts no workflows. The pull request
-  changes only versions and changelogs.
+* The GitHub App MUST be installed on the repository, and the organisation variable and secret MUST be shared with it.
+* The checks run on release pull requests like on all other pull requests.
 * `torg-data-closed` references the published release versions or snapshots of `torg-parent`, of the BOMs
   `codex-bom` and `dcis-bom`, and of the data components `<system>-data-schema` and `<system>-data-open`. Its
   versions are not managed by this release automation.
@@ -216,6 +219,9 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-17
+| Project owner decision: release-please uses an installation token of a GitHub App of the organisation instead of the
+`GITHUB_TOKEN`, so its pull requests and merges start the usual workflows.
 | 2026-12-17
 | Project owner decision: `<system>-data-test` has the version of `<system>-root` instead of the schema version, so
 new test data needs no schema release. The schema stays a dependency of the test data.
