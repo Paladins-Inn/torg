@@ -74,13 +74,15 @@ The dashboard has three variables:
 * **Category**: the catalog categories with a repeated retrieval graph, in a fixed order (default: all). `items` has
   its own graph at the right end of the first row of the section and is not part of the variable.
 
-The queries select the namespace `torganized-play` and the container `microservice`. Adjust both if your
+The queries select the namespace `torganized-play` and the container `microservice`. The section **Infrastructure
+pods** also selects the RabbitMQ nodes `rabbitmq-server-<n>` in the namespace `messaging`. Adjust these names if your
 installation uses other names.
 
 The top row shows **CPU** on the left, the SLA gauges in the middle, and **Memory** on the right. Below it, two
 sections show the health of each pod with one line per pod, like the section **Server Health** of the CloudNativePG
-dashboard: **Application pods** for the pods of {system}, and **Database, Redis, and configuration watcher** for the
-PostgreSQL instances, the Redis session store, and the configuration watcher. The lines follow the pods that exist
+dashboard: **Application pods** for the pods of {system}, and **Infrastructure pods** for the PostgreSQL instances,
+the Redis session store, the configuration watcher, and the nodes of the message broker. The broker is shared, so
+both instances show the same broker nodes. The lines follow the pods that exist
 when the dashboard loads; scaling adds or removes lines. The next row shows the gauges of the database pool and of
 the sessions on top of each other on the left, the HTTP requests in the middle, and on the right the state of the
 cluster event stream and of Redis. The last row starts with a legend for the catalog graphs, the article views, the
@@ -119,18 +121,31 @@ error pages, and the graph of `items`, followed by one small graph for each othe
   .
   <b>▾ Application pods</b>  (one line per pod)
   {#
-    <b>Pod | <b>Status | <b>Restarts | <b>Node | <b>CPU | <b>Memory | <b>DB pool | <b>Started | <b>Version
-    torg-codex-ng-…-a | [Up] | 0 | pandur-md-0-… | ~~~ | (=== 43 %) | (= 10 %) | 2 hours ago | 1.4.0
-    torg-codex-ng-…-b | [Up] | 0 | pandur-md-0-… | ~~~ | (=== 41 %) | (= 10 %) | 5 min ago | 1.4.0
+    <b>Pod / node | <b>Status | <b>Restarts | <b>CPU | <b>Memory | <b>DB pool | <b>Started | <b>Version
+    {torg-codex-ng-…-a
+     pandur-md-0-…} | [Up] | 0 | ~~~ | (=== 43 %) | (= 10 %) | 2 hours ago | 1.4.0
+    {torg-codex-ng-…-b
+     pandur-md-0-…} | [Up] | 0 | ~~~ | (=== 41 %) | (= 10 %) | 5 min ago | 1.4.0
   }
   .
-  <b>▾ Database, Redis, and configuration watcher</b>  (one line per pod)
+  <b>▾ Infrastructure pods</b>  (one line per pod)
   {#
-    <b>Pod | <b>Status | <b>Role | <b>Restarts | <b>Node | <b>CPU | <b>Memory | <b>Connections | <b>Started | <b>Version
-    torg-codex-ng-1 | [Up] | Primary | 0 | pandur-md-0-… | ~~~ | (= 19 %) | 3 ~~ | 1 hour ago | 19.0
-    torg-codex-ng-2 | [Up] | Replica | 0 | pandur-md-0-… | ~~~ | (= 14 %) | 1 ~~ | 1 hour ago | 19.0
-    torg-codex-ng-redis-0 | [Up] | – | 0 | pandur-md-0-… | ~~~ | (= 4 %) | 2 ~~ | 5 hours ago | v7.0.15
-    torg-codex-ng-configuration-watcher-… | [Up] | – | 0 | pandur-md-0-… | ~~~ | (=== 48 %) | – | 2 days ago | 3.3.0
+    <b>Pod / node | <b>Status / role | <b>Restarts | <b>CPU | <b>Memory | <b>Connections | <b>Started | <b>Version
+    {rabbitmq-server-0
+     pandur-md-0-…} | {[Up]
+                       –} | 0 | ~~~ | (=== 23 %) | 1 ~~ | 2 days ago | 4.4.1-management
+    {torg-codex-ng-1
+     pandur-md-0-…} | {[Up]
+                       [Primary]} | 0 | ~~~ | (= 19 %) | 3 ~~ | 1 hour ago | 19.0
+    {torg-codex-ng-2
+     pandur-md-0-…} | {[Up]
+                       [Replica]} | 0 | ~~~ | (= 14 %) | 1 ~~ | 1 hour ago | 19.0
+    {torg-codex-ng-redis-0
+     pandur-md-0-…} | {[Up]
+                       [Primary]} | 0 | ~~~ | (= 4 %) | 2 ~~ | 5 hours ago | v7.0.15
+    {torg-codex-ng-configuration-watcher-…
+     pandur-md-0-…} | {[Up]
+                       –} | 0 | ~~~ | (=== 48 %) | – | 2 days ago | 3.3.0
   }
   .
   <b>▾ Database, sessions, and traffic
@@ -194,13 +209,16 @@ error pages, and the graph of `items`, followed by one small graph for each othe
 | Panel | Shows
 
 | **Application pods** (one line per pod)
-| Pod name; **Status** (`Up` when all containers are ready); **Restarts**; **Node**; **CPU** in cores; **Memory** as
-share of the memory limit (yellow from 75 %, red from 90 %); **DB pool** as share of Hikari connections in use (yellow
-from 70 %, red from 90 %); **Started**; **Version** (tag of the container image).
+| **Pod / node** with the pod name on top and the node below; **Status** (`Up` when all containers are ready);
+**Restarts**; **CPU** in cores; **Memory** as share of the memory limit (yellow from 75 %, red from 90 %); **DB pool**
+as share of Hikari connections in use (yellow from 70 %, red from 90 %); **Started**; **Version** (tag of the container
+image).
 
-| **Database, Redis, and configuration watcher** (one line per pod)
-| The same columns as for the application pods, with **Role** (`Primary` or `Replica` of the PostgreSQL cluster) and
-**Connections** (PostgreSQL backends or Redis clients) instead of the DB pool. Cells without a value show `–`.
+| **Infrastructure pods** (one line per pod)
+| The same columns as for the application pods, with two changes. **Status / role** shows the status on top and the
+role below: `Primary` or `Replica` of the PostgreSQL cluster or of Redis, otherwise `–`. **Connections** shows the
+PostgreSQL backends, the Redis clients, or the connections of a broker node instead of the DB pool. A broker node
+counts the connections of all users of the shared broker. Cells without a value show `–`.
 
 | **SLA web**, **SLA API**, **SLA Discord**
 | One column of gauges for each kind of request. Each column shows, from top to bottom, the share of requests answered
