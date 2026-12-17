@@ -97,8 +97,9 @@ The top row shows **CPU** on the left, the SLA gauges in the middle, and **Memor
 sections show the health of each pod with one line per pod, like the section **Server Health** of the CloudNativePG
 dashboard: **Application pods** for the pods of {system}, and **Infrastructure pods** for the PostgreSQL instances,
 the Redis session store, the configuration watcher, and the nodes of the message broker. The broker is shared, so
-both instances show the same broker nodes. The lines follow the pods that exist
-when the dashboard loads; scaling adds or removes lines. The next row shows the gauges of the database pool and of
+both instances show the same broker nodes. The columns of both sections line up with the top row: **CPU (cores)**
+starts below **SLA web**, and **DB pool** and **Connections** start below **Memory**. The lines follow the pods that
+exist when the dashboard loads; scaling adds or removes lines. The next row shows the gauges of the database pool and of
 the sessions on top of each other on the left, the HTTP requests in the middle, and on the right the state of the
 cluster event stream and of Redis. The last row starts with a legend for the catalog graphs, the article views, the
 error pages, and the graph of `items`, followed by one small graph for each other catalog category.
@@ -138,13 +139,11 @@ error pages, and the graph of `items`, followed by one small graph for each othe
   {#
     <b>Pod / node | <b>Status | <b>Restarts | <b>CPU | <b>Memory | <b>DB pool | <b>AMQP | <b>Version / started
     {torg-codex-ng-…-a
-     pandur-md-0-…} | [Up] | 0 | ~~~ | (=== 43 %) | (= 10 %) | {1 ~~
-                                                                1 ~~} | {1.4.0
-                                                                         2 hours ago}
+     pandur-md-0-…} | [Up] | 0 | ~~~ | (=== 43 %) | (= 10 %) | {1 ~~ | 1 ~~} | {1.4.0
+                                                                             2 hours ago}
     {torg-codex-ng-…-b
-     pandur-md-0-…} | [Up] | 0 | ~~~ | (=== 41 %) | (= 10 %) | {2 ~~
-                                                                2 ~~} | {1.4.0
-                                                                         5 min ago}
+     pandur-md-0-…} | [Up] | 0 | ~~~ | (=== 41 %) | (= 10 %) | {2 ~~ | 2 ~~} | {1.4.0
+                                                                             5 min ago}
   }
   .
   <b>▾ Infrastructure pods</b>  (one line per pod)
@@ -236,7 +235,7 @@ error pages, and the graph of `items`, followed by one small graph for each othe
 | **Pod / node** with the pod name on top and the node below; **Status** (`Up` when all containers are ready);
 **Restarts**; **CPU** in cores; **Memory** as share of the memory limit (yellow from 75 %, red from 90 %); **DB pool**
 as share of Hikari connections in use (yellow from 70 %, red from 90 %); **AMQP** with the connections of the RabbitMQ
-client on top and its channels below, each with a sparkline; **Version / started** with the tag of the container image
+client on the left and its channels on the right, each with a sparkline; **Version / started** with the tag of the container image
 on top and the start of the pod below.
 
 The RabbitMQ client keeps no connection pool. It shares one connection for all consumers and opens a second one for
