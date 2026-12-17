@@ -57,7 +57,7 @@ The repository has nine release components ({adr-048}):
   directory `torg-data/` ({adr-047}).
 
 Each component has its own version, its own tag `<component>/v<version>`, and its own changelog. The module
-`<system>-data-test` is no component: it has the version of `<system>-data-schema`. The aggregators `torg-root` and
+`<system>-data-test` is no component: it has the version of `<system>-root`. The aggregators `torg-root` and
 `torg-data` are no components and are never released. Between two releases, a component has the next patch version
 with the suffix `-SNAPSHOT`, for example `1.5.1-SNAPSHOT` after the release `1.5.0`. release-please sets every
 version: the POMs, the version files `<module>-version.properties` of the data modules, and the version properties
@@ -173,13 +173,16 @@ which a change of the upper element needs a new release of the lower image.
         ranksep 70
     }
 
-    Container(data, "<system>-data", "persistence module (JPA), no image", "version of <system>-root")
+    Container(data, "<system>-data", "persistence module (JPA)", "version of <system>-root")
     Container(schema, "<system>-data-schema", "schema image", "schema version")
     Container(app, "<system>", "application image", "version of <system>-root")
+    Container(test, "<system>-data-test", "test data, never published", "version of <system>-root")
     Container(open, "<system>-data-open", "open data image", "open data version")
     Container(closed, "<system>-data-closed", "closed data image", "closed data version, quay.io/klenkes74")
 
     Rel_D(data, schema, "if the data structures change")
+    Rel_D(data, test, "if there are new test cases")
+    Rel_D(schema, test, "always: new data for the changed structure")
     Rel_D(data, app, "always: part of the application image")
     Rel_D(schema, app, "if the schema changes tables that the application maps")
     Rel_D(schema, open, "if the new schema version lies outside torg.data.schema-versions")
@@ -190,6 +193,8 @@ which a change of the upper element needs a new release of the lower image.
 Read the tree from the top down:
 
 . If the data structures of `<system>-data` change, write the matching changesets in `<system>-data-schema`.
+. If new tests need new test data, add it to `<system>-data-test`. This needs no schema release: the test data has
+  the version of `<system>-root`.
 . Build and release `<system>-data-schema` first.
 . Then build and release `<system>-data-open` and the application `<system>`, if their condition applies.
 . Build and release `<system>-data-closed` last, after every release of `<system>-data-open`.
@@ -197,14 +202,15 @@ Read the tree from the top down:
 A change or release therefore needs these further releases:
 
 * **`<system>-data`:** a release of `<system>-data-schema`, if the data structures change, and always a release of
-  the application, because the module is part of the application image.
-
+  the application, because the module is part of the application image. A release of `<system>-root` also carries
+  new test data of `<system>-data-test`, if new tests need it.
 * **`<system>-data-schema`:** a release of the application, if the schema changes tables that the application maps
   (Hibernate validates the schema at startup). A release of `<system>-data-open`, if the new schema version lies
   outside its range `torg.data.schema-versions`. Then a release of `<system>-data-closed`.
 * **`<system>-data-open`:** always a release of `<system>-data-closed`, because the closed data image is built
   `FROM` the open data image of the same version.
-* **`<system>`** and **`<system>-data-closed`:** no further release.
+* **`<system>`**, **`<system>-data-test`**, and **`<system>-data-closed`:** no further release. The test data is never
+  published.
 
 The generic image `db-updater` depends on none of these images. The database update job runs it with the schema
 image at `/schema` and exactly one data image at `/data`, open or closed ({adr-047}).
@@ -217,8 +223,8 @@ There are four kinds of release:
   or `dcis-root`. It sets one version for every module of the component, for example the application, its
   libraries, and the persistence module `<system>-data`. It publishes the Maven artefacts and, for `codex-root` and
   `dcis-root`, the application image.
-* A **schema release** is the release of `<system>-data-schema`. The synthetic test data of `<system>-data-test` gets
-  the same version. It publishes the schema artefact and the schema image `<system>-data-schema`. The test data is
+* A **schema release** is the release of `<system>-data-schema`. It publishes the schema artefact and the schema image
+  `<system>-data-schema`. The synthetic test data of `<system>-data-test` has the version of `<system>-root`; it is
   not published.
 * An **open data release** is the release of `<system>-data-open`. It publishes the open data artefact and the open
   data image `<system>-data-open`.

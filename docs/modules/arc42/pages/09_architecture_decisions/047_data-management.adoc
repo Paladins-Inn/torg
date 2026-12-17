@@ -336,9 +336,11 @@ threat tables.
 . **Database updater.** A Kubernetes job runs the generic database updater and mounts the schema image and one data
   image as image volumes ({k8s-image-volume}). The variants differ only in the data image.
 . **Versions.** `<system>-data-schema` and `<system>-data-open` are release components with versions of their own
-  ({adr-048}). `<system>-data-test` has the version of `<system>-data-schema`, and `<system>-data` has the version of
-  its application. The schema, the open data, and the closed data can each be released without an application
-  release. The schema version does not follow the application version.
+  ({adr-048}). `<system>-data-test` and `<system>-data` have the version of their application (`<system>-root`):
+  new test data comes with new tests of the application and needs no schema release. The test data depends on the
+  schema that it is written for through the property `<system>-data-schema.version`. The schema, the open data, and
+  the closed data can each be released without an application release. The schema version does not follow the
+  application version.
 . **Compatibility.** Each data image declares the schema versions that it applies to in the property
   `torg.data.schema-versions`, a version range of `<system>-data-schema`, for example `[1.5.0,1.6.0)`. The database
   updater refuses any other schema version. The closed data image names the version of the open data image that it
@@ -435,7 +437,7 @@ package "public repository" {
   }
   package "torg-data (aggregator only)" as tdata {
     [«system»-data-schema\nschema changelogs\n(schema version)] as schema
-    [«system»-data-test\nsynthetic data\n(schema version)] as test
+    [«system»-data-test\nsynthetic data\n(application version)] as test
     [«system»-data-open\nopen data, checks\n(open data version)] as open
   }
   artifact "«system»-data-schema\nimage" as schemaImage
@@ -528,6 +530,9 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-17
+| Project owner decision: `<system>-data-test` has the version of `<system>-root` instead of the schema version, so
+new test data needs no schema release.
 | 2026-12-17
 | Project owner decision: the schema moves from `<system>-data` into the new module `<system>-data-schema` (option S1
 replaces S2), and the public data modules move into the aggregator `torg-data/` (options L1 and L2 added).

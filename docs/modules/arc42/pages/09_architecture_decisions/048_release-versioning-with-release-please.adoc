@@ -76,13 +76,13 @@ the POMs of the data modules below `torg-data/`
 
 | `codex-root`
 | `codex/v<version>`
-| the property `codex.version` in `dcis-root`, `dcis`, and `codex-data-open`
+| the property `codex.version` in `dcis-root`, `dcis`, and `codex-data-open`, the project version of
+`torg-data/codex-data-test/pom.xml`, and the version file `codex-data-test-version.properties` ({adr-047})
 
 | `torg-data/codex-data-schema`
 | `codex-data-schema/v<version>`
-| the project version of `torg-data/codex-data-test/pom.xml`, the version files
-`codex-data-schema-version.properties` and `codex-data-test-version.properties` ({adr-047}), and the property
-`codex-data-schema.version` in the POMs that use the schema or the test data
+| the version file `codex-data-schema-version.properties` ({adr-047}) and the property `codex-data-schema.version` in
+the POMs that use the schema, including `codex-data-test`
 
 | `torg-data/codex-data-open`
 | `codex-data-open/v<version>`
@@ -91,13 +91,13 @@ POMs that use the open data
 
 | `dcis-root`
 | `dcis/v<version>`
-| the property `dcis.version` in `dcis-data-open`
+| the property `dcis.version` in `dcis-data-open`, the project version of `torg-data/dcis-data-test/pom.xml`, and the
+version file `dcis-data-test-version.properties` ({adr-047})
 
 | `torg-data/dcis-data-schema`
 | `dcis-data-schema/v<version>`
-| the project version of `torg-data/dcis-data-test/pom.xml`, the version files `dcis-data-schema-version.properties`
-and `dcis-data-test-version.properties` ({adr-047}), and the property `dcis-data-schema.version` in the POMs that
-use the schema or the test data
+| the version file `dcis-data-schema-version.properties` ({adr-047}) and the property `dcis-data-schema.version` in
+the POMs that use the schema, including `dcis-data-test`
 
 | `torg-data/dcis-data-open`
 | `dcis-data-open/v<version>`
@@ -115,7 +115,9 @@ components have the type `chore`, so they start no release there.
   `torg-data/pom.xml` as a component, and the aggregator is never published. Each data component lies in a
   directory of its own below `torg-data/`, outside every other component, because the release type `maven` changes
   every POM below the directory of a component ({adr-047}). `<system>-data-test` is no component. It has the version
-  of `<system>-data-schema`, which writes it through an extra file of type `xml` on the project version of its POM.
+  of `<system>-root`, because new test data comes with new tests of the application, and `<system>-root` writes it
+  through an extra file of type `xml` on the project version of its POM. The schema that the test data is written
+  for is a dependency with the property `<system>-data-schema.version`.
 . **Versions from commits.** `fix` raises the patch version, `feat` the minor version, and `!` or a `BREAKING CHANGE:`
   footer the major version. Versions are pure SemVer. Between releases, they end with `-SNAPSHOT`.
 . **Release flow.** For each component, release-please keeps a release pull request on `main` with the new version and
@@ -183,8 +185,8 @@ components have the type `chore`, so they start no release there.
   Codex. Their manifest entry is `1.5.0`, the last release as part of `codex-root`, and they start with
   `1.5.1-SNAPSHOT`. The tags `codex-data-schema/v1.5.0` and `codex-data-open/v1.5.0` mark this release on the commit
   `04ce555` and were created by hand. `dcis-data-schema` and `dcis-data-open` start like `dcis-root` with
-  `2.0.0-SNAPSHOT` and `release-as: 2.0.0`. `codex-data-test` and `dcis-data-test` start with the version of their
-  schema module.
+  `2.0.0-SNAPSHOT` and `release-as: 2.0.0`. `codex-data-test` and `dcis-data-test` have the version of `codex-root`
+  and `dcis-root`.
 . **New components.** A new component MUST enter the manifest with its current `-SNAPSHOT` version. release-please
   treats a version without `-SNAPSHOT` as released: it then proposes no first release, only a snapshot pull request.
 
@@ -214,6 +216,9 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-17
+| Project owner decision: `<system>-data-test` has the version of `<system>-root` instead of the schema version, so
+new test data needs no schema release. The schema stays a dependency of the test data.
 | 2026-12-17
 | The tags `codex-data-schema/v1.5.0` and `codex-data-open/v1.5.0` were created by hand, and a new component enters the
 manifest with its `-SNAPSHOT` version.

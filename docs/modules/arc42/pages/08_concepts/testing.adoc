@@ -69,9 +69,11 @@ The following table describes the kinds of tests and their data.
 * `<system>-data-test` holds the synthetic base data and a test master changelog. The master builds the schema of
   `<system>-data-schema` and appends the synthetic data. For the Torg Codex, it also provides synthetic articles for
   the tests of `torg-codex`.
-* `<system>-data-test` lies in the directory `torg-data/` and has the version of `<system>-data-schema`, so the test
-  data always matches the schema of the same version ({adr-047}, {adr-048}). It is no release component of its own
-  and is never published. Its changesets carry the label `<system>-data-test-<version>` with this version.
+* `<system>-data-test` lies in the directory `torg-data/` and has the version of its application `<system>-root`,
+  because new test data comes with new tests of the application ({adr-047}, {adr-048}). The schema that it is
+  written for is a dependency with the property `<system>-data-schema.version`. New test data therefore needs no
+  schema release. The module is no release component of its own and is never published. Its changesets carry the
+  label `<system>-data-test-<version>` with this version.
 * The tests of `<system>-data` build their schema with `<system>-data-schema` in test scope.
 * `<system>-data-open` holds the open data, and `<system>-data-closed` holds the protected data. Only their own data
   checks use them.
