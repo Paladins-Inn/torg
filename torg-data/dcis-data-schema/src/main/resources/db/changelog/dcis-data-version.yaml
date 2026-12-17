@@ -3,8 +3,9 @@
 # Version tag of dcis-data-schema (ADR-047): the last changeset of the master that includes it. It tags the database
 # state with the version of dcis-data-schema. The version comes from dcis-data-schema-version.properties, which
 # release-please keeps equal to the version of the module (ADR-048). The file name and the id keep the old module
-# name dcis-data, because the identity of a changeset never changes. A new version changes the checksum of the changeset, so it runs again
-# (runOnChange) and tags the database state of the rollout.
+# name dcis-data. Changeset identities may change only until the first release without -SNAPSHOT, because the
+# databases are rebuilt up to then (ADR-047); after it they never change. A new version changes the checksum of the
+# changeset, so it runs again (runOnChange) and tags the database state of the rollout.
 databaseChangeLog:
   - property:
       file: dcis-data-schema-version.properties
