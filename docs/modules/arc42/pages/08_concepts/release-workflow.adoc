@@ -3,10 +3,10 @@ include::partial$config.adoc[]
 
 This concept describes how a change travels from a developer to the published artefacts and images, how a release
 is built, and how the next development phase starts after it. It also separates software releases, schema releases,
-and data releases, shows which images depend on each other, and shows which changes need which releases. {adr-048} decides
-the release automation with release-please, and {adr-047} decides the data modules and the data images. The
-process diagrams use BPMN, and Kroki renders them. Their sources lie in `images/bpmn/release-workflow/` of this
-module.
+and data releases, shows which images depend on each other, and shows which changes need which releases.
+{adr-048} decides the release automation with release-please, and {adr-047} decides the data modules and the data
+images. The process diagrams use BPMN, and Kroki renders them. Their sources lie in `images/bpmn/release-workflow/`
+of this module.
 
 == Roles
 
