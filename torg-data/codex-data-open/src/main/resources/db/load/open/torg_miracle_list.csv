@@ -1,41 +1,9 @@
 id,name,clearance_level,text,notes,disable_if,editorial_revision,slug_seed
-"03c2d7b1-2801-4899-a70a-1eb898c1903e","God's Champion",NULL,NULL,NULL,NULL,"0",NULL
-"04c6522b-344e-40df-8034-3a47f9d7a2c3","Keta Kalles ""Gotak""",NULL,NULL,NULL,NULL,"0",NULL
-"0bfd92b1-12a3-482f-921f-1b244103ea63","Greater Mehret",NULL,NULL,NULL,NULL,"0",NULL
-"1a3ceb9a-0efe-42e6-a367-b7f720717cae","Christianity (""Fire and Brimstone"")",NULL,NULL,NULL,NULL,"0",NULL
-"2b1e35b1-338b-4cd6-a171-32cac2131b3c","Christianity (""Prince of Peace"")",NULL,NULL,NULL,NULL,"0",NULL
-"38674c30-edd8-4a26-bb94-2beeb4840879","The Father of Serpents",NULL,NULL,NULL,NULL,"0",NULL
-"4c93e93a-8bec-4cdf-a77c-a5c31e8bb684","Holuku",NULL,NULL,NULL,NULL,"0",NULL
-"50d32cbe-30e6-4c18-8c8f-fab143e45c27","Palanism",NULL,NULL,NULL,NULL,"0",NULL
-"520bb898-ac1f-49da-b023-4eddb22c58d7","Keta Kalles ""Optant""",NULL,NULL,NULL,NULL,"0",NULL
-"5b208406-7280-4a21-b865-d6d6d5d8be8c","Other Core Earth Religion",NULL,NULL,NULL,NULL,"0",NULL
 "680e4265-2490-4dc6-afe0-46c7e77a620e","Core Earth ""Good"" Religions","","The people of Earth continue to practice Buddhism, Christianity, Hinduism, Islam, Voodoo, and countless others. In the wake of the Possibility Wars, the miracles of these many and various religions seem far more direct.","","digital-nile-empire","0",NULL
-"68d76353-a6f3-430f-bdfa-4a3dd39a0786","Amaatist Hem-Netjer",NULL,NULL,NULL,NULL,"0",NULL
-"69a908e9-d463-4f10-ac62-e67796c9c671","Neopaganism",NULL,NULL,NULL,NULL,"0",NULL
-"6adbf69d-3d69-4316-ab8c-6698a85d850c","Bantu (and other Traditional African) Mythology",NULL,NULL,NULL,NULL,"0",NULL
-"7035257b-83c0-49b5-9715-eed1a3efdfe8","Mysterians (Elmiir)",NULL,NULL,NULL,NULL,"0",NULL
-"772f3134-bdc3-4d7e-a593-b37de11656f0","Neo Shaman",NULL,NULL,NULL,NULL,"0",NULL
-"7d0cfeff-3f42-463d-bbb7-74a1233e15d3","Chinese Folk Religion",NULL,NULL,NULL,NULL,"0",NULL
-"7fc9bc95-8d74-42e2-9686-c5a7aa5db4d3","Raya",NULL,NULL,NULL,NULL,"0",NULL
-"80de6897-5bc3-4ea3-9a11-8875358022aa","Hinduism",NULL,NULL,NULL,NULL,"0",NULL
 "88059c27-0c8f-40a7-9c6c-0f5c16e8138d","Amaatism","","On the surface this religion appears similar to the beliefs of ancient Egypt, sharing gods, concepts, and mythology. Differences beyond the names and broad cosmetic details betray that Amaat's ideals are of Terran origin, a divergent cult originally organized by Pharaoh Mobius's ancient father.","","","0",NULL
 "91428c2f-ff58-43a2-90cc-3e24325f4b2b","Core Earth ""Fire & Brimstone"" Religions","","The people of Earth continue to practice Buddhism, Christianity, Hinduism, Islam, Voodoo, and countless others. In the wake of the Possibility Wars, the miracles of these many and various religions seem far more direct.","","digital-nile-empire","0",NULL
-"9414eb71-1464-416f-8a2e-9c76991715ee","Sikhism",NULL,NULL,NULL,NULL,"0",NULL
-"a89b31dd-6fdb-47e5-8f74-7bcd8c825eee","Yonders (Rak)",NULL,NULL,NULL,NULL,"0",NULL
 "a94c7a15-2ea8-40c4-be20-fa9d52790264","Exemplars of Darkness","","The clerics of Aysle pray to a pantheon of legendary beings believed to be paragons of Light and Darkness. Exemplars of Darkness value personal gain and power above all else.","","","0",NULL
-"acaedbfd-ecd0-4ae1-8d18-f348ac13f928","Islam",NULL,NULL,NULL,NULL,"0",NULL
-"b5be9503-eac4-4ef7-9a15-7bc0ded8cfea","Darok and Karruk",NULL,NULL,NULL,NULL,"0",NULL
 "be66d6d3-2a4a-4470-8238-3ab50ed16285","Sacellum","","This hard-edged religion is like a tenacious weed growing in a barren wasteland. It resembles an extreme form of Protestant Christian worship with a greater emphasis on a fear of the Devil and the punishment of sin.","","","0",NULL
-"bf746a4c-736f-4883-bfb4-5b645a021390","Theomagicians (Shali)",NULL,NULL,NULL,NULL,"0",NULL
-"c2266d07-825c-492f-9423-cf553a684092","Buddhism",NULL,NULL,NULL,NULL,"0",NULL
-"c7f018eb-89c3-4141-bca1-f70927edffb4","Los Asangrados",NULL,NULL,NULL,NULL,"0",NULL
-"c8887484-146d-43e9-8931-f290ce35f38d","Indigenous Faiths",NULL,NULL,NULL,NULL,"0",NULL
 "ca85f117-a3cc-464c-8bb0-da6c24448de1","Cyberchurch","","Jean Malraux preaches an extreme doctrine of twisted quasi-Christianity reminiscent of medieval Catholicism, riddled with exceptions and inconsistencies for the Cyberpope to exploit.","","","0",NULL
-"d49c427c-e1eb-4470-b5f8-e93d7abed485","Rec Stalek ""Gotak""",NULL,NULL,NULL,NULL,"0",NULL
-"dbc74f5c-72fa-4f1a-a1b6-521649bf48dc","Shinto",NULL,NULL,NULL,NULL,"0",NULL
-"e7b891d1-1da3-47b0-a3bc-275e9e5b813b","Judaism",NULL,NULL,NULL,NULL,"0",NULL
 "f2ef6a8a-b2f2-4aa9-b133-5918752bdcbf","Keta Kalles","","In the Living Land, life itself is considered sacred—it is a triumph, a victory over the predators and misfortunes and diseases that seek to take life and corrupt or end it. Thus, the religion of Lanala is about life itself. This faith is named ""Keta Kalles"" in the edeinos tongue (meaning ""The Way of Lanala""), and it champions survival above all else. For the edeinos who follow the Way, life is about that struggle to survive against the odds.","","","0",NULL
-"f481e6f3-8682-4c6f-9279-1cb5f01c0316","Sacellum Chaplain",NULL,NULL,NULL,NULL,"0",NULL
 "f6f85310-30bb-484d-8eae-b13ab8ed9f83","Exemplars of Light","","The clerics of Aysle pray to a pantheon of legendary beings believed to be paragons of Light and Darkness. Those of the Light focus on truth, honor, and valor.","","","0",NULL
-"fb59de1c-b562-45d7-b651-7215e7f3ed8b","The Wasp Mother",NULL,NULL,NULL,NULL,"0",NULL
-"fc76e54a-e541-4769-afd0-1ecbab7a50b8","Palamist",NULL,NULL,NULL,NULL,"0",NULL

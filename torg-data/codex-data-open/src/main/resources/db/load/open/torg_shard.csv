@@ -1,72 +1,9 @@
 id,name,clearance_level,possibilities,tapping_difficulty,purpose,text,powers,restrictions,editorial_revision,slug_seed
 "027d909c-09ee-4161-8751-58fee0474a37","The Heart of Coyote","","10 [possibilities]","16","To awaken spiritual power within humanity.","The Heart of Coyote is a turquoise stone with crimson bands swirling through it, shaped like a human heart and about the same size. Coyote was a hero of American Indian legends who helped mankind by bringing (some say stealing) things from the gods. When Coyote was preparing to leave man on his own, he left a piece of himself behind in case man ever needed his help again.","Beings in contact with the Heart of Coyote are in a Dominant Zone of Core Earth reality.","The heart's [possibilities] may only be used to augment *Spirit* or *Spirit*-based skills.","0",NULL
 "077b963c-6130-44c1-9250-cbb1b65d3e89","The Chalice of Elfkind","","10 [possibilities]","20 (15 for Elves)","To aid the Elves in times of need.","According to legend the Chalice of Elfkind was forged in ancient times by the first Queen of the elves, and given to the dwarves as a gift of peace. It's been exchanged countless times, and now both races are convinced it is the other who remains in possession of this artifact. It appears like a short silver goblet, ringed with sapphire and ruby gems and covered in exquisite elven etchings.","Water or other liquid poured into the chalice takes on magical energy if the pourer succeeds in tapping into the shard. When drunk from the chalice, the affected liquid eliminates a disease, cures a curse, or heals up to three current [wound] and restores all [shock]. The chalice must be refilled (and tapped) before it may be used again.","The Chalice's [possibilities] may not be used except to activate its powers as above.","0",NULL
-"08497b39-73ab-4fe3-a7dd-c08ba3471b0b","The Kukulcan Statue",NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
-"0c851241-aee8-4c92-a12a-66c8c1f751d6","The Imperial State Crown",NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
-"11432e86-944f-58c5-8b8a-477eb6440f8d","Kagaku Black Box",NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
-"11627c9a-1153-4734-ab79-85a94ca52b53","Ark of the Covenant",NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
-"145e8159-1145-45df-a535-c79a5072344f","Joan of Arc's Ring",NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
 "15821fc5-7079-4f1f-8dc7-ec2f9d654b01","The Deathhead Knob","","3 [possibilities]","16","To keep moving.","The Deathhead Knob appears as a chrome skull just smaller than a fist, with sharp fangs and a wide grin. Inside its deep eye sockets are two eerily glowing gems, one red, the other blue. Whatever its original, sinister purpose, now it's usually affixed to automobile gear shifts. Vehicles left in one place too long after the knob is installed tend to mysteriously disappear.","When installed in a vehicle of any type that vehicle's Maneuverability Rating (page 167) increases by two. Note that may make the rating a positive number. The driver may test to tap the shard to attempt to Soak damage to the vehicle.","The knob's [possibilities] may only be used to enhance vehicle skill tests and to Soak [wound] to the vehicle as described above in Powers.","0",NULL
-"1a9f35b6-4426-4d13-9ead-dd508da72b3c","Taiko of Dawn",NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
-"20fb76cd-cab6-4ad5-bebb-51bfe7513d05","Shakespeare's Signet",NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
-"228b9b6f-dd79-4174-90dd-daa3f04463b8","Amenhotep's Scarab",NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
-"27f0c484-c9a5-4460-add1-4ad070977793","Stalin's Blotter",NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
-"30362b50-eecc-40d1-bdd0-240702f9db53","Crown of Ruination",NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
-"3585e959-7a27-4742-adaf-892a56c48502","The Freedom Bell",NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
-"376f7d24-6172-4231-b609-e5db8c44a769","Pandasmic Warhead",NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
-"3b0d8ca2-bb58-4789-8ea9-7c3230920b7b","Ibn al-Bayṭār's Pharmacopeia",NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
-"3f694c16-a0df-49e1-bccf-e0a5420b0509","The Gift of Service",NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
-"410f52df-5667-47ad-907e-f2b363fae481","Chariot of Ra",NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
-"4c897b86-e013-4eaf-a6a5-97cb4f111692","The Heart of Ukhaan",NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
-"4e18643a-5e63-4465-a2d8-f8f557ae7313","Black Jade Card",NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
-"539b08b6-bb43-42e3-a74a-df90fe4b86ed","The Demon Prince's Jawbone",NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
-"55c63a21-4f0e-48d3-90ae-23f8a67de9ee","Molitor Stradivarius",NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
-"5a14a613-e7e4-47d4-986f-9db3152ba90b","Dictionnaire Infernal",NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
-"5a4af7c9-8bd7-4da9-9b91-b2dbaec78f78","Napoleon's Bicorne",NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
-"6562ac73-ae09-4d58-898e-5397f4a89a35","The Uncorrupt Badge",NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
 "6c11b2c3-0dab-4fb9-9c94-7c725e4e4b9b","The Maleficex","","8 [possibilities]","20","To spread knowledge of dark magic.","This large tome is bound in decaying leather and embossed with mysterious symbols. The cover of the book features a small, strange skull with red gemstones in its eye sockets and a blue gem in its mouth.","Holding or reading from the Maleficex raises the caster's Magic Axiom to a minimum of 16, even in a Pure Zone that wouldn't otherwise support such arcane energy. If a sentient being is sacrificed before the book its Tapping Difficulty drops down to 10 for one hour.","The [possibilities] within the Maleficex may only be used to enhance tests for magic skills.","0",NULL
-"6cb5e76b-8f46-4d78-b56b-1fce64b92819","The Bow of Sekana",NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
-"741a033f-4a4d-48c3-9bbf-7e13e637965c","Haeana Rāti",NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
-"78540793-c5c1-4939-b89c-a973eb02749e","The Comptroller of Forever",NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
-"7982e1ea-3d92-42b6-bbc8-68eba9850b02","The Beacon of Set",NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
 "7dd8c0af-31d3-472f-b298-37edb0cbd37b","Usaanta","","3 [possibilities]","15","To help life flourish in precarious places.","This unique and legendary gem looks like a flower, and may be found in higher elevations of the Living Land ""growing"" out of a difficult to reach cliff face. The petals are actually crystal, colored red with a blue center. If the bearer of Usaanta is killed or exhausts its [possibilities] the petals disintegrate (seemingly destroying the shard) and a new ""flower"" begins to grow elsewhere.","When carried, the Usaanta increases the bearer's [wound] limit by one.","The [possibilities] of the shard may not be used on attacks.","0",NULL
-"7e10ea8c-57b5-4c52-86ab-35554bbdb851","The Possibility Chalice",NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
-"800c8257-70eb-4ed7-83e5-3d7aaa5d11f8","Llywelyn's Flute",NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
-"82ed8f2a-3165-4c60-86a1-415e993c2ade","The Kizhi Axe",NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
-"868965d8-eddd-44d6-a242-f2aaa08464e9","Anvil of the Ancients",NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
-"89a877b4-e13e-4f6d-ad16-5f914c90c9b4","CADaver",NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
-"8a463e57-0e32-4763-9d74-919f264cfed0","Albion",NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
-"8d762d00-6a4d-4109-8b8d-e78bc71000fd","The Baleful Eye",NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
-"915082ad-5b85-4fab-804e-8b86b2708136","The Murári Tree",NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
-"93884c0a-15a5-4b3a-9c3c-2cf4cbf94b62","Excalibur",NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
-"939548ea-ab57-44b5-ac84-f97d1f2c8955","The Bell of the Lost",NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
-"93a9f296-2c62-4fe2-b057-e84500693f9b","The Forever Totem",NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
-"983eda10-5da9-45c5-b11f-1428aac330a8","The Dark Eye",NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
-"9b1444d6-0b6e-493c-aa0f-e8ef2ae687db","Void Shard: The Bulava of Conquest",NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
-"9bfdb51e-98d2-4731-957b-5426a4c76cac","The Liberty Bell",NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
-"9cc07190-8afc-4d29-b587-5b4dfd794fb7","Silene's Girdle",NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
-"a47d9596-05b3-43d9-a2f0-b18cc3da1cc6","Bracelets of Amanishakheto",NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
-"a5d1f14d-4942-4722-bf55-93f68047d846","Rasputin's Amulet",NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
-"a8367829-3373-48b5-9f2c-a8ff60769862","The Feather Shield",NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
-"ade6f588-394c-440c-9478-c5fb7936e995","Quisling Blade",NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
 "b5ea64b3-467c-43d3-ae29-f03b2022afea","Natramititi's Crown","","3 [possibilities]","18","To protect the owner of the crown from danger.","Natramititi was an ancient pharaoh of Terra who wore a golden crown etched with wings and coiling serpents, and topped with a magnificent gem that seems part sapphire, part ruby. Rumor has it King Natramititi now walks the earth as a powerful mummy, drawn to plague whoever dares wear his crown.","When the wearer would be KO'ed the crown attempts to teleport him to the nearest safe space within 100 kilometers instead. Immediately when KO'ed the wearer must attempt to tap into the crown's power as a free action. If he succeeds he vanishes just before the damage is applied. If he fails the crown topples from his head just when it's needed most.","The crown's [possibilities] may only be used to Soak [wound], Restore [shock], or activate the crown's teleportation power.","0",NULL
-"b70c6b24-64b4-4485-b3a6-4a7811b33b04","The Golden Eagle",NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
-"ba69f7a0-9d6d-4b96-a610-019aa4084103","La Malinche's Necklace",NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
-"bc8b8479-989a-4434-8333-d32d0691b051","Book of Osiris",NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
-"bdc46938-e72f-4c3d-8e32-c64b53eee342","The Arcane Optograph",NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
-"cddba082-e6a4-5224-964e-ae1e496ba769","Sir Gregory's Crucifix",NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
-"ce70455a-8ce8-4cd3-b6d4-16480eb12732","Holy Grail",NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
-"d1e1631e-6198-439f-b38f-901d80419cd5","The Tablecloth of the Last Supper",NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
-"d317d471-2dc7-4802-93ed-4528f603ce08","The Demon Blade",NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
-"d45292bc-9d61-4407-825b-7c8298ae9fd8","Stake of Warning",NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
-"d85b3ae7-4d85-47cf-8c65-461f58147188","Lucy's Hipbone",NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
-"dacbbffc-6493-44dc-bda5-7174681dd10f","Five-Color Pen (Wuse Bi)",NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
 "e15b6cdd-0311-4d15-8852-5104ec51e88f","The Penance Configuration","","5 [possibilities]","15","To discover and publicize secrets.","Urban legend suggests that the Penance Configuration was created by a secret order of monks hoping to penetrate the GodNet and communicate directly with God. The chip itself is small, cross-shaped, and blue, with faintly glowing red circuits. Most computers and cyberdecks require modification before the chip can be installed.","Any device with the Penance Configuration chip installed is immune to the GodNet's influence. Anyone carrying or using the device counts as being within a Cyberpapacy Dominant Zone.","The chip's [possibilities] may be used to enhance any *Mind* or *Mind*-based skills.","0",NULL
-"e24fd5a5-e891-43ce-b147-3bf0edd2de5d","King John's Circlet",NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
-"e25df52b-e1b7-49b1-9037-5d8beff904fb","The Sextant of Henry Avery",NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
-"ec4ef473-0661-52f7-be21-f6e243c9cbad","The Blade of Qin",NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
-"ef490a17-e3cd-46cd-b035-ed555d3a13fc","The Invictus Staff",NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
-"f569a0e4-dce7-471c-825b-2b5c34f2b660","The Bulava of Sovereignty",NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
-"fddad778-2aab-41c1-9503-089f61c6d228","The Guardian Stone",NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL
 "ff7faffb-e76f-4d5f-ab5a-95f42729ba2c","The Oni Blades","","3 [possibilities] (each)","15","To strike down the wielder's foes.","The Oni Blades are a matching pair of katanas (Damage: *Strength* +4, Armor Piercing 2.) One has red etchings of demons in the blade, and a hilt wrapped in red silk, while the other's etchings and grip are blue.","A character armed with either blade gains +3 Toughness against any melee weapon attack, or +5 Toughness when armed with both. Unarmed and ranged attacks aren't affected. The wielder may spend a [possibility] to reroll the katana's [BD]. Always take the new result.","The blades' [possibilities] may only be spent to augment melee weapons skill tests or to reroll bonus damage with either katana. If the blades are wielded against one another by two opponents no powers may be used and the Tapping Difficulty increases to 30.","0",NULL
-"fff50d73-6458-4202-8b0b-5c0f95b4e07f","Eva Perón's Ballot",NULL,NULL,NULL,NULL,NULL,NULL,NULL,"0",NULL

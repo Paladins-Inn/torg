@@ -36,8 +36,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * Data check of the free tier (ADR-047): an anonymous caller reads the open data through the use cases of
  * {@code codex-application} with the persistence adapters of {@code codex-data}, without HTTP and without the web
- * layer. Every fully open entry is readable in full, every teaser row is returned as a teaser only, and nothing
- * that an anonymous caller reads points to a teaser. This check proves that the data fits the rule. It does not test
+ * layer. Every open entry is readable in full, the open data holds no teaser rows (ADR-047), and nothing that an
+ * anonymous caller reads points to an entry that is not open. This check proves that the data fits the rule. It does not test
  * the censoring itself, which is tested with synthetic data (ADR-047).
  */
 @SpringBootTest
@@ -93,12 +93,13 @@ class FreeTierReadingIT {
         }
     }
 
-    @ParameterizedTest(name = "{0}: every teaser row is returned as a teaser only")
+    @ParameterizedTest(name = "{0}: the open data holds no teaser row")
     @MethodSource("areas")
     void everyTeaserRowIsReturnedAsATeaserOnly(final OpenArea area) {
         Set<UUID> teasers = ids("SELECT e.id FROM " + area.table() + " e WHERE " + area.teaser());
 
-        assertThat(teasers).isNotEmpty();
+        // Since 2026-12-17 the open data holds no purchase teasers (ADR-047); the checks below stay for any future row.
+        assertThat(teasers).isEmpty();
         for (UUID id : teasers) {
             Set<String> products = new TreeSet<>(jdbc.queryForList("SELECT product FROM " + area.products()
                     + " WHERE " + area.owner() + " = ?", String.class, id));
@@ -110,7 +111,9 @@ class FreeTierReadingIT {
                                 .doesNotContain(OpenArea.FREE_TIER);
                     });
         }
-        assertThat(query(area).findAll().stream().map(ProductBoundEntry::id)).doesNotContainAnyElementsOf(teasers);
+        if (!teasers.isEmpty()) {
+            assertThat(query(area).findAll().stream().map(ProductBoundEntry::id)).doesNotContainAnyElementsOf(teasers);
+        }
     }
 
     @ParameterizedTest(name = "{0}: no entry lacks products")

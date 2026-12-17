@@ -30,8 +30,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * Data check of the open data (ADR-047): the open master changelog builds the schema and the open loads, and this
  * check pins the scope of the data. A change of the open data that changes the scope fails here first. The rule is the
- * table "Open and Closed Rows" of ADR-047: an entry is fully open when its products contain the free tier, a teaser
- * row keeps only its teaser columns, and child rows and link rows exist only under fully open entries.
+ * table "Open and Closed Rows" of ADR-047: an entry is open only when its products contain the free tier, the open data
+ * holds no purchase teasers, and child rows and link rows exist only under open entries.
  */
 @SpringBootTest
 @Testcontainers
@@ -53,28 +53,28 @@ class OpenDataScopeIT {
             Map.entry("torg_entry_tag", 0), Map.entry("torg_deck", 0), Map.entry("torg_deck_card", 0),
             Map.entry("torg_editorial_audit", 0), Map.entry("torg_editorial_audit_review", 0),
             Map.entry("torg_editorial_identity", 0), Map.entry("torg_editorial_publication_resource", 0),
-            Map.entry("torg_cosm", 19), Map.entry("torg_cosm_axioms", 32), Map.entry("torg_cosm_products", 21),
-            Map.entry("torg_item", 1011), Map.entry("torg_item_cosms", 279), Map.entry("torg_item_products", 1081),
-            Map.entry("torg_miracle", 116), Map.entry("torg_miracle_products", 123),
-            Map.entry("torg_miracle_required_skills", 17), Map.entry("torg_miracle_list", 40),
+            Map.entry("torg_cosm", 10), Map.entry("torg_cosm_axioms", 32), Map.entry("torg_cosm_products", 10),
+            Map.entry("torg_item", 279), Map.entry("torg_item_cosms", 279), Map.entry("torg_item_products", 333),
+            Map.entry("torg_miracle", 17), Map.entry("torg_miracle_products", 17),
+            Map.entry("torg_miracle_required_skills", 17), Map.entry("torg_miracle_list", 8),
             Map.entry("torg_miracle_list_cosms", 8), Map.entry("torg_miracle_list_entries", 68),
-            Map.entry("torg_miracle_list_products", 45), Map.entry("torg_miracle_list_unlocking_perks", 10),
-            Map.entry("torg_perk", 583), Map.entry("torg_perk_cosms", 140), Map.entry("torg_perk_products", 674),
-            Map.entry("torg_perk_group", 29), Map.entry("torg_perk_group_products", 161),
-            Map.entry("torg_power", 69), Map.entry("torg_power_products", 80),
-            Map.entry("torg_power_required_skills", 21), Map.entry("torg_power_list", 13),
+            Map.entry("torg_miracle_list_products", 11), Map.entry("torg_miracle_list_unlocking_perks", 10),
+            Map.entry("torg_perk", 92), Map.entry("torg_perk_cosms", 140), Map.entry("torg_perk_products", 98),
+            Map.entry("torg_perk_group", 18), Map.entry("torg_perk_group_products", 140),
+            Map.entry("torg_power", 21), Map.entry("torg_power_products", 23),
+            Map.entry("torg_power_required_skills", 21), Map.entry("torg_power_list", 3),
             Map.entry("torg_power_list_cosms", 3), Map.entry("torg_power_list_entries", 36),
-            Map.entry("torg_power_list_products", 13), Map.entry("torg_power_list_unlocking_perks", 3),
-            Map.entry("torg_race", 21), Map.entry("torg_race_attribute_limits", 20), Map.entry("torg_race_products", 21),
-            Map.entry("torg_shard", 71), Map.entry("torg_shard_cosms", 8), Map.entry("torg_shard_products", 73),
-            Map.entry("torg_spell", 175), Map.entry("torg_spell_products", 176),
-            Map.entry("torg_spell_required_skills", 31), Map.entry("torg_spell_list", 27),
+            Map.entry("torg_power_list_products", 3), Map.entry("torg_power_list_unlocking_perks", 3),
+            Map.entry("torg_race", 4), Map.entry("torg_race_attribute_limits", 20), Map.entry("torg_race_products", 4),
+            Map.entry("torg_shard", 8), Map.entry("torg_shard_cosms", 8), Map.entry("torg_shard_products", 8),
+            Map.entry("torg_spell", 31), Map.entry("torg_spell_products", 31),
+            Map.entry("torg_spell_required_skills", 31), Map.entry("torg_spell_list", 6),
             Map.entry("torg_spell_list_cosms", 6), Map.entry("torg_spell_list_entries", 86),
-            Map.entry("torg_spell_list_products", 31), Map.entry("torg_spell_list_unlocking_perks", 6),
-            Map.entry("torg_threat", 1300), Map.entry("torg_threat_cosms", 31), Map.entry("torg_threat_equipment", 28),
-            Map.entry("torg_threat_perks", 15), Map.entry("torg_threat_products", 1606),
+            Map.entry("torg_spell_list_products", 10), Map.entry("torg_spell_list_unlocking_perks", 6),
+            Map.entry("torg_threat", 31), Map.entry("torg_threat_cosms", 31), Map.entry("torg_threat_equipment", 28),
+            Map.entry("torg_threat_perks", 15), Map.entry("torg_threat_products", 127),
             Map.entry("torg_threat_skills", 283), Map.entry("torg_threat_special_abilities", 80),
-            Map.entry("torg_vehicle", 204), Map.entry("torg_vehicle_cosms", 66), Map.entry("torg_vehicle_products", 242),
+            Map.entry("torg_vehicle", 66), Map.entry("torg_vehicle_cosms", 66), Map.entry("torg_vehicle_products", 91),
             Map.entry("torg_vehicle_weaponry", 37));
 
     @Test
@@ -116,10 +116,10 @@ class OpenDataScopeIT {
 
     @ParameterizedTest(name = "{0}: {1} fully open, {2} teaser rows")
     @CsvSource({
-            "torg_cosm, 10, 9", "torg_item, 279, 732", "torg_miracle, 17, 99", "torg_miracle_list, 8, 32", "torg_perk, 92, 491",
-            "torg_perk_group, 18, 11", "torg_power, 21, 48", "torg_power_list, 3, 10", "torg_race, 4, 17",
-            "torg_shard, 8, 63", "torg_spell, 31, 144", "torg_spell_list, 6, 21", "torg_threat, 31, 1269",
-            "torg_vehicle, 66, 138"
+            "torg_cosm, 10, 0", "torg_item, 279, 0", "torg_miracle, 17, 0", "torg_miracle_list, 8, 0", "torg_perk, 92, 0",
+            "torg_perk_group, 18, 0", "torg_power, 21, 0", "torg_power_list, 3, 0", "torg_race, 4, 0",
+            "torg_shard, 8, 0", "torg_spell, 31, 0", "torg_spell_list, 6, 0", "torg_threat, 31, 0",
+            "torg_vehicle, 66, 0"
     })
     void everyEntryTableHoldsItsFullyOpenAndItsTeaserRows(final String table, final int open, final int teaser) {
         OpenArea area = area(table);

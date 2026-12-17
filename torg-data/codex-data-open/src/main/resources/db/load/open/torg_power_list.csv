@@ -1,14 +1,4 @@
 id,name,clearance_level,text,notes,disable_if,editorial_revision,slug_seed
-"114d8a0b-bcc3-58da-9c20-d8ce074d81d2","Psi Breakthrough",NULL,NULL,NULL,NULL,"0",NULL
-"130e50b2-2123-46fc-baac-9a508fea0f7d","The Way",NULL,NULL,NULL,NULL,"0",NULL
-"32b53d47-37b7-4168-a273-6edff2bf262a","Institute",NULL,NULL,NULL,NULL,"0",NULL
-"38e62883-0169-473e-bbe8-7e897f650b94","Precog Anomaly",NULL,NULL,NULL,NULL,"0",NULL
 "49a468b0-edff-4acf-b4dc-bdf37c40cf5e","Anomaly","","","","","0",NULL
-"5c054a54-409e-4e8e-98ec-554b6f9648b9","Telepathic Anomaly",NULL,NULL,NULL,NULL,"0",NULL
-"744cfd55-2fed-447b-a784-57c54ff4073c","Disciplined Psychic",NULL,NULL,NULL,NULL,"0",NULL
 "817f9d35-05cc-40e6-a33b-9d3a25053358","Awakened","","","","sourcebook-tharkold","0",NULL
-"a4191c70-686f-4a8e-920b-b29c034031f0","Firestarter",NULL,NULL,NULL,NULL,"0",NULL
-"af74444a-054f-493f-a448-770e04b0b476","Telekinetic Anomaly",NULL,NULL,NULL,NULL,"0",NULL
 "b40add57-be6f-4f4a-8e62-c293a52edb2d","Psionic Mutation","","","","","0",NULL
-"b4708acb-5f02-4215-bd5f-e5c2a7c177cc","Psychic Mutant",NULL,NULL,NULL,NULL,"0",NULL
-"f18bec10-3859-4740-92d5-14fd68af7d0d","Psychic Anomaly",NULL,NULL,NULL,NULL,"0",NULL

@@ -1,10 +1,4 @@
 id,name,clearance_level,contradiction,perk_group,prerequisites,text,editorial_revision,slug_seed
-"01dd8fe2-2865-4014-9810-9e7da386dc84","Trenchcoat Warfare",NULL,"false",NULL,NULL,NULL,"0",NULL
-"01e173aa-2eb9-5cc9-910f-d57385e568d1","Invisibility",NULL,"false",NULL,NULL,NULL,"0",NULL
-"024cb331-f5f5-4469-9015-0841b515816f","Gallus",NULL,"false",NULL,NULL,NULL,"0",NULL
-"02ea82fd-3887-50bd-af2d-3984133288a8","Werewolf",NULL,"false",NULL,NULL,NULL,"0",NULL
-"037a3248-bda0-4f5d-b40f-d2ef3f208ece","Obscure",NULL,"false",NULL,NULL,NULL,"0",NULL
-"039d65cc-26d8-5ddd-95b6-2df8e3e65226","Illusion Magic",NULL,"false",NULL,NULL,NULL,"0",NULL
 "03cc49ee-3dd7-4636-9da2-3d9ef4f6e999","Alchemy","α","true","occult","At least 3 adds in Science","In the fear-soaked world of Orrorsh, mortals have learned many different skills to fend off the forces of darkness. Perhaps none are more powerful or varied than their mastery of arcane chemical concoctions.
 Alchemy allows a character to create and charge magical potions with a variety of effects. They may drink them, give them to allies, apply them as unguents to surfaces, or even throw them like grenades.
 Choose any three of the potions below. Alchemists channel magical energy, so they may have no more than three potions in existence at any one time. If more are created, they have no magical ""spark"" and simply fail to work. The player must record which potions are currently prepared and mark them off as they are used.
@@ -19,50 +13,17 @@ Some potions are used in glass grenades. These use the *missile weapons* skill a
 • **Thunder Brew:** This explosive brew is placed inside a glass container and used as a grenade. It detonates on impact, potentially concussing anyone in a Medium Blast. Those affected must make a standard *Strength* test. Those who pass suffer 2 [shock]; those who fail are KO'ed
 ","0",NULL
 "03cfd16f-5707-4012-92ea-f0c05777d61d","Sniper","α","false","prowess","At least 3 adds in energy weapons, fire combat, or missile weapons","When the character uses Aim [aim](page 119) on a single ranged attack against a single foe, she adds an extra [BD] to the damage. This stacks with the usual bonus damage from Good and Outstanding results.","0",NULL
-"0407501e-e39d-4804-8e25-d2c0de29cafa","Macabre",NULL,"false",NULL,NULL,NULL,"0",NULL
-"045612e3-f5f9-4ca5-8237-0a4ba00549bd","Huntsman",NULL,"false",NULL,NULL,NULL,"0",NULL
-"0479445b-684f-5b83-a6da-4734b0b57aed","Mythomancer",NULL,"false",NULL,NULL,NULL,"0",NULL
-"047972cb-36e7-48d6-826c-bbba420834ee","Longshot",NULL,"false",NULL,NULL,NULL,"0",NULL
-"04dfabd1-9019-41ab-abc5-44c73bc978b2","Reality Mage",NULL,"false",NULL,NULL,NULL,"0",NULL
-"068f05dd-8d9e-440f-89f2-e730cd9c3928","Elusive",NULL,"false",NULL,NULL,NULL,"0",NULL
 "06cbda66-d27c-482f-a82a-68ab19cb72fc","Lay on Hands","α","false","faith","At least three adds in faith","Those touched by divine forces bring relief to those in pain. By touching an ally and making a *faith* test as an action (−2 if the ally is of a different faith), a character removes 1 point of [shock] with a Standard success, 2 with a Good success, and 3 for an Outstanding success.
 This may only be done once per character per scene. It may not be used on the chosen herself. Using this Perk causes a Contradiction if the local Spirit Axiom isn't 8 or higher.
 Unconscious characters restored in this way wake up immediately and may act that turn, though Stymied [stymied].","0",NULL
-"07bcd780-e5fb-51da-88c9-2d29e4a5847c","Kadandran Master",NULL,"false",NULL,NULL,NULL,"0",NULL
-"07e9e07a-79da-43f8-a5fb-ae87b29a5a00","Inspiring Deed",NULL,"false",NULL,NULL,NULL,"0",NULL
 "085094ad-ec79-46af-9c89-cccf64d33abd","Protected","α","false","faith","At least one add in faith","Divine beings do not like to see their champions slain by the forces of evil. The chosen has +2 Toughness against attacks made by supernatural evil creatures (Game Master's call, but usually includes gospog, ghosts, demons, etc.).","0",NULL
-"08622f63-c303-5033-89fc-98ae99008098","Interchangeable Chassis",NULL,"false",NULL,NULL,NULL,"0",NULL
-"08a3a996-8bec-472f-a9f9-8c924d4a83cc","Painful Spell",NULL,"false",NULL,NULL,NULL,"0",NULL
-"08c16537-d1f6-4ce3-8d94-d021e95485fe","Disciplined Mind",NULL,"false",NULL,NULL,NULL,"0",NULL
-"094eef24-dba3-453b-a46c-5963557b9588","Alchemy (Storm Knights' Guide)",NULL,"false",NULL,NULL,NULL,"0",NULL
-"09aec070-ef17-415e-9f4c-ce21fdc5d8a9","Vow of Nonviolence",NULL,"false",NULL,NULL,NULL,"0",NULL
-"09e166a7-4399-4671-b7d8-3c2443c1f677","Seventh Son",NULL,"false",NULL,NULL,NULL,"0",NULL
-"09fdbb3c-fb3d-4333-9bef-9752e46b1b12","Path of the Hero",NULL,"false",NULL,NULL,NULL,"0",NULL
-"0a7829b8-fbab-4c97-97e3-d6aa12a20bd3","Animal Companion (Sabre-Tooth Tiger)",NULL,"false",NULL,NULL,NULL,"0",NULL
-"0ad0271e-cf73-463d-9fe8-7523ce7a73a9","Lead from the Front",NULL,"false",NULL,NULL,NULL,"0",NULL
-"0beb14c6-31cd-48ef-b7a9-dc19c6a9a611","Wyrding Way",NULL,"false",NULL,NULL,NULL,"0",NULL
-"0beff3f0-950e-5791-862e-23db786c5a86","Elemental Magic",NULL,"false",NULL,NULL,NULL,"0",NULL
-"0cc96ce1-baf5-4f31-a1af-39649f7816f6","Sleep",NULL,"false",NULL,NULL,NULL,"0",NULL
-"0d044d84-6454-5e4d-aeb4-c41e48b35e06","Homunculus",NULL,"false",NULL,NULL,NULL,"0",NULL
-"0dee9d75-ee11-4467-a722-9432848bfa75","Religious Pluralist",NULL,"false",NULL,NULL,NULL,"0",NULL
 "0e2574d9-3f12-4f45-bfa1-66f4cade7b90","Magic Resistance","α","false","outsider","The character may not have the <perk:spellcaster> Perk","Though many Outsiders embrace and use magic themselves, some reject it and eventually become resistant. Magical spells suffer a –2 penalty when cast against a character with Magic Resistance. This includes friendly spells as well! Miracles and psionic powers are unaffected by this Perk.","0",NULL
-"0ec42596-401f-56ba-89c4-a41f3007d8f1","Everlawyer",NULL,"false",NULL,NULL,NULL,"0",NULL
 "0ee172b1-1e12-451c-9f01-2cf3685d66b6","Additional Psionic Powers","α","false","psionics","<perk:psionic>","Select two psionic powers.
 **Special:** When the appropriate cosm sourcebook is released, this Perk is lost and may be replaced by another Psionics Perk.","0",NULL
-"0fa8266c-4cdf-4d74-9b7c-bbffb32850a4","Kneecap",NULL,"false",NULL,NULL,NULL,"0",NULL
-"1026c047-ec1f-40e0-a0b5-5d7de354931f","Vicious",NULL,"false",NULL,NULL,NULL,"0",NULL
-"10c8ade4-fb0c-449d-855a-a9ebb2c61794","Biotech Tolerance",NULL,"false",NULL,NULL,NULL,"0",NULL
 "11487e3e-ce62-415e-bdad-d4c31e8e9855","Forsaken","α","false","racial","Cannot have adds in faith","The dwarves do not hold the gods of Aysle in high esteem. They were largely secular before Uthorion's Rage and even those who begged the Gods of Light for salvation saw little divine aid.
 Dwarves do not doubt the gods are real, their hand can be seen in the miracles cast by the faithful in their world and others. But they do not rely on them. Some take it so far as to claim they are forsaken by the gods, and while they suffer for divine inspiration, it hardens their hearts and spirit against other supernatural processes in the bargain.
 Forsaken dwarves cannot have adds in *faith*, but all miracles that target the dwarf suffer a –4 penalty. This applies to both beneficial *and* harmful invocations.","0",NULL
 "11c30261-677f-4e4b-bf11-8474287bb6d6","Brute","α","false","prowess","Strength 8+","The character can always use *Strength* when testing for **Defeat**, regardless of her *Spirit*.","0",NULL
-"123b5354-7947-457b-b0b8-9f9a81011185","Triple Shot",NULL,"false",NULL,NULL,NULL,"0",NULL
-"1275eccd-7be6-40b7-81b7-b543f9d20700","Center Self",NULL,"false",NULL,NULL,NULL,"0",NULL
-"132637d7-c8e3-4f5b-963c-eab82707823d","Self-Sufficient",NULL,"false",NULL,NULL,NULL,"0",NULL
-"13419d76-1f41-44d7-a0a2-082249cb3919","Brutal Half-Folk",NULL,"false",NULL,NULL,NULL,"0",NULL
-"1363bdbe-6ca1-4ae5-a7d4-440dd850d67f","Institute Field Agent",NULL,"false",NULL,NULL,NULL,"0",NULL
-"1387d765-42fc-4097-a982-d0077aa1217c","One with Pain",NULL,"false",NULL,NULL,NULL,"0",NULL
-"13ccc237-3dc5-4161-b3fc-65f7d0682739","Path of Flow",NULL,"false",NULL,NULL,NULL,"0",NULL
 "14bb5eaf-9bf5-4a27-b9ae-d034096b326c","Ion Gusoku","α","false","power-suit","Spirit 8+, at least two adds in melee weapons","The distinctive armor of the Electric Samurai is the Ion Gusoku. The first suits were adapted from the armor worn by Kanawa's elite security forces, but many adaptations and improvements were added as the samurai reverse-engineered Kanawa's technology.
 The armor itself is highly advanced and built specifically for the samurai intended to wear it. A bio-scan lock shuts down functions and seizes up when anyone else puts it on. It limits its wearer's *Dexterity* to 10, is Tech Axiom 24, provides +4 Armor, and causes Fatigue.
 **New Enhancements:** This Perk may be taken more than once. Each additional Perk enhances the armor with one of the systems below. Unless it says otherwise, each enhancement may only be taken once.
@@ -71,104 +32,25 @@ The armor itself is highly advanced and built specifically for the samurai inten
 • **Kabuto HUD:** The armor's helmet features an integrated display that removes the first two points of penalties from the samurai's ranged attacks
 • **Lightning Sheath:** Electric samurai quickly learned the dangers of being overwhelmed by hordes of infected or the jiangshi's deadly grappling attack. Once a scene, the armor may discharge an electric blast as a free action, causing 12 damage +1 [BD] to anything touching the armor. Anything grabbing the samurai automatically releases its hold
 • **Ultra-Light Alloys:** The armor's low weight and perfect fit combine to eliminate the suit's Fatigue penalty","0",NULL
-"14d1b4c5-bd4f-45b0-b8fd-0042f3ade40d","Trash Talker",NULL,"false",NULL,NULL,NULL,"0",NULL
-"1560a654-8d53-46a4-bf6c-ff7fc689e562","Ascetic",NULL,"false",NULL,NULL,NULL,"0",NULL
-"1666fffa-2773-4abf-8f41-fda631030cc3","Psychic Disturbance",NULL,"false",NULL,NULL,NULL,"0",NULL
-"17322246-fbd4-4f5b-9c23-c5ae4af00346","Reviron",NULL,"false",NULL,NULL,NULL,"0",NULL
-"177f3a83-fed5-4cf1-9262-159b80afad53","Only the Strongest Survive",NULL,"false",NULL,NULL,NULL,"0",NULL
-"179490a6-a0c8-426b-a3d8-0c3251e125c0","Adrenaline",NULL,"false",NULL,NULL,NULL,"0",NULL
-"1799ad2d-2bd7-4f1e-8fb0-f5f630fa68e3","Analytical Mind",NULL,"false",NULL,NULL,NULL,"0",NULL
-"17a22ba3-bac8-4943-a35e-09137ad9eca9","First Response",NULL,"false",NULL,NULL,NULL,"0",NULL
-"17da1a3e-41aa-400d-9fa8-dba582816f82","Skin Shifter",NULL,"false",NULL,NULL,NULL,"0",NULL
-"1814da41-943b-4d50-ae64-2c05e7267eac","Brave",NULL,"false",NULL,NULL,NULL,"0",NULL
 "1944a055-b4bf-4494-a699-f68b6b2c2643","Iron Will","α","false","psionics","<perk:psionic>","This mentalist has learned to defend herself against rival psionicists. Psionic attacks against her suffer a −2 penalty.","0",NULL
 "1ba8fc4d-30d7-4184-b3ea-62749b098b3e","Vengeful","α","false","prowess","Spirit 8+","Revenge isn't always a bad thing. When a Vengeful character suffers a [wound], she gets an Up result on the next action taken against the offender in the same scene. This doesn't stack with other Up results. The [wound] must actually be sustained, not taken and then Soaked, for example.","0",NULL
-"1bbb0bea-0917-52a6-97b4-f114671234bf","Cyber Psychology",NULL,"false",NULL,NULL,NULL,"0",NULL
-"1d81e01c-5443-4575-aa36-ab42a0686ed3","Genre Savvy (Cosm)",NULL,"false",NULL,NULL,NULL,"0",NULL
-"1e4f8904-c01d-4dfc-ba66-1816e55805b1","Ritualist",NULL,"false",NULL,NULL,NULL,"0",NULL
 "1ea93035-3ca0-418c-a8e3-cdc87fb7b2ea","Natural Leader","α","false","leadership","Charisma 8+","The character may spend a [possibility] to immediately play two cards from her hand into any other characters' Action Pools. This may be done at any time as a free action.","0",NULL
-"1eb77611-e53b-4bde-b154-a97618040843","Chains",NULL,"false",NULL,NULL,NULL,"0",NULL
-"1f05034f-b7f8-4364-9a88-61b6e11ff75e","Memory Journey",NULL,"false",NULL,NULL,NULL,"0",NULL
 "1f568565-e070-4ce8-b081-6ba817c64dc8","Star Eyes","α","false","racial","","All edeinos can see in the dark to some extent, but some are born with additional guanine crystals in their eyes that refract and amplify ambient light. Those born with ""stars in their eyes,"" as the jakatts say, can ignore four points of vision penalties due to darkness.","0",NULL
-"1f80fea1-ab9c-4dcf-9f05-164253c5f591","Astrological Generalist",NULL,"false",NULL,NULL,NULL,"0",NULL
-"1fc5135e-ce55-41b0-8544-694ed7ca9921","Medals (Storm Knights' Guide)",NULL,"false",NULL,NULL,NULL,"0",NULL
 "200fd1e4-7d14-4ada-9a96-105bd677ac42","Overcharge","α","false","psionics","<perk:psionic>, Spirit 10+","The character can boost her psionics ability at the risk of seriously damaging herself or possibly even dying. She may roll another d20 and add it to the die roll. This die roll is in addition to rolls from Ups or a spent [possibility]. Once the test is resolved, the psi immediately suffers one [wound] that may *not* be Soaked.","0",NULL
 "20ad5c26-2ea3-4873-ab6b-b94563d16aaa","Additional Spells","α","false","spellcraft","<perk:spellcaster>","Select two spells.
 **Special:** When the appropriate cosm sourcebook is released, this Perk is lost and may be replaced by another Spellcraft Perk.","0",NULL
-"21af56dd-d4f9-42b5-b76a-34c5c04a93d4","Anchored",NULL,"false",NULL,NULL,NULL,"0",NULL
-"21be2850-0378-5738-bfe1-a43dc1161250","Vampire, Alternate",NULL,"false",NULL,NULL,NULL,"0",NULL
 "22954358-58ae-4033-847e-aab72224a90f","Elven Sorcerer","α","false","racial","<perk:spellcaster>","Elven sorcerers are some of the most powerful spellcasters of any cosm. Their long lives, natural affinity with magical energy, and ability to understand and memorize complex patterns make them natural spellcasters.
 When an Elven Sorcerer fails to cast a spell, he suffers 1 less [shock]. This can reduce [shock] loss to 0 if the elf also has the Resilient Perk (page 105).","0",NULL
-"22b50748-b697-4b10-8dfd-085751b41f19","Lightforger",NULL,"false",NULL,NULL,NULL,"0",NULL
-"22d08969-7c6f-4403-b516-bbced151b525","Artificer",NULL,"false",NULL,NULL,NULL,"0",NULL
-"230e2612-6a14-4d93-bbd8-6f183b5cc459","Farwalker",NULL,"false",NULL,NULL,NULL,"0",NULL
-"23cb60f6-289c-4e29-9b46-758a3b3a0050","Soul Implement",NULL,"false",NULL,NULL,NULL,"0",NULL
-"23fde3b2-3659-4c51-952b-b8244c055f37","Gifted Numerologist",NULL,"false",NULL,NULL,NULL,"0",NULL
-"25602dd4-6620-4160-81ae-1fac4280b138","Animal Companion (Pterodactyl)",NULL,"false",NULL,NULL,NULL,"0",NULL
-"2610321b-ce1a-473d-85e3-3a3f62317e23","Quash",NULL,"false",NULL,NULL,NULL,"0",NULL
 "26ec12bf-b1cc-49b0-9601-61fdef643482","Stone Skin","α","false","racial","","Perhaps the edeinos and the creatures Earthlings call dinosaurs share some common ancestors, for some of their species seem to bear the monstrous lizards' traits.
 Edeinos with Stone Skin are evidence of such a link. Their scales are tinged with gray—though some cover or ""color"" them with natural materials to hide it—and are much tougher than most others of their kind.
 The Stone Skin Perk grants an edeinos Armor +2. This is normal Armor, and therefore does not stack with other forms of Armor (see page 144).","0",NULL
-"27e61d51-7c71-4c43-835f-4f4ddc5ceda6","Quantum Entanglement",NULL,"false",NULL,NULL,NULL,"0",NULL
-"280d7d7e-b5bf-402d-8b56-cfc16c4700b9","Uncanny Dodge",NULL,"false",NULL,NULL,NULL,"0",NULL
-"284ae5a9-3fcf-44f6-b98e-47c169895696","Aerial Acrobat",NULL,"false",NULL,NULL,NULL,"0",NULL
-"28771530-521d-4014-a480-0e7ad59c321e","Dino Hunter",NULL,"false",NULL,NULL,NULL,"0",NULL
-"2a054010-11d7-4014-bcdb-f62a075b21dc","Exemplar of Light",NULL,"false",NULL,NULL,NULL,"0",NULL
-"2a7e25c1-6f4a-41c8-baf4-42628ae565a5","Invested Cyberpriest",NULL,"false",NULL,NULL,NULL,"0",NULL
-"2bca4872-7bbf-5df8-9624-1ffc7437591a","Pathfinder",NULL,"false",NULL,NULL,NULL,"0",NULL
-"2c071966-f96f-48a2-8b31-6120abb7070d","Always Prepared",NULL,"false",NULL,NULL,NULL,"0",NULL
 "2c10cf56-05f8-412b-8a64-4dab7c0d50eb","Unflinching","α","true","vitality","Spirit 8+","Some practitioners put their mission first, even above their own personal safety. They push their body to the limits of its endurance to accomplish their goals.
 The hero may eliminate one or more levels of Stymied [stymied] or Vulnerable [vulnerable] by taking 1 [Shock] per condition removed. As an example, for 1 [Shock], she could reduce Very Stymied [stymied2] to Stymied [stymied]. For 2 [Shock], she could eliminate both or negate a Stymied [stymied] and Vulnerable [vulnerable] condition, and so on.","0",NULL
-"2d61fd72-7c3b-4c51-a27b-4d1535d946ef","Nile Mathematician",NULL,"false",NULL,NULL,NULL,"0",NULL
-"2d969fa6-59e2-589f-9081-415706b4ecd7","Delphi Council",NULL,"false",NULL,NULL,NULL,"0",NULL
-"2df5c8e9-365f-4eb6-9614-7da77171eba6","Trademark Spell",NULL,"false",NULL,NULL,NULL,"0",NULL
-"2e51709b-6616-543e-b7b6-66203ea1ec23","Secret Society",NULL,"false",NULL,NULL,NULL,"0",NULL
-"2e92067e-17c2-449b-8f69-8db7d73cb634","Contortionist",NULL,"false",NULL,NULL,NULL,"0",NULL
-"2f2079e0-759f-4d37-835b-81d1da9df6ff","Sense Stela",NULL,"false",NULL,NULL,NULL,"0",NULL
-"303ffe0f-6339-4ddd-b5e4-c3494d59dcd0","Holy Fool",NULL,"false",NULL,NULL,NULL,"0",NULL
-"30718375-edb4-425b-8b96-9e701fdeed85","Cosm Chameleon",NULL,"false",NULL,NULL,NULL,"0",NULL
-"30a49ba4-0053-4d40-b7d9-96ec40fde01d","Masochist",NULL,"false",NULL,NULL,NULL,"0",NULL
-"30f4767e-9c03-4588-99db-e69be72ab382","Just a Flesh Wound",NULL,"false",NULL,NULL,NULL,"0",NULL
 "31d746b3-5c09-4690-9cb7-7081498bc4b0","Tenacious","α","false","reality","Spirit 8+","Nothing seems to keep the hero down for long. Her tests to Soak damage become Favored.","0",NULL
-"31f6cb0d-1178-4c19-8f5e-02dfaf04ee7c","Simplify the Environment",NULL,"false",NULL,NULL,NULL,"0",NULL
-"322b576c-4f56-419f-8fee-ac6f4d43bb62","Poison Tolerance",NULL,"false",NULL,NULL,NULL,"0",NULL
-"32a6acef-e431-4baa-85b8-9ed25f4efd7d","Strength of the Geat",NULL,"false",NULL,NULL,NULL,"0",NULL
-"33218aba-3225-442c-98ea-fb46b4b48a27","Born to Light",NULL,"false",NULL,NULL,NULL,"0",NULL
-"336dedae-2974-4f89-a29e-65a61a6a98fb","Follow My Lead",NULL,"false",NULL,NULL,NULL,"0",NULL
 "338746b4-54e8-4d0c-96ae-3bc36d8b95c1","Death Claw","α","false","racial","Spirit 10+","When the black stone of the great volcanoes turns to liquid, the bravest of edeinos may undergo the ""ritual of the death claw."" They do this only under the supervision of their optant, who prays to Lanala for life while the warrior attacks the molten stone with his claws, dipping, slashing, and punching until his hands burn brilliant orange. If he survives this ritual, his talons are forever after black as night and harder than steel.
 Edeinos with the Death Claw Perk cause *Strength* +3 damage, Armor Piercing 2 when attacking with their claws.","0",NULL
-"346e2ef3-5812-4f82-9abc-f5a84430d9e8","GeneMod Injections",NULL,"false",NULL,NULL,NULL,"0",NULL
-"34ac4a32-2978-47e7-96d5-00fcaf41cd2a","Extra Occultech",NULL,"false",NULL,NULL,NULL,"0",NULL
-"34e3dc64-d119-44a1-b07f-248e8b8f30c9","Hardened Mind",NULL,"false",NULL,NULL,NULL,"0",NULL
-"36168c45-576f-4977-9f63-f883d227112f","Imbue Relic",NULL,"false",NULL,NULL,NULL,"0",NULL
-"36708ae0-0db2-582b-8526-45a9edbd0d35","Additional Benefits",NULL,"false",NULL,NULL,NULL,"0",NULL
-"37aa28f3-84bc-4f80-862f-e9e3bb66819a","Path of Unification",NULL,"false",NULL,NULL,NULL,"0",NULL
-"3853b682-cc4d-4129-a55f-2941260f9aaa","Ace Pilot",NULL,"false",NULL,NULL,NULL,"0",NULL
-"39f7178a-93fe-46b4-9512-45f2ac831292","Theomagician",NULL,"false",NULL,NULL,NULL,"0",NULL
-"3a69b12e-6c43-4916-ae0a-7bdf5eb78a0f","Smasher",NULL,"false",NULL,NULL,NULL,"0",NULL
-"3ad586dd-a9f1-4161-8304-c85180d88be1","Customized Slayer's Gun",NULL,"false",NULL,NULL,NULL,"0",NULL
-"3b4c4419-329c-4037-8421-0e799628afe2","Ferocious",NULL,"false",NULL,NULL,NULL,"0",NULL
-"3bca92d2-44f4-45fe-b101-767f03af2060","Distortion Aura",NULL,"false",NULL,NULL,NULL,"0",NULL
-"3c3c4765-89d8-4ecc-bb74-08938bdedd54","Sadist",NULL,"false",NULL,NULL,NULL,"0",NULL
-"3c453126-7e13-43d1-ae91-9a1837cbe393","Born in the Pens",NULL,"false",NULL,NULL,NULL,"0",NULL
-"3df308e7-1ccd-446d-90be-cefd2b841f02","Demonic Form",NULL,"false",NULL,NULL,NULL,"0",NULL
-"3ea8cc83-bbf3-414e-8241-4cd12f893461","Meatspace Manipulator",NULL,"false",NULL,NULL,NULL,"0",NULL
-"3f4aab7a-88d4-4f29-8378-0f736087d145","A Different Life",NULL,"false",NULL,NULL,NULL,"0",NULL
 "40273bf6-27ba-4d04-baf4-674ccb7dd6dd","Focused Strike","α","true","vitality","*Spirit* 8+, at least three adds in *melee weapons* or *unarmed combat*","The warrior can focus her breathing to turn an attack into a devastating blow. After generating a melee weapons or unarmed combat damage total, she may suffer 1 [Shock] per target hit to apply a +2 bonus to damage on the attack.","0",NULL
-"4032d1a0-52a1-43e5-9ce8-26c2769867c7","Dancing Collocytes",NULL,"false",NULL,NULL,NULL,"0",NULL
-"4045bbb1-fb12-4ef3-b87e-4be9efac1ba7","Savage Lunge",NULL,"false",NULL,NULL,NULL,"0",NULL
-"4122c68a-adda-48f6-8e05-0c428c81d089","Create Focus",NULL,"false",NULL,NULL,NULL,"0",NULL
-"413215db-83f4-4e0e-942c-e42050785b03","Yonder",NULL,"false",NULL,NULL,NULL,"0",NULL
 "41c03a7f-a582-4690-9629-46a42da66f1a","Hard to Kill","α","false","prowess","At least two other <group:prowess> Perks","The warrior's [wound] limit increases by +1.","0",NULL
-"41f3df95-5b8f-488d-8e7d-41472186e89d","Vehemence",NULL,"false",NULL,NULL,NULL,"0",NULL
-"42c867f3-9aa2-4838-bc8f-8e8bc6c6faae","Cyborg",NULL,"false",NULL,NULL,NULL,"0",NULL
-"43a240fe-105d-436b-9091-27dfa0a12060","Bluespine",NULL,"false",NULL,NULL,NULL,"0",NULL
-"43ce2ca1-3a8b-44d6-b7ee-0fa6c745526e","Always Underestimated",NULL,"false",NULL,NULL,NULL,"0",NULL
-"43d0cd29-0a9f-4bc3-8544-c4b50ca34f78","Firestarter Prime",NULL,"false",NULL,NULL,NULL,"0",NULL
-"43f062d5-a0dd-46f5-8c1e-e6785bcc8dc8","Priest of Palan",NULL,"false",NULL,NULL,NULL,"0",NULL
-"4400ef26-b08c-4aa8-b3c8-24ef9f78b8bf","Neurodiverse",NULL,"false",NULL,NULL,NULL,"0",NULL
-"447ed7ad-7d66-5785-948e-e84ebf0131ee","Tempting Fate",NULL,"false",NULL,NULL,NULL,"0",NULL
-"44ae67b8-ff4d-4b01-bf2e-4c161aa8437d","Lead By Example",NULL,"false",NULL,NULL,NULL,"0",NULL
 "44c3e2d4-2e30-4deb-b0a6-41339a7c7a64","Electro-Ray","α","true","pulp-powers","","The hero can fire a powerful bolt of electricity at a target. It has a maximum range of 10/25/50 meters and causes 13 damage. The ray contains five shots, and regenerates one shot each round. Attacking with the Ray uses *energy weapons*.
 **Dangerous When Wet:** Increase the damage by +2 in light rain or if the target is standing in a puddle, and +4 in heavy rain or if the target is in water up to his ankles or higher.
 **Enhancements:**
@@ -178,57 +60,16 @@ Edeinos with the Death Claw Perk cause *Strength* +3 damage, Armor Piercing 2 wh
 • **Range:** The range increases to 20/50/100
 • **Shots:** The power now holds 10 shots
 • **Small Blast Radius:** The ray affects everyone in a Small Blast Radius","0",NULL
-"4509a310-5fab-4839-a472-6c6ae9005513","Exalted Blood",NULL,"false",NULL,NULL,NULL,"0",NULL
-"46713370-388e-4464-8b56-cfa1b2c170be","Hand-Off",NULL,"false",NULL,NULL,NULL,"0",NULL
-"46bd0e14-40b6-4df9-8cda-c802476a4f40","Eternal War",NULL,"false",NULL,NULL,NULL,"0",NULL
-"47fd53b4-4e8a-4b06-9cfb-74e1426b3b96","Dwarven Grenadier",NULL,"false",NULL,NULL,NULL,"0",NULL
-"4852332a-d9cf-4f1d-84c0-6080317684e1","Scarred",NULL,"false",NULL,NULL,NULL,"0",NULL
 "486da839-fa27-45c4-9a4a-5204661297a8","Demoniacal Frenzy","α","true","occult","None, The Gaunt Man eagerly awaits your descent into madness","The dire nature of combat drives many souls to pure fury and rage, but warriors of Orrorsh can call on far darker forces if they wish.
 Once per act, an Orrorshan with this Perk may add +2 to his *melee* or *unarmed* attack totals for the remainder of a scene. At the end of the scene, the hero must make a Corruption test (see page 55).","0",NULL
-"48782b39-40ec-44a0-a677-755ce4b3f06a","Pep Talk",NULL,"false",NULL,NULL,NULL,"0",NULL
-"49b8e329-1a2f-410b-998d-feb7ed87b3fc","Override Realm",NULL,"false",NULL,NULL,NULL,"0",NULL
-"4a445d3d-119f-4255-8a69-d0033ea92b31","Cantrip Magic",NULL,"false",NULL,NULL,NULL,"0",NULL
-"4a4ac153-6482-4c6e-8035-89928ce0b41d","Quarry Fixation",NULL,"false",NULL,NULL,NULL,"0",NULL
-"4a5863f4-36f0-410f-8bea-b4e28d8b8c43","Strength of Stone",NULL,"false",NULL,NULL,NULL,"0",NULL
-"4a7dc9d2-ea04-4695-815c-d0994a7e6106","Pulp Sorcerer",NULL,"false",NULL,NULL,NULL,"0",NULL
-"4adfc1e7-9d05-4c67-a307-66274ca94077","Elven Magic",NULL,"false",NULL,NULL,NULL,"0",NULL
-"4aee29be-a64e-4c92-b4f4-297ea9b6dbae","Dirge of the Mountain",NULL,"false",NULL,NULL,NULL,"0",NULL
-"4bf8f318-ce20-4fdf-917e-1fde398a0275","Drake Handler",NULL,"false",NULL,NULL,NULL,"0",NULL
-"4c3323cf-2733-42c3-9fa5-035d47856080","Mind Palace",NULL,"false",NULL,NULL,NULL,"0",NULL
 "4c7209e0-f5e6-4e31-b176-c06357135208","Strong-willed","α","false","prowess","Spirit 8+","The character can always use *Spirit* when testing for **Defeat**, regardless of her *Strength*.","0",NULL
-"4e05ee3e-a9fa-4333-89e3-6cb29d7abf77","Large",NULL,"false",NULL,NULL,NULL,"0",NULL
 "4eaa7f46-0108-4ec1-a9f1-0c3d2a249b3a","Relentless","α","false","prowess","Strength 10+","The most furious fighters put everything they have into their blows.
 When the character successfully uses the AllOut Attack option in melee, he can spend 3 [shock] to add an extra [BD] to the damage. This stacks with the usual bonus damage from Good and Outstanding results. The warrior must have the available [shock] to spend or the ability doesn't function.","0",NULL
-"4fa96a8e-1e58-4684-a0b0-718394183766","Master Astrologer",NULL,"false",NULL,NULL,NULL,"0",NULL
-"501e0948-a84b-44c7-b371-49dedeae98e1","Martyr",NULL,"false",NULL,NULL,NULL,"0",NULL
-"50259ac9-38fc-4dfa-8723-6e2ad69c12b0","Austere",NULL,"false",NULL,NULL,NULL,"0",NULL
-"502fb253-ada9-42b0-b5ab-db16b47309ab","Avant-Garde",NULL,"false",NULL,NULL,NULL,"0",NULL
-"5038e6ef-c647-4697-9bdc-fe5580eebf8d","Unstable Mixture",NULL,"false",NULL,NULL,NULL,"0",NULL
-"5079e30d-f74a-438c-811f-454e45b23d3f","Blood Magic",NULL,"false",NULL,NULL,NULL,"0",NULL
-"50a14704-3077-4205-9a23-075b481ea4d1","Shake it Off",NULL,"false",NULL,NULL,NULL,"0",NULL
 "50de02d7-c420-4ff6-aa5f-88e9b43b1187","Occultech Implants","α","true","occultech","Strength 8+","When the character takes this Perk, she may choose up to $10000 worth of occultech. These implants have been properly exorcised of any demonic influence. See the list of Tharkoldu Occultech on page 160.
 **New Implants:** This Perk may be taken more than once. Each time after the first, it grants the user another $5000 worth of implants.","0",NULL
-"51d6a20a-435f-4ba9-9efc-90e22b1d1e6b","Realm-Dancer",NULL,"false",NULL,NULL,NULL,"0",NULL
-"51ff1619-0cd5-43c8-a984-0364a5cbd3d1","Beastmaster",NULL,"false",NULL,NULL,NULL,"0",NULL
-"52119a6f-bb40-56d7-a96e-42a5f9fa5b38","Drone Jockey",NULL,"false",NULL,NULL,NULL,"0",NULL
-"523d0a25-33ff-49db-9719-b85e191dd453","Trap Master",NULL,"false",NULL,NULL,NULL,"0",NULL
 "532b10c6-4af4-44c3-a627-938ee3dcc3e4","Bearded/Braided","α","false","racial","At least three adds in melee weapons, must have personally played a Glory card","Most Ayslish dwarves ""go shaggy"" when it comes to their beards or hair. It's a sign of the shame they feel for failing to defeat Uthorion on their home world.
 When a dwarf regains his honor, however, he begins to groom again. Bearded/Braided dwarves lace their hair (and beards, for males) with gold medals etched with their deeds.
 The honor bolsters the warrior's will and pride, giving her courage to carry on despite overwhelming odds. This grants her one extra [wound].","0",NULL
-"5333df08-ce65-4a0e-ba98-2cbe69064d98","Fierce",NULL,"false",NULL,NULL,NULL,"0",NULL
-"534a21ca-7854-4551-a58e-e57ac0061e2f","Lone Wolf",NULL,"false",NULL,NULL,NULL,"0",NULL
-"53a858ef-ad64-4fba-bdd3-5fd5de5306f0","Sacred Weapon",NULL,"false",NULL,NULL,NULL,"0",NULL
-"53bead13-da60-47f8-9b54-bea3bef9858a","Glintseeker",NULL,"false",NULL,NULL,NULL,"0",NULL
-"540b9830-4eff-4e90-b4f1-b94ccda46b9f","Wild Magic",NULL,"false",NULL,NULL,NULL,"0",NULL
-"5411f68f-1f8a-43cd-b0d4-749e7d4ac424","Supernatural Adaptation",NULL,"false",NULL,NULL,NULL,"0",NULL
-"542e067b-a289-5f22-8cd5-f92d328be281","Ghost",NULL,"false",NULL,NULL,NULL,"0",NULL
-"543c46a5-181e-5399-9c23-eb87bc396939","Telekinetic Anomaly",NULL,"false",NULL,NULL,NULL,"0",NULL
-"547e1bd8-7c05-5f98-8914-4a5b832c9a47","Highly Specialized",NULL,"false",NULL,NULL,NULL,"0",NULL
-"54a6296f-41c9-4d4c-a35b-ca862c9a092d","Drive Offensively",NULL,"false",NULL,NULL,NULL,"0",NULL
-"5615e3ac-762b-4c8b-9b2f-4cc037de6c79","Acrobatic",NULL,"false",NULL,NULL,NULL,"0",NULL
-"56d0e28a-4dcd-44d6-866e-be6ed8773880","Possibility Shard",NULL,"false",NULL,NULL,NULL,"0",NULL
-"57a74fec-d1e0-596f-b752-6d0f209a5e31","Education",NULL,"false",NULL,NULL,NULL,"0",NULL
-"57a80958-0083-4512-ac37-acfc0528ab28","Drake Rider",NULL,"false",NULL,NULL,NULL,"0",NULL
 "57da8af0-f4d6-4ad0-a4f5-ec8a50abf8ad","Bulletsmith","α","true","occult","At least 2 adds in science","Adventurers of Orrorsh long ago learned lead bullets and steel blades were no match for the horrors of their realm. Alchemy proved a great help to their cause, and some intrepid souls eventually combined that arcane craft with the more practical skill of marksmanship.
 When this Perk is taken, the user has a ""slayer's gun"" and knows how to create various rounds for it. He receives his weapon and the knowledge to make basic metal slugs (damage 14) and any three of the specialized rounds below. Crafted for close encounters, the short-barrel carbine design of the slayer's gun allows it to be used in melee like a pistol.
 Because the bullets are necessarily large and require exacting specifications, monster hunters who make use of them have standardized a sixchambered, carbine-style gun to fire them—the rounds don't work in any other kind of weapon.
@@ -246,43 +87,11 @@ Here are some of the shells Bulletsmiths have thus far discovered:
 • **Phantom Shell:** These rounds are made from various reagents such as cold iron, salt, and holy water that allows them to affect ethereal creatures normally
 • **Silver Shell:** Creatures with the Lycanthrope Special Ability take +4 damage from silver shells
 • **Sun Shell:** These rounds contain something the alchemists call ""liquid sunlight."" They explode with ultraviolet light in a Medium Blast, causing any creatures ""hit"" by them to be Very Vulnerable [vulnerable2] if they have a sensitivity to light or sunlight. Most creatures that can see in darkness are affected by sun shells","0",NULL
-"583829e5-f79e-4622-8aa0-9ea4dbcb50b7","Demon Scholar",NULL,"false",NULL,NULL,NULL,"0",NULL
-"590e8c9a-a7f1-5e3c-b998-269ee7afc932","Geomancer",NULL,"false",NULL,NULL,NULL,"0",NULL
-"59431ca4-0e89-438d-9ada-10bd2abeff82","Beloved by Fire",NULL,"false",NULL,NULL,NULL,"0",NULL
-"59b147a5-9cb5-4349-8541-15ebef09e9d7","Aura of Light",NULL,"false",NULL,NULL,NULL,"0",NULL
-"59d7aa36-30ad-4a78-bd5b-316173d16975","Crackerjack",NULL,"false",NULL,NULL,NULL,"0",NULL
 "59dbf376-dd6e-4868-9e6a-ad5be16c9c95","Followers","α","false","leadership","Charisma 8+, and the character must have successfully played a Glory card","Followers may be taken multiple times. The first time it's taken, the Storm Knight has a single follower of some sort. The character is an Ord created by the Game Master with 36 points of attributes, 12 points in skills, and 2 Wounds. Each additional time this Perk is selected either add an additional follower, or an existing follower may gain a Perk (player's choice).
 The player character controls these followers in most situations. They are loyal for the most part, but not suicidal. Losses are replaced at the start of the next act, or as soon as it makes sense in the story (Game Master's decision). New followers don't just show up in the middle of the Living Land looking for someone. But the group might stumble upon a settlement and find men and women willing to join the group after they've shared food and tales of the Storm Knights' adventures.","0",NULL
-"5ae3c836-9455-5bb2-9913-3a3d1373a143","Amaatist Hem-Netjer",NULL,"false",NULL,NULL,NULL,"0",NULL
-"5b306f66-e626-4f16-8236-bc956197ee8f","Glib Tongue",NULL,"false",NULL,NULL,NULL,"0",NULL
-"5b615a2b-8a7a-477c-b9ea-ff396c3f7906","Devious",NULL,"false",NULL,NULL,NULL,"0",NULL
-"5b6b67c7-5d31-493a-b9ce-bf1fc07254df","Arcane Investigator",NULL,"false",NULL,NULL,NULL,"0",NULL
 "5b72d5da-c430-4d01-bbe1-4981a5e2a131","Elven Archer","α","false","racial","At least three adds in missile weapons","Elves are legendary archers. It is said they take to the bow like dragons take to gold. Those with this Perk can fire multiple arrows at once with ease.
 An elven archer with this Perk may draw arrows as a free action and ignores the first two points of the Multi-Target penalty when firing a bow (not a crossbow).","0",NULL
-"5c1f9acb-f567-40f6-a512-1b945e7372d0","Jungle Master",NULL,"false",NULL,NULL,NULL,"0",NULL
-"5c4f34dc-51c6-4c3b-975d-dac108d14846","Improvised Weapon",NULL,"false",NULL,NULL,NULL,"0",NULL
-"5df10c93-8bee-43ae-a7bc-e6a97ce5f894","Brighten the Fading Light",NULL,"false",NULL,NULL,NULL,"0",NULL
-"5e4267ac-d2d2-41ca-88d1-25e9864e5e2a","Possibility Nexus",NULL,"false",NULL,NULL,NULL,"0",NULL
-"5e8d1f68-868c-41cb-9b14-2404b2ab4d3f","Software Library",NULL,"false",NULL,NULL,NULL,"0",NULL
-"5ec382d9-0c39-436a-9c0d-51554c0d660f","Flesh Infiltration",NULL,"false",NULL,NULL,NULL,"0",NULL
-"5f195586-0ec6-43be-9ec3-13a275e95d67","Configurable",NULL,"false",NULL,NULL,NULL,"0",NULL
-"5f21662c-cb64-5b2e-b00b-ef1a2ba694c0","Quickdraw",NULL,"false",NULL,NULL,NULL,"0",NULL
-"5f37dfc9-30bc-4c34-b293-17884da41bfe","Raised Free",NULL,"false",NULL,NULL,NULL,"0",NULL
-"5f41fdfa-901e-44b6-9cd7-5b1bd5d0ad39","Gadgeteer",NULL,"false",NULL,NULL,NULL,"0",NULL
-"5f56bc70-c5b6-4398-8460-078a31e6040b","Razor Scales",NULL,"false",NULL,NULL,NULL,"0",NULL
-"5f853da4-9f14-42e1-93d8-0dd029e3e0c5","Pain Tolerant",NULL,"false",NULL,NULL,NULL,"0",NULL
-"5fb55d6c-00e4-4b6d-b7ad-26618b8bd4c2","Strong Chains",NULL,"false",NULL,NULL,NULL,"0",NULL
-"60f066e2-7039-49d7-8c33-8a6504084486","In Touch",NULL,"false",NULL,NULL,NULL,"0",NULL
-"61834223-6538-40f1-b287-ab27d3d888e4","Curative Nectar",NULL,"false",NULL,NULL,NULL,"0",NULL
-"626528fa-4bea-4c17-8cb3-f9af6757673c","Steady On",NULL,"false",NULL,NULL,NULL,"0",NULL
-"62d5f118-6f8f-4b4e-90f3-486ca169068f","Software Compression",NULL,"false",NULL,NULL,NULL,"0",NULL
-"642d4de5-8c45-476c-89d0-35812812182e","Disability",NULL,"false",NULL,NULL,NULL,"0",NULL
-"64c0a55a-6032-4ba8-85c5-2371c7f12d2c","Savage Strength",NULL,"false",NULL,NULL,NULL,"0",NULL
-"64d6bbbf-846c-4c8f-9061-0e68738e9f76","Man(kind)'s Best Friend",NULL,"false",NULL,NULL,NULL,"0",NULL
-"64f14be8-285a-4fc5-bac3-65f73baa45e3","Bulletsmith (Storm Knights' Guide)",NULL,"false",NULL,NULL,NULL,"0",NULL
-"650b98b1-facc-4a0c-a161-639ee75f63e3","Second Skin",NULL,"false",NULL,NULL,NULL,"0",NULL
 "651916aa-5539-48a1-ad12-36695fb05783","Smiling Deceiver","α","true","darkness","<perk:frightening-aspect>","The character knows how to hide his Frightening Aspect behind false smiles and platitudes. *Persuasion*, *streetwise*, and *taunt* tests become Favored. However, if the deceiver fails a test in any of those skills (including opposed tests), his Frightening Aspect becomes immediately visible for all to see. The bonuses of this Perk are then lost for the remainder of the scene.","0",NULL
-"65c490cc-7349-4e7b-9949-d8ec75a53f51","Power Upgrade",NULL,"false",NULL,NULL,NULL,"0",NULL
 "66a8573d-f98a-5423-aba0-d4f12aff32e4","White Wolf","α","false","racial","<perk:warden>","Elven wardens often take white wolves as companions (not pets), and the two live, fight, and die together from the moment of bonding on.
 This Perk grants an elven warden a loyal white wolf who follows basic commands and fights to the death to defend his master. The animal is as smart as the most well-trained dog of Core Earth, meaning it can select targets intelligently, defend a particular person or location, or retrieve an object if it's seen it before. The owner can also designate ""rally spots"" the wolf can go to or wait, though this must be done ahead of time with a hand signal or command at the particular location. This is useful for those times a warden must go into a city or place the wolf might be unwelcome or endangered.
 In game terms, the player should control the wolf most of the time, choosing his targets, rolling his attacks, and so forth.
@@ -290,72 +99,30 @@ White wolves do not have [possibilities], but the warden can spend *his* [possib
 When a white wolf is slain, its spirit goes into a shadowy nether realm, gathering power and form until it can return to the land of the living at the beginning of the next act.
 If the wolf's master falls, it permanently loses a point of [shock] every 24 hours until it fades away to the spirit world, never to return.
 [BLOCK:threat:white-wolf]","0",NULL
-"6743f463-2db5-4720-8281-97b8761dd6c0","Shield Wall",NULL,"false",NULL,NULL,NULL,"0",NULL
-"675cac95-bf66-49e1-a2d6-b9ddd78ee264","Raven Seer",NULL,"false",NULL,NULL,NULL,"0",NULL
-"67caddea-0135-4915-b8cf-6d3d41319c83","Cunning of Darkness",NULL,"false",NULL,NULL,NULL,"0",NULL
-"688bb92a-dd4e-4f12-8af3-ff649980a4c7","Drone Upgrades",NULL,"false",NULL,NULL,NULL,"0",NULL
 "68ef7e82-13b4-491c-8e72-e2a28a1b3b05","Spirit Bane","α","false","faith","At least one add in faith","The Storm Knight gains the ability to affect beings with the Ethereal Special Ability, such as ghosts, with *unarmed combat* or *melee weapons*.","0",NULL
-"69a31898-a3ee-4697-a1f4-a47f0a1e75f3","Wrestler",NULL,"false",NULL,NULL,NULL,"0",NULL
-"6a2dd106-5afd-458e-b137-bd57b133e7b2","Possibility Revenger",NULL,"false",NULL,NULL,NULL,"0",NULL
-"6abcb865-7ee4-424c-bdea-cba6ed40da59","Skald",NULL,"false",NULL,NULL,NULL,"0",NULL
-"6b43d9cc-d4e4-463f-b460-c504462ac7f2","Sense Corruption",NULL,"false",NULL,NULL,NULL,"0",NULL
-"6b6ec0fc-2d0e-4559-94d7-ec23f1220933","Storm Striker",NULL,"false",NULL,NULL,NULL,"0",NULL
 "6bec85fd-1a2f-4385-a3e9-839fb7aefc2f","Berserk","α","false","outsider","Spirit 8+","Some warriors become so enraged in the heat of combat they often become a danger to their own allies—and a cyclone of death to their foes!
 When a Berserker suffers a [wound], she automatically becomes enraged. She charges the nearest enemy regardless of danger and engages in hand-to-hand combat.
 For the rest of the encounter, the warrior adds her [wound] penalties to her *melee weapons* or *unarmed combat* damage. If she takes [shock] in excess of her limit, she doesn't fall immediately but instead makes a *Spirit* roll at the start of each turn thereafter. If a test fails, she's KO'ed as usual. If the test succeeds she fights on, rolling again at the start of each turn. A Berserker can stop testing *Spirit* if [shock] is restored.
 A Berserker is dangerous to her own, however. If she rolls a Mishap on a *melee weapons* or *unarmed combat* test (and the GM decides it's possible), she hits an ally for her normal damage + 1 [BD]. The Game Master can choose the target that makes the most sense or select one randomly if the situation is unclear.","0",NULL
 "6c055b63-c9a5-46f2-b042-60c1202aefeb","Diabolist","α","true","occult","<perk:spellcaster>","Most Orrorshan sorcerers skirt the edges of the Abyss when they learn the arcane arts. Diabolists jump right into the inferno, entreating with demons, devils, and all manner of foul beings for additional power.
 Once per act, a Diabolist may add +5 to her next three magical skill totals. When the act ends or the final spell is resolved she must make a Corruption test at –2 (see page 55).","0",NULL
-"6ca039b4-db58-4120-a91a-50b388f0cbff","Courage of Light",NULL,"false",NULL,NULL,NULL,"0",NULL
 "6cb8c0bd-37b4-41c5-a475-44dee4b54216","Storyteller","α","false","reality","Charisma 8+","After a Glory card is played, the zone fills with ambient Possibility Energy. A Storm Knight with the Storyteller Perk can spread the tale of the deed and directly utilize that Possibility Energy.
 Telling the tale requires an audience, a performance of the teller's choosing (narration, a song, etc.), and a *persuasion* test vs the standard zone modifiers (−4 in a Dominant Zone and –8 in a Pure Zone).
 Tales may be told once per act, and only in a zone where the Storyteller took part in playing a Glory card within the last month. The performer doesn't have to have played the card himself, he just has to have been present at the event.
 The Storyteller gains a separate pool of [possibilities], one on a standard success, two on a Good, and three on an Outstanding. For the rest of the act, the Storm Knight can spend these [possibilities] for himself or for anyone who heard the tale (GM's call)—including Ords! This is a free action.
 Note that telling tales of the Storm Knights' deeds almost always attracts attention from the High Lords and their minions. All the Reality Raiders are quick to hunt down such thorns in their sides.","0",NULL
-"6cc17e51-995c-4687-b86b-839a9c27436c","Tough as Nails",NULL,"false",NULL,NULL,NULL,"0",NULL
-"6cffaf5c-72f6-4851-aace-22180ab0072b","Dragon Warrior (Storm Knights' Guide)",NULL,"false",NULL,NULL,NULL,"0",NULL
 "6d3d4ff7-fed8-45f9-983b-1603297f1cfb","Super Attribute","α","true","pulp-powers","Attribute selected must be 10+","Super Attribute allows a pulp hero to exceed normal maximums of *Charisma*, *Dexterity*, *Mind*, *Spirit*, or *Strength*. She is a paragon of one of these virtues with few rivals in the Nile Empire.
 When taken, Super Attribute increases a selected attribute by +1.
 The Nile Empire is a pulp realm—not a world of four-color superheroes — so Super Attribute may only be taken *once* (not once per attribute). Choose wisely!
 Super Attribute increases the attribute limit a like amount.
 **Enhancements:**
 • **Power:** The attribute and its limit are increased to +2","0",NULL
-"6d4b3efd-9f19-4d0b-b6bf-de84f37af17d","Mastermind",NULL,"false",NULL,NULL,NULL,"0",NULL
-"6dea641e-770c-433b-aac7-b4de76b2ec45","Embracing the Way",NULL,"false",NULL,NULL,NULL,"0",NULL
-"6e24b248-5bae-4dd2-a8f5-bd20a8a176b7","Super Sense",NULL,"false",NULL,NULL,NULL,"0",NULL
-"6e27862a-9d7f-427f-a92f-9ba1b2b04f1a","Banner of Esprit",NULL,"false",NULL,NULL,NULL,"0",NULL
-"6e2c62b6-1062-40ef-ac09-9349167f4c90","Demonbane",NULL,"false",NULL,NULL,NULL,"0",NULL
-"6ee3c94b-950a-4363-940a-ef4253da4aec","Gizmos",NULL,"false",NULL,NULL,NULL,"0",NULL
-"6f34dcf6-dc0c-4179-841d-9b49c9583976","Not on My Watch",NULL,"false",NULL,NULL,NULL,"0",NULL
-"703c3270-3c19-4bf9-9fa8-2665c09b1b27","Brutal Ambush",NULL,"false",NULL,NULL,NULL,"0",NULL
-"70559f57-f95c-44fd-8ca2-35642af03036","Almost Human",NULL,"false",NULL,NULL,NULL,"0",NULL
-"709e3cb7-1535-4194-b7fe-b8aa80da7a4c","Gun Fu",NULL,"false",NULL,NULL,NULL,"0",NULL
-"724cc755-92b4-461c-8540-7edd49c508d5","Full Transformation",NULL,"false",NULL,NULL,NULL,"0",NULL
-"72c5b9c9-8844-4787-9157-bad24b93bcf6","Captain",NULL,"false",NULL,NULL,NULL,"0",NULL
-"72cf404d-d78c-566c-8241-b0844b571933","SkillDiver",NULL,"false",NULL,NULL,NULL,"0",NULL
-"72cf4aaa-9346-4b25-969e-8fe3c1e0dcdb","Human Spirit",NULL,"false",NULL,NULL,NULL,"0",NULL
-"72db70b4-f314-5584-a304-d866f01d137a","Path of Redemption",NULL,"false",NULL,NULL,NULL,"0",NULL
-"734181ae-5a66-479a-af00-0303a9bd9aed","Anomaly Prime",NULL,"false",NULL,NULL,NULL,"0",NULL
-"734c7c56-db82-4dd2-a646-6dbaf5470fa9","Shadow Assassin",NULL,"false",NULL,NULL,NULL,"0",NULL
-"73833542-e4f7-43d7-9f86-4a86ef4699c9","Fortified by Faith",NULL,"false",NULL,NULL,NULL,"0",NULL
-"73b3b7b8-8f53-4fa2-bfc6-bf218ecc45d2","Runic Monogram Empowerment",NULL,"false",NULL,NULL,NULL,"0",NULL
-"743520fc-3fc7-46ff-8006-578c1263924a","Duck and Weave",NULL,"false",NULL,NULL,NULL,"0",NULL
-"758cb272-dbf7-4493-b38b-4d3777779ae1","Hypnotic Voice",NULL,"false",NULL,NULL,NULL,"0",NULL
-"761d721d-7ae6-41b3-97c0-bf797d216b37","Power Bomb",NULL,"false",NULL,NULL,NULL,"0",NULL
-"76f89a10-a25c-4040-9480-75250df85e56","Arcane Diplomat",NULL,"false",NULL,NULL,NULL,"0",NULL
 "77235b57-2c95-4d32-a9c3-700ea00e7a3e","Whip Tail","α","false","racial","","The lizard-folk use their tails primarily for balance, but some have learned to fight with them as well, performing complicated spins and flips that turn their tails into long, whip-like weapons. *Unarmed combat* becomes Favored.","0",NULL
-"778f28cf-a717-4f0a-aa41-950ff3e449e5","Mind-Ray",NULL,"false",NULL,NULL,NULL,"0",NULL
 "78adf693-bfe2-4198-a8db-80b69cef2e25","Rally","α","false","leadership","At least three adds in persuasion","A good leader can inspire those around her to overcome their wounds or exhaustion, carrying on no matter how difficult the odds.
 The leader may spend a [possibility] to remove 2 [shock] from *all* allied characters in range of his voice (even remotely). This is a simple action, and requires a few encouraging words, gestures, or even supportive facial expressions to carry out.","0",NULL
 "78b4afc2-06c7-4ea3-97b9-212d2660a745","Spellcaster","α","false","spellcraft","At least one add in alteration, apportation, conjuration, or divination","Those who delve into the arcane arts go by many names — mage, wizard, witch, or warlock to name a few. Regardless of their particular background, all can cast spells using any of the four primary types of magical skill — *alteration*, *apportation*, *conjuration*, or *divination magic*.
 When this Perk is taken, the mage may choose any three spells from her cosm's Spell List on page 186 for which she meets the minimum skill. Spell details are explained in **Magic** on page 184.
 **New Spells:** This Perk may be taken more than once. Each time after the first, the character learns one additional spell.","0",NULL
-"79348907-138f-457c-a421-8be52c5ba08a","Rune Sculptor",NULL,"false",NULL,NULL,NULL,"0",NULL
-"799912e0-0203-408e-ab46-fd0f3284150f","Wiles",NULL,"false",NULL,NULL,NULL,"0",NULL
-"7aa3c99d-409c-4de1-a481-bfdac530dc0c","Trademark Vehicle",NULL,"false",NULL,NULL,NULL,"0",NULL
-"7b05fc91-4452-456f-b8f1-9547ed59ee7f","Camouflage Chinoderm",NULL,"false",NULL,NULL,NULL,"0",NULL
-"7b39cfad-ccae-4127-9c96-c0dc86731c81","Exemplar of Darkness",NULL,"false",NULL,NULL,NULL,"0",NULL
-"7b9e19d0-6542-4c09-81c5-a696fac5be8e","Wind-Talker",NULL,"false",NULL,NULL,NULL,"0",NULL
 "7bb642ba-cab2-5a0d-a209-d0278cc501d5","Mind Control","α","true","pulp-powers","","This invasive power allows a crimefighter to control his foes, turning them into puppets who dance on the ends of his mental strings.
 Mind Control allows a pulp hero to control a single foe. This is a contest of willpower or Mind. Apply a −4 penalty if the target is in a hostile state (such as in combat). If the Mind Controller loses the contest, the target's mind is off-limits the remainder of the scene.
 If a target is tasked with something drastically against his nature, such as harming an ally or himself, he gets an immediate Mind or willpower test to resist. The GM should modify this as she sees fit—+4 to resist harming a loved one or oneself, +2 to resist harming his allies. If a subject breaks free due to such a test, he cannot be controlled again during that scene.
@@ -368,12 +135,8 @@ How long Mind Control lasts depends on the success level:
 • **Control:** Negate the –4 penalty for hostile targets
 • **Power:** Any bonus to resist an act against the target's nature is reduced by 2","0",NULL
 "7bee5a8b-29ae-40b3-bd7f-9f33d9e645eb","Chameleon Skin","α","false","racial","","Some very rare edeinos have a strange mutation that allows their skin to change color to match their environment. As long as they don't wear excessive clothing or armor that obscures their scales, they are Favored at *stealth* tests. If the edeinos uses an Active Defense all ranged attacks against him suffer an extra –2 penalty.","0",NULL
-"7c45c8b4-e795-407a-afb8-3e4ace2ee2a0","Fast Healing",NULL,"false",NULL,NULL,NULL,"0",NULL
 "7c50d033-8201-4b36-9f9e-99462d541e90","Negation","α","false","reality","","When an enemy attempts to spend a [possibility] for an attribute or skill test, the Storm Knight may spend her own [possibility] to instantly negate it. This is a free action she can perform as long as she's aware of the rival's action.
 Negation may *not* be used to stop a foe from spending [possibilities] to activate abilitise (such as Soak Damage).","0",NULL
-"7c6151e7-9559-4f2f-b05a-0894ecdb1a01","Detached Strategist",NULL,"false",NULL,NULL,NULL,"0",NULL
-"7d6e5041-0ba1-4d73-bb74-5de2d7553f0f","Unyielding",NULL,"false",NULL,NULL,NULL,"0",NULL
-"7d83cb35-f7d5-59eb-b85e-79427028bf2c","Disciplined Psychic",NULL,"false",NULL,NULL,NULL,"0",NULL
 "7d878b2a-a5ed-4c4e-8e65-4db175a728a0","Force Field","α","true","pulp-powers","","A shield of invisible energy surrounds the hero.
 The force field has three ""charges."" Each time the hero suffers a [wound], the field expends a charge to block the [wound] and 2 [shock].
 The field recharges at the rate of one charge per hour.
@@ -381,156 +144,35 @@ The field recharges at the rate of one charge per hour.
 • **Power:** The field has 5 charges
 • **Recharge:** The field regains a charge every 10 minutes
 • **Size:** The field can be used to protect an adjacent ally","0",NULL
-"7dbaae15-29ca-4987-9eb4-e6b4022be2ac","Wallwalking",NULL,"false",NULL,NULL,NULL,"0",NULL
-"7deae149-2bad-412d-a704-ae8c24d4ea67","Third Generation GeneMods",NULL,"false",NULL,NULL,NULL,"0",NULL
-"7decc888-b95f-4274-9375-9ec21eea53b7","Cragsman / Cragswoman",NULL,"false",NULL,NULL,NULL,"0",NULL
-"7dfb9627-603a-40a3-a9d1-c0c4bb6c360f","Dark Past",NULL,"false",NULL,NULL,NULL,"0",NULL
-"7e806997-164f-4472-b1bc-d94772298091","Past Lives",NULL,"false",NULL,NULL,NULL,"0",NULL
 "7f5e96bd-0fff-4a34-9501-8995d0041a81","Bodyguard","α","false","prowess","At least two adds in maneuver","The character selflessly puts herself in harm's way, protecting friends and allies with her own body. Once it's determined a nearby ally has been hit by a physical attack (ranged or melee), the Bodyguard may redirect the attack to herself instead. The damage affects her normally. She may do this once per turn.","0",NULL
-"7fbbae55-014a-5750-9bf3-e38f18dabc89","Psychic Anomaly",NULL,"false",NULL,NULL,NULL,"0",NULL
-"805e1e89-af19-43f2-a5a4-a09162255bf2","Trademark Anomaly",NULL,"false",NULL,NULL,NULL,"0",NULL
 "817c2cc5-436a-4b71-98e5-fd0780487aa8","Breath Strike","α","true","vitality","*Spirit* 8+, at least three adds in *melee weapons* or *unarmed combat*","The warrior can focus her ki energy into a devastating blow. After generating a melee damage total (*melee weapons* or *unarmed combat*), she may take one [shock] to increase the final amount by +2.","0",NULL
-"82b33516-c7de-4c68-88c1-fbeedb0d652a","Scavenger",NULL,"false",NULL,NULL,NULL,"0",NULL
-"83d4aa0d-d87e-4d18-a5c1-11839f9602ea","Con Artist",NULL,"false",NULL,NULL,NULL,"0",NULL
-"8401733a-cdbd-4233-a34f-4711b4fcfc03","The Dybbuk Box",NULL,"false",NULL,NULL,NULL,"0",NULL
-"848e42c7-ebe5-45fa-a6dd-d031e26903f4","Bone Marked",NULL,"false",NULL,NULL,NULL,"0",NULL
-"8529b030-6df4-4292-a55d-c9d9ae04e53c","Primitive Allure",NULL,"false",NULL,NULL,NULL,"0",NULL
-"8538ff14-d576-46db-86bb-50e094aae42b","Spell Researcher",NULL,"false",NULL,NULL,NULL,"0",NULL
-"8630ca28-679e-57b8-ba6b-12240eff2c57","Quick",NULL,"false",NULL,NULL,NULL,"0",NULL
-"8703b23a-ac30-4071-b86b-443fec454f67","Godsbane",NULL,"false",NULL,NULL,NULL,"0",NULL
-"87169ba7-f4ec-405e-998a-a76609331a62","Elven Agility",NULL,"false",NULL,NULL,NULL,"0",NULL
-"876999f9-5c90-4c86-8337-ce0dfda870ba","Righteous Staff",NULL,"false",NULL,NULL,NULL,"0",NULL
-"87bcea19-e04e-47a8-9d7d-7b4c03c20bcb","Travel Ley Line",NULL,"false",NULL,NULL,NULL,"0",NULL
-"87cd978d-762b-4b11-844d-9c44fc1a0e9d","Beguiling",NULL,"false",NULL,NULL,NULL,"0",NULL
-"87f8f0be-460d-4cc9-843c-9589a9d84bc3","Monster Slayer",NULL,"false",NULL,NULL,NULL,"0",NULL
-"886e891b-0d16-4cd0-aa22-48dac893f06c","Custom Cyberdeck",NULL,"false",NULL,NULL,NULL,"0",NULL
-"88cec0d4-da39-4444-a632-866e63cf3c17","Mechanic",NULL,"false",NULL,NULL,NULL,"0",NULL
-"8910c1f4-58b3-5039-9d09-8f07243fdf7e","Sacellum Chaplain",NULL,"false",NULL,NULL,NULL,"0",NULL
 "8921effc-8d19-4110-9e72-c4f00e57af33","Prodigy","α","false","reality","","The character is filled with Possibility Energy. She begins each act with an extra [possibility]. This stacks with any other ability that grants additional [possibilities].","0",NULL
 "8937a1de-baaf-4aee-8804-6ecf09a53d52","Endurance","α","false","prowess","","This Storm Knight doesn't know how to quit. His [shock] limit increases by +2.","0",NULL
-"89b4e61b-51c3-4ef0-aa43-9e8e132e4987","Weird Scientist",NULL,"false",NULL,NULL,NULL,"0",NULL
-"8b3088b9-ab50-4d39-9121-7540afe33bb5","Born to Fire",NULL,"false",NULL,NULL,NULL,"0",NULL
-"8b6913d2-1922-5d7c-95cf-c118a69128f2","Psychic Breakthrough",NULL,"false",NULL,NULL,NULL,"0",NULL
 "8c565e2b-bfb9-4914-bec2-b1fcf3d99499","Double Tap","α","false","prowess","At least 2 adds in energy weapons or fire combat","Anyone can fire two shots from a weapon, but a well-trained marksman can make that extra shot really count. The character gains the option of firing two bullets at a target and gain a +1 bonus to attack.","0",NULL
-"8d01b4fe-9b8d-4ff3-befa-59fc90b5c38a","Optant (Priest of Life)",NULL,"false",NULL,NULL,NULL,"0",NULL
 "8ddadf34-6b3a-479f-9652-ca10e51c3bee","Wealthy","α","false","social","","Some people are born into riches and prosperity, while others earn it the hard way. The character has $10000 worth of starting gear instead of the usual $1000, and *persuasion* or *streetwise* is Favored when testing to purchase an item or service.","0",NULL
-"8ebf2617-22ea-49ae-939d-483ac1ce6ff8","Subtle Activation",NULL,"false",NULL,NULL,NULL,"0",NULL
-"8f852d66-0b5b-450d-b877-6c49babe1a5c","Aspirata Devi",NULL,"false",NULL,NULL,NULL,"0",NULL
-"90284088-be0c-4099-b75c-1b8f20196427","Unblinking",NULL,"false",NULL,NULL,NULL,"0",NULL
-"9040d9f2-a2fc-4474-a157-cee69687dd7a","Divine Judgement",NULL,"false",NULL,NULL,NULL,"0",NULL
-"905e435b-d876-4cde-a880-838df867c2a0","Beast Affinity",NULL,"false",NULL,NULL,NULL,"0",NULL
 "90cad396-587a-4ede-af7e-e24d11f93feb","Bolster","α","false","leadership","Charisma 8+, at least one add in reality","A true leader can empower his allies with a stern gaze, a short speech, or some other act that steels their resolve against adverse circumstances.
 Characters with this Perk can spend a [possibility] to counter any Disadvantage affecting his party on the current Drama card's Conflict Line. This completely negates the Conflict Line for his side, but has no effect on the rivals' result. It can be done at any time the card is still active.","0",NULL
-"910bdac3-9479-5ba7-81dd-143bff1a62fe","Edeinos Tribe",NULL,"false",NULL,NULL,NULL,"0",NULL
-"91a8a31b-34e6-4b4d-bb40-3cd72ea9a8f4","Sonic-Ray",NULL,"false",NULL,NULL,NULL,"0",NULL
-"920f4bd8-9564-41f5-abba-8ff18278eb8f","Spell Slinger",NULL,"false",NULL,NULL,NULL,"0",NULL
 "93234d5f-f8fb-4df6-9d96-ec7bb99e9beb","Brawler","α","false","prowess","At least two adds in unarmed combat","The fighter hits hard thanks to anything from dirty tricks and a good uppercut to training in karate, jujitsu, tae kwon do, or similar hand-tohand fighting styles. Characters with this Perk cause *Strength* +2 damage with their bare hands when attacking with *unarmed combat*. This stacks with any other *unarmed combat* bonuses such as an edeinos's claw attack.
 More advanced and exotic techniques are taught in Pan-Pacifica under the **Ki Powers Perks**.","0",NULL
-"932e2f5c-00d8-40b7-99f2-4706d8a8faef","Freedom Adept",NULL,"false",NULL,NULL,NULL,"0",NULL
-"93f93603-7d7a-4fc7-bb28-18a206eaf0dd","Dazzle",NULL,"false",NULL,NULL,NULL,"0",NULL
-"94024e2d-e625-5049-81d6-6fa2bba35f4a","Easily Triggered",NULL,"false",NULL,NULL,NULL,"0",NULL
-"94955604-97b6-583a-b372-34d137b50965","Onna-Musha",NULL,"false",NULL,NULL,NULL,"0",NULL
-"94c18ece-7229-4291-8589-c207b1eef557","Zealous",NULL,"false",NULL,NULL,NULL,"0",NULL
 "959f00d3-1692-4d2f-8682-407dd5214b1a","Conviction","α","false","faith","<perk:miracles>, at least three adds in faith","The chosen true believers can better weather the trials and tribulations of failure. When a character with Conviction fails to invoke a miracle he suffers one less [shock] than usual.","0",NULL
-"95a838d4-5670-4be9-aaa8-4d2dcdb559ee","Non-Lethal Combatant",NULL,"false",NULL,NULL,NULL,"0",NULL
 "96e512e1-ee15-417f-8d9c-d9b8df89efe4","Axiom Increase","α","false","reality","","This Perk may be taken multiple times. The Storm Knight may increase any one of her axioms by one each time this Perk is chosen. See page 178 for more on axiom levels and Contradictions.","0",NULL
-"96e5a162-a18d-5420-9a0d-9519812d6659","Recalibrated Unsanctioned Cyberware",NULL,"false",NULL,NULL,NULL,"0",NULL
-"96e67abb-258a-4ddf-92ee-7903b1f2f024","Mind Reading",NULL,"false",NULL,NULL,NULL,"0",NULL
-"973412dd-8847-4789-b84a-19946bc7457b","Cold-Ray",NULL,"false",NULL,NULL,NULL,"0",NULL
-"993a8479-2264-4416-91c3-15c17544d4fa","Beast Tamer",NULL,"false",NULL,NULL,NULL,"0",NULL
-"99849cf1-4c10-4f65-8ed9-6e4e53f0ede9","Awakened to the Way",NULL,"false",NULL,NULL,NULL,"0",NULL
-"99dd1984-2e1a-46b8-aa76-0b9c85615c3f","Path of Suppleness",NULL,"false",NULL,NULL,NULL,"0",NULL
-"9a1d6430-ff2f-5f00-8ce6-d16fb68e4c14","Power Suit",NULL,"false",NULL,NULL,NULL,"0",NULL
-"9b3a8e0f-d911-4a3c-a2b9-17211c3c2ecf","Racer",NULL,"false",NULL,NULL,NULL,"0",NULL
-"9b43a979-d36e-4c51-b231-c6136b2c4f46","Storyteller (Musician)",NULL,"false",NULL,NULL,NULL,"0",NULL
-"9c4867b6-ac85-4258-9a85-97db27f7ed6b","Technomancer",NULL,"false",NULL,NULL,NULL,"0",NULL
-"9c5d0647-ee4d-5f04-bcbc-8e8697dceb67","Deep Pockets",NULL,"false",NULL,NULL,NULL,"0",NULL
 "9c7499f7-00f4-49e3-ad4e-c33fd8d46bb4","Survivor","α","false","prowess","","Whether she's blessed by fate, destined for some greater end, or just tough as nails, this Storm Knight is hard to kill. She ignores all [wound] penalties when testing for **Defeat** (page 117).","0",NULL
-"9c9a042e-0f1f-4882-85c1-d24acdbe2428","True Love's Sight",NULL,"false",NULL,NULL,NULL,"0",NULL
-"9cc26a9b-faab-4441-bfe3-6368f1c0053e","Trademark Armor",NULL,"false",NULL,NULL,NULL,"0",NULL
 "9d44b82c-1d71-460f-ad28-27d54e2dfa89","Doomed","α","false","corruption","Spirit 10+, fail a Defeat test within <cosm:orrorsh>","When some heroes die in Orrorsh, dark spirits whisper to their souls and offer them a new chance to live, but be forever bound to the forces of darkness. If the character accepts, she gains this Perk for free and returns to life as though the Defeat test had been an Outstanding success. There is no other apparent effect.","0",NULL
 "9d9fe6ed-5d8c-43e0-ba85-63426b27897f","Shadow Step","α","true","darkness","At least two adds in stealth","The character's *stealth* tests become Favored. If attacking a Flat-Footed foe, the backstabber may declare he's using Shadow Step to cause an additional +2 damage.","0",NULL
-"9e10513e-9f44-4da5-a139-0610f966bb3d","Cloak of Darkness",NULL,"false",NULL,NULL,NULL,"0",NULL
-"9e2c99de-e65b-4e22-ad84-993ae1a4d4c3","Ice Blessed",NULL,"false",NULL,NULL,NULL,"0",NULL
-"9e5ad8fe-d5ab-4ac0-830d-1f1f3c74c00f","Hand of Glory",NULL,"false",NULL,NULL,NULL,"0",NULL
-"9e6ae109-56ae-5a24-958b-799b7f6dd9c1","Mummy",NULL,"false",NULL,NULL,NULL,"0",NULL
-"9f074ab5-03f4-4cb4-9dbc-cafd778e6a83","Retaliation",NULL,"false",NULL,NULL,NULL,"0",NULL
-"9f5459f3-4bb2-4334-80a4-e3b25d512ffd","Read the Room",NULL,"false",NULL,NULL,NULL,"0",NULL
-"9fcdaee8-b078-5cfc-8e64-2864ae7ea2f6","Spite",NULL,"false",NULL,NULL,NULL,"0",NULL
-"9ff10189-cc6f-5e73-b173-bf39ab52ed91","Beast Whisperer",NULL,"false",NULL,NULL,NULL,"0",NULL
-"a0ece9c3-0ebc-4caf-b0ac-a477fa549e4f","Spellbook",NULL,"false",NULL,NULL,NULL,"0",NULL
-"a0faa63f-083d-5bbf-9917-480b3076f6c3","SpiritChip Upgrade",NULL,"false",NULL,NULL,NULL,"0",NULL
-"a209c3e9-a4b7-44b4-b8a4-9518514f5500","Regeneration",NULL,"false",NULL,NULL,NULL,"0",NULL
 "a219fc97-7278-429b-8839-21d4c5f0e505","Flight","α","true","pulp-powers","","The caped crusader can fly! She can soar into the clouds, over the oceans, or across the burning sands without ever touching the ground.
 The hero may fly up to her walking speed. She may ""rush"" up to 8× that speed but incurs a –2 penalty to any other actions performed during her turn. She uses *Dexterity* to maneuver.
 **Enhancements:**
 • **Aerial Acrobatics:** The flyer remains in constant motion. As long as she's flying, has room to maneuver, and isn't caught FlatFooted, ranged attacks against her suffer a –2 penalty to hit
 • **Control:** The hero incurs no penalty when rushing
 • **Speed:** The flyer can move up to 150 meters per round (Value 11)","0",NULL
-"a33c1029-f717-5e58-bb73-42f6ae5c8e1c","Additional Specializations",NULL,"false",NULL,NULL,NULL,"0",NULL
 "a33c5616-4fc3-4435-869b-35f51983fe38","Mastery","α","false","prowess","5 adds in the chosen skill","Player character Storm Knights cannot normally increase their skill adds to more than +5. But some are adept at very specific skills, such as a world class marksman, a top computer hacker, or a master swordsman.
 The Mastery Perk allows your hero to increase any one skill beyond +5 adds to a maximum of +8. Skill adds are still purchased with Experience Points—the Perk simply allows you to do so.","0",NULL
-"a3a55af4-2941-4771-9104-c63c6fb4564d","Beast Friend",NULL,"false",NULL,NULL,NULL,"0",NULL
-"a450d27a-53e0-44b2-8d2c-dd849656066d","Secret Society Member",NULL,"false",NULL,NULL,NULL,"0",NULL
-"a4b913d5-32f1-4651-a9c2-c5b3a93dfa24","Arms Dealer",NULL,"false",NULL,NULL,NULL,"0",NULL
-"a53e615d-337e-428a-9037-68c785ab9aad","Reality Hacker",NULL,"false",NULL,NULL,NULL,"0",NULL
-"a5ad6b38-f343-49cd-8236-0ec4ae670457","Holy Reaper",NULL,"false",NULL,NULL,NULL,"0",NULL
-"a5f7a6f8-cb43-43e7-b4ef-0efadd605931","Flight (Aspirant)",NULL,"false",NULL,NULL,NULL,"0",NULL
 "a6704e82-06eb-471e-9e71-8477ec794f27","Trademark Weapon","α","false","prowess","","The Storm Knight is known for one particular weapon. When an attack with the weapon results in bonus damage, the player may reroll any 1s and accept the new result.
 If the weapon is ever lost, the Game Master should eventually allow him to replace it, usually at the start of the next act.","0",NULL
-"a8370231-3a36-4f21-b623-0a9c919df21d","Killshot",NULL,"false",NULL,NULL,NULL,"0",NULL
-"a8aabc1e-d70b-4dbd-84a8-ce2647dd8ed8","Don't Even See the Code",NULL,"false",NULL,NULL,NULL,"0",NULL
-"a8c47df5-1b3c-4d56-af60-e8ad61fd2313","Physical Adept",NULL,"false",NULL,NULL,NULL,"0",NULL
-"a8dff467-235e-5dc6-bbc6-3b4ef1f4560a","Palamist",NULL,"false",NULL,NULL,NULL,"0",NULL
-"a9e5a041-50f2-4b6a-80fd-19febf1d0114","Realm-Savant",NULL,"false",NULL,NULL,NULL,"0",NULL
-"ac63f89f-6dc3-4d1e-b8d4-0b8375036ed1","Sata Eater",NULL,"false",NULL,NULL,NULL,"0",NULL
-"ad04b87d-6d7a-5680-ab86-eeb14c063568","Unsanctioned Cyberware",NULL,"false",NULL,NULL,NULL,"0",NULL
-"ad2b6955-645c-5b0e-b24f-8e81ea602c2e","Spirit Wolf",NULL,"false",NULL,NULL,NULL,"0",NULL
-"ad379109-b571-42a7-a83a-a4bfae537e16","Augured Incantation",NULL,"false",NULL,NULL,NULL,"0",NULL
-"ad4ac198-c328-4a3e-b375-f6d606a7ad22","Sprinter",NULL,"false",NULL,NULL,NULL,"0",NULL
-"ad52f004-bcf3-4514-a4e8-16eaa4f0a5d4","Once and Future King",NULL,"false",NULL,NULL,NULL,"0",NULL
-"ad7b24c9-d64e-45ee-b779-97b7c0942252","Heirloom",NULL,"false",NULL,NULL,NULL,"0",NULL
-"ae0188d6-d9d4-40b0-8124-d24401648a8f","Clear the Room",NULL,"false",NULL,NULL,NULL,"0",NULL
-"ae18a786-4641-42e6-84e5-0483ddcdf4f8","Pactsworn",NULL,"false",NULL,NULL,NULL,"0",NULL
-"ae38c58c-f376-4231-9de2-298b93631e79","Wiccan",NULL,"false",NULL,NULL,NULL,"0",NULL
-"ae943abf-4787-4532-9c84-36c30eb9022f","Override Possibilities",NULL,"false",NULL,NULL,NULL,"0",NULL
-"aeacddd0-e972-5f4d-b49c-cc152e98436a","Bardic Magic",NULL,"false",NULL,NULL,NULL,"0",NULL
-"af6576c9-43c6-4082-bcd9-b1be936b0524","Dweamersmith",NULL,"false",NULL,NULL,NULL,"0",NULL
-"b021a473-91c4-4c9e-8fd3-d2b717c0b59f","Even in Death",NULL,"false",NULL,NULL,NULL,"0",NULL
-"b06f0b4e-8f0d-56ea-8f3a-7aaac6c3689c","Vampire, Spirit",NULL,"false",NULL,NULL,NULL,"0",NULL
-"b0992feb-a568-4b34-b5a7-fb08dd94d79c","Vial Bandoleer",NULL,"false",NULL,NULL,NULL,"0",NULL
-"b100428d-8d81-4d0c-b5ae-40e9afce39c0","Vine Master",NULL,"false",NULL,NULL,NULL,"0",NULL
-"b164bdab-e37b-4a20-8125-47c44ba86f70","Charger",NULL,"false",NULL,NULL,NULL,"0",NULL
-"b1a0d7a0-32cd-46ea-8dfb-bc84ac057589","Rocket Ranger Battlesuit",NULL,"false",NULL,NULL,NULL,"0",NULL
 "b21e66c7-33a7-4bff-805d-37191a58cf2b","Resilient","α","false","spellcraft","<perk:spellcaster>","Spellcasters can eventually learn to dampen the effects of magical fatigue. When a Resilient sorcerer fails a spell he suffers one less [shock] than usual.","0",NULL
-"b29cef61-89d7-56ff-a989-d62775498f06","Shard Guardian",NULL,"false",NULL,NULL,NULL,"0",NULL
-"b2a7d133-35a3-4f39-8fa1-8e3c05e367c2","Godscourge",NULL,"false",NULL,NULL,NULL,"0",NULL
-"b2d2f628-bb7e-47cf-9eee-6e701bd39cd5","Cosm Adaptation",NULL,"false",NULL,NULL,NULL,"0",NULL
-"b33bbab7-ba76-4f08-a5fc-ab755d12f07b","Flame-Forged",NULL,"false",NULL,NULL,NULL,"0",NULL
-"b411eb78-1346-5137-8801-c196ce6562f8","Parry/Riposte",NULL,"false",NULL,NULL,NULL,"0",NULL
-"b42ecb58-ded2-4424-9969-feadad29f386","Oathspitter",NULL,"false",NULL,NULL,NULL,"0",NULL
-"b5296eb3-caf1-4ce8-aebf-b69770ea600b","Path of the Sword",NULL,"false",NULL,NULL,NULL,"0",NULL
-"b56219c3-0a51-4e58-ae3d-6892940ed80f","Wheelman",NULL,"false",NULL,NULL,NULL,"0",NULL
-"b56b0ae4-79f5-4ebb-b8d8-61e2f555378e","Claw Words",NULL,"false",NULL,NULL,NULL,"0",NULL
-"b5f1e78f-c93d-4afa-9156-097215ab857e","Quick Draw",NULL,"false",NULL,NULL,NULL,"0",NULL
-"b6933089-7783-4079-8fd6-9f5ae1280c84","Sense Reality Anchor",NULL,"false",NULL,NULL,NULL,"0",NULL
-"b74b7bb9-56e5-4fb6-8902-285e77a53285","Human Compassion",NULL,"false",NULL,NULL,NULL,"0",NULL
 "b7ee1192-43d9-51dd-a6b7-446353dec502","Whirlwind","α","false","prowess","Dexterity 8+","The warrior has trained to hit a large number of foes in a single dance of death. He ignores the first two points of the Multi-Target penalty when using *melee weapons* or *unarmed combat*.","0",NULL
-"b8220247-7558-4e43-9181-c708652abe41","Hunter of Lanala",NULL,"false",NULL,NULL,NULL,"0",NULL
 "b82d1a68-fe9d-4a90-9f02-8cd5a440b90f","Speed Demon","α","false","prowess","At least two adds in *land vehicles*","Motorcycles are the preferred mode of transportation for most Electric Samurai thanks to the combination of speed, maneuverability, and the lack of an outer frame to hamper sword use! When a Speed Demon makes a melee attack from any vehicle moving Fast (Speed Value 11) or faster, he gains a +2 bonus to damage. If the vehicle is also open-topped, the damage bonus is +4.","0",NULL
-"b840ea86-415a-4374-ba7f-86312b64f79e","Extortionist",NULL,"false",NULL,NULL,NULL,"0",NULL
-"b8fb84a9-281d-4790-b49e-81ec8ff50ff7","Master Mason",NULL,"false",NULL,NULL,NULL,"0",NULL
 "b917d40e-538c-46bb-a282-2d6443d45962","Critical Strike","α","true","darkness","<perk:frightening-aspect>","The dark hero knows how to make the most of a bad situation—for his foe! If he makes an AllOut attack against a Vulnerable [vulnerable] or Very Vulnerable [vulnerable2] opponent and declares it to be a Critical Strike, he may play Destiny cards from his hand that directly affect the attack.","0",NULL
-"b9561145-a706-56a3-8823-a7d22a806983","Touch of Darkness",NULL,"false",NULL,NULL,NULL,"0",NULL
-"b96437f6-62bf-4b48-8490-b11b09c0fd8c","Sensitive",NULL,"false",NULL,NULL,NULL,"0",NULL
-"b96a9b07-07a8-4c26-a1d9-ea1341dceed3","Mysterious Stranger",NULL,"false",NULL,NULL,NULL,"0",NULL
-"b98abb61-3863-5b30-b088-f0d5b7d967d6","Dabbler",NULL,"false",NULL,NULL,NULL,"0",NULL
-"ba420a93-8ecd-4a78-ab09-4573b54586ef","Humble",NULL,"false",NULL,NULL,NULL,"0",NULL
-"bb6f4c2b-7d2b-507c-bcbc-a4c161e71ba7","Principle Magic",NULL,"false",NULL,NULL,NULL,"0",NULL
-"bbc03fd2-786d-50ee-a5e9-7a7f0e65d477","Scrounged Corrupted Occultech",NULL,"false",NULL,NULL,NULL,"0",NULL
-"bc0ae249-f239-43aa-92b6-d7e612cfc923","Dowsing",NULL,"false",NULL,NULL,NULL,"0",NULL
-"bc12ba37-52fc-4e14-a4e9-3223d5e13ba6","Born to Darkness",NULL,"false",NULL,NULL,NULL,"0",NULL
-"bcdea9c0-8363-50ed-b4b0-bc7042d010bd","Athlete",NULL,"false",NULL,NULL,NULL,"0",NULL
 "bd5d3926-1e95-4304-b11d-dcdbed124ef4","Medals","α","true","occult","See the individual medals","Victorians are status conscious, and few are held in higher esteem than their heroes. The Victorians show this regard by awarding medals to the brave, the ingenious, and the intrepid. Sometimes the medals become imbued with their intent and aid the recipient in their quest to save Gaea.
 **New Medals:** This Perk may be taken as desired during character creation. Afterwards, it may be taken multiple times, but only after completing the event described in the individual awards. The Dragon Slayer, for example, is awarded only after dealing the final blow to a huge monster.
 Medals don't arrive instantly, of course, but may be delivered by courier after the Home Office receives dispatches testifying to the deed, a loved one receives letters, or the press announces it to the world. The Delphi Council understands the mystical nature of these awards, however, and assists the Victorians in delivering them when possible. Work with the Game Master to figure out the timing of the medal itself, but it should generally occur no later than the act after it was earned. The Perk may be purchased once the medal itself is in hand.
@@ -552,118 +194,32 @@ Unless an award says otherwise, it is never granted more than once.
 Strangely, most of those survivors came to Earth. They are tight-lipped as to why, but seem to bear some secret shame over their people's inability to stop the High Lord before his attention shifted to Core Earth.
 Wardens are independent, stealthy, and cunning, and many are accompanied by animals they have befriended in the wild (see **White Wolf**, below).
 Wardens treat *stealth* and *tracking* as Favored skills.","0",NULL
-"be3fe440-3753-46c1-9912-a15ed09b1f22","Godslayer",NULL,"false",NULL,NULL,NULL,"0",NULL
-"be7a4ad3-6a1e-52ea-9aaf-570f54ac87c2","Arcane Specialist",NULL,"false",NULL,NULL,NULL,"0",NULL
 "bfa36517-ee27-4713-81d2-ea02f9ccb1cd","Multi-Tasker","α","false","psionics","Knowledge of at least 5 powers","The most efficient psis learn to trigger multiple powers at once, perhaps erecting a *psychic screen* while launching a *synaptic strike*.
 A psi with this Perk may activate two different powers in a single turn as part of a Multi-Action.","0",NULL
-"c015e006-0262-4e5a-af4f-e57e8d1ce2b7","Chest Beating",NULL,"false",NULL,NULL,NULL,"0",NULL
-"c0318c50-9857-4046-bd05-a45f93b0db98","Animal Companion (Raptor)",NULL,"false",NULL,NULL,NULL,"0",NULL
 "c078b9c4-78a9-495e-9521-99cc92f4fd59","Frightening Aspect","α","true","darkness","No <group:light> Perks","The dark hero's physical appearance takes on an unpleasant characteristic of some sort. Perhaps his skin becomes pale and sickly or his eyes become red and haunted.
 The character's *Charisma* is permanently reduced by one, but he becomes Favored at *intimidation* tests.
 In addition, a successful *intimidation* when it's the Approved Action grants the player *two* Destiny cards instead of one. Choose one to keep as usual and discard the other.","0",NULL
-"c13c5034-6c14-4439-a104-951d830739f1","Supreme Sorcery",NULL,"false",NULL,NULL,NULL,"0",NULL
-"c17066e9-c77d-4be7-882a-0f74bf83fea8","Chameleon",NULL,"false",NULL,NULL,NULL,"0",NULL
-"c26741f2-53f9-4940-ad83-e93fb59a54d3","Intimidating Presence",NULL,"false",NULL,NULL,NULL,"0",NULL
-"c26bd3fd-67d8-4fe0-bf19-8b8ac40b9a59","Master Thief",NULL,"false",NULL,NULL,NULL,"0",NULL
-"c28f26db-3d6b-4953-bac3-4c8a73889008","Ancient Apportation",NULL,"false",NULL,NULL,NULL,"0",NULL
-"c3326047-5cf1-4e0d-a8e2-5c8e3b4aac4f","Bring the Beats",NULL,"false",NULL,NULL,NULL,"0",NULL
 "c4928a7d-78fa-4405-99af-68c62aaba412","Psionic","α","false","psionics","At least one add in kinesis, precognition, or telepathy","Psionicists or ""psis"" tap into the collective consciousness—represented by the Social Axiom — for incredible powers. They can use this to read minds, move matter and energy, and sometimes even see or predict aspects of the future.
 Psionics can develop anywhere the Social Axiom is high enough, but like magic or miracles, just because it *can* doesn't mean it has yet.
 When the Psi takes this Perk, she may choose any three powers from her cosm's Power List on page 206. Power descriptions and how to manifest them are explained in **Psionics** on page 204.
 **New Powers:** This Perk may be taken more than once. Each time after the first, it grants the user one additional power.","0",NULL
-"c4c3950d-f9e0-47ef-816f-a2e4371651d0","Deduction",NULL,"false",NULL,NULL,NULL,"0",NULL
-"c4d175c7-1c71-4d4d-b59a-edad9a894eaf","Multi-Disciplined",NULL,"false",NULL,NULL,NULL,"0",NULL
 "c4e2c05a-034b-494c-a11a-7d9806aee40b","Adaptable","α","false","reality","<perk:realm-runner>","The Realm Runner doesn't cause Contradictions when using equipment, spells, miracles, or powers supported by the local zone, even if the axioms are beyond his own personal reality","0",NULL
-"c5845d9a-f07c-4894-9e47-e9288bbd676c","Famous",NULL,"false",NULL,NULL,NULL,"0",NULL
-"c6dc5884-c016-411e-9c2b-f7aed73dd067","Drone Override Suit",NULL,"false",NULL,NULL,NULL,"0",NULL
-"c7447364-18a4-4d45-8188-8edfca977941","Gotak (Priest of Death)",NULL,"false",NULL,NULL,NULL,"0",NULL
-"c74facd0-a9f5-4e0b-abae-08ec655db35f","Occulted Tradition",NULL,"false",NULL,NULL,NULL,"0",NULL
-"c77c2826-9f6e-4aa5-941f-cff22c24c353","Bright Eyes",NULL,"false",NULL,NULL,NULL,"0",NULL
-"cc37a4c5-9f2f-5145-9520-b045b40e0143","Arcanist",NULL,"false",NULL,NULL,NULL,"0",NULL
-"cc5cd28a-b624-467b-9eee-127a600d67d5","Blast-Ray",NULL,"false",NULL,NULL,NULL,"0",NULL
-"ccd33a35-de99-522f-8853-8dfd66d39377","Holomancer",NULL,"false",NULL,NULL,NULL,"0",NULL
-"cd7c401f-47d4-4d9c-820c-8caff8a28ec9","Bullet of Hate",NULL,"false",NULL,NULL,NULL,"0",NULL
-"cd90cd9b-924a-460f-9394-fcf560b9e1f6","Familiar",NULL,"false",NULL,NULL,NULL,"0",NULL
-"ce255a8e-2fa8-4e77-9b50-0413a6e538bd","Drake Friend",NULL,"false",NULL,NULL,NULL,"0",NULL
 "cee52a7b-bc17-415b-bb62-377f57c0e1bc","Righteousness","α","true","light","<perk:radiant>","When battling supernaturally evil creatures, the righteous hero adds +2 damage to all of his *melee weapons* or *unarmed combat* tests. The Game Master decides if a particular creature is affected (see **Supernatural Evil** on page 273).","0",NULL
-"cf700068-6cb5-4d54-875f-a491305bd584","Escape Artist",NULL,"false",NULL,NULL,NULL,"0",NULL
-"cf89c4d2-ad16-4bce-98d4-34a77dd08b1a","Heliopteryx",NULL,"false",NULL,NULL,NULL,"0",NULL
-"cf918ad5-ae1e-4a92-932d-07acf75ee19f","Supple Husk",NULL,"false",NULL,NULL,NULL,"0",NULL
-"cfd511f1-9aca-472e-8ca4-8f913ea67ca0","Path of Shadow",NULL,"false",NULL,NULL,NULL,"0",NULL
-"d0407e37-0ebd-4d55-9433-1797504c25c0","Stalker",NULL,"false",NULL,NULL,NULL,"0",NULL
-"d08ad9dd-761a-49c4-9fcd-fdc63184eb67","Fake It Till You Make It",NULL,"false",NULL,NULL,NULL,"0",NULL
-"d0f2d69a-bf4d-48e0-bcf6-d5465fc1dc87","Blood Rage",NULL,"false",NULL,NULL,NULL,"0",NULL
-"d0fea6f2-cf52-475a-8d21-368b36ea4b00","Path of the Gun",NULL,"false",NULL,NULL,NULL,"0",NULL
-"d1604c06-1622-56c2-baa7-5a1291ec90ff","Kindred Magic",NULL,"false",NULL,NULL,NULL,"0",NULL
-"d1ea8122-bbb4-4fb0-901b-b1c5ce7bd82a","Charmed Existence",NULL,"false",NULL,NULL,NULL,"0",NULL
-"d2100064-be2d-4d69-acf2-aabc83dff059","Master of the Way",NULL,"false",NULL,NULL,NULL,"0",NULL
-"d25931e0-4927-4104-887b-2fd54863ff41","Mysterian",NULL,"false",NULL,NULL,NULL,"0",NULL
-"d2830d8c-0ea5-55eb-ad42-fb186daff3a0","Full-Conversion Cyborg",NULL,"false",NULL,NULL,NULL,"0",NULL
-"d330e0ca-ab2c-4776-9c8d-e41b9cee7efc","Mutation",NULL,"false",NULL,NULL,NULL,"0",NULL
-"d33925d5-e015-529b-a46e-05482a9bb3df","Telepathic Anomaly",NULL,"false",NULL,NULL,NULL,"0",NULL
-"d3401d84-6b47-43bb-b0e9-a835d7eecaaa","Scientific Method",NULL,"false",NULL,NULL,NULL,"0",NULL
-"d50c4069-7985-500c-89c5-f3dadcbd8cfd","Storm Break",NULL,"false",NULL,NULL,NULL,"0",NULL
-"d543199d-c82b-4b99-bf34-2ade98783b8e","Pure",NULL,"false",NULL,NULL,NULL,"0",NULL
-"d546dc23-72ab-483d-8d6e-8eebbdbfe7ce","Swashbuckler",NULL,"false",NULL,NULL,NULL,"0",NULL
-"d5b02cc8-a77b-4e9c-bf80-5113011500b1","Spirit Nemesis",NULL,"false",NULL,NULL,NULL,"0",NULL
-"d5cd0089-e034-4347-ab15-06609f27a236","Ingenious",NULL,"false",NULL,NULL,NULL,"0",NULL
-"d5e97103-89c5-4470-8b73-0b91544d600b","Dumb Luck",NULL,"false",NULL,NULL,NULL,"0",NULL
-"d6f84c34-c87f-586d-904d-6fb717084e5d","White Witch",NULL,"false",NULL,NULL,NULL,"0",NULL
-"d6fece22-7330-4d58-9af8-2452b4520322","Wild Mind",NULL,"false",NULL,NULL,NULL,"0",NULL
 "d700583e-e6f4-4441-9e5a-12e359055fc7","Raise the Dead","α","true","light","<perk:radiant>, at least three other <group:light> Perks","A radiant Storm Knight can attempt to raise the recently slain (generally within an act). The character makes a *Spirit* test for the attempt, and gains a +2 bonus if the recipient has Light Perks, or −4 if the target has Darkness Perks.
 This attempt may only be made *once*. If the roll is failed, the deceased may not be raised with this ability.","0",NULL
-"d8194d1e-0e78-44ad-a113-95f6fd771b62","Runemaker (Storm Knights' Guide)",NULL,"false",NULL,NULL,NULL,"0",NULL
-"d81a71e3-365d-43a3-9cd4-2f3c4dd1a9c8","Fellowship",NULL,"false",NULL,NULL,NULL,"0",NULL
-"d87e41c4-3ffc-4f97-bc02-933cd8150a5e","Champion of God",NULL,"false",NULL,NULL,NULL,"0",NULL
-"d8953b3f-f472-4d45-8536-ba6070ff798a","Tea Master",NULL,"false",NULL,NULL,NULL,"0",NULL
-"d89e1007-23bd-47b4-be43-74e017422183","Katharsis",NULL,"false",NULL,NULL,NULL,"0",NULL
-"d9f9a116-0e3e-537a-b64c-2e68f004cdb5","Sensitive",NULL,"false",NULL,NULL,NULL,"0",NULL
-"da5373de-a781-53dc-93d0-4733e4778fb4","Essence Magic",NULL,"false",NULL,NULL,NULL,"0",NULL
-"db1e43c5-ffb3-4231-9fd6-d72de235b2f9","Intense Training",NULL,"false",NULL,NULL,NULL,"0",NULL
-"db6488a3-68e5-4470-ad1e-d2cf1c839fa1","Hardy",NULL,"false",NULL,NULL,NULL,"0",NULL
-"dd05bfcd-b4da-4e91-ae9d-36bf4a997e02","Necromancer",NULL,"false",NULL,NULL,NULL,"0",NULL
-"dd12b8cf-ceaa-45c7-9d5e-49c263a49031","Drive Defensively",NULL,"false",NULL,NULL,NULL,"0",NULL
-"dd1a5ccc-59e0-4b0c-a0e0-1fcb995586eb","Ayslish Monk",NULL,"false",NULL,NULL,NULL,"0",NULL
-"dec75ae1-c2b1-4b54-ac0b-60e3ab216c35","Guns Blazing",NULL,"false",NULL,NULL,NULL,"0",NULL
-"decbaca1-b39b-4084-a641-bfb41867ed4c","Pride Alpha",NULL,"false",NULL,NULL,NULL,"0",NULL
-"def5d383-2d73-5022-bc72-49b706977f3d","Psychic Mutant",NULL,"false",NULL,NULL,NULL,"0",NULL
-"df27c831-2fc9-483a-996d-e25e3fc5ed02","Lodge Member",NULL,"false",NULL,NULL,NULL,"0",NULL
 "e02ee482-45ff-45eb-b47c-e9ce62d97f4e","Beast Rider","α","false","savagery","At least three adds in beast riding","Edeinos and transformed humans make use of the various beasts of the Living Land for transport and battle. Some riders are particularly adept at combat from the back of their mounts. Interactions against the creature are against the beast's defense or the rider's, whichever is better. The rider may also ignore the penalty if the beast runs (see beast riding, page 77).","0",NULL
-"e047a57a-dbd8-5910-9591-0109313beedd","Twilight Magic",NULL,"false",NULL,NULL,NULL,"0",NULL
-"e069ac3d-117f-439d-876f-756b8438a3c6","Holo Companion",NULL,"false",NULL,NULL,NULL,"0",NULL
-"e12b2229-c742-4503-ac05-5185153d652b","Lethal Shot",NULL,"false",NULL,NULL,NULL,"0",NULL
-"e19e542f-f5a0-5665-b5bd-11945d7c9c6e","Knights Templar",NULL,"false",NULL,NULL,NULL,"0",NULL
-"e1c693f1-fe31-4402-b370-4ffdd399c9ad","Puritan",NULL,"false",NULL,NULL,NULL,"0",NULL
-"e20539b7-759d-4d45-8546-49cd4ee8a498","Translucent",NULL,"false",NULL,NULL,NULL,"0",NULL
-"e26f64d5-9948-436f-b224-3d25fcb52df4","Grim Determination",NULL,"false",NULL,NULL,NULL,"0",NULL
-"e2933d30-af46-4529-9a7b-aafcc6c4b5b0","Connections",NULL,"false",NULL,NULL,NULL,"0",NULL
-"e2fe48a7-44c9-4e4b-bdf9-95d58fd2132f","Psionic Disruption",NULL,"false",NULL,NULL,NULL,"0",NULL
 "e309865e-3d26-4d28-a982-3e7fcb888a36","Detect Darkness","α","true","light","<perk:radiant>","Once per scene, a radiant Storm Knight may make an opposed *Spirit* test against a chosen target. If the hero wins, he knows whether or not the target has any Darkness Perks. With a Good success he knows one Darkness Perk the target possesses (if any), and all of them with an Outstanding success.","0",NULL
-"e3edfe46-845a-471c-9ebf-c045ed204f4f","Born to Defend",NULL,"false",NULL,NULL,NULL,"0",NULL
-"e44e1a07-acfb-415e-a476-846d21c14f24","Instinctive Magic",NULL,"false",NULL,NULL,NULL,"0",NULL
-"e4a6e9ee-d678-43ce-995e-d89184119025","Exorcist",NULL,"false",NULL,NULL,NULL,"0",NULL
-"e52ce0fb-e174-56a4-a2af-6431e2cda7cd","Kadandran Prodigy",NULL,"false",NULL,NULL,NULL,"0",NULL
-"e591b870-ddfd-4ee2-8bc9-81f26d78d9cd","Bulletsmith Shells",NULL,"false",NULL,NULL,NULL,"0",NULL
 "e5a89893-e7d5-4a2a-9ba3-c440196cb4b6","Storm Caller","α","false","reality","At least three other <group:reality> Perks","The Storm Knight can engage another *reality*-rated character in a reality storm. See page 220 for a complete description.","0",NULL
-"e5af64cf-9ec3-4c8d-8855-01f0167a3580","Path of the Foot and Fist",NULL,"false",NULL,NULL,NULL,"0",NULL
-"e6046d97-30ea-4c1d-bc7f-8dbe4fdca24f","Esoteric Spell",NULL,"false",NULL,NULL,NULL,"0",NULL
-"e6ed0721-3c7d-4e23-8513-af1ff033f580","Unbreakable Shield",NULL,"false",NULL,NULL,NULL,"0",NULL
 "e7439938-55ec-43b6-8fd7-f1556125ac94","Animal Companion (Sabre-Tooth Cat)","α","false","savagery","Charisma 8+","The great tigers of the Living Land are fearsome predators capable of taking down all but the largest dinosaurs. A smaller breed exists that seem far more interested in traveling with humans and edeinos — and less interested in eating them.
 This Perk grants the hero a sabre-tooth cat as a companion. It is as intelligent as the most welltrained dog so it can follow basic commands, such as attacking a foe it's pointed at, protecting a person or area, or going to or waiting [waiting] at a familiar place the character has marked for it.
 The player controls the cat. The Game Master should only take over if the pet becomes confused, abused, or is off on its own.
 The beast does not have [possibilities] of its own, but the character can spend *his* [possibilities] (and Destiny cards) for the creature even if they are separated.
 If the cat is Defeated, it should be considered Incapacitated instead of slain. It returns at the start of the next act. If it's truly and undeniably killed, the character must visit the Living Land and spend several nights in the jungle to bond with a new companion.
 [BLOCK:threat:sabre-tooth-cat]","0",NULL
-"e7694046-f62a-48c1-9dc1-8987cf388e82","Ancient Magic",NULL,"false",NULL,NULL,NULL,"0",NULL
-"e7816d62-8ec2-5320-ab9a-d823495bc923","Fear",NULL,"false",NULL,NULL,NULL,"0",NULL
 "e7aefc25-48da-568f-91b7-7eb286c54c55","Occultist","α","false","occult","At least two adds in scholar","Occultists are experts in not just the lore and legends of the various horrors that haunt their home, but their habits, traits, tell-tale signs, and most importantly, how to stop them!
 At the start of any fight against a supernaturally evil creature (GM's call, but see the **Supernatural Evil** sidebar on page 273), the Occultist makes a *scholar* roll.
 He then draws one Destiny card with a Standard success, two with a Good success, or three with an Outstanding result. He keeps one and discards any others.
 Whether he made the *scholar* test or not, the Occultist may then choose any one of his cards and place it directly in his pool.","0",NULL
-"e848bf5a-5111-4054-b0a4-e96afe05cd78","The Good Word",NULL,"false",NULL,NULL,NULL,"0",NULL
-"e8cadc49-3019-4e49-ac66-ea423a975da7","Comrade",NULL,"false",NULL,NULL,NULL,"0",NULL
-"e8f7d81d-23ee-4a86-929e-704fab7025a3","Strong Pull",NULL,"false",NULL,NULL,NULL,"0",NULL
-"e93171e4-5a2e-41d9-8711-c6ef1a3faa43","Psychic Riposte",NULL,"false",NULL,NULL,NULL,"0",NULL
 "e9a45682-6814-48a1-8df3-ae4075f0b7d9","Grant Possibilities","α","true","reality","Charisma 8+","Storm Knights cannot normally give others their [possibilities], but those with this Perk can! Granting a [possibility] is a free action that can be done at any time. The character must be in verbal or visual contact with the recipient somehow, but can otherwise cross any distance or barrier (except an invoked reality storm—see page 220).","0",NULL
 "e9d50026-650b-40e4-85bf-a06ea5635674","Dragon Warrior","α","true","racial","Strength 10+","Dragon Warriors are the last champions of the dwarves who were virtually annihilated in Aysle. As a final desperate measure, they built suits of powerful, arcane armor designed to slay Uthorion's hated minions. Most knew they would perish in them.
 Dragon Warrior armor contains incredible weapons, gadgets, and devices that transform the wearer into an engine of vengeance. It adds Armor +4, limits the wearer's Dexterity to 8, and causes two extra points of [shock] any time Fatigued comes up on the Conflict Line (page 112).
@@ -678,10 +234,6 @@ A second dart thrower may be placed on the dwarf's *other* arm by taking this en
 • **Giant Strength:** A series of pneumatic compressors take in air and channel it to the dwarf's arms. Along with cleverly placed levers along the inside of the armor, it increases his *Strength* by +2 for tests and determining damage. Toughness remains unaffected
 • **Mad Jacks:** Cylinders of magically compressed gas are hidden in compartments of the dwarf's heavy boots. When activated, gouts of fire propel her into the air, allowing her to jump up to 10 meters vertically and 30 meters horizontally. If used in conjunction with an All-Out attack, the dwarf gains an additional +2 to his action total. Mad Jacks magically recharge once every 24 hours
 • **Rune of Replenishment:** The armor only deals one extra [shock] when Fatigue appears on the Conflict Line, and the wearer recovers an extra [shock] when Inspiration appears","0",NULL
-"ea1ac05d-fb33-415c-8783-65d09b5a2eee","Deflect",NULL,"false",NULL,NULL,NULL,"0",NULL
-"ea79e7fd-49fe-5343-bc9d-6d53c680999b","Advanced Blood Power",NULL,"false",NULL,NULL,NULL,"0",NULL
-"ea9bbdf4-215a-4405-a2a5-c131484ebb79","Recalibrated Cyberware",NULL,"false",NULL,NULL,NULL,"0",NULL
-"eb050db6-651c-4f38-b7d2-fff696bd3bfa","Communications Cracker",NULL,"false",NULL,NULL,NULL,"0",NULL
 "eb71fcad-6a93-4a67-b0d8-17d6962a102b","Super Skill","α","true","pulp-powers","At least three adds in the selected skill","The pulp hero is exceptionally good at something. Maybe he's a crack shot in *fire combat*, a mind unrivaled in *science*, or has a wit that cuts his foes to the bone via *taunt*.
 When Super Skill is taken, the character increases any one skill by two adds. She may exceed the usual maximum of +5 adds without taking the Mastery Perk. (If the character has the Mastery Perk, it stacks with Super Skill.) This stacks with all other skill increases and allows a pulp hero to reach superhuman levels of competency far faster than most.
 Like Super Attribute, the champion may only take this Perk once — she cannot have more than one Super Skill.
@@ -689,65 +241,22 @@ Like Super Attribute, the champion may only take this Perk once — she cannot h
 • **Favored:** The skill is considered Favored
 • **Power:** The skill is increased to +4 adds","0",NULL
 "eb871297-7b00-4615-bd72-5c5c9a9a1484","Magister","α","false","spellcraft","<perk:spellcaster>, knowledge of at least 5 spells","The spellcaster has reached a level of mastery where she can cast two different spells in the same turn as part of a Multi-Action. She may also use the same skill when doing so (see **Multi-Actions** on page 124). Casting two different spells requires two empty hands.","0",NULL
-"ebeab02f-03cb-4027-95c4-fe673fa69b77","Beacon of Light",NULL,"false",NULL,NULL,NULL,"0",NULL
-"ec0dcc70-7ae7-4ffa-ba99-08bdf045d430","Spirit of Takta Ker",NULL,"false",NULL,NULL,NULL,"0",NULL
-"ec2bec37-0cf5-57e8-b3e7-62e2eb8e1bd0","Resistance Cell",NULL,"false",NULL,NULL,NULL,"0",NULL
 "ec2dfb52-aa3d-41a1-8ce6-9504e4cb98ca","Linguist","α","false","social","Mind 8+","Given a brief conversation with native speakers, study of written words, etc., the character can speak, read, and write basic concepts in a language he has no skill adds in. This isn't as comprehensive as having an actual add in the relevant *language*, but it should be enough to help the translator and his party speak and negotiate with the locals.","0",NULL
-"ec58286b-9bf9-40a7-99ca-67549931bf76","Pure Sight",NULL,"false",NULL,NULL,NULL,"0",NULL
-"ecab34d6-ab2d-45d9-9586-0f4546b37dd9","Cybermancer",NULL,"false",NULL,NULL,NULL,"0",NULL
-"ecf01c6a-7757-4587-b306-69b1a5850413","Runemaker",NULL,"false",NULL,NULL,NULL,"0",NULL
-"ed2e512d-0492-4895-bcc1-cebc3e4e2d20","Pacifist",NULL,"false",NULL,NULL,NULL,"0",NULL
-"edc1a912-61d4-451a-872d-71a1dfdbdd6d","Shield Mastery",NULL,"false",NULL,NULL,NULL,"0",NULL
-"edc8e17b-96e8-4d00-90c8-a2f017c5d7ff","Guardian Angel",NULL,"false",NULL,NULL,NULL,"0",NULL
-"ee2fe5f1-cff0-4220-8038-09e2139e1e55","Reality Scholar",NULL,"false",NULL,NULL,NULL,"0",NULL
-"efe29cf4-01ec-45e9-aa04-e24497947e64","Trap Maker",NULL,"false",NULL,NULL,NULL,"0",NULL
-"efe68bb2-9880-4628-b78c-22694bf9b552","Religious Scholar",NULL,"false",NULL,NULL,NULL,"0",NULL
-"f0cd8bdc-c668-4a1d-a2a5-4168d1ccfad3","Nile Engineer",NULL,"false",NULL,NULL,NULL,"0",NULL
-"f10e8aeb-1cb5-569b-a9c7-3ea8d168be1d","Firestarter",NULL,"false",NULL,NULL,NULL,"0",NULL
 "f166512f-4171-4353-81b3-2537afd5b8b5","Miracles","α","false","faith","At least one add in faith","The hero is blessed with the ability to call forth miracles. He gains access to any Miracle List that is associated with his religion, and is not specified by another Perk. Some example lists are given on page 199.
 She gains *ward enemy* any two miracles chosen from any list she knows. See **Miracles** on page 196 to find out how to invoke them and what happens should the invocation fail.
 **New Miracles:** This Perk may be taken more than once. Each time after the first, it grants the user one additional miracle.","0",NULL
 "f168899b-26a6-4db4-8c90-b8eaef9ead29","Indomitable","α","false","prowess","","When the character attempts an Active Defense the test is Favored.","0",NULL
-"f1719c85-deab-43aa-8f6b-c7a1db712453","Trooper",NULL,"false",NULL,NULL,NULL,"0",NULL
 "f173f3b1-47be-4885-8b6a-a69c45067cd4","Radiant","α","true","light","","The Light runs through the Storm Knight's blood. She doesn't *always* do the right thing, but she tries, and it eats at her when she cannot.
 When a Radiant hero engages in combat with at least one supernaturally evil foe (Game Master's call), she draws an additional card at the start of the fight. She may also add any one of her cards to her pool at the start of the fight.","0",NULL
-"f1b84d2c-8193-50db-b1d7-52ccf143bee2","Arcane Focus",NULL,"false",NULL,NULL,NULL,"0",NULL
-"f1efcc15-825e-5788-bad9-a6e5324da5e3","Vampire",NULL,"false",NULL,NULL,NULL,"0",NULL
 "f2055887-0de3-47e1-9074-6df29dd97fd3","Situational Awareness","α","false","prowess","Mind 8+","Veteran Storm Knights become hyper-aware of their surroundings when danger nears, marking exits, reading their foes' intent, and knowing when and where to maneuver next.
 Once per scene, a character with Situational Awareness may play a single card directly from her hand into her pool (and use it immediately if desired).","0",NULL
 "f2097bd4-0c63-41cf-a42c-e9801ea1a9a6","Block/Strike","α","true","vitality","*Spirit* 8+, at least three adds in *unarmed combat*","A martial artist, missed by a foe with a melee attack, may suffer 1 [Shock] to immediately make a melee attack of her own against that opponent.
 If the hero is a target of a Combined Action attack, she may use Multi-Targeting to attack up to all those who attacked her.
 If the Storm Knight is attacked more than once in a round, she may activate Block/Strike as long as she has [Shock] to spend.","0",NULL
-"f2855a2c-a199-43e4-aaaf-47e98107cd2a","Enthusiastic Assistant",NULL,"false",NULL,NULL,NULL,"0",NULL
-"f3fcde7c-54a3-478f-a881-3a01b3cf0e4b","Chosen of Lanala",NULL,"false",NULL,NULL,NULL,"0",NULL
 "f4944162-1563-4df6-85f8-7e0345be340b","Rejuvenate","α","true","light","<perk:radiant>","Once per scene, the character can touch any one ally and remove five points of [shock]. This is a simple action. Unconscious characters wake up immediately and may act that turn.","0",NULL
-"f4a60223-277e-5892-8b56-025c14644927","Trademark Specialization",NULL,"false",NULL,NULL,NULL,"0",NULL
-"f4b08655-0b83-4805-acf9-cdfc33cdb5da","Nullify",NULL,"false",NULL,NULL,NULL,"0",NULL
 "f4b53dbf-23a7-4113-9449-8af270e37e32","Cyberware Implants","α","false","cyberware","","When this Perk is selected, the character may choose up to $10000 worth of Cyberware from the lists on page 160.
 Official Church-approved cyberware is linked directly to the GodNet and carefully monitored. Devices bought via this Perk are ""hacked"" and don't link to the GodNet (unless the wearer wants it to for some reason). Its installation is safe and free from risk of injury.
 Hacked cyberware is a crime in the Cyberpapacy, however. Heroes who ""chrome"" their bodies best beware of the Church Police—they are *always* watching.
 **New Implants:** This Perk may be taken more than once. Each time after the first, it grants the user another $5000 worth of implants.","0",NULL
-"f51043a0-8e36-481c-80fe-ce6b082c5b2e","Digital Forger",NULL,"false",NULL,NULL,NULL,"0",NULL
-"f5cecfeb-f83b-473f-ade2-13f30dfb4887","Seeker",NULL,"false",NULL,NULL,NULL,"0",NULL
-"f5fef752-0764-452e-9e1e-0704a2e25518","Natural Engineer",NULL,"false",NULL,NULL,NULL,"0",NULL
-"f6668e12-d524-4205-9e53-761af3ef0572","Pillar of the Community",NULL,"false",NULL,NULL,NULL,"0",NULL
-"f6fb6efc-a1e0-581e-874e-08989a63936d","Corrupted Occultech",NULL,"false",NULL,NULL,NULL,"0",NULL
 "f776dccd-9431-4925-8ca3-63c7cfbe285f","Helper","α","false","social","Charisma 8+","The character may take an action to speak a few encouraging words to an ally suffering from Stymied [stymied] or Vulnerable [vulnerable] conditions. She then makes a standard (DN 10) *persuasion* test. A Standard success eliminates one condition, Good eliminates two, and Outstanding removes *all* negative conditions. The affected ally decides which conditions to remove.","0",NULL
-"f7dd654b-4dc0-44d5-8e73-976a9761c8ae","Intimate Haunting",NULL,"false",NULL,NULL,NULL,"0",NULL
-"f84d9d96-1a98-49be-b7e3-781656d13cb0","Astrologer",NULL,"false",NULL,NULL,NULL,"0",NULL
-"f876bc4e-a54c-4fdb-bf51-3d4d04028d53","Program Upgrades",NULL,"false",NULL,NULL,NULL,"0",NULL
-"f9fa4e18-e1ea-4d38-830d-90cb36eab039","Heat-Ray",NULL,"false",NULL,NULL,NULL,"0",NULL
 "fa29c1af-ae30-48b3-85b7-3ea408cbc271","Realm Runner","α","false","reality","","The Storm Knight has a natural feel for manipulating reality. He ignores four points of reality penalties when attempting to reconnect, and may ignore disconnection [disconnect] the first time it happens in each act.","0",NULL
-"fb99ab12-43b7-46ce-b8b1-71f2078dfeb1","Night Watchman",NULL,"false",NULL,NULL,NULL,"0",NULL
-"fc21b3e0-edbd-4290-adfd-03a82a5a0459","Jungle Blessed",NULL,"false",NULL,NULL,NULL,"0",NULL
-"fca3a59a-4aa3-4516-9041-a426ff53e096","Scrounged Implants",NULL,"false",NULL,NULL,NULL,"0",NULL
-"fccf5d42-ded3-42ca-9533-6678bd6ff7ad","Alchemical Concoction",NULL,"false",NULL,NULL,NULL,"0",NULL
-"fde8085a-6049-58b8-850d-656426608802","Precog Anomaly",NULL,"false",NULL,NULL,NULL,"0",NULL
-"fdec67fb-e384-47ac-a69a-8eb301967bbd","Blessed Weapon",NULL,"false",NULL,NULL,NULL,"0",NULL
-"fe19fd7a-87c0-4e48-8681-b6ec124a5d3f","Troll Friend",NULL,"false",NULL,NULL,NULL,"0",NULL
-"fe2a1f16-4087-5c0d-8875-18c1eac05e78","Imp",NULL,"false",NULL,NULL,NULL,"0",NULL
-"fe3a7b5c-122f-4c27-a24d-8cb8e9abe497","Path of Palan",NULL,"false",NULL,NULL,NULL,"0",NULL
-"fe98e273-00ee-40b3-b5da-8779710fd353","Imbue Item",NULL,"false",NULL,NULL,NULL,"0",NULL
-"feef57b8-b9f7-4118-aeba-8833e6dcb1ad","Combo Expert",NULL,"false",NULL,NULL,NULL,"0",NULL
-"ff2117d5-78dc-4c0d-84b8-d4e22f03d3fb","Possibility Loan",NULL,"false",NULL,NULL,NULL,"0",NULL
-"ffc79457-3b92-444b-b27b-b943e7c7eea1","Tortured Soul",NULL,"false",NULL,NULL,NULL,"0",NULL
