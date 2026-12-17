@@ -1,0 +1,55 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Issue form for feature requests, written for people without technical knowledge.
+name: I have an idea
+description: Suggest something new or something that could work better.
+title: "[Idea] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        We love ideas! Tell us what would make the software better for you.
+        You may write in English or German.
+
+  - type: dropdown
+    id: app
+    attributes:
+      label: For which application?
+      options:
+        - Torg Codex (the rules reference)
+        - DCIS (Delphi Council Information System)
+        - TORGen (content generator)
+        - I am not sure
+    validations:
+      required: true
+
+  - type: textarea
+    id: wish
+    attributes:
+      label: What would you like?
+      description: Describe your idea in your own words.
+      placeholder: "Example: I would like to mark spells as favourites, so I find them faster."
+    validations:
+      required: true
+
+  - type: textarea
+    id: why
+    attributes:
+      label: Why would it help you?
+      description: Tell us what is hard or slow today.
+      placeholder: "Example: During a game session I need the same five spells again and again."
+    validations:
+      required: true
+
+  - type: dropdown
+    id: how-often
+    attributes:
+      label: How often would you use it?
+      options:
+        - Every game session
+        - Now and then
+        - Rarely
+    validations:
+      required: false

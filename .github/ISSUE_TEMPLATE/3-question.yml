@@ -1,0 +1,35 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Issue form for questions about using the software.
+name: I have a question
+description: Ask how something works in the software.
+title: "[Question] "
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ask anything about using the software. You may write in English or German.
+
+        Questions about the **game rules** themselves are best asked in the Torg Eternity community.
+
+  - type: dropdown
+    id: app
+    attributes:
+      label: About which application?
+      options:
+        - Torg Codex (the rules reference)
+        - DCIS (Delphi Council Information System)
+        - TORGen (content generator)
+        - I am not sure
+    validations:
+      required: true
+
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+      placeholder: "Example: How do I connect my DriveThruRPG purchases to the Torg Codex?"
+    validations:
+      required: true

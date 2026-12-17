@@ -1,0 +1,86 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Issue form for bug reports, written for people without technical knowledge.
+name: Something is broken
+description: Tell us when something does not work as it should.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for helping us! You do not need any technical knowledge to fill this in.
+        Just tell us what happened, in your own words. You may write in English or German.
+
+        **Please do not copy text from the rule books** – just name the book and the page or entry.
+        **Never post passwords or your DriveThruRPG API key.**
+
+  - type: dropdown
+    id: app
+    attributes:
+      label: Where did it happen?
+      options:
+        - Torg Codex (the rules reference)
+        - DCIS (Delphi Council Information System)
+        - TORGen (content generator)
+        - I am not sure
+    validations:
+      required: true
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What went wrong?
+      description: Describe what you saw. If there was an error message, copy it here.
+      placeholder: "Example: I opened a spell and the page stayed white."
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: What did you do just before?
+      description: Tell us step by step, so we can try it ourselves.
+      placeholder: |
+        1. I opened the Torg Codex.
+        2. I clicked on "Spells".
+        3. I clicked on the first spell in the list.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect instead?
+      placeholder: "Example: I expected to see the description of the spell."
+    validations:
+      required: false
+
+  - type: input
+    id: link
+    attributes:
+      label: Link to the page (if you have it)
+      description: Copy the address from the top of your browser.
+      placeholder: https://...
+    validations:
+      required: false
+
+  - type: textarea
+    id: screenshot
+    attributes:
+      label: Screenshot (optional)
+      description: |
+        A picture often helps. You can drag and drop it into this box.
+        Please make sure it does not show passwords or keys.
+    validations:
+      required: false
+
+  - type: input
+    id: device
+    attributes:
+      label: Your device and browser (optional)
+      description: If you do not know, just leave it empty.
+      placeholder: "Example: Windows laptop with Firefox, or iPhone with Safari"
+    validations:
+      required: false
