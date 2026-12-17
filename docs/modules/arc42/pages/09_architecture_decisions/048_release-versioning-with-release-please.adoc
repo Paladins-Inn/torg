@@ -181,8 +181,12 @@ components have the type `chore`, so they start no release there.
   `dcis-data-open`. After that release, the entry `release-as` of the component MUST be removed.
 . **Start of the data components.** `codex-data-schema` and `codex-data-open` continue the numbering of the Torg
   Codex. Their manifest entry is `1.5.0`, the last release as part of `codex-root`, and they start with
-  `1.5.1-SNAPSHOT`. `dcis-data-schema` and `dcis-data-open` start like `dcis-root` with `2.0.0-SNAPSHOT` and
-  `release-as: 2.0.0`. `codex-data-test` and `dcis-data-test` start with the version of their schema module.
+  `1.5.1-SNAPSHOT`. The tags `codex-data-schema/v1.5.0` and `codex-data-open/v1.5.0` mark this release on the commit
+  `04ce555` and were created by hand. `dcis-data-schema` and `dcis-data-open` start like `dcis-root` with
+  `2.0.0-SNAPSHOT` and `release-as: 2.0.0`. `codex-data-test` and `dcis-data-test` start with the version of their
+  schema module.
+. **New components.** A new component MUST enter the manifest with its current `-SNAPSHOT` version. release-please
+  treats a version without `-SNAPSHOT` as released: it then proposes no first release, only a snapshot pull request.
 
 == Consequences
 
@@ -210,6 +214,9 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-17
+| The tags `codex-data-schema/v1.5.0` and `codex-data-open/v1.5.0` were created by hand, and a new component enters the
+manifest with its `-SNAPSHOT` version.
 | 2026-12-17
 | Project owner decision: the release run of `release-please.yml` builds and pushes the release images of the released
 components, a push to `main` pushes only `-SNAPSHOT` images, and the release run merges the snapshot pull requests.
