@@ -8,7 +8,7 @@ import de.paladinsinn.torg.codex.api.dto.DifficultyNumberDto;
 import de.paladinsinn.torg.codex.api.dto.PublicationRefDto;
 import de.paladinsinn.torg.codex.application.port.in.CatalogReference;
 import de.paladinsinn.torg.codex.application.port.in.CatalogReferenceQuery;
-import de.paladinsinn.torg.codex.domain.model.DifficultyNumber;
+import de.paladinsinn.torg.core.domain.rules.DifficultyNumber;
 import de.paladinsinn.torg.codex.domain.markup.Censor;
 import de.paladinsinn.torg.codex.domain.markup.TorgMarkupService;
 import org.junit.jupiter.api.Test;

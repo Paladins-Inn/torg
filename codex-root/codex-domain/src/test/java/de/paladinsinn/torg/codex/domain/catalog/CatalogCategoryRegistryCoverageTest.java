@@ -5,6 +5,8 @@
 
 package de.paladinsinn.torg.codex.domain.catalog;
 
+import de.paladinsinn.torg.core.domain.rules.ClearanceLevel;
+import de.paladinsinn.torg.core.domain.rules.DifficultyNumber;
 import de.paladinsinn.torg.codex.domain.catalog.DetailSectionDescriptor.*;
 import de.paladinsinn.torg.codex.domain.deck.Deck;
 import de.paladinsinn.torg.codex.domain.deck.DeckCard;

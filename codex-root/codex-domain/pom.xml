@@ -42,6 +42,13 @@
   </dependencyManagement>
 
   <dependencies>
+    <!-- The Torg rules kernel (ADR-033): ClearanceLevel, SuccessState, DifficultyNumber. The version comes from
+         torg-core-bom, which codex-root imports. -->
+    <dependency>
+      <groupId>de.paladins-inn.torg.core</groupId>
+      <artifactId>torg-domain</artifactId>
+    </dependency>
+
     <dependency>
       <groupId>org.projectlombok</groupId>
       <artifactId>lombok</artifactId>

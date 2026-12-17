@@ -7,9 +7,9 @@ package de.paladinsinn.torg.codex.application.service;
 
 import de.paladinsinn.torg.codex.domain.catalog.CatalogArea;
 import de.paladinsinn.torg.codex.domain.model.CatalogEntry;
-import de.paladinsinn.torg.codex.domain.model.ClearanceLevel;
+import de.paladinsinn.torg.core.domain.rules.ClearanceLevel;
 import de.paladinsinn.torg.codex.domain.model.Cosm;
-import de.paladinsinn.torg.codex.domain.model.DifficultyNumber;
+import de.paladinsinn.torg.core.domain.rules.DifficultyNumber;
 import de.paladinsinn.torg.codex.domain.model.Item;
 import de.paladinsinn.torg.codex.domain.model.Miracle;
 import de.paladinsinn.torg.codex.domain.model.MiracleList;

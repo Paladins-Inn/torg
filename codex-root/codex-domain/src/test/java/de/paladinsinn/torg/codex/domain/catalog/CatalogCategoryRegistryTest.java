@@ -5,7 +5,7 @@
 
 package de.paladinsinn.torg.codex.domain.catalog;
 
-import de.paladinsinn.torg.codex.domain.model.ClearanceLevel;
+import de.paladinsinn.torg.core.domain.rules.ClearanceLevel;
 import de.paladinsinn.torg.codex.domain.model.Item;
 import de.paladinsinn.torg.codex.domain.model.Perk;
 import org.junit.jupiter.api.Test;

@@ -23,7 +23,7 @@ import de.paladinsinn.torg.codex.domain.catalog.DetailSectionDescriptor.Prose;
 import de.paladinsinn.torg.codex.domain.markup.BlockContentResolver.BlockContent;
 import de.paladinsinn.torg.codex.domain.markup.EntityType;
 import de.paladinsinn.torg.codex.domain.model.CatalogEntry;
-import de.paladinsinn.torg.codex.domain.model.ClearanceLevel;
+import de.paladinsinn.torg.core.domain.rules.ClearanceLevel;
 import de.paladinsinn.torg.codex.domain.model.Item;
 import de.paladinsinn.torg.codex.domain.model.Publication;
 import de.paladinsinn.torg.codex.domain.model.Tag;

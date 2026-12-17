@@ -8,7 +8,7 @@ package de.paladinsinn.torg.codex.domain.access;
 import de.paladinsinn.torg.codex.domain.markup.ConditionalBlockProcessor;
 import de.paladinsinn.torg.codex.domain.model.CatalogEntry;
 import de.paladinsinn.torg.codex.domain.model.Cosm;
-import de.paladinsinn.torg.codex.domain.model.DifficultyNumber;
+import de.paladinsinn.torg.core.domain.rules.DifficultyNumber;
 import de.paladinsinn.torg.codex.domain.model.Item;
 import de.paladinsinn.torg.codex.domain.model.Miracle;
 import de.paladinsinn.torg.codex.domain.model.MiracleList;

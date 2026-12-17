@@ -12,7 +12,7 @@ import de.paladinsinn.torg.codex.api.dto.RequiredProductDto;
 import de.paladinsinn.torg.codex.application.port.in.CatalogReferenceQuery;
 import de.paladinsinn.torg.codex.domain.markup.Censor;
 import de.paladinsinn.torg.codex.domain.markup.EntityType;
-import de.paladinsinn.torg.codex.domain.model.DifficultyNumber;
+import de.paladinsinn.torg.core.domain.rules.DifficultyNumber;
 import lombok.RequiredArgsConstructor;
 import org.mapstruct.Context;
 import org.mapstruct.Named;

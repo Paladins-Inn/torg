@@ -16,7 +16,7 @@ import de.paladinsinn.torg.codex.domain.catalog.DetailAccessOutcome;
 import de.paladinsinn.torg.codex.domain.catalog.GroupingDimension;
 import de.paladinsinn.torg.codex.domain.markup.EntityType;
 import de.paladinsinn.torg.codex.domain.model.CatalogEntry;
-import de.paladinsinn.torg.codex.domain.model.ClearanceLevel;
+import de.paladinsinn.torg.core.domain.rules.ClearanceLevel;
 import de.paladinsinn.torg.codex.domain.model.Perk;
 import de.paladinsinn.torg.codex.domain.model.Publication;
 import org.junit.jupiter.api.Test;
