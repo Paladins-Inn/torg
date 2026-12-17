@@ -16,7 +16,7 @@
 
   <groupId>de.paladins-inn.torg.codex</groupId>
   <artifactId>codex-data-schema</artifactId>
-  <version>1.5.1-SNAPSHOT</version>
+  <version>1.5.1</version>
   <name>codex-data-schema</name>
   <description>Schema of the Torg Codex: the Liquibase schema changelogs, the schema master, the version tag of the
     schema, the changelog guards, and the schema image codex-data-schema (ADR-047). It holds no data and no Java
