@@ -180,8 +180,8 @@ databaseChangeLog:
 ----
 databaseChangeLog:
   - changeSet:
-      id: testdata-spells
-      author: codex
+      id: 2026-12-17-101-migrate
+      author: paladins-inn
       labels: codex-data-test-1.5.0
       changes:
         - loadData:
