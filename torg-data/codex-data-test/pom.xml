@@ -18,7 +18,7 @@
   <artifactId>codex-data-test</artifactId>
   <!-- Follows the version of codex-root: release-please sets it with each release of codex-root
        (ADR-047, ADR-048). -->
-  <version>1.5.1-SNAPSHOT</version>
+  <version>1.5.1</version>
   <name>codex-data-test</name>
   <description>Synthetic test data of the Torg Codex: base data of every catalog area, the test master changelog,
     shared SQL seeds, synthetic articles and gated assets, and the checks of their scope (ADR-047). Other modules use
@@ -29,7 +29,7 @@
     <maven.deploy.skip>true</maven.deploy.skip>
     <!-- Version of codex-root whose persistence code the data checks use; release-please updates it with each release
          of codex-root. -->
-    <codex.version>1.5.1-SNAPSHOT</codex.version>
+    <codex.version>1.5.1</codex.version>
     <!-- Version of the schema that this test data is written for; release-please updates it with each release of
          codex-data-schema. The test data itself has the version of codex-root (ADR-047, ADR-048). -->
     <codex-data-schema.version>1.5.2-SNAPSHOT</codex-data-schema.version>

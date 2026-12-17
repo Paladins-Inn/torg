@@ -3,6 +3,18 @@
 All notable changes of the Torg Codex modules. release-please writes the entries of each release
 from the Conventional Commits (ADR-048). The entries up to the first automated release were written by hand.
 
+## [1.5.1](https://github.com/Paladins-Inn/torg/compare/codex/v1.5.0...codex/v1.5.1) (2026-12-17)
+
+
+### Bugfixes
+
+* **codex:** torg-codex uses the test data of its own version ([89ac803](https://github.com/Paladins-Inn/torg/commit/89ac803014516f1f8247f8b904805ec200f8be13))
+
+
+### Dependencies
+
+* application images use eclipse-temurin:25-jre-alpine instead of Amazon Corretto ([2bcd41e](https://github.com/Paladins-Inn/torg/commit/2bcd41ebe262e95fa314a345878bd59aeabcd907))
+
 ## [1.5.0](https://github.com/Paladins-Inn/torg/compare/codex/v1.5.0-SNAPSHOT...codex/v1.5.0) (2026-12-16)
 
 
