@@ -3,6 +3,38 @@
 All notable changes of the DCIS modules. release-please writes the entries of each release from the Conventional
 Commits (ADR-048). The entries up to the first automated release were written by hand.
 
+## [2.0.0](https://github.com/Paladins-Inn/torg/compare/dcis/v2.0.0-SNAPSHOT...dcis/v2.0.0) (2026-12-17)
+
+
+### ⚠ BREAKING CHANGES
+
+* **dcis:** the database updater needs LIQUIBASE_DEFAULT_SCHEMA=dcis and an existing schema dcis; local databases with tables in public are set up anew.
+* modules and consumers build on torg-parent and import the BOMs; torg-root is no parent any more.
+* the shared parent lives in spring-boot-starter-parent/ and no longer imports torg-root; modules that inherit it import the BOM themselves. Versions and module changelogs are no longer changed by hand.
+* **core:** modules that inherit the shared parent reference version 5.0.0-SNAPSHOT instead of 4.2.0.
+
+### Features
+
+* **core:** the shared parent has a SemVer version of its own ([547aa3d](https://github.com/Paladins-Inn/torg/commit/547aa3d5e855f7e3b8041d84d601ca5f3ad08a97))
+* **dcis:** all database objects of DCIS live in the schema dcis ([5d5ce05](https://github.com/Paladins-Inn/torg/commit/5d5ce05d1c7465012d8f8431b225a780a869a576))
+
+
+### Bugfixes
+
+* **build:** always run install and deploy for modules restored from the build cache ([6b1adbf](https://github.com/Paladins-Inn/torg/commit/6b1adbf5bd7abdecd5fc76575a13130323ef684f))
+* **dcis:** dcis uses the test data of its own version ([42b1d7c](https://github.com/Paladins-Inn/torg/commit/42b1d7c570bea2985963242e08bb44e1ba3336d1))
+
+
+### Dependencies
+
+* application images use eclipse-temurin:25-jre-alpine instead of Amazon Corretto ([2bcd41e](https://github.com/Paladins-Inn/torg/commit/2bcd41ebe262e95fa314a345878bd59aeabcd907))
+
+
+### Build
+
+* build parent torg-parent and BOMs for the release components ([4707b2b](https://github.com/Paladins-Inn/torg/commit/4707b2ba189a9e5bbc8b64634e22669892854496))
+* release-please manages the versions of the release components ([138d138](https://github.com/Paladins-Inn/torg/commit/138d138c4de89ef3ce52312dff2f2c6f4557670b))
+
 ## 2.0.0 (Changes Recorded by Hand Before the Release Automation)
 
 ### Breaking Features
