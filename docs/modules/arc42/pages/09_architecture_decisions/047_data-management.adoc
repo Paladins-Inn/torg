@@ -252,11 +252,17 @@ tests set the schema in their configuration.
   markup structure: HTML tags, their attributes, and paths such as the icon path of a game token. It has an allowlist of
   coincidental common phrases, and each entry states why the phrase is not a quote. The allowlist MUST NOT contain real
   quotes from protected publications.
+. **Changeset author.** Every changeset of every system has the author `paladins-inn`: the schema, the open, the
+  closed, and the test data of the Torg Codex, of DCIS, and of Torgen, and the changelog of `torg-images`. The data
+  generator of `torg-data-closed` writes this author, too.
+. **Rebuild before the first release.** Until the first deployment of a release without `-SNAPSHOT`, the databases
+  are rebuilt from empty schemas. Up to then, changesets MAY change, including their identity (file, `id`, and
+  author). With that deployment, every applied changeset becomes immutable.
 . **Schema baseline.** The schema of the Torg Codex is squashed into one new changeset in `codex-data-schema`,
-  `db/changelog/2026-12-17-001-baseline.yaml` (with a `.sql` file) with author `codex`. It is generated from the
+  `db/changelog/2026-12-17-001-baseline.yaml` (with a `.sql` file). It is generated from the
   schema of the production database. It excludes `torg_image`, which stays with the changelog of `torg-images`
   ({adr-042}), the tables of Liquibase, and `torg_article`. The schema of DCIS is squashed the same way into
-  `db/changelog/2026-12-17-001-baseline.yaml` (with a `.sql` file) in `dcis-data-schema` with author `codex`. It
+  `db/changelog/2026-12-17-001-baseline.yaml` (with a `.sql` file) in `dcis-data-schema`. It
   creates the schema that the old DCIS chain built and excludes `torg_image` and the tables of Liquibase. DCIS was
   never deployed, so the baseline replaces the old chain from `2026-12-12-001-expand` to `2026-12-14-003-contract`,
   and the backfill `2026-12-14-002-migrate` has no successor. Each variant has its own master changelog, which
@@ -535,6 +541,9 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-17
+| Project owner decisions: every changeset has the author `paladins-inn`, and until the first deployment of a release
+without `-SNAPSHOT` the databases are rebuilt, so changesets may change up to then.
 | 2026-12-17
 | Project owner decision: DCIS has no deployment, so its schema chain is replaced by a baseline as well. The changeset
 `2026-12-17-001-baseline` in `dcis-data-schema` creates the final schema of the old chain directly. The changesets
