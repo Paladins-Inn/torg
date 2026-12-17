@@ -33,6 +33,10 @@ matrix and the hexagonal rules of the constitution ({adr-005}, {adr-013}, {adr-0
 The generic Torg Eternity building blocks of `kp-rpg-torg` that are not already modelled by the Torg
 Codex (dice and bonus chart) also need a framework-free home that both self-contained systems may use.
 
+At first, DCIS took the shared Torg vocabulary (`ClearanceLevel` and `SuccessState`) from `codex-domain`. This tied
+one self-contained system to another ({adr-003}): DCIS needed the BOM and the version of the Torg Codex, and the
+planned Torgen would have needed them as well.
+
 The legacy Liquibase changesets were never applied to a productive database. The legacy UI is going to
 be rebuilt with the reader UI stack ({adr-020}, {adr-021}).
 
@@ -60,12 +64,27 @@ and `dcis-data-closed` (protected data, in the private repository `torg-data-clo
 . **Self-contained system.** DCIS owns its own database (tables `dcis_operative`,
   `dcis_operative_history`) and shares no database or synchronous API with the Torg Codex (SCS concept). The
   DCIS is multi-tenant by faction ({adr-043}).
-. **Shared Torg vocabulary.** `dcis-domain` depends on `codex-domain` only. It reuses
-  `ClearanceLevel` (the XP thresholds 0/50/200/500/1000 remain a DCIS rule; XP below 50 maps to ALPHA)
-  and the new enum `SuccessState`. Operatives reference the cosm of the Torg Codex catalog; the cosm is stored as a
-  slug ({adr-041}). No other Torg Codex module may be used by DCIS.
-. **Torg core modules.** `torg-domain` (package `de.paladinsinn.torg.core.domain`) contains the
-  framework-free dice (`T20`, `T20M`, `BD`) and the `BonusChart` ported from `kp-rpg-torg`, with an
+. **Bounded contexts.** The systems split the domain into four bounded contexts:
++
+* **Torg rules kernel** (`torg-domain`): the mechanics and the shared vocabulary of Torg Eternity. It holds no
+  catalog, publication, or access rules.
+* **Torg Codex** (`codex-domain`): the catalog entries, the publications, the access rules, the markup pipeline,
+  the decks, and the articles. The Torg Codex publishes the rules data; it does not own the rules.
+* **DCIS** (`dcis-domain`): the operatives, their personnel files, and the tenants by faction ({adr-043}).
+* **Torgen** (planned): the creation of player characters.
++
+A context depends on the kernel, never on another context. Rules data such as spells, perks, or races stays with
+the Torg Codex, together with its access rules. A context that needs this data gets it from the Torg Codex through
+its REST API or its events, never through a shared database ({adr-003}).
+. **Torg rules kernel.** The kernel lives in `torg-domain`, package `de.paladinsinn.torg.core.domain.rules`:
+  `ClearanceLevel`, `SuccessState`, and `DifficultyNumber`. The XP thresholds 0/50/200/500/1000 that map the
+  experience of an operative to a clearance level remain a DCIS rule; XP below 50 maps to ALPHA. DCIS uses no
+  module of the Torg Codex. Operatives reference the cosm of the Torg Codex catalog only by its slug ({adr-041}).
+. **Growth of the kernel.** The kernel grows with Torgen. Its next content is the model of a player character: the
+  attributes, the skills, the perks, the spells, the miracles, the psionic powers, the axioms, and how they relate.
+  Only types without catalog, markup, or access rules go into the kernel.
+. **Torg core modules.** `torg-domain` (package `de.paladinsinn.torg.core.domain`) contains the Torg rules
+  kernel, and the framework-free dice (`T20`, `T20M`, `BD`) and the `BonusChart` ported from `kp-rpg-torg`, with an
   injectable `RandomGenerator` and corrected value ranges (1-20, 1-6). `torg-application`
   (`de.paladinsinn.torg.core.application`) is an intentionally empty skeleton for generic Torg use cases
   and framework adapters. `torg-observability` (`de.paladinsinn.torg.core.observability`) gives both systems the
@@ -103,7 +122,12 @@ and `dcis-data-closed` (protected data, in the private repository `torg-data-clo
   `liquibase-core` and no longer migrates at startup ({adr-047}).
 * The container image and the mapping of IdP identities to internal UUIDs (data protection concept) are follow-up
   work. The UI and the REST API exist ({adr-043}, {adr-044}).
-* Consolidating the Torg Codex onto `torg-domain` is out of scope.
+* The Torg Codex uses the rules kernel of `torg-domain`. Its persistence model keeps its own `ClearanceLevel` and
+  `DifficultyNumber`, which the mappers of `codex-data` convert.
+* DCIS depends on no artefact of the Torg Codex: not on `codex-domain`, `codex-bom`, or `codex.version`. A release
+  of the Torg Codex needs no release of DCIS.
+* The architecture tests of DCIS forbid every dependency on the Torg Codex, and `TorgDomainPurityArchitectureTest`
+  keeps the kernel free of frameworks and of both systems.
 
 == Changelog
 
@@ -113,6 +137,10 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-17
+| Project owner decision: the shared Torg vocabulary moves from `codex-domain` into the Torg rules kernel of
+`torg-domain`, together with `DifficultyNumber`. The four bounded contexts are recorded, and DCIS no longer depends
+on the Torg Codex.
 | 2026-12-17
 | Follows {adr-047}: the schema baseline `2026-12-17-001-baseline` replaces the changesets `2026-12-12-001-expand` to
 `2026-12-14-003-contract`, because DCIS has no deployment.

@@ -19,7 +19,7 @@ import de.paladinsinn.torg.codex.domain.catalog.CatalogCategoryDescriptor;
 import de.paladinsinn.torg.codex.domain.catalog.DetailSectionDescriptor;
 import de.paladinsinn.torg.codex.domain.catalog.DetailSectionDescriptor.*;
 import de.paladinsinn.torg.codex.domain.markup.*;
-import de.paladinsinn.torg.codex.domain.model.ClearanceLevel;
+import de.paladinsinn.torg.core.domain.rules.ClearanceLevel;
 import de.paladinsinn.torg.codex.domain.model.ProductBoundEntry;
 import de.paladinsinn.torg.codex.domain.model.Publication;
 import org.junit.jupiter.api.BeforeEach;

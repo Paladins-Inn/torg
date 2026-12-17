@@ -64,12 +64,12 @@ include::partial$config.adoc[]
 | Java 25
 
 | [[bb-dcis,DCIS]] **dcis-root: dcis-domain / dcis-application / dcis-data / dcis**
-| Independent self-contained system for the operatives of Torganized Play, with its own database. From the Torg
-  Codex, it uses only `codex-domain`. The module `dcis` now provides a multi-tenant web UI (`dcis.web`, JTE) and a
-  REST API (`dcis.api`); each faction is a tenant ({adr-043}). The module uses `torg-application`, `torg-images`,
-  `torg-i18n`, and `torg-observability`. In addition, the system has the modules `dcis-data-schema`,
-  `dcis-data-test`, and `dcis-data-open` in `torg-data/` and `dcis-data-closed` ({adr-047}). See
-  xref:05_building_block_view/level2_dcis.adoc[].
+| Independent self-contained system for the operatives of Torganized Play, with its own database. It uses no module of
+  the Torg Codex; the shared vocabulary comes from the Torg rules kernel in `torg-domain` ({adr-033}). The module `dcis`
+  now provides a multi-tenant web UI (`dcis.web`, JTE) and a REST API (`dcis.api`); each faction is a tenant
+  ({adr-043}). The module uses `torg-application`, `torg-images`, `torg-i18n`, and `torg-observability`. In addition,
+  the system has the modules `dcis-data-schema`, `dcis-data-test`, and `dcis-data-open` in `torg-data/` and
+  `dcis-data-closed` ({adr-047}). See xref:05_building_block_view/level2_dcis.adoc[].
 | Java 25, Spring Boot 4, JPA, Liquibase, JTE, Bootstrap 5, htmx
 
 

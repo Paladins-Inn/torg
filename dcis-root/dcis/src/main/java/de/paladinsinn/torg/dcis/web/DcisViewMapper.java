@@ -5,7 +5,7 @@
 
 package de.paladinsinn.torg.dcis.web;
 
-import de.paladinsinn.torg.codex.domain.model.ClearanceLevel;
+import de.paladinsinn.torg.core.domain.rules.ClearanceLevel;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;

@@ -18,9 +18,8 @@ skinparam defaultFontSize 12
 database "PostgreSQL (DCIS)" <<external>> as db
 node "Keycloak\n(realm delphi-council)" <<external>> as sso
 
-rectangle "codex-domain" as codexdomain {
+rectangle "torg-domain (Torg rules kernel)" as kernel {
   [ClearanceLevel]
-  [CosmReference]
   [SuccessState]
 }
 
@@ -64,7 +63,7 @@ adapter --> [OperativeEntityMapper]
 adapter --> [OperativeRepository]
 [OperativeRepository] --> db
 liquibase --> db
-domain --> codexdomain
+domain --> kernel
 application --> domain
 [OperativeConfiguration] --> service
 [OperativeConfiguration] --> adapter
@@ -85,8 +84,8 @@ The following table describes the modules of the DCIS.
 | **dcis-domain**
 | Framework-independent domain model: `Operative` (immutable; `retire(Clock)` returns a copy),
   `OperativeHistoryEntry` (personnel file), and the DCIS rules `OperativeClearance` (XP → `ClearanceLevel`) and
-  `OperativeNamingPolicy` (naming rules). From the Torg Codex, the module uses only `codex-domain` (`ClearanceLevel`,
-  `CosmReference`, `SuccessState`).
+  `OperativeNamingPolicy` (naming rules). It uses `ClearanceLevel` and `SuccessState` from the Torg rules kernel in
+  `torg-domain` and no module of the Torg Codex ({adr-033}). An operative stores the cosm only as a slug.
 | Java 25, Lombok
 
 | **dcis-application**

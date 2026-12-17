@@ -3,10 +3,16 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-package de.paladinsinn.torg.codex.domain.model;
+package de.paladinsinn.torg.core.domain.rules;
 
 import lombok.Getter;
 
+/**
+ * The clearance levels of the Delphi Council, from alpha to omega.
+ *
+ * <p>Part of the Torg rules kernel (ADR-033): the Torg Codex marks catalog entries with it, and DCIS derives the
+ * clearance of an operative from its experience.</p>
+ */
 @Getter
 public enum ClearanceLevel {
     ALPHA("alpha", "α"),

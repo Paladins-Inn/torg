@@ -28,7 +28,7 @@ import de.paladinsinn.torg.codex.domain.deck.DeckAccess;
 import de.paladinsinn.torg.codex.domain.deck.DeckCard;
 import de.paladinsinn.torg.codex.domain.deck.DeckType;
 import de.paladinsinn.torg.codex.domain.model.CatalogEntry;
-import de.paladinsinn.torg.codex.domain.model.ClearanceLevel;
+import de.paladinsinn.torg.core.domain.rules.ClearanceLevel;
 import de.paladinsinn.torg.codex.domain.model.Cosm;
 import de.paladinsinn.torg.codex.domain.model.Item;
 import de.paladinsinn.torg.codex.domain.model.Perk;

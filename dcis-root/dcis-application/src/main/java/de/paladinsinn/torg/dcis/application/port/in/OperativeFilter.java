@@ -5,7 +5,7 @@
 
 package de.paladinsinn.torg.dcis.application.port.in;
 
-import de.paladinsinn.torg.codex.domain.model.ClearanceLevel;
+import de.paladinsinn.torg.core.domain.rules.ClearanceLevel;
 
 /**
  * Search criteria for operatives (the faction is always given separately).

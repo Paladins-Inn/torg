@@ -6,7 +6,7 @@
 package de.paladinsinn.torg.codex.domain.catalog;
 
 import de.paladinsinn.torg.codex.domain.model.CatalogEntry;
-import de.paladinsinn.torg.codex.domain.model.ClearanceLevel;
+import de.paladinsinn.torg.core.domain.rules.ClearanceLevel;
 
 import java.util.List;
 import java.util.function.Function;

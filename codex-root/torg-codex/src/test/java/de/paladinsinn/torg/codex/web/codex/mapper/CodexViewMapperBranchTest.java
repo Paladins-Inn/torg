@@ -38,7 +38,7 @@ import de.paladinsinn.torg.codex.domain.markup.GameTokenProcessor;
 import de.paladinsinn.torg.codex.domain.markup.MarkdownProcessor;
 import de.paladinsinn.torg.codex.domain.markup.RawHtmlProcessor;
 import de.paladinsinn.torg.codex.domain.markup.TorgMarkupService;
-import de.paladinsinn.torg.codex.domain.model.ClearanceLevel;
+import de.paladinsinn.torg.core.domain.rules.ClearanceLevel;
 import de.paladinsinn.torg.codex.domain.model.ProductBoundEntry;
 import de.paladinsinn.torg.codex.domain.model.Publication;
 import de.paladinsinn.torg.codex.web.codex.model.AttributeGroupViewModel;

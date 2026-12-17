@@ -15,25 +15,25 @@ import org.mapstruct.Mapper;
 @Mapper(componentModel = "spring")
 public interface ValueObjectMapper {
 
-    default de.paladinsinn.torg.codex.domain.model.ClearanceLevel toDomain(
+    default de.paladinsinn.torg.core.domain.rules.ClearanceLevel toDomain(
             de.paladinsinn.torg.codex.data.model.ClearanceLevel value) {
         return value == null
                 ? null
-                : de.paladinsinn.torg.codex.domain.model.ClearanceLevel.valueOf(value.name());
+                : de.paladinsinn.torg.core.domain.rules.ClearanceLevel.valueOf(value.name());
     }
 
     default de.paladinsinn.torg.codex.data.model.ClearanceLevel toEntity(
-            de.paladinsinn.torg.codex.domain.model.ClearanceLevel value) {
+            de.paladinsinn.torg.core.domain.rules.ClearanceLevel value) {
         return value == null
                 ? null
                 : de.paladinsinn.torg.codex.data.model.ClearanceLevel.valueOf(value.name());
     }
 
-    de.paladinsinn.torg.codex.domain.model.DifficultyNumber toDomain(
+    de.paladinsinn.torg.core.domain.rules.DifficultyNumber toDomain(
             de.paladinsinn.torg.codex.data.model.DifficultyNumber value);
 
     de.paladinsinn.torg.codex.data.model.DifficultyNumber toEntity(
-            de.paladinsinn.torg.codex.domain.model.DifficultyNumber value);
+            de.paladinsinn.torg.core.domain.rules.DifficultyNumber value);
 
     de.paladinsinn.torg.codex.domain.model.VehicleWeapon toDomain(
             de.paladinsinn.torg.codex.data.model.VehicleWeapon value);

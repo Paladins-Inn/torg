@@ -5,7 +5,7 @@
 
 package de.paladinsinn.torg.codex.domain.access;
 
-import de.paladinsinn.torg.codex.domain.model.DifficultyNumber;
+import de.paladinsinn.torg.core.domain.rules.DifficultyNumber;
 import de.paladinsinn.torg.codex.domain.model.Publication;
 import de.paladinsinn.torg.codex.domain.model.ProductBoundEntry;
 import de.paladinsinn.torg.codex.domain.model.VehicleWeapon;

@@ -5,7 +5,7 @@
 
 package de.paladinsinn.torg.dcis.domain.model;
 
-import de.paladinsinn.torg.codex.domain.model.SuccessState;
+import de.paladinsinn.torg.core.domain.rules.SuccessState;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;

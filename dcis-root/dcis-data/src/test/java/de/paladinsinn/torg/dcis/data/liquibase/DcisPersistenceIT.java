@@ -5,8 +5,8 @@
 
 package de.paladinsinn.torg.dcis.data.liquibase;
 
-import de.paladinsinn.torg.codex.domain.model.ClearanceLevel;
-import de.paladinsinn.torg.codex.domain.model.SuccessState;
+import de.paladinsinn.torg.core.domain.rules.ClearanceLevel;
+import de.paladinsinn.torg.core.domain.rules.SuccessState;
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeFilter;

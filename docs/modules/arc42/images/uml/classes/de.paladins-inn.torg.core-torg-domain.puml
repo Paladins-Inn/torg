@@ -15,6 +15,15 @@ class BonusChart {
 }
 
 
+enum ClearanceLevel {
+	{field} +ALPHA
+	{field} +BETA
+	{field} +DELTA
+	{field} +GAMMA
+	{field} +OMEGA
+}
+
+
 interface Die {
 	{method} +getDieType () : String
 	{method} +getLookupTable () : Optional
@@ -36,6 +45,17 @@ class DieResult {
 	{method} +shortDisplay () : String
 	{method} +toString () : String
 	{method} +total () : String
+}
+
+
+class DifficultyNumber {
+	{field} -level : String
+	{field} -text : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +level () : String
+	{method} +text () : String
+	{method} +toString () : String
 }
 
 
@@ -93,6 +113,15 @@ class ImagePolicy {
 
 interface LookupTable {
 	{method}  {abstract} +lookup ( total : int ) : int
+}
+
+
+enum SuccessState {
+	{field} +FAILED
+	{field} +GOOD
+	{field} +NONE
+	{field} +OUTSTANDING
+	{field} +SUCCESS
 }
 
 

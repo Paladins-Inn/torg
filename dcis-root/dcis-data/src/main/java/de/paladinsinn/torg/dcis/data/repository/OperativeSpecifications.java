@@ -5,7 +5,7 @@
 
 package de.paladinsinn.torg.dcis.data.repository;
 
-import de.paladinsinn.torg.codex.domain.model.ClearanceLevel;
+import de.paladinsinn.torg.core.domain.rules.ClearanceLevel;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeFilter;
 import de.paladinsinn.torg.dcis.data.model.Operative;
 import de.paladinsinn.torg.dcis.domain.model.OperativeClearance;

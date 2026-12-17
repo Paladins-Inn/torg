@@ -6,7 +6,7 @@
 package de.paladinsinn.torg.codex.domain.access;
 
 import de.paladinsinn.torg.codex.domain.markup.EntityType;
-import de.paladinsinn.torg.codex.domain.model.ClearanceLevel;
+import de.paladinsinn.torg.core.domain.rules.ClearanceLevel;
 import de.paladinsinn.torg.codex.domain.model.MiracleList;
 import de.paladinsinn.torg.codex.domain.model.PowerList;
 import de.paladinsinn.torg.codex.domain.model.ReferencesEntries;

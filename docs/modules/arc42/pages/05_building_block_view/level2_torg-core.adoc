@@ -12,9 +12,11 @@ The following table describes the two modules.
 | Name | Description | Technology
 
 | **torg-domain**
-| Framework-free dice (`T20`, `T20M`, and `BD`, based on `Die`, `DieResult`, and `LookupTable`) and the
-  `BonusChart`, ported from `kp-rpg-torg`. The randomness is injected as a `RandomGenerator`. The value ranges are
-  1–20 and 1–6, respectively. The package is `de.paladinsinn.torg.core.domain.dice`.
+| The Torg rules kernel, which the Torg Codex, DCIS, and Torgen share ({adr-033}): `ClearanceLevel`, `SuccessState`,
+  and `DifficultyNumber` in the package `de.paladinsinn.torg.core.domain.rules`. Framework-free dice (`T20`, `T20M`,
+  and `BD`, based on `Die`, `DieResult`, and `LookupTable`) and the `BonusChart`, ported from `kp-rpg-torg`. The
+  randomness is injected as a `RandomGenerator`. The value ranges are 1–20 and 1–6, respectively. The package of the
+  dice is `de.paladinsinn.torg.core.domain.dice`.
 | Java 25, Lombok
 
 | **torg-application**

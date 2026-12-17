@@ -9,8 +9,8 @@ import de.paladinsinn.torg.codex.application.port.in.EditorialCatalog.Field;
 import de.paladinsinn.torg.codex.application.port.in.EditorialCatalog.Issue;
 import de.paladinsinn.torg.codex.application.port.in.EditorialCatalog.Kind;
 import de.paladinsinn.torg.codex.domain.catalog.PriceFormat;
-import de.paladinsinn.torg.codex.domain.model.ClearanceLevel;
-import de.paladinsinn.torg.codex.domain.model.DifficultyNumber;
+import de.paladinsinn.torg.core.domain.rules.ClearanceLevel;
+import de.paladinsinn.torg.core.domain.rules.DifficultyNumber;
 import de.paladinsinn.torg.codex.domain.model.VehicleWeapon;
 
 import java.util.ArrayList;

@@ -3,12 +3,12 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-package de.paladinsinn.torg.codex.domain.model;
+package de.paladinsinn.torg.core.domain.rules;
 
 /**
  * The degrees of success of a Torg Eternity test, e.g. the outcome of a mission.
  *
- * <p>Generic Torg vocabulary shared with the DCIS (ADR-033).</p>
+ * <p>Part of the Torg rules kernel (ADR-033), shared by the Torg Codex, DCIS, and Torgen.</p>
  */
 public enum SuccessState {
     /** Not (yet) rated. */

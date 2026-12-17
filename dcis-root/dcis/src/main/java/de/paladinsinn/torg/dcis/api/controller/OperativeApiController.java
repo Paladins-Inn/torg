@@ -5,7 +5,7 @@
 
 package de.paladinsinn.torg.dcis.api.controller;
 
-import de.paladinsinn.torg.codex.domain.model.ClearanceLevel;
+import de.paladinsinn.torg.core.domain.rules.ClearanceLevel;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import de.paladinsinn.torg.dcis.api.dto.OperativeDetailDto;
 import de.paladinsinn.torg.dcis.api.dto.OperativePageDto;
