@@ -255,9 +255,10 @@ tests set the schema in their configuration.
 . **Changeset author.** Every changeset of every system has the author `paladins-inn`: the schema, the open, the
   closed, and the test data of the Torg Codex, of DCIS, and of Torgen, and the changelog of `torg-images`. The data
   generator of `torg-data-closed` writes this author, too.
-. **Rebuild before the first release.** Until the first deployment of a release without `-SNAPSHOT`, the databases
-  are rebuilt from empty schemas. Up to then, changesets MAY change, including their identity (file, `id`, and
-  author). With that deployment, every applied changeset becomes immutable.
+. **Rebuild before the first release.** Until the first productive release, the databases were rebuilt from empty
+  schemas, and changesets could change, including their identity (file, `id`, and author). This exception is
+  closed: the first productive release is 1.5.1 (2026-12-17), and its deployment rebuilds the databases one last
+  time. Since then, every applied changeset is immutable without exception.
 . **Schema baseline.** The schema of the Torg Codex is squashed into one new changeset in `codex-data-schema`,
   `db/changelog/2026-12-17-001-baseline.yaml` (with a `.sql` file). It is generated from the
   schema of the production database. It excludes `torg_image`, which stays with the changelog of `torg-images`
@@ -541,6 +542,9 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-17
+| The exception "rebuild before the first release" is closed with the first productive release 1.5.1; every applied
+changeset is immutable since then.
 | 2026-12-17
 | Project owner decisions: every changeset has the author `paladins-inn`, and until the first deployment of a release
 without `-SNAPSHOT` the databases are rebuilt, so changesets may change up to then.
