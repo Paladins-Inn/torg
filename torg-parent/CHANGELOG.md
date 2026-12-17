@@ -4,6 +4,13 @@ All notable changes of the build parent of `core-root`, `codex-root`, `dcis-root
 `torg-data-closed` (ADR-048). release-please writes the entries of each release from the Conventional Commits. The
 entries up to the first automated release were written by hand.
 
+## [1.0.1](https://github.com/Paladins-Inn/torg/compare/torg-parent/v1.0.0...torg-parent/v1.0.1) (2026-12-17)
+
+
+### Bugfixes
+
+* **deps:** jsoup 1.24.1 instead of 1.15.4 from flexmark-html2md-converter ([f158282](https://github.com/Paladins-Inn/torg/commit/f1582826a11c3587b4d7b81b3f0d3ac5a56c4a81))
+
 ## [1.0.0](https://github.com/Paladins-Inn/torg/compare/torg-parent/v1.0.0-SNAPSHOT...torg-parent/v1.0.0) (2026-12-16)
 
 

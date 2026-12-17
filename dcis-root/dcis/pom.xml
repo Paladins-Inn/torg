@@ -114,7 +114,8 @@
     <dependency>
       <groupId>de.paladins-inn.torg.dcis</groupId>
       <artifactId>dcis-data-test</artifactId>
-      <version>${dcis-data-schema.version}</version>
+      <!-- The test data has the version of dcis-root, not the schema version (ADR-047). -->
+      <version>${project.version}</version>
       <scope>test</scope>
     </dependency>
     <dependency>
