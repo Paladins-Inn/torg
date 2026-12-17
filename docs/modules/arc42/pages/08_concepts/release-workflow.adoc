@@ -391,7 +391,8 @@ Git adds the commit to `main`. The POMs and the version files keep the developme
 for example `1.6.24-SNAPSHOT`. GitHub.com then runs the workflows whose path filters match:
 
 * `maven-packages.yml` publishes the snapshots to GitHub Packages.
-* The image workflows build the images, run their checks and smoke tests, and push the snapshot images to quay.io.
+* The image workflows build the images and run their checks and smoke tests. They push an image to quay.io only if
+  its version ends with `-SNAPSHOT`.
 * `release-please.yml` updates the release pull request of every component that the commit changes. The release
   pull request names the next release version, for example `1.6.24`, `1.7.0`, or `2.0.0` (see
   <<_version_notation>>).
@@ -416,8 +417,6 @@ include::image$bpmn/release-workflow/release-build.bpmn[]
 
 The release manager works in the following steps:
 
-. Announce the release. From now on, the developers hold their pushes to `main` until the snapshot pull request is
-  merged.
 . Review the release pull request: the new version and the changelog entry. No check runs on a release pull
   request, because release-please creates it with the `GITHUB_TOKEN` of its run ({adr-048}).
 . Merge the release pull request. Release components that others depend on come first, because a release MUST NOT
@@ -431,19 +430,26 @@ The release manager works in the following steps:
   and they push them to the private namespace `klenkes74`.
 
 The merge of the release pull request adds the release commit to `main`. Its POMs and version files carry the release
-version, for example `1.6.24`. The merge is a push to `main` by a user, so GitHub.com starts the usual workflows with
-the release version:
+version, for example `1.6.24`. The merge is a push to `main` by a user. GitHub.com then runs the following workflows:
 
-* release-please creates the tag `<component>/v<version>` in Git, for example `codex/v1.6.24` or
-  `codex-data-schema/v1.5.1`, and the GitHub release. Then it opens the snapshot pull request.
+* `release-please.yml` creates the tag `<component>/v<version>` in Git, for example `codex/v1.6.24` or
+  `codex-data-schema/v1.5.1`, and the GitHub release. In the same run, it calls the image workflows of the released
+  component with the input `release: true`. They build the images from the release commit and push only the images
+  with a release version, tagged `1.6.24`, `1.6.24-<sha>`, and `latest`. Then the run merges the snapshot pull request
+  (see the next section).
 * `maven-packages.yml` publishes the release artefacts to GitHub Packages.
-* The image workflows build, check, and push the release images to quay.io, tagged `1.6.24`, `1.6.24-<sha>`, and
-  `latest`.
+* The image workflows of the push itself build and check the images, but push none: the versions carry no
+  `-SNAPSHOT`.
+
+Pushes to `main` can therefore continue during a release. A push between the merge of the release pull request and
+the merge of the snapshot pull request pushes no image, because its versions carry no `-SNAPSHOT`, so it cannot
+overwrite the tags of a release image.
 
 == Preparation of the Next Development Phase
 
-After a release, the snapshot pull request moves the component to the next patch `-SNAPSHOT`. Developers can then
-pull `main` and continue to work until the next release. The following diagram shows the flow.
+After a release, the snapshot pull request moves the component to the next patch `-SNAPSHOT`. The release run of
+`release-please.yml` merges it at once. Developers can then pull `main` and continue to work until the next release.
+The following diagram shows the flow.
 
 .Preparation of the Next Development Phase
 [bpmn, release-workflow-next-development-phase, svg]
@@ -451,23 +457,25 @@ pull `main` and continue to work until the next release. The following diagram s
 include::image$bpmn/release-workflow/next-development-phase.bpmn[]
 ----
 
-The release manager works in the following steps:
+The flow has the following steps:
 
-. Review the snapshot pull request. It sets the next patch `-SNAPSHOT` version in the POMs of the component, in the
-  version properties that other components use, and in the version files of the data modules, for example
-  `1.6.25-SNAPSHOT` after the release `1.6.24`.
-. After the first release of a component, remove its entry `release-as` from `release-please-config.json` and push
-  the change ({adr-048}). Otherwise, release-please proposes the same version again.
-. Merge the snapshot pull request. GitHub.com publishes the new snapshots and builds the snapshot images.
-. Announce the end of the release. The developers pull `main` and continue with the development push.
+. `release-please.yml` merges the snapshot pull request. It sets the next patch `-SNAPSHOT` version in the POMs of
+  the component, in the version properties that other components use, and in the version files of the data modules,
+  for example `1.6.25-SNAPSHOT` after the release `1.6.24`. The step merges only pull requests of release-please
+  whose title ends with `-SNAPSHOT`. Their commits have the type `chore` and start no release.
+. After the first release of a component, the release manager removes its entry `release-as` from
+  `release-please-config.json` and pushes the change ({adr-048}). Otherwise, release-please proposes the same version
+  again.
+. The developers pull `main` and continue with the development push.
+
+A merge with the `GITHUB_TOKEN` starts no other workflow. The new snapshots and snapshot images therefore follow with
+the next push to `main`.
 
 == Rules
 
-* Developers MUST NOT push to `main` between the merge of a release pull request and the merge of its snapshot pull
-  request. A push that changes the inputs of an image builds this image again with the release version and overwrites
-  its tags with other content. `maven-packages.yml` skips the release version, so the Maven artefacts and the images
-  would differ.
-* The release manager MUST merge the snapshot pull request directly after the release.
+* A push to `main` pushes only images whose version ends with `-SNAPSHOT`. Only the release run of
+  `release-please.yml` pushes images with a release version.
+* Release pull requests are merged by hand. Snapshot pull requests are merged by the release run.
 * The release manager MUST remove the entry `release-as` of a component after its first release ({adr-048}).
 * Nobody changes a version of `Paladins-Inn/torg` by hand. In `torg-data-closed`, the release manager sets the
   versions by hand.

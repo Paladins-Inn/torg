@@ -85,9 +85,20 @@ on:
       - '.mvn/**'
       - 'mvnw'
       - '.github/workflows/dcis-container.yml'
+  # The release run of release-please.yml calls this workflow for a released component (release: true). It builds the
+  # images from the release commit and pushes only images with a release version; a push to main pushes only
+  # -SNAPSHOT images. A push between a release and its snapshot pull request therefore never overwrites a release tag.
+  workflow_call:
+    inputs:
+      release:
+        description: "Release run: push only images with a release version"
+        type: boolean
+        default: false
   workflow_dispatch:
 
 env:
+  # 'true' in the release run of release-please.yml, 'false' for a push to main or a manual start.
+  RELEASE_RUN: ${{ inputs.release && 'true' || 'false' }}
   REGISTRY: quay.io
   IMAGE_NAME: paladinsinn/dcis
   # Every Maven call builds fully and stores nothing in the build cache: the runner starts with an empty cache, and the
@@ -197,7 +208,8 @@ jobs:
         context: ${{ env.BUILD_CONTEXT }}
         file: ${{ env.DOCKERFILE }}
         platforms: linux/amd64
-        push: ${{ github.event_name != 'pull_request' }}
+        # A snapshot only from a push to main, a release version only from the release run.
+        push: ${{ github.event_name != 'pull_request' && (env.RELEASE_RUN == 'true') != endsWith(env.RELEASE_VERSION, '-SNAPSHOT') }}
         tags: |
           ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ env.RELEASE_VERSION }}
           ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ env.RELEASE_VERSION }}-${{ env.SHORT_SHA }}

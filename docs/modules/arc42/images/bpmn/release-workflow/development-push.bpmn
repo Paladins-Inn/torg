@@ -53,7 +53,7 @@
     <bpmn:endEvent id="de_packages_end" name="Snapshots published"><bpmn:incoming>f_de_packages_de_packages_end</bpmn:incoming></bpmn:endEvent>
     <bpmn:task id="de_images" name="Image workflows with changed inputs: build, test, smoke-test"><bpmn:incoming>f_de_split_de_images</bpmn:incoming><bpmn:outgoing>f_de_images_de_green</bpmn:outgoing></bpmn:task>
     <bpmn:exclusiveGateway id="de_green" name="Checks green?"><bpmn:incoming>f_de_images_de_green</bpmn:incoming><bpmn:outgoing>f_de_green_de_push</bpmn:outgoing><bpmn:outgoing>f_de_green_de_fix</bpmn:outgoing></bpmn:exclusiveGateway>
-    <bpmn:task id="de_push" name="Push the images"><bpmn:incoming>f_de_green_de_push</bpmn:incoming><bpmn:outgoing>f_de_push_de_store</bpmn:outgoing></bpmn:task>
+    <bpmn:task id="de_push" name="Push the images whose version ends with -SNAPSHOT"><bpmn:incoming>f_de_green_de_push</bpmn:incoming><bpmn:outgoing>f_de_push_de_store</bpmn:outgoing></bpmn:task>
     <bpmn:task id="de_rp" name="release-please.yml: update the release pull request"><bpmn:incoming>f_de_split_de_rp</bpmn:incoming><bpmn:outgoing>f_de_rp_de_decide</bpmn:outgoing><bpmn:dataOutputAssociation id="a_development-push_3"><bpmn:targetRef>de_rp_pr</bpmn:targetRef></bpmn:dataOutputAssociation></bpmn:task>
     <bpmn:dataObject id="de_rp_pr_obj" />
     <bpmn:dataObjectReference id="de_rp_pr" name="Release pull request" dataObjectRef="de_rp_pr_obj" />

@@ -14,8 +14,9 @@
 # The aggregator torg-data is no component (ADR-047, ADR-048).
 #
 # A release pull request sets the release version in the POMs and in the version properties of the root POM and
-# writes the changelog of the component. Merging it creates the tag and the GitHub release. The next run opens a
-# pull request that moves the component to the next -SNAPSHOT version.
+# writes the changelog of the component. Merging it creates the tag and the GitHub release, and this workflow builds
+# and pushes the release images of the component. release-please then opens a pull request that moves the component
+# to the next -SNAPSHOT version, and this workflow merges it at once.
 #
 # The job uses the GITHUB_TOKEN of the run (project owner decision): the pull requests, tags, and releases it creates
 # start no other workflow. The merge of a release pull request is a push to main by a user, so it starts the usual
@@ -46,11 +47,87 @@ jobs:
       issues: write
       pull-requests: write
 
+    # The release flags of the components whose images this run builds (outputs of release-please per package path).
+    outputs:
+      codex: ${{ steps.release.outputs['codex-root--release_created'] }}
+      dcis: ${{ steps.release.outputs['dcis-root--release_created'] }}
+      codex-data: ${{ steps.release.outputs['torg-data/codex-data-schema--release_created'] || steps.release.outputs['torg-data/codex-data-open--release_created'] }}
+      dcis-data: ${{ steps.release.outputs['torg-data/dcis-data-schema--release_created'] || steps.release.outputs['torg-data/dcis-data-open--release_created'] }}
+
     steps:
     # Pinned to the commit of v5.0.3 (bundles release-please 17.12).
     - name: Release Please
+      id: release
       uses: googleapis/release-please-action@551209b7dd10cb61b2fbcdce28aa097d1e689759 # v5.0.3
       with:
         token: ${{ secrets.GITHUB_TOKEN }}
         config-file: release-please-config.json
         manifest-file: .release-please-manifest.json
+
+    # A snapshot pull request only moves a component to the next -SNAPSHOT version. It is merged at once, so the
+    # development continues on the next snapshot. Its commit has the type chore and starts no release (ADR-048). Only
+    # pull requests of release-please whose title ends with -SNAPSHOT are merged; release pull requests stay manual.
+    # A merge with the GITHUB_TOKEN starts no other workflow: the snapshot artefacts follow with the next push to main.
+    - name: Merge the snapshot pull requests
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      run: |
+        gh pr list --repo "${GITHUB_REPOSITORY}" --state open --author 'app/github-actions' \
+            --json number,title,headRefName \
+            --jq '.[] | select(.headRefName | startswith("release-please--")) | select(.title | endswith("-SNAPSHOT")) | .number' \
+          | while read -r pr; do
+              echo "Merging the snapshot pull request #${pr}"
+              gh pr merge "${pr}" --repo "${GITHUB_REPOSITORY}" --merge
+            done
+
+  # The release images come from the release run, built from the release commit, and only images with a release
+  # version are pushed. A push to main builds and pushes only -SNAPSHOT images (see the image workflows).
+  torg-codex-release-image:
+    name: Release image of torg-codex
+    needs: release-please
+    if: needs.release-please.outputs.codex == 'true'
+    permissions:
+      contents: write
+      packages: write
+      attestations: write
+      id-token: write
+    uses: ./.github/workflows/torg-codex-container.yml
+    with:
+      release: true
+    secrets: inherit
+
+  dcis-release-image:
+    name: Release image of dcis
+    needs: release-please
+    if: needs.release-please.outputs.dcis == 'true'
+    permissions:
+      contents: write
+      packages: write
+      attestations: write
+      id-token: write
+    uses: ./.github/workflows/dcis-container.yml
+    with:
+      release: true
+    secrets: inherit
+
+  codex-data-release-images:
+    name: Release images of codex-data-schema and codex-data-open
+    needs: release-please
+    if: needs.release-please.outputs.codex-data == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/codex-data-images.yml
+    with:
+      release: true
+    secrets: inherit
+
+  dcis-data-release-images:
+    name: Release images of dcis-data-schema and dcis-data-open
+    needs: release-please
+    if: needs.release-please.outputs.dcis-data == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/dcis-data-images.yml
+    with:
+      release: true
+    secrets: inherit

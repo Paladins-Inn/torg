@@ -46,9 +46,20 @@ on:
       - '.mvn/**'
       - 'mvnw'
       - '.github/workflows/dcis-data-images.yml'
+  # The release run of release-please.yml calls this workflow for a released component (release: true). It builds the
+  # images from the release commit and pushes only images with a release version; a push to main pushes only
+  # -SNAPSHOT images. A push between a release and its snapshot pull request therefore never overwrites a release tag.
+  workflow_call:
+    inputs:
+      release:
+        description: "Release run: push only images with a release version"
+        type: boolean
+        default: false
   workflow_dispatch:
 
 env:
+  # 'true' in the release run of release-please.yml, 'false' for a push to main or a manual start.
+  RELEASE_RUN: ${{ inputs.release && 'true' || 'false' }}
   REGISTRY: quay.io
   SCHEMA_IMAGE: paladinsinn/dcis-data-schema
   OPEN_IMAGE: paladinsinn/dcis-data-open
@@ -210,10 +221,11 @@ jobs:
         username: ${{ secrets.QUAY_ORG_USER }}
         password: ${{ secrets.QUAY_ORG_TOKEN }}
 
+    # A snapshot only from a push to main, a release version only from the release run of release-please.yml.
     - name: Push the schema image
-      if: github.event_name != 'pull_request'
+      if: github.event_name != 'pull_request' && (env.RELEASE_RUN == 'true') != endsWith(env.SCHEMA_VERSION, '-SNAPSHOT')
       run: docker push --all-tags "${REGISTRY}/${SCHEMA_IMAGE}"
 
     - name: Push the open data image
-      if: github.event_name != 'pull_request'
+      if: github.event_name != 'pull_request' && (env.RELEASE_RUN == 'true') != endsWith(env.DATA_VERSION, '-SNAPSHOT')
       run: docker push --all-tags "${REGISTRY}/${OPEN_IMAGE}"

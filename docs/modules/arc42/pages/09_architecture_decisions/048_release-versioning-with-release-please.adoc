@@ -123,7 +123,16 @@ components have the type `chore`, so they start no release there.
   the GitHub release, and opens a pull request for the next `-SNAPSHOT` version.
 . **Token.** The workflow `release-please.yml` uses the `GITHUB_TOKEN` of its run. Pull requests, tags, and releases
   that it creates start no other workflow. The merge of a release pull request is a push to `main` by a user, so it
-  starts `maven-packages.yml` and the image workflows with the release version.
+  starts `maven-packages.yml` and the image workflows.
+. **Release images from the release run.** The image workflows push an image for a push to `main` only if its version
+  ends with `-SNAPSHOT`. In the run that creates a release, `release-please.yml` calls the image workflows of the
+  released component with the input `release: true`; they build from the release commit and push only images with
+  a release version. A push between a release and its snapshot pull request therefore never overwrites the tags of a
+  release image, and developers need not hold their pushes during a release.
+. **Snapshot pull requests merge automatically.** `release-please.yml` merges every open pull request of release-please
+  whose title ends with `-SNAPSHOT`. Its commit has the type `chore` and starts no release. Release pull requests stay
+  manual. The merge with the `GITHUB_TOKEN` starts no workflow, so the snapshot artefacts and images follow with the
+  next push to `main`.
 . **Changelogs.** release-please writes the changelog of each component (`CHANGELOG.md` in its directory) with the
   sections Features, Bugfixes, Performance, Dependencies, and Reverts. Breaking changes come first under the fixed
   heading of release-please. `chore`, `docs`, `style`, `refactor`, `test`, `build`, and `ci` commits are not listed
@@ -201,6 +210,10 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-17
+| Project owner decision: the release run of `release-please.yml` builds and pushes the release images of the released
+components, a push to `main` pushes only `-SNAPSHOT` images, and the release run merges the snapshot pull requests.
+The rule that developers hold their pushes during a release is no longer needed.
 | 2026-12-17
 | Project owner decision: the data components `codex-data-schema`, `codex-data-open`, `dcis-data-schema`, and
 `dcis-data-open` below the aggregator `torg-data/` join with versions of their own ({adr-047}). `torg-data` is never
