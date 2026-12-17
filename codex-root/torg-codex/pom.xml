@@ -10,7 +10,7 @@
   <parent>
     <groupId>de.paladins-inn.torg.core</groupId>
     <artifactId>spring-boot-starter-parent</artifactId>
-    <version>5.0.0-SNAPSHOT</version>
+    <version>5.0.0</version>
     <relativePath>../../spring-boot-starter-parent/pom.xml</relativePath>
   </parent>
 
