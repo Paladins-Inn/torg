@@ -53,10 +53,11 @@ API ({adr-043}) and needs a richer profile, clear edit rights and a deletion tha
   of the operative (its namespace) and never as a privileged user, so the shared image function ({adr-042}) refuses
   to delete an image of another user that was entered as portrait; that image stays. History and faction stay. Retiring is a separate status change without
   data removal.
-. **Migration.** The schema changes ship as one deployment under the exception of {adr-018}: the DCIS is not in
-  production yet, and the `contract` changeset is ordered strictly after the `migrate` changeset in the same changelog
-  (`2026-12-14-001-expand`, `-002-migrate`, `-003-contract`). `migrate` sets `faction_slug = 'delphi-council'` and
-  derives `cosm_slug` from `cosm_id` for the 19 Codex cosm ids (otherwise `core-earth`).
+. **Migration.** The schema changes first shipped as one deployment under the exception of {adr-018}
+  (`2026-12-14-001-expand`, `-002-migrate`, `-003-contract`). DCIS was never deployed, so the schema baseline
+  `2026-12-17-001-baseline` of {adr-047} replaced these changesets. It creates the final columns directly:
+  `faction_slug` with the default `delphi-council` and `cosm_slug` with the default `core-earth`, both `NOT NULL`, and
+  no `cosm_id` or `cosm_name`. An empty database needs no backfill.
 
 == Consequences
 
@@ -78,6 +79,9 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-17
+| Follows {adr-047}: the schema baseline `2026-12-17-001-baseline` replaces the changesets `2026-12-14-001-expand`,
+`-002-migrate`, and `-003-contract`, because DCIS has no deployment.
 | 2026-12-16
 | Cross-ADR amendment wording replaced by a reference; the change is in ADR-033.
 | 2026-12-14

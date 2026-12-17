@@ -255,9 +255,13 @@ tests set the schema in their configuration.
 . **Schema baseline.** The schema of the Torg Codex is squashed into one new changeset in `codex-data-schema`,
   `db/changelog/2026-12-17-001-baseline.yaml` (with a `.sql` file) with author `codex`. It is generated from the
   schema of the production database. It excludes `torg_image`, which stays with the changelog of `torg-images`
-  ({adr-042}), the tables of Liquibase, and `torg_article`. DCIS keeps its changesets and gets no baseline. Each variant has its own master
-  changelog, which includes the schema master completely and in the same order. A guard in each variant module checks
-  this order against the schema master.
+  ({adr-042}), the tables of Liquibase, and `torg_article`. The schema of DCIS is squashed the same way into
+  `db/changelog/2026-12-17-001-baseline.yaml` (with a `.sql` file) in `dcis-data-schema` with author `codex`. It
+  creates the schema that the old DCIS chain built and excludes `torg_image` and the tables of Liquibase. DCIS was
+  never deployed, so the baseline replaces the old chain from `2026-12-12-001-expand` to `2026-12-14-003-contract`,
+  and the backfill `2026-12-14-002-migrate` has no successor. Each variant has its own master changelog, which
+  includes the schema master completely and in the same order. A guard in each variant module checks this order
+  against the schema master.
 . **Rebuild of the databases.** The project owner sets up the databases `torg-codex-ng` and `torg-codex-ng-dev`
   anew from the new chain. They hold no runtime data and will hold none before the switch. No changeset of the new
   chain has a `MARK_RAN` precondition or a `sqlCheck` on an old changeset. All changesets run on an empty database.
@@ -287,7 +291,9 @@ tests set the schema in their configuration.
   of censored open values) in `codex-data-closed`. The masters are
   `codex-schema.changelog-master.yaml` (baseline and `torg-images`), `codex-open.changelog-master.yaml` (schema
   and `003`), and `codex-closed.changelog-master.yaml` (the open master, `004`, and `005`). The teaser changeset
-  `2026-12-17-006-migrate.yaml` was retired on 2026-12-17 before it reached a shared database.
+  `2026-12-17-006-migrate.yaml` was retired on 2026-12-17 before it reached a shared database. The DCIS chain has
+  `2026-12-17-001-baseline.yaml` and the `torg-images` include in `dcis-data-schema`. Its schema master is
+  `dcis-schema.changelog-master.yaml`.
 . **One file per table.** The closed data is one load file for each table, not one directory for each publication.
   The export does not record from which publication a row came, and many rows belong to several publications.
   Future loads MAY use a directory for each publication ({adr-037}).
@@ -393,7 +399,8 @@ threat tables.
   `codex-data-1.5.0`, `codex-data-open-1.5.0`, and `codex-data-test-1.5.0`. The label guard of `codex-data-schema`
   accepts `codex-data-schema-<version>` and the legacy `codex-data-<version>`. DCIS `2.0.0` was never released, so the
   DCIS schema changesets change their label once from `dcis-data-2.0.0` to `dcis-data-schema-2.0.0`. Labels are not
-  part of the checksum. New changesets always get the label of their new module.
+  part of the checksum. New changesets always get the label of their new module. The DCIS schema baseline carries
+  the label `dcis-data-schema-2.0.0`.
 . **Version tag.** Every data module with changelogs (`<system>-data-schema`, `<system>-data-open`,
   `<system>-data-test`, and `<system>-data-closed`) has a tag changeset with the id `<module>-version` in the file
   `db/changelog/<module>-version.yaml`. The changeset has `runOnChange: true` and the change `tagDatabase` with the
@@ -489,7 +496,8 @@ job ..> closedImage : /data (closed)
   modules count rows.
 * The old chain is retired with the databases. This is a one-time exception to the immutability of applied changesets
   ({adr-011}, {adr-018}): the new chain starts on empty databases. From then on, every applied changeset is immutable
-  again.
+  again. The same one-time exception applies to the DCIS chain: DCIS has no deployment, and local DCIS databases are
+  set up anew from the baseline.
 * The project owner sets up the databases `torg-codex-ng` and `torg-codex-ng-dev` anew before the first rollout of the
   new chain. The old `DATABASECHANGELOG` rows go with the old databases.
 * The editorial runtime tables are never distributed as data loads. Their content stays in the production database.
@@ -527,6 +535,11 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-17
+| Project owner decision: DCIS has no deployment, so its schema chain is replaced by a baseline as well. The changeset
+`2026-12-17-001-baseline` in `dcis-data-schema` creates the final schema of the old chain directly. The changesets
+`2026-12-12-001-expand` to `2026-12-14-003-contract` and the master `dcis.changelog-master.yaml` are removed, and
+the one-time exception to the immutability of applied changesets covers the DCIS chain too.
 | 2026-12-17
 | Project owner decision: the open data holds no purchase teasers, only the entries of the free tier and the
 publications as a public listing. Teaser entries are closed data; the changeset `2026-12-17-006-migrate` is retired,

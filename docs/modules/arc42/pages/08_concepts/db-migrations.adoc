@@ -272,7 +272,8 @@ changelogs.
   lie in the directory `torg-data/`. `<system>-data` holds only the persistence code and stays in `<system>-root`.
 * *Schema baseline.* The schema of the Torg Codex is one new changeset in `codex-data-schema`, generated from the
   production schema. It excludes `torg_image`, which stays with the changelog of `torg-images`, the tables of
-  Liquibase, and `torg_article`. DCIS keeps its changesets. See the section "Schema Baseline" below.
+  Liquibase, and `torg_article`. The schema of DCIS is one baseline changeset in `dcis-data-schema` as well. See the
+  section "Schema Baseline" below.
 * *Schema per system.* All database objects of a system live in a PostgreSQL schema of its own: `codex`, `dcis`, and,
   for the planned Torgen, `torgen`. The tables `DATABASECHANGELOG` and `DATABASECHANGELOGLOCK` live there too, and
   nothing lives in `public`. Changesets and the baseline SQL name no schema. The configuration sets it: the database
@@ -332,6 +333,14 @@ The masters are `codex-schema.changelog-master.yaml` (baseline and `torg-images`
 
 The old chain is retired with the old databases. This is a one-time exception to the immutability of applied
 changesets. The new chain starts on empty databases, and from then on every applied changeset is immutable again.
+
+DCIS has no deployment, so {adr-047} replaces its chain by a baseline too. The schema baseline
+`db/changelog/2026-12-17-001-baseline.yaml` (with a `.sql` file) in `dcis-data-schema`, author `codex`, creates the
+schema that the old changesets `2026-12-12-001-expand` to `2026-12-14-003-contract` built. It excludes `torg_image`,
+which the changelog of `torg-images` creates, and the tables of Liquibase. The backfill `2026-12-14-002-migrate` has
+no successor, because an empty database needs no backfill. The schema master `dcis-schema.changelog-master.yaml`
+includes the baseline, the changelog of `torg-images`, and the version tag changeset. Local DCIS databases are set up
+anew.
 
 === Large Text Values in Loads
 

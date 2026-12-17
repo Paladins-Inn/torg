@@ -79,8 +79,8 @@ and `dcis-data-closed` (protected data, in the private repository `torg-data-clo
   Torg Codex application module `torg-codex`. Aggregators of one system are named `<system>-root`: `codex-root`,
   `core-root`, and `dcis-root` ({adr-036}). Java packages
   (`de.paladinsinn.torg.codex..`) and the product/deployment name `torg-codex` are unchanged.
-. **New Liquibase baseline.** The legacy changesets are dropped. The single expand changeset
-  `2026-12-12-001-expand` creates the current schema; it is guarded by `LiquibaseChangelogGuardTest`
+. **New Liquibase baseline.** The legacy changesets are dropped. The schema baseline
+  `2026-12-17-001-baseline` creates the current schema; it is guarded by `LiquibaseChangelogGuardTest`
   in `dcis-data-schema` ({adr-011}, {adr-047}).
 . **Legacy UI removed.** The Thymeleaf controllers and templates are removed. Their use cases (listing,
   creating, editing with field protection, retiring, deleting) are available as driving ports. Players may change
@@ -113,6 +113,9 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-17
+| Follows {adr-047}: the schema baseline `2026-12-17-001-baseline` replaces the changesets `2026-12-12-001-expand` to
+`2026-12-14-003-contract`, because DCIS has no deployment.
 | 2026-12-17
 | Follows {adr-047}: the DCIS schema changelogs move from `dcis-data` into `dcis-data-schema`, and the public DCIS
 data modules move into the aggregator `torg-data/`. The naming rule names `torg-parent` and `torg-data`.

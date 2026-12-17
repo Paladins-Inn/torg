@@ -81,7 +81,8 @@ Every system, today the Torg Codex and DCIS, packages its changelogs into images
   `<system>-data-closed` builds the data image `<system>-data-closed` from the `open` image.
 * The job runs the generic image `quay.io/paladinsinn/db-updater`. It mounts the schema image at `/schema` and one
   data image at `/data` as image volumes ({k8s-image-volume}). The variants differ only in the data image.
-* The Torg Codex starts with a schema baseline on rebuilt, empty databases ({adr-047}).
+* The Torg Codex starts with a schema baseline on rebuilt, empty databases ({adr-047}). DCIS, which has no
+  deployment, also starts with a schema baseline.
 * The Helm chart `microservice` (from 3.1.0, `dbUpdate`) renders the job as an Argo CD `PreSync` hook. The GitOps
   values switch it on for each application. DCIS gets the same job.
 * The applications contain no `liquibase-core`, so they cannot migrate at startup.
@@ -120,6 +121,9 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-17
+| Follows {adr-047}: DCIS has no deployment, so its schema chain is replaced by a baseline as well. The one-time
+exception to the immutability of applied changesets covers the DCIS chain too.
 | 2026-12-17
 | Follows {adr-047}: the module `<system>-data-schema` builds the schema image instead of `<system>-data`.
 | 2026-12-16

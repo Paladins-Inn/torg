@@ -106,11 +106,13 @@ The following table describes the modules of the DCIS.
 | Schema and data modules as specified in {adr-047}: the schema changelogs, synthetic test data (test scope only),
   open data (no data yet), and protected data (private repository `torg-data-closed`). Each data module has its own
   master changelog (the schema master of `dcis-data-schema` first), an order guard, a changelog guard, and a scope
-  check. The test data contains only fictitious people. `dcis-data-schema` builds the schema image
-  `dcis-data-schema`, and `dcis-data-open` builds the data image `dcis-data-open`. The public modules lie in
-  `torg-data/`; `dcis-data-schema` and `dcis-data-open` have versions of their own, and `dcis-data-test` has the
-  version of `dcis-data-schema` ({adr-048}). The database updater migrates the DCIS database. The application `dcis`
-  does not migrate at startup.
+  check. The test data contains only fictitious people. The schema is one baseline changeset,
+  `2026-12-17-001-baseline` ({adr-047}). `dcis-data-schema` builds the schema image `dcis-data-schema`, and
+  `dcis-data-open` builds the data image `dcis-data-open`, in the same way as the images of the Torg Codex: the
+  scripts `stage-schema-image.sh` and `stage-open-image.sh` copy only files of git into `target/docker`, and the
+  images are `FROM scratch`. The public modules lie in `torg-data/`; `dcis-data-schema` and `dcis-data-open` have
+  versions of their own, and `dcis-data-test` has the version of `dcis-root` ({adr-047}, {adr-048}). The database
+  updater migrates the DCIS database. The application `dcis` does not migrate at startup.
 | Liquibase, PostgreSQL
 
 | **dcis**

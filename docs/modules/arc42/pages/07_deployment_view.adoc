@@ -270,7 +270,9 @@ Both images have the tags `<version>` and `latest`, and a snapshot also `<versio
 that builds the image, `codex-data-schema` or `codex-data-open`, not the version of the application. The building
 block page
 xref:05_building_block_view/level2_codex-data.adoc[Level 2: Building Blocks of codex-data] describes their content. The
-protected image `codex-data-closed` is built in the private repository `torg-data-closed`.
+protected image `codex-data-closed` is built in the private repository `torg-data-closed`. The GitHub workflow
+`dcis-data-images.yml` builds the images `dcis-data-schema` and `dcis-data-open` of DCIS in the same way, with the
+same tags.
 
 === Database Updater After ADR-047
 
