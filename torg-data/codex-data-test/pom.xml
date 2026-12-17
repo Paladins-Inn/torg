@@ -30,17 +30,20 @@
     <!-- Version of codex-root whose persistence code the data checks use; release-please updates it with each release
          of codex-root. -->
     <codex.version>1.5.1-SNAPSHOT</codex.version>
+    <!-- Version of the schema that this test data is written for; release-please updates it with each release of
+         codex-data-schema. The test data itself has the version of codex-root (ADR-047, ADR-048). -->
+    <codex-data-schema.version>1.5.1-SNAPSHOT</codex-data-schema.version>
     <java.version>25</java.version>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
   </properties>
 
   <dependencies>
-    <!-- The test master includes the schema master of codex-data-schema, which has the same version. -->
+    <!-- The test master includes the schema master of codex-data-schema. -->
     <dependency>
       <groupId>de.paladins-inn.torg.codex</groupId>
       <artifactId>codex-data-schema</artifactId>
-      <version>${project.version}</version>
+      <version>${codex-data-schema.version}</version>
     </dependency>
 
     <!-- Test dependencies: the data checks build the database with the test master changelog and start the

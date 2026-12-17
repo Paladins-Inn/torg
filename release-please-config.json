@@ -186,21 +186,6 @@
           "type": "xml",
           "path": "/torg-data/codex-data-open/pom.xml",
           "xpath": "//*[local-name()='properties']/*[local-name()='codex.version']"
-        }
-      ]
-    },
-    "dcis-root": {
-      "release-type": "maven",
-      "component": "dcis",
-      "release-as": "2.0.0"
-    },
-    "torg-data/codex-data-schema": {
-      "release-type": "maven",
-      "component": "codex-data-schema",
-      "extra-files": [
-        {
-          "type": "generic",
-          "path": "/torg-data/codex-data-schema/src/main/resources/db/changelog/codex-data-schema-version.properties"
         },
         {
           "type": "xml",
@@ -210,6 +195,32 @@
         {
           "type": "generic",
           "path": "/torg-data/codex-data-test/src/main/resources/db/changelog/codex-data-test-version.properties"
+        }
+      ]
+    },
+    "dcis-root": {
+      "release-type": "maven",
+      "component": "dcis",
+      "release-as": "2.0.0",
+      "extra-files": [
+        {
+          "type": "xml",
+          "path": "/torg-data/dcis-data-test/pom.xml",
+          "xpath": "/*[local-name()='project']/*[local-name()='version']"
+        },
+        {
+          "type": "generic",
+          "path": "/torg-data/dcis-data-test/src/main/resources/db/changelog/dcis-data-test-version.properties"
+        }
+      ]
+    },
+    "torg-data/codex-data-schema": {
+      "release-type": "maven",
+      "component": "codex-data-schema",
+      "extra-files": [
+        {
+          "type": "generic",
+          "path": "/torg-data/codex-data-schema/src/main/resources/db/changelog/codex-data-schema-version.properties"
         },
         {
           "type": "xml",
@@ -224,6 +235,11 @@
         {
           "type": "xml",
           "path": "/torg-data/codex-data-open/pom.xml",
+          "xpath": "//*[local-name()='properties']/*[local-name()='codex-data-schema.version']"
+        },
+        {
+          "type": "xml",
+          "path": "/torg-data/codex-data-test/pom.xml",
           "xpath": "//*[local-name()='properties']/*[local-name()='codex-data-schema.version']"
         }
       ]
@@ -249,15 +265,6 @@
         },
         {
           "type": "xml",
-          "path": "/torg-data/dcis-data-test/pom.xml",
-          "xpath": "/*[local-name()='project']/*[local-name()='version']"
-        },
-        {
-          "type": "generic",
-          "path": "/torg-data/dcis-data-test/src/main/resources/db/changelog/dcis-data-test-version.properties"
-        },
-        {
-          "type": "xml",
           "path": "/dcis-root/pom.xml",
           "xpath": "//*[local-name()='properties']/*[local-name()='dcis-data-schema.version']"
         },
@@ -269,6 +276,11 @@
         {
           "type": "xml",
           "path": "/torg-data/dcis-data-open/pom.xml",
+          "xpath": "//*[local-name()='properties']/*[local-name()='dcis-data-schema.version']"
+        },
+        {
+          "type": "xml",
+          "path": "/torg-data/dcis-data-test/pom.xml",
           "xpath": "//*[local-name()='properties']/*[local-name()='dcis-data-schema.version']"
         }
       ]
