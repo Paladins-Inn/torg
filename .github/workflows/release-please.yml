@@ -81,7 +81,11 @@ jobs:
     # development continues on the next snapshot. Its commit has the type chore and starts no release (ADR-048). Only
     # pull requests of release-please whose title ends with -SNAPSHOT are merged; release pull requests stay manual.
     # A merge with the GITHUB_TOKEN starts no other workflow: the snapshot artefacts follow with the next push to main.
+    # During a release train (repository variable RELEASE_TRAIN = true), the snapshot pull requests stay open, so every
+    # release of the train builds against the released versions of the components released before it. At the end of the
+    # train, the release manager sets RELEASE_TRAIN to false and starts this workflow, which merges them.
     - name: Merge the snapshot pull requests
+      if: vars.RELEASE_TRAIN != 'true'
       env:
         GH_TOKEN: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
         # The pull requests come from the app if its token exists, otherwise from the Actions bot.
