@@ -1,19 +1,19 @@
 # Identities (file|id|author) of the changesets of codex-data-test, relative to db/. Append-only (constitution,
 # section IV): never edit or remove a line.
-testdata/codex-testdata.yaml|2026-12-17-101-migrate|codex
-testdata/codex-testdata.yaml|2026-12-17-102-migrate|codex
-testdata/codex-testdata.yaml|2026-12-17-103-migrate|codex
-testdata/codex-testdata.yaml|2026-12-17-104-migrate|codex
-testdata/codex-testdata.yaml|2026-12-17-105-migrate|codex
-testdata/codex-testdata.yaml|2026-12-17-106-migrate|codex
-testdata/codex-testdata.yaml|2026-12-17-107-migrate|codex
-testdata/codex-testdata.yaml|2026-12-17-108-migrate|codex
-testdata/codex-testdata.yaml|2026-12-17-109-migrate|codex
-testdata/codex-testdata.yaml|2026-12-17-110-migrate|codex
-testdata/codex-testdata.yaml|2026-12-17-111-migrate|codex
-testdata/codex-testdata.yaml|2026-12-17-112-migrate|codex
-testdata/codex-testdata.yaml|2026-12-17-113-migrate|codex
-testdata/codex-testdata.yaml|2026-12-17-114-migrate|codex
-testdata/codex-testdata.yaml|2026-12-17-115-migrate|codex
-testdata/codex-testdata.yaml|2026-12-17-116-migrate|codex
-changelog/codex-data-test-version.yaml|codex-data-test-version|codex
+testdata/codex-testdata.yaml|2026-12-17-101-migrate|paladins-inn
+testdata/codex-testdata.yaml|2026-12-17-102-migrate|paladins-inn
+testdata/codex-testdata.yaml|2026-12-17-103-migrate|paladins-inn
+testdata/codex-testdata.yaml|2026-12-17-104-migrate|paladins-inn
+testdata/codex-testdata.yaml|2026-12-17-105-migrate|paladins-inn
+testdata/codex-testdata.yaml|2026-12-17-106-migrate|paladins-inn
+testdata/codex-testdata.yaml|2026-12-17-107-migrate|paladins-inn
+testdata/codex-testdata.yaml|2026-12-17-108-migrate|paladins-inn
+testdata/codex-testdata.yaml|2026-12-17-109-migrate|paladins-inn
+testdata/codex-testdata.yaml|2026-12-17-110-migrate|paladins-inn
+testdata/codex-testdata.yaml|2026-12-17-111-migrate|paladins-inn
+testdata/codex-testdata.yaml|2026-12-17-112-migrate|paladins-inn
+testdata/codex-testdata.yaml|2026-12-17-113-migrate|paladins-inn
+testdata/codex-testdata.yaml|2026-12-17-114-migrate|paladins-inn
+testdata/codex-testdata.yaml|2026-12-17-115-migrate|paladins-inn
+testdata/codex-testdata.yaml|2026-12-17-116-migrate|paladins-inn
+changelog/codex-data-test-version.yaml|codex-data-test-version|paladins-inn

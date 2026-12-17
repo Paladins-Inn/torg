@@ -3,7 +3,7 @@
 databaseChangeLog:
   - changeSet:
       id: 2026-12-17-101-migrate
-      author: codex
+      author: paladins-inn
       # Version label (ADR-047): the version of codex-data-test that ships the changeset.
       labels: codex-data-test-1.5.0
       comment: Synthetic test data (publications).
@@ -16,7 +16,7 @@ databaseChangeLog:
             stripComments: true
   - changeSet:
       id: 2026-12-17-102-migrate
-      author: codex
+      author: paladins-inn
       # Version label (ADR-047): the version of codex-data-test that ships the changeset.
       labels: codex-data-test-1.5.0
       comment: Synthetic test data (tags).
@@ -29,7 +29,7 @@ databaseChangeLog:
             stripComments: true
   - changeSet:
       id: 2026-12-17-103-migrate
-      author: codex
+      author: paladins-inn
       # Version label (ADR-047): the version of codex-data-test that ships the changeset.
       labels: codex-data-test-1.5.0
       comment: Synthetic test data (cosms).
@@ -42,7 +42,7 @@ databaseChangeLog:
             stripComments: true
   - changeSet:
       id: 2026-12-17-104-migrate
-      author: codex
+      author: paladins-inn
       # Version label (ADR-047): the version of codex-data-test that ships the changeset.
       labels: codex-data-test-1.5.0
       comment: Synthetic test data (items).
@@ -55,7 +55,7 @@ databaseChangeLog:
             stripComments: true
   - changeSet:
       id: 2026-12-17-105-migrate
-      author: codex
+      author: paladins-inn
       # Version label (ADR-047): the version of codex-data-test that ships the changeset.
       labels: codex-data-test-1.5.0
       comment: Synthetic test data (miracles).
@@ -68,7 +68,7 @@ databaseChangeLog:
             stripComments: true
   - changeSet:
       id: 2026-12-17-106-migrate
-      author: codex
+      author: paladins-inn
       # Version label (ADR-047): the version of codex-data-test that ships the changeset.
       labels: codex-data-test-1.5.0
       comment: Synthetic test data (miracle-lists).
@@ -81,7 +81,7 @@ databaseChangeLog:
             stripComments: true
   - changeSet:
       id: 2026-12-17-107-migrate
-      author: codex
+      author: paladins-inn
       # Version label (ADR-047): the version of codex-data-test that ships the changeset.
       labels: codex-data-test-1.5.0
       comment: Synthetic test data (perks).
@@ -94,7 +94,7 @@ databaseChangeLog:
             stripComments: true
   - changeSet:
       id: 2026-12-17-108-migrate
-      author: codex
+      author: paladins-inn
       # Version label (ADR-047): the version of codex-data-test that ships the changeset.
       labels: codex-data-test-1.5.0
       comment: Synthetic test data (powers).
@@ -107,7 +107,7 @@ databaseChangeLog:
             stripComments: true
   - changeSet:
       id: 2026-12-17-109-migrate
-      author: codex
+      author: paladins-inn
       # Version label (ADR-047): the version of codex-data-test that ships the changeset.
       labels: codex-data-test-1.5.0
       comment: Synthetic test data (power-lists).
@@ -120,7 +120,7 @@ databaseChangeLog:
             stripComments: true
   - changeSet:
       id: 2026-12-17-110-migrate
-      author: codex
+      author: paladins-inn
       # Version label (ADR-047): the version of codex-data-test that ships the changeset.
       labels: codex-data-test-1.5.0
       comment: Synthetic test data (races).
@@ -133,7 +133,7 @@ databaseChangeLog:
             stripComments: true
   - changeSet:
       id: 2026-12-17-111-migrate
-      author: codex
+      author: paladins-inn
       # Version label (ADR-047): the version of codex-data-test that ships the changeset.
       labels: codex-data-test-1.5.0
       comment: Synthetic test data (shards).
@@ -146,7 +146,7 @@ databaseChangeLog:
             stripComments: true
   - changeSet:
       id: 2026-12-17-112-migrate
-      author: codex
+      author: paladins-inn
       # Version label (ADR-047): the version of codex-data-test that ships the changeset.
       labels: codex-data-test-1.5.0
       comment: Synthetic test data (spells).
@@ -159,7 +159,7 @@ databaseChangeLog:
             stripComments: true
   - changeSet:
       id: 2026-12-17-113-migrate
-      author: codex
+      author: paladins-inn
       # Version label (ADR-047): the version of codex-data-test that ships the changeset.
       labels: codex-data-test-1.5.0
       comment: Synthetic test data (spell-lists).
@@ -172,7 +172,7 @@ databaseChangeLog:
             stripComments: true
   - changeSet:
       id: 2026-12-17-114-migrate
-      author: codex
+      author: paladins-inn
       # Version label (ADR-047): the version of codex-data-test that ships the changeset.
       labels: codex-data-test-1.5.0
       comment: Synthetic test data (threats).
@@ -185,7 +185,7 @@ databaseChangeLog:
             stripComments: true
   - changeSet:
       id: 2026-12-17-115-migrate
-      author: codex
+      author: paladins-inn
       # Version label (ADR-047): the version of codex-data-test that ships the changeset.
       labels: codex-data-test-1.5.0
       comment: Synthetic test data (vehicles).
@@ -198,7 +198,7 @@ databaseChangeLog:
             stripComments: true
   - changeSet:
       id: 2026-12-17-116-migrate
-      author: codex
+      author: paladins-inn
       # Version label (ADR-047): the version of codex-data-test that ships the changeset.
       labels: codex-data-test-1.5.0
       comment: Synthetic test data (decks).

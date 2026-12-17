@@ -3,7 +3,7 @@
 databaseChangeLog:
   - changeSet:
       id: 2026-12-14-001-expand
-      author: codex
+      author: paladins-inn
       # Version label (ADR-047): the version of torg-images that ships the changeset.
       labels: torg-images-1.0.0
       # Stable logical path: the changelog is shipped inside the torg-images jar and included by several

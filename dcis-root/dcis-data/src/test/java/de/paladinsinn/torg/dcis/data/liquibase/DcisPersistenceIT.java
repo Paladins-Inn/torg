@@ -65,7 +65,7 @@ class DcisPersistenceIT {
     @Test
     void liquibaseCreatedTheBaselineSchema() {
         assertThat(jdbc.queryForObject(
-                "SELECT count(*) FROM databasechangelog WHERE author = 'codex' AND id = '2026-12-17-001-baseline'",
+                "SELECT count(*) FROM databasechangelog WHERE author = 'paladins-inn' AND id = '2026-12-17-001-baseline'",
                 Integer.class)).isEqualTo(1);
         assertThat(jdbc.queryForList(
                 "SELECT column_name FROM information_schema.columns WHERE table_schema = 'dcis' AND table_name = 'dcis_operative'",
@@ -109,7 +109,7 @@ class DcisPersistenceIT {
                 .matches("dcis-data-schema-\\d+\\.\\d+\\.\\d+(-SNAPSHOT)?");
         assertThat(jdbc.queryForObject(
                 "SELECT author FROM databasechangelog WHERE id = 'dcis-data-version'", String.class))
-                .isEqualTo("codex");
+                .isEqualTo("paladins-inn");
     }
 
     @Test

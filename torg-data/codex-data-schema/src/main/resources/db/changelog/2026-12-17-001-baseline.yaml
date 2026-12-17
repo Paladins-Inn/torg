@@ -5,7 +5,7 @@
 databaseChangeLog:
   - changeSet:
       id: 2026-12-17-001-baseline
-      author: codex
+      author: paladins-inn
       # Version label (ADR-047): the version of the data module that ships the changeset.
       labels: codex-data-1.5.0
       comment: Creates the schema of the Torg Codex without torg_image (torg-images changelog) and torg_article.

@@ -4,7 +4,7 @@ databaseChangeLog:
   # The application's own changelog: its tables plus the shared image changelog shipped by torg-images.
   - changeSet:
       id: probe
-      author: test
+      author: paladins-inn
       changes:
         - createTable:
             tableName: probe

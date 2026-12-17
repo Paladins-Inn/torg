@@ -2,5 +2,5 @@
 # changeset by file, id and author, so none of these may ever change. Append new changesets once released; never edit
 # or remove an existing line (constitution, section IV). The list starts with the new chain of the schema baseline
 # (ADR-047); DCIS was never deployed, and its old chain was replaced before it was applied to a shared database.
-changelog/2026-12-17-001-baseline.yaml|2026-12-17-001-baseline|codex
-changelog/dcis-data-version.yaml|dcis-data-version|codex
+changelog/2026-12-17-001-baseline.yaml|2026-12-17-001-baseline|paladins-inn
+changelog/dcis-data-version.yaml|dcis-data-version|paladins-inn

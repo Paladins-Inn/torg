@@ -5,7 +5,7 @@
 databaseChangeLog:
   - changeSet:
       id: 2026-12-17-001-baseline
-      author: codex
+      author: paladins-inn
       # Version label (ADR-047): the version of the data module that ships the changeset.
       labels: dcis-data-schema-2.0.0
       comment: Creates the schema of DCIS (dcis_operative, dcis_operative_history) without torg_image (torg-images changelog).

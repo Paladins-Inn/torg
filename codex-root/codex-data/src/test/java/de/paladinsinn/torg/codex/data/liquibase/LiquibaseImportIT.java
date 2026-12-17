@@ -69,7 +69,7 @@ class LiquibaseImportIT {
                 .as("the schema baseline must exist in DATABASECHANGELOG")
                 .singleElement()
                 .satisfies(log -> {
-                    assertThat(log.getAuthor()).isEqualTo("codex");
+                    assertThat(log.getAuthor()).isEqualTo("paladins-inn");
                     assertThat(log.getExecType())
                             .as("the baseline runs on an empty database")
                             .isEqualTo("EXECUTED");
@@ -77,10 +77,10 @@ class LiquibaseImportIT {
     }
 
     @Test
-    @DisplayName("All changesets executed by author 'codex' have status EXECUTED")
+    @DisplayName("All changesets executed by author 'paladins-inn' have status EXECUTED")
     void allCodexChangesetsAreExecuted() {
         List<DatabaseChangeLog> logs =
-                changeLogRepository.findByChangeLogIdAuthorOrderByOrderExecuted("codex");
+                changeLogRepository.findByChangeLogIdAuthorOrderByOrderExecuted("paladins-inn");
 
         assertThat(logs)
                 .as("the baseline of the schema master")
@@ -178,6 +178,6 @@ class LiquibaseImportIT {
                 .singleElement(STRING)
                 .matches("codex-data-schema-\\d+\\.\\d+\\.\\d+(-SNAPSHOT)?");
         assertThat(changeLogRepository.findByChangesetId("codex-data-version")).singleElement()
-                .satisfies(log -> assertThat(log.getAuthor()).isEqualTo("codex"));
+                .satisfies(log -> assertThat(log.getAuthor()).isEqualTo("paladins-inn"));
     }
 }

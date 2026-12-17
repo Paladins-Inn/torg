@@ -10,7 +10,7 @@ databaseChangeLog:
       relativeToChangelogFile: true
   - changeSet:
       id: dcis-data-open-version
-      author: dcis-data-open
+      author: paladins-inn
       runOnChange: true
       comment: Tags the database state after the open data of dcis-data-open with the version of the module.
       changes:

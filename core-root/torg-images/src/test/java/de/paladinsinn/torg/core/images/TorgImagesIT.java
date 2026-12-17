@@ -80,7 +80,7 @@ class TorgImagesIT {
                 "SELECT data_type FROM information_schema.columns WHERE table_name = 'torg_image' AND column_name = 'data'",
                 String.class)).isEqualTo("bytea");
         assertThat(jdbc.queryForObject(
-                "SELECT count(*) FROM databasechangelog WHERE id = '2026-12-14-001-expand' AND author = 'codex'",
+                "SELECT count(*) FROM databasechangelog WHERE id = '2026-12-14-001-expand' AND author = 'paladins-inn'",
                 Integer.class)).isEqualTo(1);
     }
 

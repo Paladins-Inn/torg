@@ -4,7 +4,7 @@
 databaseChangeLog:
   - changeSet:
       id: 2026-12-16-001-test-data
-      author: dcis-data-test
+      author: paladins-inn
       # Version label (ADR-047): the version of the data module that ships the changeset.
       labels: dcis-data-test-2.0.0
       comment: Four invented operatives of two invented players and two history entries (synthetic test data).

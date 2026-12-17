@@ -11,7 +11,7 @@ databaseChangeLog:
       relativeToChangelogFile: true
   - changeSet:
       id: codex-data-version
-      author: codex
+      author: paladins-inn
       runOnChange: true
       comment: Tags the database state after the schema changesets of codex-data-schema with the version of the module.
       changes:

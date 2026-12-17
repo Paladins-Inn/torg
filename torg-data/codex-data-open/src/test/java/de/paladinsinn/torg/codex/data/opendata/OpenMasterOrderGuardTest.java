@@ -33,13 +33,13 @@ class OpenMasterOrderGuardTest {
         List<String> schema = expand(SCHEMA_MASTER);
         List<String> open = expand(OPEN_MASTER);
 
-        assertThat(schema).contains("db/changelog/2026-12-17-001-baseline.yaml|2026-12-17-001-baseline|codex")
+        assertThat(schema).contains("db/changelog/2026-12-17-001-baseline.yaml|2026-12-17-001-baseline|paladins-inn")
                 .noneMatch(identity -> identity.contains("2026-12-17-002-contract"));
         assertThat(open).hasSizeGreaterThan(schema.size());
         assertThat(open.subList(0, schema.size())).isEqualTo(schema);
         assertThat(open.subList(schema.size(), open.size()))
-                .containsExactly("db/changelog/2026-12-17-003-migrate.yaml|2026-12-17-003-migrate|codex",
-                        "db/changelog/codex-data-open-version.yaml|codex-data-open-version|codex");
+                .containsExactly("db/changelog/2026-12-17-003-migrate.yaml|2026-12-17-003-migrate|paladins-inn",
+                        "db/changelog/codex-data-open-version.yaml|codex-data-open-version|paladins-inn");
     }
 
     @Test
@@ -50,7 +50,7 @@ class OpenMasterOrderGuardTest {
                 .isEqualTo("optional:db/changelog/torg-images/torg-images.changelog.yaml");
         assertThat(schema).last().asString()
                 .as("the version tag of codex-data is the last changeset of the schema master (ADR-047)")
-                .isEqualTo("db/changelog/codex-data-version.yaml|codex-data-version|codex");
+                .isEqualTo("db/changelog/codex-data-version.yaml|codex-data-version|paladins-inn");
     }
 
     @Test

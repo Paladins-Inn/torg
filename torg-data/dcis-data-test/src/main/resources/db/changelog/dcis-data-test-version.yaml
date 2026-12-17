@@ -8,7 +8,7 @@ databaseChangeLog:
       relativeToChangelogFile: true
   - changeSet:
       id: dcis-data-test-version
-      author: dcis-data-test
+      author: paladins-inn
       runOnChange: true
       comment: Tags the database state after the synthetic data of dcis-data-test with the version of the module.
       changes:

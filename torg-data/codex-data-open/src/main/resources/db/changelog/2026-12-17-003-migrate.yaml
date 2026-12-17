@@ -3,7 +3,7 @@
 databaseChangeLog:
   - changeSet:
       id: 2026-12-17-003-migrate
-      author: codex
+      author: paladins-inn
       # Version label (ADR-047): the version of codex-data-open that ships the changeset.
       labels: codex-data-open-1.5.1
       comment: >-
