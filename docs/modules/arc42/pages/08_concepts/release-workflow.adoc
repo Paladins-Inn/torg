@@ -2,8 +2,8 @@
 include::partial$config.adoc[]
 
 This concept describes how a change travels from a developer to the published artefacts and images, how a release
-is built, and how the next development phase starts. It also separates software releases, schema releases, and data
-releases, shows which images depend on each other, and shows which changes need which releases. {adr-048} decides
+is built, and how the next development phase starts after it. It also separates software releases, schema releases,
+and data releases, shows which images depend on each other, and shows which changes need which releases. {adr-048} decides
 the release automation with release-please, and {adr-047} decides the data modules and the data images. The
 process diagrams use BPMN, and Kroki renders them. Their sources lie in `images/bpmn/release-workflow/` of this
 module.
@@ -404,15 +404,16 @@ The commit type decides the next version: `fix` raises the patch version, `feat`
 `BREAKING CHANGE:` footer the major version. `chore`, `docs`, `style`, `refactor`, `test`, `build`, and `ci` start no
 release ({adr-048}).
 
-== Release Build
+== Release and Next Development Phase
 
 A release turns the release pull request of a component into a tagged version with published artefacts and images.
-The following diagram shows the flow.
+The same run of `release-please.yml` then merges the snapshot pull request, so the next development phase starts
+without a step by hand. The following diagram shows the flow.
 
-.Release Build
-[bpmn, release-workflow-release-build, svg]
+.Release and Next Development Phase
+[bpmn, release-workflow-release, svg]
 ----
-include::image$bpmn/release-workflow/release-build.bpmn[]
+include::image$bpmn/release-workflow/release.bpmn[]
 ----
 
 The release manager works in the following steps:
@@ -428,48 +429,31 @@ The release manager works in the following steps:
 . Start the workflows `codex-data-closed.yml` and `dcis-data-closed.yml` of `torg-data-closed` with the input
   `image`. They build the closed data images `FROM` the open data images of the open data versions that they name,
   and they push them to the private namespace `klenkes74`.
+. After the first release of a component, remove its entry `release-as` from `release-please-config.json` and push
+  the change ({adr-048}). Otherwise, release-please proposes the same version again.
 
 The merge of the release pull request adds the release commit to `main`. Its POMs and version files carry the release
 version, for example `1.6.24`. The merge is a push to `main` by a user. GitHub.com then runs the following workflows:
 
-* `release-please.yml` creates the tag `<component>/v<version>` in Git, for example `codex/v1.6.24` or
-  `codex-data-schema/v1.5.1`, and the GitHub release. In the same run, it calls the image workflows of the released
-  component with the input `release: true`. They build the images from the release commit and push only the images
-  with a release version, tagged `1.6.24`, `1.6.24-<sha>`, and `latest`. Then the run merges the snapshot pull request
-  (see the next section).
+* `release-please.yml` runs the release in one run:
+.. It creates the tag `<component>/v<version>` in Git, for example `codex/v1.6.24` or `codex-data-schema/v1.5.1`, and
+   the GitHub release.
+.. It calls the image workflows of the released component with the input `release: true`. They build the images
+   from the release commit and push only the images with a release version, tagged `1.6.24`, `1.6.24-<sha>`, and
+   `latest`.
+.. It merges the snapshot pull request. The snapshot commit sets the next patch `-SNAPSHOT` version in the POMs of
+   the component, in the version properties that other components use, and in the version files of the data modules,
+   for example `1.6.25-SNAPSHOT` after the release `1.6.24`. The step merges only pull requests of release-please
+   whose title ends with `-SNAPSHOT`. Their commits have the type `chore` and start no release.
 * `maven-packages.yml` publishes the release artefacts to GitHub Packages.
 * The image workflows of the push itself build and check the images, but push none: the versions carry no
   `-SNAPSHOT`.
 
-Pushes to `main` can therefore continue during a release. A push between the merge of the release pull request and
-the merge of the snapshot pull request pushes no image, because its versions carry no `-SNAPSHOT`, so it cannot
-overwrite the tags of a release image.
-
-== Preparation of the Next Development Phase
-
-After a release, the snapshot pull request moves the component to the next patch `-SNAPSHOT`. The release run of
-`release-please.yml` merges it at once. Developers can then pull `main` and continue to work until the next release.
-The following diagram shows the flow.
-
-.Preparation of the Next Development Phase
-[bpmn, release-workflow-next-development-phase, svg]
-----
-include::image$bpmn/release-workflow/next-development-phase.bpmn[]
-----
-
-The flow has the following steps:
-
-. `release-please.yml` merges the snapshot pull request. It sets the next patch `-SNAPSHOT` version in the POMs of
-  the component, in the version properties that other components use, and in the version files of the data modules,
-  for example `1.6.25-SNAPSHOT` after the release `1.6.24`. The step merges only pull requests of release-please
-  whose title ends with `-SNAPSHOT`. Their commits have the type `chore` and start no release.
-. After the first release of a component, the release manager removes its entry `release-as` from
-  `release-please-config.json` and pushes the change ({adr-048}). Otherwise, release-please proposes the same version
-  again.
-. The developers pull `main` and continue with the development push.
-
-A merge with the `GITHUB_TOKEN` starts no other workflow. The new snapshots and snapshot images therefore follow with
-the next push to `main`.
+The developers then pull `main` and continue with the development push. Pushes to `main` can continue during a
+release: a push between the merge of the release pull request and the merge of the snapshot pull request pushes no
+image, because its versions carry no `-SNAPSHOT`, so it cannot overwrite the tags of a release image. A merge with the
+`GITHUB_TOKEN` starts no other workflow, so the new snapshots and snapshot images follow with the next push to
+`main`.
 
 == Rules
 
