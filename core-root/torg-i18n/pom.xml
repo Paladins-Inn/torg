@@ -23,7 +23,7 @@
     <maven.compiler.release>25</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
-    <jte.version>3.2.3</jte.version>
+    <jte.version>3.2.5</jte.version>
   </properties>
 
   <dependencyManagement>
