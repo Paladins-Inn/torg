@@ -58,12 +58,12 @@
     <maven.compiler.release>${java.version}</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
-    <datasource-micrometer.version>2.2.1</datasource-micrometer.version>
+    <datasource-micrometer.version>2.3.1</datasource-micrometer.version>
     <spring-cloud.version>2026.0.0</spring-cloud.version>
     <spring-cloud-contract.version>5.0.3</spring-cloud-contract.version>
-    <spring-modulith.version>2.0.6</spring-modulith.version>
+    <spring-modulith.version>2.2.0</spring-modulith.version>
     <archunit.version>1.5.1</archunit.version>
-    <jacoco.version>0.8.14</jacoco.version>
+    <jacoco.version>0.8.16</jacoco.version>
     <!-- Security override of a transitive dependency (see dependencyManagement), as in spring-boot-starter-parent. -->
     <jsoup.version>1.24.1</jsoup.version>
     <!-- Environment variables the applications read. Surefire and Failsafe remove them from the forked test JVM so
@@ -184,7 +184,7 @@
         <plugin>
           <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-surefire-plugin</artifactId>
-          <version>3.6.1</version>
+          <version>3.7.0</version>
           <configuration>
             <excludedEnvironmentVariables>${torg.test.excluded-environment-variables}</excludedEnvironmentVariables>
           </configuration>
@@ -192,7 +192,7 @@
         <plugin>
           <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-failsafe-plugin</artifactId>
-          <version>3.6.1</version>
+          <version>3.7.0</version>
           <configuration>
             <excludedEnvironmentVariables>${torg.test.excluded-environment-variables}</excludedEnvironmentVariables>
           </configuration>

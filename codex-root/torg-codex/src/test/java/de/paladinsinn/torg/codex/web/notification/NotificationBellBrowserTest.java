@@ -23,6 +23,7 @@ import org.springframework.boot.json.JsonParserFactory;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.core.io.ClassPathResource;
+import org.webjars.WebJarVersionLocator;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -60,6 +61,8 @@ class NotificationBellBrowserTest {
 
     private static final int HTTP_OK = 200;
     private static final int HTTP_NO_CONTENT = 204;
+    /** Resolves the classpath location of a WebJar asset for the WebJar version on the classpath. */
+    private static final WebJarVersionLocator WEBJARS = new WebJarVersionLocator();
     private static final int TIMEOUT_SECONDS = 10;
     private static final long POLL_PARK_NANOS = Duration.ofMillis(25).toNanos();
     private static final String CSRF = "bell-browser-test-csrf";
@@ -127,13 +130,13 @@ class NotificationBellBrowserTest {
         AtomicInteger renderCount = new AtomicInteger();
 
         registerClasspathAsset("/webjars/bootstrap/dist/css/bootstrap.min.css",
-                "META-INF/resources/webjars/bootstrap/5.3.8/dist/css/bootstrap.min.css", "text/css");
+                WEBJARS.fullPath("bootstrap", "dist/css/bootstrap.min.css"), "text/css");
         registerClasspathAsset("/webjars/bootstrap-icons/font/bootstrap-icons.min.css",
-                "META-INF/resources/webjars/bootstrap-icons/1.13.1/font/bootstrap-icons.min.css", "text/css");
+                WEBJARS.fullPath("bootstrap-icons", "font/bootstrap-icons.min.css"), "text/css");
         registerClasspathAsset("/webjars/bootstrap/dist/js/bootstrap.bundle.min.js",
-                "META-INF/resources/webjars/bootstrap/5.3.8/dist/js/bootstrap.bundle.min.js", "application/javascript");
+                WEBJARS.fullPath("bootstrap", "dist/js/bootstrap.bundle.min.js"), "application/javascript");
         registerClasspathAsset("/webjars/htmx.org/dist/htmx.min.js",
-                "META-INF/resources/webjars/htmx.org/2.0.8/dist/htmx.min.js", "application/javascript");
+                WEBJARS.fullPath("htmx.org", "dist/htmx.min.js"), "application/javascript");
         registerClasspathAsset("/themes/codex/codex.css", "static/themes/codex/codex.css", "text/css");
         registerClasspathAsset("/js/csrf.js", "static/js/csrf.js", "application/javascript");
         registerClasspathAsset("/js/notifications.js", "static/js/notifications.js", "application/javascript");

@@ -63,20 +63,20 @@
     <liquibase.resource.path>../codex-data/src/test/resources</liquibase.resource.path>
 
     <java.version>25</java.version>
-    <datasource-micrometer.version>2.2.1</datasource-micrometer.version>
+    <datasource-micrometer.version>2.3.1</datasource-micrometer.version>
     <mapstruct.version>1.6.3</mapstruct.version>
     <spring-cloud.version>2026.0.0</spring-cloud.version>
     <spring-cloud-contract.version>5.0.3</spring-cloud-contract.version>
-    <spring-modulith.version>2.0.6</spring-modulith.version>
+    <spring-modulith.version>2.2.0</spring-modulith.version>
     <archunit.version>1.5.1</archunit.version>
     <!-- JSON Schema engine (Jackson 3, OpenAPI 3.0 dialect) behind the contract tests' OpenApiContract helper. -->
     <json-schema-validator.version>3.0.9</json-schema-validator.version>
     <!-- Swagger UI / generated OpenAPI document; 3.3.x is built against Spring Boot 4.2 (ADR-006, ADR-039). -->
     <springdoc.version>3.3.0</springdoc.version>
-    <jacoco.version>0.8.14</jacoco.version>
+    <jacoco.version>0.8.16</jacoco.version>
     <wiremock.version>3.13.2</wiremock.version>
-    <bootstrap.version>5.3.8</bootstrap.version>
-    <bootstrap-icons.version>1.13.1</bootstrap-icons.version>
+    <bootstrap.version>5.3.9</bootstrap.version>
+    <bootstrap-icons.version>1.13.2</bootstrap-icons.version>
     <htmx.version>2.0.8</htmx.version>
     <!-- Pinned local Markdown source editor for the admin UI (ADR-026); never loaded from a CDN. -->
     <easymde.version>2.21.0</easymde.version>
@@ -95,7 +95,7 @@
     <skipTests>false</skipTests>
     <skipITs>${skipTests}</skipITs>
     <!-- Security overrides of transitive dependencies (see dependencyManagement). -->
-    <handlebars.version>4.5.8</handlebars.version>
+    <handlebars.version>4.6.1</handlebars.version>
     <jsoup.version>1.24.1</jsoup.version>
   </properties>
 
@@ -245,7 +245,7 @@
     <dependency>
       <groupId>gg.jte</groupId>
       <artifactId>jte-spring-boot-starter-4</artifactId>
-      <version>3.2.3</version>
+      <version>3.2.5</version>
     </dependency>
     <!-- Swagger UI on the application port at /swagger-ui.html, open without login (ADR-006, ADR-039). -->
     <dependency>
@@ -342,7 +342,7 @@
     </dependency>
     <dependency>
       <groupId>org.springframework.modulith</groupId>
-      <artifactId>spring-modulith-observability</artifactId>
+      <artifactId>spring-modulith-observability-core</artifactId>
       <scope>runtime</scope>
     </dependency>
     <dependency>
@@ -683,7 +683,7 @@
           <plugin>
             <groupId>gg.jte</groupId>
             <artifactId>jte-maven-plugin</artifactId>
-            <version>3.2.3</version>
+            <version>3.2.5</version>
             <executions>
               <execution>
                 <id>jte-generate</id>
