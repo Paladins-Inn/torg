@@ -156,51 +156,64 @@ data modules of other systems, or documentation starts no image build.
 === Image Dependencies
 
 The following diagram shows which images depend on which other images and on the database, for one system
-`<system>`. Each image has its own version. An arrow points from a dependent element to the element that it needs.
+`<system>`. It uses the Kubernetes and C4 notation of the runtime view and the deployment view. Each image has its
+own version. An arrow points from a dependent element to the element that it needs. The image volumes `/schema` and
+`/data` are read-only.
 
 .Image Dependencies of a System
 [plantuml, release-workflow-containers, svg]
 ----
 @startuml release-workflow-containers
-skinparam componentStyle rectangle
-skinparam defaultFontSize 12
-skinparam ArrowFontSize 11
-skinparam nodesep 50
-skinparam ranksep 60
-skinparam artifact<<private>> {
-  BackgroundColor #F8D7DA
-}
+    !include <k8s/Common>
+    !include <k8s/Simplified>
+    !include <k8s/OSS/all>
+    !include <C4/C4_Container>
 
-node "database update job\n(Argo CD PreSync hook)" as job
-node "<system> pod" as pod
-database "PostgreSQL\nschema <system>" as db
+    footer "Images of one system <system> and their dependencies"
+    scale max 1024 width
+    skinparam {
+        nodesep 50
+        ranksep 70
+    }
+    left to right direction
 
-artifact "db-updater\n(own version)" as updater
-artifact "<system>-data-closed\nclosed data image\n(closed data version)" <<private>> as closed
-artifact "<system>\napplication image\n(version of <system>-root)" as app
-artifact "<system>-data-open\nopen data image\n(open data version)" as open
-artifact "<system>-data-schema\nschema image\n(schema version)" as schema
+    Cluster_Boundary(cluster, "Kubernetes cluster") {
+        Namespace_Boundary(ns, "namespace of <system>") {
+            KubernetesJob(job, "<system>-db-update", "")
+            KubernetesPod(pod, "<system>", "")
+            KubernetesVol(schemaVol, "/schema", "")
+            KubernetesVol(dataVol, "/data", "")
+            ContainerDb(db, "<system>-db", "PostgreSQL", "schema <system>")
+        }
+    }
 
-job -down-> updater : runs
-job -down-> closed : /data\n(closed variant)
-job -down-> open : /data\n(open variant)
-job -down-> schema : /schema
-job -left-> db : migrates
+    Boundary(public, "quay.io/paladinsinn", "public registry namespace") {
+        Container(updater, "db-updater", "image", "version of its own")
+        Container(app, "<system>", "application image", "version of <system>-root")
+        Container(schema, "<system>-data-schema", "schema image", "schema version")
+        Container(open, "<system>-data-open", "open data image", "open data version; torg.data.schema-versions")
+    }
 
-pod -down-> app : runs
-pod -down-> closed : /data\n(closed variant)
-pod -down-> open : /data\n(open variant)
-pod -right-> db : uses; Hibernate\nvalidates the schema
+    Boundary(private, "quay.io/klenkes74", "private registry namespace") {
+        Container(closed, "<system>-data-closed", "closed data image", "closed data version; torg.data.schema-versions")
+    }
 
-closed -down-> open : FROM <system>-data-open:\n<open data version>
-open -down-> schema : accepts the versions in\ntorg.data.schema-versions
-closed -down-> schema : accepts the versions in\ntorg.data.schema-versions
+    Rel(job, updater, "runs", "")
+    Rel(job, schemaVol, "mounts read-only", "")
+    Rel(job, dataVol, "mounts read-only", "")
+    Rel(job, db, "migrates before each rollout", "5432")
 
-legend right
-  /schema, /data: read-only image volume
-  «private»: image in quay.io/klenkes74
-  other images: quay.io/paladinsinn
-endlegend
+    Rel(pod, app, "runs", "")
+    Rel(pod, dataVol, "mounts read-only", "articles, gated assets")
+    Rel(pod, db, "uses; Hibernate validates the schema", "5432")
+
+    Rel(schemaVol, schema, "image volume", "")
+    Rel(dataVol, open, "image volume", "open variant")
+    Rel(dataVol, closed, "image volume", "closed variant")
+
+    Rel(closed, open, "FROM", "same open data version")
+    Rel(open, schema, "applies to", "torg.data.schema-versions")
+    Rel(closed, schema, "applies to", "torg.data.schema-versions")
 @enduml
 ----
 
