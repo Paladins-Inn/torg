@@ -91,7 +91,8 @@
     <dependency>
       <groupId>de.paladins-inn.torg.codex</groupId>
       <artifactId>codex-data-test</artifactId>
-      <version>${codex-data-schema.version}</version>
+      <!-- The test data has the version of codex-root, not the schema version (ADR-047). -->
+      <version>${project.version}</version>
       <scope>test</scope>
     </dependency>
     <dependency>
