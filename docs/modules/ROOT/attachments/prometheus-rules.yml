@@ -34,3 +34,39 @@ spec:
           annotations:
             summary: "Slow requests to {{ $labels.method }} {{ $labels.uri }} ({{ $labels.job }})"
             description: "{{ $value }} requests in the last 5 minutes took longer than 2 s."
+---
+# Messaging alerts of the Torg Codex (cluster events over RabbitMQ, ADR-003); only for instances with the profile
+# "messaging". TorgCodexClusterEventConsumersMissing names the vhost, the stream queue, the namespace, and the
+# Deployment of one instance: adjust them to your installation, and add one rule for each instance.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: torg-codex-messaging
+  labels:
+    release: prometheus
+spec:
+  groups:
+    - name: torg-codex-messaging
+      rules:
+        # The readiness probe does not cover the broker, so a disconnected pod stays ready. The client reconnects
+        # every 5 s; 5 minutes skip broker restarts.
+        - alert: TorgCodexBrokerDisconnected
+          expr: max by (namespace, job, pod) (rabbitmq_connections{name="rabbit"}) == 0
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.pod }} has no connection to RabbitMQ and exchanges no cluster events"
+        # Fewer consumers on the cluster event stream than running pods. The broker metric has no job label, so
+        # label_replace sets namespace and job for the routing. 10 minutes skip the start of new pods.
+        - alert: TorgCodexClusterEventConsumersMissing
+          expr: |
+            label_replace(label_replace(
+              max(rabbitmq_detailed_queue_consumers{vhost="torganized-play", queue="torg-codex.cluster-events"})
+                < sum(kube_pod_status_phase{namespace="torganized-play", pod=~"torg-codex-ng-[0-9a-f]+-[a-z0-9]+", phase="Running"}),
+              "namespace", "torganized-play", "", ""), "job", "torg-codex-ng", "", "")
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Only {{ $value }} consumers on torg-codex.cluster-events for the running pods of torg-codex-ng"

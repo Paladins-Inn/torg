@@ -36,10 +36,13 @@ percentiles (`histogram_quantile`) are not meaningful.
 
 == Alert rules
 
-Download the rules as a `PrometheusRule` for the Prometheus Operator:
-xref:attachment$prometheus-rules.yml[`prometheus-rules.yml`].
-Adjust the label `release` to the `ruleSelector` of your Prometheus instance and add the file to your GitOps
-repository next to the Helm values.
+Download the rules as two `PrometheusRule` resources for the Prometheus Operator:
+xref:attachment$prometheus-rules.yml[`prometheus-rules.yml`]. `torg-codex-latency` holds the latency alerts, and
+`torg-codex-messaging` holds the alerts for the cluster events over RabbitMQ. Use `torg-codex-messaging` only for
+instances with the profile `messaging`. Adjust the label `release` to the `ruleSelector` of your Prometheus instance
+and add the file to your GitOps repository next to the Helm values. `TorgCodexClusterEventConsumersMissing` names the
+vhost, the stream queue, the namespace, and the Deployment of one instance: adjust these names, and add one rule for
+each instance.
 
 [cols="2,1,3"]
 |===
@@ -54,6 +57,18 @@ failed.
 | warning
 | At least one request to any route took longer than 2 s in the last 5 minutes. The long-lived notification streams
 (`/notifications/stream`, `/admin/notifications/stream`) and `/actuator/**` are excluded.
+
+| `TorgCodexBrokerDisconnected`
+| warning
+| A pod has had no connection to RabbitMQ for 5 minutes. The pod stays ready, because the readiness probe does not
+cover the broker, but it exchanges no cluster events. The client reconnects every 5 s, so short broker restarts do
+not fire the alert. The dashboard shows the connections in the column **AMQP**.
+
+| `TorgCodexClusterEventConsumersMissing`
+| warning
+| For 10 minutes, the cluster event stream has fewer consumers than running pods of the instance, for example because
+a pod is connected but does not consume. The dashboard shows the same comparison in the panel **Cluster event
+stream**.
 |===
 
 Alertmanager routes the alerts by their `severity` label (for example critical to a pager, warning to a chat
