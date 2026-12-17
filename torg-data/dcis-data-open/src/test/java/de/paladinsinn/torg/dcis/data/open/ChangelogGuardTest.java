@@ -25,7 +25,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Guards the immutability of applied Liquibase changesets of this module (constitution Principle IV, ADR-011, ADR-047).
- * Each module guards only its own files; the schema is guarded in dcis-data.
+ * Each module guards only its own files; the schema is guarded in dcis-data-schema.
  */
 class ChangelogGuardTest {
     private static final Path CHANGELOG_ROOT = Path.of("src", "main", "resources", "db");

@@ -16,7 +16,7 @@
 
   <groupId>de.paladins-inn.torg.codex</groupId>
   <artifactId>codex-data-test</artifactId>
-  <!-- Follows the version of codex-data-schema: release-please sets it with each release of codex-data-schema
+  <!-- Follows the version of codex-root: release-please sets it with each release of codex-root
        (ADR-047, ADR-048). -->
   <version>1.5.1-SNAPSHOT</version>
   <name>codex-data-test</name>
