@@ -5,6 +5,24 @@ of each release from the Conventional Commits (ADR-048). Each release names the 
 uses: a change of the Spring Boot version is a commit of type `deps` that names the new version. The entries up to the
 first automated release were written by hand.
 
+## [5.0.0](https://github.com/Paladins-Inn/torg/compare/spring-boot-starter-parent/v5.0.0-SNAPSHOT...spring-boot-starter-parent/v5.0.0) (2026-12-17)
+
+
+### ⚠ BREAKING CHANGES
+
+* modules and consumers build on torg-parent and import the BOMs; torg-root is no parent any more.
+* the shared parent lives in spring-boot-starter-parent/ and no longer imports torg-root; modules that inherit it import the BOM themselves. Versions and module changelogs are no longer changed by hand.
+
+### Bugfixes
+
+* **deps:** jsoup 1.24.1 instead of 1.15.4 from flexmark-html2md-converter ([f158282](https://github.com/Paladins-Inn/torg/commit/f1582826a11c3587b4d7b81b3f0d3ac5a56c4a81))
+
+
+### Build
+
+* build parent torg-parent and BOMs for the release components ([4707b2b](https://github.com/Paladins-Inn/torg/commit/4707b2ba189a9e5bbc8b64634e22669892854496))
+* release-please manages the versions of the release components ([138d138](https://github.com/Paladins-Inn/torg/commit/138d138c4de89ef3ce52312dff2f2c6f4557670b))
+
 ## 5.0.0 (Changes Recorded by Hand Before the Release Automation)
 
 Uses Spring Boot 4.2.0.
