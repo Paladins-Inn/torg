@@ -5,7 +5,7 @@
 
 package de.paladinsinn.torg.dcis.domain.model;
 
-import de.paladinsinn.torg.codex.domain.model.SuccessState;
+import de.paladinsinn.torg.core.domain.rules.SuccessState;
 import org.junit.jupiter.api.Test;
 
 import java.util.UUID;

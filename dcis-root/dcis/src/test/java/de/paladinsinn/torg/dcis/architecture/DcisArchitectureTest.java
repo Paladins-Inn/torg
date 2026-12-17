@@ -93,14 +93,10 @@ class DcisArchitectureTest {
     }
 
     @Test
-    void dcisOnlyUsesTheCodexDomainModel() {
+    void dcisUsesNoModuleOfTheTorgCodex() {
         noClasses().that().resideInAPackage("de.paladinsinn.torg.dcis..")
                 .should().dependOnClassesThat().resideInAnyPackage(
-                        "de.paladinsinn.torg.codex.application..",
-                        "de.paladinsinn.torg.codex.data..",
-                        "de.paladinsinn.torg.codex.api..",
-                        "de.paladinsinn.torg.codex.web..",
-                        "de.paladinsinn.torg.codex.security..",
+                        "de.paladinsinn.torg.codex..",
                         "de.paladinsinn.drivethru..",
                         "de.paladinsinn.security..")
                 .check(CLASSES);

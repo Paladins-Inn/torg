@@ -5,7 +5,7 @@
 
 package de.paladinsinn.torg.dcis.application.service;
 
-import de.paladinsinn.torg.codex.domain.model.SuccessState;
+import de.paladinsinn.torg.core.domain.rules.SuccessState;
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidOperativeException;

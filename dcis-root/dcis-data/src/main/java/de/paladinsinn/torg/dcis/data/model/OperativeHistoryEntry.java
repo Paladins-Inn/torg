@@ -5,7 +5,7 @@
 
 package de.paladinsinn.torg.dcis.data.model;
 
-import de.paladinsinn.torg.codex.domain.model.SuccessState;
+import de.paladinsinn.torg.core.domain.rules.SuccessState;
 import jakarta.persistence.*;
 import lombok.*;
 

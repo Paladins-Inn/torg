@@ -13,7 +13,8 @@ import org.junit.jupiter.api.Test;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
 /**
- * dcis-domain stays framework-free and only uses the shared Torg domain vocabulary (constitution §1, ADR-033).
+ * dcis-domain stays framework-free and uses the Torg rules kernel of torg-domain, but no module of the Torg Codex
+ * (constitution §1, ADR-033).
  */
 class DcisDomainPurityArchitectureTest {
     private static final JavaClasses DOMAIN = new ClassFileImporter()
@@ -33,10 +34,9 @@ class DcisDomainPurityArchitectureTest {
     }
 
     @Test
-    void domainOnlyUsesTheCodexDomainModel() {
+    void domainUsesNoModuleOfTheTorgCodex() {
         noClasses().should().dependOnClassesThat().resideInAnyPackage(
-                        "de.paladinsinn.torg.codex.application..",
-                        "de.paladinsinn.torg.codex.data..",
+                        "de.paladinsinn.torg.codex..",
                         "de.paladinsinn.torg.dcis.application..",
                         "de.paladinsinn.torg.dcis.data..")
                 .check(DOMAIN);

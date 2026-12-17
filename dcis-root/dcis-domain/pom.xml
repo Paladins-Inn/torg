@@ -40,10 +40,10 @@
   </dependencyManagement>
 
   <dependencies>
-    <!-- Shared Torg vocabulary: ClearanceLevel, CosmReference, SuccessState (ADR-033). -->
+    <!-- The Torg rules kernel: ClearanceLevel and SuccessState (ADR-033). DCIS uses no module of the Torg Codex. -->
     <dependency>
-      <groupId>de.paladins-inn.torg.codex</groupId>
-      <artifactId>codex-domain</artifactId>
+      <groupId>de.paladins-inn.torg.core</groupId>
+      <artifactId>torg-domain</artifactId>
     </dependency>
 
     <dependency>

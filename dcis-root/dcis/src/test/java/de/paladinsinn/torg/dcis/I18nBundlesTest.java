@@ -5,7 +5,7 @@
 
 package de.paladinsinn.torg.dcis;
 
-import de.paladinsinn.torg.codex.domain.model.ClearanceLevel;
+import de.paladinsinn.torg.core.domain.rules.ClearanceLevel;
 import de.paladinsinn.torg.core.test.i18n.ResourceBundleCompleteness;
 import de.paladinsinn.torg.dcis.domain.model.Violation;
 import org.junit.jupiter.api.Test;

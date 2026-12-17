@@ -5,7 +5,7 @@
 
 package de.paladinsinn.torg.dcis.api.mapper;
 
-import de.paladinsinn.torg.codex.domain.model.ClearanceLevel;
+import de.paladinsinn.torg.core.domain.rules.ClearanceLevel;
 import de.paladinsinn.torg.dcis.api.dto.ClearanceDto;
 import de.paladinsinn.torg.dcis.api.dto.CosmDto;
 import de.paladinsinn.torg.dcis.api.dto.OperativeDetailDto;

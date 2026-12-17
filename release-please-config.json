@@ -167,16 +167,6 @@
       "extra-files": [
         {
           "type": "xml",
-          "path": "/dcis-root/pom.xml",
-          "xpath": "//*[local-name()='properties']/*[local-name()='codex.version']"
-        },
-        {
-          "type": "xml",
-          "path": "/dcis-root/dcis/pom.xml",
-          "xpath": "//*[local-name()='properties']/*[local-name()='codex.version']"
-        },
-        {
-          "type": "xml",
           "path": "/torg-data/codex-data-test/pom.xml",
           "xpath": "//*[local-name()='properties']/*[local-name()='codex.version']"
         },

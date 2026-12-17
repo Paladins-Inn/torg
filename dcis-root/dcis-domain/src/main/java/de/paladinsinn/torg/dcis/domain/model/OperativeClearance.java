@@ -5,7 +5,7 @@
 
 package de.paladinsinn.torg.dcis.domain.model;
 
-import de.paladinsinn.torg.codex.domain.model.ClearanceLevel;
+import de.paladinsinn.torg.core.domain.rules.ClearanceLevel;
 
 /**
  * DCIS rule: the Delphi Council security clearance of an operative is derived from the XP.
