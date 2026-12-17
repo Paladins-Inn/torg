@@ -101,8 +101,14 @@ both instances show the same broker nodes. The columns of both sections line up 
 starts below **SLA web**, and **DB pool** and **Connections** start below **Memory**. The lines follow the pods that
 exist when the dashboard loads; scaling adds or removes lines. The next row shows the gauges of the database pool and of
 the sessions on top of each other on the left, the HTTP requests in the middle, and on the right the state of the
-cluster event stream and of Redis. The last row starts with a legend for the catalog graphs, the article views, the
-error pages, and the graph of `items`, followed by one small graph for each other catalog category.
+cluster event stream and of Redis. The last row starts with a legend for the catalog graphs, the error pages, the
+article views, and the graph of `items` in four columns of equal width, followed by one small graph for each other
+catalog category.
+
+Every panel with data links to Explore. Click a gauge, a stat, or a cell of the pod tables to open Explore with the
+queries of that panel as a graph over the time range of the dashboard. In a graph, click a point of a line and choose
+the link in the tooltip. The cells of the pod tables pass their pod to Explore. Use the back button of the browser to
+return to the dashboard. Explore needs the role `Editor` or higher.
 
 .Wireframe of the {system} dashboard, from top to bottom
 [plantuml, grafana-dashboard-wireframe, svg]

@@ -333,7 +333,14 @@
           "color": {
             "mode": "palette-classic"
           },
-          "decimals": 3
+          "decimals": 3,
+          "links": [
+            {
+              "title": "Explore CPU",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22sum%20by%20%28pod%29%20%28rate%28container_cpu_usage_seconds_total%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20container%3D%5C%22microservice%5C%22%2C%20pod%3D~%5C%22${job}-%5B0-9a-f%5D%2B-%5Ba-z0-9%5D%2B%5C%22%7D%5B%24__rate_interval%5D%29%29%22%2C%22legendFormat%22%3A%22%7B%7Bpod%7D%7D%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%2C%7B%22refId%22%3A%22B%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22max%28kube_pod_container_resource_requests%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20container%3D%5C%22microservice%5C%22%2C%20pod%3D~%5C%22${job}-%5B0-9a-f%5D%2B-%5Ba-z0-9%5D%2B%5C%22%2C%20resource%3D%5C%22cpu%5C%22%7D%29%22%2C%22legendFormat%22%3A%22request%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%2C%7B%22refId%22%3A%22C%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22max%28kube_pod_container_resource_limits%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20container%3D%5C%22microservice%5C%22%2C%20pod%3D~%5C%22${job}-%5B0-9a-f%5D%2B-%5Ba-z0-9%5D%2B%5C%22%2C%20resource%3D%5C%22cpu%5C%22%7D%29%22%2C%22legendFormat%22%3A%22limit%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%2C%7B%22refId%22%3A%22D%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%220.8%20%2A%20max%28kube_pod_container_resource_requests%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20container%3D%5C%22microservice%5C%22%2C%20pod%3D~%5C%22${job}-%5B0-9a-f%5D%2B-%5Ba-z0-9%5D%2B%5C%22%2C%20resource%3D%5C%22cpu%5C%22%7D%29%22%2C%22legendFormat%22%3A%22HPA%20target%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D",
+              "targetBlank": false
+            }
+          ]
         },
         "overrides": [
           {
@@ -530,7 +537,14 @@
           "decimals": 1,
           "min": 80,
           "max": 100,
-          "noValue": "no requests"
+          "noValue": "no requests",
+          "links": [
+            {
+              "title": "Explore SLA web",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22%28100%20%2A%20sum%28increase%28http_server_requests_seconds_bucket%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%2C%20uri%21~%5C%22%2Fapi%2F.%2A%7C%2Fdiscord%2F.%2A%7C%2Factuator.%2A%7C.%2A%2Fnotifications%2Fstream%5C%22%2C%20le%3D%5C%221.5%5C%22%7D%5B%24__range%5D%29%29%5Cn%20%20%2F%20%28sum%28increase%28http_server_requests_seconds_count%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%2C%20uri%21~%5C%22%2Fapi%2F.%2A%7C%2Fdiscord%2F.%2A%7C%2Factuator.%2A%7C.%2A%2Fnotifications%2Fstream%5C%22%7D%5B%24__range%5D%29%29%20%3E%200%29%29%5Cn%20%20or%20vector%28100%29%22%2C%22legendFormat%22%3A%22%E2%89%A4%201.5%20s%20%C2%B7%20target%2095%20%25%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%2C%7B%22refId%22%3A%22B%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22%28100%20%2A%20sum%28increase%28http_server_requests_seconds_bucket%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%2C%20uri%21~%5C%22%2Fapi%2F.%2A%7C%2Fdiscord%2F.%2A%7C%2Factuator.%2A%7C.%2A%2Fnotifications%2Fstream%5C%22%2C%20le%3D%5C%222.0%5C%22%7D%5B%24__range%5D%29%29%5Cn%20%20%2F%20%28sum%28increase%28http_server_requests_seconds_count%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%2C%20uri%21~%5C%22%2Fapi%2F.%2A%7C%2Fdiscord%2F.%2A%7C%2Factuator.%2A%7C.%2A%2Fnotifications%2Fstream%5C%22%7D%5B%24__range%5D%29%29%20%3E%200%29%29%5Cn%20%20or%20vector%28100%29%22%2C%22legendFormat%22%3A%22%E2%89%A4%202%20s%20%C2%B7%20target%2090%20%25%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%2C%7B%22refId%22%3A%22C%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22%28100%20%2A%20sum%28increase%28http_server_requests_seconds_bucket%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%2C%20uri%21~%5C%22%2Fapi%2F.%2A%7C%2Fdiscord%2F.%2A%7C%2Factuator.%2A%7C.%2A%2Fnotifications%2Fstream%5C%22%2C%20le%3D%5C%225.0%5C%22%7D%5B%24__range%5D%29%29%5Cn%20%20%2F%20%28sum%28increase%28http_server_requests_seconds_count%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%2C%20uri%21~%5C%22%2Fapi%2F.%2A%7C%2Fdiscord%2F.%2A%7C%2Factuator.%2A%7C.%2A%2Fnotifications%2Fstream%5C%22%7D%5B%24__range%5D%29%29%20%3E%200%29%29%5Cn%20%20or%20vector%28100%29%22%2C%22legendFormat%22%3A%22%E2%89%A4%205%20s%20%C2%B7%20target%20100%20%25%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D",
+              "targetBlank": false
+            }
+          ]
         },
         "overrides": [
           {
@@ -706,7 +720,14 @@
           "decimals": 1,
           "min": 80,
           "max": 100,
-          "noValue": "no requests"
+          "noValue": "no requests",
+          "links": [
+            {
+              "title": "Explore SLA API",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22%28100%20%2A%20sum%28increase%28http_server_requests_seconds_bucket%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%2C%20uri%3D~%5C%22%2Fapi%2F.%2A%5C%22%2C%20le%3D%5C%221.5%5C%22%7D%5B%24__range%5D%29%29%5Cn%20%20%2F%20%28sum%28increase%28http_server_requests_seconds_count%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%2C%20uri%3D~%5C%22%2Fapi%2F.%2A%5C%22%7D%5B%24__range%5D%29%29%20%3E%200%29%29%5Cn%20%20or%20vector%28100%29%22%2C%22legendFormat%22%3A%22%E2%89%A4%201.5%20s%20%C2%B7%20target%2095%20%25%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%2C%7B%22refId%22%3A%22B%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22%28100%20%2A%20sum%28increase%28http_server_requests_seconds_bucket%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%2C%20uri%3D~%5C%22%2Fapi%2F.%2A%5C%22%2C%20le%3D%5C%222.0%5C%22%7D%5B%24__range%5D%29%29%5Cn%20%20%2F%20%28sum%28increase%28http_server_requests_seconds_count%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%2C%20uri%3D~%5C%22%2Fapi%2F.%2A%5C%22%7D%5B%24__range%5D%29%29%20%3E%200%29%29%5Cn%20%20or%20vector%28100%29%22%2C%22legendFormat%22%3A%22%E2%89%A4%202%20s%20%C2%B7%20target%2090%20%25%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%2C%7B%22refId%22%3A%22C%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22%28100%20%2A%20sum%28increase%28http_server_requests_seconds_bucket%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%2C%20uri%3D~%5C%22%2Fapi%2F.%2A%5C%22%2C%20le%3D%5C%225.0%5C%22%7D%5B%24__range%5D%29%29%5Cn%20%20%2F%20%28sum%28increase%28http_server_requests_seconds_count%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%2C%20uri%3D~%5C%22%2Fapi%2F.%2A%5C%22%7D%5B%24__range%5D%29%29%20%3E%200%29%29%5Cn%20%20or%20vector%28100%29%22%2C%22legendFormat%22%3A%22%E2%89%A4%205%20s%20%C2%B7%20target%20100%20%25%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D",
+              "targetBlank": false
+            }
+          ]
         },
         "overrides": [
           {
@@ -882,7 +903,14 @@
           "decimals": 1,
           "min": 80,
           "max": 100,
-          "noValue": "no requests"
+          "noValue": "no requests",
+          "links": [
+            {
+              "title": "Explore SLA Discord",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22%28100%20%2A%20sum%28increase%28http_server_requests_seconds_bucket%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%2C%20uri%3D~%5C%22%2Fdiscord%2F.%2A%5C%22%2C%20le%3D%5C%221.5%5C%22%7D%5B%24__range%5D%29%29%5Cn%20%20%2F%20%28sum%28increase%28http_server_requests_seconds_count%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%2C%20uri%3D~%5C%22%2Fdiscord%2F.%2A%5C%22%7D%5B%24__range%5D%29%29%20%3E%200%29%29%5Cn%20%20or%20vector%28100%29%22%2C%22legendFormat%22%3A%22%E2%89%A4%201.5%20s%20%C2%B7%20target%2095%20%25%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%2C%7B%22refId%22%3A%22B%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22%28100%20%2A%20sum%28increase%28http_server_requests_seconds_bucket%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%2C%20uri%3D~%5C%22%2Fdiscord%2F.%2A%5C%22%2C%20le%3D%5C%222.0%5C%22%7D%5B%24__range%5D%29%29%5Cn%20%20%2F%20%28sum%28increase%28http_server_requests_seconds_count%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%2C%20uri%3D~%5C%22%2Fdiscord%2F.%2A%5C%22%7D%5B%24__range%5D%29%29%20%3E%200%29%29%5Cn%20%20or%20vector%28100%29%22%2C%22legendFormat%22%3A%22%E2%89%A4%202%20s%20%C2%B7%20target%2090%20%25%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%2C%7B%22refId%22%3A%22C%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22%28100%20%2A%20sum%28increase%28http_server_requests_seconds_bucket%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%2C%20uri%3D~%5C%22%2Fdiscord%2F.%2A%5C%22%2C%20le%3D%5C%225.0%5C%22%7D%5B%24__range%5D%29%29%5Cn%20%20%2F%20%28sum%28increase%28http_server_requests_seconds_count%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%2C%20uri%3D~%5C%22%2Fdiscord%2F.%2A%5C%22%7D%5B%24__range%5D%29%29%20%3E%200%29%29%5Cn%20%20or%20vector%28100%29%22%2C%22legendFormat%22%3A%22%E2%89%A4%205%20s%20%C2%B7%20target%20100%20%25%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D",
+              "targetBlank": false
+            }
+          ]
         },
         "overrides": [
           {
@@ -1066,7 +1094,14 @@
           },
           "color": {
             "mode": "palette-classic"
-          }
+          },
+          "links": [
+            {
+              "title": "Explore Memory",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22sum%20by%20%28pod%29%20%28container_memory_working_set_bytes%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20container%3D%5C%22microservice%5C%22%2C%20pod%3D~%5C%22${job}-%5B0-9a-f%5D%2B-%5Ba-z0-9%5D%2B%5C%22%7D%29%22%2C%22legendFormat%22%3A%22%7B%7Bpod%7D%7D%20working%20set%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%2C%7B%22refId%22%3A%22B%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22sum%20by%20%28pod%29%20%28jvm_memory_used_bytes%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%2C%20area%3D%5C%22heap%5C%22%7D%29%22%2C%22legendFormat%22%3A%22%7B%7Bpod%7D%7D%20heap%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%2C%7B%22refId%22%3A%22C%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22max%28kube_pod_container_resource_requests%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20container%3D%5C%22microservice%5C%22%2C%20pod%3D~%5C%22${job}-%5B0-9a-f%5D%2B-%5Ba-z0-9%5D%2B%5C%22%2C%20resource%3D%5C%22memory%5C%22%7D%29%22%2C%22legendFormat%22%3A%22request%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%2C%7B%22refId%22%3A%22D%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22max%28kube_pod_container_resource_limits%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20container%3D%5C%22microservice%5C%22%2C%20pod%3D~%5C%22${job}-%5B0-9a-f%5D%2B-%5Ba-z0-9%5D%2B%5C%22%2C%20resource%3D%5C%22memory%5C%22%7D%29%22%2C%22legendFormat%22%3A%22limit%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D",
+              "targetBlank": false
+            }
+          ]
         },
         "overrides": [
           {
@@ -1354,7 +1389,14 @@
           "color": {
             "mode": "fixed",
             "fixedColor": "text"
-          }
+          },
+          "links": [
+            {
+              "title": "Explore Pod / node of ${pod}",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22B%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22max%20by%20%28node%29%20%28kube_pod_info%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20pod%3D~%5C%22${pod}%5C%22%7D%29%22%2C%22legendFormat%22%3A%22%7B%7Bnode%7D%7D%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D",
+              "targetBlank": false
+            }
+          ]
         },
         "overrides": [
           {
@@ -1457,7 +1499,14 @@
           },
           "color": {
             "mode": "thresholds"
-          }
+          },
+          "links": [
+            {
+              "title": "Explore Status of ${pod}",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22min%28kube_pod_container_status_ready%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20pod%3D~%5C%22${pod}%5C%22%7D%29%22%2C%22legendFormat%22%3A%22%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D",
+              "targetBlank": false
+            }
+          ]
         },
         "overrides": []
       },
@@ -1532,7 +1581,14 @@
           "color": {
             "mode": "thresholds"
           },
-          "decimals": 0
+          "decimals": 0,
+          "links": [
+            {
+              "title": "Explore Restarts of ${pod}",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22sum%28kube_pod_container_status_restarts_total%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20pod%3D~%5C%22${pod}%5C%22%7D%29%22%2C%22legendFormat%22%3A%22%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D",
+              "targetBlank": false
+            }
+          ]
         },
         "overrides": []
       },
@@ -1602,7 +1658,14 @@
           "color": {
             "mode": "palette-classic"
           },
-          "decimals": 3
+          "decimals": 3,
+          "links": [
+            {
+              "title": "Explore CPU (cores) of ${pod}",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22sum%28rate%28container_cpu_usage_seconds_total%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20pod%3D~%5C%22${pod}%5C%22%2C%20container%21%3D%5C%22%5C%22%2C%20container%21%3D%5C%22POD%5C%22%7D%5B%24__rate_interval%5D%29%29%22%2C%22legendFormat%22%3A%22cores%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D",
+              "targetBlank": false
+            }
+          ]
         },
         "overrides": []
       },
@@ -1675,7 +1738,14 @@
           },
           "decimals": 0,
           "min": 0,
-          "max": 100
+          "max": 100,
+          "links": [
+            {
+              "title": "Explore Memory (% of limit) of ${pod}",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22100%20%2A%20sum%28container_memory_working_set_bytes%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20pod%3D~%5C%22${pod}%5C%22%2C%20container%21%3D%5C%22%5C%22%2C%20container%21%3D%5C%22POD%5C%22%7D%29%20%2F%20sum%28kube_pod_container_resource_limits%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20pod%3D~%5C%22${pod}%5C%22%2C%20resource%3D%5C%22memory%5C%22%7D%29%22%2C%22legendFormat%22%3A%22memory%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D",
+              "targetBlank": false
+            }
+          ]
         },
         "overrides": []
       },
@@ -1751,7 +1821,14 @@
           },
           "decimals": 0,
           "min": 0,
-          "max": 100
+          "max": 100,
+          "links": [
+            {
+              "title": "Explore DB pool (%) of ${pod}",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22100%20%2A%20sum%28hikaricp_connections_active%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20pod%3D~%5C%22${pod}%5C%22%7D%29%20%2F%20sum%28hikaricp_connections_max%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20pod%3D~%5C%22${pod}%5C%22%7D%29%22%2C%22legendFormat%22%3A%22pool%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D",
+              "targetBlank": false
+            }
+          ]
         },
         "overrides": []
       },
@@ -1834,7 +1911,14 @@
           "color": {
             "mode": "thresholds"
           },
-          "noValue": "–"
+          "noValue": "–",
+          "links": [
+            {
+              "title": "Explore AMQP of ${pod}",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22sum%28rabbitmq_connections%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20pod%3D~%5C%22${pod}%5C%22%7D%29%22%2C%22legendFormat%22%3A%22Connections%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%2C%7B%22refId%22%3A%22B%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22sum%28rabbitmq_channels%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20pod%3D~%5C%22${pod}%5C%22%7D%29%22%2C%22legendFormat%22%3A%22Channels%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D",
+              "targetBlank": false
+            }
+          ]
         },
         "overrides": [
           {
@@ -1935,7 +2019,14 @@
             "mode": "fixed",
             "fixedColor": "text"
           },
-          "noValue": "–"
+          "noValue": "–",
+          "links": [
+            {
+              "title": "Explore Version / started of ${pod}",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22max%20by%20%28version%29%20%28label_replace%28kube_pod_container_info%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20pod%3D~%5C%22${pod}%5C%22%2C%20container%21~%5C%22.%2Aexporter.%2A%5C%22%7D%2C%20%5C%22version%5C%22%2C%20%5C%22%241%5C%22%2C%20%5C%22image_spec%5C%22%2C%20%5C%22%5B%5E%40%5D%2A%3A%28%5B%5E%3A%40%5D%2B%29%28%40.%2A%29%3F%5C%22%29%29%22%2C%22legendFormat%22%3A%22%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%2C%7B%22refId%22%3A%22B%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22max%28kube_pod_start_time%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20pod%3D~%5C%22${pod}%5C%22%7D%29%20%2A%201000%22%2C%22legendFormat%22%3A%22%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D",
+              "targetBlank": false
+            }
+          ]
         },
         "overrides": [
           {
@@ -2175,7 +2266,14 @@
           "color": {
             "mode": "fixed",
             "fixedColor": "text"
-          }
+          },
+          "links": [
+            {
+              "title": "Explore Pod / node of ${infra}",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22B%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22max%20by%20%28node%29%20%28kube_pod_info%7Bnamespace%3D~%5C%22torganized-play%7Cmessaging%5C%22%2C%20pod%3D~%5C%22${infra}%5C%22%7D%29%22%2C%22legendFormat%22%3A%22%7B%7Bnode%7D%7D%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D",
+              "targetBlank": false
+            }
+          ]
         },
         "overrides": [
           {
@@ -2290,7 +2388,14 @@
           },
           "color": {
             "mode": "thresholds"
-          }
+          },
+          "links": [
+            {
+              "title": "Explore Status / role of ${infra}",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22min%28kube_pod_container_status_ready%7Bnamespace%3D~%5C%22torganized-play%7Cmessaging%5C%22%2C%20pod%3D~%5C%22${infra}%5C%22%7D%29%22%2C%22legendFormat%22%3A%22Status%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%2C%7B%22refId%22%3A%22B%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22max%28cnpg_pg_replication_in_recovery%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20pod%3D~%5C%22${infra}%5C%22%7D%29%20or%20max%280%20%2A%20redis_instance_info%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20pod%3D~%5C%22${infra}%5C%22%2C%20role%3D%5C%22master%5C%22%7D%29%20or%20max%280%20%2A%20redis_instance_info%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20pod%3D~%5C%22${infra}%5C%22%2C%20role%21%3D%5C%22master%5C%22%7D%20%2B%201%29%20or%20vector%28-1%29%22%2C%22legendFormat%22%3A%22Role%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D",
+              "targetBlank": false
+            }
+          ]
         },
         "overrides": [
           {
@@ -2409,7 +2514,14 @@
           "color": {
             "mode": "thresholds"
           },
-          "decimals": 0
+          "decimals": 0,
+          "links": [
+            {
+              "title": "Explore Restarts of ${infra}",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22sum%28kube_pod_container_status_restarts_total%7Bnamespace%3D~%5C%22torganized-play%7Cmessaging%5C%22%2C%20pod%3D~%5C%22${infra}%5C%22%7D%29%22%2C%22legendFormat%22%3A%22%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D",
+              "targetBlank": false
+            }
+          ]
         },
         "overrides": []
       },
@@ -2479,7 +2591,14 @@
           "color": {
             "mode": "palette-classic"
           },
-          "decimals": 3
+          "decimals": 3,
+          "links": [
+            {
+              "title": "Explore CPU (cores) of ${infra}",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22sum%28rate%28container_cpu_usage_seconds_total%7Bnamespace%3D~%5C%22torganized-play%7Cmessaging%5C%22%2C%20pod%3D~%5C%22${infra}%5C%22%2C%20container%21%3D%5C%22%5C%22%2C%20container%21%3D%5C%22POD%5C%22%7D%5B%24__rate_interval%5D%29%29%22%2C%22legendFormat%22%3A%22cores%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D",
+              "targetBlank": false
+            }
+          ]
         },
         "overrides": []
       },
@@ -2552,7 +2671,14 @@
           },
           "decimals": 0,
           "min": 0,
-          "max": 100
+          "max": 100,
+          "links": [
+            {
+              "title": "Explore Memory (% of limit) of ${infra}",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22100%20%2A%20sum%28container_memory_working_set_bytes%7Bnamespace%3D~%5C%22torganized-play%7Cmessaging%5C%22%2C%20pod%3D~%5C%22${infra}%5C%22%2C%20container%21%3D%5C%22%5C%22%2C%20container%21%3D%5C%22POD%5C%22%7D%29%20%2F%20sum%28kube_pod_container_resource_limits%7Bnamespace%3D~%5C%22torganized-play%7Cmessaging%5C%22%2C%20pod%3D~%5C%22${infra}%5C%22%2C%20resource%3D%5C%22memory%5C%22%7D%29%22%2C%22legendFormat%22%3A%22memory%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D",
+              "targetBlank": false
+            }
+          ]
         },
         "overrides": []
       },
@@ -2619,7 +2745,14 @@
             "fixedColor": "blue"
           },
           "decimals": 0,
-          "noValue": "–"
+          "noValue": "–",
+          "links": [
+            {
+              "title": "Explore Connections of ${infra}",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22sum%28cnpg_backends_total%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20pod%3D~%5C%22${infra}%5C%22%7D%29%20or%20sum%28redis_connected_clients%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20pod%3D~%5C%22${infra}%5C%22%7D%29%20or%20sum%28rabbitmq_connections%7Bnamespace%3D%5C%22messaging%5C%22%2C%20pod%3D~%5C%22${infra}%5C%22%7D%29%22%2C%22legendFormat%22%3A%22%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D",
+              "targetBlank": false
+            }
+          ]
         },
         "overrides": []
       },
@@ -2701,7 +2834,14 @@
             "mode": "fixed",
             "fixedColor": "text"
           },
-          "noValue": "–"
+          "noValue": "–",
+          "links": [
+            {
+              "title": "Explore Version / started of ${infra}",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22max%20by%20%28version%29%20%28label_replace%28kube_pod_container_info%7Bnamespace%3D~%5C%22torganized-play%7Cmessaging%5C%22%2C%20pod%3D~%5C%22${infra}%5C%22%2C%20container%21~%5C%22.%2Aexporter.%2A%5C%22%7D%2C%20%5C%22version%5C%22%2C%20%5C%22%241%5C%22%2C%20%5C%22image_spec%5C%22%2C%20%5C%22%5B%5E%40%5D%2A%3A%28%5B%5E%3A%40%5D%2B%29%28%40.%2A%29%3F%5C%22%29%29%22%2C%22legendFormat%22%3A%22%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%2C%7B%22refId%22%3A%22B%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22max%28kube_pod_start_time%7Bnamespace%3D~%5C%22torganized-play%7Cmessaging%5C%22%2C%20pod%3D~%5C%22${infra}%5C%22%7D%29%20%2A%201000%22%2C%22legendFormat%22%3A%22%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D",
+              "targetBlank": false
+            }
+          ]
         },
         "overrides": [
           {
@@ -2861,7 +3001,14 @@
             ]
           },
           "decimals": 0,
-          "min": 0
+          "min": 0,
+          "links": [
+            {
+              "title": "Explore Database connection pool (Hikari)",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22sum%28hikaricp_connections_active%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%7D%29%22%2C%22legendFormat%22%3A%22active%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%2C%7B%22refId%22%3A%22B%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22sum%28hikaricp_connections_idle%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%7D%29%22%2C%22legendFormat%22%3A%22idle%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%2C%7B%22refId%22%3A%22C%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22sum%28hikaricp_connections_pending%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%7D%29%22%2C%22legendFormat%22%3A%22pending%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%2C%7B%22refId%22%3A%22D%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22sum%28hikaricp_connections_max%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%7D%29%22%2C%22legendFormat%22%3A%22max%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D",
+              "targetBlank": false
+            }
+          ]
         },
         "overrides": [
           {
@@ -3030,7 +3177,14 @@
             ]
           },
           "decimals": 0,
-          "min": 0
+          "min": 0,
+          "links": [
+            {
+              "title": "Explore Active sessions by sign-in",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22max%28torg_codex_sessions_active_auth%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%2C%20auth%3D%5C%22free-tier%5C%22%7D%29%22%2C%22legendFormat%22%3A%22free%20tier%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%2C%7B%22refId%22%3A%22B%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22max%28torg_codex_sessions_active_auth%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%2C%20auth%3D%5C%22api-key%5C%22%7D%29%22%2C%22legendFormat%22%3A%22DriveThruRPG%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%2C%7B%22refId%22%3A%22C%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22max%28torg_codex_sessions_active_auth%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%2C%20auth%3D%5C%22oidc%5C%22%7D%29%22%2C%22legendFormat%22%3A%22OIDC%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%2C%7B%22refId%22%3A%22D%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22max%28torg_codex_sessions_active%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%7D%29%22%2C%22legendFormat%22%3A%22max%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D",
+              "targetBlank": false
+            }
+          ]
         },
         "overrides": [
           {
@@ -3158,7 +3312,14 @@
           "color": {
             "mode": "palette-classic"
           },
-          "decimals": 0
+          "decimals": 0,
+          "links": [
+            {
+              "title": "Explore HTTP requests by status",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22sum%20by%20%28status%29%20%28increase%28http_server_requests_seconds_count%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%2C%20uri%21~%5C%22%2Factuator.%2A%7C.%2A%2Fnotifications%2Fstream%5C%22%7D%5B%24__interval%5D%29%29%22%2C%22legendFormat%22%3A%22%7B%7Bstatus%7D%7D%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D",
+              "targetBlank": false
+            }
+          ]
         },
         "overrides": [
           {
@@ -3327,7 +3488,14 @@
           "color": {
             "mode": "thresholds"
           },
-          "noValue": "No stream"
+          "noValue": "No stream",
+          "links": [
+            {
+              "title": "Explore Cluster event stream",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22max%28rabbitmq_detailed_queue_consumers%7Bvhost%3D%5C%22torganized-play%5C%22%2C%20queue%3D%5C%22${stream}%5C%22%7D%29%20-%20sum%28kube_pod_status_phase%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20pod%3D~%5C%22${job}-%5B0-9a-f%5D%2B-%5Ba-z0-9%5D%2B%5C%22%2C%20phase%3D%5C%22Running%5C%22%7D%29%22%2C%22legendFormat%22%3A%22%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D",
+              "targetBlank": false
+            }
+          ]
         },
         "overrides": []
       },
@@ -3397,7 +3565,14 @@
             "mode": "fixed",
             "fixedColor": "blue"
           },
-          "decimals": 0
+          "decimals": 0,
+          "links": [
+            {
+              "title": "Explore Messages in the stream",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22max%28rabbitmq_detailed_queue_messages%7Bvhost%3D%5C%22torganized-play%5C%22%2C%20queue%3D%5C%22${stream}%5C%22%7D%29%22%2C%22legendFormat%22%3A%22%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D",
+              "targetBlank": false
+            }
+          ]
         },
         "overrides": []
       },
@@ -3478,7 +3653,14 @@
           "decimals": 1,
           "min": 0,
           "max": 100,
-          "noValue": "no Redis"
+          "noValue": "no Redis",
+          "links": [
+            {
+              "title": "Explore Redis memory",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22100%20%2A%20max%28redis_memory_used_bytes%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}-redis%5C%22%7D%29%20%2F%20max%28redis_memory_max_bytes%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}-redis%5C%22%7D%29%22%2C%22legendFormat%22%3A%22memory%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D",
+              "targetBlank": false
+            }
+          ]
         },
         "overrides": []
       },
@@ -3567,7 +3749,14 @@
               "tooltip": false,
               "viz": false
             }
-          }
+          },
+          "links": [
+            {
+              "title": "Explore Redis reads",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22100%20%2A%20sum%28increase%28redis_keyspace_hits_total%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}-redis%5C%22%7D%5B%24__range%5D%29%29%20%2F%20%28%28sum%28increase%28redis_keyspace_hits_total%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}-redis%5C%22%7D%5B%24__range%5D%29%29%20%2B%20sum%28increase%28redis_keyspace_misses_total%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}-redis%5C%22%7D%5B%24__range%5D%29%29%29%20%3E%200%29%22%2C%22legendFormat%22%3A%22hits%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%2C%7B%22refId%22%3A%22B%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22100%20%2A%20sum%28increase%28redis_keyspace_misses_total%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}-redis%5C%22%7D%5B%24__range%5D%29%29%20%2F%20%28%28sum%28increase%28redis_keyspace_hits_total%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}-redis%5C%22%7D%5B%24__range%5D%29%29%20%2B%20sum%28increase%28redis_keyspace_misses_total%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}-redis%5C%22%7D%5B%24__range%5D%29%29%29%20%3E%200%29%22%2C%22legendFormat%22%3A%22misses%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D",
+              "targetBlank": false
+            }
+          ]
         },
         "overrides": [
           {
@@ -3680,7 +3869,7 @@
       },
       "gridPos": {
         "h": 5,
-        "w": 4,
+        "w": 6,
         "x": 6,
         "y": 29
       },
@@ -3716,7 +3905,14 @@
           "color": {
             "mode": "palette-classic"
           },
-          "decimals": 0
+          "decimals": 0,
+          "links": [
+            {
+              "title": "Explore /error",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22sum%20by%20%28status%29%20%28increase%28http_server_requests_seconds_count%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%2C%20uri%3D%5C%22%2Ferror%5C%22%7D%5B%24__interval%5D%29%29%22%2C%22legendFormat%22%3A%22%7B%7Bstatus%7D%7D%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D",
+              "targetBlank": false
+            }
+          ]
         },
         "overrides": []
       },
@@ -3745,8 +3941,8 @@
       },
       "gridPos": {
         "h": 5,
-        "w": 8,
-        "x": 10,
+        "w": 6,
+        "x": 12,
         "y": 29
       },
       "targets": [
@@ -3781,7 +3977,14 @@
           "color": {
             "mode": "palette-classic-by-name"
           },
-          "decimals": 0
+          "decimals": 0,
+          "links": [
+            {
+              "title": "Explore Article views",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22sum%20by%20%28slug%29%20%28increase%28torg_codex_article_views_total%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%7D%5B%24__interval%5D%29%29%22%2C%22legendFormat%22%3A%22%7B%7Bslug%7D%7D%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D",
+              "targetBlank": false
+            }
+          ]
         },
         "overrides": []
       },
@@ -3857,7 +4060,14 @@
           "color": {
             "mode": "palette-classic"
           },
-          "decimals": 0
+          "decimals": 0,
+          "links": [
+            {
+              "title": "Explore items",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22sum%28increase%28torg_codex_catalog_usage_category_total%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%2C%20category%3D%5C%22items%5C%22%7D%5B%24__interval%5D%29%29%22%2C%22legendFormat%22%3A%22list%20views%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%2C%7B%22refId%22%3A%22B%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22sum%28increase%28torg_codex_catalog_usage_detail_total%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%2C%20category%3D%5C%22items%5C%22%7D%5B%24__interval%5D%29%29%22%2C%22legendFormat%22%3A%22detail%20views%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D",
+              "targetBlank": false
+            }
+          ]
         },
         "overrides": [
           {
@@ -3964,7 +4174,14 @@
           "color": {
             "mode": "palette-classic"
           },
-          "decimals": 0
+          "decimals": 0,
+          "links": [
+            {
+              "title": "Explore ${category}",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22${datasource}%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22sum%28increase%28torg_codex_catalog_usage_category_total%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%2C%20category%3D%5C%22${category}%5C%22%7D%5B%24__interval%5D%29%29%22%2C%22legendFormat%22%3A%22list%20views%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%2C%7B%22refId%22%3A%22B%22%2C%22datasource%22%3A%7B%22type%22%3A%22prometheus%22%2C%22uid%22%3A%22${datasource}%22%7D%2C%22editorMode%22%3A%22code%22%2C%22expr%22%3A%22sum%28increase%28torg_codex_catalog_usage_detail_total%7Bnamespace%3D%5C%22torganized-play%5C%22%2C%20job%3D%5C%22${job}%5C%22%2C%20category%3D%5C%22${category}%5C%22%7D%5B%24__interval%5D%29%29%22%2C%22legendFormat%22%3A%22detail%20views%22%2C%22range%22%3Atrue%2C%22instant%22%3Afalse%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D",
+              "targetBlank": false
+            }
+          ]
         },
         "overrides": [
           {
