@@ -18,11 +18,12 @@
 # and pushes the release images of the component. release-please then opens a pull request that moves the component
 # to the next -SNAPSHOT version, and this workflow merges it at once.
 #
-# The job uses the GITHUB_TOKEN of the run (project owner decision): the pull requests, tags, and releases it creates
-# start no other workflow. The merge of a release pull request is a push to main by a user, so it starts the usual
+# The job uses the installation token of the GitHub App of Paladins-Inn (project owner decision 2026-12-17), so the
+# pull requests, merges, and tags it creates start the usual workflows like those of a user: the checks run on the
+# release pull requests, and the merge of a snapshot pull request builds the snapshot artefacts. Until the
+# organisation variable RELEASE_APP_CLIENT_ID exists, the job falls back to the GITHUB_TOKEN, whose pull requests start
+# no workflow without approval. The merge of a release pull request is a push to main by a user, so it starts the usual
 # workflows (maven-packages.yml and the image workflows) with the release version.
-#
-# The repository setting "Allow GitHub Actions to create and approve pull requests" must be on.
 
 name: Release Please
 
@@ -55,12 +56,24 @@ jobs:
       dcis-data: ${{ steps.release.outputs['torg-data/dcis-data-schema--release_created'] || steps.release.outputs['torg-data/dcis-data-open--release_created'] }}
 
     steps:
+    # Installation token of the GitHub App of Paladins-Inn (organisation variable RELEASE_APP_CLIENT_ID, organisation
+    # secret RELEASE_APP_PRIVATE_KEY). Unlike the GITHUB_TOKEN, the pull requests, merges, and tags it creates start the
+    # usual workflows, without the approval that pull requests of the Actions bot need. While the variable is not set,
+    # the job falls back to the GITHUB_TOKEN.
+    - name: Create the token of the release app
+      id: app-token
+      if: vars.RELEASE_APP_CLIENT_ID != ''
+      uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+      with:
+        client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+        private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+
     # Pinned to the commit of v5.0.3 (bundles release-please 17.12).
     - name: Release Please
       id: release
       uses: googleapis/release-please-action@551209b7dd10cb61b2fbcdce28aa097d1e689759 # v5.0.3
       with:
-        token: ${{ secrets.GITHUB_TOKEN }}
+        token: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
         config-file: release-please-config.json
         manifest-file: .release-please-manifest.json
 
@@ -70,9 +83,11 @@ jobs:
     # A merge with the GITHUB_TOKEN starts no other workflow: the snapshot artefacts follow with the next push to main.
     - name: Merge the snapshot pull requests
       env:
-        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        GH_TOKEN: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
+        # The pull requests come from the app if its token exists, otherwise from the Actions bot.
+        PR_AUTHOR: ${{ steps.app-token.outputs.app-slug && format('app/{0}', steps.app-token.outputs.app-slug) || 'app/github-actions' }}
       run: |
-        gh pr list --repo "${GITHUB_REPOSITORY}" --state open --author 'app/github-actions' \
+        gh pr list --repo "${GITHUB_REPOSITORY}" --state open --author "${PR_AUTHOR}" \
             --json number,title,headRefName \
             --jq '.[] | select(.headRefName | startswith("release-please--")) | select(.title | endswith("-SNAPSHOT")) | .number' \
           | while read -r pr; do
