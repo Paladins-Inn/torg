@@ -276,16 +276,18 @@ tests set the schema in their configuration.
 . **Data source.** The loads are generated from an export of the production database and reconciled with the old
   load files. The export is a set of CSV files with a header row, one for each table, with the rows ordered by all
   columns.
-. **Open and closed.** What the free tier displays is open data and lives in `<system>-data-open`. The free tier is
-  the product `core-rulebook` (`OwnedProducts.FREE_TIER`) and shows what an anonymous reader sees. Everything else is
-  closed data and lives in `<system>-data-closed`. The following table gives the rule for every kind of row.
+. **Open and closed.** The open data in `<system>-data-open` holds only the really free data: the entries of the free
+  tier with their child rows, and the publications as a public listing, so that the reader can show them. The free
+  tier is the product `core-rulebook` (`OwnedProducts.FREE_TIER`). The open data holds no purchase teasers.
+  Everything else is closed data and lives in `<system>-data-closed`. The following table gives the rule for every
+  kind of row.
 . **Files of the new chain.** The chain has these changesets: `2026-12-17-001-baseline.yaml` in
   `codex-data-schema`, the `torg-images` include in `codex-data-schema`, `2026-12-17-003-migrate.yaml` (open loads)
   in `codex-data-open`, and `2026-12-17-004-migrate.yaml` (closed loads), `2026-12-17-005-migrate.yaml` (full text
-  of censored open values), and `2026-12-17-006-migrate.yaml` (full content of the teaser rows) in
-  `codex-data-closed`. The masters are
+  of censored open values) in `codex-data-closed`. The masters are
   `codex-schema.changelog-master.yaml` (baseline and `torg-images`), `codex-open.changelog-master.yaml` (schema
-  and `003`), and `codex-closed.changelog-master.yaml` (schema and `003` to `006`).
+  and `003`), and `codex-closed.changelog-master.yaml` (the open master, `004`, and `005`). The teaser changeset
+  `2026-12-17-006-migrate.yaml` was retired on 2026-12-17 before it reached a shared database.
 . **One file per table.** The closed data is one load file for each table, not one directory for each publication.
   The export does not record from which publication a row came, and many rows belong to several publications.
   Future loads MAY use a directory for each publication ({adr-037}).
@@ -304,20 +306,15 @@ tests set the schema in their configuration.
 | Row | Rule
 
 | Entry
-| Fully open when its products contain `core-rulebook`.
-
-| Teaser entry
-| Open with only the teaser columns `id`, `name`, `slug` (cosms), `slug_seed`, and the `*_products` rows. All other
-columns are `NULL`, or a neutral placeholder for `NOT NULL` columns: `editorial_revision = 0`, and `false` for
-`torg_perk.contradiction`, `torg_race.major`, `torg_threat.unique`, and `torg_vehicle.unique`. The changeset
-`2026-12-17-006-migrate` restores the content.
+| Open when its products contain `core-rulebook`. Every other entry is closed, with all its columns and its
+`*_products` rows: the open data holds no purchase teasers.
 
 | Child row
-| Open only under a fully open parent. Child rows are cosms, axioms, skills, unlocking perks, attribute limits, and
+| Open only under an open parent. Child rows are cosms, axioms, skills, unlocking perks, attribute limits, and
 threat tables.
 
 | Link row
-| Open only when both sides are fully open. Link rows are list entries, vehicle weaponry, and entry tags.
+| Open only when both sides are open. Link rows are list entries, vehicle weaponry, and entry tags.
 
 | Publication, product id, tag
 | Always open.
@@ -530,6 +527,11 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-17
+| Project owner decision: the open data holds no purchase teasers, only the entries of the free tier and the
+publications as a public listing. Teaser entries are closed data; the changeset `2026-12-17-006-migrate` is retired,
+and `003` and `004` were generated again before the chain reached a shared database other than `torg-codex-ng-dev`,
+which is rebuilt. Tags stay a public listing, and decks follow `DeckAccessPolicy`.
 | 2026-12-17
 | Project owner decision: `<system>-data-test` has the version of `<system>-root` instead of the schema version, so
 new test data needs no schema release.

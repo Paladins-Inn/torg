@@ -317,8 +317,9 @@ none before the switch, so nothing has to be kept. The new chain has the followi
   author `codex`.
 . The changelog of `torg-images`, included by the schema master.
 . The open loads `2026-12-17-003-migrate.yaml` in `codex-data-open`.
-. The closed loads `2026-12-17-004-migrate.yaml`, the full text of censored open values `2026-12-17-005-migrate.yaml`,
-  and the full content of the teaser rows `2026-12-17-006-migrate.yaml` in `codex-data-closed`.
+. The closed loads `2026-12-17-004-migrate.yaml` and the full text of censored open values
+  `2026-12-17-005-migrate.yaml` in `codex-data-closed`. The open data holds no purchase teasers, so the former teaser
+  changeset `2026-12-17-006-migrate.yaml` is retired ({adr-047}).
 
 The loads are generated from an export of the production database, one file for each table. No changeset has a
 `MARK_RAN` precondition or a `sqlCheck` on an old changeset, because all changesets run on an empty database. The
@@ -326,8 +327,8 @@ chain has no contract changeset: the baseline never creates `torg_article`, so t
 compares the new data byte for byte with the old production database. The scope checks of the data modules count rows.
 
 The masters are `codex-schema.changelog-master.yaml` (baseline and `torg-images`),
-`codex-open.changelog-master.yaml` (schema and `003`), and `codex-closed.changelog-master.yaml` (schema and `003` to
-`006`).
+`codex-open.changelog-master.yaml` (schema and `003`), and `codex-closed.changelog-master.yaml` (the open master,
+`004`, and `005`).
 
 The old chain is retired with the old databases. This is a one-time exception to the immutability of applied
 changesets. The new chain starts on empty databases, and from then on every applied changeset is immutable again.

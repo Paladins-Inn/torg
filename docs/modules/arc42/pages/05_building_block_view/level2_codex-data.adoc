@@ -154,9 +154,9 @@ and the images that they build.
 
 | `codex-data-open`
 | The open master `codex-open.changelog-master.yaml` and the open loads `2026-12-17-003-migrate.yaml`: the
-  publications, the tags, the fully open entries (their products include `core-rulebook`), the teaser rows of all
-  other entries (only their name, slug, and products), the child and link rows of the fully open entries, and the
-  free-tier text of censored values. It also holds the credits article `credits.md`. Decks are closed data and are not
+  publications and the tags as public listings, the entries of the free tier (their products include
+  `core-rulebook`), their child and link rows, and the free-tier text of censored values. It holds no purchase
+  teasers. It also holds the credits article `credits.md`. Decks are closed data and are not
   part of it.
 | `quay.io/paladinsinn/codex-data-open`: `/data/db/` (the master, the load changeset, the CSV files, and the CLOB
   files), `/data/articles/credits.md`, and `/data/torg-data.yaml` (the data version and the compatible versions of
@@ -181,12 +181,12 @@ the web layer. The following table lists them.
   exists. The list of identities is append-only.
 
 | `OpenDataScopeIT`
-| The row counts of every table, the number of fully open and teaser rows of every entry table, the teaser columns, and
-  the rule that child and link rows exist only under fully open entries. The schema has no `torg_article`, and no deck
+| The row counts of every table, the number of open entries of every entry table, that no teaser row exists, and the
+  rule that child and link rows exist only under open entries. The schema has no `torg_article`, and no deck
   is loaded.
 
 | `FreeTierReadingIT`
-| An anonymous caller reads every fully open entry in full and every teaser row as a teaser only. No entry lacks
+| An anonymous caller reads every open entry in full, and the open data holds no teaser row. No entry lacks
   products, and no list refers to an entry that the caller cannot read.
 
 | `OpenDataImportIT`
