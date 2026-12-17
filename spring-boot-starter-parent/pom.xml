@@ -77,7 +77,7 @@
     <wiremock.version>3.13.2</wiremock.version>
     <bootstrap.version>5.3.9</bootstrap.version>
     <bootstrap-icons.version>1.13.2</bootstrap-icons.version>
-    <htmx.version>2.0.8</htmx.version>
+    <htmx.version>4.0.2</htmx.version>
     <!-- Pinned local Markdown source editor for the admin UI (ADR-026); never loaded from a CDN. -->
     <easymde.version>2.21.0</easymde.version>
     <tom-select.version>2.7.0</tom-select.version>
