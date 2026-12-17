@@ -26,7 +26,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Applies the test master to an empty database: the schema keeps its recorded file names, the synthetic data follows with the expected counts (ADR-047).
+ * Applies the test master to an empty database: the schema baseline comes first, the synthetic data follows with the expected counts (ADR-047).
  */
 @Testcontainers
 class SyntheticDataMasterIT {
@@ -53,13 +53,9 @@ class SyntheticDataMasterIT {
         }
         try (Connection connection = connect()) {
 
-            // The file names are the ones the DCIS application recorded before the split (ADR-047).
+            // The schema baseline comes first (ADR-047).
             assertThat(strings(connection, "SELECT filename FROM databasechangelog ORDER BY orderexecuted"))
-                    .startsWith(
-                            "db/changelog/2026-12-12-001-expand.yaml",
-                            "db/changelog/2026-12-14-001-expand.yaml",
-                            "db/changelog/2026-12-14-002-migrate.yaml",
-                            "db/changelog/2026-12-14-003-contract.yaml");
+                    .startsWith("db/changelog/2026-12-17-001-baseline.yaml");
 
             List<String> files = strings(connection, "SELECT filename FROM databasechangelog ORDER BY orderexecuted");
             assertThat(files.getLast()).isEqualTo("db/changelog/dcis-data-test-version.yaml");

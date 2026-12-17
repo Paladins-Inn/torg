@@ -1,0 +1,19 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Schema baseline of DCIS (ADR-047): the final schema of the retired chain 2026-12-12-001-expand to
+# 2026-12-14-003-contract as one changeset. DCIS was never deployed, so the baseline always runs on an empty database.
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-17-001-baseline
+      author: codex
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: dcis-data-schema-2.0.0
+      comment: Creates the schema of DCIS (dcis_operative, dcis_operative_history) without torg_image (torg-images changelog).
+      changes:
+        - sqlFile:
+            path: 2026-12-17-001-baseline.sql
+            relativeToChangelogFile: true
+            encoding: UTF-8
+            splitStatements: true
+            stripComments: true
+            endDelimiter: ;

@@ -65,10 +65,8 @@ class DcisPersistenceIT {
     @Test
     void liquibaseCreatedTheBaselineSchema() {
         assertThat(jdbc.queryForObject(
-                "SELECT count(*) FROM databasechangelog WHERE author = 'codex' AND id IN ("
-                        + "'2026-12-12-001-expand', '2026-12-14-001-expand', '2026-12-14-002-migrate',"
-                        + " '2026-12-14-003-contract')",
-                Integer.class)).isEqualTo(4);
+                "SELECT count(*) FROM databasechangelog WHERE author = 'codex' AND id = '2026-12-17-001-baseline'",
+                Integer.class)).isEqualTo(1);
         assertThat(jdbc.queryForList(
                 "SELECT column_name FROM information_schema.columns WHERE table_schema = 'dcis' AND table_name = 'dcis_operative'",
                 String.class))
@@ -99,7 +97,7 @@ class DcisPersistenceIT {
                 .isNotEmpty()
                 .allMatch(label -> label.matches("(dcis-data-schema|torg-images)-\\d+\\.\\d+\\.\\d+"));
         assertThat(jdbc.queryForObject(
-                "SELECT labels FROM databasechangelog WHERE id = '2026-12-12-001-expand'", String.class))
+                "SELECT labels FROM databasechangelog WHERE id = '2026-12-17-001-baseline'", String.class))
                 .isEqualTo("dcis-data-schema-2.0.0");
     }
 

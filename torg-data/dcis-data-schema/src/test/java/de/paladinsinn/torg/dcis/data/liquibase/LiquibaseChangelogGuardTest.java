@@ -14,6 +14,7 @@ import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
+import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -24,43 +25,47 @@ import java.util.regex.Pattern;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Guards the immutability of applied Liquibase changesets (constitution Principle IV, ADR-011).
+ * Changelog guard of {@code dcis-data-schema} (ADR-047): the schema changelogs of this module match the captured
+ * SHA-256 manifest, and every recorded changeset identity (file, id, author) still exists. Liquibase identifies a
+ * changeset by file, id, and author, and its checksum covers the included SQL files, so an applied changeset never
+ * changes (constitution, section IV). The module holds the schema only: the manifest lists every file below {@code db/}, so
+ * a data file or a protected changelog in this module fails the guard. The identity list is append-only. The only
+ * file outside the manifest is {@code dcis-data-schema-version.properties}, whose version release-please changes with
+ * every release (ADR-048); the tag changeset reads it. Every other changeset carries the version label of the module,
+ * {@code dcis-data-schema-<version>} (labels never change).
  */
 class LiquibaseChangelogGuardTest {
     private static final Path CHANGELOG_ROOT = Path.of("src", "main", "resources", "db");
     private static final Path BASELINE_MANIFEST = Path.of("src", "test", "resources", "liquibase-changelog-manifest.sha256");
     private static final Path APPLIED_IDENTITIES = Path.of("src", "test", "resources", "liquibase-changeset-identities.txt");
+    private static final String VERSION_PROPERTIES = "changelog/dcis-data-schema-version.properties";
     private static final String VERSION_CHANGESET = "dcis-data-version";
     private static final Pattern VERSION_LABEL = Pattern.compile("dcis-data-schema-\\d+\\.\\d+\\.\\d+");
 
     @Test
-    void liquibaseYamlFilesMatchTheCapturedBaseline() throws Exception {
-        Map<String, String> current = currentManifest();
-        Map<String, String> expected = expectedManifest();
-
-        assertThat(current).isEqualTo(expected);
-    }
-
-    /**
-     * Liquibase identifies a changeset by file, id and author. Changing any of them for an applied
-     * changeset makes existing databases run it again (constitution Principle IV), so every
-     * recorded identity must still exist unchanged. The list is append-only.
-     */
-    @Test
-    void appliedChangesetIdentitiesNeverChange() throws IOException {
-        Set<String> current = currentIdentities();
-        Set<String> missing = new TreeSet<>();
-        for (String line : Files.readAllLines(APPLIED_IDENTITIES)) {
-            String identity = line.trim();
-            if (identity.isEmpty() || identity.startsWith("#")) {
-                continue;
-            }
-            if (!current.contains(identity)) {
-                missing.add(identity);
+    void schemaChangelogsMatchTheCapturedBaseline() throws IOException {
+        Map<String, String> expected = new LinkedHashMap<>();
+        for (String line : Files.readAllLines(BASELINE_MANIFEST)) {
+            if (!line.isBlank()) {
+                String normalized = line.trim();
+                expected.put(normalized.substring(64), normalized.substring(0, 64));
             }
         }
 
-        assertThat(missing).as("applied changeset identities (file|id|author) that were altered or removed").isEmpty();
+        assertThat(currentManifest()).isEqualTo(expected);
+    }
+
+    @Test
+    void appliedChangesetIdentitiesNeverChange() throws IOException {
+        List<String> recorded = Files.readAllLines(APPLIED_IDENTITIES).stream()
+                .map(String::trim)
+                .filter(line -> !line.isEmpty() && !line.startsWith("#"))
+                .toList();
+
+        assertThat(recorded).isNotEmpty();
+        assertThat(currentIdentities())
+                .as("applied changeset identities (file|id|author) that were altered or removed")
+                .containsAll(recorded);
     }
 
     @Test
@@ -86,17 +91,17 @@ class LiquibaseChangelogGuardTest {
                     assertThat(changeSet.get("changes").toString())
                             .contains("tag=dcis-data-schema-${dcis-data-schema.version}");
                 });
-        assertThat(Files.readString(CHANGELOG_ROOT.resolve("changelog/dcis-data-schema-version.properties")))
+        assertThat(Files.readString(CHANGELOG_ROOT.resolve(VERSION_PROPERTIES)))
                 .containsPattern("(?m)^dcis-data-schema\\.version=\\d+\\.\\d+\\.\\d+(-SNAPSHOT)?$");
     }
 
     @SuppressWarnings("unchecked")
-    private List<Map<String, Object>> changeSets() throws IOException {
+    private static List<Map<String, Object>> changeSets() throws IOException {
         List<Map<String, Object>> changeSets = new ArrayList<>();
         try (var stream = Files.walk(CHANGELOG_ROOT)) {
-            for (Path path : stream.filter(Files::isRegularFile).filter(file -> file.toString().endsWith(".yaml")).sorted().toList()) {
+            for (Path path : stream.filter(file -> file.toString().endsWith(".yaml")).sorted().toList()) {
                 Map<String, Object> changelog = new Yaml().load(Files.readString(path));
-                for (Map<String, Object> entry : (List<Map<String, Object>>) changelog.getOrDefault("databaseChangeLog", List.of())) {
+                for (Map<String, Object> entry : (List<Map<String, Object>>) changelog.get("databaseChangeLog")) {
                     Map<String, Object> changeSet = (Map<String, Object>) entry.get("changeSet");
                     if (changeSet != null) {
                         changeSets.add(changeSet);
@@ -108,17 +113,15 @@ class LiquibaseChangelogGuardTest {
     }
 
     @SuppressWarnings("unchecked")
-    private Set<String> currentIdentities() throws IOException {
+    private static Set<String> currentIdentities() throws IOException {
         Set<String> identities = new TreeSet<>();
         try (var stream = Files.walk(CHANGELOG_ROOT)) {
-            for (Path path : stream.filter(Files::isRegularFile).filter(file -> file.toString().endsWith(".yaml")).toList()) {
-                String file = CHANGELOG_ROOT.relativize(path).toString().replace('\\', '/');
+            for (Path path : stream.filter(file -> file.toString().endsWith(".yaml")).toList()) {
                 Map<String, Object> changelog = new Yaml().load(Files.readString(path));
-                List<Map<String, Object>> entries = (List<Map<String, Object>>) changelog.getOrDefault("databaseChangeLog", List.of());
-                for (Map<String, Object> entry : entries) {
+                for (Map<String, Object> entry : (List<Map<String, Object>>) changelog.get("databaseChangeLog")) {
                     Map<String, Object> changeSet = (Map<String, Object>) entry.get("changeSet");
                     if (changeSet != null) {
-                        identities.add(file + "|" + changeSet.get("id") + "|" + changeSet.get("author"));
+                        identities.add(name(path) + "|" + changeSet.get("id") + "|" + changeSet.get("author"));
                     }
                 }
             }
@@ -126,42 +129,26 @@ class LiquibaseChangelogGuardTest {
         return identities;
     }
 
-    private Map<String, String> expectedManifest() throws IOException {
-        Map<String, String> manifest = new LinkedHashMap<>();
-        for (String line : Files.readAllLines(BASELINE_MANIFEST)) {
-            if (line.isBlank()) {
-                continue;
-            }
-            String normalized = line.trim();
-            manifest.put(normalized.substring(64), normalized.substring(0, 64));
-        }
-        return manifest;
-    }
-
-    private Map<String, String> currentManifest() throws IOException, NoSuchAlgorithmException {
+    private static Map<String, String> currentManifest() throws IOException {
         Map<String, String> manifest = new LinkedHashMap<>();
         try (var stream = Files.walk(CHANGELOG_ROOT)) {
-            stream.filter(Files::isRegularFile)
-                    .filter(path -> path.toString().endsWith(".yaml"))
-                    .sorted()
-                    .forEach(path -> manifest.put(
-                            CHANGELOG_ROOT.relativize(path).toString().replace('\\', '/'),
-                            sha256(path)));
+            for (Path path : stream.filter(Files::isRegularFile)
+                    .filter(path -> !VERSION_PROPERTIES.equals(name(path))).sorted().toList()) {
+                manifest.put(name(path), sha256(Files.readAllBytes(path)));
+            }
         }
         return manifest;
     }
 
-    private String sha256(Path path) {
+    private static String name(final Path path) {
+        return CHANGELOG_ROOT.relativize(path).toString().replace('\\', '/');
+    }
+
+    private static String sha256(final byte[] content) {
         try {
-            MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            byte[] hash = digest.digest(Files.readAllBytes(path));
-            StringBuilder builder = new StringBuilder();
-            for (byte value : hash) {
-                builder.append(String.format("%02x", value));
-            }
-            return builder.toString();
-        } catch (IOException | NoSuchAlgorithmException exception) {
-            throw new IllegalStateException("Unable to hash " + path, exception);
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(content));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
         }
     }
 }

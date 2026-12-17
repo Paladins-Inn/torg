@@ -26,7 +26,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Applies the open master to an empty database: the schema keeps its recorded file names and DCIS holds no open data yet (ADR-047).
+ * Applies the open master to an empty database: the schema baseline comes first, and DCIS holds no open data yet
+ * (ADR-047).
  */
 @Testcontainers
 class OpenMasterIT {
@@ -53,16 +54,12 @@ class OpenMasterIT {
         }
         try (Connection connection = connect()) {
 
-            // The file names are the ones the DCIS application recorded before the split (ADR-047).
+            // The schema baseline comes first (ADR-047).
             assertThat(strings(connection, "SELECT filename FROM databasechangelog ORDER BY orderexecuted"))
-                    .startsWith(
-                            "db/changelog/2026-12-12-001-expand.yaml",
-                            "db/changelog/2026-12-14-001-expand.yaml",
-                            "db/changelog/2026-12-14-002-migrate.yaml",
-                            "db/changelog/2026-12-14-003-contract.yaml");
+                    .startsWith("db/changelog/2026-12-17-001-baseline.yaml");
 
-            // the four schema changesets and the version changesets of dcis-data and dcis-data-open
-            assertThat(strings(connection, "SELECT count(*) FROM databasechangelog")).containsExactly("6");
+            // the schema baseline and the version changesets of dcis-data-schema and dcis-data-open
+            assertThat(strings(connection, "SELECT count(*) FROM databasechangelog")).containsExactly("3");
             assertThat(strings(connection, "SELECT filename FROM databasechangelog ORDER BY orderexecuted").getLast())
                     .isEqualTo("db/changelog/dcis-data-open-version.yaml");
             assertThat(strings(connection, "SELECT table_schema FROM information_schema.tables"
