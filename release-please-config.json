@@ -122,7 +122,6 @@
     "spring-boot-starter-parent": {
       "release-type": "maven",
       "component": "spring-boot-starter-parent",
-      "release-as": "5.0.0",
       "extra-files": [
         {
           "type": "xml",
@@ -139,7 +138,6 @@
     "core-root": {
       "release-type": "maven",
       "component": "core",
-      "release-as": "1.0.0",
       "extra-files": [
         {
           "type": "xml",
@@ -201,7 +199,6 @@
     "dcis-root": {
       "release-type": "maven",
       "component": "dcis",
-      "release-as": "2.0.0",
       "extra-files": [
         {
           "type": "xml",
@@ -257,7 +254,6 @@
     "torg-data/dcis-data-schema": {
       "release-type": "maven",
       "component": "dcis-data-schema",
-      "release-as": "2.0.0",
       "extra-files": [
         {
           "type": "generic",
@@ -288,7 +284,6 @@
     "torg-data/dcis-data-open": {
       "release-type": "maven",
       "component": "dcis-data-open",
-      "release-as": "2.0.0",
       "extra-files": [
         {
           "type": "generic",
