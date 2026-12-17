@@ -139,6 +139,11 @@ components have the type `chore`, so they start no release there.
   whose title ends with `-SNAPSHOT`. Its commit has the type `chore` and starts no release. Release pull requests stay
   manual. The merge by the app is a push to `main`, so it starts `maven-packages.yml` and the image workflows, which
   build the snapshot artefacts and images.
+. **Release train.** A snapshot pull request moves the references of the other components (parents and version
+  properties) on to the next `-SNAPSHOT`. During a release train, the repository variable `RELEASE_TRAIN` is `true`,
+  and `release-please.yml` leaves the snapshot pull requests open, so every release of the train builds against the
+  released versions of the components released before it. At the end of the train, the release manager sets
+  `RELEASE_TRAIN` to `false` and starts `release-please.yml`, which merges the snapshot pull requests.
 . **Changelogs.** release-please writes the changelog of each component (`CHANGELOG.md` in its directory) with the
   sections Features, Bugfixes, Performance, Dependencies, and Reverts. Breaking changes come first under the fixed
   heading of release-please. `chore`, `docs`, `style`, `refactor`, `test`, `build`, and `ci` commits are not listed
@@ -222,6 +227,9 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-17
+| Project owner decision: during a release train, the repository variable `RELEASE_TRAIN` holds the snapshot pull
+requests back, because their merge moved the references of the following releases to `-SNAPSHOT` versions.
 | 2026-12-17
 | Project owner decision: release-please also manages the versions of `codex-data-closed` and `dcis-data-closed` in
 `torg-data-closed`, with a workflow that starts only manually.

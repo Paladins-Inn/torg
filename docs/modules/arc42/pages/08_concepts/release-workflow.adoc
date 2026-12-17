@@ -456,7 +456,9 @@ the snapshot pull request by the GitHub App is a push to `main`, so it builds th
 
 * A push to `main` pushes only images whose version ends with `-SNAPSHOT`. Only the release run of
   `release-please.yml` pushes images with a release version.
-* Release pull requests are merged by hand. Snapshot pull requests are merged by the release run.
+* Release pull requests are merged by hand. Snapshot pull requests are merged by the release run, except during a
+  release train: while the repository variable `RELEASE_TRAIN` is `true`, they stay open until the end of the train
+  ({adr-048}).
 * The release manager MUST remove the entry `release-as` of a component after its first release ({adr-048}).
 * Nobody changes a version of `Paladins-Inn/torg` by hand, nor a version of the closed data modules in
   `torg-data-closed`. In `torg-data-closed`, the release manager sets only the versions of the public artefacts that
