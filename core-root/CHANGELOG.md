@@ -3,6 +3,13 @@
 All notable changes of the shared Torg core modules. release-please writes the entries of each release
 from the Conventional Commits (ADR-048). The entries up to the first automated release were written by hand.
 
+## [1.1.0](https://github.com/Paladins-Inn/torg/compare/core/v1.0.0...core/v1.1.0) (2026-12-17)
+
+
+### Features
+
+* **core:** the Torg rules kernel in torg-domain with ClearanceLevel, SuccessState, and DifficultyNumber ([3846b14](https://github.com/Paladins-Inn/torg/commit/3846b14c56a56f165169d1d4a57c81285fcc6f09))
+
 ## [1.0.0](https://github.com/Paladins-Inn/torg/compare/core/v1.0.0-SNAPSHOT...core/v1.0.0) (2026-12-17)
 
 
