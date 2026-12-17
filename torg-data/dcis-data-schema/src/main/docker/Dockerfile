@@ -1,22 +1,27 @@
 # Copyright (c) 2026 Roland T. Lichti
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Schema image of DCIS (ADR-047): a FROM scratch image that only carries files. It holds the Liquibase changelogs
-# of dcis-data-schema and torg-images (paths below db/ unchanged, so the recorded file names stay the same). DCIS has
-# no Liquibase custom changes, so the image holds no jar. The database updater applies the schema before every
-# rollout. All objects live in the schema dcis, so set LIQUIBASE_DEFAULT_SCHEMA=dcis for the database updater, which
-# creates the schema first. The file db/changelog/dcis-data-schema-version.properties belongs to the changelogs and is
-# part of the copied db/ directory.
+# Schema image dcis-data-schema (ADR-047): the schema changelogs of DCIS for the database updater job.
+# It contains no program; Kubernetes mounts it as a read-only image volume at /schema.
 #
-# Build (the file is filtered by Maven; the build context is target/image):
-#   ./mvnw -pl :dcis-data-schema package
-#   docker build -t dcis-data-schema torg-data/dcis-data-schema/target/image
+# Layout:
+#   /schema/db/...                 schema master and schema changelogs of dcis-data-schema and of the core module
+#                                  torg-images, with the paths below db/ unchanged
+#
+# The image holds no jar: the schema has no Liquibase custom changes (ADR-047), and a jar with db/ inside would make
+# the database updater find every changelog twice ("Found 2 files with the path").
+#
+# Build context: a staging directory with the subdirectory db/ (stage-schema-image.sh next to this file).
+#
+# Build argument: VERSION (schema version, the version of dcis-data-schema).
+
 FROM scratch
 
+ARG VERSION=unknown
 LABEL org.opencontainers.image.title="dcis-data-schema" \
-      org.opencontainers.image.description="Database schema of the Delphi Council Information System (DCIS)" \
-      org.opencontainers.image.version="@project.version@" \
+      org.opencontainers.image.description="Schema changelogs of DCIS for the database updater" \
+      org.opencontainers.image.version="${VERSION}" \
       org.opencontainers.image.vendor="Paladins Inn" \
       org.opencontainers.image.source="https://github.com/Paladins-Inn/torg" \
       org.opencontainers.image.licenses="AGPL-3.0-or-later"
 
-COPY schema/db/ /schema/db/
+COPY --chown=1000:1000 --chmod=0555 db/ /schema/db/

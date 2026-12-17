@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
 # Builds the data images of the Torg Codex (ADR-047) and pushes their snapshots to
 #   quay.io/paladinsinn/codex-data-schema  (schema changelogs of codex-data-schema and torg-images, /schema)
 #   quay.io/paladinsinn/codex-data-open    (open master changelog, open data, and the credits article, /data)

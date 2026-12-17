@@ -1,16 +1,16 @@
 # Copyright (c) 2026 Roland T. Lichti
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
-# Builds the data images of DCIS (ADR-047) and pushes them to
+# Builds the data images of DCIS (ADR-047) and pushes their snapshots to
 #   quay.io/paladinsinn/dcis-data-schema  (schema changelogs of dcis-data-schema and torg-images, /schema)
 #   quay.io/paladinsinn/dcis-data-open    (open master changelog and open data, /data)
 # tagged with the version from the POM of the module that builds the image: the schema image with the version of
 # dcis-data-schema, the open data image with the version of dcis-data-open (ADR-047).
 #
-# Before it pushes, the workflow runs the checks of dcis-data-schema and dcis-data-open (./mvnw verify), extracts the
-# content of both images, and runs the database updater against an empty PostgreSQL with the schema and the open
-# master. The closed data image dcis-data-closed is built in the private repository torg-data-closed FROM an open image
-# dcis-data-open; this workflow holds no token for it.
+# Before it pushes, the workflow runs the schema checks of dcis-data-schema and the data checks of dcis-data-open
+# (./mvnw verify), extracts the content of both images, and runs the database updater against an empty PostgreSQL
+# with the schema and the open master. The closed data image dcis-data-closed is built in the private repository
+# torg-data-closed from an open image dcis-data-open; this workflow holds no token for it.
 #
 # This workflow uses actions that are not certified by GitHub.
 # They are provided by a third-party and are governed by
@@ -24,7 +24,7 @@ on:
     branches: [ "main" ]
     paths:
       # Only the inputs of the images: the modules dcis-data-schema and dcis-data-open, the changelogs of the core
-      # module torg-images, and the build setup of the reactor. Other changes skip this build.
+      # module torg-images, and the build setup of the reactor (ADR-036). Other changes skip this build.
       - 'torg-data/dcis-data-schema/**'
       - 'torg-data/dcis-data-open/**'
       - 'torg-data/pom.xml'
@@ -66,9 +66,10 @@ env:
   # Every Maven call builds fully and stores nothing in the build cache: the runner starts with an empty cache, and the
   # images must come from a full build (CONTRIBUTING.md, section "Scoped and Cached Builds").
   MAVEN_ARGS: -Dmaven.build.cache.enabled=false
-  # Maven stages both build contexts in the phase package, with the Dockerfiles filtered (version and schema range).
-  SCHEMA_CONTEXT: torg-data/dcis-data-schema/target/image
-  OPEN_CONTEXT: torg-data/dcis-data-open/target/image
+  SCHEMA_DOCKERFILE: torg-data/dcis-data-schema/src/main/docker/Dockerfile
+  OPEN_DOCKERFILE: torg-data/dcis-data-open/src/main/docker/Dockerfile
+  SCHEMA_CONTEXT: torg-data/dcis-data-schema/target/docker/schema
+  OPEN_CONTEXT: torg-data/dcis-data-open/target/docker
   # Generic database updater (ADR-047); the smoke test runs it like the Kubernetes job does, with both images mounted.
   DB_UPDATER_IMAGE: quay.io/paladinsinn/db-updater:latest
 
@@ -83,13 +84,13 @@ jobs:
       postgres:
         image: docker.io/library/postgres:19-alpine
         env:
-          POSTGRES_DB: dcis
-          POSTGRES_USER: dcis
-          POSTGRES_PASSWORD: dcis
+          POSTGRES_DB: torgdcis
+          POSTGRES_USER: torgdcis
+          POSTGRES_PASSWORD: torgdcis
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U dcis -d dcis"
+          --health-cmd "pg_isready -U torgdcis -d torgdcis"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
@@ -116,21 +117,31 @@ jobs:
             { "id": "torganized-play-commons", "username": "${{ secrets.ARTIFACTSTORE_USER }}", "password": "${{ secrets.ARTIFACTSTORE_PASSWORD }}"}
           ]
 
-    # The schema image has the version of dcis-data-schema, the data image the version of dcis-data-open.
+    # The versions are evaluated inside the reactor, because the shared parent imports the BOM torg-root, which exists
+    # only in the reactor. The schema image has the version of dcis-data-schema, the data image the version of
+    # dcis-data-open.
     - name: Get Versions
       run: |
         SCHEMA_VERSION=$(./mvnw -B -q help:evaluate -pl :dcis-data-schema -Dexpression=project.version -DforceStdout)
         DATA_VERSION=$(./mvnw -B -q help:evaluate -pl :dcis-data-open -Dexpression=project.version -DforceStdout)
+        SCHEMA_VERSIONS=$(./mvnw -B -q help:evaluate -pl :dcis-data-open -Dexpression=torg.data.schema-versions -DforceStdout)
         echo "SCHEMA_VERSION=${SCHEMA_VERSION}" >> "$GITHUB_ENV"
         echo "DATA_VERSION=${DATA_VERSION}" >> "$GITHUB_ENV"
+        echo "SCHEMA_VERSIONS=${SCHEMA_VERSIONS}" >> "$GITHUB_ENV"
         echo "SHORT_SHA=$(git rev-parse --short HEAD)" >> "$GITHUB_ENV"
 
-    # verify runs the guards and checks of dcis-data-schema and dcis-data-open (Testcontainers) and stages both build
-    # contexts.
+    # verify runs the guards and schema tests of dcis-data-schema and the guards and data checks of dcis-data-open
+    # (Testcontainers). DCIS has no open data yet, so its checks do not use the persistence code of dcis-data; -am
+    # builds the modules that the two depend on.
     - name: Build and check dcis-data-schema and dcis-data-open
       run: ./mvnw verify -U --batch-mode --no-transfer-progress -pl :dcis-data-schema,:dcis-data-open -am
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+    - name: Stage the build contexts
+      run: |
+        torg-data/dcis-data-schema/src/main/docker/stage-schema-image.sh
+        torg-data/dcis-data-open/src/main/docker/stage-open-image.sh
 
     - name: Build the schema image
       # A release gets only its version x.y.z (and latest); a snapshot also gets the tag with the short commit SHA.
@@ -138,6 +149,8 @@ jobs:
         SHA_TAG=()
         [[ "${SCHEMA_VERSION}" == *-SNAPSHOT ]] && SHA_TAG=(-t "${REGISTRY}/${SCHEMA_IMAGE}:${SCHEMA_VERSION}-${SHORT_SHA}")
         docker build \
+          --build-arg "VERSION=${SCHEMA_VERSION}" \
+          -f "${SCHEMA_DOCKERFILE}" \
           -t "${REGISTRY}/${SCHEMA_IMAGE}:${SCHEMA_VERSION}" \
           "${SHA_TAG[@]}" \
           -t "${REGISTRY}/${SCHEMA_IMAGE}:latest" \
@@ -149,6 +162,8 @@ jobs:
         SHA_TAG=()
         [[ "${DATA_VERSION}" == *-SNAPSHOT ]] && SHA_TAG=(-t "${REGISTRY}/${OPEN_IMAGE}:${DATA_VERSION}-${SHORT_SHA}")
         docker build \
+          --build-arg "VERSION=${DATA_VERSION}" --build-arg "SCHEMA_VERSIONS=${SCHEMA_VERSIONS}" \
+          -f "${OPEN_DOCKERFILE}" \
           -t "${REGISTRY}/${OPEN_IMAGE}:${DATA_VERSION}" \
           "${SHA_TAG[@]}" \
           -t "${REGISTRY}/${OPEN_IMAGE}:latest" \
@@ -159,14 +174,15 @@ jobs:
     - name: Smoke-test against an empty database
       env:
         PGHOST: localhost
-        PGUSER: dcis
-        PGPASSWORD: dcis
-        PGDATABASE: dcis
+        PGUSER: torgdcis
+        PGPASSWORD: torgdcis
+        PGDATABASE: torgdcis
       run: |
         WORK="${RUNNER_TEMP}/image-content"
         mkdir -p "${WORK}/schema" "${WORK}/data"
-        # docker cp keeps the modes of read-only directories and then cannot create their subdirectories. tar sets
-        # the modes of the directories only after the extraction; the copy is made writable again for the cleanup.
+        # The images copy their directories read-only (--chmod=0555), and docker cp keeps these modes, so it cannot
+        # create a subdirectory inside a directory it has just created. tar sets the modes of the directories only
+        # after the extraction; the copy is made writable again, so the runner can clean it up.
         extract() {
           container=$(docker create "${REGISTRY}/$1" /unused)
           docker cp "${container}:$2/." - | tar -x --delay-directory-restore -C "${WORK}$2"
@@ -178,15 +194,15 @@ jobs:
         ls -R "${WORK}/schema" | head -n 30
         test -f "${WORK}/data/torg-data.yaml"
         test -f "${WORK}/schema/db/changelog/dcis-schema.changelog-master.yaml"
-        # DCIS has no Liquibase custom changes, so the schema image holds no jar (a jar would duplicate db/).
+        # The schema has no Liquibase custom changes, so the schema image holds no jar (a jar would duplicate db/).
         test ! -e "${WORK}/schema/lib"
 
         run_updater() {
           docker run --rm --network host \
             -v "${WORK}/schema:/schema:ro" -v "${WORK}/data:/data:ro" \
-            -e SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/dcis \
-            -e SPRING_DATASOURCE_USERNAME=dcis \
-            -e SPRING_DATASOURCE_PASSWORD=dcis \
+            -e SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/torgdcis \
+            -e SPRING_DATASOURCE_USERNAME=torgdcis \
+            -e SPRING_DATASOURCE_PASSWORD=torgdcis \
             -e SPRING_LIQUIBASE_CHANGE_LOG=classpath:db/changelog/dcis-open.changelog-master.yaml \
             -e LIQUIBASE_DEFAULT_SCHEMA=dcis \
             --entrypoint java "${DB_UPDATER_IMAGE}" \
@@ -202,14 +218,18 @@ jobs:
         run_updater
         FIRST=$(applied)
         echo "changesets applied by the first run: ${FIRST}"
-        # four schema changesets, torg-images, version tags of dcis-data-schema and dcis-data-open (ADR-047)
-        test "${FIRST}" = "7"
+        # baseline, torg-images, version tag of dcis-data-schema, version tag of dcis-data-open (ADR-047)
+        test "${FIRST}" = "4"
         test "$(psql -At -c "SELECT to_regclass('dcis.dcis_operative') IS NOT NULL")" = "t"
+        test "$(psql -At -c "SELECT to_regclass('dcis.dcis_operative_history') IS NOT NULL")" = "t"
         test "$(psql -At -c "SELECT to_regclass('dcis.torg_image') IS NOT NULL")" = "t"
         test "$(psql -At -c "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public'")" = "0"
+        # DCIS has no open data yet (ADR-047).
+        test "$(psql -At -c "SELECT count(*) FROM dcis.dcis_operative")" = "0"
+        # The version tags of dcis-data-schema and dcis-data-open (ADR-047).
         test "$(psql -At -c "SELECT count(*) FROM dcis.databasechangelog WHERE tag LIKE 'dcis-data-%'")" = "2"
 
-        # The changesets must carry the file names the DCIS application recorded before the split (ADR-047).
+        # The changesets must carry the file names of the new chain.
         UNEXPECTED=$(psql -At -c "SELECT filename FROM dcis.databasechangelog
           WHERE filename !~ '^db/changelog/' OR filename LIKE '%changelog-master%'")
         if [ -n "${UNEXPECTED}" ]; then

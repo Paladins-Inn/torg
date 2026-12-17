@@ -31,7 +31,7 @@
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
   </properties>
 
-  <!-- Test dependencies only: the guards read the changelogs, the migration test applies them to PostgreSQL. -->
+  <!-- Test dependencies only: the guards read the changelogs, the schema test applies them to PostgreSQL. -->
   <dependencies>
     <dependency>
       <groupId>org.liquibase</groupId>
@@ -64,56 +64,4 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
-
-  <build>
-    <plugins>
-      <!-- Build context of the schema image (FROM scratch): target/image, see src/main/docker/Dockerfile. -->
-      <plugin>
-        <groupId>org.apache.maven.plugins</groupId>
-        <artifactId>maven-resources-plugin</artifactId>
-        <executions>
-          <execution>
-            <id>image-schema</id>
-            <phase>package</phase>
-            <goals>
-              <goal>copy-resources</goal>
-            </goals>
-            <configuration>
-              <outputDirectory>${project.build.directory}/image/schema/db</outputDirectory>
-              <resources>
-                <resource>
-                  <directory>src/main/resources/db</directory>
-                </resource>
-                <resource>
-                  <directory>${project.basedir}/../../core-root/torg-images/src/main/resources/db</directory>
-                </resource>
-              </resources>
-            </configuration>
-          </execution>
-          <!-- No jar in the schema image: DCIS has no Liquibase custom changes, and a jar with db/ inside would make the
-               database updater find every changelog twice ("Found 2 files with the path"). -->
-          <execution>
-            <id>image-dockerfile</id>
-            <phase>package</phase>
-            <goals>
-              <goal>copy-resources</goal>
-            </goals>
-            <configuration>
-              <outputDirectory>${project.build.directory}/image</outputDirectory>
-              <resources>
-                <resource>
-                  <directory>src/main/docker</directory>
-                  <filtering>true</filtering>
-                </resource>
-              </resources>
-              <delimiters>
-                <delimiter>@</delimiter>
-              </delimiters>
-              <useDefaultDelimiters>false</useDefaultDelimiters>
-            </configuration>
-          </execution>
-        </executions>
-      </plugin>
-    </plugins>
-  </build>
 </project>

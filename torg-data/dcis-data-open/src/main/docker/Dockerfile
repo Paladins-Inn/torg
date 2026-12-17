@@ -1,21 +1,30 @@
 # Copyright (c) 2026 Roland T. Lichti
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Data image of the open DCIS data (ADR-047): a FROM scratch image that only carries files. The database updater
-# mounts or copies /data and applies db/changelog/dcis-open.changelog-master.yaml on top of the schema image
-# dcis-data-schema.
+# Data image dcis-data-open (ADR-047): the open data of DCIS for the database updater job. It contains no program;
+# Kubernetes mounts it as a read-only image volume at /data.
 #
-# Build (the file is filtered by Maven; the build context is target/image):
-#   ./mvnw -pl :dcis-data-open -am package
-#   docker build -t dcis-data-open torg-data/dcis-data-open/target/image
+# Layout:
+#   /data/db/...             open master changelog and open data, with the paths below db/ unchanged
+#   /data/torg-data.yaml     metadata: system, data version, compatible schema versions
+#
+# DCIS has no articles, so the image has no /data/articles/.
+#
+# Build context: a staging directory with the subdirectory db/ and the file torg-data.yaml, which Maven generates in
+# torg-data/dcis-data-open/target/docker (process-resources).
+#
+# Build arguments: VERSION (data version), SCHEMA_VERSIONS (Maven property torg.data.schema-versions).
+
 FROM scratch
 
+ARG VERSION=unknown
+ARG SCHEMA_VERSIONS=unknown
 LABEL org.opencontainers.image.title="dcis-data-open" \
-      org.opencontainers.image.description="Open data of the Delphi Council Information System (DCIS)" \
-      org.opencontainers.image.version="@project.version@" \
+      org.opencontainers.image.description="Open data of DCIS for the database updater" \
+      org.opencontainers.image.version="${VERSION}" \
       org.opencontainers.image.vendor="Paladins Inn" \
       org.opencontainers.image.source="https://github.com/Paladins-Inn/torg" \
       org.opencontainers.image.licenses="AGPL-3.0-or-later" \
-      de.paladins-inn.torg.schema-versions="@torg.data.schema-versions@"
+      de.paladins-inn.torg.schema-versions="${SCHEMA_VERSIONS}"
 
-COPY data/ /data/
-COPY torg-data.yaml /data/torg-data.yaml
+COPY --chown=1000:1000 --chmod=0555 db/ /data/db/
+COPY --chown=1000:1000 --chmod=0444 torg-data.yaml /data/torg-data.yaml

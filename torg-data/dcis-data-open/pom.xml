@@ -95,45 +95,28 @@
           </execution>
         </executions>
       </plugin>
-      <!-- Build context of the data image (FROM scratch): target/image, built with
-             docker build -t dcis-data-open target/image after ./mvnw -pl :dcis-data-open package -->
+      <!-- Metadata of the data image (/data/torg-data.yaml): system, data version, and compatible schema versions. -->
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-resources-plugin</artifactId>
         <executions>
           <execution>
-            <id>image-data</id>
-            <phase>package</phase>
+            <id>data-image-metadata</id>
+            <phase>process-resources</phase>
             <goals>
               <goal>copy-resources</goal>
             </goals>
             <configuration>
-              <outputDirectory>${project.build.directory}/image/data/db</outputDirectory>
-              <resources>
-                <resource>
-                  <directory>src/main/resources/db</directory>
-                </resource>
-              </resources>
-            </configuration>
-          </execution>
-          <execution>
-            <id>image-metadata</id>
-            <phase>package</phase>
-            <goals>
-              <goal>copy-resources</goal>
-            </goals>
-            <configuration>
-              <outputDirectory>${project.build.directory}/image</outputDirectory>
+              <outputDirectory>${project.build.directory}/docker</outputDirectory>
               <resources>
                 <resource>
                   <directory>src/main/docker</directory>
+                  <includes>
+                    <include>torg-data.yaml</include>
+                  </includes>
                   <filtering>true</filtering>
                 </resource>
               </resources>
-              <delimiters>
-                <delimiter>@</delimiter>
-              </delimiters>
-              <useDefaultDelimiters>false</useDefaultDelimiters>
             </configuration>
           </execution>
         </executions>
