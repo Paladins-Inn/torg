@@ -121,6 +121,10 @@ components have the type `chore`, so they start no release there.
   for is a dependency with the property `<system>-data-schema.version`.
 . **Versions from commits.** `fix` raises the patch version, `feat` the minor version, and `!` or a `BREAKING CHANGE:`
   footer the major version. Versions are pure SemVer. Between releases, they end with `-SNAPSHOT`.
+  Only a change of the behaviour of the software triggers a release: a new feature, a bug fix, a performance change,
+  a dependency update of the shipped software, a revert of such a change, or an incompatible change. Internal changes
+  that users do not notice use the types `chore`, `docs`, `style`, `refactor`, `test`, `build`, or `ci`, which start
+  no release.
 . **Release flow.** For each component, release-please keeps a release pull request on `main` with the new version and
   the new changelog entry. A project owner merges it to release. release-please then tags the merge commit, creates
   the GitHub release, and opens a pull request for the next `-SNAPSHOT` version.
@@ -228,6 +232,9 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-17
+| Project owner decision: only a change of the behaviour of the software triggers a release; internal changes use
+types that start no release.
 | 2026-12-17
 | Follows {adr-033}: DCIS no longer uses the Torg Codex, so release-please no longer writes `codex.version` into
 `dcis-root` and `dcis`.
