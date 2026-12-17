@@ -121,31 +121,40 @@ error pages, and the graph of `items`, followed by one small graph for each othe
   .
   <b>▾ Application pods</b>  (one line per pod)
   {#
-    <b>Pod / node | <b>Status | <b>Restarts | <b>CPU | <b>Memory | <b>DB pool | <b>Started | <b>Version
+    <b>Pod / node | <b>Status | <b>Restarts | <b>CPU | <b>Memory | <b>DB pool | <b>AMQP | <b>Version / started
     {torg-codex-ng-…-a
-     pandur-md-0-…} | [Up] | 0 | ~~~ | (=== 43 %) | (= 10 %) | 2 hours ago | 1.4.0
+     pandur-md-0-…} | [Up] | 0 | ~~~ | (=== 43 %) | (= 10 %) | {1 ~~
+                                                                1 ~~} | {1.4.0
+                                                                         2 hours ago}
     {torg-codex-ng-…-b
-     pandur-md-0-…} | [Up] | 0 | ~~~ | (=== 41 %) | (= 10 %) | 5 min ago | 1.4.0
+     pandur-md-0-…} | [Up] | 0 | ~~~ | (=== 41 %) | (= 10 %) | {2 ~~
+                                                                2 ~~} | {1.4.0
+                                                                         5 min ago}
   }
   .
   <b>▾ Infrastructure pods</b>  (one line per pod)
   {#
-    <b>Pod / node | <b>Status / role | <b>Restarts | <b>CPU | <b>Memory | <b>Connections | <b>Started | <b>Version
+    <b>Pod / node | <b>Status / role | <b>Restarts | <b>CPU | <b>Memory | <b>Connections | <b>Version / started
     {rabbitmq-server-0
      pandur-md-0-…} | {[Up]
-                       –} | 0 | ~~~ | (=== 23 %) | 1 ~~ | 2 days ago | 4.4.1-management
+                       –} | 0 | ~~~ | (=== 23 %) | 1 ~~ | {4.4.1-management
+                                                           2 days ago}
     {torg-codex-ng-1
      pandur-md-0-…} | {[Up]
-                       [Primary]} | 0 | ~~~ | (= 19 %) | 3 ~~ | 1 hour ago | 19.0
+                       [Primary]} | 0 | ~~~ | (= 19 %) | 3 ~~ | {19.0
+                                                                 1 hour ago}
     {torg-codex-ng-2
      pandur-md-0-…} | {[Up]
-                       [Replica]} | 0 | ~~~ | (= 14 %) | 1 ~~ | 1 hour ago | 19.0
+                       [Replica]} | 0 | ~~~ | (= 14 %) | 1 ~~ | {19.0
+                                                                 1 hour ago}
     {torg-codex-ng-redis-0
      pandur-md-0-…} | {[Up]
-                       [Primary]} | 0 | ~~~ | (= 4 %) | 2 ~~ | 5 hours ago | v7.0.15
+                       [Primary]} | 0 | ~~~ | (= 4 %) | 2 ~~ | {v7.0.15
+                                                                5 hours ago}
     {torg-codex-ng-configuration-watcher-…
      pandur-md-0-…} | {[Up]
-                       –} | 0 | ~~~ | (=== 48 %) | – | 2 days ago | 3.3.0
+                       –} | 0 | ~~~ | (=== 48 %) | – | {3.3.0
+                                                        2 days ago}
   }
   .
   <b>▾ Database, sessions, and traffic
@@ -211,14 +220,20 @@ error pages, and the graph of `items`, followed by one small graph for each othe
 | **Application pods** (one line per pod)
 | **Pod / node** with the pod name on top and the node below; **Status** (`Up` when all containers are ready);
 **Restarts**; **CPU** in cores; **Memory** as share of the memory limit (yellow from 75 %, red from 90 %); **DB pool**
-as share of Hikari connections in use (yellow from 70 %, red from 90 %); **Started**; **Version** (tag of the container
-image).
+as share of Hikari connections in use (yellow from 70 %, red from 90 %); **AMQP** with the connections of the RabbitMQ
+client on top and its channels below, each with a sparkline; **Version / started** with the tag of the container image
+on top and the start of the pod below.
+
+The RabbitMQ client keeps no connection pool. It shares one connection for all consumers and opens a second one for
+publishing when it first sends a message, so a pod has one or two connections. The connections turn red at `0`: the
+pod has lost the broker. Without the profile `messaging`, the cell shows `–`.
 
 | **Infrastructure pods** (one line per pod)
-| The same columns as for the application pods, with two changes. **Status / role** shows the status on top and the
+| The same columns as for the application pods, with three changes. **Status / role** shows the status on top and the
 role below: `Primary` or `Replica` of the PostgreSQL cluster or of Redis, otherwise `–`. **Connections** shows the
 PostgreSQL backends, the Redis clients, or the connections of a broker node instead of the DB pool. A broker node
-counts the connections of all users of the shared broker. Cells without a value show `–`.
+counts the connections of all users of the shared broker. The column **AMQP** is missing. Cells without a value show
+`–`.
 
 | **SLA web**, **SLA API**, **SLA Discord**
 | One column of gauges for each kind of request. Each column shows, from top to bottom, the share of requests answered
