@@ -155,83 +155,51 @@ data modules of other systems, or documentation starts no image build.
 
 === Image Dependencies
 
-The following diagram shows which images depend on which other images and on the database, for one system
-`<system>`. It uses the Kubernetes and C4 notation of the runtime view and the deployment view. Each image has its
-own version. An arrow points from a dependent element to the element that it needs. The image volumes `/schema` and
-`/data` are read-only.
+The following tree shows the images of one system `<system>` and their dependencies. An arrow points from an image to
+the image that has to be built and released first. The text at an arrow names the condition under which a new
+release of the upper image needs a new release of the lower image.
 
 .Image Dependencies of a System
 [plantuml, release-workflow-containers, svg]
 ----
 @startuml release-workflow-containers
-    !include <k8s/Common>
-    !include <k8s/Simplified>
-    !include <k8s/OSS/all>
     !include <C4/C4_Container>
 
-    footer "Images of one system <system> and their dependencies"
-    scale max 1024 width
+    LAYOUT_TOP_DOWN()
+    HIDE_STEREOTYPE()
     skinparam {
-        nodesep 50
+        nodesep 70
         ranksep 70
     }
-    left to right direction
 
-    Cluster_Boundary(cluster, "Kubernetes cluster") {
-        Namespace_Boundary(ns, "namespace of <system>") {
-            KubernetesJob(job, "<system>-db-update", "")
-            KubernetesPod(pod, "<system>", "")
-            KubernetesVol(schemaVol, "/schema", "")
-            KubernetesVol(dataVol, "/data", "")
-            ContainerDb(db, "<system>-db", "PostgreSQL", "schema <system>")
-        }
-    }
+    Container(schema, "<system>-data-schema", "schema image", "schema version")
+    Container(app, "<system>", "application image", "version of <system>-root")
+    Container(open, "<system>-data-open", "open data image", "open data version")
+    Container(closed, "<system>-data-closed", "closed data image", "closed data version, quay.io/klenkes74")
 
-    Boundary(public, "quay.io/paladinsinn", "public registry namespace") {
-        Container(updater, "db-updater", "image", "version of its own")
-        Container(app, "<system>", "application image", "version of <system>-root")
-        Container(schema, "<system>-data-schema", "schema image", "schema version")
-        Container(open, "<system>-data-open", "open data image", "open data version; torg.data.schema-versions")
-    }
-
-    Boundary(private, "quay.io/klenkes74", "private registry namespace") {
-        Container(closed, "<system>-data-closed", "closed data image", "closed data version; torg.data.schema-versions")
-    }
-
-    Rel(job, updater, "runs", "")
-    Rel(job, schemaVol, "mounts read-only", "")
-    Rel(job, dataVol, "mounts read-only", "")
-    Rel(job, db, "migrates before each rollout", "5432")
-
-    Rel(pod, app, "runs", "")
-    Rel(pod, dataVol, "mounts read-only", "articles, gated assets")
-    Rel(pod, db, "uses; Hibernate validates the schema", "5432")
-
-    Rel(schemaVol, schema, "image volume", "")
-    Rel(dataVol, open, "image volume", "open variant")
-    Rel(dataVol, closed, "image volume", "closed variant")
-
-    Rel(closed, open, "FROM", "same open data version")
-    Rel(open, schema, "applies to", "torg.data.schema-versions")
-    Rel(closed, schema, "applies to", "torg.data.schema-versions")
+    Rel_U(app, schema, "if the schema changes tables that the application maps")
+    Rel_U(open, schema, "if the new schema version lies outside torg.data.schema-versions")
+    Rel_U(closed, open, "always: FROM <system>-data-open of the same open data version")
 @enduml
 ----
 
-The diagram shows the following dependencies:
+Read the tree from the top down:
 
-* The database update job runs the generic image `db-updater`. It mounts the schema image at `/schema` and exactly
-  one data image at `/data`: `<system>-data-open` or `<system>-data-closed`. It migrates the database schema of the
-  system ({adr-047}).
-* The closed data image is built `FROM` the open data image of the open data version that `torg-data-closed` names.
-  It therefore contains the open data, and the job and the pod need only one data image.
-* Each data image declares the schema versions that it applies to in the property `torg.data.schema-versions`, a
-  version range of `<system>-data-schema`, for example `[1.5.0,1.6.0)`. The database updater refuses a schema image
-  outside this range.
-* The pod runs the application image and mounts the same data image as the job, if the application reads files from
-  it; the Torg Codex reads its articles and gated assets there ({adr-045}, {adr-046}).
-* The application declares no schema version. It uses the database that the job has migrated, and Hibernate
-  validates the schema at startup (`ddl-auto: validate`). An application that does not match the schema stops at
-  startup.
+. Build and release `<system>-data-schema` first.
+. Then build and release `<system>-data-open` and the application `<system>`, if their condition applies.
+. Build and release `<system>-data-closed` last, after every release of `<system>-data-open`.
+
+A release of an image therefore needs these further releases:
+
+* **`<system>-data-schema`:** a release of the application, if the schema changes tables that the application maps
+  (Hibernate validates the schema at startup). A release of `<system>-data-open`, if the new schema version lies
+  outside its range `torg.data.schema-versions`. Then a release of `<system>-data-closed`.
+* **`<system>-data-open`:** always a release of `<system>-data-closed`, because the closed data image is built
+  `FROM` the open data image of the same version.
+* **`<system>`** and **`<system>-data-closed`:** no further release.
+
+The generic image `db-updater` depends on none of these images. The database update job runs it with the schema
+image at `/schema` and exactly one data image at `/data`, open or closed ({adr-047}).
 
 == Software, Schema, and Data Releases
 
