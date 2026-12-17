@@ -140,22 +140,28 @@ jobs:
         torg-data/codex-data-open/src/main/docker/stage-open-image.sh
 
     - name: Build the schema image
+      # A release gets only its version x.y.z (and latest); a snapshot also gets the tag with the short commit SHA.
       run: |
+        SHA_TAG=()
+        [[ "${SCHEMA_VERSION}" == *-SNAPSHOT ]] && SHA_TAG=(-t "${REGISTRY}/${SCHEMA_IMAGE}:${SCHEMA_VERSION}-${SHORT_SHA}")
         docker build \
           --build-arg "VERSION=${SCHEMA_VERSION}" \
           -f "${SCHEMA_DOCKERFILE}" \
           -t "${REGISTRY}/${SCHEMA_IMAGE}:${SCHEMA_VERSION}" \
-          -t "${REGISTRY}/${SCHEMA_IMAGE}:${SCHEMA_VERSION}-${SHORT_SHA}" \
+          "${SHA_TAG[@]}" \
           -t "${REGISTRY}/${SCHEMA_IMAGE}:latest" \
           "${SCHEMA_CONTEXT}"
 
     - name: Build the open data image
+      # A release gets only its version x.y.z (and latest); a snapshot also gets the tag with the short commit SHA.
       run: |
+        SHA_TAG=()
+        [[ "${DATA_VERSION}" == *-SNAPSHOT ]] && SHA_TAG=(-t "${REGISTRY}/${OPEN_IMAGE}:${DATA_VERSION}-${SHORT_SHA}")
         docker build \
           --build-arg "VERSION=${DATA_VERSION}" --build-arg "SCHEMA_VERSIONS=${SCHEMA_VERSIONS}" \
           -f "${OPEN_DOCKERFILE}" \
           -t "${REGISTRY}/${OPEN_IMAGE}:${DATA_VERSION}" \
-          -t "${REGISTRY}/${OPEN_IMAGE}:${DATA_VERSION}-${SHORT_SHA}" \
+          "${SHA_TAG[@]}" \
           -t "${REGISTRY}/${OPEN_IMAGE}:latest" \
           "${OPEN_CONTEXT}"
 

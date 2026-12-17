@@ -217,7 +217,7 @@ branch `main` to Quay.io. It follows these steps:
   `LIQUIBASE_DEFAULT_SCHEMA=codex`. The run must apply the expected number of changesets, put no table into `public`,
   and record the version tags of `codex-data-schema` and `codex-data-open`.
 . Run the database updater a second time. The run must apply no changeset.
-. Push the tags `<version>`, `<version>-<sha>`, and `latest`. The schema image gets the version of
+. Push the tags `<version>` and `latest`, and for a snapshot also `<version>-<sha>`. The schema image gets the version of
   `codex-data-schema`, and the open data image the version of `codex-data-open`.
 
 The closed data image `codex-data-closed` is built `FROM` the open image in the private repository `torg-data-closed`.

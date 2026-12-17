@@ -266,7 +266,7 @@ image volumes at `/schema` and `/data`. The GitHub workflow `codex-data-images.y
 * `quay.io/paladinsinn/codex-data-schema` holds the schema changelogs of `codex-data-schema` and `torg-images`.
 * `quay.io/paladinsinn/codex-data-open` holds the open master, the open data, and the credits article.
 
-Both images have the tags `<version>`, `<version>-<sha>`, and `latest`. `<version>` is the version of the module
+Both images have the tags `<version>` and `latest`, and a snapshot also `<version>-<sha>`. `<version>` is the version of the module
 that builds the image, `codex-data-schema` or `codex-data-open`, not the version of the application. The building
 block page
 xref:05_building_block_view/level2_codex-data.adoc[Level 2: Building Blocks of codex-data] describes their content. The

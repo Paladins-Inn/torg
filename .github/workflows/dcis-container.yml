@@ -203,7 +203,9 @@ jobs:
         platforms: linux/amd64
         # A snapshot only from a push to main, a release version only from the release run.
         push: ${{ github.event_name != 'pull_request' && (env.RELEASE_RUN == 'true') != endsWith(env.RELEASE_VERSION, '-SNAPSHOT') }}
+        # A release gets only its version x.y.z (and latest); a snapshot also gets the tag with the short commit SHA.
+        # An empty line of the list is ignored.
         tags: |
           ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ env.RELEASE_VERSION }}
-          ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ env.RELEASE_VERSION }}-${{ env.SHORT_SHA }}
+          ${{ endsWith(env.RELEASE_VERSION, '-SNAPSHOT') && format('{0}/{1}:{2}-{3}', env.REGISTRY, env.IMAGE_NAME, env.RELEASE_VERSION, env.SHORT_SHA) || '' }}
           ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
