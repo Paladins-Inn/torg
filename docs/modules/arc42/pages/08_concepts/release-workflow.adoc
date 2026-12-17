@@ -155,9 +155,10 @@ data modules of other systems, or documentation starts no image build.
 
 === Image Dependencies
 
-The following tree shows the images of one system `<system>` and their dependencies. An arrow points from an image to
-the image that has to be built and released after it. The text at an arrow names the condition under which a new
-release of the upper image needs a new release of the lower image.
+The following tree shows the images of one system `<system>` and their dependencies. It also shows the persistence
+module `<system>-data`: it is no image, but a change of its data structures starts the chain. An arrow points from
+an element to the image that has to be built and released after it. The text at an arrow names the condition under
+which a change of the upper element needs a new release of the lower image.
 
 .Image Dependencies of a System
 [plantuml, release-workflow-containers, svg]
@@ -172,11 +173,14 @@ release of the upper image needs a new release of the lower image.
         ranksep 70
     }
 
+    Container(data, "<system>-data", "persistence module (JPA), no image", "version of <system>-root")
     Container(schema, "<system>-data-schema", "schema image", "schema version")
     Container(app, "<system>", "application image", "version of <system>-root")
     Container(open, "<system>-data-open", "open data image", "open data version")
     Container(closed, "<system>-data-closed", "closed data image", "closed data version, quay.io/klenkes74")
 
+    Rel_D(data, schema, "if the data structures change")
+    Rel_D(data, app, "always: part of the application image")
     Rel_D(schema, app, "if the schema changes tables that the application maps")
     Rel_D(schema, open, "if the new schema version lies outside torg.data.schema-versions")
     Rel_D(open, closed, "always: FROM <system>-data-open of the same open data version")
@@ -185,11 +189,15 @@ release of the upper image needs a new release of the lower image.
 
 Read the tree from the top down:
 
+. If the data structures of `<system>-data` change, write the matching changesets in `<system>-data-schema`.
 . Build and release `<system>-data-schema` first.
 . Then build and release `<system>-data-open` and the application `<system>`, if their condition applies.
 . Build and release `<system>-data-closed` last, after every release of `<system>-data-open`.
 
-A release of an image therefore needs these further releases:
+A change or release therefore needs these further releases:
+
+* **`<system>-data`:** a release of `<system>-data-schema`, if the data structures change, and always a release of
+  the application, because the module is part of the application image.
 
 * **`<system>-data-schema`:** a release of the application, if the schema changes tables that the application maps
   (Hibernate validates the schema at startup). A release of `<system>-data-open`, if the new schema version lies
