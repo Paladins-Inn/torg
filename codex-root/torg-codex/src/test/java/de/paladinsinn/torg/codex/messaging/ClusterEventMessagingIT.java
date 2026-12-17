@@ -69,8 +69,9 @@ class ClusterEventMessagingIT {
     private static final String EXCHANGE = "torg-codex.events";
     private static final String QUEUE = "torg-codex.cluster-events";
 
+    /** The test uses AMQP and rabbitmqctl only, so the smaller image without the management plugin is enough. */
     @Container
-    static final RabbitMQContainer RABBITMQ = new RabbitMQContainer("rabbitmq:4.1-management");
+    static final RabbitMQContainer RABBITMQ = new RabbitMQContainer("rabbitmq:4.1-alpine");
 
     private static ConfigurableApplicationContext replicaA;
     private static ConfigurableApplicationContext replicaB;

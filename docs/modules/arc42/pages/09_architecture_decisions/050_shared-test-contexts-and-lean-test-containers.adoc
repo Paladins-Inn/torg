@@ -1,0 +1,200 @@
+:adr-title: Shared Test Contexts and Lean Test Containers
+:adr-state: Accepted
+:adr-date: 2026-12-17
+:adr-expires: ./.
+:adr-author: klenkes74
+:adr-body: klenkes74
+:adr-seq: 050
+:adr-short: ADR-{adr-seq}
+= {adr-short} -- {adr-title}
+include::partial$config.adoc[]
+
+[cols="<.<8h,<.<12a", frame="topbot", grid="rows"]
+|===
+| ADR | {adr-short}
+| Title | {adr-title}
+| State | {adr-state}
+| Author | {adr-author}
+| Decision Body | {adr-body}
+| Valid from | {adr-date}
+| Expires | {adr-expires}
+|===
+
+This ADR decides how the tests of `torg-codex` build their Spring test contexts and their test containers. It records
+the measurements behind each decision, the changes that were made, and the options that were rejected. The rules
+apply to every application module of this repository.
+
+== Context
+
+A local `./mvnw clean verify` of the Torg Codex took about ten minutes. Most of the time went into starting Spring
+test contexts and the containers behind them, not into the tests themselves. The concept
+xref:08_concepts/testing.adoc[Testing] defines the kinds of tests, but it said nothing about the number of contexts
+and containers.
+
+Spring caches a test context per JVM. The cache key contains the configuration of the test class: the
+`@SpringBootTest` properties, the imported configurations, the `@MockitoBean` fields, and the `@DynamicPropertySource`
+methods together with their declaring class. Every difference starts a new context. In this repository, every context
+also starts a PostgreSQL container of its own through `TestcontainersConfiguration`. Surefire (`*Test` classes) and
+Failsafe (`*IT` classes) run in two separate JVMs, so they never share a context.
+
+=== Measurements Before the Change
+
+All local measurements ran on 2026-12-17 on the developer workstation with rootless Podman, one fork per plugin, and
+`./mvnw -pl :torg-codex -am verify -Djacoco.skip -Dcheckstyle.skip`. The CI figures come from the workflow run of
+`main` on 2026-12-17 (`torg-codex Container`).
+
+.Baseline of `torg-codex`
+[cols="<.<4,>.<2,<.<6a", options="header", frame="topbot", grid="rows"]
+|===
+| Item | Value | Note
+| Surefire run, module time | 3:17 min | Sum of the class times: `176` s.
+| Failsafe run, module time | 4:39 min | Sum of the class times: `251` s, 18 classes, `112` tests.
+| Module `torg-codex` in total | 7:56 min | ./.
+| Spring contexts in the Failsafe run | 7 | Each with a PostgreSQL container of its own.
+| First context of the Failsafe run | 65 s | `EditorialApiContractIT`; the container `grafana/otel-lgtm` alone took 40 s.
+| First context of the Surefire run | 83 s | Run of 2026-12-16; includes the LGTM container.
+| First context in CI | 58.5 s | Pull of `grafana/otel-lgtm` 17.5 s (913 MB), start 13 s.
+|===
+
+.Context starts in the Failsafe run before the change
+[cols="<.<5,>.<2,<.<5a", options="header", frame="topbot", grid="rows"]
+|===
+| Context (first class) | Start | Containers started for it
+| `EditorialApiContractIT` (`EditorialTestSupport`) | 65 s | LGTM 40 s, PostgreSQL 4 s
+| `DiscordInteractionsIT` | 14 s | PostgreSQL 5 s
+| `NotificationStreamSessionEndIT` | 13 s | PostgreSQL 5 s, Redis 3 s
+| `SharedImagesIT` (default context, already started by Surefire) | 12 s | PostgreSQL 5 s
+| `EditorialSecurityIT` | 8 s | PostgreSQL 4 s
+| `SwaggerUiPublicAccessIT` | 7 s | PostgreSQL 4 s
+| `EditorialFixtureIT` | 6 s | PostgreSQL 4 s
+|===
+
+Four further findings shaped the decision:
+
+* No test reads the LGTM container. The application exports no OTLP data (`management.otlp.*.export.enabled: false`
+  in `application.yaml`), and `MetricsExportConfigurationTest` checks this with an `ApplicationContextRunner`.
+* 48 of the 58 `@SpringBootTest` classes already share one context. `classes = TorgCodexApplication.class` gives the
+  same cache key as the default.
+* `ClusterEventMessagingIT` and `RedisSessionSourceIT` start containers without a Spring context: RabbitMQ with the
+  management plugin (10 s) and a second Redis.
+* The CI builds `torg-codex` with `./mvnw package`. It runs no Failsafe tests and no JaCoCo check.
+
+== Decision
+
+=== Rules
+
+. A test context MUST NOT start a container that no test reads. `TestcontainersConfiguration` provides PostgreSQL only.
+. Tests that need the same special configuration MUST get it from one abstract base class. The base class declares
+  the properties, the `@MockitoBean` fields, and the `@DynamicPropertySource` methods, so that all its subclasses share
+  one cached context. Examples are `DiscordEnabledTestSupport` and `EditorialTestSupport`.
+. A test that uses the default context SHOULD be a Surefire test (`*Test`). The Surefire run builds this context
+  anyway, and an `*IT` class would build it a second time in the Failsafe JVM.
+. A container that several tests use without a Spring context SHOULD exist once per test JVM, like
+  `SharedRedisContainer`. Each user gets data of its own, for example a Redis database index of its own, so that a
+  cleanup never touches the data of another test.
+. A test container SHOULD use the smallest image of the production version that the test needs, for example
+  `rabbitmq:4.1-alpine` instead of `rabbitmq:4.1-management` when the test uses AMQP and `rabbitmqctl` only.
+. A test MAY keep a context of its own when its configuration is the subject of the test, for example timing values
+  or an identity provider of its own.
+. Surefire and Failsafe keep one fork each.
+
+=== Changes Made
+
+[cols="<.<1,<.<6a,<.<5a", options="header", frame="topbot", grid="rows"]
+|===
+| # | Change | Rule
+| 1 | `TestcontainersConfiguration` no longer starts `grafana/otel-lgtm`. | 1
+| 2 | `DiscordInteractionsIT` and `SwaggerUiPublicAccessIT` extend the new `DiscordEnabledTestSupport`.
+`EditorialFixtureIT` extends `EditorialTestSupport`. | 2
+| 3 | `SharedImagesIT` became `SharedImagesTest`, and `CatalogRoutesIT` became `CatalogRoutesTest`. | 3
+| 4 | `SharedRedisContainer` replaces the two Redis containers. `RedisSessionSourceIT` uses database `1` and `flushDb`,
+Spring contexts use database `0`. | 4
+| 5 | `ClusterEventMessagingIT` uses `rabbitmq:4.1-alpine`. | 5
+|===
+
+=== Measurements After the Change
+
+The measurement after the change used the same command and machine as the baseline.
+
+.`torg-codex` before and after the change
+[cols="<.<5,>.<2,>.<2,>.<2", options="header", frame="topbot", grid="rows"]
+|===
+| Item | Before | After | Change
+| Module `torg-codex` in total | 7:56 min | 5:24 min | −32 %
+| Surefire run, sum of the class times | 176 s | 115 s | −35 %
+| Failsafe run, sum of the class times | 251 s | 185 s | −26 %
+| First context of the Surefire run | 83 s | 36 s | −57 %
+| First context of the Failsafe run | 65 s | 26 s | −60 %
+| Spring contexts in the Failsafe run | 7 | 4 | −3
+| `SwaggerUiPublicAccessIT` | 8.8 s | 1.3 s | shared context
+| `EditorialFixtureIT` | 6.2 s | 0.0 s | shared context
+|===
+
+The upstream modules `torg-images`, `codex-data`, and `codex-data-test` use their own test configurations and never
+started the LGTM container.
+
+=== Rejected Options
+
+[cols="<.<3,<.<7a", options="header", frame="topbot", grid="rows"]
+|===
+| Option | Reason
+| Slice tests (`@WebMvcTest` and similar) for the 48 classes of the default context
+| These classes share one context today. Slices need mocked ports, and every combination of slice and mocks starts a
+context of its own. The total time would grow. The censoring tests need the real pipeline anyway ({adr-019}).
+| One context for `AsyncLibraryAccessTest` and `LibrarySyncEndToEndTest` with the default context
+| Their context runs with a heartbeat of 200 ms and a stale timeout of 2 s, against 10 s and 30 s in production. The
+tests check this timing: SC-002 (access within one heartbeat interval plus 1 s), and the watchdog that interrupts and
+restarts a silent run ({adr-023}). With the short values in the default context, the watchdog would interrupt
+synchronisations of other tests. With the default values, the two tests would wait 10 s instead of 200 ms per
+heartbeat and 30 s instead of 2 s for the watchdog. A controllable clock would save about 8 s and change the runtime
+configuration. Rule 6 applies.
+| One context for `EditorialSecurityIT` and `EditorialTestSupport`
+| The properties are the same, but `EditorialSecurityIT` runs its own identity provider with its own signing key and
+registers a `Probe` controller with extra admin endpoints. Moving it would mean rewriting 12 security tests and giving
+every editorial suite a foreign controller, for about 8 s. Rule 6 applies.
+| Two Failsafe forks (`forkCount=2`)
+| See the measurement below. The gain was not reliable: the forks compete for CPU and for the rootless container
+runtime, and Failsafe distributes the classes without regard to their context, so a context can start in both forks.
+|===
+
+.Failsafe run with one and two forks (no Surefire tests, after the change)
+[cols="<.<3,>.<2,>.<2,>.<2", options="header", frame="topbot", grid="rows"]
+|===
+| Run | `torg-codex` | Sum of the class times | Wall time of the run
+| One fork | 3:05 min | 158 s | 353 s
+| Two forks, run 1 | 2:16 min | 228 s | 281 s
+| Two forks, run 2 | 3:11 min | 309 s | 340 s
+|===
+
+All runs passed, including the tests with time limits. With two forks, `torg-codex` was between 26 % faster and 3 %
+slower. `EditorialApiContractIT` took 75 s instead of 39 s in the second run.
+
+== Consequences
+
+* The Torg Codex module builds in about 5.5 minutes instead of 8 minutes locally. The first context of each JVM no
+  longer waits for a telemetry backend.
+* New tests MUST follow the rules above. A new special configuration needs a base class, not annotations on a single
+  test class.
+* A test with a context of its own needs a reason under rule 6. A reviewer checks this reason.
+* The test dependency `testcontainers-grafana` in `spring-boot-starter-parent` is no longer used. A later change MAY
+  remove it.
+* The CI still builds with `./mvnw package`. A separate change will switch the CI to `./mvnw verify`, so that it runs
+  the Failsafe tests and the JaCoCo check. That change follows this one because the Failsafe run is now short
+  enough.
+* Two Failsafe forks MAY be measured again on the CI runners after that switch. The runners use rootful Docker and
+  behave differently from the workstation.
+
+== Changelog
+
+The following table lists the changes of this ADR ({adr-001}).
+
+.Changes of ADR-050
+[cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Date | Change
+| 2026-12-17
+| Decision accepted.
+|===
+
+
+<<<

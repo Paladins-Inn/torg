@@ -84,6 +84,19 @@ The following table describes the kinds of tests and their data.
   Hikari setting `connection-init-sql` is not enough: with `@ServiceConnection`, Liquibase gets a data source of its
   own that does not use Hikari.
 
+=== Spring Test Contexts and Containers
+
+Every distinct Spring test context starts a PostgreSQL container of its own, and Surefire and Failsafe never share a
+context. {adr-050} therefore keeps the number of contexts and containers small:
+
+* A test context starts no container that no test reads.
+* Tests with the same special configuration share it through one abstract base class, such as
+  `EditorialTestSupport` or `DiscordEnabledTestSupport`.
+* A test that uses the default context is a Surefire test (`*Test`), not an `*IT` class.
+* A container that several tests use without a Spring context exists once per test JVM, with data of its own for
+  each user.
+* A test keeps a context of its own only when its configuration is the subject of the test.
+
 === Rules for Synthetic Data
 
 * **Invented.** Names, texts, and persons are invented or generated. Identifiers that production code names, such as

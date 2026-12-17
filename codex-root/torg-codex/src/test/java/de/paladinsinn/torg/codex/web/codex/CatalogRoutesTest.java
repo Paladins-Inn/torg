@@ -49,7 +49,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @Sql(scripts = "/sql/catalog-drm-seed.sql", executionPhase = BEFORE_TEST_CLASS)
 @Sql(scripts = "/sql/catalog-drm-cleanup.sql", executionPhase = AFTER_TEST_CLASS)
-class CatalogRoutesIT {
+class CatalogRoutesTest {
 
     private static final Duration WARNING = Duration.ofSeconds(2);
     private static final Duration DISCORD_DEADLINE = Duration.ofSeconds(3);

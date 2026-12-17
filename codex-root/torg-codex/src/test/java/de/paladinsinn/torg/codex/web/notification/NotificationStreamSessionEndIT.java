@@ -6,6 +6,7 @@
 package de.paladinsinn.torg.codex.web.notification;
 
 import de.paladinsinn.security.ApiKeySessionAuthentication;
+import de.paladinsinn.torg.codex.SharedRedisContainer;
 import de.paladinsinn.torg.codex.TestcontainersConfiguration;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
@@ -25,7 +26,6 @@ import org.springframework.session.Session;
 import org.springframework.session.data.redis.RedisSessionRepository;
 import org.springframework.test.context.ActiveProfiles;
 import org.testcontainers.containers.GenericContainer;
-import org.testcontainers.utility.DockerImageName;
 
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -65,10 +65,11 @@ class NotificationStreamSessionEndIT {
     @TestConfiguration(proxyBeanMethods = false)
     static class RedisContainerConfiguration {
 
-        @Bean
+        /** The shared Redis of the test JVM; the context must not stop it (database 0). */
+        @Bean(destroyMethod = "")
         @ServiceConnection(name = "redis")
         GenericContainer<?> redisContainer() {
-            return new GenericContainer<>(DockerImageName.parse("redis:7-alpine")).withExposedPorts(6379);
+            return SharedRedisContainer.started();
         }
 
         /**

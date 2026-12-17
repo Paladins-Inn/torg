@@ -154,6 +154,7 @@ The project is a Maven Reactor with strict Hexagonal Architecture boundaries enf
 | 046 | `046_gated-assets-as-image-volume.adoc` |
 | 047 | `047_data-management.adoc` |
 | 048 | `048_release-versioning-with-release-please.adoc` |
+| 050 | `050_shared-test-contexts-and-lean-test-containers.adoc` |
 
 > This index MUST be kept in sync whenever an ADR is added, renamed, or superseded.
 
@@ -223,4 +224,4 @@ This section summarises the writing standard for technical documentation. The co
 9. **Structure and references:** Write headings as short noun phrases in title case, and emphasise with bold only. Start each page with a short introduction. Link instead of copying text, and cite external sources only through the attributes of the shared bibliography. Wrap AsciiDoc source at about 120 characters, and place `include::partial$config.adoc[]` directly below the page title.
 10. **Commits:** Documentation changes, including style-only fixes, use the Conventional Commits type `docs`.
 
-**Version**: 3.32.0 | **Base Ratified**: 2026-08-15 | **Last Amended**: 2026-12-17
+**Version**: 3.33.0 | **Base Ratified**: 2026-08-15 | **Last Amended**: 2026-12-17

@@ -5,11 +5,13 @@
 
 package de.paladinsinn.torg.codex.api.observability.session;
 
+import de.paladinsinn.torg.codex.SharedRedisContainer;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
+import org.springframework.data.redis.connection.RedisStandaloneConfiguration;
 import org.springframework.data.redis.core.RedisCallback;
 import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
 import org.springframework.data.redis.core.RedisTemplate;
@@ -17,7 +19,6 @@ import org.springframework.data.redis.serializer.JdkSerializationRedisSerializer
 import org.springframework.data.redis.serializer.StringRedisSerializer;
 import org.springframework.session.data.redis.RedisSessionRepository;
 import org.testcontainers.containers.GenericContainer;
-import org.testcontainers.utility.DockerImageName;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
@@ -33,8 +34,8 @@ import static org.mockito.Mockito.when;
 /** Reads sessions written through the real Spring Session {@link RedisSessionRepository} key layout. */
 class RedisSessionSourceIT {
 
-    private static final GenericContainer<?> REDIS =
-            new GenericContainer<>(DockerImageName.parse("redis:7-alpine")).withExposedPorts(6379);
+    /** A database of its own in the shared container: Spring contexts keep their sessions in database 0. */
+    private static final int DATABASE = 1;
     private static LettuceConnectionFactory factory;
     private static RedisTemplate<String, Object> template;
     private static RedisSessionRepository repository;
@@ -59,8 +60,11 @@ class RedisSessionSourceIT {
 
     @BeforeAll
     static void start() {
-        REDIS.start();
-        factory = new LettuceConnectionFactory(REDIS.getHost(), REDIS.getMappedPort(6379));
+        GenericContainer<?> redis = SharedRedisContainer.started();
+        RedisStandaloneConfiguration server = new RedisStandaloneConfiguration(redis.getHost(),
+                redis.getMappedPort(SharedRedisContainer.PORT));
+        server.setDatabase(DATABASE);
+        factory = new LettuceConnectionFactory(server);
         factory.afterPropertiesSet();
         template = new RedisTemplate<>();
         template.setConnectionFactory(factory);
@@ -75,13 +79,12 @@ class RedisSessionSourceIT {
     @AfterAll
     static void stop() {
         factory.destroy();
-        REDIS.stop();
     }
 
     @BeforeEach
     void clean() {
         template.execute((RedisCallback<Object>) connection -> {
-            connection.serverCommands().flushAll();
+            connection.serverCommands().flushDb();
             return null;
         });
     }

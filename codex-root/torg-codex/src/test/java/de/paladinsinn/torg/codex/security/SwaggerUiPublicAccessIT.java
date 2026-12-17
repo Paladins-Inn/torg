@@ -5,15 +5,11 @@
 
 package de.paladinsinn.torg.codex.security;
 
-import de.paladinsinn.torg.codex.TestcontainersConfiguration;
+import de.paladinsinn.torg.codex.discord.DiscordEnabledTestSupport;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -21,10 +17,6 @@ import org.springframework.web.context.WebApplicationContext;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-import java.security.GeneralSecurityException;
-import java.security.KeyPairGenerator;
-import java.util.Arrays;
-import java.util.HexFormat;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -35,16 +27,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * Swagger UI and the generated OpenAPI document are served on the application port without authentication and
  * document only the REST API ({@code /api/**}) and the Discord interactions endpoint ({@code /discord/**})
- * (ADR-006, ADR-038, ADR-039).
+ * (ADR-006, ADR-038, ADR-039). The Discord adapter is enabled through the shared {@link DiscordEnabledTestSupport}
+ * context.
  */
-@Import(TestcontainersConfiguration.class)
-@SpringBootTest(properties = {
-        "torg.codex.discord.enabled=true",
-        "torg.codex.discord.application-id=app-swagger-it",
-        "torg.codex.discord.bot-token=bot-token-swagger-it",
-        "torg.codex.discord.register-commands=false",
-        "torg.codex.discord.public-base-url=https://codex.example"})
-class SwaggerUiPublicAccessIT {
+class SwaggerUiPublicAccessIT extends DiscordEnabledTestSupport {
 
     private static final String FOREIGN_ORIGIN = "https://evil.example";
 
@@ -52,11 +38,6 @@ class SwaggerUiPublicAccessIT {
     private WebApplicationContext webApplicationContext;
 
     private MockMvc mockMvc;
-
-    @DynamicPropertySource
-    static void discordPublicKey(final DynamicPropertyRegistry registry) {
-        registry.add("torg.codex.discord.public-key", SwaggerUiPublicAccessIT::rawPublicKeyHex);
-    }
 
     @BeforeEach
     void setUp() {
@@ -108,12 +89,4 @@ class SwaggerUiPublicAccessIT {
                 .andExpect(header().doesNotExist(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN));
     }
 
-    private static String rawPublicKeyHex() {
-        try {
-            byte[] encoded = KeyPairGenerator.getInstance("Ed25519").generateKeyPair().getPublic().getEncoded();
-            return HexFormat.of().formatHex(Arrays.copyOfRange(encoded, encoded.length - 32, encoded.length));
-        } catch (GeneralSecurityException impossible) {
-            throw new IllegalStateException(impossible);
-        }
-    }
 }

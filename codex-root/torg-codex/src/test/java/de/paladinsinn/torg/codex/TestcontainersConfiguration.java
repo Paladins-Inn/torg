@@ -8,26 +8,16 @@ package de.paladinsinn.torg.codex;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Bean;
-import org.testcontainers.grafana.LgtmStackContainer;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
+/**
+ * The containers of a Spring test context: PostgreSQL only. The tests start no telemetry backend, because the
+ * application exports no OTLP data (application.yaml), and MetricsExportConfigurationTest checks that without one.
+ */
 @TestConfiguration(proxyBeanMethods = false)
 public class TestcontainersConfiguration {
-  
-  /**
-   * One telemetry sink per test JVM: every distinct Spring test context would otherwise start its own heavy
-   * LGTM stack, which exhausts rootless container runtimes in combined runs. PostgreSQL stays per context.
-   */
-  private static final LgtmStackContainer SHARED_LGTM =
-      new LgtmStackContainer(DockerImageName.parse("grafana/otel-lgtm:latest"));
 
-  @Bean(destroyMethod = "")
-  @ServiceConnection
-  LgtmStackContainer grafanaLgtmContainer() {
-    return SHARED_LGTM;
-  }
-  
   @Bean
   @ServiceConnection
   PostgreSQLContainer postgresContainer() {

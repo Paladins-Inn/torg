@@ -219,7 +219,7 @@ publications today.
 |===
 
 Tests that open a table but check no entries are safe, for example `CatalogFilterPanelTest`,
-`CatalogAccessibilityTest`, `WebPageMetricsTest`, `UserRequestTelemetryTest`, and `CatalogRoutesIT`.
+`CatalogAccessibilityTest`, `WebPageMetricsTest`, `UserRequestTelemetryTest`, and `CatalogRoutesTest`.
 
 == Work Packages
 

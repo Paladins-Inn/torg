@@ -11,9 +11,7 @@ import de.paladinsinn.drivethru.client.DriveThruProperties;
 import de.paladinsinn.drivethru.token.DrivethruToken;
 import de.paladinsinn.security.ApiKeyAuthenticationToken;
 import de.paladinsinn.security.DriveThruUserDetails;
-import de.paladinsinn.torg.codex.TestcontainersConfiguration;
 import de.paladinsinn.torg.codex.discord.client.DiscordCommandRegistrar;
-import de.paladinsinn.torg.codex.discord.client.DiscordMessagingPort;
 import de.paladinsinn.torg.codex.discord.interaction.DiscordMessages.Embed;
 import de.paladinsinn.torg.codex.discord.interaction.DiscordMessages.Message;
 import de.paladinsinn.torg.codex.discord.security.DiscordSessionRegistry;
@@ -24,14 +22,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -41,10 +34,8 @@ import org.springframework.web.context.WebApplicationContext;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.KeyPair;
-import java.security.KeyPairGenerator;
 import java.security.Signature;
 import java.time.Instant;
-import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.List;
 
@@ -61,29 +52,18 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * End-to-end behaviour of the Discord interactions endpoint against the real catalog, DRM seed data and the single
  * censoring mechanism (ADR-038, SE06, SE07, SE08, constitution Principle V and VIII).
  */
-@Import(TestcontainersConfiguration.class)
-@SpringBootTest(properties = {
-        "torg.codex.discord.enabled=true",
-        "torg.codex.discord.application-id=app-it",
-        "torg.codex.discord.bot-token=bot-token-it",
-        "torg.codex.discord.register-commands=true",
-        "torg.codex.discord.public-base-url=https://codex.example"})
 @WireMockTest
 @ExtendWith(OutputCaptureExtension.class)
 @Sql(scripts = "/sql/catalog-drm-seed.sql", executionPhase = BEFORE_TEST_CLASS)
 @Sql(scripts = "/sql/catalog-drm-cleanup.sql", executionPhase = AFTER_TEST_CLASS)
-class DiscordInteractionsIT {
+class DiscordInteractionsIT extends DiscordEnabledTestSupport {
 
-    private static final KeyPair DISCORD_KEYS = generateKeys();
     private static final String VALID_KEY = "aabbccddeeff00112233445566778899aabbccdd";
     private static final String OWNER = "700000000000000001";
     private static final String ANONYMOUS = "700000000000000002";
     private static final String NEWCOMER = "700000000000000003";
     private static final String GUILD = "800000000000000001";
     private static final long WAIT_MS = 15_000;
-
-    @MockitoBean
-    private DiscordMessagingPort messaging;
 
     @Autowired
     private WebApplicationContext webApplicationContext;
@@ -99,11 +79,6 @@ class DiscordInteractionsIT {
 
     private MockMvc mockMvc;
     private String originalBaseUrl;
-
-    @DynamicPropertySource
-    static void discordPublicKey(final DynamicPropertyRegistry registry) {
-        registry.add("torg.codex.discord.public-key", () -> rawPublicKeyHex(DISCORD_KEYS));
-    }
 
     @BeforeEach
     void setUp(final WireMockRuntimeInfo wireMock) {
@@ -337,18 +312,5 @@ class DiscordInteractionsIT {
         signature.update(timestamp.getBytes(StandardCharsets.UTF_8));
         signature.update(body);
         return HexFormat.of().formatHex(signature.sign());
-    }
-
-    private static String rawPublicKeyHex(final KeyPair keys) {
-        byte[] encoded = keys.getPublic().getEncoded();
-        return HexFormat.of().formatHex(Arrays.copyOfRange(encoded, encoded.length - 32, encoded.length));
-    }
-
-    private static KeyPair generateKeys() {
-        try {
-            return KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
-        } catch (GeneralSecurityException impossible) {
-            throw new IllegalStateException(impossible);
-        }
     }
 }

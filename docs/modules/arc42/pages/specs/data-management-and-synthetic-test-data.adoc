@@ -464,7 +464,7 @@ The following table maps the tests that use real data today. Paths are relative 
 | gated assets
 | checks in `codex-data-closed`
 
-| Tests with `@Sql` seeds on the full master, such as `CodexWebUiDifferentialTest` and `CatalogRoutesIT`
+| Tests with `@Sql` seeds on the full master, such as `CodexWebUiDifferentialTest` and `CatalogRoutesTest`
 | seeds on top of all loaded data
 | seeds on top of the synthetic base data; shared seeds such as `catalog-drm-seed.sql` move into
 `codex-data-test`
