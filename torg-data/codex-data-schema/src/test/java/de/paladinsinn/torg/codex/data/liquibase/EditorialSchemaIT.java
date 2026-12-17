@@ -11,7 +11,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.util.UUID;
 
@@ -25,7 +25,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class EditorialSchemaIT {
     private static final String SCHEMA_MASTER = "db/changelog/codex-schema.changelog-master.yaml";
     @Container
-    static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:19-alpine");
+    static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:19-alpine");
 
     @Test
     void freshDatabaseAcceptsLegacyWritersAndPreservesRows() throws Exception {

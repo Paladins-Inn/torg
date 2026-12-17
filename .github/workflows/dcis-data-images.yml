@@ -108,15 +108,6 @@ jobs:
         distribution: 'temurin'
         cache: maven
 
-    - name: Set up Maven Settings
-      uses: s4u/maven-settings-action@4cfd36368400327fd45dcb28f190ae7b85533deb # v4.1.0
-      with:
-        servers: |
-          [
-            { "id": "nvdApi", "username": "klenkes74", "password": "${{ secrets.NVD_API_KEY }}"},
-            { "id": "torganized-play-commons", "username": "${{ secrets.ARTIFACTSTORE_USER }}", "password": "${{ secrets.ARTIFACTSTORE_PASSWORD }}"}
-          ]
-
     # The versions are evaluated inside the reactor, because the shared parent imports the BOM torg-root, which exists
     # only in the reactor. The schema image has the version of dcis-data-schema, the data image the version of
     # dcis-data-open.

@@ -11,7 +11,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
-import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.MountableFile;
@@ -30,7 +30,7 @@ class ArticleMigrationIT {
 
     @Container
     @ServiceConnection
-    static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:19-alpine")
+    static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:19-alpine")
             .withCopyFileToContainer(MountableFile.forClasspathResource("codex-schema.sql"),
                     "/docker-entrypoint-initdb.d/codex-schema.sql");
 

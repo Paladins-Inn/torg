@@ -123,15 +123,6 @@ jobs:
         distribution: 'temurin'
         cache: maven
 
-    - name: Set up Maven Settings
-      uses: s4u/maven-settings-action@4cfd36368400327fd45dcb28f190ae7b85533deb # v4.1.0
-      with:
-        servers: |
-          [
-            { "id": "nvdApi", "username": "klenkes74", "password": "${{ secrets.NVD_API_KEY }}"},
-            { "id": "torganized-play-commons", "username": "${{ secrets.ARTIFACTSTORE_USER }}", "password": "${{ secrets.ARTIFACTSTORE_PASSWORD }}"}
-          ]
-
     - name: Get torg-codex POM Version
       id: version
       run: |
@@ -181,6 +172,7 @@ jobs:
         path: ${{ env.APP_JAR_DIR }}
 
     - name: Login to Quay.io
+      if: github.event_name != 'pull_request'
       uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
       with:
         registry: quay.io
