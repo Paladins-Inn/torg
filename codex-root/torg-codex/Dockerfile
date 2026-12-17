@@ -1,6 +1,6 @@
 # Copyright (c) 2026 Roland T. Lichti
 # SPDX-License-Identifier: AGPL-3.0-or-later
-FROM dhi.io/amazoncorretto:25-alpine3.24
+FROM docker.io/library/eclipse-temurin:25-jre-alpine
 
 LABEL org.opencontainers.image.title="torg-codex" \
       org.opencontainers.image.vendor="Paladins Inn" \
@@ -13,3 +13,5 @@ ENTRYPOINT ["java", "-jar", "-Dfile.encoding=UTF-8", "-XX:+CrashOnOutOfMemoryErr
 
 WORKDIR /
 COPY target/app.jar /
+# Numeric non-root user: the Helm chart runs the pod with runAsNonRoot and no runAsUser.
+USER 1000:1000
