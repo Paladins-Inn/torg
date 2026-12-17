@@ -514,19 +514,24 @@ dataImages:
   repository: quay.io/paladinsinn/codex-data-schema
   tag: "1.5.0"                           # schema version, independent of the application version
   mountPath: /schema
+  subPath: schema
   deployment: false                      # only the job reads the schema
   dbUpdate: true
 - name: data
   repository: quay.io/paladinsinn/codex-data-open
   tag: "1.5.0"                           # open data version, independent of the application version
   mountPath: /data
+  subPath: data
   dbUpdate: true                         # the job reads the data, the application the articles
 ----
 
 * `dataImages[].tag` or `dataImages[].digest` is required. A digest (`sha256:...`) pins the content exactly and takes
   precedence over the tag.
 * `deployment` (default `true`) mounts the image into the application container, `dbUpdate` (default `false`) into the
-  job. `subPath` mounts a single directory of the image.
+  job.
+* `subPath` is required for these images: they keep their content below `/schema/` and `/data/`, and an image volume
+  mounts the root of the image. Without `subPath`, the changelogs end up at `/data/data/db/...`, and the job fails with
+  `classpath:db/changelog/codex-open.changelog-master.yaml does not exist`.
 * With the closed variant, the master changelog is `classpath:db/changelog/codex-closed.changelog-master.yaml`.
 * The hook `PreSync` (default) needs an existing database. For the first installation, when the chart creates the
   database itself, set `dbUpdate.hook: Sync`, or sync once without `dbUpdate` and enable it afterwards.
@@ -549,6 +554,7 @@ initContainers:
   volumeMounts:
   - name: data
     mountPath: /data
+    subPath: data
     readOnly: true
 ----
 
@@ -746,9 +752,10 @@ Verify that the application container's restart count increases and that the adm
 | The schema image lies outside the schema versions that the data image accepts. Use a matching pair of tags in
   `dataImages` (<<step-data-images>>).
 
-| Job `torg-codex-ng-db-update` fails with "changelog not found"
-| `dbUpdate.command` is missing, so the updater ignores `/schema` and `/data`, or `SPRING_LIQUIBASE_CHANGE_LOG` names a
-  master changelog that the data image does not contain.
+| Job `torg-codex-ng-db-update` fails with "changelog ... does not exist"
+| `db.changelog-master.yaml`: `dbUpdate.command`, `args`, or `env` are missing or nested below `dbUpdate.image`, so
+  the updater starts with its own entrypoint. `classpath:db/changelog/...`: `subPath` of the data images is missing,
+  or `SPRING_LIQUIBASE_CHANGE_LOG` names a master changelog that the data image does not contain.
 
 | Sync stops at the `PreSync` hook on the first installation
 | The database does not exist yet. Set `dbUpdate.hook: Sync` or sync once without `dbUpdate` (<<step-data-images>>).
