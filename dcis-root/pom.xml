@@ -37,7 +37,7 @@
     <!-- Versions of core-root and codex-root that this component uses; release-please updates them with each release
          of the component. -->
     <core.version>1.0.1-SNAPSHOT</core.version>
-    <codex.version>1.5.1</codex.version>
+    <codex.version>1.5.2-SNAPSHOT</codex.version>
     <!-- Version of dcis-data-schema that the tests of dcis-data use (ADR-047); release-please updates it with each
          release of dcis-data-schema. -->
     <dcis-data-schema.version>2.0.1-SNAPSHOT</dcis-data-schema.version>
