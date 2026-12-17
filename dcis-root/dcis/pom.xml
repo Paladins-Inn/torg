@@ -26,7 +26,7 @@
     <torg.class-diagram.classes>de\.paladinsinn\.torg\.dcis\.(?!(domain|application|security|data)\.).*</torg.class-diagram.classes>
     <!-- Versions of core-root and codex-root that this application uses; release-please updates them with each release
          of the component. -->
-    <core.version>1.0.0-SNAPSHOT</core.version>
+    <core.version>1.0.0</core.version>
     <codex.version>1.5.1-SNAPSHOT</codex.version>
     <!-- Version of dcis-data-schema (and of dcis-data-test, which follows it) that the tests use; release-please
          updates it with each release of dcis-data-schema (ADR-047, ADR-048). -->
