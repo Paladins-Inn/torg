@@ -19,11 +19,11 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 })
 @EntityScan({
     "de.paladinsinn.torg.codex.data.model",
-    "de.kaiserpfalz.liquibase"
+    "de.kaiserpfalz.persistence.liquibase"
 })
 @EnableJpaRepositories({
     "de.paladinsinn.torg.codex.data.repository",
-    "de.kaiserpfalz.liquibase"
+    "de.kaiserpfalz.persistence.liquibase"
 })
 public class TorgDataConfiguration {
 }

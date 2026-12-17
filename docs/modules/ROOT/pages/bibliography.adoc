@@ -24,6 +24,9 @@ The bibliography is shared between all components of the whole {system} project.
 | [[cleancode,CLEANCODE]]CLEANCODE
 | **S. L. Ralph Westphal**, 'Clean Code Developer'. [Online]. Available: https://clean-code-developer.com.
 
+| [[cnpg-services,CNPG-SERVICES]]CNPG-SERVICES
+| **The CloudNativePG Contributors**, 'Service Management'. CloudNativePG documentation, [Online]. Available: https://cloudnative-pg.io/documentation/current/service_management/
+
 | [[common-mark,COMMON-MARK]]COMMON-MARK
 | [Online]. CommonMark specification. Available: https://commonmark.org
 
@@ -109,6 +112,9 @@ Kubernetes v1.36. [Online]. Available: https://kubernetes.io/docs/tasks/configur
 | [[parks01,PARKS01]]PARKS01
 | 'API versioning: URL vs Header vs Media Type versioning'. lonti, [Online]. Available: https://www.lonti.com/blog/api-versioning-url-vs-header-vs-media-type-versioning
 
+| [[pgjdbc-connect,PGJDBC-CONNECT]]PGJDBC-CONNECT
+| **The PostgreSQL Global Development Group**, 'Connecting to the Database'. PostgreSQL JDBC Driver documentation, connection parameter `targetServerType`, [Online]. Available: https://jdbc.postgresql.org/documentation/use/
+
 | [[plain-guidelines,PLAIN-GUIDELINES]]PLAIN-GUIDELINES
 | **Plain Language Action and Information Network (PLAIN)**, 'Federal Plain Language Guidelines'. March 2011, Revision 1, May 2011. [Online]. Available (web version, archived PlainLanguage.gov repository): https://github.com/GSA/plainlanguage.gov/tree/main/_pages/guidelines
 
@@ -129,6 +135,12 @@ Kubernetes v1.36. [Online]. Available: https://kubernetes.io/docs/tasks/configur
 
 | [[scs,SCS]]SCS
 | 'Self-contained Systems (SCS)'. INNOQ, [Online]. Available: https://scs-architecture.org.
+
+| [[spring-lazy-connection,SPRING-LAZY-CONNECTION]]SPRING-LAZY-CONNECTION
+| **Spring Framework**, 'LazyConnectionDataSourceProxy'. API documentation, [Online]. Available: https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/jdbc/datasource/LazyConnectionDataSourceProxy.html
+
+| [[spring-routing-datasource,SPRING-ROUTING-DATASOURCE]]SPRING-ROUTING-DATASOURCE
+| **Spring Framework**, 'AbstractRoutingDataSource'. API documentation, [Online]. Available: https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/jdbc/datasource/lookup/AbstractRoutingDataSource.html
 
 | [[w3c01,W3C ACCESSIBILITY GUIDELINES]]W3C ACCESSIBILITY GUIDELINES
 | 'Web Content Accessibility Guidelines (WCAG) 2.1', W3C, [Online]. Available: https://www.w3.org/TR/WCAG21/.

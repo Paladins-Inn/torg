@@ -28,6 +28,9 @@ spring:
     description: "@project.description@"
 
   datasource:
+    # Lazy connections (ADR-049): a transaction takes a connection from the pool only at its first SQL statement,
+    # and a transaction without SQL takes none.
+    connection-fetch: lazy
     hikari:
       minimum-idle: 1
       # Sized for concurrent reader detail pages under crawler bursts; a waiting request fails after 5 s

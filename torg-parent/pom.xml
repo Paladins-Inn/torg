@@ -307,7 +307,7 @@
               <outputFilename>${project.groupId}-${project.artifactId}.puml</outputFilename>
 
               <!-- All packages of the module, also de.paladinsinn.security, de.paladinsinn.drivethru, and
-                   de.kaiserpfalz.liquibase. -->
+                   de.kaiserpfalz.persistence. -->
               <scanPackages>
                 <scanPackage>de.paladinsinn</scanPackage>
                 <scanPackage>de.kaiserpfalz</scanPackage>

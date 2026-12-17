@@ -177,6 +177,12 @@ objects in the namespace `torganized-play`. Kubernetes and the operators derive 
 The pods mount the data image (`/data`), the job also the schema image (`/schema`), as image volumes
 ({adr-047}). The dev instance `torg-codex-ng-dev` has the same objects with the suffix `-dev`.
 
+The application connects to the service `-rw` with the connection data of the secret `-app`. {adr-049} describes how
+read-only transactions can use the service `-ro` later. The secret `-app` holds no connection data for `-ro`, so the
+read-only URL would be set in the GitOps values, for example `jdbc:postgresql://torg-codex-ng-dev-ro:5432/app`; the
+user name and the password still come from the secret. The deployments do not use a read-only database for now, so
+all transactions use the service `-rw`.
+
 
 
 == Mapping Building Blocks to Infrastructure

@@ -2,7 +2,7 @@
  * Copyright (c) 2026 Roland T. Lichti
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
-package de.kaiserpfalz.liquibase;
+package de.kaiserpfalz.persistence.liquibase;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.EmbeddedId;

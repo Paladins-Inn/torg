@@ -1,4 +1,5 @@
 **** xref:09_architecture_decisions/050_shared-test-contexts-and-lean-test-containers.adoc[]
+**** xref:09_architecture_decisions/049_lazy-connections-and-read-write-routing.adoc[]
 **** xref:09_architecture_decisions/048_release-versioning-with-release-please.adoc[]
 **** xref:09_architecture_decisions/047_data-management.adoc[]
 **** xref:09_architecture_decisions/046_gated-assets-as-image-volume.adoc[]

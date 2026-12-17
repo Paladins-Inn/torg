@@ -534,7 +534,7 @@ first in `torg-codex-ng-dev`.
 
 | D9
 | Reader page "Data updates". It lists the applied data changesets from `DATABASECHANGELOG` through the existing
-read-only JPA entity `de.kaiserpfalz.liquibase.DatabaseChangeLog` in `codex-data` and a driven port in
+read-only JPA entity `de.kaiserpfalz.persistence.liquibase.DatabaseChangeLog` in `codex-data` and a driven port in
 `codex-application`. Its own spec and ADR change follow later.
 | D3 + D4
 |===

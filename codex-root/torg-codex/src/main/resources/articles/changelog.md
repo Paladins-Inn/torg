@@ -4,6 +4,8 @@ id: b3a08d46-d21c-48f4-a733-db747f9051f3
 ---
 
 ## Work in Progress
+* The Codex uses a database connection only while a page really reads or writes data, so more pages can load at the
+  same time.
 * The operators now measure whether the Codex answers within the promised response times.
 * Support can follow the steps of one visit in the logs, so problems you report are easier to trace.
 * The Codex counts how often each article is read, so we can see which articles help you most.

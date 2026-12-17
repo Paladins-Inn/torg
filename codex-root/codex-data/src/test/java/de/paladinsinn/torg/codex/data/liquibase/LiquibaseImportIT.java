@@ -4,10 +4,10 @@
  */
 package de.paladinsinn.torg.codex.data.liquibase;
 
-import de.kaiserpfalz.liquibase.DatabaseChangeLog;
-import de.kaiserpfalz.liquibase.DatabaseChangeLogLock;
-import de.kaiserpfalz.liquibase.DatabaseChangeLogLockRepository;
-import de.kaiserpfalz.liquibase.DatabaseChangeLogRepository;
+import de.kaiserpfalz.persistence.liquibase.DatabaseChangeLog;
+import de.kaiserpfalz.persistence.liquibase.DatabaseChangeLogLock;
+import de.kaiserpfalz.persistence.liquibase.DatabaseChangeLogLockRepository;
+import de.kaiserpfalz.persistence.liquibase.DatabaseChangeLogRepository;
 import liquibase.integration.spring.SpringLiquibase;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

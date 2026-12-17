@@ -21,7 +21,7 @@ final class ArchitectureTestSupport {
                     "de.paladinsinn.torg.codex",
                     "de.paladinsinn.drivethru",
                     "de.paladinsinn.security",
-                    "de.kaiserpfalz.liquibase");
+                    "de.kaiserpfalz.persistence");
 
     private ArchitectureTestSupport() {
     }

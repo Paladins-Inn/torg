@@ -1,0 +1,152 @@
+:adr-title: Lazy Connections and Read/Write Routing
+:adr-state: Accepted
+:adr-date: 2026-12-17
+:adr-expires: ./.
+:adr-author: klenkes74
+:adr-body: klenkes74
+:adr-seq: 049
+:adr-short: ADR-{adr-seq}
+= {adr-short} -- {adr-title}
+include::partial$config.adoc[]
+
+[cols="<.<8h,<.<12a", frame="topbot", grid="rows"]
+|===
+| ADR | {adr-short}
+| Title | {adr-title}
+| State | {adr-state}
+| Author | {adr-author}
+| Decision Body | {adr-body}
+| Valid from | {adr-date}
+| Expires | {adr-expires}
+|===
+
+This ADR decides how an application of this repository takes its database connections: a transaction takes a
+connection only at its first SQL statement. It also decides how read-only transactions can use a read-only database
+later.
+
+== Context
+
+The Torg Codex uses JPA with Spring Data JPA ({adr-004}). Spring Boot configures one Hikari connection pool from
+`spring.datasource.*`. In the cluster, the pool connects to the service `-rw` of the CloudNativePG cluster, which
+always points to the primary instance ({cnpg-services}). The pool has `10` connections; a waiting request fails after
+`5` s.
+
+The JPA transaction manager takes a connection from the pool when a transaction starts, not when it runs its first
+SQL statement. A transaction that runs no SQL, for example because the result comes from a cache, still holds a
+connection for its whole run. Under crawler bursts on the reader pages, such transactions take connections that other
+requests need.
+
+Most requests of the Torg Codex only read. The controllers and the persistence adapters mark these transactions with
+`@Transactional(readOnly = true)`. CloudNativePG also offers the service `-ro`, which points to the replicas only, and
+the service `-r`, which points to any instance ({cnpg-services}). Today, all reads go to the primary.
+
+{adr-047} sets the schema of a system in the configuration: `spring.datasource.hikari.schema` and
+`spring.jpa.properties.hibernate.default_schema`. Hibernate validates the schema at startup
+(`spring.jpa.hibernate.ddl-auto: validate`). A second connection pool needs the same schema setting.
+
+== Decision Drivers
+
+* A transaction holds a connection only while it needs one.
+* Read-only transactions can use a read-only database without a change of the use cases or the persistence adapters.
+* The pool settings of Spring Boot (`spring.datasource.*`, `spring.datasource.hikari.*`) and the service connections
+  of the tests keep working.
+* One `EntityManagerFactory` and one transaction manager stay, so every repository works in every transaction.
+* Properties switch the function on.
+* The project writes as little own code for it as possible; the framework does the work.
+
+== Considered Options
+
+The lazy connections need no option: Spring Boot wraps the auto-configured data source in a
+`LazyConnectionDataSourceProxy` ({spring-lazy-connection}) when `spring.datasource.connection-fetch` is `lazy`. The
+following table compares the options for the read/write switch.
+
+.Options for the Read/Write Switch
+[cols="<.<2h,<.<4a,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Option | Description | Assessment
+
+| R1: Routing data source behind a lazy proxy
+| One `EntityManagerFactory`. A `LazyConnectionDataSourceProxy` wraps an `AbstractRoutingDataSource`
+({spring-routing-datasource}). The router reads the read-only flag of the current transaction and selects the primary
+pool or the read-only pool.
+| Rejected. It works like R4, but the project has to write, test, and maintain the router, the wrapping, and the
+lifecycle of the second pool itself.
+
+| R2: Two persistence units
+| Two `EntityManagerFactory` beans and two transaction managers, one for writes and one for reads. The repositories
+are split by package.
+| Rejected. Every entity and every repository exists twice, and every transaction has to name its transaction
+manager. A read-only transaction cannot use a repository of the other unit.
+
+| R3: Multi-host JDBC URL
+| One pool with a multi-host URL of the PostgreSQL JDBC driver and the parameter `targetServerType`
+({pgjdbc-connect}).
+| Rejected. The driver selects the host when it opens a connection, not for each transaction. A pool cannot tell a
+read-only request from a read-write request. A multi-host URL MAY still be the URL of the read-only data source of R4.
+
+| R4: Read-only data source of the lazy proxy
+| `LazyConnectionDataSourceProxy#setReadOnlyDataSource` ({spring-lazy-connection}): the proxy takes the connection
+from a second data source when `Connection#setReadOnly(true)` was called before the first statement. The JPA dialect
+of Spring calls it for read-only transactions.
+| Chosen. The framework provides the switch; the project only configures it.
+|===
+
+== Decision
+
+. **Lazy connections.** The Torg Codex sets `spring.datasource.connection-fetch: lazy` in its `application.yaml`.
+  Spring Boot wraps the bean `dataSource` in a `LazyConnectionDataSourceProxy`. A transaction takes a connection from
+  the pool only at its first SQL statement, and a transaction without SQL takes none. The project has no own code for
+  it.
+. **Read/write switch (option R4).** If a read-only database is needed later, the proxy gets a read-only data source
+  through `LazyConnectionDataSourceProxy#setReadOnlyDataSource`. Read-only transactions
+  (`@Transactional(readOnly = true)`) then use it, all others use the primary pool.
+. **Not used for now.** The deployments of the Torg Codex use no read-only database for now; all transactions use the
+  service `-rw`. Spring Boot has no property for the read-only data source of the proxy. Using R4 therefore needs a
+  small configuration in the application: a second Hikari pool with the settings of the primary pool and read-only
+  connections, and the call of `setReadOnlyDataSource`. That configuration is written when R4 is used.
+. **Read-only URL in the cluster.** The secret `-app` of CloudNativePG holds no connection data for the services `-ro`
+  and `-r`: its keys `host`, `jdbc-uri`, `uri`, and their `fqdn-` variants all name the service `-rw`. The read-only
+  URL is therefore set in the GitOps values, for example `jdbc:postgresql://<cluster>-ro:5432/app`. The URL holds no
+  credentials: the read-only pool uses the user name and the password of the primary pool, which come from the
+  mounted secret.
+
+== Consequences
+
+* Transactions without SQL hold no connection, so the pool serves more concurrent requests.
+* **Bean type.** The bean `dataSource` is a `LazyConnectionDataSourceProxy`, not a `HikariDataSource`. Code MUST NOT
+  inject `HikariDataSource`; `DataSource#unwrap(HikariDataSource.class)` returns the pool.
+* **Health and metrics.** The health check of the data source and the Hikari metrics of Spring Boot unwrap the proxy,
+  so they see the pool as before.
+* **Replication lag (R4).** The replicas of CloudNativePG replicate asynchronously by default. A read-only transaction
+  on a replica can miss a write that another transaction has just committed on the primary. Code that has to read its
+  own writes MUST read in a read-write transaction. A read-only method that joins a running read-write transaction
+  uses the connection of that transaction and therefore the primary.
+* **No fallback (R4).** If the read-only database is unreachable, read-only transactions fail while writes still work.
+  The service `-r` or a multi-host URL (option R3) as read-only URL lets the primary serve reads as well.
+* **Dependency on the dialect (R4).** The switch works only while the JPA dialect calls `Connection#setReadOnly(true)`
+  before the first statement of a read-only transaction. A test of the R4 configuration MUST prove that a read-only
+  transaction uses the read-only data source.
+
+== Changelog
+
+The following table lists the changes of this ADR ({adr-001}).
+
+.Changes of ADR-049
+[cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Date | Change
+| 2026-12-17
+| Decision accepted: lazy connections through `spring.datasource.connection-fetch`; option R4 for a later read-only
+database, not used for now.
+|===
+
+== Further Reading
+
+* {adr-004}
+* {adr-047}
+* {spring-lazy-connection}
+* {spring-routing-datasource}
+* {cnpg-services}
+* {pgjdbc-connect}
+
+<<<

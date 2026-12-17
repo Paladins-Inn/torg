@@ -43,3 +43,7 @@
 :iso-27002: xref:torg:ROOT:bibliography.adoc#iso-27002[&uparrow;ISO-27002]
 :iso-29119-3: xref:torg:ROOT:bibliography.adoc#iso-29119-3[&uparrow;ISO-29119-3]
 :nist-800-53: xref:torg:ROOT:bibliography.adoc#nist-800-53[&uparrow;NIST-800-53]
+:cnpg-services: xref:torg:ROOT:bibliography.adoc#cnpg-services[&uparrow;CNPG-SERVICES]
+:pgjdbc-connect: xref:torg:ROOT:bibliography.adoc#pgjdbc-connect[&uparrow;PGJDBC-CONNECT]
+:spring-lazy-connection: xref:torg:ROOT:bibliography.adoc#spring-lazy-connection[&uparrow;SPRING-LAZY-CONNECTION]
+:spring-routing-datasource: xref:torg:ROOT:bibliography.adoc#spring-routing-datasource[&uparrow;SPRING-ROUTING-DATASOURCE]

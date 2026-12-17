@@ -88,7 +88,7 @@ class CatalogDrmArchitectureTest {
             .withImportOption(location -> ImportOption.Predefined.DO_NOT_INCLUDE_TESTS.includes(location)
                     || location.contains("/de/paladinsinn/torg/codex/drmfixtures/"))
             .importPackages("de.paladinsinn.torg.codex", "de.paladinsinn.drivethru", "de.paladinsinn.security",
-                    "de.kaiserpfalz.liquibase");
+                    "de.kaiserpfalz.persistence");
 
     private static final Set<Class<?>> PUBLIC_REFERENCE_DATA = Set.of(Publication.class, Tag.class);
 
@@ -398,7 +398,7 @@ class CatalogDrmArchitectureTest {
 
     private static boolean isPersistenceInternal(JavaClass clazz) {
         return clazz.getPackageName().startsWith("de.paladinsinn.torg.codex.data")
-                || clazz.getPackageName().startsWith("de.kaiserpfalz.liquibase");
+                || clazz.getPackageName().startsWith("de.kaiserpfalz.persistence");
     }
 
     private static boolean isApprovedConsumer(JavaClass clazz) {

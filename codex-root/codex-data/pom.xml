@@ -20,7 +20,7 @@
 
   <properties>
     <!-- Classes of this module in its class diagram (profile class-diagrams of the parent, ADR-048). -->
-    <torg.class-diagram.classes>de\.(kaiserpfalz\.liquibase|paladinsinn\.torg\.codex\.data)\..*</torg.class-diagram.classes>
+    <torg.class-diagram.classes>de\.(kaiserpfalz\.persistence|paladinsinn\.torg\.codex\.data)\..*</torg.class-diagram.classes>
     <java.version>25</java.version>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
