@@ -319,7 +319,7 @@ their build or their artefacts
 
 | `codex-domain`
 | `codex-root`
-| `dcis-root` (`dcis-domain` uses it)
+| ./.; DCIS uses no module of the Torg Codex ({adr-033})
 
 | `codex-application`, `codex-data`, `torg-codex`
 | `codex-root`

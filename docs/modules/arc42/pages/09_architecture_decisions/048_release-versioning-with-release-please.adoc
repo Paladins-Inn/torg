@@ -77,7 +77,7 @@ the POMs of the data modules below `torg-data/`
 
 | `codex-root`
 | `codex/v<version>`
-| the property `codex.version` in `dcis-root`, `dcis`, and `codex-data-open`, the project version of
+| the property `codex.version` in `codex-data-open` and `codex-data-test`, the project version of
 `torg-data/codex-data-test/pom.xml`, and the version file `codex-data-test-version.properties` ({adr-047})
 
 | `torg-data/codex-data-schema`
@@ -168,8 +168,9 @@ components have the type `chore`, so they start no release there.
   its own packages; modules without Java main code, such as the data modules below `torg-data/`, do not need it.
 . **BOMs.** Each component has a BOM with only the versions of its own modules: `torg-core-bom` in `core-root`,
   `codex-bom` in `codex-root`, and `dcis-bom` in `dcis-root`. A BOM has no parent and the version of its component.
-  A component root imports its own BOM and the BOMs of the components it uses, in the versions of the properties
-  `core.version` and `codex.version`. The applications and `torg-data-closed` import the BOMs they need. Released
+  A component root imports its own BOM and the BOMs of the components it uses, in the version of the property
+  `core.version`; DCIS uses no component of the Torg Codex ({adr-033}). The applications and `torg-data-closed` import
+  the BOMs they need. Released
   POMs therefore reference only released parents and BOMs.
 . **No BOM for data components.** The data components `<system>-data-schema` and `<system>-data-open` have no BOM.
   Unlike the other components, each data component holds only one published module, and a shared BOM of
@@ -227,6 +228,9 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-17
+| Follows {adr-033}: DCIS no longer uses the Torg Codex, so release-please no longer writes `codex.version` into
+`dcis-root` and `dcis`.
 | 2026-12-17
 | Project owner decision: during a release train, the repository variable `RELEASE_TRAIN` holds the snapshot pull
 requests back, because their merge moved the references of the following releases to `-SNAPSHOT` versions.
