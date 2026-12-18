@@ -81,6 +81,10 @@ Download the dashboard of {system} for Grafana: xref:attachment$grafana-dashboar
 Import it in Grafana, or provide it as a ConfigMap with the label `grafana_dashboard: "1"` if your Grafana runs the
 dashboard sidecar of its Helm chart.
 
+The cluster of the project also runs a second dashboard, **Torg Codex - DEV** (UID `torg-codex-dev`). It is the
+development environment of this dashboard. Changes are tried there first and go into `grafana-dashboard.json` once
+they are accepted. This page does not describe it, and it is not attached.
+
 The dashboard has three variables:
 
 * **Datasource**: the Prometheus datasource.
