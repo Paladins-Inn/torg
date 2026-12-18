@@ -507,6 +507,13 @@
             </Attribute>
           </value>
         </entry>
+        <entry key="/ui-newconn.csv">
+          <value>
+            <Attribute>
+              <option name="separator" value="," />
+            </Attribute>
+          </value>
+        </entry>
       </map>
     </option>
   </component>
