@@ -448,10 +448,14 @@ enter Git: an `ExternalSecret` of the External Secrets Operator reads them from 
 | `security-resources`
 | `PodMonitor` and `PrometheusRule` of the Keycloak database, and the Keycloak dashboards.
 
-| `gitops-paladins-inn`: `pandur/torganized-play/config/torg-codex-ng.yml`, `torg-codex-ng-dev.yml`
-| `torg-codex-ng`, `torg-codex-ng-dev`
+| `gitops-paladins-inn`: `pandur/torganized-play/config/torg-codex-ng.yml`
+| `torg-codex-ng`
 | The Helm chart `microservice` renders the `ServiceMonitor` of {system}, the `PodMonitor` objects of PostgreSQL and
-Redis, and the `PrometheusRule` objects of each instance.
+Redis, and the `PrometheusRule` objects of the production instance.
+
+| `gitops-paladins-inn`: `pandur/torganized-play/resources/alertmanager-config.yml`
+| `torganized-play-resources`
+| The `AlertmanagerConfig` that routes the alerts of the namespace `torganized-play` to Discord.
 
 | `gitops-paladins-inn`: `pandur/torganized-play/resources/grafana-dashboard-torg-codex.yml`
 | `torganized-play-resources`
@@ -461,23 +465,25 @@ Redis, and the `PrometheusRule` objects of each instance.
 === Metric Sources
 
 Prometheus finds its scrape targets through `ServiceMonitor` and `PodMonitor` objects. Its selectors are empty, so it
-reads these objects in every namespace.
+reads these objects in every namespace. Only the production instance `torg-codex-ng` is monitored: the dev instance
+`torg-codex-ng-dev` sets `monitor.enabled: false` and switches off the CloudNativePG monitoring, so it has neither scrape
+targets nor alert rules.
 
 [cols="2,2,3",options="header"]
 |===
 | Object | Namespace | Scrapes
 
-| `ServiceMonitor` `torg-codex-ng-monitor`, `torg-codex-ng-dev-monitor`
+| `ServiceMonitor` `torg-codex-ng-monitor`
 | `torganized-play`
 | {system}: `/actuator/prometheus` of each pod.
 
-| `PodMonitor` `torg-codex-ng-cluster-podmonitor`, `torg-codex-ng-dev-cluster-podmonitor`
+| `PodMonitor` `torg-codex-ng-cluster-podmonitor`
 | `torganized-play`
-| The PostgreSQL instances of each instance (CloudNativePG metrics port).
+| The PostgreSQL instances (CloudNativePG metrics port).
 
-| `PodMonitor` `torg-codex-ng-redis`, `torg-codex-ng-dev-redis`
+| `PodMonitor` `torg-codex-ng-redis`
 | `torganized-play`
-| The Redis session store of each instance (Redis exporter).
+| The Redis session store (Redis exporter).
 
 | `ServiceMonitor` `rabbitmq`
 | `messaging`
@@ -495,28 +501,28 @@ reads these objects in every namespace.
 === Alert Rules
 
 Prometheus evaluates the alert rules of the `PrometheusRule` objects below. The Alertmanager of kube-prometheus-stack
-routes the alerts by their label `severity`.
+routes the alerts by their label `severity`. The `AlertmanagerConfig` `alert-discord` sends the alerts of the namespace
+`torganized-play` to Discord. The Kubernetes alerts of kube-prometheus-stack about objects of the dev instance (pods,
+Deployment, StatefulSets, volumes, autoscaler, and jobs whose name starts with `torg-codex-ng-dev`) go to the receiver
+`null`, because only production is monitored.
 
 [cols="2,1,4",options="header"]
 |===
 | `PrometheusRule` | Rules | Content
 
-| `torg-codex-ng-alerts`, `torg-codex-ng-dev-alerts`
-| 17 each
+| `torg-codex-ng-alerts`
+| 17
 | {system}: availability, error rate, slow pages, database pool, DriveThruRPG, JVM, catalog, notifications, and cluster
-events.
+events. `TorgCodexQueryExplosion` (more than 500 JDBC queries per HTTP request, a sign of N+1 queries) needs at least
+0.05 requests per second: without requests, the background tasks alone give a ratio of +Inf.
 
 | `torg-codex-ng-postgres`
 | 30
 | The CloudNativePG default alerts, long transactions, deadlocks, transaction ID age, connections against the pods, and
 backups and WAL archiving.
 
-| `torg-codex-ng-dev-postgres`
-| 25
-| As above, without backups: the dev instance has none.
-
-| `torg-codex-ng-redis`, `torg-codex-ng-dev-redis`
-| 4 each
+| `torg-codex-ng-redis`
+| 4
 | Memory of Redis and the connections of the pods.
 
 | `rabbitmq` (namespace `messaging`)
@@ -685,7 +691,8 @@ if your installation uses other names.
 
 * **Datasource**: the Prometheus data source.
 * **Alert rules** (hidden): the Infinity data source of the panel **Alerts**. The dashboard takes the first one.
-* **Instance**: the Prometheus `job` of {system}, `torg-codex-ng` or `torg-codex-ng-dev`.
+* **Instance**: the Prometheus `job` of {system}. Only `torg-codex-ng` (production) has metrics; the dev instance is
+  not monitored.
 * **Category**: the catalog categories with a repeated retrieval graph, in a fixed order (default: all). `items` has
   its own graph at the right end of the first row of the section and is not part of the variable.
 
