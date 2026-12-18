@@ -682,7 +682,8 @@ Import `grafana-dashboard.json`, or provide it as a `ConfigMap` with the label `
 dashboard sidecar. The panel **Alerts** needs the plugin Infinity and a data source of this plugin with the URL of your
 Prometheus as base URL. The other panels need only Prometheus.
 
-The queries select the namespace `torganized-play` and the containers `microservice` ({system}), `watcher` (the
+The queries select the Prometheus job `torg-codex-ng` (the production instance; the dashboard has no variable for the
+instance), the namespace `torganized-play`, and the containers `microservice` ({system}), `watcher` (the
 configuration watcher), `<instance>-redis` (Redis), and `postgres` (PostgreSQL). The sections about messaging select
 the RabbitMQ nodes `rabbitmq-server-<n>` with the container `rabbitmq` in the namespace `messaging`. Adjust these names
 if your installation uses other names.
@@ -691,8 +692,6 @@ if your installation uses other names.
 
 * **Datasource**: the Prometheus data source.
 * **Alert rules** (hidden): the Infinity data source of the panel **Alerts**. The dashboard takes the first one.
-* **Instance**: the Prometheus `job` of {system}. Only `torg-codex-ng` (production) has metrics; the dev instance is
-  not monitored.
 * **Category**: the catalog categories with a repeated retrieval graph, in a fixed order (default: all). `items` has
   its own graph at the right end of the first row of the section and is not part of the variable.
 
