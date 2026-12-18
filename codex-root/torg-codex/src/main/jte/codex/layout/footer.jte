@@ -6,6 +6,9 @@
             <a class="link-secondary text-decoration-none" href="/articles/imprint">
                 <i class="bi bi-info-circle me-1"></i>Imprint
             </a>
+            <a class="link-secondary text-decoration-none" href="https://grafana.pandur.org/public-dashboards/f1fefdf8876e4e1bb1a770dc1ef78500" target="_blank">
+                <i class="bi bi-patch-check me-1"></i>System Status
+            </a>
         </div>
         <div>
             With permission of Ulisses Spiele. <em>Torg</em> and <em>Torg: Eternity</em> are trademarks of Ulisses Medien und Spiele Distributions GmbH.
