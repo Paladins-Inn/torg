@@ -1,0 +1,64 @@
+@startsalt grafana-dashboard-wireframe
+' Copyright (c) 2026 Roland T. Lichti
+' SPDX-License-Identifier: AGPL-3.0-or-later
+' Wireframe of the Grafana dashboard of the Torg Codex (monitoring-alerts.adoc).
+{
+  {+ <b>Torg Codex</b> | Datasource ^Prometheus^ | Instance ^torg-codex-ng^ | Category ^All^ }
+  .
+  <b>▾ SLA Conformance
+  {#
+    {<b>SLA web
+     (≤ 1.5 s)
+     (≤ 2 s)
+     (≤ 5 s)} | {<b>Response times web
+                 mean ~~~ · max ∙ ∙ ∙
+                 - - 1.5 s / 2 s / 5 s
+                 requests, SLA fulfilment} | {<b>SLA API
+                                              (≤ 1.5 s)
+                                              (≤ 2 s)
+                                              (≤ 5 s)} | {<b>Response times API
+                                                          …} | {<b>SLA Discord
+                                                                (≤ 1.5 s)
+                                                                (≤ 2 s)
+                                                                (≤ 5 s)} | {<b>Response times Discord
+                                                                            …} | {<b>Pods
+                                                                                  [■][■][■]
+                                                                                  [■][■][■]
+                                                                                  [■][■][■]}
+  }
+  .
+  <b>▸ Communication</b>  (collapsed)
+  .
+  <b>▾ Application</b>  (one line per pod)
+  {#
+    <b>Pod / node | <b>Status | <b>Restarts | <b>CPU | <b>Memory | <b>DB pool | <b>AMQP | <b>Version / started
+    {torg-codex-ng-…-a
+     pandur-md-0-…} | [Up] | 0 | ~~~ | (=== 43 %) | (= 10 %) | {1 ~~ | 1 ~~} | {1.5.1
+                                                                             2 hours ago}
+    {torg-codex-ng-…-b
+     pandur-md-0-…} | [Up] | 0 | ~~~ | (=== 41 %) | (= 10 %) | {2 ~~ | 2 ~~} | {1.5.1
+                                                                             5 min ago}
+  }
+  .
+  <b>▾ Application Resources
+  {#
+    {<b>CPU
+     cores per pod ~~~
+     - - request / limit / HPA target} | {<b>Memory
+                                         working set, heap ~~~
+                                         - - request / limit} | {<b>Network
+                                                                 received ~~~
+                                                                 sent (below 0)} | {<b>Disk I/O
+                                                                                    read ~~~
+                                                                                    write (below 0)}
+  }
+  .
+  <b>▸ Application Support</b>  (collapsed)
+  <b>▸ Application Support resources</b>  (collapsed)
+  <b>▸ Database</b>  (collapsed)
+  <b>▸ Database resources</b>  (collapsed)
+  <b>▸ Messaging</b>  (collapsed)
+  <b>▸ Messaging resources</b>  (collapsed)
+  <b>▸ Categories</b>  (collapsed)
+}
+@endsalt
