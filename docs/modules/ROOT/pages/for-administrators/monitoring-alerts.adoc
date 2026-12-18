@@ -81,13 +81,15 @@ Download the dashboard of {system} for Grafana: xref:attachment$grafana-dashboar
 Import it in Grafana, or provide it as a ConfigMap with the label `grafana_dashboard: "1"` if your Grafana runs the
 dashboard sidecar of its Helm chart.
 
-The cluster of the project also runs a second dashboard, **Torg Codex - DEV** (UID `torg-codex-dev`). It is the
-development environment of this dashboard. Changes are tried there first and go into `grafana-dashboard.json` once
-they are accepted. This page does not describe it, and it is not attached.
+The panel **Alerts** needs the Grafana plugin Infinity (`yesoreyeram-infinity-datasource`, Apache License 2.0) and a
+data source of this plugin with the URL of your Prometheus as base URL. It reads the alert rules from the rules API of
+Prometheus (`/api/v1/rules?type=alert`), because the metric `ALERTS` holds only active alerts. The other panels need
+only Prometheus.
 
-The dashboard has three variables:
+The dashboard has three visible variables and one hidden variable:
 
 * **Datasource**: the Prometheus datasource.
+* **Alert rules** (hidden): the Infinity data source of the panel **Alerts**. The dashboard takes the first one.
 * **Instance**: the Prometheus `job` of {system}, `torg-codex-ng` or `torg-codex-ng-dev`. Change the values of the
   variable to the names of your releases.
 * **Category**: the catalog categories with a repeated retrieval graph, in a fixed order (default: all). `items` has
@@ -98,28 +100,31 @@ configuration watcher), `<instance>-redis` (Redis), and `postgres` (PostgreSQL).
 the RabbitMQ nodes `rabbitmq-server-<n>` with the container `rabbitmq` in the namespace `messaging`. Adjust these names
 if your installation uses other names.
 
-The dashboard has eleven sections. Three of them are open when the dashboard loads; the others are collapsed and
-load their data only when you expand them:
+The dashboard has twelve sections. Two of them are open when the dashboard loads; the others are collapsed and load
+their data only when you expand them:
 
 [cols="2,1,4"]
 |===
 | Section | On load | Content
 
+| **Alerting**
+| open
+| The status of all pods on the left, and every alert rule of the production instance with its state on the right.
+
 | **SLA Conformance**
 | open
-| For each kind of request the SLA gauges and then its response times: web, API, and Discord. The status of all pods
-on the right.
+| For each kind of request the SLA gauges and then its response times: web, API, and Discord.
 
 | **Communication**
 | collapsed
 | Database connection pool, sessions, HTTP requests by status, cluster event stream, and Redis.
 
 | **Application**
-| open
+| collapsed
 | One line for each pod of {system}.
 
 | **Application Resources**
-| open
+| collapsed
 | CPU, memory, network, and disk I/O of the pods of {system}.
 
 | **Application Support**
@@ -156,7 +161,8 @@ The sections with one line per pod work like the section **Server Health** of th
 follow the pods that exist when the dashboard loads; scaling adds or removes lines.
 
 Every panel with data links to Explore. Click a gauge, a stat, a block of **Pods**, or a cell of the pod tables to
-open Explore with the queries of that panel as a graph over the time range of the dashboard. In a graph, click a point
+open Explore with the queries of that panel as a graph over the time range of the dashboard. A block of **Alerts**
+opens the alert in Explore. In a graph, click a point
 of a line and choose the link in the tooltip. The cells of the pod tables pass their pod to Explore. Use the back
 button of the browser to return to the dashboard. Explore needs the role `Editor` or higher.
 
@@ -167,7 +173,7 @@ include::image$grafana-dashboard-wireframe.puml[]
 ----
 
 .The {system} dashboard after loading, for the instance `torg-codex-ng`
-image::grafana-dashboard.png[Grafana dashboard of {system} with the open sections SLA Conformance, Application, and Application Resources, and the collapsed sections below them]
+image::grafana-dashboard.png[Grafana dashboard of {system} with the open sections Alerting and SLA Conformance, and the collapsed sections below them]
 
 [cols="1,3"]
 |===
@@ -191,7 +197,14 @@ The panels have no legend; hover over a graph for the values.
 
 | **Pods**
 | One block for each pod of the instance and each broker node: green when all containers are ready, red otherwise.
-The blocks show no names.
+The blocks show no names; hover over a block for the name of the pod.
+
+| **Alerts**
+| One block for each alert rule of the production instance: {system} with its PostgreSQL and Redis, the message broker,
+and the Keycloak database. The blocks are sorted by state, the worst first. Green: inactive. Yellow: pending. Blue:
+firing with the severity `info` or without a severity. Orange: firing with the severity `warning`. Red: firing with the
+severity `critical`. Hover over a block for `<alert> / <state>`; the rules of the Keycloak database carry the suffix
+`(keycloak-db)`. The panel shows the state of the rules in Prometheus; it does not know silences of the Alertmanager.
 
 | **Application** (one line per pod)
 | **Pod / node** with the pod name on top and the node below; **Status** (`Up` when all containers are ready);
