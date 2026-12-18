@@ -35,15 +35,23 @@
                                                                             …}
   }
   .
-  <b>▸ Communication</b>  (collapsed)
-  <b>▸ Application</b>  (collapsed)
-  <b>▸ Application Resources</b>  (collapsed)
-  <b>▸ Application Support</b>  (collapsed)
-  <b>▸ Application Support resources</b>  (collapsed)
-  <b>▸ Database</b>  (collapsed)
-  <b>▸ Database resources</b>  (collapsed)
-  <b>▸ Messaging</b>  (collapsed)
-  <b>▸ Messaging resources</b>  (collapsed)
+  <b>▾ Communication
+  {#
+    {<b>DB pool (Hikari)
+     (active) (idle) (pending)} | {<b>HTTP requests by status
+                                   stacked ~~~ per status} | {<b>Cluster event stream
+                                                              [All pods subscribed]} | {<b>Redis memory
+                                                                                        (== 1 %)}
+    {<b>Sessions by sign-in
+     (free) (DriveThruRPG) (OIDC)} | . | {<b>Messages in the stream
+                                          ~~~} | {<b>Redis reads
+                                                  [hits|misses]}
+  }
+  .
+  <b>▸ Application</b>  (collapsed: one line per pod, then CPU, memory, network, disk I/O)
+  <b>▸ Application Support</b>  (collapsed: watcher and Redis, then their resources)
+  <b>▸ Database</b>  (collapsed: PostgreSQL instances, then their resources)
+  <b>▸ Messaging</b>  (collapsed: broker nodes, then their resources)
   <b>▸ Categories</b>  (collapsed)
 }
 @endsalt

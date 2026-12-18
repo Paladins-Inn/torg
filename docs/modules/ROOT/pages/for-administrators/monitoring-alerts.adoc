@@ -84,13 +84,13 @@ xref:arc42:08_concepts/observability.adoc#torg-codex-dashboard[Observability con
 the dashboard for your own Grafana there: xref:attachment$grafana-dashboard.json[`grafana-dashboard.json`].
 
 .The {system} dashboard after loading, for the instance `torg-codex-ng`
-image::grafana-dashboard.png[Grafana dashboard of {system} with the open sections Alerting and SLA Conformance, and the collapsed sections below them]
+image::grafana-dashboard.png[Grafana dashboard of {system} with the open sections Alerting, SLA Conformance, and Communication, and the collapsed sections below them]
 
 === Sections
 
 The dashboard shows the production instance `torg-codex-ng`; the dev instance is not monitored. The dashboard has
-twelve sections. **Alerting** and **SLA Conformance** are open when the dashboard loads. The other sections are
-collapsed and load their data only when you expand them:
+eight sections. **Alerting**, **SLA Conformance**, and **Communication** are open when the dashboard loads. The other
+sections are collapsed and load their data only when you expand them:
 
 [cols="2,4"]
 |===
@@ -107,9 +107,7 @@ collapsed and load their data only when you expand them:
 
 | **Application**, **Application Support**, **Database**, **Messaging**
 | One line for each pod of {system}, of the configuration watcher and Redis, of PostgreSQL, and of the broker nodes.
-
-| **Application Resources**, **Application Support resources**, **Database resources**, **Messaging resources**
-| CPU, memory, network, disk I/O, and the fill level of the volumes of these pods.
+Below the lines, the CPU, memory, network, disk I/O, and the fill level of the volumes of these pods.
 
 | **Categories**
 | Retrievals of each catalog category, error pages, and article views.

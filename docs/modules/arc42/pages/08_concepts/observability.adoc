@@ -682,8 +682,7 @@ Import `grafana-dashboard.json`, or provide it as a `ConfigMap` with the label `
 dashboard sidecar. The panel **Alerts** needs the plugin Infinity and a data source of this plugin with the URL of your
 Prometheus as base URL. The other panels need only Prometheus.
 
-The queries select the Prometheus job `torg-codex-ng` (the production instance; the dashboard has no variable for the
-instance), the namespace `torganized-play`, and the containers `microservice` ({system}), `watcher` (the
+The queries select the Prometheus job of the variable **job** (`torg-codex-ng`), the namespace `torganized-play`, and the containers `microservice` ({system}), `watcher` (the
 configuration watcher), `<instance>-redis` (Redis), and `postgres` (PostgreSQL). The sections about messaging select
 the RabbitMQ nodes `rabbitmq-server-<n>` with the container `rabbitmq` in the namespace `messaging`. Adjust these names
 if your installation uses other names.
@@ -692,13 +691,16 @@ if your installation uses other names.
 
 * **Datasource**: the Prometheus data source.
 * **Alert rules** (hidden): the Infinity data source of the panel **Alerts**. The dashboard takes the first one.
+* **job** (hidden): the Prometheus `job` of {system}, fixed to the production instance `torg-codex-ng`. The dev instance
+  is not monitored. Change the value for another installation.
 * **Category**: the catalog categories with a repeated retrieval graph, in a fixed order (default: all). `items` has
   its own graph at the right end of the first row of the section and is not part of the variable.
 
 ==== Layout
 
-The dashboard has twelve sections. **Alerting** and **SLA Conformance** are open when the dashboard loads; the other
-sections are collapsed and load their data only when they are expanded. The sections with one line per pod work like
+The dashboard has eight sections. **Alerting**, **SLA Conformance**, and **Communication** are open when the dashboard
+loads; the other sections are collapsed and load their data only when they are expanded. **Application**, **Application
+Support**, **Database**, and **Messaging** show the lines of their pods first and the resource graphs below them. The sections with one line per pod work like
 the section **Server Health** of the CloudNativePG dashboard: the lines follow the pods that exist when the dashboard
 loads.
 
@@ -756,13 +758,12 @@ Redis clients, the PostgreSQL backends, or the connections of a broker node inst
 **AMQP** is missing.
 
 | **CPU**
-| CPU usage per pod in cores. In **Application Resources** with the request, the limit, and the CPU target of the
-HorizontalPodAutoscaler (80 % of the request). In **Database resources** and **Messaging resources** with the request
-and the limit. In **Application Support resources** without them, because the configuration watcher and Redis have
-different limits.
+| CPU usage per pod in cores. In **Application** with the request, the limit, and the CPU target of the
+HorizontalPodAutoscaler (80 % of the request). In **Database** and **Messaging** with the request and the limit. In
+**Application Support** without them, because the configuration watcher and Redis have different limits.
 
 | **Memory**
-| Working set per pod. In **Application Resources** also the used JVM heap. Request and limit as for **CPU**.
+| Working set per pod. In **Application** also the used JVM heap. Request and limit as for **CPU**.
 
 | **Network**
 | Traffic per pod on the interface `eth0`: received above the zero line, sent below it.
