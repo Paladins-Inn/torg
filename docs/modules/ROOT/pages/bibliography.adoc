@@ -57,6 +57,9 @@ The bibliography is shared between all components of the whole {system} project.
 | [[govuk-style,GOVUK-STYLE]]GOVUK-STYLE
 | **Government Digital Service**, 'A to Z style guide'. GOV.UK content and publishing guidance, Open Government Licence v3.0, [Online]. Available: https://guidance.publishing.service.gov.uk/writing-to-gov-uk-standards/style-guides/a-to-z-style-guide/
 
+| [[grafana-shared-dashboards,GRAFANA-SHARED-DASHBOARDS]]GRAFANA-SHARED-DASHBOARDS
+| **Grafana Labs**, 'Externally shared dashboards'. Grafana documentation, [Online]. Available: https://grafana.com/docs/grafana/latest/dashboards/share-dashboards-panels/shared-dashboards/
+
 | [[iec-82079-1,IEC-82079-1]]IEC-82079-1
 | **IEC; IEEE**, 'IEC/IEEE 82079-1:2019 Preparation of information for use (instructions for use) of products — Part 1: Principles and general requirements'. Edition 2.0, May 2019. [Online]. Available: https://webstore.iec.ch/en/publication/29075
 

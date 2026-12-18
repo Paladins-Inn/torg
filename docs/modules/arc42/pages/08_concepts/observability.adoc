@@ -460,6 +460,10 @@ Redis, and the `PrometheusRule` objects of the production instance.
 | `gitops-paladins-inn`: `pandur/torganized-play/resources/grafana-dashboard-torg-codex.yml`
 | `torganized-play-resources`
 | The Torg Codex dashboard as a `ConfigMap`.
+
+| `gitops-paladins-inn`: `pandur/torganized-play/resources/grafana-dashboard-torg-codex-status.yml`
+| `torganized-play-resources`
+| The public Torg Codex Status dashboard as a `ConfigMap`. The external share itself is set up in Grafana, not in Git.
 |===
 
 === Metric Sources
@@ -652,6 +656,11 @@ The annotation `grafana_folder` selects the folder.
 | Torganized Play
 | `ConfigMap` `grafana-dashboard-torg-codex` (`gitops-paladins-inn`). See <<torg-codex-dashboard>>.
 
+| Torg Codex Status
+| Torganized Play
+| `ConfigMap` `grafana-dashboard-torg-codex-status` (`gitops-paladins-inn`), shared externally without sign-in. See
+<<torg-codex-status-dashboard>>.
+
 | Keycloak troubleshooting dashboard, Keycloak capacity planning dashboard
 | Security
 | The official dashboards of Keycloak (`keycloak/keycloak-grafana-dashboard`, Apache License 2.0) as `ConfigMap` objects
@@ -799,6 +808,66 @@ the read accesses as one bar.
 
 Every panel with data links to Explore with its queries over the time range of the dashboard. The cells of the pod
 tables pass their pod.
+
+[[torg-codex-status-dashboard]]
+=== Torg Codex Status Dashboard
+
+The dashboard **Torg Codex Status** (UID `torg-codex-status`) is the public status page of {system}. Grafana shares it
+externally, so it can be opened without signing in. The same JSON is attached to the user guide as
+xref:ROOT:attachment$grafana-dashboard-status.json[`grafana-dashboard-status.json`].
+
+==== Content
+
+The dashboard holds the open sections of the Torg Codex dashboard and one more graph:
+
+* **Alerting**, **SLA Conformance**, and **Communication**, with the same panels as in <<torg-codex-dashboard>>.
+* **Requests: last 24 hours and one week earlier**: the HTTP requests per 5 minutes, without `/actuator/**` and the
+  notification streams. The last 24 hours are a thick blue line; the same time one week earlier
+  (`offset 1w`) is a dashed grey line. The panel always shows the last 24 hours (`timeFrom: 24h`), and its legend shows
+  the sum and the maximum of both lines.
+
+==== Differences from the Torg Codex Dashboard
+
+Grafana runs externally shared dashboards with a few limits ({grafana-shared-dashboards}). The status dashboard
+follows them:
+
+* **No template variables.** Grafana does not support variables in externally shared dashboards. The dashboard fixes
+  the data sources by their UIDs (Prometheus `PBFA97CFB590B2093`, Prometheus rules `prometheus-rules`), the job
+  `torg-codex-ng`, and the stream `torg-codex.cluster-events`. The UID of the data source Prometheus is the one that
+  Grafana derived from its name, because `grafana.yml` provides this data source without a UID. If the data source
+  gets another UID, the dashboard must change with it.
+* **No links to Explore.** Visitors without an account cannot use Explore.
+* **A minimum interval of `1m`** on the panels that use `increase(…[$__interval])`. Prometheus scrapes {system} every
+  30 s, and `increase` needs two samples. Without the minimum, these panels stay empty for short time ranges.
+* **Only the stored queries run.** Visitors cannot send their own queries to the data sources, and the dashboard is
+  read-only.
+
+==== What the Public Sees
+
+The page shows the state of the pods, the state of the alert rules, the SLA conformance, the response times, the
+connection pool, the sessions, the HTTP status codes, the cluster event stream, and Redis. Hovering shows the names of
+the alert rules and of the pods. It shows no node names, no logs, and no data of users or of the catalog.
+
+==== External Share
+
+The external share is not part of the `ConfigMap`; a Grafana administrator sets it up once in the UI:
+
+. Open the dashboard **Torg Codex Status**.
+. Choose **Share** › **Share externally**.
+. Under **Link access**, choose **Anyone with the link** and confirm that the dashboard becomes public.
+. Turn on **Enable time range**, so visitors can change the time range.
+. Copy the link and publish it.
+
+**Pause access** stops the access and keeps the link; **Revoke access** removes the link. **Dashboards** ›
+**Shared dashboards** lists all external shares. Grafana keeps the share in its database (`grafana-db`), so it
+survives restarts and updates of the `ConfigMap`.
+
+==== Development
+
+The dashboard is derived from the Torg Codex dashboard: a change of the sections **Alerting**, **SLA Conformance**, or
+**Communication** there must be carried over. Develop and check it like the Torg Codex dashboard in a local Grafana. In
+the local Grafana, check the external share as well: create it through the API
+(`POST /api/dashboards/uid/torg-codex-status/public-dashboards`) and open the public link.
 
 == ✅ Summary
 

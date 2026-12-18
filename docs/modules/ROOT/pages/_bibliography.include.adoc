@@ -47,3 +47,4 @@
 :pgjdbc-connect: xref:torg:ROOT:bibliography.adoc#pgjdbc-connect[&uparrow;PGJDBC-CONNECT]
 :spring-lazy-connection: xref:torg:ROOT:bibliography.adoc#spring-lazy-connection[&uparrow;SPRING-LAZY-CONNECTION]
 :spring-routing-datasource: xref:torg:ROOT:bibliography.adoc#spring-routing-datasource[&uparrow;SPRING-ROUTING-DATASOURCE]
+:grafana-shared-dashboards: xref:torg:ROOT:bibliography.adoc#grafana-shared-dashboards[&uparrow;GRAFANA-SHARED-DASHBOARDS]
