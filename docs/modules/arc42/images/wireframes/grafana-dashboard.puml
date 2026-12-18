@@ -1,7 +1,7 @@
-@startsalt grafana-dashboard-wireframe
+@startsalt grafana-dashboard
 ' Copyright (c) 2026 Roland T. Lichti
 ' SPDX-License-Identifier: AGPL-3.0-or-later
-' Wireframe of the Grafana dashboard of the Torg Codex (monitoring-alerts.adoc).
+' Wireframe of the Grafana dashboard of the Torg Codex (arc42 concept observability.adoc).
 {
   {+ <b>Torg Codex</b> | Datasource ^Prometheus^ | Instance ^torg-codex-ng^ | Category ^All^ }
   .

@@ -77,218 +77,128 @@ channel).
 
 == Grafana Dashboard
 
-Download the dashboard of {system} for Grafana: xref:attachment$grafana-dashboard.json[`grafana-dashboard.json`].
-Import it in Grafana, or provide it as a ConfigMap with the label `grafana_dashboard: "1"` if your Grafana runs the
-dashboard sidecar of its Helm chart.
-
-The panel **Alerts** needs the Grafana plugin Infinity (`yesoreyeram-infinity-datasource`, Apache License 2.0) and a
-data source of this plugin with the URL of your Prometheus as base URL. It reads the alert rules from the rules API of
-Prometheus (`/api/v1/rules?type=alert`), because the metric `ALERTS` holds only active alerts. The other panels need
-only Prometheus.
-
-The dashboard has three visible variables and one hidden variable:
-
-* **Datasource**: the Prometheus datasource.
-* **Alert rules** (hidden): the Infinity data source of the panel **Alerts**. The dashboard takes the first one.
-* **Instance**: the Prometheus `job` of {system}, `torg-codex-ng` or `torg-codex-ng-dev`. Change the values of the
-  variable to the names of your releases.
-* **Category**: the catalog categories with a repeated retrieval graph, in a fixed order (default: all). `items` has
-  its own graph at the right end of the first row of the section and is not part of the variable.
-
-The queries select the namespace `torganized-play` and the containers `microservice` ({system}), `watcher` (the
-configuration watcher), `<instance>-redis` (Redis), and `postgres` (PostgreSQL). The sections about messaging select
-the RabbitMQ nodes `rabbitmq-server-<n>` with the container `rabbitmq` in the namespace `messaging`. Adjust these names
-if your installation uses other names.
-
-The dashboard has twelve sections. Two of them are open when the dashboard loads; the others are collapsed and load
-their data only when you expand them:
-
-[cols="2,1,4"]
-|===
-| Section | On load | Content
-
-| **Alerting**
-| open
-| The status of all pods on the left, and every alert rule of the production instance with its state on the right.
-
-| **SLA Conformance**
-| open
-| For each kind of request the SLA gauges and then its response times: web, API, and Discord.
-
-| **Communication**
-| collapsed
-| Database connection pool, sessions, HTTP requests by status, cluster event stream, and Redis.
-
-| **Application**
-| collapsed
-| One line for each pod of {system}.
-
-| **Application Resources**
-| collapsed
-| CPU, memory, network, and disk I/O of the pods of {system}.
-
-| **Application Support**
-| collapsed
-| One line each for the configuration watcher and the Redis session store.
-
-| **Application Support resources**
-| collapsed
-| CPU, memory, network, and disk I/O of the configuration watcher and Redis, and the fill level of the Redis volume.
-
-| **Database**
-| collapsed
-| One line for each PostgreSQL instance.
-
-| **Database resources**
-| collapsed
-| CPU, memory, network, and disk I/O of the PostgreSQL instances, and the fill level of their volumes.
-
-| **Messaging**
-| collapsed
-| One line for each node of the message broker. The broker is shared, so both instances show the same nodes.
-
-| **Messaging resources**
-| collapsed
-| CPU, memory, network, and disk I/O of the broker nodes, and the fill level of their volumes.
-
-| **Categories**
-| collapsed
-| A legend for the catalog graphs, the error pages, the article views, the graph of `items`, and one small graph for
-each other catalog category.
-|===
-
-The sections with one line per pod work like the section **Server Health** of the CloudNativePG dashboard. The lines
-follow the pods that exist when the dashboard loads; scaling adds or removes lines.
-
-Every panel with data links to Explore. Click a gauge, a stat, a block of **Pods**, or a cell of the pod tables to
-open Explore with the queries of that panel as a graph over the time range of the dashboard. A block of **Alerts**
-opens the alert in Explore. In a graph, click a point
-of a line and choose the link in the tooltip. The cells of the pod tables pass their pod to Explore. Use the back
-button of the browser to return to the dashboard. Explore needs the role `Editor` or higher.
-
-.Wireframe of the {system} dashboard, from top to bottom
-[plantuml, grafana-dashboard-wireframe, svg]
-----
-include::image$grafana-dashboard-wireframe.puml[]
-----
+The Grafana dashboard **Torg Codex** shows the state of {system} at a glance: its alerts, the pods, and the response
+times against the SLA. This section explains how to use it. The configuration, the data sources, the queries, the
+wireframe, and a reference of all panels are part of the architecture documentation:
+xref:arc42:08_concepts/observability.adoc#torg-codex-dashboard[Observability concept, Torg Codex Dashboard]. Download
+the dashboard for your own Grafana there: xref:attachment$grafana-dashboard.json[`grafana-dashboard.json`].
 
 .The {system} dashboard after loading, for the instance `torg-codex-ng`
 image::grafana-dashboard.png[Grafana dashboard of {system} with the open sections Alerting and SLA Conformance, and the collapsed sections below them]
 
+=== Sections
+
+Choose the instance at the top with **Instance**: `torg-codex-ng` (production) or `torg-codex-ng-dev`. The dashboard
+has twelve sections. **Alerting** and **SLA Conformance** are open when the dashboard loads. The other sections are
+collapsed and load their data only when you expand them:
+
+[cols="2,4"]
+|===
+| Section | Content
+
+| **Alerting**
+| The status of all pods, and every alert rule of the production instance with its state.
+
+| **SLA Conformance**
+| The SLA gauges and the response times for web, API, and Discord.
+
+| **Communication**
+| Database connection pool, sessions, HTTP requests by status, cluster event stream, and Redis.
+
+| **Application**, **Application Support**, **Database**, **Messaging**
+| One line for each pod of {system}, of the configuration watcher and Redis, of PostgreSQL, and of the broker nodes.
+
+| **Application Resources**, **Application Support resources**, **Database resources**, **Messaging resources**
+| CPU, memory, network, disk I/O, and the fill level of the volumes of these pods.
+
+| **Categories**
+| Retrievals of each catalog category, error pages, and article views.
+|===
+
+=== Alerting
+
+Read **Alerting** first. It answers two questions: do all pods run, and does any alert fire?
+
+* **Pods** shows one block for each pod of the instance and each broker node. Green means that all containers are
+  ready; red means that at least one is not. Hover over a block for the name of the pod.
+* **Alerts** shows one block for each alert rule of the production instance: {system} with its PostgreSQL and Redis,
+  the message broker, and the Keycloak database. The worst states come first. Hover over a block for
+  `<alert> / <state>`; the rules of the Keycloak database carry the suffix `(keycloak-db)`.
+
+.Colours of the panel Alerts
 [cols="1,3"]
 |===
-| Panel | Shows
+| Colour | State
 
-| **SLA web**, **SLA API**, **SLA Discord**
-| One column of gauges for each kind of request. Each column shows, from top to bottom, the share of requests answered
-within 1.5 s (target 95 %), 2 s (target 90 %), and 5 s (target 100 %) in the selected time range (US02). A gauge is
-green from the target, yellow up to 5 percentage points below it, and red below that. Web means all routes except
-`/api/**`, `/discord/**`, `/actuator/**`, and the notification streams. Without requests in the time range, a gauge
-shows 100 %.
+| green
+| inactive: the rule does not fire.
 
-| **Response times web**, **Response times API**, **Response times Discord**
-| The response times of the same requests as the gauge to the left. The left axis is logarithmic from 10 ms to 10 s.
-It shows the mean response time per interval (`_sum` / `_count`) as a blue line with a light fill, and the maximum
-response time per interval (`_max`) as purple points. The limits of US02 are dashed lines: 1.5 s in green, 2 s in
-orange, and 5 s in red. The right axes show the number of requests per interval as a grey line, and the SLA
-fulfilment as thin lines in the colours of the limits. The SLA fulfilment is the share of the requests within 1.5 s,
-2 s, and 5 s in a sliding window of one hour, from 80 % to 100 %. The mean line connects values up to one hour apart.
-The panels have no legend; hover over a graph for the values.
+| yellow
+| pending: the condition holds, but not yet for the waiting time of the rule.
 
-| **Pods**
-| One block for each pod of the instance and each broker node: green when all containers are ready, red otherwise.
-The blocks show no names; hover over a block for the name of the pod.
+| blue
+| firing, severity `info` or no severity.
 
-| **Alerts**
-| One block for each alert rule of the production instance: {system} with its PostgreSQL and Redis, the message broker,
-and the Keycloak database. The blocks are sorted by state, the worst first. Green: inactive. Yellow: pending. Blue:
-firing with the severity `info` or without a severity. Orange: firing with the severity `warning`. Red: firing with the
-severity `critical`. Hover over a block for `<alert> / <state>`; the rules of the Keycloak database carry the suffix
-`(keycloak-db)`. The panel shows the state of the rules in Prometheus; it does not know silences of the Alertmanager.
+| orange
+| firing, severity `warning`.
 
-| **Application** (one line per pod)
-| **Pod / node** with the pod name on top and the node below; **Status** (`Up` when all containers are ready);
-**Restarts**; **CPU** in cores; **Memory** as share of the memory limit (yellow from 75 %, red from 90 %); **DB pool**
-as share of Hikari connections in use (yellow from 70 %, red from 90 %); **AMQP** with the connections of the RabbitMQ
-client on the left and its channels on the right, each with a sparkline; **Version / started** with the tag of the
-container image on top and the start of the pod below.
-
-The RabbitMQ client keeps no connection pool. It shares one connection for all consumers and opens a second one for
-publishing when it first sends a message, so a pod has one or two connections. The connections turn red at `0`: the
-pod has lost the broker. Without the profile `messaging`, the cell shows `–`.
-
-| **Application Support**, **Database**, **Messaging** (one line per pod)
-| The same columns as for the application pods, with three changes. **Status / role** shows the status on top and the
-role below: `Primary` or `Replica` of the PostgreSQL cluster or of Redis, otherwise `–`. **Connections** shows the
-Redis clients, the PostgreSQL backends, or the connections of a broker node instead of the DB pool. A broker node
-counts the connections of all users of the shared broker. The column **AMQP** is missing. Cells without a value show
-`–`.
-
-| **CPU**
-| CPU usage per pod in cores. In **Application Resources** with the request, the limit, and the CPU target of the
-HorizontalPodAutoscaler (80 % of the request). In **Database resources** and **Messaging resources** with the request
-and the limit. In **Application Support resources** without them, because the configuration watcher and Redis have
-different limits.
-
-| **Memory**
-| Working set per pod. In **Application Resources** also the used JVM heap. Request and limit as for **CPU**.
-
-| **Network**
-| Traffic per pod on the interface `eth0`: received above the zero line, sent below it.
-
-| **Disk I/O**
-| Disk reads per container above the zero line, disk writes below it. The pods of {system} have no volumes of their
-own.
-
-| **Volumes**, **Volume (Redis)**
-| Fill level of each persistent volume as used bytes in percent of the capacity: green, yellow from 70 %, red from
-85 %.
-
-| **Database connection pool (Hikari)**
-| One gauge each for connections in use (`active`), open but unused (`idle`), and threads waiting for a connection
-(`pending`), summed over all pods. The gauges end at the sum of the pool sizes. `idle` is green up to 50 % of the
-pool size, yellow up to 75 %, and red above that. `pending` is red as soon as a thread waits.
-
-| **Active sessions by sign-in**
-| One gauge each for the active sessions of the free tier, DriveThruRPG, and OIDC. The gauges end at the number of all
-active sessions. A session with two sign-ins counts in both kinds.
-
-| **HTTP requests by status**
-| Number of HTTP requests per interval by status code, without `/actuator/**` and the notification streams. The lines
-are stacked, so the top line shows the total.
-
-| **Legend**
-| Colours of the catalog graphs: blue for list views (category pages), orange for detail views (single entries).
-
-| **/error**
-| Number of error pages (`/error`) per interval by HTTP status, as stacked lines. Spring forwards failed requests to
-this path, so they appear here instead of under their own route. The tooltip names the status of each line.
-
-| **Article views**
-| Views of each file-based article per interval, with one line for each article. The counter
-`torg_codex_article_views_total` exists from version 1.5.0 on.
-
-| **Cluster event stream**
-| Consumers of the cluster event stream in RabbitMQ (`torg-codex.cluster-events`, `torg-codex-dev.cluster-events` for
-`torg-codex-ng-dev`) compared with the running application pods: red (`Consumers missing`) when fewer consumers than
-pods are subscribed, green (`All pods subscribed`) when the numbers match, yellow (`Extra consumers`) when there are
-more consumers than pods.
-
-| **Messages in the stream**
-| Messages that the cluster event stream holds. A stream keeps messages until its retention removes them, so the
-number is no backlog.
-
-| **Redis memory**
-| Memory used by the Redis session store as share of its `maxmemory`: green up to 80 %, yellow up to 95 %, red above.
-
-| **Redis reads**
-| Read accesses of Redis in the selected time range as one bar: the share of hits in green on the left, the share of
-misses in red on the right. Each part shows its share in percent where it fits.
-
-| **<category>** (one graph for each category)
-| List views (blue) and detail views (orange) of the category per interval as stacked lines; the top line shows all
-retrievals of the category.
+| red
+| firing, severity `critical`.
 |===
 
-The 1.5 s and 5 s gauges need the buckets `le="1.5"` and `le="5.0"`. Right after an update to a version that exports
-them, the gauges show too low values until the selected time range lies completely after the update.
+The panel shows the state of the rules in Prometheus. A silenced alert therefore still shows as firing. Grafana shows
+silences under **Alerting** in its menu.
+
+=== SLA Overview
+
+The section **SLA Conformance** compares the response times of {system} with the response time requirement US02. It
+has one pair of panels for each kind of request: web, API, and Discord. Web means all routes except `/api/**`,
+`/discord/**`, `/actuator/**`, and the notification streams.
+
+The SLA panels (**SLA web**, **SLA API**, **SLA Discord**) show three gauges each. Each gauge shows the share of the
+requests in the selected time range that were answered within a limit:
+
+.Limits and targets of the SLA gauges
+[cols="1,1,3"]
+|===
+| Limit | Target | Meaning
+
+| 1.5 s
+| 95 %
+| Most requests are fast.
+
+| 2 s
+| 90 %
+| The warning limit for every request.
+
+| 5 s
+| 100 %
+| No request may be slower.
+|===
+
+A gauge is green from its target, yellow up to 5 percentage points below it, and red below that. Without requests in
+the time range, a gauge shows 100 %.
+
+The panel to the right of each SLA panel shows the response times of the same requests over time:
+
+* The left axis is logarithmic from 10 ms to 10 s. The blue line shows the mean response time per interval, the
+  purple points the slowest request per interval.
+* The limits are dashed lines: 1.5 s in green, 2 s in orange, and 5 s in red.
+* The right axes show the number of requests per interval as a grey line, and the SLA fulfilment as thin lines in the
+  colours of the limits. The SLA fulfilment is the share of the requests within each limit in a sliding window of one
+  hour.
+
+Hover over a graph for the values; the panels have no legend. A gauge below its target and points above a dashed line
+in the graph next to it show when the slow requests happened.
+
+Right after an update to a version of {system} that exports the 1.5 s and 5 s buckets, these gauges show too low values
+until the selected time range lies completely after the update.
+
+=== Details in Explore
+
+Click a gauge, a stat, a block, or a cell of a pod table to open Explore with the queries of that panel as a graph over
+the time range of the dashboard. A block of **Alerts** opens its alert. In a graph, click a point of a line and choose
+the link in the tooltip. Use the back button of the browser to return to the dashboard.
+
+Explore needs the role `Editor` or higher. The cluster gives this role to the Keycloak groups `default-edit` and
+`default-admin`, and the role `Admin` to `cluster-admin`; everyone else sees the dashboard as `Viewer`.

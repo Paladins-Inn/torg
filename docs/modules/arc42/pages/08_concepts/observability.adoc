@@ -409,6 +409,390 @@ groups:
 
 * Alertmanager handles routing and escalation (e.g. email, Slack).
 
+== ⚙️ Operation in the Cluster
+
+This section describes how the observability of {system} is configured in the cluster `pandur`: where the
+configuration lives, which metrics and alert rules exist, how Grafana is set up, and how the Torg Codex dashboard is
+built. The user guide explains how to use the dashboard
+(xref:ROOT:for-administrators/monitoring-alerts.adoc#_grafana_dashboard[Latency monitoring and alerts]).
+
+=== Configuration Method
+
+All configuration lives in Git and reaches the cluster through Argo CD (GitOps). Argo CD synchronises every
+application automatically, removes objects that leave Git (`prune`), and reverts manual changes (`selfHeal`). Changes
+are therefore made only in Git; `kubectl` serves only to read and to ask Argo CD for an immediate refresh. Secrets never
+enter Git: an `ExternalSecret` of the External Secrets Operator reads them from Bitwarden.
+
+.Where the observability configuration lives
+[cols="3,2,4",options="header"]
+|===
+| Repository and path | Argo CD application | Content
+
+| `cluster-gitops`: `pandur/observability/config/kube-prometheus-stack.yml`
+| `kube-prometheus-stack`
+| Prometheus, Alertmanager, kube-state-metrics, and the Kubernetes alert rules.
+
+| `cluster-gitops`: `pandur/observability/config/grafana.yml`
+| `grafana`
+| Grafana: plugins, data sources, mail, OIDC sign-in and roles.
+
+| `cluster-gitops`: `pandur/observability/resources/`
+| `observability-resources`
+| Grafana's database, the `ExternalSecret` `grafana-smtp`, and the `CiliumNetworkPolicy` `grafana-egress`.
+
+| `cluster-gitops`: `pandur/security/config/keycloak.yml`
+| `keycloak`
+| Keycloak metrics, event metrics, HTTP histograms, and its `ServiceMonitor`.
+
+| `cluster-gitops`: `pandur/security/resources/`
+| `security-resources`
+| `PodMonitor` and `PrometheusRule` of the Keycloak database, and the Keycloak dashboards.
+
+| `gitops-paladins-inn`: `pandur/torganized-play/config/torg-codex-ng.yml`, `torg-codex-ng-dev.yml`
+| `torg-codex-ng`, `torg-codex-ng-dev`
+| The Helm chart `microservice` renders the `ServiceMonitor` of {system}, the `PodMonitor` objects of PostgreSQL and
+Redis, and the `PrometheusRule` objects of each instance.
+
+| `gitops-paladins-inn`: `pandur/torganized-play/resources/grafana-dashboard-torg-codex.yml`
+| `torganized-play-resources`
+| The Torg Codex dashboard as a `ConfigMap`.
+|===
+
+=== Metric Sources
+
+Prometheus finds its scrape targets through `ServiceMonitor` and `PodMonitor` objects. Its selectors are empty, so it
+reads these objects in every namespace.
+
+[cols="2,2,3",options="header"]
+|===
+| Object | Namespace | Scrapes
+
+| `ServiceMonitor` `torg-codex-ng-monitor`, `torg-codex-ng-dev-monitor`
+| `torganized-play`
+| {system}: `/actuator/prometheus` of each pod.
+
+| `PodMonitor` `torg-codex-ng-cluster-podmonitor`, `torg-codex-ng-dev-cluster-podmonitor`
+| `torganized-play`
+| The PostgreSQL instances of each instance (CloudNativePG metrics port).
+
+| `PodMonitor` `torg-codex-ng-redis`, `torg-codex-ng-dev-redis`
+| `torganized-play`
+| The Redis session store of each instance (Redis exporter).
+
+| `ServiceMonitor` `rabbitmq`
+| `messaging`
+| The nodes of the shared RabbitMQ broker.
+
+| `ServiceMonitor` `keycloak-keycloakx`
+| `keycloak`
+| Keycloak on its management port (`/metrics`).
+
+| `PodMonitor` `keycloak-db`
+| `keycloak`
+| The PostgreSQL instances of Keycloak.
+|===
+
+=== Alert Rules
+
+Prometheus evaluates the alert rules of the `PrometheusRule` objects below. The Alertmanager of kube-prometheus-stack
+routes the alerts by their label `severity`.
+
+[cols="2,1,4",options="header"]
+|===
+| `PrometheusRule` | Rules | Content
+
+| `torg-codex-ng-alerts`, `torg-codex-ng-dev-alerts`
+| 17 each
+| {system}: availability, error rate, slow pages, database pool, DriveThruRPG, JVM, catalog, notifications, and cluster
+events.
+
+| `torg-codex-ng-postgres`
+| 30
+| The CloudNativePG default alerts, long transactions, deadlocks, transaction ID age, connections against the pods, and
+backups and WAL archiving.
+
+| `torg-codex-ng-dev-postgres`
+| 25
+| As above, without backups: the dev instance has none.
+
+| `torg-codex-ng-redis`, `torg-codex-ng-dev-redis`
+| 4 each
+| Memory of Redis and the connections of the pods.
+
+| `rabbitmq` (namespace `messaging`)
+| 12
+| Quorum, memory and disk alarms, file descriptors, unroutable messages, queues without consumers, and backlogs.
+
+| `keycloak-db-postgres` (namespace `keycloak`)
+| 27
+| The rules of `torg-codex-ng-postgres` without the connection rules against an autoscaler. Backups run every six hours,
+so the age alerts fire after 26 h and 50 h.
+|===
+
+=== Grafana
+
+Grafana runs from the Helm chart `grafana` in the namespace `monitoring`. It keeps its state in the CloudNativePG
+cluster `grafana-db`.
+
+==== Data Sources
+
+[cols="2,2,4",options="header"]
+|===
+| Data source | Type | Purpose
+
+| Prometheus
+| `prometheus` (default)
+| All metric panels.
+
+| Prometheus rules
+| `yesoreyeram-infinity-datasource`
+| The rules API of Prometheus (`/api/v1/rules`) for the panel **Alerts**. The metric `ALERTS` holds only active
+alerts; the rules API also returns the inactive rules. The plugin Infinity (Grafana Labs, Apache License 2.0)
+reads the JSON. Its `allowedHosts` ends with the path `/api/v1/rules`: Infinity compares the requested URL with this
+prefix, so the data source reaches no other Prometheus API and no lifecycle endpoint such as `/-/quit`.
+
+| Alertmanager
+| `alertmanager` (implementation `prometheus`)
+| Alert groups and silences in the alerting pages of Grafana. Grafana-managed alerts are not sent there.
+|===
+
+==== Mail
+
+Grafana sends mail through `smtp.kaiserpfalz-edv.de` on port 587 with mandatory STARTTLS. The sender is
+`observability@pandur.org` with the name `Pandur Observability`. The header `Reply-To: tech@kaiserpfalz-edv.de` comes
+from `[smtp.static_headers]`. The SMTP user and password come from the secret `grafana-smtp`, which the
+`ExternalSecret` of the same name reads from Bitwarden. The chart passes them as `GF_SMTP_USER` and
+`GF_SMTP_PASSWORD` (`smtp.existingSecret`).
+
+==== Access
+
+Users sign in through Keycloak (realm `k8s`, client `k8s-pandur`). Grafana takes the role from the claim `groups`,
+which carries the plain group names. The prefix `oidc:` exists only in the Kubernetes RBAC. Grafana checks the role
+on every sign-in.
+
+[cols="2,2",options="header"]
+|===
+| Keycloak group | Grafana role
+
+| `cluster-admin`
+| `GrafanaAdmin` (server administrator and `Admin` of the organisation)
+
+| `default-admin`, `default-edit`
+| `Editor`
+
+| every other user
+| `Viewer`
+|===
+
+Explore and the editing of dashboards need the role `Editor` or higher.
+
+==== Network
+
+The `CiliumNetworkPolicy` `grafana-egress` limits the outgoing connections of the Grafana pod to the destinations
+below. It has no ingress section, so incoming connections (ingress controller, Prometheus) are not limited. The DNS
+rule sends the DNS queries of Grafana through the DNS proxy of Cilium. This makes the rules by host name work, and
+Hubble shows the host names of the flows.
+
+[cols="2,1,3",options="header"]
+|===
+| Destination | Port | Purpose
+
+| CoreDNS (`kube-system`)
+| 53
+| Name resolution.
+
+| Kubernetes API (`kube-apiserver`)
+| 443, 6443
+| The dashboard sidecar watches the dashboard `ConfigMap` objects of all namespaces.
+
+| `grafana-db`
+| 5432
+| Grafana's database.
+
+| Prometheus
+| 9090
+| The data sources Prometheus and Prometheus rules.
+
+| Alertmanager
+| 9093
+| The data source Alertmanager.
+
+| `sso.pandur.org`
+| 443
+| OIDC sign-in.
+
+| `grafana.com`, `storage.googleapis.com`
+| 443
+| Plugin catalogue and update check; `grafana.com` redirects plugin downloads to `storage.googleapis.com`.
+
+| `smtp.kaiserpfalz-edv.de`
+| 587
+| Mail.
+|===
+
+The destinations were observed with Hubble before the policy was introduced. A new destination, for example a new
+data source, needs a rule in this policy; Hubble shows the dropped flows as `Policy denied`.
+
+==== Dashboards
+
+The dashboard sidecar of Grafana loads every `ConfigMap` with the label `grafana_dashboard: "1"` from all namespaces.
+The annotation `grafana_folder` selects the folder.
+
+[cols="2,2,3",options="header"]
+|===
+| Dashboard | Folder | Source
+
+| Torg Codex
+| Torganized Play
+| `ConfigMap` `grafana-dashboard-torg-codex` (`gitops-paladins-inn`). See <<torg-codex-dashboard>>.
+
+| Keycloak troubleshooting dashboard, Keycloak capacity planning dashboard
+| Security
+| The official dashboards of Keycloak (`keycloak/keycloak-grafana-dashboard`, Apache License 2.0) as `ConfigMap` objects
+in `cluster-gitops`. They need the event metrics and the HTTP histograms of Keycloak.
+|===
+
+[[torg-codex-dashboard]]
+=== Torg Codex Dashboard
+
+The dashboard **Torg Codex** (UID `torg-codex`) shows the alerts, the pods, the SLA conformance, and the health and
+resources of {system} and of its support services. The same JSON is attached to the user guide as
+xref:ROOT:attachment$grafana-dashboard.json[`grafana-dashboard.json`].
+
+==== Development
+
+Changes are developed in a local Grafana, not in the cluster:
+
+. Start Grafana 12.1 locally in a container, with the plugin Infinity.
+. Forward the Prometheus of the cluster to the workstation (`kubectl port-forward`), read only.
+. Provide the data sources Prometheus and Prometheus rules with the forwarded address as URL.
+. Provide the dashboard from a file, change it in the browser or in the file, and check it.
+. Copy the accepted JSON into the `ConfigMap` in `gitops-paladins-inn` and into `grafana-dashboard.json`, and commit
+  both.
+
+==== Use in Another Grafana
+
+Import `grafana-dashboard.json`, or provide it as a `ConfigMap` with the label `grafana_dashboard: "1"` for the
+dashboard sidecar. The panel **Alerts** needs the plugin Infinity and a data source of this plugin with the URL of your
+Prometheus as base URL. The other panels need only Prometheus.
+
+The queries select the namespace `torganized-play` and the containers `microservice` ({system}), `watcher` (the
+configuration watcher), `<instance>-redis` (Redis), and `postgres` (PostgreSQL). The sections about messaging select
+the RabbitMQ nodes `rabbitmq-server-<n>` with the container `rabbitmq` in the namespace `messaging`. Adjust these names
+if your installation uses other names.
+
+==== Variables
+
+* **Datasource**: the Prometheus data source.
+* **Alert rules** (hidden): the Infinity data source of the panel **Alerts**. The dashboard takes the first one.
+* **Instance**: the Prometheus `job` of {system}, `torg-codex-ng` or `torg-codex-ng-dev`.
+* **Category**: the catalog categories with a repeated retrieval graph, in a fixed order (default: all). `items` has
+  its own graph at the right end of the first row of the section and is not part of the variable.
+
+==== Layout
+
+The dashboard has twelve sections. **Alerting** and **SLA Conformance** are open when the dashboard loads; the other
+sections are collapsed and load their data only when they are expanded. The sections with one line per pod work like
+the section **Server Health** of the CloudNativePG dashboard: the lines follow the pods that exist when the dashboard
+loads.
+
+.Wireframe of the Torg Codex dashboard, from top to bottom
+[plantuml, grafana-dashboard, svg]
+----
+include::image$wireframes/grafana-dashboard.puml[]
+----
+
+==== Panels
+
+[cols="1,3",options="header"]
+|===
+| Panel | Configuration
+
+| **Pods**
+| Stat panel. One block for each pod of the instance and each broker node, from
+`min by (pod) (kube_pod_container_status_ready{…})`: green at `1`, red below. The value is hidden by a value mapping,
+and the text mode `value` makes the hover text the display name, which is the pod name. In the text mode `none`,
+Grafana 12.1 shows `Name: … Value: …` instead.
+
+| **Alerts**
+| Stat panel on the data source Prometheus rules. A JSONata expression reads the rule groups of the production files
+(`torg-codex-ng-alerts`, `-postgres`, `-redis`, `rabbitmq`, `keycloak-db-postgres`) and returns one row for each rule:
+a label `<alert> / <state>` and a value from `0` to `4`. The value sets the colour: `0` inactive (green), `1` pending
+(yellow), `2` firing with the severity `info` or none (blue), `3` firing `warning` (orange), and `4` firing `critical`
+(red). The rows are sorted by value, then by label. Hover text and value mapping work as for **Pods**. A click opens
+`ALERTS{alertname="…"}` in Explore.
+
+| **SLA web**, **SLA API**, **SLA Discord**
+| Gauges with the share `bucket{le=limit} / count` of `http_server_requests_seconds` in the time range, for the limits
+1.5 s, 2 s, and 5 s of US02 and the targets 95 %, 90 %, and 100 %. Green from the target, yellow up to 5 percentage
+points below it, red below that. Web means all routes except `/api/**`, `/discord/**`, `/actuator/**`, and the
+notification streams. Without requests, a gauge shows 100 %.
+
+| **Response times web**, **Response times API**, **Response times Discord**
+| The same requests as the gauge to the left. Logarithmic left axis from 10 ms to 10 s with the mean response time per
+interval (`_sum` / `_count`) as a blue line and the maximum (`_max`) as purple points. The limits of US02 are dashed
+lines. The right axes show the requests per interval and the SLA fulfilment, which is the share of requests within
+each limit in a sliding window of one hour, from 80 % to 100 %. The mean line connects values up to one hour apart.
+
+| **Application** (one line per pod)
+| **Pod / node** with the pod name on top and the node below; **Status** (`Up` when all containers are ready);
+**Restarts**; **CPU** in cores; **Memory** as share of the memory limit (yellow from 75 %, red from 90 %); **DB pool**
+as share of Hikari connections in use (yellow from 70 %, red from 90 %); **AMQP** with the connections of the RabbitMQ
+client on the left and its channels on the right, each with a sparkline; **Version / started** with the tag of the
+container image on top and the start of the pod below. The RabbitMQ client shares one connection for all consumers and
+opens a second one for publishing, so a pod has one or two connections; `0` is red. Without the profile `messaging`,
+the cell shows `–`.
+
+| **Application Support**, **Database**, **Messaging** (one line per pod)
+| The same columns as for the application pods, with three changes. **Status / role** shows the status on top and the
+role below: `Primary` or `Replica` of the PostgreSQL cluster or of Redis, otherwise `–`. **Connections** shows the
+Redis clients, the PostgreSQL backends, or the connections of a broker node instead of the DB pool. The column
+**AMQP** is missing.
+
+| **CPU**
+| CPU usage per pod in cores. In **Application Resources** with the request, the limit, and the CPU target of the
+HorizontalPodAutoscaler (80 % of the request). In **Database resources** and **Messaging resources** with the request
+and the limit. In **Application Support resources** without them, because the configuration watcher and Redis have
+different limits.
+
+| **Memory**
+| Working set per pod. In **Application Resources** also the used JVM heap. Request and limit as for **CPU**.
+
+| **Network**
+| Traffic per pod on the interface `eth0`: received above the zero line, sent below it.
+
+| **Disk I/O**
+| Disk reads per container above the zero line, disk writes below it.
+
+| **Volumes**, **Volume (Redis)**
+| Fill level of each persistent volume: green, yellow from 70 %, red from 85 %.
+
+| **Database connection pool (Hikari)**
+| Gauges for `active`, `idle`, and `pending` connections, summed over all pods, up to the sum of the pool sizes. `idle`
+is green up to 50 % of the pool size, yellow up to 75 %, red above. `pending` is red as soon as a thread waits.
+
+| **Active sessions by sign-in**
+| Gauges for the active sessions of the free tier, DriveThruRPG, and OIDC, up to the number of all active sessions.
+
+| **HTTP requests by status**
+| HTTP requests per interval by status code, without `/actuator/**` and the notification streams, as stacked lines.
+
+| **Legend**, **/error**, **Article views**, **<category>**
+| The catalog graphs: list views in blue and detail views in orange, error pages (`/error`) by status, and the views of
+each file-based article (`torg_codex_article_views_total`, from version 1.5.0 on).
+
+| **Cluster event stream**, **Messages in the stream**
+| Consumers of the cluster event stream compared with the running pods: red (`Consumers missing`), green
+(`All pods subscribed`), or yellow (`Extra consumers`); and the messages that the stream holds.
+
+| **Redis memory**, **Redis reads**
+| Memory of Redis as share of `maxmemory` (green up to 80 %, yellow up to 95 %, red above), and the hits and misses of
+the read accesses as one bar.
+|===
+
+Every panel with data links to Explore with its queries over the time range of the dashboard. The cells of the pod
+tables pass their pod.
+
 == ✅ Summary
 
 The observability setup is composed of the following components:
@@ -419,6 +803,8 @@ The observability setup is composed of the following components:
 | Logging    | Spring Boot native structured logging + Logback + ECS JSON; correlation fields `traceId`, `spanId`, `sessionId` (`torg-observability`)
 | Monitoring | Spring Boot Actuator + Micrometer + Prometheus
 | Alerting   | Prometheus Alert Rules + Alertmanager
+| Dashboards | Grafana with the data sources Prometheus, Prometheus rules (Infinity), and Alertmanager
+| Operation  | GitOps with Argo CD (`cluster-gitops`, `gitops-paladins-inn`); secrets from Bitwarden; egress of Grafana limited by Cilium
 |===
 
 This setup provides deep visibility into the system’s behavior and ensures quick incident response.
