@@ -3,6 +3,23 @@
 All notable changes of the Torg Codex modules. release-please writes the entries of each release
 from the Conventional Commits (ADR-048). The entries up to the first automated release were written by hand.
 
+## [1.6.0](https://github.com/Paladins-Inn/torg/compare/codex/v1.5.1...codex/v1.6.0) (2026-12-19)
+
+
+### Features
+
+* **codex:** added link to statuspage to the footer. ([13c1de7](https://github.com/Paladins-Inn/torg/commit/13c1de7224d2bf7e7f2e9bfa1d8fcb65817fcb11))
+
+
+### Performance
+
+* **codex:** lazy database connections through spring.datasource.connection-fetch ([b870c06](https://github.com/Paladins-Inn/torg/commit/b870c06c2c19be527a214d8cdff3830df1af960d))
+
+
+### Dependencies
+
+* bump the maven-minor-and-patch group with 15 updates ([#13](https://github.com/Paladins-Inn/torg/issues/13)) ([18eec88](https://github.com/Paladins-Inn/torg/commit/18eec88af8bbc9a88f0d23233057cb006c4162bc))
+
 ## [1.5.1](https://github.com/Paladins-Inn/torg/compare/codex/v1.5.0...codex/v1.5.1) (2026-12-17)
 
 
