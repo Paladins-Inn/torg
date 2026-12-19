@@ -1,0 +1,55 @@
+spring:
+  application:
+    name: torgen
+  main:
+    banner-mode: off
+  # The scaffold has no persistence or external infrastructure yet.
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration
+      - org.springframework.modulith.events.jpa.JpaEventPublicationAutoConfiguration
+      - org.springframework.modulith.events.jpa.archiving.ArchivingAutoConfiguration
+      - org.springframework.modulith.events.config.EventPublicationAutoConfiguration
+      - org.springframework.modulith.events.config.EventExternalizationAutoConfiguration
+      - org.springframework.boot.session.autoconfigure.SessionAutoConfiguration
+      - org.springframework.boot.session.data.redis.autoconfigure.SessionDataRedisAutoConfiguration
+      - org.springframework.boot.data.redis.autoconfigure.DataRedisAutoConfiguration
+      - org.springframework.boot.data.redis.autoconfigure.DataRedisReactiveAutoConfiguration
+      - org.springframework.boot.rabbitmq.autoconfigure.RabbitAutoConfiguration
+      - org.springframework.boot.rabbitmq.autoconfigure.health.RabbitHealthContributorAutoConfiguration
+      - org.springframework.boot.rabbitmq.autoconfigure.metrics.RabbitMetricsAutoConfiguration
+      - org.springframework.cloud.stream.config.BindingServiceConfiguration
+      - org.springframework.cloud.stream.function.FunctionConfiguration
+      - org.springframework.cloud.stream.config.BindersHealthIndicatorAutoConfiguration
+      - org.springframework.cloud.stream.config.ChannelsEndpointAutoConfiguration
+      - org.springframework.cloud.stream.config.BindingsEndpointAutoConfiguration
+  messages:
+    basename: i18n/messages,i18n/catalog
+    encoding: UTF-8
+    fallback-to-system-locale: false
+
+gg:
+  jte:
+    use-precompiled-templates: true
+    development-mode: false
+
+server:
+  port: ${HTTP_PORT:8080}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include:
+          - health
+          - info
+          - prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+logging:
+  structured:
+    format:
+      console: ecs

@@ -1,0 +1,6 @@
+logging:
+  structured:
+    format:
+      console: ""
+  level:
+    de.paladinsinn.torg.torgen: debug

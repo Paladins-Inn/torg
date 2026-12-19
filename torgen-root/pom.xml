@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  ~ Copyright (c) 2026 Roland T. Lichti
+  ~ SPDX-License-Identifier: AGPL-3.0-or-later
+  -->
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>de.paladins-inn.torg</groupId>
+    <artifactId>torg-parent</artifactId>
+    <version>1.0.2-SNAPSHOT</version>
+    <relativePath>../torg-parent/pom.xml</relativePath>
+  </parent>
+  <groupId>de.paladins-inn.torg.torgen</groupId>
+  <artifactId>torgen-root</artifactId>
+  <version>1.0.0-SNAPSHOT</version>
+  <packaging>pom</packaging>
+  <name>torgen-root</name>
+  <description>Standalone Torgen scaffold, outside the root reactor (ADR-051).</description>
+  <modules>
+    <module>torgen-bom</module>
+    <module>torgen-domain</module>
+    <module>torgen-application</module>
+    <module>torgen-data</module>
+    <module>torgen</module>
+  </modules>
+  <properties>
+    <torg.deploy.skip.torgen>true</torg.deploy.skip.torgen>
+    <maven.deploy.skip>${torg.deploy.skip.torgen}</maven.deploy.skip>
+    <core.version>1.0.1-SNAPSHOT</core.version>
+  </properties>
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>de.paladins-inn.torg.torgen</groupId>
+        <artifactId>torgen-bom</artifactId>
+        <version>${project.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+      <dependency>
+        <groupId>de.paladins-inn.torg.core</groupId>
+        <artifactId>torg-core-bom</artifactId>
+        <version>${core.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+</project>
