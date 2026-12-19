@@ -9,7 +9,8 @@ The scaffold is not included in the root reactor `torg-root`.
 == Overview Diagram
 
 The following diagram shows the scaffold's modules and their dependencies.
-The arrows describe Maven dependencies, not implemented use cases.
+Solid arrows show declared dependencies between modules, not implemented use cases.
+Dotted arrows show version management, not runtime dependencies.
 
 [plantuml, torgen-level1]
 ----
@@ -22,9 +23,7 @@ package "torgen-root (standalone aggregator)" {
   [torgen-domain] as domain
   [torgen-application] as application
   [torgen-data] as data
-  rectangle "torgen (Spring Boot)" as app {
-    [TorgenApplication]
-  }
+  [torgen] as app
 }
 
 package "Shared Core Libraries" {
@@ -90,7 +89,7 @@ The following table describes the aggregator, its bill of materials (BOM), and i
 | Java 25, Spring Data JPA, MapStruct, PostgreSQL dependencies
 
 | **torgen**
-| Spring Boot entry point `de.paladinsinn.torg.torgen.TorgenApplication`.
+| Spring Boot application module.
   It inherits from the shared `spring-boot-starter-parent` ({adr-039}) and depends on the three Torgen libraries,
   `torg-i18n`, and `torg-observability`.
   It reserves packages for API and web adapters and directories for JTE templates, static assets, and localisation.

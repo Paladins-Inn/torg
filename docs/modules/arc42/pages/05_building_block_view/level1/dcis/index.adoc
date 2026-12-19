@@ -8,7 +8,10 @@ The public schema and data modules live separately in `torg-data/` ({adr-047}).
 
 == Overview Diagram
 
-The following diagram shows the DCIS runtime modules, selected classes, and the schema migration boundary.
+The following diagram shows the DCIS modules and their shared core dependencies.
+Solid arrows show declared dependencies between modules.
+Dotted arrows show version management, not runtime dependencies.
+Test dependencies and the separate schema and data variants are omitted from the diagram.
 The bill of materials (BOM) and the data variants are described in the table below.
 
 [plantuml, dcis-level1]
@@ -17,78 +20,39 @@ The bill of materials (BOM) and the data variants are described in the table bel
 skinparam componentStyle rectangle
 skinparam defaultFontSize 12
 
-database "PostgreSQL (DCIS)" <<external>> as db
-node "Keycloak\n(realm delphi-council)" <<external>> as sso
-node "Database updater job" <<external>> as updater
-
-rectangle "torg-domain (Torg rules kernel)" as kernel {
-  [ClearanceLevel]
-  [SuccessState]
+package "dcis-root (aggregator)" {
+  [dcis-bom] as bom
+  [dcis-domain] as domain
+  [dcis-application] as application
+  [dcis-data] as data
+  [dcis] as app
 }
 
-[torg-application] as imageApplication
-[torg-images] as imageAdapter
-[torg-i18n] as i18n
-[torg-observability] as observability
-
-rectangle "dcis-domain" as domain {
-  [Operative]
-  [OperativeHistoryEntry]
-  [OperativeClearance]
-  [OperativeNamingPolicy]
-  [OperativeProfilePolicy]
+package "Shared Core Libraries" {
+  [torg-domain] as kernel
+  [torg-application] as imageApplication
+  [torg-images] as imageAdapter
+  [torg-i18n] as i18n
+  [torg-observability] as observability
 }
 
-rectangle "dcis-application" as application {
-  [OperativeQuery] <<port in>>
-  [OperativeCommand] <<port in>>
-  [OperativePersistencePort] <<port out>> as port
-  [CatalogReferencePort] <<port out>>
-  [OperativePortraitPort] <<port out>>
-  [OperativeService] as service
-  [KeycloakGroupAuthoritiesMapper] as mapper
-  [OperativeCallerFactory]
-}
-
-rectangle "dcis-data" as data {
-  [JpaOperativePersistenceAdapter] as adapter
-  [OperativeEntityMapper]
-  [OperativeRepository]
-}
-
-rectangle "dcis-data-schema" as schema {
-  [Liquibase schema changelogs] as liquibase
-}
-
-rectangle "dcis (Spring Boot)" as app {
-  [DcisApplication]
-  [OperativeConfiguration]
-  [DcisSecurityConfig] as security
-}
-
-service ..|> [OperativeQuery]
-service ..|> [OperativeCommand]
-service --> port
-service --> [CatalogReferencePort]
-service --> [OperativePortraitPort]
-adapter ..|> port
-adapter --> [OperativeEntityMapper]
-adapter --> [OperativeRepository]
-[OperativeRepository] --> db
-liquibase ..> updater : schema resources
-updater --> db : applies migrations
-domain --> kernel
 application --> domain
-app --> imageApplication
+data --> domain
+data --> application
+app --> domain
+app --> application
+app --> data
+domain --> kernel
+app --> kernel
 app --> imageAdapter
 app --> i18n
 app --> observability
 imageAdapter --> imageApplication
 imageApplication --> kernel
-[OperativeConfiguration] --> service
-[OperativeConfiguration] --> adapter
-security --> mapper
-security --> sso
+
+bom ..> domain : manages version
+bom ..> application : manages version
+bom ..> data : manages version
 @enduml
 ----
 
