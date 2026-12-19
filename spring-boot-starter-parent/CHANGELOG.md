@@ -5,6 +5,18 @@ of each release from the Conventional Commits (ADR-048). Each release names the 
 uses: a change of the Spring Boot version is a commit of type `deps` that names the new version. The entries up to the
 first automated release were written by hand.
 
+## [5.0.1](https://github.com/Paladins-Inn/torg/compare/spring-boot-starter-parent/v5.0.0...spring-boot-starter-parent/v5.0.1) (2026-12-19)
+
+
+### Performance
+
+* **codex:** lazy database connections through spring.datasource.connection-fetch ([b870c06](https://github.com/Paladins-Inn/torg/commit/b870c06c2c19be527a214d8cdff3830df1af960d))
+
+
+### Dependencies
+
+* bump the maven-minor-and-patch group with 15 updates ([#13](https://github.com/Paladins-Inn/torg/issues/13)) ([18eec88](https://github.com/Paladins-Inn/torg/commit/18eec88af8bbc9a88f0d23233057cb006c4162bc))
+
 ## [5.0.0](https://github.com/Paladins-Inn/torg/compare/spring-boot-starter-parent/v5.0.0-SNAPSHOT...spring-boot-starter-parent/v5.0.0) (2026-12-17)
 
 
