@@ -156,6 +156,8 @@ The project is a Maven Reactor with strict Hexagonal Architecture boundaries enf
 | 048 | `048_release-versioning-with-release-please.adoc` |
 | 049 | `049_lazy-connections-and-read-write-routing.adoc` |
 | 050 | `050_shared-test-contexts-and-lean-test-containers.adoc` |
+| 051 | `051_native-deployment-with-graalvm.adoc` |
+| 052 | `052_combined-application-container.adoc` |
 
 > This index MUST be kept in sync whenever an ADR is added, renamed, or superseded.
 

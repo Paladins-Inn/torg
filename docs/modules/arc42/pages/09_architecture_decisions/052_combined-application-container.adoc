@@ -1,0 +1,644 @@
+// suppress inspection "KubernetesUnknownResourcesInspection" for whole file
+:adr-title: Combined Container for Codex, DCIS, and Torgen
+:adr-state: Proposed
+:adr-date: ./.
+:adr-expires: ./.
+:adr-author: klenkes74
+:adr-body: klenkes74
+:adr-seq: 052
+:adr-short: ADR-{adr-seq}
+= {adr-short} -- {adr-title}
+include::partial$config.adoc[]
+
+This proposal compares separate deployments with a single container for Codex, DCIS, and Torgen.
+It compares Tomcat, a Spring Boot launcher, Netty, and hybrid or fully reactive execution.
+The main driver is resource use in the Kubernetes cluster, balanced against development and operational costs.
+No deployment option has been selected, and no consolidation measurements exist yet.
+
+[cols="<.<8h,<.<12a", frame="topbot", grid="rows"]
+|===
+| ADR | {adr-short}
+| Title | {adr-title}
+| State | {adr-state}
+| Author | {adr-author}
+| Decision Body | {adr-body}
+| Valid from | {adr-date}
+| Expires | {adr-expires}
+|===
+
+== Context
+
+Codex, DCIS, and Torgen have separate Spring Boot entry points:
+`TorgCodexApplication`, `DcisApplication`, and `TorgenApplication`.
+Codex and DCIS use Spring MVC and blocking JPA persistence.
+Torgen is a scaffold, has no business implementation, and is not included in the root reactor.
+Its current footprint does not predict the resource use of a completed application.
+
+{adr-033} and the xref:08_concepts/scs.adoc[Self-Contained Systems] concept require independent deployment and
+separate domain and data ownership.
+A single container couples deployments, restarts, and scaling, even if application contexts remain separate.
+Any accepted consolidation would need an explicitly approved exception to deployment independence.
+This proposal records that possible deviation; it does not grant it.
+
+An Open Container Initiative (OCI) image, a container, a process, a Spring context, and an HTTP server are different
+units.
+Putting three executable JARs in one image does not create one JVM.
+Removing JVM duplication does not remove three applications' state or their required database connections.
+Tomcat and Netty are server choices; Spring Boot is an application bootstrap and configuration model.
+They are not interchangeable layers.
+
+{adr-051} evaluates native execution separately.
+This proposal does not make native compilation a prerequisite for consolidation.
+
+== Decision Drivers
+
+The comparison covers the following drivers:
+
+* Reduce total memory use, startup CPU, and safe resource reservations in Kubernetes.
+* Reduce repeated runtime and Pod overhead without sacrificing required service capacity.
+* Limit implementation, daily development, upgrade, and operational effort.
+* Preserve behaviour, domain separation, security, and application attribution in telemetry.
+* Retain useful failure isolation, rollback, and scaling behaviour.
+* Keep separate public hostnames through Traefik without exposing implementation paths.
+
+Fewer Pods or container images are not sufficient evidence of lower resource use.
+The evaluation includes supporting services, replica counts, rolling-update peaks, and the larger shared failure domain.
+
+== Options
+
+The following table compares seven deployment options.
+The baseline is an architectural option, not a claim that all three applications already run in the cluster.
+
+.Application Deployment Options
+[cols="<.<1h,<.<4a,<.<5a,<.<5a", options="header", frame="topbot", grid="rows"]
+|===
+| Option | Description | Pros | Cons
+
+| C0
+| Separate application containers and Deployments.
+| Preserves independent releases, scaling, resource limits, and failures.
+  Closest to the accepted architecture. Each application can adopt native execution independently.
+| Repeats process and Pod overhead. More deployment and monitoring objects need maintenance.
+
+| C1
+| One OCI image and container with three application processes, initially three JVMs.
+| Retains existing executable JARs and most application code.
+  Reduces Pod overhead and provides a combined distribution.
+| Retains JVM duplication. Requires process supervision, signal forwarding, exit handling, and aggregate health.
+  All processes share the container limit, release, and restart.
+
+| C2
+| One external Tomcat instance with three Spring Boot web application archives (WARs).
+| One JVM, one servlet server, and standard multi-application hosting.
+  Separate web application classloaders and contexts retain substantial configuration separation.
+| Requires WAR packaging and servlet initialisers.
+  Libraries loaded by separate classloaders can still be duplicated.
+  One heap, server, and process are a shared failure domain.
+  Management endpoints and shutdown behaviour need investigation.
+
+| C3
+| One launcher starts three independent Spring Boot contexts with separate embedded servlet servers.
+| Retains the existing Spring MVC applications and embedded-server model.
+  One JVM and a common classpath can reduce duplicated runtime and class metadata.
+  Each application can retain its own port and environment.
+| A custom launcher needs lifecycle and configuration isolation.
+  Embedded servers, bean graphs, pools, and caches remain separate.
+  Logging, static registries, dependencies, and memory are shared across the process.
+
+| C4
+| One shared Netty server dispatches requests by hostname to separate Spring WebFlux application handlers.
+| One JVM and a small shared event-loop pool could reduce server and thread overhead for suitable workloads.
+| Netty is not a servlet container or a WAR host.
+  Existing servlet filters, sessions, controllers, and streaming adapters need migration or a custom bridge.
+  Blocking JPA and HTTP operations need bounded worker execution or further adapter changes.
+  Resource benefits for this workload are unproven.
+
+| C5
+| One JVM and shared Netty server with reactive orchestration and non-blocking HTTP clients.
+  JPA persistence remains blocking and runs on bounded workers.
+| Retains JPA mappings and database behaviour while extending reactive execution beyond C4's web adapters.
+  Non-blocking outbound HTTP can reduce waiting threads.
+| Requires WebFlux migration, reactive orchestration, and explicit worker and transaction boundaries.
+  JDBC connections and JPA worker threads still limit concurrency.
+  This is a hybrid system, not end-to-end reactive persistence.
+
+| C6
+| One JVM and shared Netty server with end-to-end reactive request processing, HTTP clients, and persistence.
+  Spring Data R2DBC replaces JPA.
+| Can remove JDBC worker threads from request processing and apply backpressure across supported I/O boundaries.
+  Retains PostgreSQL and separate database ownership.
+| Requires replacement of JPA repositories, mappings, and transaction handling, plus the C5 web and client work.
+  Other request dependencies must also support non-blocking execution.
+  Requires an approved change to the JPA decision and module rules.
+  Memory and CPU benefits remain unmeasured.
+|===
+
+Packaging three containers in one Pod is another possible form of co-location.
+It retains process duplication and is not the requested single-container design.
+Using Netty only as a local proxy in front of three unchanged servlet servers also retains those servers.
+That variant adds another component without demonstrating a resource saving.
+
+== Server and Launcher Details
+
+=== External Tomcat
+
+C2 keeps Spring Boot applications but changes their packaging and startup integration ({spring-boot-war}).
+Each application would provide a `SpringBootServletInitializer` and mark the embedded servlet container as provided.
+A WAR's classes and Spring beans remain separate from the other WARs.
+Classloader separation is not process-level memory or security isolation.
+
+Tomcat can host three named contexts at `/codex`, `/dcis`, and `/torgen`.
+It can instead provide three virtual hosts with one root application at `/` in each host
+({tomcat-virtual-hosts}).
+The latter avoids path-prefix translation for public hostname-only URLs.
+Shared server libraries could save some memory but increase version coupling and need separate evaluation.
+
+External deployment cannot be assumed to retain each application's embedded management server configuration.
+The evaluation needs equivalent health, metrics, watcher shutdown, and graceful-drain behaviour.
+Any change to the exposure rules of {adr-027} requires explicit approval.
+
+=== Spring Boot Launcher
+
+C3 uses `SpringApplication` or `SpringApplicationBuilder` to bootstrap the three composition roots
+({spring-boot-builder}).
+The launcher needs ordinary application classes and dependencies, not nested executable JARs on a normal classpath.
+It does not merge the three domain or application layers into one Spring context.
+
+Each context needs its own application name, configuration locations, profiles, and secret mounts.
+Configuration separation starts before Spring loads configuration files.
+The launcher cannot rely on three global sets of identically named environment variables.
+Component scanning and parent contexts need to exclude the other systems' beans.
+
+Application and management ports need separate assignments.
+For example, application ports could be `8080`, `8082`, and `8084`, with management ports `8081`, `8083`, and `8085`.
+These are proposed assignments, not changes to the applications.
+
+The launcher needs a defined startup order, failure policy, shutdown order, and exit status.
+Starting contexts concurrently can shorten elapsed startup while increasing the peak CPU and memory demand.
+Starting them sequentially can reduce contention but lengthen the time until all systems are ready.
+Neither policy is selected.
+
+All contexts share process-wide logging infrastructure and some static registries.
+Telemetry needs unambiguous application attribution without recording caller data.
+One application's logging initialisation or shutdown must not break another application's telemetry.
+Shared versions also constrain upgrades that were previously independent.
+
+=== Netty
+
+C4 is a web-adapter migration, not a replacement of the Tomcat dependency in a Spring MVC application
+({spring-webflux}).
+A shared server needs explicit dispatch to each application's handler, security chain, and resource mappings.
+The domain and driving ports could remain unchanged, but servlet-specific inbound code would not.
+
+Blocking persistence and DriveThruRPG calls cannot run on the event loops.
+Bounded worker pools, context propagation, cancellation, and backpressure need a design and tests.
+Those workers can reduce the expected thread and memory advantage.
+Native compatibility does not remove these migration costs.
+
+=== Reactive Execution with JPA
+
+C5 extends C4 beyond the web-adapter migration.
+It uses reactive orchestration and non-blocking outbound HTTP clients while retaining JPA persistence.
+The shared server still dispatches by hostname to separate application contexts.
+
+JPA and JDBC remain blocking; returning a reactive publisher does not make their database calls non-blocking.
+Each complete JPA transaction must execute inside a bounded worker operation, not across reactive thread switches.
+Entities must be mapped before leaving that operation, so lazy loading cannot reach the event loop.
+Worker queues, JDBC pools, timeouts, overload rejection, and cancellation need explicit limits and checks.
+Cancellation of a subscription does not guarantee that a JDBC operation stops or a transaction rolls back.
+Tenant, security, and telemetry context must reach workers and be cleared after use.
+
+Compared with C4, C5 removes blocking outbound HTTP from workers but keeps the JPA bottleneck.
+It adds a reactive orchestration model alongside imperative persistence.
+The evaluation must establish whether that extra complexity produces useful resource savings.
+
+=== Fully Reactive Execution
+
+C6 extends C5 by replacing JPA and JDBC request persistence with Spring Data R2DBC and a PostgreSQL R2DBC driver
+({spring-data-r2dbc}).
+It needs reactive database transactions and non-blocking request dependencies, not only WebFlux controllers.
+Sessions, authentication integrations, messaging, file access, and template rendering need an execution-path audit.
+Any remaining blocking work must be isolated and disclosed; such a path is not end-to-end reactive.
+CPU-bound work still needs a budget to avoid starving event loops.
+
+R2DBC is not a drop-in JPA implementation.
+Repositories, entity mappings, relationship loading, queries, and transaction boundaries need replacement.
+JPA cascades, dirty checking, entity callbacks, and encryption converters need explicit equivalents where used.
+Existing schemas and Liquibase migrations remain independently managed; R2DBC does not require a new database.
+The evaluation must prove persistence, concurrency, rollback, tenant, and access-control parity.
+
+Both options retain inward dependencies and framework-free domain models ({adr-005}).
+Any asynchronous port contracts must preserve the framework-free boundaries of {adr-033}.
+C6 would depart from the JPA decision in {adr-004} and the current persistence module rules.
+Acceptance would require an explicit approved replacement decision and matching architecture documentation.
+This proposal neither changes those rules nor authorises a persistence migration.
+
+== Decision Matrix
+
+The following ratings are provisional engineering judgements, not measured resource savings.
+Every criterion uses `-5.0` to `+5.0` relative to C0.
+C0 is the separate-deployment baseline and scores `0.0` for every criterion.
+A positive rating means an expected improvement; a negative rating means an expected drawback.
+A rating of `0.0` means no change in the assessment.
+For effort criteria, positive ratings mean less work and negative ratings mean added work.
+The ratings reassess the options against C0 rather than shifting the former scale by a fixed amount.
+Steady-state CPU ratings use the educated guesses below, not measured improvements.
+The **Overall Rating** is the sum of `weight * rating`, ranging from `-100.0` to `+100.0`.
+The overall row also shows the sum of the weights (`20.00`).
+The range uses that sum, multiplied by `5.0`.
+The total is not an individual criterion rating or comparable with a total from another matrix.
+Initial implementation effort and Spring MVC reuse each have a weight of `0.25`.
+All weights are positive, so drawbacks reduce the total and improvements increase it.
+
+.Provisional Container Consolidation Ratings
+[cols="<.<5h,>.<1m,>.<1,>.<1,>.<1,>.<1,>.<1,>.<1,>.<1", options="header", frame="topbot", grid="rows"]
+|===
+| Criterion
+footnote:container-rating-gates[The matrix uses the requested weights; no deployment decision has been taken.
+The decision body needs to review the ratings and agree resource thresholds after the evidence is available.
+Feature parity and an approved exception to deployment independence are separate acceptance gates.]
+| Weight | C0 | C1 | C2 | C3 | C4 | C5 | C6
+| Overall Rating | 20.00 | 0.00 | -10.00 | -18.00 | -21.50 | -25.75 | -28.25 | -27.25
+| Lower total runtime memory use
+footnote:container-workload[The comparison assumes 25 concurrent web UI users and 50 concurrent API users,
+75 users in total across Codex, DCIS, and Torgen, not per system.
+C0 distributes this workload across three application containers, one per system.
+C1 to C6 run the same workload in one container containing all three applications.
+The per-system workload mix, completed request throughput, response-time targets, and aggregate resource capacity
+remain comparable. Concurrent users do not imply 75 simultaneous HTTP requests or 75 stored HTTP sessions.
+The estimates assume modest active request concurrency; request rates and actual concurrency are not yet measured.
+The workload parameters change the runtime memory and steady-state CPU assessment, not startup or migration costs.]
+footnote:container-resource-confidence[Confidence in the resource and startup ratings is low.
+These judgements establish neither measured improvements nor regressions.]
+footnote:container-memory-assessment[The C2 to C6 memory advantage is a hypothesis about shared overhead,
+not equal measured savings. At the stated user count, the matrix gives C6 no additional memory credit for removing
+JDBC workers. Application state, caches, and separate database pools remain; C1 also retains three JVMs.]
+footnote:container-netty-workers[The Netty rating assumes that event-loop benefits survive the required
+blocking workers.]
+| 2.00 | 0.0 | 0.0 | +2.0 | +2.0 | +2.0 | +2.0 | +2.0
+| Lower startup CPU use footnote:container-resource-confidence[]
+| 1.50 | 0.0 | 0.0 | +1.0 | +1.0 | +1.0 | +1.0 | +1.0
+| Lower steady-state CPU use footnote:container-workload[]
+footnote:container-resource-confidence[]
+footnote:container-cpu-assessment[The CPU guesses favour C2 and C3 slightly but give C6 no expected net CPU
+improvement. C4 and C5 retain small expected scheduling costs.]
+footnote:container-netty-workers[]
+| 2.00 | 0.0 | -0.5 | +0.5 | +0.5 | -1.0 | -0.5 | 0.0
+| Shorter startup of all systems footnote:container-resource-confidence[]
+| 1.50 | 0.0 | 0.0 | +1.0 | +1.0 | +1.0 | +1.0 | +1.0
+| Lower Pod and deployment overhead footnote:container-workload[]
+footnote:container-resource-confidence[]
+| 2.00 | 0.0 | +4.0 | +4.0 | +4.0 | +4.0 | +4.0 | +4.0
+| Lower initial implementation effort
+footnote:container-migration-assessment[The effort scale reaches its lower bound for C5 and C6;
+this does not mean their migration costs are equal.
+The lower migration rating for C4 follows from the current use of servlet APIs and blocking persistence.]
+| 0.25 | 0.0 | -2.0 | -3.0 | -3.0 | -5.0 | -5.0 | -5.0
+| Lower added development and maintenance effort footnote:container-migration-assessment[]
+| 2.00 | 0.0 | -2.0 | -2.0 | -3.0 | -4.0 | -5.0 | -5.0
+| Reuse of current Spring MVC adapters footnote:container-migration-assessment[]
+| 0.25 | 0.0 | 0.0 | -1.0 | -1.0 | -4.0 | -4.0 | -4.0
+| Independent release, rollback, and scaling | 1.50 | 0.0 | -4.0 | -4.0 | -4.0 | -4.0 | -4.0 | -4.0
+| Failure and memory isolation | 1.50 | 0.0 | -2.0 | -4.0 | -4.0 | -4.0 | -4.0 | -4.0
+| Separate application diagnostics and telemetry | 1.50 | 0.0 | -1.0 | -2.0 | -3.0 | -3.0 | -4.0 | -4.0
+| Fit with a later native deployment
+footnote:container-execution-fit[The native-fit and Spring AOT rows assess different execution options,
+not deployment decisions. C1 retains separate application composition roots, so its Spring AOT rating is neutral.
+C2 needs validation of AOT processing with WAR packaging and the external container lifecycle.
+C3 to C6 need dedicated AOT handling for their shared launcher or dispatcher and separate application contexts.
+C5 retains JPA native metadata risks; C6 needs new R2DBC driver and mapping compatibility checks.
+Reactive execution alone proves neither Spring AOT nor native compatibility.
+These Spring AOT ratings are provisional compatibility judgements, not results from AOT builds.]
+| 2.00 | 0.0 | -1.0 | -5.0 | -4.0 | -3.0 | -3.0 | -3.0
+| Fit with Spring AOT footnote:container-execution-fit[]
+| 2.00 | 0.0 | 0.0 | -2.0 | -3.0 | -3.0 | -3.0 | -3.0
+|===
+
+=== Steady-State CPU Estimates
+
+These are educated planning guesses, not benchmarks or statistical confidence intervals.
+They assume warmed JVMs and the workload stated in the criterion footnotes.
+The mix is assumed to be I/O-heavy, with modest active request concurrency rather than 75 simultaneous requests.
+Feature sets, JVM tuning, response-time targets, error rates, and external service behaviour must be comparable.
+The estimate covers CPU consumed by all application containers, including supervision.
+It excludes startup, database servers, Traefik, and Kubernetes node overhead.
+Without a measured baseline, it cannot predict absolute CPU cores or Kubernetes CPU requests.
+
+The CPU index sets C0 to `100.0`.
+An index of `95.0` means approximately `5.0 %` less application CPU than C0 at the same throughput.
+Lower indices are better; positive matrix ratings still mean beneficial effects.
+The ratings are conservative qualitative judgements, not a numerical conversion of the indices.
+One decimal place preserves the requested table format; it does not imply that precision is known.
+
+.Educated Guesses for Steady-State Application CPU
+[cols="<.<1h,>.<2,>.<2,<.<6a", options="header", frame="topbot", grid="rows"]
+|===
+| Option | Central CPU Index | Plausible CPU Index Range | Rationale
+| C0 | 100.0 | 100.0 to 100.0
+| Reference deployment, not a measured CPU value.
+| C1 | 101.0 | 98.0 to 103.0
+| Keeps three JVMs and adds supervision. No material reduction in request-processing work is expected.
+| C2 | 98.0 | 95.0 to 103.0
+| A shared servlet server and JVM may trim background and runtime overhead. Business and JPA work remain.
+| C3 | 98.0 | 95.0 to 103.0
+| A shared JVM may trim runtime overhead, but separate servers, pools, and application work remain.
+| C4 | 103.0 | 97.0 to 110.0
+| Reactive web processing adds scheduling around blocking JPA and HTTP workers without removing their work.
+| C5 | 101.0 | 95.0 to 108.0
+| Non-blocking HTTP may offset some scheduling costs, but JPA workers and reactive orchestration remain.
+| C6 | 100.0 | 95.0 to 108.0
+| At this user count, fewer JDBC workers do not establish a net CPU saving.
+  Possible context-switch savings may be offset by reactive operators, buffering, driver work, and mapping.
+|===
+
+Every alternative's range includes C0; none is a reliable CPU saving at this stage.
+At low concurrency, C4 to C6 could consume more CPU because scheduling costs dominate.
+For CPU-bound rendering or domain work, fewer waiting threads do not remove the computation.
+At high concurrency, fewer threads may help C6, but database capacity and backpressure can limit throughput.
+Replacing JPA also changes query and mapping costs; that effect must be measured rather than credited to reactivity.
+The evaluation must compare CPU seconds per completed request at matched throughput and acceptable latency.
+It must also measure idle CPU separately, so background savings are not confused with request efficiency.
+
+== Traefik Ingress
+
+Each public system keeps its own hostname and serves its public URL space at `/`.
+Routing by hostname does not depend on the signed-in user.
+The target hostnames in this proposal are `codex.torganized-play.org`, `dcis.torganized-play.org`, and
+`torgen.torganized-play.org`.
+DNS, certificates, and exact OIDC client redirect registrations need to cover the selected names.
+
+=== Hostname Routing Without Prefixes
+
+Traefik can use three `Host(...)` rules and preserve the original Host header ({traefik-ingressroute}).
+The following table shows how the backend varies by option.
+
+.Public Hostname Routing
+[cols="<.<4h,<.<4a,<.<4a,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Public request | C0 | C2 | C1 or C3
+| `https://codex.torganized-play.org/<path>`
+| Codex Service, application port, `/<path>`
+| Shared Service, Tomcat virtual host for Codex, `/<path>`
+| Shared Service, port `8080`, `/<path>`
+| `https://dcis.torganized-play.org/<path>`
+| DCIS Service, application port, `/<path>`
+| Shared Service, Tomcat virtual host for DCIS, `/<path>`
+| Shared Service, port `8082`, `/<path>`
+| `https://torgen.torganized-play.org/<path>`
+| Torgen Service, application port, `/<path>`
+| Shared Service, Tomcat virtual host for Torgen, `/<path>`
+| Shared Service, port `8084`, `/<path>`
+|===
+
+C4, C5, and C6 would send all three hosts to the shared Netty port.
+The server's dispatcher would then select the correct application handler.
+Tomcat virtual hosts and that custom dispatcher need a defined rejection for unknown hosts.
+
+The following example illustrates C3 with a Kubernetes Service exposing the three proposed application ports.
+It is not an applied configuration or a decision to use C3.
+The names and the certificate Secret are illustrative.
+
+.Example Traefik Routes for Separate Application Ports
+[source,yaml]
+----
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: torg-applications
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - kind: Rule
+      match: Host(`codex.torganized-play.org`)
+      services:
+        - name: torg-applications
+          port: 8080
+          passHostHeader: true
+    - kind: Rule
+      match: Host(`dcis.torganized-play.org`)
+      services:
+        - name: torg-applications
+          port: 8082
+          passHostHeader: true
+    - kind: Rule
+      match: Host(`torgen.torganized-play.org`)
+      services:
+        - name: torg-applications
+          port: 8084
+          passHostHeader: true
+  tls:
+    secretName: torg-applications-tls
+----
+
+For C2 with virtual hosts, all three routes would target the same application port.
+Tomcat would use the preserved Host header to choose the root WAR.
+For C0, each route would target a separate Service.
+
+=== Internal Path Prefixes
+
+If the chosen shared server uses `/codex`, `/dcis`, and `/torgen`, Traefik can prepend the corresponding path
+with `AddPrefix` ({traefik-addprefix}).
+For example, `https://codex.torganized-play.org/foo?x=1` would reach `/codex/foo?x=1` internally.
+This is a request rewrite, not a browser redirect.
+
+AddPrefix alone does not translate generated response links or `Location` headers back to the public URL space.
+Links, static assets, form actions, htmx requests, session cookie paths, and OIDC callbacks need verification.
+Otherwise, a generated `/codex/foo` link can become `/codex/codex/foo` on its next request.
+Hostname routing to root contexts avoids this particular translation problem.
+Neither routing form is selected.
+
+=== Security and Management Routes
+
+Forwarded headers need a trusted-proxy policy and the correct public HTTPS scheme.
+Each application retains its own issuers, client registrations, authorities, CSRF handling, and session state.
+Cookies should remain host-only; a shared parent-domain cookie is not implied by co-location.
+Redis session namespaces and messaging prefixes need to remain application-specific.
+
+Existing public health and permitted metrics paths need explicit, higher-priority routes to the appropriate
+management endpoint ({adr-027}).
+The general hostname routes must not expose a management port or `/actuator/shutdown`.
+Secret watcher calls and management endpoints need a defined application-to-port mapping.
+In a single JVM, stopping one application or changing one Secret could otherwise restart all systems.
+That larger restart scope needs an explicit decision.
+
+== Unknowns and Evaluation
+
+The following questions need evidence before a decision.
+
+.Combined Container Unknowns
+[cols="<.<1h,<.<6a,<.<6a", options="header", frame="topbot", grid="rows"]
+|===
+| ID | Question | Evidence needed
+| C-U1
+| Is shared overhead large enough to justify consolidation?
+| Sum of memory, CPU, safe requests, and supporting workload costs for C0 and each evaluated alternative.
+| C-U2
+| Does a combined Pod fit smaller or fewer nodes?
+| Placement and capacity calculations using safe limits, replicas, and rolling-update peaks.
+| C-U3
+| What will completed Torgen require?
+| A clearly marked scaffold measurement and later measurements of its implemented feature set.
+  Do not extrapolate the scaffold as a full production workload.
+| C-U4
+| Can all applications keep isolated configuration and sessions?
+| Startup, mixed authentication, cookie, Redis, messaging, and cross-system isolation checks.
+| C-U5
+| How do failures and rotations affect the other systems?
+| Startup failure, memory exhaustion, dependency failure, shutdown, Secret rotation, and graceful-drain checks.
+| C-U6
+| How should readiness work?
+| An agreed choice between all-system readiness and application-specific readiness.
+  Kubernetes Service endpoints normally use Pod readiness, not separate Spring context readiness.
+| C-U7
+| Does independent traffic make co-scaling wasteful?
+| Asymmetric workloads and replica calculations, including a busy Codex with idle DCIS and Torgen.
+| C-U8
+| What work does each option add?
+| Implementation and upgrade effort, launcher or supervisor maintenance, WAR deployment checks,
+  and the extent of web, orchestration, HTTP client, and persistence migrations.
+| C-U9
+| How will combined artefacts be released and rolled back?
+| A versioned manifest of component versions, an owner for the combined image, and a proposal consistent with
+  {adr-048}. No component version or release workflow changes in this proposal.
+| C-U10
+| Can ingress and telemetry preserve existing behaviour?
+| Public-host browser and API checks, redirects, assets, OIDC callbacks, stream delivery, metrics, and
+  unambiguous application attribution.
+| C-U11
+| Can C5 keep all JPA operations off event loops without losing transaction or caller context?
+| Worker saturation, lazy-loading, transaction, timeout, cancellation, and context-leak checks under concurrent load.
+| C-U12
+| Can C6 preserve behaviour with non-blocking dependencies?
+| Execution-path audit and R2DBC parity checks for mappings, queries, encryption, concurrency, transactions,
+  security, sessions, and messaging. Include the work needed to replace JPA-specific behaviour.
+|===
+
+Compare identical component versions, enabled features, and synthetic workloads.
+Measure idle demand, startup peaks, loaded demand, response-time distributions, errors, and recovery.
+Record process memory, container working set, CPU seconds, thread counts, connections, and safe resource reservations.
+Use asymmetric and simultaneous load, not only three idle application contexts.
+
+The cluster comparison includes configuration watchers, Pod overhead, monitoring, replica counts, and update peaks.
+A single container still needs the systems' external databases and any required Redis or RabbitMQ services.
+Co-location is not permission to share a database or make direct cross-context service calls.
+Existing ports, data boundaries, and asynchronous integration remain in force ({adr-005}, {adr-033}, {adr-047}).
+
+== Relationship to Native Deployment
+
+The following table keeps the execution and packaging decisions separate.
+
+.Native Execution and Container Options
+[cols="<.<1h,<.<7a", options="header", frame="topbot", grid="rows"]
+|===
+| Option | Relationship to N3 in {adr-051}
+| C0
+| Each application can have its own native executable and adoption schedule.
+| C1
+| Three native executables could replace the three JVM processes.
+  Supervision and shared container limits would remain.
+| C2
+| Traditional WAR hosting is not a supported direct route to a Spring Boot native executable.
+  Runtime loading of independently deployed WARs conflicts with the native closed world.
+| C3
+| One native executable containing three contexts requires dedicated AOT handling for all composition roots.
+  A successful JVM launcher does not establish native support.
+| C4
+| Native compilation may be possible after the web-adapter and dispatcher design is proven.
+  It does not avoid the WebFlux migration or multi-context AOT questions.
+| C5
+| Retaining JPA retains its native metadata and transaction requirements.
+  Reactive orchestration, HTTP clients, workers, and all composition roots need separate native checks.
+| C6
+| Replacing JPA removes its specific metadata requirements but introduces R2DBC driver and mapping checks.
+  End-to-end reactive execution does not establish native support or remove multi-context AOT work.
+|===
+
+== Decision
+
+No decision has been taken.
+The state remains **Proposed**, and no container, server, or ingress option is selected.
+The accepted self-contained system architecture continues to apply.
+Consolidation requires measured benefits, an agreed maintenance budget, and explicit approval of the changed
+deployment, scaling, and failure boundaries.
+This proposal does not authorise implementation or deployment.
+
+== Consequences
+
+Separate deployments retain the strongest resource and failure isolation.
+A combined distribution can reduce repeated overhead but creates a shared release and rollback unit.
+Changing one application can force a rebuild and rollout of the complete image.
+Combining application resources can also increase memory needed during rolling updates and reduce placement flexibility.
+
+Tomcat provides established servlet hosting but changes packaging and management integration.
+A Spring Boot launcher preserves more application code but adds process-wide configuration and lifecycle work.
+Netty offers a different concurrency model at the cost of substantial web-adapter changes.
+None of those mechanisms proves a reduction in steady-state CPU consumption.
+C5 retains JPA but adds a second execution model and worker saturation risks.
+C6 replaces persistence infrastructure and needs proof that all required behaviour survives without JPA.
+Neither option removes the shared release, heap, or failure domain.
+
+Acceptance would need to describe the exception to {adr-033} and the SCS concept.
+It would also need a release policy consistent with {adr-048}, application-specific diagnostics, and a tested rollback.
+C6 additionally requires an approved replacement of the JPA choice in {adr-004} and matching module rules.
+The combined runtime would preserve the separate domain, persistence, and authentication rules.
+No accepted ADR or concept is changed by this proposal.
+
+== Changelog
+
+The following table lists the changes of this ADR ({adr-001}).
+
+.Changes of ADR-052
+[cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Date | Change
+| 2026-12-19
+| Moved the matrix commentary into named footnotes linked to the relevant criteria and the criterion header.
+| 2026-12-19
+| Changed the two negative weights to 0.25 and recalculated the totals and total range.
+  Displayed weights and totals with two decimal places to retain the exact values.
+| 2026-12-19
+| Added criterion footnotes for 25 UI users and 50 API users across separate or combined containers.
+  Removed C6's extra runtime memory and CPU credit and updated its CPU estimate and weighted total.
+| 2026-12-19
+| Added educated steady-state CPU guesses, assumptions, and uncertainty ranges.
+  Updated the CPU ratings and weighted totals.
+| 2026-12-19
+| Added C5 with reactive orchestration and JPA, and C6 with fully reactive execution and R2DBC.
+  Extended the matrix, ingress description, native comparison, and evaluation questions.
+| 2026-12-19
+| Applied the requested signed weights, added Spring AOT fit, and recalculated the weighted totals.
+| 2026-12-19
+| Reassessed effects from -5.0 to +5.0 against C0 and recalculated the overall totals.
+| 2026-12-19
+| Right-aligned matrix numbers and displayed every value with one decimal place.
+| 2026-12-19
+| Added an unweighted Overall Rating at the top of the decision matrix.
+| 2026-12-19
+| Proposal created with consolidation options, provisional ratings, Traefik routing, and evaluation questions.
+|===
+
+== Further Reading
+
+* {adr-004}
+* {adr-005}
+* {adr-007}
+* {adr-027}
+* {adr-033}
+* {adr-039}
+* {adr-047}
+* {adr-048}
+* {adr-051}
+* xref:08_concepts/scs.adoc[Self-Contained Systems]
+* xref:08_concepts/observability.adoc[Observability]
+* xref:08_concepts/testing.adoc[Testing]
+* xref:08_concepts/release-workflow.adoc[Release Workflow]
+* {spring-boot-war}
+* {spring-boot-builder}
+* {spring-webflux}
+* {spring-data-r2dbc}
+* {tomcat-virtual-hosts}
+* {traefik-ingressroute}
+* {traefik-addprefix}
+
+<<<

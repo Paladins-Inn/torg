@@ -1,0 +1,353 @@
+:adr-title: Native Deployment with GraalVM
+:adr-state: Proposed
+:adr-date: ./.
+:adr-expires: ./.
+:adr-author: klenkes74
+:adr-body: klenkes74
+:adr-seq: 051
+:adr-short: ADR-{adr-seq}
+= {adr-short} -- {adr-title}
+include::partial$config.adoc[]
+
+This proposal compares Java virtual machine (JVM) deployment with GraalVM Native Image.
+The main drivers are memory use, CPU use, startup time, and the added development and maintenance effort.
+The Torg Codex is the first evaluation candidate.
+No option has been selected, and no native performance measurements exist yet.
+
+[cols="<.<8h,<.<12a", frame="topbot", grid="rows"]
+|===
+| ADR | {adr-short}
+| Title | {adr-title}
+| State | {adr-state}
+| Author | {adr-author}
+| Decision Body | {adr-body}
+| Valid from | {adr-date}
+| Expires | {adr-expires}
+|===
+
+== Context
+
+The applications use Java 25 and the shared Spring Boot application parent ({adr-039}).
+The Codex container currently starts `app.jar` with a Java runtime.
+The Dockerfile configures heap percentages, G1 garbage collection, and memory pretouch.
+The shared parent already declares `native-maven-plugin`, but that declaration does not prove native compatibility.
+
+GraalVM Native Image compiles a closed set of application code and resources into a platform-specific executable
+({graalvm-native-image}, {spring-boot-native-image}).
+The executable includes a runtime and garbage collector; it does not require an installed JVM.
+It is not necessarily statically linked.
+Linux libraries and certificate authorities may still be required in the container.
+
+Native deployment could reduce startup work and memory overhead.
+It does not remove catalog caches, Hibernate state, database pools, worker pools, or external infrastructure.
+Lower steady-state CPU use is an open question.
+A warmed-up JVM can outperform a native executable on some workloads.
+
+This proposal concerns the execution model, not the number of applications in a container.
+{adr-052} evaluates container consolidation separately.
+Neither proposal authorises a change to domain boundaries, database ownership, or application behaviour.
+
+== Decision Drivers
+
+The comparison covers the following drivers:
+
+* Reduce idle and loaded memory use, including safe Kubernetes requests and limits.
+* Reduce CPU consumed during startup and for an equivalent successful workload.
+* Reduce time from process start to readiness and the first useful response.
+* Limit initial implementation effort and the effect on daily development.
+* Limit recurring maintenance, build costs, upgrade work, and support effort.
+* Preserve features, security, observability, and deployment portability.
+
+Resource savings apply to the whole deployment, not merely the Java heap.
+Database, Redis, RabbitMQ, and monitoring costs remain visible in the comparison.
+
+== Options
+
+The following table compares four options.
+Each option retains the domain and application boundaries of {adr-005} and {adr-033}.
+
+.Execution Options
+[cols="<.<1h,<.<3a,<.<5a,<.<5a", options="header", frame="topbot", grid="rows"]
+|===
+| Option | Description | Pros | Cons
+
+| N0
+| Keep the current JVM deployment.
+| No migration work. Existing debugging, profiling, builds, and runtime profile selection remain available.
+  Just-in-time compilation can adapt to the actual workload.
+| No new mechanism to reduce startup or memory overhead. Existing resource use remains the reference.
+
+| N1
+| Tune the JVM deployment before changing its execution model.
+| Lower migration risk. Heap settings, pretouch, caches, executors, and connection pools offer measurable tuning
+  points. Kubernetes requests can follow measured demand.
+| Savings may be limited. Smaller pools and heaps can increase latency or failures.
+  Lower requests alone do not reduce actual resource use.
+
+| N2
+| Apply Spring ahead-of-time (AOT) processing but continue to run on the JVM.
+| Moves some Spring startup work into the build. Retains the JVM and its adaptive compilation.
+  Exercises part of the configuration discipline needed by N3.
+| Retains JVM overhead. The Spring bean graph becomes fixed during AOT processing.
+  Adds build and profile variants without providing a native executable.
+
+| N3
+| Compile the Codex with GraalVM Native Image and deploy the executable.
+| Potentially the largest startup and memory improvement. No JVM installation is needed in the runtime image.
+  Build-time analysis can remove unreachable code.
+| Adds reachability metadata, native builds, platform-specific artefacts, and native runtime checks.
+  Runtime bean selection is restricted. Debugging and support differ from the JVM.
+  Lower CPU use under load is not established.
+|===
+
+N1 is an alternative, not a prerequisite or an already selected first step.
+N2 and N3 use the same Spring AOT restriction: build-time conditions determine the bean graph
+({spring-boot-aot}).
+The native compiler adds further closed-world restrictions.
+
+== Decision Matrix
+
+The following ratings are provisional engineering judgements, not benchmark results.
+Every criterion uses `-5.0` to `+5.0` relative to N0.
+N0 is the current deployment and scores `0.0` for every criterion.
+A positive rating means an expected improvement; a negative rating means an expected drawback.
+A rating of `0.0` means no change in the assessment.
+For effort criteria, positive ratings mean less work and negative ratings mean added work.
+The ratings reassess the options against N0 rather than shifting the former scale by a fixed amount.
+Neutral ratings for unmeasured effects do not prove equal performance.
+The **Overall Rating** is the sum of `weight * rating` for all criteria, ranging from `-60.0` to `+60.0`.
+The overall row also shows the sum of the weights (`12.0`).
+The total is not an individual criterion rating or comparable with a total from another matrix.
+
+.Provisional Execution Ratings
+[cols="<.<4h,>.<1m,>.<1,>.<1,>.<1,>.<1", options="header", frame="topbot", grid="rows"]
+|===
+| Criterion | Weight | N0 | N1 | N2 | N3
+| Overall Rating | 12.0 | 0.0 | +2.5 | -7.5 | -4.5
+| Lower runtime memory use | 2.0 | 0.0 | +1.0 | 0.0 | +4.0
+| Lower startup CPU use | 1.0 | 0.0 | +1.0 | +3.0 | +4.0
+| Lower steady-state CPU use | 2.0 | 0.0 | +1.0 | 0.0 | 0.0
+| Shorter software startup | 1.0 | 0.0 | +1.0 | +3.0 | +4.0
+| Lower initial implementation effort | 0.5 | 0.0 | -1.0 | -2.0 | -4.0
+| Lower added daily development effort | 2.0 | 0.0 | -1.0 | -2.0 | -3.0
+| Lower recurring maintenance and build effort | 1.0 | 0.0 | -1.0 | -2.0 | -3.0
+| Easier production diagnosis | 0.5 | 0.0 | 0.0 | -1.0 | -3.0
+| Runtime feature and profile flexibility | 2.0 | 0.0 | 0.0 | -3.0 | -4.0
+|===
+
+The high N3 memory and startup ratings express an expected benefit, not an observed reduction.
+Confidence in all resource ratings is low until measurements exist.
+The N1 CPU advantage depends on finding a real tuning opportunity.
+Confidence in the extra N2 and N3 configuration work is higher because the AOT restrictions are documented.
+
+The weights express priorities for this comparison, not a deployment decision.
+No winning option has been approved.
+The decision body needs to agree acceptance thresholds before selecting an option.
+Security and feature parity are pass-or-fail gates, not benefits that a high resource score can offset.
+
+== Codex Compatibility
+
+The following table identifies features that the native evaluation needs to cover.
+These are risks to investigate, not claims that a feature is unsupported.
+
+.Codex Native Compatibility Areas
+[cols="<.<3h,<.<6a,<.<5a", options="header", frame="topbot", grid="rows"]
+|===
+| Area | Current mechanism | Evaluation requirement
+
+| REST, security, and notifications
+| Spring MVC, servlet security filters, API keys, OIDC, and server-sent events.
+| Verify HTTP contracts, authentication, logout, asynchronous responses, and denied requests.
+  Preserve the ownership and censoring differences of {adr-019}.
+
+| Persistence
+| Spring Data JPA, Hibernate, PostgreSQL, entity enhancement, MapStruct, and field converters.
+| Verify entity metadata, repository queries, transactions, and converters.
+  Keep migrations in `db-updater`, outside the application ({adr-047}).
+
+| Pages and assets
+| Build-generated JTE classes, binary template resources, WebJars, and localisation bundles.
+| Include template reflection and resource metadata.
+  Verify rendered pages and assets through the native executable, not merely a successful compilation.
+
+| Articles and markup
+| Classpath article discovery, mounted Markdown files, flexmark-java, and HTML sanitisation.
+| Verify classpath resource discovery and external files separately.
+  Preserve rendering, censoring, and sanitisation; do not embed protected data in public build artefacts.
+
+| DriveThruRPG
+| `DriveThruRPGClientConfig` creates a `HttpServiceProxyFactory` client programmatically.
+| Verify proxy metadata, JSON binding, TLS, token renewal, and library synchronisation with WireMock.
+
+| Cluster events
+| `ClusterEventConsumer` resolves event classes from message headers with `Class.forName()`.
+| Register every supported event type and its JSON metadata.
+  Test accepted and rejected events; arbitrary new classes cannot be added after the native build.
+
+| Redis sessions
+| Spring Session with Java-serialised authentication and session attributes ({adr-027}).
+| Verify serialization metadata, session reuse, expiry, logout, and the chosen upgrade policy.
+
+| Optional features
+| Profiles `k8s`, `editorial`, `redis`, `messaging`, and `discord`, plus conditional Discord beans.
+| Define supported build-time feature combinations.
+  Keep credentials as runtime mounted configuration, not values embedded during AOT processing.
+
+| Observability
+| Actuator, Prometheus, tracing, and Spring Boot structured ECS logging.
+| Preserve application metrics and structured fields.
+  Identify unavailable JVM-specific metrics, tools, and alerts and define native equivalents where needed.
+
+| Operational jobs
+| `CommandLineJobRunner` starts a separate Spring application context without the web application.
+| Establish whether both composition roots can share a native executable or require separate builds.
+  Do not assume the web application's AOT output covers the job context.
+|===
+
+Lombok, MapStruct, and JTE source generation already occur during the build.
+They are favourable starting points, not proof that their generated code and runtime resources need no metadata.
+The dependency review also covers springdoc, mail, Quartz, Spring Modulith, and their enabled auto-configurations.
+Inherited dependencies are not evidence that every corresponding feature runs in production.
+
+== Unknowns
+
+The following questions need evidence before a decision.
+
+.Native Deployment Unknowns
+[cols="<.<1h,<.<6a,<.<6a", options="header", frame="topbot", grid="rows"]
+|===
+| ID | Question | Evidence needed
+| N-U1
+| How much memory and startup CPU can Codex save?
+| Comparable JVM and native measurements, including idle, loaded, and startup peaks.
+| N-U2
+| Does CPU per successful request improve after JVM warm-up?
+| Sustained mixed workloads with equal throughput, error rates, and latency requirements.
+| N-U3
+| Are all enabled libraries and dynamic mechanisms compatible?
+| A native build and runtime feature checks against the exact dependency versions.
+| N-U4
+| How many feature variants are needed?
+| A build-time profile matrix covering the actual deployment configurations.
+| N-U5
+| What do native builds cost?
+| Cold and cached build duration, CPU time, peak memory, storage, and supported build concurrency.
+| N-U6
+| What work recurs after dependency and application changes?
+| Effort records for metadata changes, a representative upgrade, failures, and native diagnostics.
+| N-U7
+| Which platforms and runtime images are supported?
+| The cluster's CPU architectures, chosen GraalVM distribution and licence, Linux library requirements,
+  certificate handling, and reproducible image builds.
+| N-U8
+| Can operational jobs and secret rotation retain their behaviour?
+| Job execution, mounted-config startup, shutdown, and restart checks.
+| N-U9
+| Are advanced compiler settings worth their cost?
+| Measurements of supported garbage collectors and, if considered, profile-guided optimisation.
+  Include training, licensing, reproducibility, and recurring build effort.
+|===
+
+== Evaluation Plan
+
+The proposed evaluation separates runtime savings from costs moved into development and the build infrastructure.
+It uses synthetic data and controlled HTTP services according to xref:08_concepts/testing.adoc[Testing].
+
+. Record the source commit, dependency versions, feature configuration, and resource limits of every candidate.
+. Measure N0 and any evaluated alternative with the same generated catalog size and external-service behaviour.
+. Verify the enabled feature set against the JVM reference, including different ownership states on gated content.
+. Measure repeated startup trials with ready dependencies, separating image pull and scheduling from software startup.
+. Measure idle and sustained workloads, including synchronisation, notifications, downloads, and editorial operations.
+. Record implementation time, daily workflow changes, build costs, and a representative dependency upgrade.
+. Present the measurements and proposed acceptance thresholds to the decision body.
+
+The measurement report needs the following values.
+
+.Execution Measurements
+[cols="<.<3h,<.<7a", options="header", frame="topbot", grid="rows"]
+|===
+| Measure | Definition
+| Memory (MiB)
+| Process resident memory and container working set at idle and under equal load, plus startup and workload peaks.
+  Include memory outside the heap and retain explicit safety headroom.
+| CPU
+| CPU seconds from process start to readiness, idle CPU cores, and CPU seconds per fixed successful workload.
+  Include throttling and report startup CPU separately from steady-state CPU.
+| Software startup (s)
+| Time from process start to readiness and the first successful representative HTTP request.
+  Report repeated-trial distributions rather than the Spring startup log alone.
+| Service quality
+| Equal successful throughput, response-time distributions, error rates, and existing latency requirements.
+| Build cost
+| Cold and cached build time, CPU seconds, peak memory, artefact size, and native runtime check duration.
+| Added effort (h)
+| Initial migration, developer setup, recurring changes, upgrade work, and incident diagnosis.
+| Cluster effect
+| Safe requests and limits, replica counts, restart frequency, and total supporting workload costs.
+|===
+
+Kubernetes memory requests describe reserved capacity, not measured consumption.
+A reduction that fits no smaller node or safe workload placement may save capacity without reducing cluster cost.
+Native build costs and developer time need the same evaluation horizon as runtime savings.
+
+== Decision
+
+No decision has been taken.
+The state remains **Proposed**, and no option is selected.
+All current accepted ADRs continue to apply.
+Any native deployment requires a later acceptance supported by feature parity, measurements, and agreed effort limits.
+This proposal does not authorise implementation, deployment, or changes to accepted concepts.
+
+== Consequences
+
+Keeping the JVM avoids migration costs but may leave resource savings unrealised.
+Tuning can reduce demand without changing the execution model, provided the service retains its required capacity.
+Spring AOT can reduce Spring startup work but adds configuration restrictions even on the JVM.
+
+Native deployment moves work from process startup to the build.
+It adds native runtime validation alongside the existing JVM tests and coverage gates, not instead of them.
+Developers could retain the ordinary JVM workflow while continuous integration (CI) checks the supported native builds.
+That split adds parity checks and a second failure mode to maintain.
+
+The selected native image would need its own runtime base, entry point, and supported memory settings.
+The current JVM flags are not a native configuration.
+The evaluation includes garbage-collection behaviour, memory-limit failures, and available diagnostic tools.
+Rollout and rollback need a tested JVM reference with compatible data and configuration.
+
+== Changelog
+
+The following table lists the changes of this ADR ({adr-001}).
+
+.Changes of ADR-051
+[cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Date | Change
+| 2026-12-19
+| Reassessed effects from -5.0 to +5.0 against N0 and recalculated the weighted totals.
+| 2026-12-19
+| Right-aligned matrix numbers and aligned weights with one decimal place.
+| 2026-12-19
+| Added criterion weights and recalculated the Overall Rating as a weighted sum.
+| 2026-12-19
+| Added an unweighted Overall Rating at the top of the decision matrix.
+| 2026-12-19
+| Proposal created with execution options, provisional ratings, compatibility risks, and an evaluation plan.
+|===
+
+== Further Reading
+
+* {adr-005}
+* {adr-019}
+* {adr-027}
+* {adr-039}
+* {adr-047}
+* {adr-052}
+* xref:08_concepts/testing.adoc[Testing]
+* xref:08_concepts/observability.adoc[Observability]
+* xref:08_concepts/release-workflow.adoc[Release Workflow]
+* {graalvm-native-image}
+* {spring-boot-native-image}
+* {spring-boot-aot}
+* {jte}
+
+<<<

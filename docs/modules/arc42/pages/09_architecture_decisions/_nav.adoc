@@ -1,3 +1,5 @@
+**** xref:09_architecture_decisions/052_combined-application-container.adoc[]
+**** xref:09_architecture_decisions/051_native-deployment-with-graalvm.adoc[]
 **** xref:09_architecture_decisions/050_shared-test-contexts-and-lean-test-containers.adoc[]
 **** xref:09_architecture_decisions/049_lazy-connections-and-read-write-routing.adoc[]
 **** xref:09_architecture_decisions/048_release-versioning-with-release-please.adoc[]

@@ -60,6 +60,10 @@ The bibliography is shared between all components of the whole {system} project.
 | [[grafana-shared-dashboards,GRAFANA-SHARED-DASHBOARDS]]GRAFANA-SHARED-DASHBOARDS
 | **Grafana Labs**, 'Externally shared dashboards'. Grafana documentation, [Online]. Available: https://grafana.com/docs/grafana/latest/dashboards/share-dashboards-panels/shared-dashboards/
 
+| [[graalvm-native-image,GRAALVM-NATIVE-IMAGE]]GRAALVM-NATIVE-IMAGE
+| **GraalVM**, Native Image. Reference manual. [Online].
+  Available: https://www.graalvm.org/latest/reference-manual/native-image/
+
 | [[iec-82079-1,IEC-82079-1]]IEC-82079-1
 | **IEC; IEEE**, 'IEC/IEEE 82079-1:2019 Preparation of information for use (instructions for use) of products — Part 1: Principles and general requirements'. Edition 2.0, May 2019. [Online]. Available: https://webstore.iec.ch/en/publication/29075
 
@@ -139,11 +143,47 @@ Kubernetes v1.36. [Online]. Available: https://kubernetes.io/docs/tasks/configur
 | [[scs,SCS]]SCS
 | 'Self-contained Systems (SCS)'. INNOQ, [Online]. Available: https://scs-architecture.org.
 
+| [[spring-boot-aot,SPRING-BOOT-AOT]]SPRING-BOOT-AOT
+| **Spring Boot**, Ahead-of-Time Processing. Conditions and build-time profile selection. [Online].
+  Available: https://docs.spring.io/spring-boot/how-to/aot.html
+
+| [[spring-boot-builder,SPRING-BOOT-BUILDER]]SPRING-BOOT-BUILDER
+| **Spring Boot**, SpringApplicationBuilder. API documentation. [Online].
+  Available: https://docs.spring.io/spring-boot/api/java/org/springframework/boot/builder/SpringApplicationBuilder.html
+
+| [[spring-boot-native-image,SPRING-BOOT-NATIVE-IMAGE]]SPRING-BOOT-NATIVE-IMAGE
+| **Spring Boot**, Introducing GraalVM Native Images. Native execution and Spring AOT restrictions. [Online].
+  Available: https://docs.spring.io/spring-boot/reference/packaging/native-image/introducing-graalvm-native-images.html
+
+| [[spring-boot-war,SPRING-BOOT-WAR]]SPRING-BOOT-WAR
+| **Spring Boot**, Traditional Deployment. Deployable WAR files and servlet initialisation. [Online].
+  Available: https://docs.spring.io/spring-boot/how-to/deployment/traditional-deployment.html
+
+| [[spring-data-r2dbc,SPRING-DATA-R2DBC]]SPRING-DATA-R2DBC
+| **Spring Data Relational**, R2DBC. Reactive repositories, aggregate mapping, and database access. [Online].
+  Available: https://docs.spring.io/spring-data/relational/reference/r2dbc.html
+
 | [[spring-lazy-connection,SPRING-LAZY-CONNECTION]]SPRING-LAZY-CONNECTION
 | **Spring Framework**, 'LazyConnectionDataSourceProxy'. API documentation, [Online]. Available: https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/jdbc/datasource/LazyConnectionDataSourceProxy.html
 
 | [[spring-routing-datasource,SPRING-ROUTING-DATASOURCE]]SPRING-ROUTING-DATASOURCE
 | **Spring Framework**, 'AbstractRoutingDataSource'. API documentation, [Online]. Available: https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/jdbc/datasource/lookup/AbstractRoutingDataSource.html
+
+| [[spring-webflux,SPRING-WEBFLUX]]SPRING-WEBFLUX
+| **Spring Framework**, WebFlux Overview. Server choices, blocking dependencies, and concurrency. [Online].
+  Available: https://docs.spring.io/spring-framework/reference/web/webflux/new-framework.html
+
+| [[tomcat-virtual-hosts,TOMCAT-VIRTUAL-HOSTS]]TOMCAT-VIRTUAL-HOSTS
+| **Apache Tomcat**, Virtual Hosting and Tomcat. Tomcat 11 documentation. [Online].
+  Available: https://tomcat.apache.org/tomcat-11.0-doc/virtual-hosting-howto.html
+
+| [[traefik-addprefix,TRAEFIK-ADDPREFIX]]TRAEFIK-ADDPREFIX
+| **Traefik**, AddPrefix. Request path rewriting. [Online].
+  Available: https://doc.traefik.io/traefik/reference/routing-configuration/http/middlewares/addprefix/
+
+| [[traefik-ingressroute,TRAEFIK-INGRESSROUTE]]TRAEFIK-INGRESSROUTE
+| **Traefik**, IngressRoute. Kubernetes HTTP routing and backend services. [Online].
+  Available: https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/http/ingressroute/
 
 | [[w3c01,W3C ACCESSIBILITY GUIDELINES]]W3C ACCESSIBILITY GUIDELINES
 | 'Web Content Accessibility Guidelines (WCAG) 2.1', W3C, [Online]. Available: https://www.w3.org/TR/WCAG21/.
