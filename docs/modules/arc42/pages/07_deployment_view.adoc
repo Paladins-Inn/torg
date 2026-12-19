@@ -275,7 +275,7 @@ image volumes at `/schema` and `/data`. The GitHub workflow `codex-data-images.y
 Both images have the tags `<version>` and `latest`, and a snapshot also `<version>-<sha>`. `<version>` is the version of the module
 that builds the image, `codex-data-schema` or `codex-data-open`, not the version of the application. The building
 block page
-xref:05_building_block_view/level2_codex-data.adoc[Level 2: Building Blocks of codex-data] describes their content. The
+xref:05_building_block_view/level2/codex/codex-data.adoc[Level 2: Building Blocks of codex-data] describes their content. The
 protected image `codex-data-closed` is built in the private repository `torg-data-closed`. The GitHub workflow
 `dcis-data-images.yml` builds the images `dcis-data-schema` and `dcis-data-open` of DCIS in the same way, with the
 same tags.

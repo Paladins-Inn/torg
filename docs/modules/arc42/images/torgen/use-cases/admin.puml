@@ -1,0 +1,6 @@
+@startuml
+title TORGen - Admin Use Cases
+skinparam actorStyle awesome
+
+actor "Admin" as Admin
+@enduml

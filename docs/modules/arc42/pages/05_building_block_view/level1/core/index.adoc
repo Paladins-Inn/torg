@@ -1,0 +1,62 @@
+= Level 1: Modules of {system} Core
+include::partial$config.adoc[]
+
+The modules in `core-root/` provide shared Torg building blocks, adapters, and test helpers ({adr-033}).
+They depend on no self-contained system: neither the Torg Codex, DCIS, nor Torgen.
+
+The following table describes the aggregator, its bill of materials (BOM), and its six library modules.
+
+.Shared Torg Building Blocks
+[cols="<.<4h,<.<8a,<.<4a",options="header",frame="topbot",grid="rows"]
+|===
+| Name | Description | Technology
+
+| **core-root**
+| Aggregates the core modules and is the parent of their library POMs ({adr-036}).
+  It inherits from `torg-parent` and imports `torg-core-bom` ({adr-048}).
+| Maven
+
+| **torg-core-bom**
+| Manages the versions of the six core libraries.
+  It has no parent and shares the version of `core-root` ({adr-048}).
+| Maven
+
+| **torg-domain**
+| The Torg rules kernel, which the Torg Codex, DCIS, and Torgen share ({adr-033}): `ClearanceLevel`, `SuccessState`,
+  and `DifficultyNumber` in the package `de.paladinsinn.torg.core.domain.rules`. Framework-free dice (`T20`, `T20M`,
+  and `BD`, based on `Die`, `DieResult`, and `LookupTable`) and the `BonusChart`, ported from `kp-rpg-torg`. The
+  randomness is injected as a `RandomGenerator`. The value ranges are `1` to `20` and `1` to `6`, respectively.
+  The package of the dice is `de.paladinsinn.torg.core.domain.dice`.
+  The module also owns the image model `Image` and its validation policy `ImagePolicy` ({adr-042}).
+| Java 25, Lombok
+
+| **torg-application**
+| Generic Torg use cases in `de.paladinsinn.torg.core.application`.
+  The image ports `ImageCommand`, `ImageQuery`, and `ImagePersistencePort` and their implementation `ImageService`
+  manage image upload, retrieval, and deletion. `ImageUrls` builds image URLs ({adr-042}).
+| Java 25, Spring Context
+
+| **torg-images**
+| Shared image adapter with `ImageController`, the JPA entity `ImageEntity`, its repository, and a MapStruct mapper.
+  `JpaImagePersistenceAdapter` implements the image persistence port.
+  `TorgImagesAutoConfiguration` wires the image function into an application ({adr-042}).
+  Its Liquibase changelog creates `torg_image` in that application's schema.
+| Java 25, Spring Web, Spring Data JPA, MapStruct, Liquibase, PostgreSQL
+
+| **torg-i18n**
+| Locale resolution and JTE localisation through `MessageLocalizer` and `SlugLabels`.
+  `TorgI18nAutoConfiguration` registers the locale resolver and language interceptors ({adr-044}).
+| Java 25, Spring Web MVC, JTE
+
+| **torg-observability**
+| Request and session log correlation through `SessionCorrelationFilter`.
+  `SessionIdThreadLocalAccessor` propagates the correlation value to worker threads.
+  `TorgObservabilityAutoConfiguration` registers these components ({adr-022}).
+  The module depends on no logging backend, and its functions are tested only here.
+| Java 25, Spring Web, SLF4J, Micrometer Tracing, context-propagation
+
+| **torg-test-support**
+| Test-scope helpers: `OpenApiContract` validates API contracts and responses, and `ResourceBundleCompleteness`
+  checks localisation bundles. Applications MUST NOT use this module at runtime.
+| Java 25, JUnit Jupiter, AssertJ
+|===

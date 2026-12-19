@@ -3,6 +3,13 @@ Feature: Creating a user profile
   I want to create my user profile
   So that I can participate in the campaign with data for my roles
 
+  Scenario: Creating an user profile without a role
+    Given a user is logged in
+    And the user does not have any roles
+    And the user does not have a user profile
+    When the user attempts to create their user profile with valid data
+    Then The user profile is created with role handler
+
   Scenario Outline: Creating a user profile for a role
     Given a user is logged in
     And the user has the <role> role

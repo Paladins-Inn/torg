@@ -1,0 +1,7 @@
+@startuml torgen-uc-user
+title TORGen - User Use Cases
+skinparam actorStyle awesome
+
+actor "User" as User
+
+@enduml

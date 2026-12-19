@@ -1,0 +1,4 @@
+= Level 2: {codex}
+include::partial$config.adoc[]
+
+include::_nav.adoc[]

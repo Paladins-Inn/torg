@@ -1,15 +1,32 @@
+= Level 1: {codex} Modules
 include::partial$config.adoc[]
 
-.Level 2 Building Blocks of {system}
+The Torg Codex modules live in `codex-root/` and follow the hexagonal structure ({adr-005}, {adr-036}).
+The public schema and data modules live separately in `torg-data/` ({adr-047}).
+The following table describes these modules and the related building blocks.
+
+.Level 1 Building Blocks of {codex}
 [cols="<.<4h,<.<8a,<.<4a",options="header",frame="topbot",grid="rows"]
 |===
 | Name | Description | Technology
 
 3+h| Level 1: Building Blocks of the System
 
+| **codex-root**
+| Aggregates `codex-bom`, `codex-domain`, `codex-application`, `codex-data`, and `torg-codex`.
+  It inherits from `torg-parent` and is the parent of the three library modules ({adr-036}, {adr-048}).
+  The application `torg-codex` instead inherits from the shared `spring-boot-starter-parent` ({adr-039}).
+| Maven
+
+| **codex-bom**
+| Manages the versions of the three Codex libraries.
+  It has no parent and shares the version of `codex-root` ({adr-048}).
+| Maven
+
 | [[bb-codex-domain,codex-domain]] **codex-domain**
 | Framework-independent domain layer. It contains the pure domain models (`Item`, `Spell`, `Race`, `Publication`,
-  …), the shared core model (`CatalogEntry`, `CatalogArea`, `CatalogSlugs`, `CatalogCategoryRegistry`), the DRM
+  and other catalog entries), the catalog model (`CatalogEntry`, `CatalogArea`, `CatalogSlugs`,
+  `CatalogCategoryRegistry`), the DRM
   access policy (`CatalogAccessPolicy`, {adr-019}), the markup pipeline ({adr-016}), value types, and domain events.
   It has no dependency on Spring, JPA, or Hibernate. `DomainPurityArchitectureTest` enforces this rule.
 | Java 25, Lombok
@@ -25,7 +42,7 @@ include::partial$config.adoc[]
   The layer also contains the DriveThruRPG integration and the API key security components as outer framework
   adapters ({adr-015}). It has no `@Transactional` annotation. `ApplicationPurityArchitectureTest` and
   `TransactionBoundaryArchitectureTest` enforce this rule.
-| Java 25, Spring Boot 4, Spring Security 6
+| Java 25, Spring, Spring Security
 
 | [[bb-codex-data,codex-data]] **codex-data**
 | Outbound (driven) adapter layer. It provides only persistence building blocks: JPA persistence adapters
@@ -37,11 +54,14 @@ include::partial$config.adoc[]
   **codex-data-schema / codex-data-test / codex-data-open / codex-data-closed**
 | Schema and data modules as specified in {adr-047}. The module `codex-data-schema` contains the schema changelogs
   and builds the schema image of the same name. The module `codex-data-test` contains the synthetic test data and
-  is used only in test scope. The module `codex-data-open` contains the open data (publications and tags). The
+  is used only in test scope. The module `codex-data-open` contains free-tier entries and public publication and
+  tag listings. Purchase teasers are closed data. The
   module `codex-data-closed` contains the protected data in the private repository `torg-data-closed`. Each data
-  module has its own master changelog and checks its data. The modules `codex-data-open` and `codex-data-closed`
-  build the data images of the same name for the database updater. The public modules lie in `torg-data/` and have
-  versions of their own ({adr-048}).
+  module has its own master changelog and guard tests or data checks.
+  The modules `codex-data-open` and `codex-data-closed` build the data images of the same name for the database updater.
+  The public modules lie in `torg-data/`. The schema and open data have versions of their own.
+  `codex-data-test` shares the version of `codex-root` and
+  is never published ({adr-048}).
 | Liquibase, PostgreSQL
 
 | [[bb-codex,torg-codex]] **torg-codex**
@@ -49,18 +69,18 @@ include::partial$config.adoc[]
   the generic reader web UI (`web.codex..` with JTE, Bootstrap 5, Bootstrap Icons, and htmx as specified in
   {adr-020} and {adr-021}). It also provides the isolated, reserved admin UI (`web.admin..`), the observability
   adapters (`api.observability..`), and the Discord bot as an interactions adapter (`discord..`, only with the
-  profile `discord`, {adr-038}; see xref:05_building_block_view/level2_discord-adapter.adoc[]). In addition, it
+  profile `discord`, {adr-038}; see xref:05_building_block_view/level2/core/discord-adapter.adoc[]). In addition, it
   provides `CatalogQueryConfiguration` and `CatalogBrowseConfiguration`. The transaction boundary for read access
   (`@Transactional(readOnly = true)`) lies at this inbound boundary. The core module `torg-observability` provides
   the log field `sessionId`.
 | Java 25, Spring Boot 4, JTE, Bootstrap 5, htmx, MapStruct
 
 
-3+h| Level 1: Other Building Blocks in the Reactor ({adr-033}, {adr-036})
+3+h| Level 1: Other Systems and Shared Building Blocks ({adr-033}, {adr-036})
 
-| [[bb-torg-core,torg-domain / torg-application]] **core-root: torg-domain / torg-application**
-| Shared, framework-free Torg building blocks (dice, bonus chart) and an empty application skeleton; see
-  xref:05_building_block_view/level2_torg-core.adoc[].
+| [[bb-torg-core,torg-domain / torg-application]] **core-root: Shared Libraries**
+| Shared rules, dice, the bonus chart, image models and use cases, framework adapters, and test helpers; see
+  xref:05_building_block_view/level1/core/index.adoc[].
 | Java 25
 
 | [[bb-dcis,DCIS]] **dcis-root: dcis-domain / dcis-application / dcis-data / dcis**
@@ -69,17 +89,25 @@ include::partial$config.adoc[]
   now provides a multi-tenant web UI (`dcis.web`, JTE) and a REST API (`dcis.api`); each faction is a tenant
   ({adr-043}). The module uses `torg-application`, `torg-images`, `torg-i18n`, and `torg-observability`. In addition,
   the system has the modules `dcis-data-schema`, `dcis-data-test`, and `dcis-data-open` in `torg-data/` and
-  `dcis-data-closed` ({adr-047}). See xref:05_building_block_view/level2_dcis.adoc[].
+  `dcis-data-closed` ({adr-047}). See xref:05_building_block_view/level1/dcis/index.adoc[].
 | Java 25, Spring Boot 4, JPA, Liquibase, JTE, Bootstrap 5, htmx
 
+| **torgen-root: torgen-domain / torgen-application / torgen-data / torgen**
+| Standalone scaffold for Torgen, with `TorgenApplication` as its entry point.
+  It uses the shared core libraries, not Codex or DCIS modules.
+  It is not included in `torg-root` and provides no domain implementation, API, or UI yet.
+  See xref:05_building_block_view/level1/torgen/index.adoc[].
+| Java 25, Spring Boot 4
 
-3+h| Level 1: New Core Modules in core-root ({adr-022}, {adr-042}, {adr-044})
+
+3+h| Level 1: Shared Core Adapters and Test Support ({adr-022}, {adr-042}, {adr-044})
 
 | [[bb-torg-images,torg-images]] **core-root: torg-images**
 | Shared image function (hexagonal adapter): JPA entity `ImageEntity` (table `torg_image`), persistence adapter,
   `ImageController` (`GET /images/+{id}+`, upload as multipart), and Liquibase changelog. The auto-configuration
-  `TorgImagesAutoConfiguration` adds the module to an application. The models are in `torg-domain` and
-  `torg-application`. Each application has its own table. The module has no dependency on `codex*` or `dcis-*`
+  `TorgImagesAutoConfiguration` adds the module to an application.
+  The image model is in `torg-domain`, and its use cases are in `torg-application`.
+  Each application has its own table. The module has no dependency on `codex*` or `dcis-*`
   modules.
 | Java 25, Spring Web/Data JPA, Liquibase, MapStruct
 
@@ -100,13 +128,13 @@ include::partial$config.adoc[]
 
 | [[bb-torg-test-support,torg-test-support]] **core-root: torg-test-support**
 | Test scope only: `OpenApiContract` (contract tests) and `ResourceBundleCompleteness` (check of the i18n bundles).
-| Java 25, JUnit 5
+| Java 25, JUnit Jupiter, AssertJ
 
 
 3+h| Level 2: Other Integration and Data Building Blocks
 
 | [[bb-dt-client,DriveThruRPG Client]] **DriveThruRPG Client**
-| HTTP client for the DriveThruRPG REST API. It is a declarative Spring 6 `@HttpExchange` interface that a
+| HTTP client for the DriveThruRPG REST API. It is a declarative Spring `@HttpExchange` interface that a
   `RestClient` serves through `HttpServiceProxyFactory`. It obtains tokens, queries products and publishers, and
   lists the owned products page by page.
 | Java, Spring `RestClient`, `HttpServiceProxyFactory`
@@ -116,13 +144,14 @@ include::partial$config.adoc[]
   `Authorization: ApiKey <key>`. The `DriveThruAuthenticationProvider` validates the key against the DriveThruRPG
   API. It fills the `SecurityContext` with a `DriveThruUserDetails` object, which contains the bearer token and the
   customer ID. The `DriveThruUserService` gives convenient access to the user who is currently logged in.
-| Java, Spring Security 6, Spring Cache
+| Java, Spring Security, Spring Cache
 
 | [[bb-markup,Markup Generator]] **Markup Generator**
-| Processes the Torg-internal markup in the texts of the entities. It supports conditional blocks
+| Framework-free markup pipeline in `codex-domain`, wired through `codex-application` ({adr-016}).
+  It processes the Torg-internal markup in the texts of the entities. It supports conditional blocks
   (`<IF:product>`), entity references (`<perk:slug>`), replacements of game tokens, and Markdown rendering. The
   entry point is the `TorgMarkupService`. The `Censor` filters content by the products that the user has unlocked.
-| Java, CommonMark
+| Java, flexmark-java, OWASP Java HTML Sanitizer
 
 | [[bb-model,Data Model and Repositories]] **Data Model and Repositories**
 | JPA entities for all Torg Eternity game objects (threats, spells, items, perks, …) with UUID primary keys.

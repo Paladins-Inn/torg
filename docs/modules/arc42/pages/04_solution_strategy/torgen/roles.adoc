@@ -1,0 +1,67 @@
+= Roles of {torgen}
+include::partial$config.adoc[]
+
+== Roles within the {torgen} system
+
+.Roles within the {torgen} system
+[cols="<.<6h,<.<14a" frame="topbot", grid="rows"]
+|===
+| Role | Description
+| user
+| Any logged in user of the system.
+
+| admin
+| Administrators of the system.
+
+| moderator
+| Moderators of the system.
+An operator is allowed to block entries and users if they violate the rules of the system.
+|===
+
+
+== Use Cases within the {torgen} system
+
+.Use Case Diagram for {torgen} users
+[plantuml,torgen-uc-user]
+----
+include::image$torgen/use-cases/user.puml[]
+----
+
+The following table links the user use cases to their feature specifications.
+
+.Features of the Use Cases for users
+[cols="<.<8a,<.<12a",frame="topbot",grid="rows"]
+|===
+| Use Case | Features
+
+|===
+
+.Use case diagram for {torgen} moderators
+[plantuml,torgen-uc-moderator]
+----
+include::image$torgen/use-cases/moderator.puml[]
+----
+
+The following table links the moderator use cases to their feature specifications.
+
+.Features of the Use Cases for moderators
+[cols="<.<8h,<.<12a",frame="topbot",grid="rows"]
+|===
+| Use Case | Features
+
+|===
+
+.Use case diagram for {torgen} administrators
+[plantuml,torgen-uc-administrator]
+----
+include::image$torgen/use-cases/admin.puml[]
+----
+
+The following table links the administrator use cases to their feature specifications.
+
+.Features of the Use Cases for administrators
+[cols="<.<8h,<.<12a",frame="topbot",grid="rows"]
+|===
+| Use Case | Features
+
+|===

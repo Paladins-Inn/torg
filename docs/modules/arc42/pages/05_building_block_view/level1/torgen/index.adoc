@@ -1,0 +1,116 @@
+= Level 1: {torgen} Modules
+include::partial$config.adoc[]
+
+Torgen is a standalone scaffold for the bounded context described in {adr-033}.
+Its modules follow the DCIS structure and live in `torgen-root/`.
+They contain no DCIS business logic and depend on no Codex or DCIS module.
+The scaffold is not included in the root reactor `torg-root`.
+
+== Overview Diagram
+
+The following diagram shows the scaffold's modules and their dependencies.
+The arrows describe Maven dependencies, not implemented use cases.
+
+[plantuml, torgen-level1]
+----
+@startuml torgen-level1
+skinparam componentStyle rectangle
+skinparam defaultFontSize 12
+
+package "torgen-root (standalone aggregator)" {
+  [torgen-bom] as bom
+  [torgen-domain] as domain
+  [torgen-application] as application
+  [torgen-data] as data
+  rectangle "torgen (Spring Boot)" as app {
+    [TorgenApplication]
+  }
+}
+
+package "Shared Core Libraries" {
+  [torg-domain] as kernel
+  [torg-i18n] as i18n
+  [torg-observability] as observability
+}
+
+application --> domain
+data --> domain
+data --> application
+app --> domain
+app --> application
+app --> data
+domain --> kernel
+app --> i18n
+app --> observability
+
+bom ..> domain : manages version
+bom ..> application : manages version
+bom ..> data : manages version
+@enduml
+----
+
+== Building Blocks
+
+The following table describes the aggregator, its bill of materials (BOM), and its four application and library modules.
+
+.Modules of {torgen}
+[cols="<.<4h,<.<8a,<.<4a",options="header",frame="topbot",grid="rows"]
+|===
+| Name | Description | Technology
+
+| **torgen-root**
+| Standalone aggregator for `torgen-bom`, `torgen-domain`, `torgen-application`, `torgen-data`, and `torgen`.
+  It inherits from `torg-parent` and is the parent of the three library modules.
+  It imports `torgen-bom` and `torg-core-bom` ({adr-036}, {adr-048}).
+| Maven
+
+| **torgen-bom**
+| Manages the versions of the three Torgen libraries.
+  It has no parent and shares the version of `torgen-root`.
+| Maven
+
+| **torgen-domain**
+| Framework-free domain scaffold in `de.paladinsinn.torg.torgen.domain`.
+  It reserves the `domain.model` package and depends on the shared rules kernel `torg-domain`.
+  No Torgen domain models or rules are implemented yet.
+| Java 25, Lombok
+
+| **torgen-application**
+| Scaffold for driving ports, driven ports, and use-case services in
+  `de.paladinsinn.torg.torgen.application`.
+  The integration package `de.paladinsinn.torg.torgen.security` is reserved for identity provider integration.
+  The module depends on `torgen-domain`; it implements no use cases or security policies yet.
+| Java 25, Spring Security dependencies
+
+| **torgen-data**
+| Persistence scaffold in `de.paladinsinn.torg.torgen.data`, with packages for entities, repositories,
+  MapStruct mappers, and driven persistence adapters.
+  It depends on `torgen-domain` and `torgen-application`.
+  It contains no persistence implementation, schema changelogs, or data.
+| Java 25, Spring Data JPA, MapStruct, PostgreSQL dependencies
+
+| **torgen**
+| Spring Boot entry point `de.paladinsinn.torg.torgen.TorgenApplication`.
+  It inherits from the shared `spring-boot-starter-parent` ({adr-039}) and depends on the three Torgen libraries,
+  `torg-i18n`, and `torg-observability`.
+  It reserves packages for API and web adapters and directories for JTE templates, static assets, and localisation.
+  No Torgen-specific API, UI, or OIDC configuration is implemented yet.
+| Java 25, Spring Boot 4, Spring Security, JTE
+|===
+
+== Scaffold Boundaries
+
+The application starts without a database.
+Database, Redis, RabbitMQ, and persistent Modulith event auto-configuration are disabled in the scaffold.
+No `torgen-data-schema`, `torgen-data-test`, `torgen-data-open`, or `torgen-data-closed` module exists yet.
+Publishing and release automation remain disabled.
+
+Build Torgen separately from the repository root with JDK 25:
+
+[source,bash]
+----
+./mvnw -f torgen-root/pom.xml clean verify
+----
+
+The shared parents and core libraries must be available to Maven.
+The setup instructions are in `torgen-root/README.md`.

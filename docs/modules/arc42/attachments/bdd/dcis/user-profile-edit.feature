@@ -84,3 +84,9 @@ Feature: Editing a user profile
     And the user owns the user profile or is a judge or admin
     When the user saves profile or blacklist changes and the operation fails
     Then the user receives an error message and the saved user profile remains unchanged
+
+  Scenario: The handler role can not be removed from a user profile
+    Given a user is logged in
+    When the user attempts to remove the handler role from the user profile
+    Then the operation is rejected and the user receives an error message
+    And the user's roles remain unchanged

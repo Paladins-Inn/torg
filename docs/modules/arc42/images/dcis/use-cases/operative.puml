@@ -1,60 +1,54 @@
 @startuml
 title DCIS - Operative Use Cases
-left to right direction
 skinparam actorStyle awesome
 
 actor "Handler" as Handler
 
-usecase "Browse operatives\nas a list or tiles" as Browse
-usecase "View operative details" as View
-usecase "Create an operative" as Create
-usecase "Edit own operative details" as Edit
-usecase "Retire own operative" as Retire
-usecase "Reactivate own retired operative" as Reactivate
-usecase "Delete own operative\nby pseudonymising it" as Delete
-usecase "Register own operative\nfor a briefing" as Register
-usecase "Approve or deny\nregistration of own operative" as Respond
-usecase "Remove own operative's\nbriefing registration" as Withdraw
+package "Operative Browsing" as BrowseCases {
+  usecase "Browse operatives\nas a list or tiles" as Browse
+  usecase "View operative details" as View
 
-Handler -- Browse
-Handler -- View
-Handler -- Create
-Handler -- Edit
-Handler -- Retire
-Handler -- Reactivate
-Handler -- Delete
-Handler -- Register
-Handler -- Respond
-Handler -- Withdraw
+  Browse -[hidden]right- View
+}
 
-note bottom of Handler
-  An operative is managed by a handler.
-  The operative is not a DCIS user role.
-  Operative data is separate from the user profile.
-  Every write requires the handler to log in.
-end note
+package "Operative Lifecycle" as OperativeCases {
+  usecase "Create an operative" as Create
+  usecase "Edit own operative details" as Edit
+  usecase "Retire own operative" as Retire
+  usecase "Reactivate own retired operative" as Reactivate
+  usecase "Delete own operative\nby pseudonymising it" as Delete
 
-note right of Edit
-  The handler edits only their own operative.
-  Editable fields: name, description,
-  portrait, cosm, and occupation.
-  XP and internal notes require orga/admin.
-  All actions use the selected faction.
-end note
+  Create -[hidden]down- Edit
+  Edit -[hidden]down- Retire
+  Retire -[hidden]down- Reactivate
+  Reactivate -[hidden]down- Delete
 
-note right of Delete
-  Deletion removes personal operative data
-  and retires the operative.
-  History and faction remain.
-  Reactivation does not restore removed data.
-end note
+  rectangle "The handler edits only their own operative.\nEditable fields: name, description,\nportrait, cosm, and occupation.\nXP and internal notes require orga/admin.\nAll actions use the selected faction." as EditInfo
+  EditInfo .right. Edit
 
-note right of Register
-  Registration is tentative until approved.
-  All participants need active user profiles.
-  User blacklists, the arbitration-blocklist,
-  and briefing-specific handler blocks apply.
-  Restrictions are checked again on approval.
-  The commander is notified of the handler's actions.
-end note
+  rectangle "Deletion removes personal operative data\nand retires the operative.\nHistory and faction remain.\nReactivation does not restore removed data." as DeleteInfo
+  DeleteInfo .right. Delete
+
+  rectangle "An operative is managed by a handler.\nThe operative is not a DCIS user role.\nOperative data is separate from the user profile.\nEvery write requires the handler to log in." as HandlerInfo
+}
+
+package "Briefing Registrations" as RegistrationCases {
+  usecase "Register own operative\nfor a briefing" as Register
+  usecase "Approve or deny\nregistration of own operative" as Respond
+  usecase "Remove own operative's\nbriefing registration" as Withdraw
+
+  Register -[hidden]right- Respond
+  Respond -[hidden]right- Withdraw
+
+  rectangle "Registration is tentative until approved.\nAll participants need active user profiles.\nUser blacklists, the arbitration-blocklist,\nand briefing-specific handler blocks apply.\nRestrictions are checked again on approval.\nThe commander is notified of the handler's actions." as RegisterInfo
+  Register .down. RegisterInfo
+}
+
+Handler -[norank]- BrowseCases
+Handler -[norank]- OperativeCases
+Handler -[norank]- RegistrationCases
+
+Handler -[hidden]up- Browse
+Handler -[hidden]left- Retire
+Handler -[hidden]down- Respond
 @enduml

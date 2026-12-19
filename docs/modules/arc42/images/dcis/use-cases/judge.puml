@@ -1,11 +1,10 @@
 @startuml
 title DCIS - Judge Use Cases
-left to right direction
 skinparam actorStyle awesome
 
 actor "Judge" as Judge
 
-package "Arbitrations" {
+package "Arbitrations" as ArbitrationCases {
   usecase "List or browse tiles of\nall active and deleted arbitrations" as BrowseArbitrations
   usecase "View any arbitration" as ViewArbitration
   usecase "Edit assigned arbitration" as EditArbitration
@@ -13,15 +12,49 @@ package "Arbitrations" {
   usecase "Restore assigned arbitration" as RestoreArbitration
   usecase "Manage user pairs in\nthe arbitration-blocklist" as PairBlocklist
   usecase "Challenge an arbitration-blocklist\nentry involving own user" as ChallengeBlocklist
+
+  BrowseArbitrations -[hidden]down- ViewArbitration
+  ViewArbitration -[hidden]down- EditArbitration
+  EditArbitration -[hidden]down- ConcludeArbitration
+  ConcludeArbitration -[hidden]down- RestoreArbitration
+  RestoreArbitration -[hidden]down- PairBlocklist
+  PairBlocklist -[hidden]down- ChallengeBlocklist
+
+  rectangle "Only the preceding judge of the arbitration\nmay edit, conclude, or restore it.\nOther judges retain read access." as EditArbitrationInfo
+  EditArbitrationInfo .right. EditArbitration
+
+  rectangle "Conclusion removes the arbitration\nfrom the active arbitration list.\nDeletion is an admin action." as ConcludeArbitrationInfo
+  ConcludeArbitrationInfo .right. ConcludeArbitration
+
+  rectangle "Every judge may add or remove user-pair entries\nthrough an arbitration, even if another judge leads it.\nEntries prevent the pair from sharing a gaming session.\nPersonal user blacklists remain separate." as PairBlocklistInfo
+  PairBlocklistInfo .right. PairBlocklist
+
+  rectangle "A listed user may challenge an entry.\nA new arbitration includes the other user\nand the judge as parties.\nAn eligible judge is assigned automatically." as ChallengeBlocklistInfo
+  ChallengeBlocklistInfo .right. ChallengeBlocklist
 }
 
-package "Campaign Records" {
+package "Campaign Records" as CampaignCases {
   usecase "Manage official missions" as Missions
   usecase "Manage briefings and\nview the briefing calendar" as Briefings
   usecase "Manage debriefs" as Debriefs
   usecase "Manage reports" as Reports
   usecase "Remove an operative's\nbriefing registration" as RemoveRegistration
   usecase "Schedule a briefing's\ngaming session" as Schedule
+
+  Missions -[hidden]down- Briefings
+  Briefings -[hidden]down- Debriefs
+  Debriefs -[hidden]down- Reports
+  Reports -[hidden]down- RemoveRegistration
+  RemoveRegistration -[hidden]down- Schedule
+
+  rectangle "Management covers creation, viewing, editing,\ndeletion, and restoration.\nLists and tiles may include deleted records." as MissionsInfo
+  Missions .right. MissionsInfo
+
+  rectangle "The handler and commander are notified.\nThe handler is blocked from registering\nany operatives for that briefing." as RemoveRegistrationInfo
+  RemoveRegistration .right. RemoveRegistrationInfo
+
+  rectangle "All participants need active user profiles.\nUser blacklists, the arbitration-blocklist,\nand briefing-specific handler blocks apply.\nThe judge role does not bypass these restrictions." as ScheduleInfo
+  Schedule .right. ScheduleInfo
 }
 
 package "User Profiles" as ProfileCases {
@@ -30,82 +63,23 @@ package "User Profiles" as ProfileCases {
   usecase "Manage own user blacklist" as Blacklist
   usecase "Browse user profile lists or tiles" as BrowseProfiles
   usecase "View public operative details" as Operatives
+
+  CreateProfile -[hidden]right- Profiles
+  Profiles -[hidden]right- Blacklist
+  Blacklist -[hidden]right- BrowseProfiles
+  BrowseProfiles -[hidden]right- Operatives
+
+  rectangle "User profiles for all roles may\nbe viewed, edited, deactivated, and restored.\nRole-specific fields follow the profile owner's roles.\nEach user has one user profile and one blacklist." as ProfilesInfo
+  ProfilesInfo .down. Profiles
+
+  rectangle "Privileged actions require login.\nInternal operative notes remain orga/admin-only.\nUser profile changes do not grant roles." as JudgeInfo
 }
 
-Judge -- BrowseArbitrations
-Judge -- ViewArbitration
-Judge -- EditArbitration
-Judge -- ConcludeArbitration
-Judge -- RestoreArbitration
-Judge -- PairBlocklist
-Judge -- ChallengeBlocklist
-Judge -- Missions
-Judge -- Briefings
-Judge -- Debriefs
-Judge -- Reports
-Judge -- RemoveRegistration
-Judge -- Schedule
-Judge -- CreateProfile
-Judge -- Profiles
-Judge -- Blacklist
-Judge -- BrowseProfiles
-Judge -- Operatives
+Judge -[norank]- ArbitrationCases
+Judge -[norank]- CampaignCases
+Judge -[norank]- ProfileCases
 
-note right of EditArbitration
-  Only the preceding judge of the arbitration
-  may edit, conclude, or restore it.
-  Other judges retain read access.
-end note
-
-note right of ConcludeArbitration
-  Conclusion removes the arbitration
-  from the active arbitration list.
-  Deletion is an admin action.
-end note
-
-note right of Missions
-  Management covers creation, viewing, editing,
-  deletion, and restoration.
-  Lists and tiles may include deleted records.
-end note
-
-note right of Profiles
-  User profiles for all roles may
-  be viewed, edited, deactivated, and restored.
-  Role-specific fields follow the profile owner's roles.
-  Each user has one user profile and one blacklist.
-end note
-
-note right of PairBlocklist
-  Every judge may add or remove user-pair entries
-  through an arbitration, even if another judge leads it.
-  Entries prevent the pair from sharing a gaming session.
-  Personal user blacklists remain separate.
-end note
-
-note right of ChallengeBlocklist
-  A listed user may challenge an entry.
-  A new arbitration includes the other user
-  and the judge as parties.
-  An eligible judge is assigned automatically.
-end note
-
-note right of RemoveRegistration
-  The handler and commander are notified.
-  The handler is blocked from registering
-  any operatives for that briefing.
-end note
-
-note right of Schedule
-  All participants need active user profiles.
-  User blacklists, the arbitration-blocklist,
-  and briefing-specific handler blocks apply.
-  The judge role does not bypass these restrictions.
-end note
-
-note bottom of Judge
-  Privileged actions require login.
-  Internal operative notes remain orga/admin-only.
-  User profile changes do not grant roles.
-end note
+Judge -[hidden]left- ConcludeArbitration
+Judge -[hidden]right- Reports
+Judge -[hidden]up- Blacklist
 @enduml

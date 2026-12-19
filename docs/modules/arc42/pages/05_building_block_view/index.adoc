@@ -6,6 +6,4 @@ include::partial$config.adoc[]
 
 include::partial$whitebox-codex.adoc[]
 
-== List of Building Blocks
-
-include::_level2.adoc[]
+include::partial$whitebox-dcis.adoc[]

@@ -1,4 +1,4 @@
-= Shared Building Blocks Level 3
+= Level 3: {system} Core
 include::partial$config.adoc[]
 
 include::_nav.adoc[]

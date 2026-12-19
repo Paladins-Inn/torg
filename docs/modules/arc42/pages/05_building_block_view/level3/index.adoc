@@ -1,11 +1,4 @@
 = Building Blocks Level 3
 include::partial$config.adoc[]
 
-* Shared Building Blocks
-include::shared/_nav.adoc[]
-* {codex} Building Blocks
-include::codex/_nav.adoc[]
-* {dcis} Building Blocks
-include::dcis/_nav.adoc[]
-* {torgen} Building Blocks
-include::torgen/_nav.adoc[]
+include::_nav.adoc[]

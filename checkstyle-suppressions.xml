@@ -22,5 +22,5 @@
   <!-- Dice and bonus chart encode the published Torg Eternity rule tables (ADR-033). -->
   <suppress checks="MagicNumber" files=".*/torg/core/domain/dice/.*\.java$"/>
   <!-- Spring Boot configuration classes must retain a constructor visible to CGLIB. -->
-  <suppress checks="HideUtilityClassConstructor" files=".*/(TorgCodexApplication|TorgCodexDataApplication|DcisApplication)\.java$"/>
+  <suppress checks="HideUtilityClassConstructor" files=".*/(TorgCodexApplication|TorgCodexDataApplication|DcisApplication|TorgenApplication)\.java$"/>
 </suppressions>

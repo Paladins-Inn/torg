@@ -1,12 +1,6 @@
-*** xref:05_building_block_view/index.adoc[]
-**** xref:05_building_block_view/level2_codex-data.adoc[Level 2: codex-data]
-**** xref:05_building_block_view/level2_dcis.adoc[Level 2: DCIS]
-**** xref:05_building_block_view/level2_discord-adapter.adoc[Level 2: Discord Adapter]
-**** xref:05_building_block_view/level2_torg-core.adoc[Level 2: torg-domain / torg-application]
-**** xref:05_building_block_view/level2_drivethrurpg_security_userservice.adoc[Level 2: DriveThruRPG Security and UserService]
-**** xref:05_building_block_view/level3/codex/index.adoc[Level 3: Torg Codex]
-include::level3/codex/_nav.adoc[]
-**** xref:05_building_block_view/level3/dcis/index.adoc[Level 3: DCIS]
-include::level3/dcis/_nav.adoc[]
-**** xref:05_building_block_view/level3/torgen/index.adoc[Level 3: Torg Content Generator]
-include::level3/torgen/_nav.adoc[]
+**** Building Block Level 1
+include::./level1/_nav.adoc[]
+**** Building Block Level 2
+include::./level2/_nav.adoc[]
+**** Building Block Level 3
+include::./level3/_nav.adoc[]

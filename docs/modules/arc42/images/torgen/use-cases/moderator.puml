@@ -1,0 +1,6 @@
+@startuml
+title TORGen - Moderator Use Cases
+skinparam actorStyle awesome
+
+actor "Moderator" as Moderator
+@enduml

@@ -1,39 +1,50 @@
-= Level 2: Building Blocks of the DCIS
+= Level 1: {dcis} Modules
 include::partial$config.adoc[]
 
 The Delphi Council Information System (DCIS) manages the operatives (Storm Knights) of Torganized Play. It is an
 independent self-contained system with its own database. It follows the same hexagonal structure as the Torg Codex
-({adr-005}, {adr-033}).
+({adr-005}, {adr-033}). Its libraries and application live in `dcis-root/`.
+The public schema and data modules live separately in `torg-data/` ({adr-047}).
 
 == Overview Diagram
 
-The following diagram shows the modules of the DCIS, their main classes, and their dependencies.
+The following diagram shows the DCIS runtime modules, selected classes, and the schema migration boundary.
+The bill of materials (BOM) and the data variants are described in the table below.
 
-[plantuml, dcis-level2]
+[plantuml, dcis-level1]
 ----
-@startuml dcis-level2
+@startuml dcis-level1
 skinparam componentStyle rectangle
 skinparam defaultFontSize 12
 
 database "PostgreSQL (DCIS)" <<external>> as db
 node "Keycloak\n(realm delphi-council)" <<external>> as sso
+node "Database updater job" <<external>> as updater
 
 rectangle "torg-domain (Torg rules kernel)" as kernel {
   [ClearanceLevel]
   [SuccessState]
 }
 
+[torg-application] as imageApplication
+[torg-images] as imageAdapter
+[torg-i18n] as i18n
+[torg-observability] as observability
+
 rectangle "dcis-domain" as domain {
   [Operative]
   [OperativeHistoryEntry]
   [OperativeClearance]
   [OperativeNamingPolicy]
+  [OperativeProfilePolicy]
 }
 
 rectangle "dcis-application" as application {
   [OperativeQuery] <<port in>>
   [OperativeCommand] <<port in>>
   [OperativePersistencePort] <<port out>> as port
+  [CatalogReferencePort] <<port out>>
+  [OperativePortraitPort] <<port out>>
   [OperativeService] as service
   [KeycloakGroupAuthoritiesMapper] as mapper
   [OperativeCallerFactory]
@@ -58,13 +69,22 @@ rectangle "dcis (Spring Boot)" as app {
 service ..|> [OperativeQuery]
 service ..|> [OperativeCommand]
 service --> port
+service --> [CatalogReferencePort]
+service --> [OperativePortraitPort]
 adapter ..|> port
 adapter --> [OperativeEntityMapper]
 adapter --> [OperativeRepository]
 [OperativeRepository] --> db
-liquibase --> db
+liquibase ..> updater : schema resources
+updater --> db : applies migrations
 domain --> kernel
 application --> domain
+app --> imageApplication
+app --> imageAdapter
+app --> i18n
+app --> observability
+imageAdapter --> imageApplication
+imageApplication --> kernel
 [OperativeConfiguration] --> service
 [OperativeConfiguration] --> adapter
 security --> mapper
@@ -74,39 +94,55 @@ security --> sso
 
 == Building Blocks
 
-The following table describes the modules of the DCIS.
+The following table describes the DCIS aggregator, its bill of materials (BOM), and its modules.
 
 .Modules of the DCIS
 [cols="<.<4h,<.<8a,<.<4a",options="header",frame="topbot",grid="rows"]
 |===
 | Name | Description | Technology
 
+| **dcis-root**
+| Aggregates `dcis-bom`, `dcis-domain`, `dcis-application`, `dcis-data`, and `dcis`.
+  It inherits from `torg-parent` and is the parent of the three library modules ({adr-036}, {adr-048}).
+  The application `dcis` instead inherits from the shared `spring-boot-starter-parent` ({adr-039}).
+| Maven
+
+| **dcis-bom**
+| Manages the versions of the three DCIS libraries.
+  It has no parent and shares the version of `dcis-root` ({adr-048}).
+| Maven
+
 | **dcis-domain**
 | Framework-independent domain model: `Operative` (immutable; `retire(Clock)` returns a copy),
-  `OperativeHistoryEntry` (personnel file), and the DCIS rules `OperativeClearance` (XP → `ClearanceLevel`) and
-  `OperativeNamingPolicy` (naming rules). It uses `ClearanceLevel` and `SuccessState` from the Torg rules kernel in
+  `OperativeHistoryEntry` (personnel file), and the DCIS rules `OperativeClearance` (XP to `ClearanceLevel`),
+  `OperativeNamingPolicy` (naming rules), and `OperativeProfilePolicy` (profile validation).
+  It uses `ClearanceLevel` and `SuccessState` from the Torg rules kernel in
   `torg-domain` and no module of the Torg Codex ({adr-033}). An operative stores the cosm only as a slug.
 | Java 25, Lombok
 
 | **dcis-application**
-| Driving ports `OperativeQuery` and `OperativeCommand`, driven port `OperativePersistencePort`, framework-free
+| Driving ports `OperativeQuery` and `OperativeCommand` and driven ports `OperativePersistencePort`,
+  `CatalogReferencePort`, and `OperativePortraitPort`. It provides framework-free
   paging types (`Page`, `PageRequest`), and the use-case service `OperativeService` (ownership check, protection of
   player data, naming rules). The integration package `de.paladinsinn.torg.dcis.security` maps the Keycloak groups
   to `ROLE_<GROUP>`. It translates the authentication into an `OperativeCaller`.
 | Java 25, Spring Security
 
 | **dcis-data**
-| JPA entities (`dcis_operative`, `dcis_operative_history`), Spring Data repository, MapStruct mapper, and
-  `JpaOperativePersistenceAdapter` (transaction boundary for write access). It holds no changelogs and no data
+| JPA entities for the tables `dcis_operative` and `dcis_operative_history`, a Spring Data repository,
+  a MapStruct mapper, and `JpaOperativePersistenceAdapter` (transaction boundary for write access).
+  It holds no changelogs and no data
   ({adr-047}).
 | Java 25, Spring Data JPA, MapStruct, PostgreSQL
 
 | **dcis-data-schema / dcis-data-test / dcis-data-open / dcis-data-closed**
 | Schema and data modules as specified in {adr-047}: the schema changelogs, synthetic test data (test scope only),
   open data (no data yet), and protected data (private repository `torg-data-closed`). Each data module has its own
-  master changelog (the schema master of `dcis-data-schema` first), an order guard, a changelog guard, and a scope
-  check. The test data contains only fictitious people. The schema is one baseline changeset,
-  `2026-12-17-001-baseline` ({adr-047}). `dcis-data-schema` builds the schema image `dcis-data-schema`, and
+  master changelog and guard tests or data checks.
+  Variant masters include the schema master before their own changesets.
+  The test data contains only fictitious people. The schema starts with the baseline changeset
+  `2026-12-17-001-baseline` and includes the shared image changelog ({adr-047}).
+  `dcis-data-schema` builds the schema image `dcis-data-schema`, and
   `dcis-data-open` builds the data image `dcis-data-open`, in the same way as the images of the Torg Codex: the
   scripts `stage-schema-image.sh` and `stage-open-image.sh` copy only files of git into `target/docker`, and the
   images are `FROM scratch`. The public modules lie in `torg-data/`; `dcis-data-schema` and `dcis-data-open` have
@@ -118,5 +154,6 @@ The following table describes the modules of the DCIS.
 | Spring Boot application. It wires use cases and adapters (`OperativeConfiguration`) and secures the application
   (`DcisSecurityConfig`). The security uses OIDC login through the profile `sso` and responds with `401` without an
   identity provider (IdP). It provides the multi-tenant web UI and the REST API ({adr-041}, {adr-043}).
-| Java 25, Spring Boot 4, Spring Security
+  It uses the shared image, localisation, and observability modules from `core-root`.
+| Java 25, Spring Boot 4, Spring Security, JTE, Bootstrap 5, htmx
 |===
