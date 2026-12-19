@@ -1,1 +1,1 @@
-****** xref:05_building_block_view/level2/codex/codex-data.adoc[]
+******* xref:05_building_block_view/level2/codex/codex-data.adoc[]

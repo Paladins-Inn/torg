@@ -1,1 +1,1 @@
-****** xref:05_building_block_view/level3/core/login.adoc[]
+******* xref:05_building_block_view/level3/core/login.adoc[]

@@ -1,2 +1,2 @@
-****** xref:05_building_block_view/level2/core/discord-adapter.adoc[]
-****** xref:05_building_block_view/level2/core/drivethrurpg_security_userservice.adoc[]
+******* xref:05_building_block_view/level2/core/discord-adapter.adoc[]
+******* xref:05_building_block_view/level2/core/drivethrurpg_security_userservice.adoc[]
