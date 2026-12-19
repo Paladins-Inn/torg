@@ -1,0 +1,411 @@
+= Roles of {dcis}
+include::partial$config.adoc[]
+
+== Roles within the {dcis} system
+
+.Roles within the {dcis} system
+[cols="<.<6h,<.<7a,<.<7a" frame="topbot", grid="rows"]
+|===
+| Role | Description | Out-of-game
+| Handler
+| The handler of multiple operative.
+| The player playing the game.
+
+| Operative
+| A participant of the possibility wards. Storm Knight or Stormer depending on the faction they belong to.
+| A single player character.
+| Commander
+| The commander of a mission.
+| The GM running the game.
+
+| Judge
+| The arbitrator of conflicts within the faction.
+| The arbitrator who handles complaints, mediate in conflicts and in some cases have to decide finally to settle conflicts between users of the system.
+
+| User
+2+| Any logged in user of the system.
+
+| Admin
+2+| The administrators of the system.
+|===
+
+== Use Cases within the {dcis} system
+
+.Use Case Diagram for {dcis} handlers
+[plantuml,dcis-uc-handler]
+----
+include::image$dcis/use-cases/handler.puml[]
+----
+
+The following table links the handler use cases to their feature specifications.
+
+.Features of the Use Cases for Handlers
+[cols="<.<8h,<.<12a",frame="topbot",grid="rows"]
+|===
+| Use Case | Features
+
+a|
+* Create own user profile
+* View and edit own user profile
+* Deactivate own user profile
+* Restore own user profile
+* Manage own user blacklist
+|
+* xref:attachment$bdd/dcis/user-profile-create.feature[Create User Profile]
+* xref:attachment$bdd/dcis/user-profile-view.feature[View User Profile]
+* xref:attachment$bdd/dcis/user-profile-edit.feature[Edit User Profile and Blacklist]
+* xref:attachment$bdd/dcis/user-profile-delete.feature[Deactivate User Profile]
+* xref:attachment$bdd/dcis/user-profile-undelete.feature[Restore User Profile]
+
+a|
+* Manage own operatives
+* Browse operative and user profile lists or tiles
+|
+* xref:attachment$bdd/dcis/operative-create.feature[Create Operative]
+* xref:attachment$bdd/dcis/operative-view.feature[View Operative]
+* xref:attachment$bdd/dcis/operative-edit.feature[Edit Operative]
+* xref:attachment$bdd/dcis/operative-delete.feature[Delete Operative]
+* xref:attachment$bdd/dcis/operative-undelete.feature[Restore Operative]
+* xref:attachment$bdd/dcis/operative-list.feature[List Operatives and View Tiles]
+* xref:attachment$bdd/dcis/user-profile-list.feature[List User Profiles and View Tiles]
+
+a|
+* View public mission information
+|
+* xref:attachment$bdd/dcis/mission-view.feature[View Mission]
+
+a|
+* Register own operative for a briefing
+* Approve or deny registration of own operative
+* Remove own operative's briefing registration
+|
+* xref:attachment$bdd/dcis/briefing-edit.feature[Edit Briefing and Manage Registrations]
+
+a|
+* Challenge a debrief or report involving own operative
+* Challenge the judge of own arbitration
+* Challenge an arbitration-blocklist entry involving own user
+* List, view, or browse tiles of own active arbitrations
+|
+* xref:attachment$bdd/dcis/arbitration-create.feature[Create Arbitration and Challenge Decisions]
+* xref:attachment$bdd/dcis/arbitration-assignement.feature[Assign a Judge to an Arbitration]
+* xref:attachment$bdd/dcis/arbitration-list.feature[List Arbitrations and View Tiles]
+* xref:attachment$bdd/dcis/arbitration-view.feature[View Arbitration]
+|===
+
+.Use case diagram for {dcis} operatives
+[plantuml,dcis-uc-operative]
+----
+include::image$dcis/use-cases/operative.puml[]
+----
+
+The following table links the operative use cases to their feature specifications.
+The handler performs these actions for the operative.
+
+.Features of the Use Cases for Operatives
+[cols="<.<8h,<.<12a",frame="topbot",grid="rows"]
+|===
+| Use Case | Features
+
+a|
+* Browse operatives as a list or tiles
+* View operative details
+* Create an operative
+* Edit own operative details
+* Retire own operative
+* Reactivate own retired operative
+* Delete own operative by pseudonymising it
+|
+* xref:attachment$bdd/dcis/operative-list.feature[List Operatives and View Tiles]
+* xref:attachment$bdd/dcis/operative-view.feature[View Operative]
+* xref:attachment$bdd/dcis/operative-create.feature[Create Operative]
+* xref:attachment$bdd/dcis/operative-edit.feature[Edit Operative]
+* xref:attachment$bdd/dcis/operative-delete.feature[Delete Operative]
+* xref:attachment$bdd/dcis/operative-undelete.feature[Restore Operative]
+
+a|
+* Register own operative for a briefing
+* Approve or deny registration of own operative
+* Remove own operative's briefing registration
+|
+* xref:attachment$bdd/dcis/briefing-edit.feature[Edit Briefing and Manage Registrations]
+|===
+
+.Use case diagram for {dcis} commanders
+[plantuml,dcis-uc-commander]
+----
+include::image$dcis/use-cases/commander.puml[]
+----
+
+The following table links the commander use cases to their feature specifications.
+
+.Features of the Use Cases for Commanders
+[cols="<.<8h,<.<12a",frame="topbot",grid="rows"]
+|===
+| Use Case | Features
+
+a|
+* Create own user profile
+* View and edit own user profile
+* Deactivate own user profile
+* Restore own user profile
+* Manage own user blacklist
+|
+* xref:attachment$bdd/dcis/user-profile-create.feature[Create User Profile]
+* xref:attachment$bdd/dcis/user-profile-view.feature[View User Profile]
+* xref:attachment$bdd/dcis/user-profile-edit.feature[Edit User Profile and Blacklist]
+* xref:attachment$bdd/dcis/user-profile-delete.feature[Deactivate User Profile]
+* xref:attachment$bdd/dcis/user-profile-undelete.feature[Restore User Profile]
+
+a|
+* Browse mission lists or tiles and view public mission details
+|
+* xref:attachment$bdd/dcis/mission-list.feature[List Missions and View Tiles]
+* xref:attachment$bdd/dcis/mission-view.feature[View Mission]
+
+a|
+* Manage mission briefings
+* View briefing calendar
+* Register an operative for a mission briefing
+* Approve or deny an operative's registration
+* Remove an operative's briefing registration
+* Block or unblock handlers from a mission briefing
+* Schedule the briefing's gaming session
+|
+* xref:attachment$bdd/dcis/briefing-create.feature[Create Briefing]
+* xref:attachment$bdd/dcis/briefing-view.feature[View Briefing]
+* xref:attachment$bdd/dcis/briefing-edit.feature[Edit Briefing, Manage Registrations, and Schedule Sessions]
+* xref:attachment$bdd/dcis/briefing-delete.feature[Delete Briefing]
+* xref:attachment$bdd/dcis/briefing-undelete.feature[Restore Briefing]
+* xref:attachment$bdd/dcis/briefing-list.feature[List Briefings and View Tiles]
+* xref:attachment$bdd/dcis/briefing-calendar.feature[View Briefing Calendar]
+
+a|
+* Manage mission debriefs
+|
+* xref:attachment$bdd/dcis/debrief-create.feature[Create Debrief]
+* xref:attachment$bdd/dcis/debrief-view.feature[View Debrief]
+* xref:attachment$bdd/dcis/debrief-edit.feature[Edit Debrief]
+* xref:attachment$bdd/dcis/debrief-delete.feature[Delete Debrief]
+* xref:attachment$bdd/dcis/debrief-undelete.feature[Restore Debrief]
+* xref:attachment$bdd/dcis/debrief-list.feature[List Debriefs and View Tiles]
+
+a|
+* Create a report
+* View, edit, delete, or restore own reports
+* Browse own active reports as a list or tiles
+|
+* xref:attachment$bdd/dcis/report-create.feature[Create Report]
+* xref:attachment$bdd/dcis/report-view.feature[View Report]
+* xref:attachment$bdd/dcis/report-edit.feature[Edit Report]
+* xref:attachment$bdd/dcis/report-delete.feature[Delete Report]
+* xref:attachment$bdd/dcis/report-undelete.feature[Restore Report]
+* xref:attachment$bdd/dcis/report-list.feature[List Reports and View Tiles]
+
+a|
+* List, view, or browse tiles of own active arbitrations
+* Challenge the judge of own arbitration
+* Challenge an arbitration-blocklist entry involving own user
+|
+* xref:attachment$bdd/dcis/arbitration-list.feature[List Arbitrations and View Tiles]
+* xref:attachment$bdd/dcis/arbitration-view.feature[View Arbitration]
+* xref:attachment$bdd/dcis/arbitration-create.feature[Create Arbitration and Challenge Decisions]
+* xref:attachment$bdd/dcis/arbitration-assignement.feature[Assign a Judge to an Arbitration]
+|===
+
+.Use case diagram for {dcis} judges
+[plantuml,dcis-uc-judge]
+----
+include::image$dcis/use-cases/judge.puml[]
+----
+
+The following table links the judge use cases to their feature specifications.
+
+.Features of the Use Cases for Judges
+[cols="<.<8h,<.<12a",frame="topbot",grid="rows"]
+|===
+| Use Case | Features
+
+a|
+* List or browse tiles of all active and deleted arbitrations
+* View any arbitration
+* Edit assigned arbitration
+* Conclude assigned arbitration
+* Restore assigned arbitration
+* Manage user pairs in the arbitration-blocklist
+* Challenge an arbitration-blocklist entry involving own user
+|
+* xref:attachment$bdd/dcis/arbitration-list.feature[List Arbitrations and View Tiles]
+* xref:attachment$bdd/dcis/arbitration-view.feature[View Arbitration]
+* xref:attachment$bdd/dcis/arbitration-edit.feature[Edit Arbitration and Manage the Arbitration-Blocklist]
+* xref:attachment$bdd/dcis/arbitration-delete.feature[Conclude or Delete Arbitration]
+* xref:attachment$bdd/dcis/arbitration-undelete.feature[Restore Arbitration]
+* xref:attachment$bdd/dcis/arbitration-create.feature[Create Arbitration and Challenge Decisions]
+* xref:attachment$bdd/dcis/arbitration-assignement.feature[Assign a Judge to an Arbitration]
+
+a|
+* Manage official missions
+|
+* xref:attachment$bdd/dcis/mission-create.feature[Create Mission]
+* xref:attachment$bdd/dcis/mission-view.feature[View Mission]
+* xref:attachment$bdd/dcis/mission-edit.feature[Edit Mission]
+* xref:attachment$bdd/dcis/mission-delete.feature[Delete Mission]
+* xref:attachment$bdd/dcis/mission-undelete.feature[Restore Mission]
+* xref:attachment$bdd/dcis/mission-list.feature[List Missions and View Tiles]
+
+a|
+* Manage briefings and view the briefing calendar
+* Remove an operative's briefing registration
+* Schedule a briefing's gaming session
+|
+* xref:attachment$bdd/dcis/briefing-create.feature[Create Briefing]
+* xref:attachment$bdd/dcis/briefing-view.feature[View Briefing]
+* xref:attachment$bdd/dcis/briefing-edit.feature[Edit Briefing, Manage Registrations, and Schedule Sessions]
+* xref:attachment$bdd/dcis/briefing-delete.feature[Delete Briefing]
+* xref:attachment$bdd/dcis/briefing-undelete.feature[Restore Briefing]
+* xref:attachment$bdd/dcis/briefing-list.feature[List Briefings and View Tiles]
+* xref:attachment$bdd/dcis/briefing-calendar.feature[View Briefing Calendar]
+
+a|
+* Manage debriefs
+|
+* xref:attachment$bdd/dcis/debrief-create.feature[Create Debrief]
+* xref:attachment$bdd/dcis/debrief-view.feature[View Debrief]
+* xref:attachment$bdd/dcis/debrief-edit.feature[Edit Debrief]
+* xref:attachment$bdd/dcis/debrief-delete.feature[Delete Debrief]
+* xref:attachment$bdd/dcis/debrief-undelete.feature[Restore Debrief]
+* xref:attachment$bdd/dcis/debrief-list.feature[List Debriefs and View Tiles]
+
+a|
+* Manage reports
+|
+* xref:attachment$bdd/dcis/report-create.feature[Create Report]
+* xref:attachment$bdd/dcis/report-view.feature[View Report]
+* xref:attachment$bdd/dcis/report-edit.feature[Edit Report]
+* xref:attachment$bdd/dcis/report-delete.feature[Delete Report]
+* xref:attachment$bdd/dcis/report-undelete.feature[Restore Report]
+* xref:attachment$bdd/dcis/report-list.feature[List Reports and View Tiles]
+
+a|
+* Create own user profile
+* Manage user profiles
+* Manage own user blacklist
+* Browse user profile lists or tiles
+|
+* xref:attachment$bdd/dcis/user-profile-create.feature[Create User Profile]
+* xref:attachment$bdd/dcis/user-profile-view.feature[View User Profile]
+* xref:attachment$bdd/dcis/user-profile-edit.feature[Edit User Profile and Blacklist]
+* xref:attachment$bdd/dcis/user-profile-delete.feature[Deactivate User Profile]
+* xref:attachment$bdd/dcis/user-profile-undelete.feature[Restore User Profile]
+* xref:attachment$bdd/dcis/user-profile-list.feature[List User Profiles and View Tiles]
+
+a|
+* View public operative details
+|
+* xref:attachment$bdd/dcis/operative-view.feature[View Operative]
+|===
+
+.Use case diagram for {dcis} administrators
+[plantuml,dcis-uc-administrator]
+----
+include::image$dcis/use-cases/admin.puml[]
+----
+
+The following table links the administrator use cases to their feature specifications.
+
+.Features of the Use Cases for Administrators
+[cols="<.<8h,<.<12a",frame="topbot",grid="rows"]
+|===
+| Use Case | Features
+
+a|
+* Manage user profiles for all roles
+* Manage own user blacklist
+|
+* xref:attachment$bdd/dcis/user-profile-create.feature[Create User Profile]
+* xref:attachment$bdd/dcis/user-profile-view.feature[View User Profile]
+* xref:attachment$bdd/dcis/user-profile-edit.feature[Edit User Profile and Blacklist]
+* xref:attachment$bdd/dcis/user-profile-delete.feature[Deactivate User Profile]
+* xref:attachment$bdd/dcis/user-profile-undelete.feature[Restore User Profile]
+* xref:attachment$bdd/dcis/user-profile-list.feature[List User Profiles and View Tiles]
+
+a|
+* Create own operative
+* View and edit operative details
+* Retire or reactivate operatives
+* Delete operatives by pseudonymising them
+|
+* xref:attachment$bdd/dcis/operative-create.feature[Create Operative]
+* xref:attachment$bdd/dcis/operative-view.feature[View Operative]
+* xref:attachment$bdd/dcis/operative-edit.feature[Edit Operative]
+* xref:attachment$bdd/dcis/operative-delete.feature[Delete Operative]
+* xref:attachment$bdd/dcis/operative-undelete.feature[Restore Operative]
+
+a|
+* Manage internal operative notes
+|
+* xref:attachment$bdd/dcis/notes_to_operatives-create.feature[Create Operative Note]
+* xref:attachment$bdd/dcis/notes_to_operatives-view.feature[View Operative Note]
+* xref:attachment$bdd/dcis/notes_to_operatives-edit.feature[Edit Operative Note]
+* xref:attachment$bdd/dcis/notes_to_operatives-delete.feature[Delete Operative Note]
+* xref:attachment$bdd/dcis/notes_to_operatives-undelete.feature[Restore Operative Note]
+* xref:attachment$bdd/dcis/notes_to_operatives-list.feature[List Operative Notes and View Tiles]
+
+a|
+* Manage official missions
+|
+* xref:attachment$bdd/dcis/mission-create.feature[Create Mission]
+* xref:attachment$bdd/dcis/mission-view.feature[View Mission]
+* xref:attachment$bdd/dcis/mission-edit.feature[Edit Mission]
+* xref:attachment$bdd/dcis/mission-delete.feature[Delete Mission]
+* xref:attachment$bdd/dcis/mission-undelete.feature[Restore Mission]
+* xref:attachment$bdd/dcis/mission-list.feature[List Missions and View Tiles]
+
+a|
+* Manage briefings and view the briefing calendar
+* Remove an operative's briefing registration
+* Schedule a briefing's gaming session
+|
+* xref:attachment$bdd/dcis/briefing-create.feature[Create Briefing]
+* xref:attachment$bdd/dcis/briefing-view.feature[View Briefing]
+* xref:attachment$bdd/dcis/briefing-edit.feature[Edit Briefing, Manage Registrations, and Schedule Sessions]
+* xref:attachment$bdd/dcis/briefing-delete.feature[Delete Briefing]
+* xref:attachment$bdd/dcis/briefing-undelete.feature[Restore Briefing]
+* xref:attachment$bdd/dcis/briefing-list.feature[List Briefings and View Tiles]
+* xref:attachment$bdd/dcis/briefing-calendar.feature[View Briefing Calendar]
+
+a|
+* Manage debriefs
+|
+* xref:attachment$bdd/dcis/debrief-create.feature[Create Debrief]
+* xref:attachment$bdd/dcis/debrief-view.feature[View Debrief]
+* xref:attachment$bdd/dcis/debrief-edit.feature[Edit Debrief]
+* xref:attachment$bdd/dcis/debrief-delete.feature[Delete Debrief]
+* xref:attachment$bdd/dcis/debrief-undelete.feature[Restore Debrief]
+* xref:attachment$bdd/dcis/debrief-list.feature[List Debriefs and View Tiles]
+
+a|
+* Manage reports
+|
+* xref:attachment$bdd/dcis/report-create.feature[Create Report]
+* xref:attachment$bdd/dcis/report-view.feature[View Report]
+* xref:attachment$bdd/dcis/report-edit.feature[Edit Report]
+* xref:attachment$bdd/dcis/report-delete.feature[Delete Report]
+* xref:attachment$bdd/dcis/report-undelete.feature[Restore Report]
+* xref:attachment$bdd/dcis/report-list.feature[List Reports and View Tiles]
+
+a|
+* View, edit, delete, or restore any arbitration
+* List or browse tiles of all active and deleted arbitrations
+* Manage user pairs in the arbitration-blocklist
+* Assign a preceding judge to an unassigned arbitration
+* Challenge an arbitration-blocklist entry involving own user
+|
+* xref:attachment$bdd/dcis/arbitration-view.feature[View Arbitration]
+* xref:attachment$bdd/dcis/arbitration-edit.feature[Edit Arbitration and Manage the Arbitration-Blocklist]
+* xref:attachment$bdd/dcis/arbitration-delete.feature[Conclude or Delete Arbitration]
+* xref:attachment$bdd/dcis/arbitration-undelete.feature[Restore Arbitration]
+* xref:attachment$bdd/dcis/arbitration-list.feature[List Arbitrations and View Tiles]
+* xref:attachment$bdd/dcis/arbitration-assignement.feature[Assign a Judge to an Arbitration]
+* xref:attachment$bdd/dcis/arbitration-create.feature[Create Arbitration and Challenge Decisions]
+|===

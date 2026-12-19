@@ -1,0 +1,13 @@
+= Level 3: Report
+include::partial$config.adoc[]
+
+NOTE: Reports are messages to the head quarter about unplanned missions. You may know this as a game run by the game master outside of the official xref:05_building_block_view/level3/dcis/mission.adoc[missions]. Often xref:05_building_block_view/level3/dcis/notes_to_operatives.adoc[notes to operatives] lead to these reports, too.
+
+== Features
+
+* xref:attachment$bdd/dcis/report-create.feature[Create Report]
+* xref:attachment$bdd/dcis/report-delete.feature[Delete Report]
+* xref:attachment$bdd/dcis/report-edit.feature[Edit Report]
+* xref:attachment$bdd/dcis/report-list.feature[List Report]
+* xref:attachment$bdd/dcis/report-undelete.feature[Undelete Report]
+* xref:attachment$bdd/dcis/report-view.feature[View Report]

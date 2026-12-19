@@ -1,0 +1,6 @@
+= Level 3: Login
+include::partial$config.adoc[]
+
+== Features
+
+* xref:attachment$bdd/shared/oidc-login.feature[Login via OIDC]

@@ -1,0 +1,22 @@
+= Level 3: User Profile
+include::partial$config.adoc[]
+
+Each user has one user profile with common data and data for their current handler, commander, judge, and admin roles.
+Several roles share the same user profile.
+Creating or editing a user profile does not grant roles.
+
+The user profile holds one private blacklist of other users.
+A gaming session MUST NOT be scheduled with two users if either user blocks the other.
+The rule applies regardless of their roles.
+An arbitration-blocklist also prevents listed user pairs from sharing a gaming session.
+All judges and admins may manage it through an arbitration.
+The personal blacklist, arbitration-blocklist, and briefing-specific handler blocks remain separate.
+
+== Features
+
+* xref:attachment$bdd/dcis/user-profile-create.feature[Create User Profile]
+* xref:attachment$bdd/dcis/user-profile-delete.feature[Delete User Profile]
+* xref:attachment$bdd/dcis/user-profile-edit.feature[Edit User Profile]
+* xref:attachment$bdd/dcis/user-profile-list.feature[List User Profiles]
+* xref:attachment$bdd/dcis/user-profile-undelete.feature[Undelete User Profile]
+* xref:attachment$bdd/dcis/user-profile-view.feature[View User Profile]

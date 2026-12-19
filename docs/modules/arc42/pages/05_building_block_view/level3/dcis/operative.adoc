@@ -1,0 +1,13 @@
+= Level 3: Operative
+include::partial$config.adoc[]
+
+NOTE: Operatives are the people operating in the field. They execute the missions. You may know them as player characters. Our Storm Knights or Stormers (depending on the organisation they are running for).
+
+== Features
+
+* xref:attachment$bdd/dcis/operative-create.feature[Create Operative]
+* xref:attachment$bdd/dcis/operative-delete.feature[Delete Operative]
+* xref:attachment$bdd/dcis/operative-edit.feature[Edit Operative]
+* xref:attachment$bdd/dcis/operative-list.feature[List Operative]
+* xref:attachment$bdd/dcis/operative-undelete.feature[Undelete Operative]
+* xref:attachment$bdd/dcis/operative-view.feature[View Operative]

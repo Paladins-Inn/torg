@@ -1,0 +1,87 @@
+@startuml
+title DCIS - Handler Use Cases
+left to right direction
+skinparam actorStyle awesome
+
+actor "Handler" as Handler
+
+package "User Profile" {
+  usecase "Create own user profile" as CreateProfile
+  usecase "View and edit own user profile" as EditProfile
+  usecase "Deactivate own user profile" as DeleteProfile
+  usecase "Restore own user profile" as RestoreProfile
+  usecase "Manage own user blacklist" as Blacklist
+}
+
+package "Operatives and Campaign" {
+  usecase "Manage own operatives" as Operatives
+  usecase "Browse operative and user profile\nlists or tiles" as Browse
+  usecase "View public mission information" as Missions
+  usecase "Register own operative\nfor a briefing" as Register
+  usecase "Approve or deny\nregistration of own operative" as Respond
+  usecase "Remove own operative's\nbriefing registration" as Withdraw
+}
+
+package "Arbitrations" as ArbitrationCases {
+  usecase "Challenge a debrief or report\ninvolving own operative" as ChallengeOutcome
+  usecase "Challenge the judge\nof own arbitration" as ChallengeJudge
+  usecase "Challenge an arbitration-blocklist\nentry involving own user" as ChallengeBlocklist
+  usecase "List, view, or browse tiles\nof own active arbitrations" as Arbitrations
+}
+
+Handler -- CreateProfile
+Handler -- EditProfile
+Handler -- DeleteProfile
+Handler -- RestoreProfile
+Handler -- Blacklist
+Handler -- Operatives
+Handler -- Browse
+Handler -- Missions
+Handler -- Register
+Handler -- Respond
+Handler -- Withdraw
+Handler -- ChallengeOutcome
+Handler -- ChallengeJudge
+Handler -- ChallengeBlocklist
+Handler -- Arbitrations
+
+note right of Operatives
+  See operative.puml for the operative lifecycle.
+  The handler cannot read or change internal notes.
+end note
+
+note right of Arbitrations
+  The handler must be a party to the arbitration.
+  Participation grants read access, not edit,
+  delete, or restore rights.
+end note
+
+note right of Register
+  Registration is tentative until approved.
+  All participants need active user profiles.
+  Check every participant pair against user
+  blacklists and the arbitration-blocklist.
+  Briefing-specific handler blocks also apply.
+  Recheck restrictions when approving registration.
+  Notify the commander of registration decisions.
+end note
+
+note right of ChallengeBlocklist
+  A challenge creates a new arbitration.
+  The other listed user and the judge are parties.
+  An eligible judge is assigned automatically.
+end note
+
+note bottom of Handler
+  Writes and arbitration access require login.
+  One user profile holds data for all current roles.
+  User profile changes do not grant privileged roles.
+end note
+
+note right of Blacklist
+  The shared user blacklist prevents session
+  scheduling with an incompatible participant.
+  Either user's blacklist applies, regardless of role.
+  The arbitration-blocklist remains separate.
+end note
+@enduml

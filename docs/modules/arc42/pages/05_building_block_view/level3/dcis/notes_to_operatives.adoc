@@ -1,0 +1,16 @@
+= Level 3: Notes to Operatives
+include::partial$config.adoc[]
+
+NOTE: Notes to operatives is a small mission.
+It contains only hooks of vague information about stuff happening in the possibility wars.
+Commanders can take on and investigate with their operatives.
+Results are handed in as xref:05_building_block_view/level3/dcis/report.adoc[reports] to the head quarters.
+
+== Features
+
+* xref:attachment$bdd/dcis/notes_to_operatives-create.feature[Create Notes to Operatives]
+* xref:attachment$bdd/dcis/notes_to_operatives-delete.feature[Delete Notes to Operatives]
+* xref:attachment$bdd/dcis/notes_to_operatives-edit.feature[Edit Notes to Operatives]
+* xref:attachment$bdd/dcis/notes_to_operatives-list.feature[List Notes to Operatives]
+* xref:attachment$bdd/dcis/notes_to_operatives-undelete.feature[Undelete Notes to Operatives]
+* xref:attachment$bdd/dcis/notes_to_operatives-view.feature[View Notes to Operatives]

@@ -1,0 +1,86 @@
+Feature: Editing a user profile
+  As a user profile owner, judge, or admin
+  I want to edit a user profile and its shared blacklist
+  So that role-specific data stays current and incompatible users are not scheduled together
+
+  Scenario Outline: Editing a user profile for a role
+    Given a user is logged in
+    And the user owns the user profile
+    And the user has the <role> role
+    When the user saves valid changes to common data and fields for the <role> role
+    Then the changes are saved in the same user profile
+    And the user's roles remain unchanged
+
+    Examples:
+      | role      |
+      | handler   |
+      | commander |
+      | judge     |
+      | admin     |
+
+  Scenario: Editing another user's profile as a judge or admin
+    Given a user is logged in
+    And the user is a judge or admin
+    When the user edits another user's user profile
+    Then the editable role-specific fields follow the profile owner's roles
+    And valid changes are saved without changing the profile owner's roles
+
+  Scenario: Editing a user profile without permission
+    Given a user is logged in
+    And the user does not own the user profile and is not a judge or admin
+    When the user attempts to edit the user profile or its blacklist
+    Then access is denied and the user profile remains unchanged
+
+  Scenario: Editing fields for a role the profile owner does not have
+    Given a user is logged in
+    And the user owns the user profile or is a judge or admin
+    And the profile owner does not have the commander role
+    When the user submits changes to commander-specific fields
+    Then the changes are rejected and the user receives an error message
+    And the user profile and the profile owner's roles remain unchanged
+
+  Scenario: Saving a user profile changed by another user
+    Given a user is logged in
+    And the user owns the user profile or is a judge or admin
+    And the saved user profile has changed since the user opened it
+    When the user saves their changes
+    Then the user receives a conflict notification showing the intervening changes
+    And no changes are overwritten without the user's confirmation
+
+  Scenario Outline: Adding a user to the shared blacklist
+    Given a user is logged in
+    And the user owns the user profile
+    And the user has the <role> role
+    When the user adds another user to their user profile's blacklist
+    Then the other user is saved in the shared user blacklist
+    And future session scheduling cannot place both users in the same gaming session
+    And the restriction applies regardless of either user's roles
+
+    Examples:
+      | role      |
+      | handler   |
+      | commander |
+      | judge     |
+      | admin     |
+
+  Scenario: Removing a user from the shared blacklist
+    Given a user is logged in
+    And the user owns the user profile
+    And another user is on the user profile's blacklist
+    When the user removes the other user from the blacklist
+    Then the other user is removed from the saved blacklist
+    And the other user's blacklist, arbitration-blocklist, and briefing-specific handler blocks remain unchanged
+
+  Scenario: Changing roles without losing the shared blacklist
+    Given a user is logged in
+    And the user owns the user profile
+    And the user's roles have changed at the identity provider
+    When the user opens the user profile editor
+    Then the editor shows fields for the user's current roles
+    And the common data and shared user blacklist remain unchanged
+
+  Scenario: Editing a user profile when the system fails
+    Given a user is logged in
+    And the user owns the user profile or is a judge or admin
+    When the user saves profile or blacklist changes and the operation fails
+    Then the user receives an error message and the saved user profile remains unchanged

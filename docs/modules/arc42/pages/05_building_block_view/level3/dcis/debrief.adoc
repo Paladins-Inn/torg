@@ -1,0 +1,11 @@
+= Level 3: Mission Debriefing
+include::partial$config.adoc[]
+
+NOTE: The debriefing of the mission is the commander reporting the results of the mission to the head quarters.
+
+* xref:attachment$bdd/dcis/debrief-create.feature[Create Debriefing]
+* xref:attachment$bdd/dcis/debrief-delete.feature[Delete Debriefing]
+* xref:attachment$bdd/dcis/debrief-edit.feature[Edit Debriefing]
+* xref:attachment$bdd/dcis/debrief-list.feature[List Debriefing]
+* xref:attachment$bdd/dcis/debrief-undelete.feature[Undelete Debriefing]
+* xref:attachment$bdd/dcis/debrief-view.feature[View Debriefing]

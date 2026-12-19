@@ -1,0 +1,9 @@
+= Level 3: Commander
+include::partial$config.adoc[]
+
+NOTE: A commander is the person leading missions and doing the debriefings. You may know this person as GM running the game tables.
+
+== Features
+
+The xref:05_building_block_view/level3/dcis/user-profile.adoc[user profile] holds commander data and the shared user blacklist.
+Its features cover creating, viewing, editing, deactivating, and restoring the user profile.

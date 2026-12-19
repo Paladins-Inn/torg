@@ -1,0 +1,117 @@
+@startuml
+title DCIS - Admin Use Cases
+left to right direction
+skinparam actorStyle awesome
+
+actor "Admin" as Admin
+
+package "User Profiles" {
+  usecase "Manage user profiles for all roles" as UserProfiles
+  usecase "Manage own user blacklist" as Blacklist
+}
+
+package "Operatives" as OperativeCases {
+  usecase "Create own operative" as CreateOperative
+  usecase "View and edit operative details" as Operatives
+  usecase "Retire or reactivate operatives" as OperativeState
+  usecase "Delete operatives\nby pseudonymising them" as DeleteOperatives
+  usecase "Manage internal operative notes" as Notes
+}
+
+package "Campaign Records" {
+  usecase "Manage official missions" as Missions
+  usecase "Manage briefings and\nview the briefing calendar" as Briefings
+  usecase "Manage debriefs" as Debriefs
+  usecase "Manage reports" as Reports
+  usecase "Remove an operative's\nbriefing registration" as RemoveRegistration
+  usecase "Schedule a briefing's\ngaming session" as Schedule
+}
+
+package "Arbitrations" as ArbitrationCases {
+  usecase "View, edit, delete, or\nrestore any arbitration" as Arbitrations
+  usecase "List or browse tiles of\nall active and deleted arbitrations" as BrowseArbitrations
+  usecase "Manage user pairs in\nthe arbitration-blocklist" as PairBlocklist
+  usecase "Assign a preceding judge\nto an unassigned arbitration" as AssignJudge
+  usecase "Challenge an arbitration-blocklist\nentry involving own user" as ChallengeBlocklist
+}
+
+Admin -- UserProfiles
+Admin -- Blacklist
+Admin -- CreateOperative
+Admin -- Operatives
+Admin -- OperativeState
+Admin -- DeleteOperatives
+Admin -- Notes
+Admin -- Missions
+Admin -- Briefings
+Admin -- Debriefs
+Admin -- Reports
+Admin -- RemoveRegistration
+Admin -- Schedule
+Admin -- Arbitrations
+Admin -- BrowseArbitrations
+Admin -- PairBlocklist
+Admin -- AssignJudge
+Admin -- ChallengeBlocklist
+
+note right of UserProfiles
+  User profile management covers creation, viewing,
+  editing, deactivation, and restoration.
+  Data follows the profile owner's current roles.
+  User profile changes do not grant roles.
+end note
+
+note right of PairBlocklist
+  User pairs are linked to an arbitration.
+  The arbitration-blocklist and personal user blacklists
+  independently prevent session scheduling.
+end note
+
+note right of AssignJudge
+  Only an admin may assign a judge manually.
+  Exclude judges who are parties or barred by
+  party lists or active arbitration-blocklist entries.
+  A conflict response gives no further information.
+  Creation automatically assigns the eligible judge
+  with the fewest active arbitrations.
+  Break ties randomly.
+end note
+
+note right of ChallengeBlocklist
+  A challenge creates a new arbitration.
+  The other listed user and the judge are parties.
+  Automatic assignment uses the same eligibility checks.
+end note
+
+note right of RemoveRegistration
+  The handler and commander are notified.
+  The handler is blocked from registering
+  any operatives for that briefing.
+end note
+
+note right of Schedule
+  All participants need active user profiles.
+  User blacklists, the arbitration-blocklist,
+  and briefing-specific handler blocks apply.
+  The admin role does not bypass these restrictions.
+end note
+
+note right of Missions
+  Record management covers creation, viewing,
+  editing, deletion, and restoration.
+  Browse records as lists or tiles,
+  including inactive or deleted entries.
+end note
+
+note right of DeleteOperatives
+  Personal operative data is removed.
+  History and faction remain.
+  Reactivation does not restore removed data.
+end note
+
+note bottom of Admin
+  All privileged actions require login.
+  Operative and note access remains scoped
+  to the selected faction.
+end note
+@enduml

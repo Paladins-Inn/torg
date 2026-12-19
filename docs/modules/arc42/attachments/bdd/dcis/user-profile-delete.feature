@@ -1,0 +1,42 @@
+Feature: Deleting a user profile
+  As a user profile owner, judge, or admin
+  I want to deactivate a user profile
+  So that the user profile is no longer available for new gaming sessions
+
+  Scenario: Deleting own user profile successfully
+    Given a user is logged in
+    And the user owns the user profile
+    When the user deletes the user profile
+    Then the user profile is inactive and excluded from active user profile lists
+    And the user profile cannot be used for new gaming sessions
+    And existing operatives, missions, debriefs, reports, and arbitrations remain recorded
+
+  Scenario: Deleting a user profile as a judge or admin
+    Given a user is logged in
+    And the user is a judge or admin
+    When the user deletes another user's user profile
+    Then the user profile is inactive regardless of the profile owner's roles
+    And the profile owner's roles remain unchanged
+
+  Scenario: Deleting a user profile without permission
+    Given a user is logged in
+    And the user does not own the user profile and is not a judge or admin
+    When the user attempts to delete the user profile
+    Then access is denied and the user profile remains unchanged
+
+  Scenario: Deleting a user profile without logging in
+    Given a user is not logged in
+    When the user attempts to delete a user profile
+    Then access is denied and the user profile remains unchanged
+
+  Scenario: Deleting a user profile that does not exist
+    Given a user is logged in
+    And the user is a judge or admin
+    When the user deletes a user profile that does not exist
+    Then the system behaves as if the operation succeeded
+
+  Scenario: Deleting a user profile when the system fails
+    Given a user is logged in
+    And the user owns the user profile or is a judge or admin
+    When the user deletes the user profile and the operation fails
+    Then the user receives an error message and the user profile remains unchanged

@@ -1,4 +1,4 @@
-= Markup-Generator
+= Level 3: Markup-Generator
 include::partial$config.adoc[]
 
 Verarbeitet das proprietäre Torg-Markup in Freitextfeldern der Entitäten und gibt HTML zurück.
@@ -68,11 +68,4 @@ end note
 stop
 
 @enduml
-----
-
-
-.Klassendiagramm von codex-domain mit dem Markdowngenerator (vom Build erzeugt)
-[plantuml, markup-classes]
-----
-include::image$uml/classes/de.paladins-inn.torg.codex-codex-domain.puml[]
 ----

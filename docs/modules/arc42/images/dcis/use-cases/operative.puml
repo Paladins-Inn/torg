@@ -1,0 +1,60 @@
+@startuml
+title DCIS - Operative Use Cases
+left to right direction
+skinparam actorStyle awesome
+
+actor "Handler" as Handler
+
+usecase "Browse operatives\nas a list or tiles" as Browse
+usecase "View operative details" as View
+usecase "Create an operative" as Create
+usecase "Edit own operative details" as Edit
+usecase "Retire own operative" as Retire
+usecase "Reactivate own retired operative" as Reactivate
+usecase "Delete own operative\nby pseudonymising it" as Delete
+usecase "Register own operative\nfor a briefing" as Register
+usecase "Approve or deny\nregistration of own operative" as Respond
+usecase "Remove own operative's\nbriefing registration" as Withdraw
+
+Handler -- Browse
+Handler -- View
+Handler -- Create
+Handler -- Edit
+Handler -- Retire
+Handler -- Reactivate
+Handler -- Delete
+Handler -- Register
+Handler -- Respond
+Handler -- Withdraw
+
+note bottom of Handler
+  An operative is managed by a handler.
+  The operative is not a DCIS user role.
+  Operative data is separate from the user profile.
+  Every write requires the handler to log in.
+end note
+
+note right of Edit
+  The handler edits only their own operative.
+  Editable fields: name, description,
+  portrait, cosm, and occupation.
+  XP and internal notes require orga/admin.
+  All actions use the selected faction.
+end note
+
+note right of Delete
+  Deletion removes personal operative data
+  and retires the operative.
+  History and faction remain.
+  Reactivation does not restore removed data.
+end note
+
+note right of Register
+  Registration is tentative until approved.
+  All participants need active user profiles.
+  User blacklists, the arbitration-blocklist,
+  and briefing-specific handler blocks apply.
+  Restrictions are checked again on approval.
+  The commander is notified of the handler's actions.
+end note
+@enduml

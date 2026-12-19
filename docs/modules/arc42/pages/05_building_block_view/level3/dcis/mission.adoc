@@ -1,0 +1,14 @@
+= Level 3: Mission
+include::partial$config.adoc[]
+
+NOTE: Missions are the documented operations that are coordinated by the head quarters. You may know this as the official parts of the shared campaign prepared by the torganized play campaign. To report unplanned missions to the campaign, use the xref:05_building_block_view/level3/dcis/report.adoc[reports].
+
+
+== Features
+
+* xref:attachment$bdd/dcis/mission-create.feature[Create Mission]
+* xref:attachment$bdd/dcis/mission-delete.feature[Delete Mission]
+* xref:attachment$bdd/dcis/mission-edit.feature[Edit Mission]
+* xref:attachment$bdd/dcis/mission-list.feature[List Mission]
+* xref:attachment$bdd/dcis/mission-undelete.feature[Undelete Mission]
+* xref:attachment$bdd/dcis/mission-view.feature[View Mission]

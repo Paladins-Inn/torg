@@ -1,0 +1,16 @@
+= Level 3: Epic Briefing
+include::partial$config.adoc[]
+
+NOTE: The briefing is the scheduling of a mission.
+You may know it as offering to command a mission to a group of operatives.
+It's basically announcing an opportunity to go on a mission and handle the registration of operatives.
+
+== Features
+
+* xref:attachment$bdd/dcis/briefing-calendar.feature[Briefing Calendar]
+* xref:attachment$bdd/dcis/briefing-create.feature[Create Briefing]
+* xref:attachment$bdd/dcis/briefing-delete.feature[Delete Briefing]
+* xref:attachment$bdd/dcis/briefing-edit.feature[Edit Briefing]
+* xref:attachment$bdd/dcis/briefing-list.feature[List Briefing]
+* xref:attachment$bdd/dcis/briefing-undelete.feature[Undelete Briefing]
+* xref:attachment$bdd/dcis/briefing-view.feature[View Briefing]

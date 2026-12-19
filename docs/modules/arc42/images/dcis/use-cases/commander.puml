@@ -1,0 +1,116 @@
+@startuml
+title DCIS - Commander Use Cases
+left to right direction
+skinparam actorStyle awesome
+
+actor "Commander" as Commander
+
+package "User Profile" {
+  usecase "Create own user profile" as CreateProfile
+  usecase "View and edit own user profile" as EditProfile
+  usecase "Deactivate own user profile" as DeleteProfile
+  usecase "Restore own user profile" as RestoreProfile
+  usecase "Manage own user blacklist" as Blacklist
+}
+
+package "Assigned Missions" {
+  usecase "Browse mission lists or tiles\nand view public mission details" as Missions
+  usecase "Manage mission briefings" as Briefings
+  usecase "View briefing calendar" as Calendar
+  usecase "Manage mission debriefs" as Debriefs
+  usecase "Register an operative\nfor a mission briefing" as Register
+  usecase "Approve or deny\nan operative's registration" as Respond
+  usecase "Remove an operative's\nbriefing registration" as RemoveRegistration
+  usecase "Block or unblock handlers\nfrom a mission briefing" as HandlerBlocks
+  usecase "Schedule the briefing's\ngaming session" as Schedule
+}
+
+package "Unplanned Missions" {
+  usecase "Create a report" as CreateReport
+  usecase "View, edit, delete, or\nrestore own reports" as Reports
+  usecase "Browse own active reports\nas a list or tiles" as BrowseReports
+}
+
+package "Arbitrations" as ArbitrationCases {
+  usecase "List, view, or browse tiles\nof own active arbitrations" as Arbitrations
+  usecase "Challenge the judge\nof own arbitration" as ChallengeJudge
+  usecase "Challenge an arbitration-blocklist\nentry involving own user" as ChallengeBlocklist
+}
+
+Commander -- CreateProfile
+Commander -- EditProfile
+Commander -- DeleteProfile
+Commander -- RestoreProfile
+Commander -- Blacklist
+Commander -- Missions
+Commander -- Briefings
+Commander -- Calendar
+Commander -- Debriefs
+Commander -- Register
+Commander -- Respond
+Commander -- RemoveRegistration
+Commander -- HandlerBlocks
+Commander -- Schedule
+Commander -- CreateReport
+Commander -- Reports
+Commander -- BrowseReports
+Commander -- Arbitrations
+Commander -- ChallengeJudge
+Commander -- ChallengeBlocklist
+
+note right of Briefings
+  Create, view, edit, delete, and restore briefings
+  only for missions assigned to the commander.
+  Browse active briefings as lists or tiles.
+  Check every participant pair against user
+  blacklists and the arbitration-blocklist
+  before registration, approval, or scheduling.
+end note
+
+note right of Debriefs
+  Create, view, edit, delete, and restore debriefs
+  only for missions assigned to the commander.
+  Browse active debriefs as lists or tiles.
+end note
+
+note right of Register
+  Registration is tentative until approved.
+  The operative's handler is notified of
+  registration, approval, denial, and removal.
+  Denial or removal blocks the handler from
+  registering any operatives for that briefing.
+end note
+
+note right of Schedule
+  All participants need active user profiles.
+  Neither user's blacklist may contain the other.
+  No participant pair may be on the arbitration-blocklist.
+  Briefing-specific handler blocks also apply.
+  Restrictions prevent scheduling even for privileged users.
+end note
+
+note right of Arbitrations
+  The commander must be a party to the arbitration.
+  Participation grants read access only.
+end note
+
+note right of ChallengeBlocklist
+  A challenge creates a new arbitration.
+  The other listed user and the judge are parties.
+  An eligible judge is assigned automatically.
+end note
+
+note bottom of Commander
+  Writes and non-public reads require login.
+  One user profile holds data for all current roles.
+  A user profile does not grant roles.
+  The commander cannot manage official missions
+  or access internal operative notes by this role alone.
+end note
+
+note right of Blacklist
+  Either participant's user blacklist prevents
+  both users from sharing a gaming session.
+  Briefing-specific handler blocks remain separate.
+end note
+@enduml

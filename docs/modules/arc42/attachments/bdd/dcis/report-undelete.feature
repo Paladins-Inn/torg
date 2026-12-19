@@ -1,0 +1,30 @@
+Feature: Undeleting a report
+  As a report owner, judge, or admin
+  I want to restore a deleted report
+  So that the unplanned mission outcome is available again
+
+  Scenario: Undeleting a report successfully
+    Given a user is logged in
+    And the user owns the report or is a judge or admin
+    And the report is deleted
+    When the user undeletes the report
+    Then the report is active again and appears in the permitted active report list
+
+  Scenario: Undeleting a report without permission
+    Given a user is logged in
+    And the user does not own the report and is not a judge or admin
+    When the user attempts to undelete the report
+    Then access is denied and the report remains unchanged
+
+  Scenario: Undeleting a report that does not exist
+    Given a user is logged in
+    And the user is a judge or admin
+    When the user undeletes a report that does not exist
+    Then the user receives an error stating that the report does not exist
+
+  Scenario: Undeleting a report when the system fails
+    Given a user is logged in
+    And the user owns the report or is a judge or admin
+    And the report is deleted
+    When the user undeletes the report and the operation fails
+    Then the user receives an error message and the report remains deleted

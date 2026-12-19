@@ -10,6 +10,62 @@
             </Attribute>
           </value>
         </entry>
+        <entry key="-data-closed/.export/prod/data/torg_cosm.csv">
+          <value>
+            <Attribute>
+              <option name="separator" value="," />
+            </Attribute>
+          </value>
+        </entry>
+        <entry key="-data-closed/.export/prod/data/torg_item.csv">
+          <value>
+            <Attribute>
+              <option name="separator" value="," />
+            </Attribute>
+          </value>
+        </entry>
+        <entry key="-data-closed/.export/prod/data/torg_miracle_list.csv">
+          <value>
+            <Attribute>
+              <option name="separator" value="," />
+            </Attribute>
+          </value>
+        </entry>
+        <entry key="-data-closed/.export/prod/data/torg_perk.csv">
+          <value>
+            <Attribute>
+              <option name="separator" value="," />
+            </Attribute>
+          </value>
+        </entry>
+        <entry key="-data-closed/.export/prod/data/torg_race.csv">
+          <value>
+            <Attribute>
+              <option name="separator" value="," />
+            </Attribute>
+          </value>
+        </entry>
+        <entry key="-data-closed/.export/prod/data/torg_shard.csv">
+          <value>
+            <Attribute>
+              <option name="separator" value="," />
+            </Attribute>
+          </value>
+        </entry>
+        <entry key="-data-closed/.export/prod/data/torg_threat.csv">
+          <value>
+            <Attribute>
+              <option name="separator" value="," />
+            </Attribute>
+          </value>
+        </entry>
+        <entry key="-data-closed/.export/prod/data/torg_vehicle.csv">
+          <value>
+            <Attribute>
+              <option name="separator" value="," />
+            </Attribute>
+          </value>
+        </entry>
         <entry key="/codex-data/src/main/resources/db/load/torg_article.csv">
           <value>
             <Attribute>

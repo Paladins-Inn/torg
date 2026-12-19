@@ -1,0 +1,15 @@
+= Level 3: Epic Arbitration
+include::partial$config.adoc[]
+
+An arbitration can link a user pair to the shared blocklist to keep them out of the same gaming session.
+Every judge and admin may add or remove these entries.
+Other arbitration changes still require the preceding judge or an admin.
+
+== Features
+
+* xref:attachment$bdd/dcis/arbitration-create.feature[Create Arbitration]
+* xref:attachment$bdd/dcis/arbitration-delete.feature[Delete Arbitration]
+* xref:attachment$bdd/dcis/arbitration-edit.feature[Edit Arbitration]
+* xref:attachment$bdd/dcis/arbitration-list.feature[List Arbitration]
+* xref:attachment$bdd/dcis/arbitration-undelete.feature[Undelete Arbitration]
+* xref:attachment$bdd/dcis/arbitration-view.feature[View Arbitration]
