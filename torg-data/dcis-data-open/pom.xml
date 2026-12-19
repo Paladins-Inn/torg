@@ -16,7 +16,7 @@
 
   <groupId>de.paladins-inn.torg.dcis</groupId>
   <artifactId>dcis-data-open</artifactId>
-  <version>2.0.1-SNAPSHOT</version>
+  <version>2.0.1</version>
   <name>dcis-data-open</name>
   <description>Open data of DCIS (not protected intellectual property), its master changelog and the data image dcis-data-open (ADR-047). It holds no data yet.</description>
 
