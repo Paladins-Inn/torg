@@ -1,6 +1,13 @@
 = Level 3: Login
 include::partial$config.adoc[]
 
-== Features
+== User Login
 
-* xref:attachment$bdd/shared/oidc-login.feature[Login via OIDC]
+[quote]
+____
+As registered user
+I want to log in to the application
+So that I can access the system's features
+____
+
+xref:attachment$bdd/shared/oidc-login.feature[Feature File]

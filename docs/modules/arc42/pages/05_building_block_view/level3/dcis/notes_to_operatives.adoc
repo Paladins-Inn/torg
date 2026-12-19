@@ -8,9 +8,68 @@ Results are handed in as xref:05_building_block_view/level3/dcis/report.adoc[rep
 
 == Features
 
-* xref:attachment$bdd/dcis/notes_to_operatives-create.feature[Create Notes to Operatives]
-* xref:attachment$bdd/dcis/notes_to_operatives-delete.feature[Delete Notes to Operatives]
-* xref:attachment$bdd/dcis/notes_to_operatives-edit.feature[Edit Notes to Operatives]
-* xref:attachment$bdd/dcis/notes_to_operatives-list.feature[List Notes to Operatives]
-* xref:attachment$bdd/dcis/notes_to_operatives-undelete.feature[Undelete Notes to Operatives]
-* xref:attachment$bdd/dcis/notes_to_operatives-view.feature[View Notes to Operatives]
+=== Creating an internal note for an operative
+
+[quote]
+____
+As an orga or admin
+I want to create an internal note for an operative
+So that authorised organisers can record information about the operative
+____
+
+xref:attachment$bdd/dcis/notes_to_operatives-create.feature[Feature File]
+
+=== Deleting an internal note for an operative
+
+[quote]
+____
+As an orga or admin
+I want to delete an internal note
+So that it is no longer active
+____
+
+xref:attachment$bdd/dcis/notes_to_operatives-delete.feature[Feature File]
+
+=== Editing an internal note for an operative
+
+[quote]
+____
+As an orga or admin
+I want to edit an internal note
+So that the recorded information stays current
+____
+
+xref:attachment$bdd/dcis/notes_to_operatives-edit.feature[Feature File]
+
+=== Listing internal notes for an operative
+
+[quote]
+____
+As an orga or admin
+I want to list an operative's internal notes
+So that I can review the recorded information
+____
+
+xref:attachment$bdd/dcis/notes_to_operatives-list.feature[Feature File]
+
+=== Undeleting an internal note for an operative
+
+[quote]
+____
+As an orga or admin
+I want to restore a deleted internal note
+So that authorised organisers can use it again
+____
+
+xref:attachment$bdd/dcis/notes_to_operatives-undelete.feature[Feature File]
+
+=== Viewing an internal note for an operative
+
+[quote]
+____
+As an orga or admin
+I want to view an operative's internal note
+So that I can read the recorded information
+____
+
+xref:attachment$bdd/dcis/notes_to_operatives-view.feature[Feature File]

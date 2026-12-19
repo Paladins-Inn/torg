@@ -14,9 +14,68 @@ The personal blacklist, arbitration-blocklist, and briefing-specific handler blo
 
 == Features
 
-* xref:attachment$bdd/dcis/user-profile-create.feature[Create User Profile]
-* xref:attachment$bdd/dcis/user-profile-delete.feature[Delete User Profile]
-* xref:attachment$bdd/dcis/user-profile-edit.feature[Edit User Profile]
-* xref:attachment$bdd/dcis/user-profile-list.feature[List User Profiles]
-* xref:attachment$bdd/dcis/user-profile-undelete.feature[Undelete User Profile]
-* xref:attachment$bdd/dcis/user-profile-view.feature[View User Profile]
+=== Creating a user profile
+
+[quote]
+____
+As a handler, commander, judge, or admin
+I want to create my user profile
+So that I can participate in the campaign with data for my roles
+____
+
+xref:attachment$bdd/dcis/user-profile-create.feature[Feature File]
+
+=== Deleting a user profile
+
+[quote]
+____
+As a user profile owner, judge, or admin
+I want to deactivate a user profile
+So that the user profile is no longer available for new gaming sessions
+____
+
+xref:attachment$bdd/dcis/user-profile-delete.feature[Feature File]
+
+=== Editing a user profile
+
+[quote]
+____
+As a user profile owner, judge, or admin
+I want to edit a user profile and its shared blacklist
+So that role-specific data stays current and incompatible users are not scheduled together
+____
+
+xref:attachment$bdd/dcis/user-profile-edit.feature[Feature File]
+
+=== Listing user profiles
+
+[quote]
+____
+As a user of the system
+I want to list user profiles or view them as tiles
+So that I can find campaign participants by their roles
+____
+
+xref:attachment$bdd/dcis/user-profile-list.feature[Feature File]
+
+=== Undeleting a user profile
+
+[quote]
+____
+As a user profile owner, judge, or admin
+I want to reactivate a user profile
+So that it is available for new gaming sessions again
+____
+
+xref:attachment$bdd/dcis/user-profile-undelete.feature[Feature File]
+
+=== Viewing a user profile
+
+[quote]
+____
+As a user of the system
+I want to view a user profile
+So that I can see common data and data for the profile owner's roles
+____
+
+xref:attachment$bdd/dcis/user-profile-view.feature[Feature File]

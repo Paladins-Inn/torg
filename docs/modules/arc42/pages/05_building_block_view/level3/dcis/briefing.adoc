@@ -7,10 +7,79 @@ It's basically announcing an opportunity to go on a mission and handle the regis
 
 == Features
 
-* xref:attachment$bdd/dcis/briefing-calendar.feature[Briefing Calendar]
-* xref:attachment$bdd/dcis/briefing-create.feature[Create Briefing]
-* xref:attachment$bdd/dcis/briefing-delete.feature[Delete Briefing]
-* xref:attachment$bdd/dcis/briefing-edit.feature[Edit Briefing]
-* xref:attachment$bdd/dcis/briefing-list.feature[List Briefing]
-* xref:attachment$bdd/dcis/briefing-undelete.feature[Undelete Briefing]
-* xref:attachment$bdd/dcis/briefing-view.feature[View Briefing]
+=== Viewing the briefing calendar
+
+[quote]
+____
+As a user of the system
+I want to view scheduled briefings in a calendar
+So that I can plan my participation
+____
+
+xref:attachment$bdd/dcis/briefing-calendar.feature[Feature File]
+
+=== Creating a briefing
+
+[quote]
+____
+As a mission commander, orga, judge, or admin
+I want to create a briefing
+So that participants can prepare for a mission
+____
+
+xref:attachment$bdd/dcis/briefing-create.feature[Feature File]
+
+=== Deleting a briefing
+
+[quote]
+____
+As a mission commander, orga, judge, or admin
+I want to delete a briefing
+So that it is no longer offered to participants
+____
+
+xref:attachment$bdd/dcis/briefing-delete.feature[Feature File]
+
+=== Editing a briefing
+
+[quote]
+____
+As a mission commander, orga, judge, or admin
+I want to edit a briefing
+So that participants receive current mission information
+____
+
+xref:attachment$bdd/dcis/briefing-edit.feature[Feature File]
+
+=== Listing briefings
+
+[quote]
+____
+As a user of the system
+I want to list the briefings I may see
+So that I can find mission preparation information
+____
+
+xref:attachment$bdd/dcis/briefing-list.feature[Feature File]
+
+=== Undeleting a briefing
+
+[quote]
+____
+As a mission commander, orga, judge, or admin
+I want to restore a deleted briefing
+So that participants can use it again
+____
+
+xref:attachment$bdd/dcis/briefing-undelete.feature[Feature File]
+
+=== Viewing a briefing
+
+[quote]
+____
+As a mission commander, orga, judge, or admin
+I want to view a briefing
+So that I can prepare for the mission
+____
+
+xref:attachment$bdd/dcis/briefing-view.feature[Feature File]

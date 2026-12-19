@@ -5,9 +5,68 @@ NOTE: Operatives are the people operating in the field. They execute the mission
 
 == Features
 
-* xref:attachment$bdd/dcis/operative-create.feature[Create Operative]
-* xref:attachment$bdd/dcis/operative-delete.feature[Delete Operative]
-* xref:attachment$bdd/dcis/operative-edit.feature[Edit Operative]
-* xref:attachment$bdd/dcis/operative-list.feature[List Operative]
-* xref:attachment$bdd/dcis/operative-undelete.feature[Undelete Operative]
-* xref:attachment$bdd/dcis/operative-view.feature[View Operative]
+=== create an operative
+
+[quote]
+____
+As handler
+I want to create an operative
+So that the operative can be used for new operations
+____
+
+xref:attachment$bdd/dcis/operative-create.feature[Feature File]
+
+=== deleting an operative
+
+[quote]
+____
+As handler, judge, or admin
+I want to delete an operative
+So that the operative is not active anymore and cannot be used for new operations
+____
+
+xref:attachment$bdd/dcis/operative-delete.feature[Feature File]
+
+=== Editing the detail data of an operative
+
+[quote]
+____
+As a handler, judge, or admin
+I want to edit the detail data of an operative
+So that I can update the data of an operative
+____
+
+xref:attachment$bdd/dcis/operative-edit.feature[Feature File]
+
+=== List operators in the system
+
+[quote]
+____
+As a user of the system
+I want to list all operators in the system
+So I can handle them according to my permitted actions.
+____
+
+xref:attachment$bdd/dcis/operative-list.feature[Feature File]
+
+=== Undeleting an operative
+
+[quote]
+____
+As handler, judge, or admin
+I want to undelete an operative
+So that the operative is active again and can be used for new operations
+____
+
+xref:attachment$bdd/dcis/operative-undelete.feature[Feature File]
+
+=== Viewing the detail data of an operative
+
+[quote]
+____
+As an user
+I want to view the detail data of an operative
+So that I can see the data of an operative
+____
+
+xref:attachment$bdd/dcis/operative-view.feature[Feature File]

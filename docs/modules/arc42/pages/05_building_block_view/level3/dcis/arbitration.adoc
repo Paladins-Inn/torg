@@ -7,9 +7,68 @@ Other arbitration changes still require the preceding judge or an admin.
 
 == Features
 
-* xref:attachment$bdd/dcis/arbitration-create.feature[Create Arbitration]
-* xref:attachment$bdd/dcis/arbitration-delete.feature[Delete Arbitration]
-* xref:attachment$bdd/dcis/arbitration-edit.feature[Edit Arbitration]
-* xref:attachment$bdd/dcis/arbitration-list.feature[List Arbitration]
-* xref:attachment$bdd/dcis/arbitration-undelete.feature[Undelete Arbitration]
-* xref:attachment$bdd/dcis/arbitration-view.feature[View Arbitration]
+=== Creating an arbitration
+
+[quote]
+____
+As a user involved in a conflict
+I want to request an arbitration
+So that a judge can decide the conflict
+____
+
+xref:attachment$bdd/dcis/arbitration-create.feature[Feature File]
+
+=== Deleting an arbitration
+
+[quote]
+____
+As an judge or admin
+I want to delete an arbitration
+So that it is no longer active
+____
+
+xref:attachment$bdd/dcis/arbitration-delete.feature[Feature File]
+
+=== Editing an arbitration
+
+[quote]
+____
+As the preceding judge or an admin
+I want to edit an arbitration
+So that I can record the handling of the conflict
+____
+
+xref:attachment$bdd/dcis/arbitration-edit.feature[Feature File]
+
+=== Listing arbitrations
+
+[quote]
+____
+As a user of the system
+I want to list the arbitrations I may see
+So that I can follow their handling
+____
+
+xref:attachment$bdd/dcis/arbitration-list.feature[Feature File]
+
+=== Undeleting an arbitration
+
+[quote]
+____
+As the preceding judge or an admin
+I want to restore a deleted arbitration
+So that its handling can continue
+____
+
+xref:attachment$bdd/dcis/arbitration-undelete.feature[Feature File]
+
+=== Viewing an arbitration
+
+[quote]
+____
+As a party to an arbitration, judge, or admin
+I want to view an arbitration
+So that I can follow the conflict and its decision
+____
+
+xref:attachment$bdd/dcis/arbitration-view.feature[Feature File]

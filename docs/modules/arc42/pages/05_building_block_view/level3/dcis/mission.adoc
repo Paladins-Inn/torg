@@ -6,9 +6,68 @@ NOTE: Missions are the documented operations that are coordinated by the head qu
 
 == Features
 
-* xref:attachment$bdd/dcis/mission-create.feature[Create Mission]
-* xref:attachment$bdd/dcis/mission-delete.feature[Delete Mission]
-* xref:attachment$bdd/dcis/mission-edit.feature[Edit Mission]
-* xref:attachment$bdd/dcis/mission-list.feature[List Mission]
-* xref:attachment$bdd/dcis/mission-undelete.feature[Undelete Mission]
-* xref:attachment$bdd/dcis/mission-view.feature[View Mission]
+=== Creating a mission
+
+[quote]
+____
+As an orga, judge, or admin
+I want to create an official mission
+So that headquarters can coordinate the operation
+____
+
+xref:attachment$bdd/dcis/mission-create.feature[Feature File]
+
+=== Deleting a mission
+
+[quote]
+____
+As an orga, judge, or admin
+I want to delete a mission
+So that it is unavailable for new operations
+____
+
+xref:attachment$bdd/dcis/mission-delete.feature[Feature File]
+
+=== Editing a mission
+
+[quote]
+____
+As an orga, judge, or admin
+I want to edit a mission
+So that its planning information stays current
+____
+
+xref:attachment$bdd/dcis/mission-edit.feature[Feature File]
+
+=== Listing missions
+
+[quote]
+____
+As a user of the system
+I want to list official missions
+So that I can find planned campaign operations
+____
+
+xref:attachment$bdd/dcis/mission-list.feature[Feature File]
+
+=== Undeleting a mission
+
+[quote]
+____
+As an orga, judge, or admin
+I want to restore a deleted mission
+So that it can be used for new operations
+____
+
+xref:attachment$bdd/dcis/mission-undelete.feature[Feature File]
+
+=== Viewing a mission
+
+[quote]
+____
+As a user of the system
+I want to view an official mission
+So that I can read the operation's permitted details
+____
+
+xref:attachment$bdd/dcis/mission-view.feature[Feature File]

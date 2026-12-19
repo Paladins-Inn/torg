@@ -5,9 +5,68 @@ NOTE: Reports are messages to the head quarter about unplanned missions. You may
 
 == Features
 
-* xref:attachment$bdd/dcis/report-create.feature[Create Report]
-* xref:attachment$bdd/dcis/report-delete.feature[Delete Report]
-* xref:attachment$bdd/dcis/report-edit.feature[Edit Report]
-* xref:attachment$bdd/dcis/report-list.feature[List Report]
-* xref:attachment$bdd/dcis/report-undelete.feature[Undelete Report]
-* xref:attachment$bdd/dcis/report-view.feature[View Report]
+=== Creating a report
+
+[quote]
+____
+As a commander, judge, or admin
+I want to report an unplanned mission to headquarters
+So that its outcome can contribute to the campaign
+____
+
+xref:attachment$bdd/dcis/report-create.feature[Feature File]
+
+=== Deleting a report
+
+[quote]
+____
+As a report owner, judge, or admin
+I want to delete a report
+So that it is no longer active
+____
+
+xref:attachment$bdd/dcis/report-delete.feature[Feature File]
+
+=== Editing a report
+
+[quote]
+____
+As a report owner, judge, or admin
+I want to edit a report
+So that the account of the unplanned mission is accurate
+____
+
+xref:attachment$bdd/dcis/report-edit.feature[Feature File]
+
+=== Listing reports
+
+[quote]
+____
+As a user of the system
+I want to list the reports I may see
+So that I can review unplanned campaign operations
+____
+
+xref:attachment$bdd/dcis/report-list.feature[Feature File]
+
+=== Undeleting a report
+
+[quote]
+____
+As a report owner, judge, or admin
+I want to restore a deleted report
+So that the unplanned mission outcome is available again
+____
+
+xref:attachment$bdd/dcis/report-undelete.feature[Feature File]
+
+=== Viewing a report
+
+[quote]
+____
+As a report owner, judge, or admin
+I want to view a report
+So that I can review an unplanned mission's outcome
+____
+
+xref:attachment$bdd/dcis/report-view.feature[Feature File]
