@@ -64,6 +64,7 @@ version: the POMs, the version files `<module>-version.properties` of the data m
 that other components use, such as `core.version` or `codex-data-schema.version`. Nobody changes a version of this
 repository by hand.
 
+[[version_notation,Version Notation]]
 === Version Notation
 
 The page writes a version as `x.y.z` and marks a computed part with angle brackets, for example `x.y.<z+1>`. The
@@ -154,6 +155,7 @@ Each workflow of `Paladins-Inn/torg` starts only for changes of its inputs. Its 
 and POMs of the modules that it builds, its Dockerfile, the parents, the BOMs, and the build setup. A change of tests,
 data modules of other systems, or documentation starts no image build.
 
+[[image_dependencies,Image Dependencies]]
 === Image Dependencies
 
 The following tree shows the images of one system `<system>` and their dependencies. It also shows the persistence
@@ -280,7 +282,7 @@ versions of the closed data
 |===
 
 The versions of the four kinds are independent. A deployment names three of them: the application version, the
-schema version, and the version of the data image (see <<_image_dependencies>>). The rules are the following:
+schema version, and the version of the data image (see <<image_dependencies>>). The rules are the following:
 
 * A schema release that stays within the range `torg.data.schema-versions` of the data images needs no data release.
   A schema release outside this range needs an open data release and a closed data release that declare the new
@@ -291,6 +293,7 @@ schema version, and the version of the data image (see <<_image_dependencies>>).
 * The documentation lists which schema version and which data versions apply to which application version
   ({adr-047}).
 
+[[changes,Changes]]
 == Changes and the Releases They Need
 
 A change reaches production only with a release of its own component and with a release of every component that
@@ -392,7 +395,7 @@ for example `1.6.24-SNAPSHOT`. GitHub.com then runs the workflows whose path fil
   its version ends with `-SNAPSHOT`.
 * `release-please.yml` updates the release pull request of every component that the commit changes. The release
   pull request names the next release version, for example `1.6.24`, `1.7.0`, or `2.0.0` (see
-  <<_version_notation>>).
+  <<version_notation>>).
 
 If a check fails, the developer fixes the failure in a new commit on `main`. The release manager reads the release
 pull requests and decides when a component is released.
@@ -418,7 +421,7 @@ The release manager works in the following steps:
 . Review the release pull request: the new version, the changelog entry, and its checks. release-please creates it
   with the token of the GitHub App, so the checks run as on every pull request ({adr-048}).
 . Merge the release pull request. Release components that others depend on come first, because a release MUST NOT
-  depend on a `-SNAPSHOT` version. Use the order of <<_changes_and_the_releases_they_need>>.
+  depend on a `-SNAPSHOT` version. Use the order of <<changes>>.
 . After the public images of the release exist, set the released versions of the public artefacts in
   `torg-data-closed`: the properties `codex.version` and `dcis.version` and the versions of `<system>-data-schema` and
   `<system>-data-open`. Dependabot proposes them; merge its pull requests or set them by hand.
