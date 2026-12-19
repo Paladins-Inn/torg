@@ -3,6 +3,13 @@
 All notable changes of the shared Torg core modules. release-please writes the entries of each release
 from the Conventional Commits (ADR-048). The entries up to the first automated release were written by hand.
 
+## [1.0.1](https://github.com/Paladins-Inn/torg/compare/core/v1.0.0...core/v1.0.1) (2026-12-19)
+
+
+### Dependencies
+
+* bump the maven-minor-and-patch group with 15 updates ([#13](https://github.com/Paladins-Inn/torg/issues/13)) ([18eec88](https://github.com/Paladins-Inn/torg/commit/18eec88af8bbc9a88f0d23233057cb006c4162bc))
+
 ## [1.0.0](https://github.com/Paladins-Inn/torg/compare/core/v1.0.0-SNAPSHOT...core/v1.0.0) (2026-12-17)
 
 

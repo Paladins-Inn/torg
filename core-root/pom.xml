@@ -16,7 +16,7 @@
 
   <groupId>de.paladins-inn.torg.core</groupId>
   <artifactId>core-root</artifactId>
-  <version>1.0.1-SNAPSHOT</version>
+  <version>1.0.1</version>
   <packaging>pom</packaging>
   <name>core-root</name>
   <description>Shared Torg core modules: framework-free building blocks and generic use cases (ADR-033)</description>
