@@ -17,7 +17,7 @@
 
   <groupId>de.paladins-inn.torg.dcis</groupId>
   <artifactId>dcis</artifactId>
-  <version>2.0.1-SNAPSHOT</version>
+  <version>2.0.1</version>
   <name>dcis</name>
   <description>DCIS (Delphi Council Information System) Spring Boot application: wiring, security and (later) the UI of the self-contained system (ADR-033).</description>
 
