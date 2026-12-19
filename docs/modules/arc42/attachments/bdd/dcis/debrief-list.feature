@@ -5,7 +5,7 @@ Feature: Listing debriefs
 
   Scenario: Listing permitted debriefs
     Given a user is logged in
-    And the user commands some missions or is an orga, judge, or admin
+    And the user commands some missions or was operator in it or is an orga, judge, or admin
     When the user requests the debrief list
     Then the list contains active debriefs for missions the user commands
     And an orga, judge, or admin sees all active debriefs
@@ -20,7 +20,7 @@ Feature: Listing debriefs
 
   Scenario: Viewing debrief tiles
     Given a user is logged in
-    And the user commands some missions or is an orga, judge, or admin
+    And the user commands some missions or was operator in it or is an orga, judge, or admin
     When the user requests the debrief tile page
     Then the page shows tiles instead of a list
     And the tiles show active debriefs for missions the user commands

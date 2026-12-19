@@ -7,8 +7,10 @@ Feature: Creating a briefing
     Given a user is logged in
     And the user is the commander of the mission or is an orga, judge, or admin
     And the briefing data is valid and refers to an existing mission
+    And exactly one existing faction assigned to the mission is selected
     When the user creates the briefing
     Then the briefing is saved for that mission
+    And the briefing belongs to the selected faction
 
   Scenario: Creating a briefing without permission
     Given a user is logged in
@@ -27,3 +29,35 @@ Feature: Creating a briefing
     And the user is the commander of the mission or is an orga, judge, or admin
     When the user creates the briefing and the operation fails
     Then the user receives an error message and no partial briefing is saved
+
+  Scenario Outline: Choosing the faction for a briefing of a multi-faction mission
+    Given a user is logged in as the commander of the mission
+    And the mission has the following assigned factions:
+      | faction |
+      | alpha   |
+      | bravo   |
+    When the user creates a briefing and explicitly selects faction <faction>
+    Then the briefing is saved for exactly faction <faction>
+    And the briefing does not inherit all of the mission's faction assignments
+
+    Examples:
+      | faction |
+      | alpha   |
+      | bravo   |
+
+  Scenario Outline: Creating a briefing with an invalid faction selection
+    Given a user is logged in as the commander of the mission
+    And the mission has the following assigned factions:
+      | faction |
+      | alpha   |
+      | bravo   |
+    When the user creates a briefing with <selection>
+    Then the user receives a faction-validation error and no briefing is created
+    And no faction is selected automatically
+
+    Examples:
+      | selection                           |
+      | no faction                          |
+      | more than one faction               |
+      | a faction that does not exist       |
+      | an existing faction not in the list |

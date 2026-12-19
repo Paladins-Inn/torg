@@ -26,7 +26,7 @@ package "Operatives and Campaign" as CampaignCases {
   usecase "Manage own operatives" as Operatives
   usecase "Browse operative and user profile\nlists or tiles" as Browse
   usecase "View public mission information" as Missions
-  usecase "Register own operative\nfor a briefing" as Register
+  usecase "Register own operative\nfor a briefing, note, or report" as Register
   usecase "Approve or deny\nregistration of own operative" as Respond
   usecase "Remove own operative's\nbriefing registration" as Withdraw
 
@@ -36,11 +36,26 @@ package "Operatives and Campaign" as CampaignCases {
   Register -[hidden]down- Respond
   Respond -[hidden]down- Withdraw
 
-  rectangle "See operative.puml for the operative lifecycle.\nThe handler cannot read or change internal notes." as OperativesInfo
+  rectangle "See operative.puml for the operative lifecycle.\nPublic campaign notes are separate documents.\nThe handler may read them, but only orga users\nand admins may change them." as OperativesInfo
   Operatives .right. OperativesInfo
 
-  rectangle "Registration is tentative until approved.\nAll participants need active user profiles.\nCheck every participant pair against user\nblacklists and the arbitration-blocklist.\nBriefing-specific handler blocks also apply.\nRecheck restrictions when approving registration.\nNotify the commander of registration decisions." as RegisterInfo
+  rectangle "Briefing registration is tentative until approved.\nAll participants need active user profiles.\nCheck every participant pair against user\nblacklists and the arbitration-blocklist.\nBriefing-specific handler blocks also apply.\nRecheck restrictions when approving registration.\nNotify the commander of registration decisions." as RegisterInfo
   Register .right. RegisterInfo
+
+  rectangle "A faction mismatch permits tentative registration.\nShow a special note identifying the factions.\nOnly the activity's commander may explicitly approve\ncross-faction participation after reviewing the note.\nHandler confirmation does not replace that approval.\nOther participation and blocking checks still apply.\nReading a public rumour note requires no registration.\nParticipation does not grant permission to edit it." as FactionRegistrationInfo
+  Register .left. FactionRegistrationInfo
+}
+
+package "Faction Membership" as FactionCases {
+  usecase "Register own operative\nwith a faction" as JoinFaction
+  usecase "Unregister own operative\nfrom its faction" as LeaveFaction
+  usecase "Transfer own operative\nto another faction" as TransferFaction
+
+  JoinFaction -[hidden]down- LeaveFaction
+  LeaveFaction -[hidden]down- TransferFaction
+
+  rectangle "Use dedicated membership workflows.\nAn operative belongs to at most one faction.\nMembership changes make existing briefing\nregistrations tentative again.\nEach commander must approve participation again." as FactionInfo
+  TransferFaction .right. FactionInfo
 }
 
 package "Arbitrations" as ArbitrationCases {
@@ -60,9 +75,24 @@ package "Arbitrations" as ArbitrationCases {
   ChallengeBlocklist .down. ChallengeBlocklistInfo
 }
 
+
+package "Public Campaign" as PublicCampaignCases {
+  usecase "Read public rumour notes\nas lists, tiles, or details" as PublicNotes
+  usecase "View the shared campaign\nand overlapping planning timelines" as PublicTimeline
+  usecase "View selected upcoming planning\nand published decision point ratings" as PublicDecisionPoints
+
+  PublicNotes -[hidden]down- PublicTimeline
+  PublicTimeline -[hidden]down- PublicDecisionPoints
+
+  rectangle "Anonymous and all logged-in users may read these records.\nNo operative or activity registration is required.\nUpcoming points show missions, timelines, and deadlines.\nNTO associations, drafts, and outcome analysis stay private.\nOnly orga users and admins manage or rate decision points." as PublicCampaignInfo
+  PublicTimeline .right. PublicCampaignInfo
+}
+
+Handler -[norank]- PublicCampaignCases
 Handler -[norank]- ProfileCases
 Handler -[norank]- CampaignCases
 Handler -[norank]- ArbitrationCases
+Handler -[norank]- FactionCases
 
 Handler -[hidden]left- EditProfile
 Handler -[hidden]right- Register

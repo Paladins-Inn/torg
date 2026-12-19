@@ -30,3 +30,16 @@ Feature: Editing the detail data of an operative
     Then The save operation fails due to a conflict and the user gets a notification
     And the notification contains the changes that have been made to the persisted data since loading it
     And the user can choose to overwrite the data or to accept the saved data and merge the non-conflicting changes into the saved data
+
+  Scenario Outline: Attempting to bypass the faction membership workflows
+    Given a user is logged in as the handler of an operative
+    And the operative belongs to faction alpha
+    And the operative has an approved briefing registration
+    When the user attempts to <change> through the ordinary operative detail editor
+    Then the user is directed to the appropriate faction membership workflow
+    And the operative's faction and briefing registration remain unchanged
+
+    Examples:
+      | change                  |
+      | transfer to faction bravo |
+      | remove its faction      |

@@ -1,0 +1,181 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1300.0 650.0" width="1300.0" height="650.0" role="img" aria-labelledby="diagram-title diagram-description">
+  <title id="diagram-title">Decision Point Planning and Rating - BPMN</title>
+  <desc id="diagram-description">Independent planning, scoped outcome review, and rating of decision points with public planning data and secret NTO associations.</desc>
+  <defs>
+    <marker id="flow-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 Z" fill="#222" />
+    </marker>
+  </defs>
+  <rect width="1300.0" height="650.0" fill="white" />
+  <g font-family="Arial, sans-serif" font-size="13" fill="white" stroke="#222" stroke-width="1.5">
+    <rect x="20.0" y="60.0" width="1260.0" height="560.0" />
+    <text x="35.0" y="340.0" fill="#111" stroke="none" text-anchor="middle" transform="rotate(-90 35.0 340.0)">Decision Point</text>
+    <rect x="50.0" y="60.0" width="1230.0" height="270.0" />
+    <text x="65.0" y="195.0" fill="#111" stroke="none" text-anchor="middle" transform="rotate(-90 65.0 195.0)">Orga or Admin</text>
+    <path d="M 80.0 60.0 v 270.0" />
+    <rect x="50.0" y="330.0" width="1230.0" height="290.0" />
+    <text x="65.0" y="475.0" fill="#111" stroke="none" text-anchor="middle" transform="rotate(-90 65.0 475.0)">System</text>
+    <path d="M 80.0 330.0 v 290.0" />
+    <polyline points="126.0,140.0 140.0,140.0" fill="none" marker-end="url(#flow-arrow)" />
+    <polyline points="320.0,140.0 350.0,140.0" fill="none" marker-end="url(#flow-arrow)" />
+    <polyline points="440.0,175.0 440.0,380.0" fill="none" marker-end="url(#flow-arrow)" />
+    <polyline points="560.0,415.0 620.0,415.0" fill="none" marker-end="url(#flow-arrow)" />
+    <polyline points="660.0,415.0 710.0,415.0 710.0,140.0 800.0,140.0" fill="none" marker-end="url(#flow-arrow)" />
+    <polyline points="980.0,140.0 1010.0,140.0" fill="none" marker-end="url(#flow-arrow)" />
+    <polyline points="1110.0,175.0 1110.0,380.0" fill="none" marker-end="url(#flow-arrow)" />
+    <polyline points="1030.0,415.0 925.0,415.0 925.0,470.0" fill="none" marker-end="url(#flow-arrow)" />
+    <polyline points="925.0,520.0 925.0,552.0 820.0,552.0" fill="none" marker-end="url(#flow-arrow)" />
+    <text fill="#111" stroke="none" text-anchor="middle">
+      <tspan x="895.0" y="547.0">Yes</tspan>
+    </text>
+    <polyline points="950.0,495.0 1120.0,495.0 1120.0,520.0" fill="none" marker-end="url(#flow-arrow)" />
+    <path d="M 958.0 488.0 L 966.0 502.0" />
+    <text fill="#111" stroke="none" text-anchor="middle">
+      <tspan x="1005.0" y="490.0">No</tspan>
+    </text>
+    <polyline points="620.0,552.0 578.0,552.0" fill="none" marker-end="url(#flow-arrow)" />
+    <polyline points="1210.0,552.0 1250.0,552.0 1250.0,140.0 1210.0,140.0" fill="none" marker-end="url(#flow-arrow)" />
+    <polyline points="230.0,45.0 230.0,105.0" fill="none" stroke-dasharray="4 4" />
+    <polyline points="400.0,450.0 400.0,480.0" fill="none" stroke-dasharray="4 4" />
+    <g id="Start">
+      <circle cx="108.0" cy="140.0" r="18.0" stroke-width="1.5" />
+      <text fill="#111" stroke="none" text-anchor="middle">
+        <tspan x="108.0" y="183.5">Planning needed</tspan>
+      </text>
+    </g>
+    <g id="CreatePoint">
+      <rect x="140.0" y="105.0" width="180.0" height="70.0" rx="10" />
+      <circle cx="152.0" cy="115.0" r="3" fill="#222" />
+      <path d="M 147.0 128.0 v -5 q 5 -6 10 0 v 5 Z" fill="#222" />
+      <text fill="#111" stroke="none" text-anchor="middle">
+        <tspan x="238.5" y="129.5">Create unrated point:</tspan>
+        <tspan x="238.5" y="144.5">faction scope, planning</tspan>
+        <tspan x="238.5" y="159.5">timeline, and deadline</tspan>
+      </text>
+    </g>
+    <g id="AssignActivities">
+      <rect x="350.0" y="105.0" width="180.0" height="70.0" rx="10" />
+      <circle cx="362.0" cy="115.0" r="3" fill="#222" />
+      <path d="M 357.0 128.0 v -5 q 5 -6 10 0 v 5 Z" fill="#222" />
+      <text fill="#111" stroke="none" text-anchor="middle">
+        <tspan x="448.5" y="122.0">Optionally preassign</tspan>
+        <tspan x="448.5" y="137.0">in-scope missions and</tspan>
+        <tspan x="448.5" y="152.0">secretly link rumour</tspan>
+        <tspan x="448.5" y="167.0">notes</tspan>
+      </text>
+    </g>
+    <g id="PublishPlanning">
+      <rect x="380.0" y="380.0" width="180.0" height="70.0" rx="10" />
+      <circle cx="392.0" cy="393.0" r="6" />
+      <circle cx="392.0" cy="393.0" r="2" />
+      <path d="M 392.0 402.0 L 392.0 398.4" />
+      <path d="M 392.0 384.0 L 392.0 387.6" />
+      <path d="M 401.0 393.0 L 397.4 393.0" />
+      <path d="M 383.0 393.0 L 386.6 393.0" />
+      <text fill="#111" stroke="none" text-anchor="middle">
+        <tspan x="478.5" y="404.5">Publish selected</tspan>
+        <tspan x="478.5" y="419.5">planning data, mission</tspan>
+        <tspan x="478.5" y="434.5">links, and deadline</tspan>
+      </text>
+    </g>
+    <g id="Deadline">
+      <circle cx="640.0" cy="415.0" r="20.0" stroke-width="1.5" />
+      <circle cx="640.0" cy="415.0" r="17.0" stroke-width="1" />
+      <circle cx="640.0" cy="415.0" r="11" />
+      <path d="M 640.0 407.0 V 415.0 L 646.0 418.0" />
+      <text fill="#111" stroke="none" text-anchor="middle">
+        <tspan x="640.0" y="460.5">Deadline reached</tspan>
+      </text>
+    </g>
+    <g id="ReviewOutcomes">
+      <rect x="800.0" y="105.0" width="180.0" height="70.0" rx="10" />
+      <circle cx="812.0" cy="115.0" r="3" fill="#222" />
+      <path d="M 807.0 128.0 v -5 q 5 -6 10 0 v 5 Z" fill="#222" />
+      <text fill="#111" stroke="none" text-anchor="middle">
+        <tspan x="898.5" y="129.5">Review available in-</tspan>
+        <tspan x="898.5" y="144.5">scope outcomes or use</tspan>
+        <tspan x="898.5" y="159.5">independent judgement</tspan>
+      </text>
+    </g>
+    <g id="FormulateRating">
+      <rect x="1010.0" y="105.0" width="200.0" height="70.0" rx="10" />
+      <circle cx="1022.0" cy="115.0" r="3" fill="#222" />
+      <path d="M 1017.0 128.0 v -5 q 5 -6 10 0 v 5 Z" fill="#222" />
+      <text fill="#111" stroke="none" text-anchor="middle">
+        <tspan x="1118.5" y="129.5">Formulate world history</tspan>
+        <tspan x="1118.5" y="144.5">text and assign XP to</tspan>
+        <tspan x="1118.5" y="159.5">involved in-scope factions</tspan>
+      </text>
+    </g>
+    <g id="ValidateRating">
+      <rect x="1030.0" y="380.0" width="180.0" height="70.0" rx="10" />
+      <circle cx="1042.0" cy="393.0" r="6" />
+      <circle cx="1042.0" cy="393.0" r="2" />
+      <path d="M 1042.0 402.0 L 1042.0 398.4" />
+      <path d="M 1042.0 384.0 L 1042.0 387.6" />
+      <path d="M 1051.0 393.0 L 1047.4 393.0" />
+      <path d="M 1033.0 393.0 L 1036.6 393.0" />
+      <text fill="#111" stroke="none" text-anchor="middle">
+        <tspan x="1128.5" y="404.5">Validate published</tspan>
+        <tspan x="1128.5" y="419.5">text, XP amounts, and</tspan>
+        <tspan x="1128.5" y="434.5">faction scope</tspan>
+      </text>
+    </g>
+    <g id="ValidRating">
+      <polygon points="925.0,470.0 950.0,495.0 925.0,520.0 900.0,495.0" />
+      <path d="M 917.0 487.0 l 16 16 M 933.0 487.0 l -16 16" stroke-width="2.5" />
+      <text fill="#111" stroke="none" text-anchor="middle">
+        <tspan x="862.5" y="499.5">Valid?</tspan>
+      </text>
+    </g>
+    <g id="PublishRating">
+      <rect x="620.0" y="520.0" width="200.0" height="65.0" rx="10" />
+      <circle cx="632.0" cy="533.0" r="6" />
+      <circle cx="632.0" cy="533.0" r="2" />
+      <path d="M 632.0 542.0 L 632.0 538.4" />
+      <path d="M 632.0 524.0 L 632.0 527.6" />
+      <path d="M 641.0 533.0 L 637.4 533.0" />
+      <path d="M 623.0 533.0 L 626.6 533.0" />
+      <text fill="#111" stroke="none" text-anchor="middle">
+        <tspan x="728.5" y="549.5">Save text and XP together;</tspan>
+        <tspan x="728.5" y="564.5">publish rated point</tspan>
+      </text>
+    </g>
+    <g id="ShowErrors">
+      <rect x="1030.0" y="520.0" width="180.0" height="65.0" rx="10" />
+      <circle cx="1042.0" cy="533.0" r="6" />
+      <circle cx="1042.0" cy="533.0" r="2" />
+      <path d="M 1042.0 542.0 L 1042.0 538.4" />
+      <path d="M 1042.0 524.0 L 1042.0 527.6" />
+      <path d="M 1051.0 533.0 L 1047.4 533.0" />
+      <path d="M 1033.0 533.0 L 1036.6 533.0" />
+      <text fill="#111" stroke="none" text-anchor="middle">
+        <tspan x="1128.5" y="542.0">Show errors; keep point</tspan>
+        <tspan x="1128.5" y="557.0">unrated with no partial</tspan>
+        <tspan x="1128.5" y="572.0">publication</tspan>
+      </text>
+    </g>
+    <g id="End">
+      <circle cx="560.0" cy="553.0" r="18.0" stroke-width="3.5" />
+      <text fill="#111" stroke="none" text-anchor="middle">
+        <tspan x="560.0" y="596.5">Rating published</tspan>
+      </text>
+    </g>
+    <g id="Concurrency">
+      <path d="M 90.0 10.0 H 80.0 V 45.0 H 90.0" />
+      <text fill="#111" stroke="none" text-anchor="start">
+        <tspan x="95.0" y="32.0">One process instance per decision point. Timelines may overlap and deadlines may coincide; ratings and faction scopes remain independent.</tspan>
+      </text>
+    </g>
+    <g id="Privacy">
+      <path d="M 100.0 480.0 H 90.0 V 585.0 H 100.0" />
+      <text fill="#111" stroke="none" text-anchor="start">
+        <tspan x="105.0" y="514.5">Public: selected planning data and missions. Secret: NTO</tspan>
+        <tspan x="105.0" y="529.5">links, draft text, and outcome analysis. Scope: one,</tspan>
+        <tspan x="105.0" y="544.5">several, or all factions. Reports are optional evidence; no</tspan>
+        <tspan x="105.0" y="559.5">automatic XP or rating at the deadline.</tspan>
+      </text>
+    </g>
+  </g>
+</svg>

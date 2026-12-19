@@ -1,5 +1,5 @@
 Feature: Creating an arbitration
-  As a user involved in a conflict
+  As a user involved in a conflict or an orga managing the campaign
   I want to request an arbitration
   So that a judge can decide the conflict
 
@@ -17,6 +17,38 @@ Feature: Creating an arbitration
     When the user challenges the judge of the arbitration
     Then an arbitration is created
     And the judge is part of the arbitration
+
+  Scenario Outline: Starting any available arbitration type as an orga
+    Given a user is logged in with only the orga role
+    And the <target> exists
+    And an eligible judge is available and the other creation checks pass
+    And the user is not an operator, owner, or party involved in the conflict
+    When the user starts an arbitration about the <target>
+    Then an arbitration is created for that target
+    And the affected users and any challenged commander or judge are its parties
+    And the normal judge assignment and eligibility checks still apply
+
+    Examples:
+      | target                      |
+      | debrief                     |
+      | report                      |
+      | judge of an arbitration     |
+      | arbitration-blocklist entry |
+
+  Scenario: Starting an arbitration anonymously
+    Given a user is not logged in
+    When the user attempts to start an arbitration
+    Then authentication is required and no arbitration is created
+
+  Scenario: Starting an arbitration about an unknown target as an orga
+    Given a user is logged in with only the orga role
+    When the user starts an arbitration about a target that does not exist
+    Then the user receives a not-found message and no arbitration is created
+
+  Scenario: Starting an arbitration as an orga when the system fails
+    Given a user is logged in with only the orga role
+    When the user starts an arbitration and the operation fails
+    Then the user receives an error message and no partial arbitration is saved
 
   Scenario: User challenges a judge managed blocklist entry
     Given a user is logged in

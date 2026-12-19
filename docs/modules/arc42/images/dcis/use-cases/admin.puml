@@ -13,7 +13,7 @@ package "User Profiles" as ProfileCases {
   rectangle "User profile management covers creation, viewing,\nediting, deactivation, and restoration.\nData follows the profile owner's current roles.\nUser profile changes do not grant roles." as UserProfilesInfo
   UserProfilesInfo .down. UserProfiles
 
-  rectangle "All privileged actions require login.\nOperative and note access remains scoped\nto the selected faction." as AdminInfo
+  rectangle "All privileged actions require login.\nOperative access remains scoped to the selected faction.\nCampaign rumour notes are public documents,\nnot notes directed to an individual operative." as AdminInfo
 }
 
 package "Operatives" as OperativeCases {
@@ -21,12 +21,10 @@ package "Operatives" as OperativeCases {
   usecase "View and edit operative details" as Operatives
   usecase "Retire or reactivate operatives" as OperativeState
   usecase "Delete operatives\nby pseudonymising them" as DeleteOperatives
-  usecase "Manage internal operative notes" as Notes
 
   CreateOperative -[hidden]down- Operatives
   Operatives -[hidden]down- OperativeState
   OperativeState -[hidden]down- DeleteOperatives
-  DeleteOperatives -[hidden]down- Notes
 
   rectangle "Personal operative data is removed.\nHistory and faction remain.\nReactivation does not restore removed data." as DeleteOperativesInfo
   DeleteOperativesInfo .right. DeleteOperatives
@@ -34,13 +32,15 @@ package "Operatives" as OperativeCases {
 
 package "Campaign Records" as CampaignCases {
   usecase "Manage official missions" as Missions
+  usecase "Manage public notes\nto operatives" as Notes
   usecase "Manage briefings and\nview the briefing calendar" as Briefings
   usecase "Manage debriefs" as Debriefs
   usecase "Manage reports" as Reports
   usecase "Remove an operative's\nbriefing registration" as RemoveRegistration
   usecase "Schedule a briefing's\ngaming session" as Schedule
 
-  Missions -[hidden]down- Briefings
+  Missions -[hidden]down- Notes
+  Notes -[hidden]down- Briefings
   Briefings -[hidden]down- Debriefs
   Debriefs -[hidden]down- Reports
   Reports -[hidden]down- RemoveRegistration
@@ -54,6 +54,18 @@ package "Campaign Records" as CampaignCases {
 
   rectangle "Record management covers creation, viewing,\nediting, deletion, and restoration.\nBrowse records as lists or tiles,\nincluding inactive or deleted entries." as MissionsInfo
   Missions .right. MissionsInfo
+}
+
+package "Factions" as FactionCases {
+  usecase "Create and modify factions" as Factions
+  usecase "Assign missions to\none or more factions" as MissionFactions
+  usecase "Assign notes to operatives\nto one or more factions" as NoteFactions
+
+  Factions -[hidden]down- MissionFactions
+  MissionFactions -[hidden]down- NoteFactions
+
+  rectangle "Orga users and admins manage factions and these assignments.\nExisting assignments are retained when adding factions.\nValidate the entire list before saving any assignment.\nBriefings select one of their mission's assigned factions." as FactionInfo
+  MissionFactions .right. FactionInfo
 }
 
 package "Arbitrations" as ArbitrationCases {
@@ -78,10 +90,30 @@ package "Arbitrations" as ArbitrationCases {
   ChallengeBlocklist .down. ChallengeBlocklistInfo
 }
 
+package "Shared Campaign" as TimelineCases {
+  usecase "View the world history timeline" as Timeline
+  usecase "Create, view, edit, delete,\nand restore decision points" as DecisionPoints
+  usecase "Assign experience points\nto each decision point faction" as ExperiencePoints
+  usecase "Preassign missions and\nsecretly link rumour notes" as AssignActivities
+  usecase "Review scoped outcomes\nas lists or faction statistics" as Outcomes
+  usecase "Rate due points with\npublished history text and faction XP" as Rate
+
+  Timeline -[hidden]down- DecisionPoints
+  DecisionPoints -[hidden]down- ExperiencePoints
+  ExperiencePoints -[hidden]down- AssignActivities
+  AssignActivities -[hidden]down- Outcomes
+  Outcomes -[hidden]down- Rate
+
+  rectangle "Only orga users and admins manage or rate decision points.\nUnrated points publish selected planning data and deadlines.\nPublic missions and secret NTO are preassigned.\nOnly in-scope faction outcomes may inform rating.\nOrga and admins may use independent judgement.\nRating publishes text and faction XP together.\nConcurrent points remain independent.\nAnonymous and all logged-in users may read public planning and ratings." as TimelineInfo
+  DecisionPoints .right. TimelineInfo
+}
+
+Admin -[norank]- TimelineCases
 Admin -[norank]- ProfileCases
 Admin -[norank]- OperativeCases
 Admin -[norank]- CampaignCases
 Admin -[norank]- ArbitrationCases
+Admin -[norank]- FactionCases
 
 Admin -[hidden]up- UserProfiles
 Admin -[hidden]left- OperativeState

@@ -18,6 +18,10 @@ include::partial$config.adoc[]
 | The commander of a mission.
 | The GM running the game.
 
+| Orga
+| The organiser of the shared campaign and its world history.
+| The person maintaining the campaign timeline and coordinating shared campaign records.
+
 | Judge
 | The arbitrator of conflicts within the faction.
 | The arbitrator who handles complaints, mediate in conflicts and in some cases have to decide finally to settle conflicts between users of the system.
@@ -30,6 +34,40 @@ include::partial$config.adoc[]
 |===
 
 == Use Cases within the {dcis} system
+
+The faction and campaign use cases describe planned workflows, not changes to the current runtime.
+xref:05_building_block_view/level3/dcis/faction.adoc[Faction] links their feature specifications.
+xref:05_building_block_view/level3/dcis/campaign.adoc[Campaign] defines the shared timeline and its decision points.
+
+Orga users have the same admin permissions for missions, notes to operatives, briefings, debriefs, reports, and factions.
+They can start every available arbitration type.
+Only orga users and admins change decision points; anonymous and all logged-in users may view active decision points.
+Upcoming unrated points publish selected planning data, mission assignments, a leading timeline, and a deadline.
+Orga users and admins privately review faction outcomes, then publish history text and faction XP at the deadline.
+They may use independent judgement instead of relying on reported outcomes.
+NTO associations remain secret, and only in-scope faction outcomes may inform the rating.
+
+Notes to operatives are public campaign rumour documents, modelled on aviation notices to airmen.
+They are not private notes or messages directed to a specific operative.
+Only orga users and admins may change them.
+
+.Public Campaign Use Cases for Anonymous and All Logged-In Users
+[cols="<.<8h,<.<12a",frame="topbot",grid="rows"]
+|===
+| Use Case | Features
+
+a|
+* Read public campaign rumours as notes to operatives
+* Browse notes as a list or tiles
+* View the shared world history timeline
+* Browse and view active decision points with faction experience points
+|
+* xref:attachment$bdd/dcis/notes_to_operatives-list.feature[List Notes to Operatives and View Tiles]
+* xref:attachment$bdd/dcis/notes_to_operatives-view.feature[View a Note to Operatives]
+* xref:attachment$bdd/dcis/campaign-view.feature[View the Campaign Timeline]
+* xref:attachment$bdd/dcis/decision-point-list.feature[List Decision Points and View Tiles]
+* xref:attachment$bdd/dcis/decision-point-view.feature[View a Decision Point]
+|===
 
 .Use Case Diagram for {dcis} handlers
 [plantuml,dcis-uc-handler]
@@ -91,6 +129,23 @@ a|
 * xref:attachment$bdd/dcis/arbitration-assignement.feature[Assign a Judge to an Arbitration]
 * xref:attachment$bdd/dcis/arbitration-list.feature[List Arbitrations and View Tiles]
 * xref:attachment$bdd/dcis/arbitration-view.feature[View Arbitration]
+
+a|
+* Register own operative with a faction
+* Unregister own operative from its faction
+* Transfer own operative to another faction
+|
+* xref:attachment$bdd/dcis/faction-register-operative.feature[Register with a Faction]
+* xref:attachment$bdd/dcis/faction-unregister-operative.feature[Unregister from a Faction]
+* xref:attachment$bdd/dcis/faction-transfer-operative.feature[Transfer between Factions]
+
+a|
+* Register own operative for a briefing, note, or report
+* Await commander approval when factions differ
+|
+* xref:attachment$bdd/dcis/faction-participation.feature[Register for Faction Activities]
+* xref:attachment$bdd/dcis/faction-participation-approval.feature[Approve Cross-Faction Participation]
+* xref:attachment$bdd/dcis/faction-registration-reapproval.feature[Reapprove after a Membership Change]
 |===
 
 .Use case diagram for {dcis} operatives
@@ -129,6 +184,18 @@ a|
 * Remove own operative's briefing registration
 |
 * xref:attachment$bdd/dcis/briefing-edit.feature[Edit Briefing and Manage Registrations]
+
+a|
+* Register own operative with a faction
+* Unregister own operative from its faction
+* Transfer own operative to another faction
+* Register own operative for a briefing, note, or report
+|
+* xref:attachment$bdd/dcis/faction-register-operative.feature[Register with a Faction]
+* xref:attachment$bdd/dcis/faction-unregister-operative.feature[Unregister from a Faction]
+* xref:attachment$bdd/dcis/faction-transfer-operative.feature[Transfer between Factions]
+* xref:attachment$bdd/dcis/faction-participation.feature[Register for Faction Activities]
+* xref:attachment$bdd/dcis/faction-registration-reapproval.feature[Reapprove after a Membership Change]
 |===
 
 .Use case diagram for {dcis} commanders
@@ -211,6 +278,129 @@ a|
 * xref:attachment$bdd/dcis/arbitration-view.feature[View Arbitration]
 * xref:attachment$bdd/dcis/arbitration-create.feature[Create Arbitration and Challenge Decisions]
 * xref:attachment$bdd/dcis/arbitration-assignement.feature[Assign a Judge to an Arbitration]
+
+a|
+* Explicitly select one mission faction for each briefing, including multi-faction missions
+* Select a faction when handing in a report
+* Create a debrief inheriting its briefing's faction
+|
+* xref:attachment$bdd/dcis/faction-briefing-create.feature[Select a Briefing Faction]
+* xref:attachment$bdd/dcis/faction-report-create.feature[Select a Report Faction]
+* xref:attachment$bdd/dcis/faction-debrief-inheritance.feature[Inherit the Briefing Faction]
+
+a|
+* Approve cross-faction participation in a briefing, note, or report
+* Reapprove briefing registrations after operative membership changes
+|
+* xref:attachment$bdd/dcis/faction-participation-approval.feature[Approve Cross-Faction Participation]
+* xref:attachment$bdd/dcis/faction-registration-reapproval.feature[Reapprove after a Membership Change]
+|===
+
+.Use Case Diagram for {dcis} Orga
+[plantuml,dcis-uc-orga]
+----
+include::image$dcis/use-cases/orga.puml[]
+----
+
+The following table links the Orga use cases to their feature specifications.
+Campaign management does not grant admin permissions outside these use cases.
+
+.Features of the Use Cases for Orga
+[cols="<.<8h,<.<12a",frame="topbot",grid="rows"]
+|===
+| Use Case | Features
+
+a|
+* Manage campaign records with the same permissions as an admin
+|
+* xref:attachment$bdd/dcis/orga-management.feature[Manage Shared Campaign Records]
+
+a|
+* Manage missions
+|
+* xref:attachment$bdd/dcis/mission-create.feature[Create Mission]
+* xref:attachment$bdd/dcis/mission-view.feature[View Mission]
+* xref:attachment$bdd/dcis/mission-edit.feature[Edit Mission]
+* xref:attachment$bdd/dcis/mission-delete.feature[Delete Mission]
+* xref:attachment$bdd/dcis/mission-undelete.feature[Restore Mission]
+* xref:attachment$bdd/dcis/mission-list.feature[List Missions and View Tiles]
+
+a|
+* Manage public notes to operatives
+|
+* xref:attachment$bdd/dcis/notes_to_operatives-create.feature[Create a Note to Operatives]
+* xref:attachment$bdd/dcis/notes_to_operatives-view.feature[View a Note to Operatives]
+* xref:attachment$bdd/dcis/notes_to_operatives-edit.feature[Edit a Note to Operatives]
+* xref:attachment$bdd/dcis/notes_to_operatives-delete.feature[Delete a Note to Operatives]
+* xref:attachment$bdd/dcis/notes_to_operatives-undelete.feature[Restore a Note to Operatives]
+* xref:attachment$bdd/dcis/notes_to_operatives-list.feature[List Notes to Operatives and View Tiles]
+
+a|
+* Manage briefings and their registrations
+* View the briefing calendar
+* Schedule briefing sessions
+|
+* xref:attachment$bdd/dcis/briefing-create.feature[Create Briefing]
+* xref:attachment$bdd/dcis/briefing-view.feature[View Briefing]
+* xref:attachment$bdd/dcis/briefing-edit.feature[Edit Briefing and Manage Registrations]
+* xref:attachment$bdd/dcis/briefing-delete.feature[Delete Briefing]
+* xref:attachment$bdd/dcis/briefing-undelete.feature[Restore Briefing]
+* xref:attachment$bdd/dcis/briefing-list.feature[List Briefings and View Tiles]
+* xref:attachment$bdd/dcis/briefing-calendar.feature[View Briefing Calendar]
+
+a|
+* Manage debriefs
+|
+* xref:attachment$bdd/dcis/debrief-create.feature[Create Debrief]
+* xref:attachment$bdd/dcis/debrief-view.feature[View Debrief]
+* xref:attachment$bdd/dcis/debrief-edit.feature[Edit Debrief]
+* xref:attachment$bdd/dcis/debrief-delete.feature[Delete Debrief]
+* xref:attachment$bdd/dcis/debrief-undelete.feature[Restore Debrief]
+* xref:attachment$bdd/dcis/debrief-list.feature[List Debriefs and View Tiles]
+
+a|
+* Manage reports without ownership
+|
+* xref:attachment$bdd/dcis/report-create.feature[Create Report]
+* xref:attachment$bdd/dcis/report-view.feature[View Report]
+* xref:attachment$bdd/dcis/report-edit.feature[Edit Report]
+* xref:attachment$bdd/dcis/report-delete.feature[Delete Report]
+* xref:attachment$bdd/dcis/report-undelete.feature[Restore Report]
+* xref:attachment$bdd/dcis/report-list.feature[List Reports and View Tiles]
+
+a|
+* Manage factions and mission and note assignments
+|
+* xref:attachment$bdd/dcis/faction-create.feature[Create a Faction]
+* xref:attachment$bdd/dcis/faction-edit.feature[Edit a Faction]
+* xref:attachment$bdd/dcis/faction-assign-mission.feature[Assign Missions to Factions]
+* xref:attachment$bdd/dcis/faction-assign-notes-to-operatives.feature[Assign Notes to Factions]
+
+a|
+* Manage the shared campaign through its decision points
+* Assign experience points to one or more factions for each decision point
+|
+* xref:attachment$bdd/dcis/campaign-view.feature[View the Campaign Timeline]
+* xref:attachment$bdd/dcis/decision-point-create.feature[Create a Decision Point]
+* xref:attachment$bdd/dcis/decision-point-view.feature[View a Decision Point]
+* xref:attachment$bdd/dcis/decision-point-edit.feature[Edit a Decision Point]
+* xref:attachment$bdd/dcis/decision-point-delete.feature[Delete a Decision Point]
+* xref:attachment$bdd/dcis/decision-point-undelete.feature[Restore a Decision Point]
+* xref:attachment$bdd/dcis/decision-point-list.feature[List Decision Points and View Tiles]
+
+a|
+* Preassign missions and secretly link notes to upcoming decision points
+* Review eligible mission outcomes and faction statistics
+* Rate decision points at their deadline with published text and faction XP
+|
+* xref:attachment$bdd/dcis/decision-point-assign-activities.feature[Preassign Missions and Notes]
+* xref:attachment$bdd/dcis/decision-point-results.feature[Review Faction Outcomes and Statistics]
+* xref:attachment$bdd/dcis/decision-point-rate.feature[Rate a Decision Point]
+
+a|
+* Start arbitrations about any debrief, report, judge, or arbitration-blocklist entry
+|
+* xref:attachment$bdd/dcis/arbitration-create.feature[Start an Arbitration]
 |===
 
 .Use case diagram for {dcis} judges
@@ -342,14 +532,14 @@ a|
 * xref:attachment$bdd/dcis/operative-undelete.feature[Restore Operative]
 
 a|
-* Manage internal operative notes
+* Manage public notes to operatives
 |
-* xref:attachment$bdd/dcis/notes_to_operatives-create.feature[Create Operative Note]
-* xref:attachment$bdd/dcis/notes_to_operatives-view.feature[View Operative Note]
-* xref:attachment$bdd/dcis/notes_to_operatives-edit.feature[Edit Operative Note]
-* xref:attachment$bdd/dcis/notes_to_operatives-delete.feature[Delete Operative Note]
-* xref:attachment$bdd/dcis/notes_to_operatives-undelete.feature[Restore Operative Note]
-* xref:attachment$bdd/dcis/notes_to_operatives-list.feature[List Operative Notes and View Tiles]
+* xref:attachment$bdd/dcis/notes_to_operatives-create.feature[Create a Note to Operatives]
+* xref:attachment$bdd/dcis/notes_to_operatives-view.feature[View a Note to Operatives]
+* xref:attachment$bdd/dcis/notes_to_operatives-edit.feature[Edit a Note to Operatives]
+* xref:attachment$bdd/dcis/notes_to_operatives-delete.feature[Delete a Note to Operatives]
+* xref:attachment$bdd/dcis/notes_to_operatives-undelete.feature[Restore a Note to Operatives]
+* xref:attachment$bdd/dcis/notes_to_operatives-list.feature[List Notes to Operatives and View Tiles]
 
 a|
 * Manage official missions
@@ -408,4 +598,35 @@ a|
 * xref:attachment$bdd/dcis/arbitration-list.feature[List Arbitrations and View Tiles]
 * xref:attachment$bdd/dcis/arbitration-assignement.feature[Assign a Judge to an Arbitration]
 * xref:attachment$bdd/dcis/arbitration-create.feature[Create Arbitration and Challenge Decisions]
+
+a|
+* Create and modify factions
+* Assign missions to one or more factions
+* Assign notes to operatives to one or more factions
+|
+* xref:attachment$bdd/dcis/faction-create.feature[Create a Faction]
+* xref:attachment$bdd/dcis/faction-edit.feature[Edit a Faction]
+* xref:attachment$bdd/dcis/faction-assign-mission.feature[Assign Mission Factions]
+* xref:attachment$bdd/dcis/faction-assign-notes-to-operatives.feature[Assign Note Factions]
+
+a|
+* Manage the shared campaign through its decision points
+* Assign experience points to each decision point faction
+|
+* xref:attachment$bdd/dcis/campaign-view.feature[View the Campaign Timeline]
+* xref:attachment$bdd/dcis/decision-point-create.feature[Create a Decision Point]
+* xref:attachment$bdd/dcis/decision-point-view.feature[View a Decision Point]
+* xref:attachment$bdd/dcis/decision-point-edit.feature[Edit a Decision Point]
+* xref:attachment$bdd/dcis/decision-point-delete.feature[Delete a Decision Point]
+* xref:attachment$bdd/dcis/decision-point-undelete.feature[Restore a Decision Point]
+* xref:attachment$bdd/dcis/decision-point-list.feature[List Decision Points and View Tiles]
+
+a|
+* Preassign missions and secretly link notes to upcoming decision points
+* Review eligible mission outcomes and faction statistics
+* Rate decision points at their deadline with published text and faction XP
+|
+* xref:attachment$bdd/dcis/decision-point-assign-activities.feature[Preassign Missions and Notes]
+* xref:attachment$bdd/dcis/decision-point-results.feature[Review Faction Outcomes and Statistics]
+* xref:attachment$bdd/dcis/decision-point-rate.feature[Rate a Decision Point]
 |===

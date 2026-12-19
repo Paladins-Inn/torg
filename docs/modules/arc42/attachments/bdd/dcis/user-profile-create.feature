@@ -24,6 +24,7 @@ Feature: Creating a user profile
       | handler   |
       | commander |
       | judge     |
+      | orga      |
       | admin     |
 
   Scenario: Creating one user profile for several roles

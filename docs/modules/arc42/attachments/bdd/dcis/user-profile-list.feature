@@ -42,6 +42,7 @@ Feature: Listing user profiles
       | handler   |
       | commander |
       | judge     |
+      | orga      |
       | admin     |
 
   Scenario: Listing a user with several roles

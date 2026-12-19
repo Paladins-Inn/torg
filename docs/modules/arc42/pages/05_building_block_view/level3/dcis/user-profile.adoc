@@ -25,6 +25,55 @@ ____
 
 xref:attachment$bdd/dcis/user-profile-create.feature[Feature File]
 
+==== Creating an user profile without a role
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-create.feature[lines=7..11,indent=0]
+----
+
+==== Creating a user profile for a role
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-create.feature[lines=14..28,indent=0]
+----
+
+==== Creating one user profile for several roles
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-create.feature[lines=31..36,indent=0]
+----
+
+==== Creating a user profile without logging in
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-create.feature[lines=39..41,indent=0]
+----
+
+==== Creating another user's profile without permission
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-create.feature[lines=44..47,indent=0]
+----
+
+==== Creating a user profile with invalid or duplicate data
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-create.feature[lines=50..52,indent=0]
+----
+
+==== Creating a user profile when the system fails
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-create.feature[lines=55..57,indent=0]
+----
+
 === Deleting a user profile
 
 [quote]
@@ -35,6 +84,48 @@ So that the user profile is no longer available for new gaming sessions
 ____
 
 xref:attachment$bdd/dcis/user-profile-delete.feature[Feature File]
+
+==== Deleting own user profile successfully
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-delete.feature[lines=7..12,indent=0]
+----
+
+==== Deleting a user profile as a judge or admin
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-delete.feature[lines=15..19,indent=0]
+----
+
+==== Deleting a user profile without permission
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-delete.feature[lines=22..25,indent=0]
+----
+
+==== Deleting a user profile without logging in
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-delete.feature[lines=28..30,indent=0]
+----
+
+==== Deleting a user profile that does not exist
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-delete.feature[lines=33..36,indent=0]
+----
+
+==== Deleting a user profile when the system fails
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-delete.feature[lines=39..42,indent=0]
+----
 
 === Editing a user profile
 
@@ -47,6 +138,76 @@ ____
 
 xref:attachment$bdd/dcis/user-profile-edit.feature[Feature File]
 
+==== Editing a user profile for a role
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-edit.feature[lines=7..20,indent=0]
+----
+
+==== Editing another user's profile as a judge or admin
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-edit.feature[lines=23..27,indent=0]
+----
+
+==== Editing a user profile without permission
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-edit.feature[lines=30..33,indent=0]
+----
+
+==== Editing fields for a role the profile owner does not have
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-edit.feature[lines=36..41,indent=0]
+----
+
+==== Saving a user profile changed by another user
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-edit.feature[lines=44..49,indent=0]
+----
+
+==== Adding a user to the shared blacklist
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-edit.feature[lines=52..66,indent=0]
+----
+
+==== Removing a user from the shared blacklist
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-edit.feature[lines=69..74,indent=0]
+----
+
+==== Changing roles without losing the shared blacklist
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-edit.feature[lines=77..82,indent=0]
+----
+
+==== Editing a user profile when the system fails
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-edit.feature[lines=85..88,indent=0]
+----
+
+==== The handler role can not be removed from a user profile
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-edit.feature[lines=91..94,indent=0]
+----
+
 === Listing user profiles
 
 [quote]
@@ -57,6 +218,69 @@ So that I can find campaign participants by their roles
 ____
 
 xref:attachment$bdd/dcis/user-profile-list.feature[Feature File]
+
+==== Listing user profiles anonymously
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-list.feature[lines=7..11,indent=0]
+----
+
+==== Listing user profiles when logged in
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-list.feature[lines=14..19,indent=0]
+----
+
+==== Listing user profiles as a judge or admin
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-list.feature[lines=22..26,indent=0]
+----
+
+==== Listing inactive user profiles
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-list.feature[lines=29..32,indent=0]
+----
+
+==== Filtering user profiles by role
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-list.feature[lines=35..46,indent=0]
+----
+
+==== Listing a user with several roles
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-list.feature[lines=49..52,indent=0]
+----
+
+==== Viewing user profile tiles anonymously
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-list.feature[lines=55..59,indent=0]
+----
+
+==== Viewing user profile tiles when logged in
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-list.feature[lines=62..67,indent=0]
+----
+
+==== Viewing user profile tiles as a judge or admin
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-list.feature[lines=70..74,indent=0]
+----
 
 === Undeleting a user profile
 
@@ -69,6 +293,41 @@ ____
 
 xref:attachment$bdd/dcis/user-profile-undelete.feature[Feature File]
 
+==== Undeleting own user profile successfully
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-undelete.feature[lines=7..13,indent=0]
+----
+
+==== Undeleting a user profile as a judge or admin
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-undelete.feature[lines=16..20,indent=0]
+----
+
+==== Undeleting a user profile without permission
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-undelete.feature[lines=23..26,indent=0]
+----
+
+==== Undeleting a user profile that does not exist
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-undelete.feature[lines=29..32,indent=0]
+----
+
+==== Undeleting a user profile when the system fails
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-undelete.feature[lines=35..39,indent=0]
+----
+
 === Viewing a user profile
 
 [quote]
@@ -79,3 +338,38 @@ So that I can see common data and data for the profile owner's roles
 ____
 
 xref:attachment$bdd/dcis/user-profile-view.feature[Feature File]
+
+==== Viewing a user profile anonymously
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-view.feature[lines=7..11,indent=0]
+----
+
+==== Viewing own user profile for a role
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-view.feature[lines=14..28,indent=0]
+----
+
+==== Viewing another user's profile as a judge or admin
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-view.feature[lines=31..35,indent=0]
+----
+
+==== Viewing a non-public user profile without permission
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-view.feature[lines=38..42,indent=0]
+----
+
+==== Viewing a user profile that does not exist
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/user-profile-view.feature[lines=45..46,indent=0]
+----

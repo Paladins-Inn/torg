@@ -16,6 +16,27 @@ ____
 
 xref:attachment$bdd/dcis/operative-create.feature[Feature File]
 
+==== Creating an operative as handler successfully
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-create.feature[lines=7..12,indent=0]
+----
+
+==== Creating an operative fails due to insufficient permissions
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-create.feature[lines=15..17,indent=0]
+----
+
+==== Creating an operative fails due to a system error
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-create.feature[lines=20..23,indent=0]
+----
+
 === deleting an operative
 
 [quote]
@@ -26,6 +47,41 @@ So that the operative is not active anymore and cannot be used for new operation
 ____
 
 xref:attachment$bdd/dcis/operative-delete.feature[Feature File]
+
+==== Deleting an operative as handler successfully
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-delete.feature[lines=7..10,indent=0]
+----
+
+==== Deleting an operative as judge or admin successfully
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-delete.feature[lines=13..16,indent=0]
+----
+
+==== Deleting an operative fails due to insufficient permissions
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-delete.feature[lines=19..22,indent=0]
+----
+
+==== Deleting an operative fails due to a system error
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-delete.feature[lines=25..29,indent=0]
+----
+
+==== Deleting an operative fails due to the operative not existing
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-delete.feature[lines=32..35,indent=0]
+----
 
 === Editing the detail data of an operative
 
@@ -38,6 +94,41 @@ ____
 
 xref:attachment$bdd/dcis/operative-edit.feature[Feature File]
 
+==== Edit the detail data of an operative successfully
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-edit.feature[lines=7..10,indent=0]
+----
+
+==== Edit the detail data of an operative fails due to insufficient permissions
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-edit.feature[lines=13..16,indent=0]
+----
+
+==== Edit the detail data of an operative fails due to a system error
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-edit.feature[lines=19..23,indent=0]
+----
+
+==== Saving the detail data of an operative and the persisted data changed since loading it
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-edit.feature[lines=26..32,indent=0]
+----
+
+==== Attempting to bypass the faction membership workflows
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-edit.feature[lines=35..45,indent=0]
+----
+
 === List operators in the system
 
 [quote]
@@ -48,6 +139,76 @@ So I can handle them according to my permitted actions.
 ____
 
 xref:attachment$bdd/dcis/operative-list.feature[Feature File]
+
+==== Listing of operators when an user is not logged in
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-list.feature[lines=7..10,indent=0]
+----
+
+==== Listing of operators when an user is logged in but is no handler, judge, or admin
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-list.feature[lines=13..17,indent=0]
+----
+
+==== Listing of operators when an user is a handler of some operators
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-list.feature[lines=20..24,indent=0]
+----
+
+==== Listing of operators when the user is a judge or admin
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-list.feature[lines=27..31,indent=0]
+----
+
+==== Listing inactive operators when the user is a judge or admin
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-list.feature[lines=34..38,indent=0]
+----
+
+==== Viewing operator tiles when not logged in
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-list.feature[lines=41..45,indent=0]
+----
+
+==== Viewing operator tiles without a handler, judge, or admin role
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-list.feature[lines=48..52,indent=0]
+----
+
+==== Viewing operator tiles as a handler
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-list.feature[lines=55..60,indent=0]
+----
+
+==== Viewing operator tiles as a judge or admin
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-list.feature[lines=63..67,indent=0]
+----
+
+==== Viewing inactive operator tiles as a judge or admin
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-list.feature[lines=70..74,indent=0]
+----
 
 === Undeleting an operative
 
@@ -60,6 +221,41 @@ ____
 
 xref:attachment$bdd/dcis/operative-undelete.feature[Feature File]
 
+==== Undeleting an operative as handler successfully
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-undelete.feature[lines=7..10,indent=0]
+----
+
+==== Undeleting an operative as judge or admin successfully
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-undelete.feature[lines=13..16,indent=0]
+----
+
+==== Undeleting an operative fails due to insufficient permissions
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-undelete.feature[lines=19..22,indent=0]
+----
+
+==== Undeleting an operative fails due to a system error
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-undelete.feature[lines=25..29,indent=0]
+----
+
+==== Undeleting an operative fails due to the operative not existing
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-undelete.feature[lines=32..35,indent=0]
+----
+
 === Viewing the detail data of an operative
 
 [quote]
@@ -70,3 +266,24 @@ So that I can see the data of an operative
 ____
 
 xref:attachment$bdd/dcis/operative-view.feature[Feature File]
+
+==== View the detail data of an operative successfully
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-view.feature[lines=7..9,indent=0]
+----
+
+==== View the detail data of an operative fails due to insufficient permissions
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-view.feature[lines=12..15,indent=0]
+----
+
+==== View the detail data of an operative when not logged in
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-view.feature[lines=18..21,indent=0]
+----

@@ -1,0 +1,69 @@
+@startuml
+title DCIS - Orga Use Cases
+skinparam actorStyle awesome
+
+actor "Orga" as Orga
+
+package "Campaign Records" as RecordCases {
+  usecase "Manage missions" as Missions
+  usecase "Manage public notes\nto operatives" as Notes
+  usecase "Manage briefings and\nview the briefing calendar" as Briefings
+  usecase "Manage debriefs" as Debriefs
+  usecase "Manage reports without ownership" as Reports
+  usecase "Schedule briefing sessions and\nremove operative registrations" as Sessions
+
+  Missions -[hidden]down- Notes
+  Notes -[hidden]down- Briefings
+  Briefings -[hidden]down- Debriefs
+  Debriefs -[hidden]down- Reports
+  Reports -[hidden]down- Sessions
+
+  rectangle "Orga has the same admin permissions for these records.\nManagement covers creation, viewing, editing,\ndeletion, restoration, lists, and tiles.\nNotes to operatives are public campaign rumours,\nmodelled on aviation notices to airmen.\nThey are not directed to an individual operative.\nParticipant restrictions and commander-only\ncross-faction approval still apply." as RecordInfo
+  Reports .right. RecordInfo
+}
+
+package "Factions" as FactionCases {
+  usecase "Create and modify factions" as Factions
+  usecase "Assign missions to\none or more factions" as MissionFactions
+  usecase "Assign notes to operatives\nto one or more factions" as NoteFactions
+
+  Factions -[hidden]down- MissionFactions
+  MissionFactions -[hidden]down- NoteFactions
+
+  rectangle "Orga users and admins manage these assignments.\nValidate all requested factions before saving.\nEach briefing selects exactly one mission faction." as FactionInfo
+  MissionFactions .right. FactionInfo
+}
+
+package "Shared Campaign" as CampaignCases {
+  usecase "View the world history timeline" as Timeline
+  usecase "Create, view, edit, delete,\nand restore decision points" as DecisionPoints
+  usecase "Assign experience points\nto each decision point faction" as ExperiencePoints
+  usecase "Preassign missions and\nsecretly link rumour notes" as AssignActivities
+  usecase "Review scoped outcomes\nas lists or faction statistics" as Outcomes
+  usecase "Rate due points with\npublished history text and faction XP" as Rate
+
+  Timeline -[hidden]down- DecisionPoints
+  DecisionPoints -[hidden]down- ExperiencePoints
+  ExperiencePoints -[hidden]down- AssignActivities
+  AssignActivities -[hidden]down- Outcomes
+  Outcomes -[hidden]down- Rate
+
+  rectangle "Upcoming unrated points publish selected planning data,\nmission assignments, a leading timeline, and a deadline.\nNTO associations and outcome analysis remain private.\nPoints may share a deadline and run concurrently.\nScope is one, several, or all factions.\nOnly in-scope mission and report outcomes are eligible.\nOrga may rate without reported outcomes.\nAt the deadline, Orga publishes history text and faction XP.\nOnly orga users and admins manage or rate points." as CampaignInfo
+  DecisionPoints .right. CampaignInfo
+}
+
+package "Arbitrations" as ArbitrationCases {
+  usecase "Start arbitrations about\ndebriefs and reports" as ChallengeOutcomes
+  usecase "Start arbitrations about\njudges and arbitration-blocklist entries" as ChallengeArbitration
+
+  ChallengeOutcomes -[hidden]down- ChallengeArbitration
+
+  rectangle "Orga need not be an operator, owner, or existing party.\nNormal judge assignment and eligibility rules apply.\nStarting an arbitration does not grant judge or admin\npermissions to conclude it or manage its blocklist." as ArbitrationInfo
+  ChallengeArbitration .right. ArbitrationInfo
+}
+
+Orga -[norank]- RecordCases
+Orga -[norank]- FactionCases
+Orga -[norank]- CampaignCases
+Orga -[norank]- ArbitrationCases
+@enduml

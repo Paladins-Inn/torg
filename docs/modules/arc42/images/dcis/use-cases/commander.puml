@@ -19,7 +19,7 @@ package "User Profile" as ProfileCases {
   rectangle "Either participant's user blacklist prevents\nboth users from sharing a gaming session.\nBriefing-specific handler blocks remain separate." as BlacklistInfo
   BlacklistInfo .right. Blacklist
 
-  rectangle "Writes and non-public reads require login.\nOne user profile holds data for all current roles.\nA user profile does not grant roles.\nThe commander cannot manage official missions\nor access internal operative notes by this role alone." as CommanderInfo
+  rectangle "Writes and non-public reads require login.\nOne user profile holds data for all current roles.\nA user profile does not grant roles.\nThe commander may read public campaign rumours,\nbut cannot edit them or manage official missions\nby this role alone." as CommanderInfo
 }
 
 package "Assigned Missions" as AssignedMissionCases {
@@ -79,10 +79,44 @@ package "Arbitrations" as ArbitrationCases {
   ChallengeBlocklist .down. ChallengeBlocklistInfo
 }
 
+package "Faction Activities" as FactionCases {
+  usecase "Select a faction assigned to\nthe mission for a briefing" as BriefingFaction
+  usecase "Select a faction when\nhanding in a report" as ReportFaction
+  usecase "Create a debrief inheriting\nits briefing's faction" as DebriefFaction
+  usecase "Approve cross-faction participation\nin a briefing, note, or report" as CrossFactionApproval
+  usecase "Reapprove briefing registrations\nafter operative membership changes" as Reapprove
+
+  BriefingFaction -[hidden]down- ReportFaction
+  ReportFaction -[hidden]down- DebriefFaction
+  DebriefFaction -[hidden]down- CrossFactionApproval
+  CrossFactionApproval -[hidden]down- Reapprove
+
+  rectangle "Briefings and reports require exactly one faction.\nFor a multi-faction mission, the commander explicitly\nchooses which assigned faction will run each briefing.\nDo not select automatically or inherit every mission faction.\nA debrief cannot select its faction independently.\nOrga users and admins assign missions and notes to factions." as FactionSelectionInfo
+  BriefingFaction .right. FactionSelectionInfo
+
+  rectangle "Show a special note identifying the operative's\nfaction and the activity's assigned factions.\nThe commander must explicitly approve a mismatch.\nMembership changes invalidate previous briefing approval.\nRecheck all participation and blocking restrictions.\nReading a public rumour note requires no registration.\nApproving participation does not grant permission to edit it." as CrossFactionInfo
+  CrossFactionApproval .right. CrossFactionInfo
+}
+
+
+package "Public Campaign" as PublicCampaignCases {
+  usecase "Read public rumour notes\nas lists, tiles, or details" as PublicNotes
+  usecase "View the shared campaign\nand overlapping planning timelines" as PublicTimeline
+  usecase "View selected upcoming planning\nand published decision point ratings" as PublicDecisionPoints
+
+  PublicNotes -[hidden]down- PublicTimeline
+  PublicTimeline -[hidden]down- PublicDecisionPoints
+
+  rectangle "Anonymous and all logged-in users may read these records.\nNo operative or activity registration is required.\nUpcoming points show missions, timelines, and deadlines.\nNTO associations, drafts, and outcome analysis stay private.\nOnly orga users and admins manage or rate decision points." as PublicCampaignInfo
+  PublicTimeline .right. PublicCampaignInfo
+}
+
+Commander -[norank]- PublicCampaignCases
 Commander -[norank]- ProfileCases
 Commander -[norank]- AssignedMissionCases
 Commander -[norank]- UnplannedMissionCases
 Commander -[norank]- ArbitrationCases
+Commander -[norank]- FactionCases
 
 Commander -[hidden]left- EditProfile
 Commander -[hidden]right- Register

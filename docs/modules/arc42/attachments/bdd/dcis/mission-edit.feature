@@ -28,3 +28,31 @@ Feature: Editing a mission
     And the user is an orga, judge, or admin
     When the user saves changes and the operation fails
     Then the user receives an error message and the mission remains unchanged
+
+  Scenario Outline: Changing mission faction assignments as an orga or admin
+    Given a user is logged in as <role>
+    And the mission exists and factions alpha and bravo exist
+    When the user saves valid changes with the following faction assignments:
+      | faction |
+      | alpha   |
+      | bravo   |
+    Then the changes are saved with exactly those faction assignments
+
+    Examples:
+      | role  |
+      | orga  |
+      | admin |
+
+  Scenario Outline: Changing mission faction assignments without orga or admin permission
+    Given a user is logged in as <role> and is neither an orga nor an admin
+    And the mission has the following assigned factions:
+      | faction |
+      | alpha   |
+    When the user replaces the mission's assigned factions with the following list:
+      | faction |
+      | bravo   |
+    Then access is denied and the mission's faction assignments remain unchanged
+
+    Examples:
+      | role  |
+      | judge |

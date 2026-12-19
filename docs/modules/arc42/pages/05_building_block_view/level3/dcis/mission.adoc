@@ -4,6 +4,27 @@ include::partial$config.adoc[]
 NOTE: Missions are the documented operations that are coordinated by the head quarters. You may know this as the official parts of the shared campaign prepared by the torganized play campaign. To report unplanned missions to the campaign, use the xref:05_building_block_view/level3/dcis/report.adoc[reports].
 
 
+== Mission Workflow
+
+The mission remains a separate record; the Commander creates a briefing for it.
+The workflow covers registration, confirmation, the gaming session, and the briefing's debrief.
+Separate swimlanes show Commander responsibilities and Handler/Operator responsibilities.
+Matching-faction Handler confirmation remains sufficient; additional Commander approval applies only when required.
+Membership changes make existing registrations tentative again and require Commander reapproval.
+
+.Mission, Briefing, Participation, and Debrief (BPMN)
+[bpmn, dcis-mission-workflow, svg]
+----
+include::attachment$bpmn/dcis/mission-workflow.bpmn[]
+----
+
+xref:attachment$bpmn/dcis/mission-workflow.bpmn[BPMN Model]
+
+Arbitration requests are message end events in this process.
+They lead to the separate xref:05_building_block_view/level3/dcis/arbitration.adoc[Arbitration Workflow].
+An end event closes this flow path; it does not delete the mission or other registrations.
+The diagram shows the main path and does not replace the role checks in the feature files.
+
 == Features
 
 === Creating a mission
@@ -17,6 +38,48 @@ ____
 
 xref:attachment$bdd/dcis/mission-create.feature[Feature File]
 
+==== Creating a mission successfully
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-create.feature[lines=7..11,indent=0]
+----
+
+==== Creating a mission without permission
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-create.feature[lines=14..17,indent=0]
+----
+
+==== Creating a mission with invalid or duplicate data
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-create.feature[lines=20..23,indent=0]
+----
+
+==== Creating a mission when the system fails
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-create.feature[lines=26..29,indent=0]
+----
+
+==== Creating a mission with faction assignments as an orga or admin
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-create.feature[lines=32..44,indent=0]
+----
+
+==== Creating a mission with faction assignments without orga or admin permission
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-create.feature[lines=47..56,indent=0]
+----
+
 === Deleting a mission
 
 [quote]
@@ -27,6 +90,34 @@ So that it is unavailable for new operations
 ____
 
 xref:attachment$bdd/dcis/mission-delete.feature[Feature File]
+
+==== Deleting a mission successfully
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-delete.feature[lines=7..11,indent=0]
+----
+
+==== Deleting a mission without permission
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-delete.feature[lines=14..17,indent=0]
+----
+
+==== Deleting a mission that does not exist
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-delete.feature[lines=20..23,indent=0]
+----
+
+==== Deleting a mission when the system fails
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-delete.feature[lines=26..29,indent=0]
+----
 
 === Editing a mission
 
@@ -39,6 +130,48 @@ ____
 
 xref:attachment$bdd/dcis/mission-edit.feature[Feature File]
 
+==== Editing a mission successfully
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-edit.feature[lines=7..10,indent=0]
+----
+
+==== Editing a mission without permission
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-edit.feature[lines=13..16,indent=0]
+----
+
+==== Saving a mission changed by another user
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-edit.feature[lines=19..24,indent=0]
+----
+
+==== Editing a mission when the system fails
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-edit.feature[lines=27..30,indent=0]
+----
+
+==== Changing mission faction assignments as an orga or admin
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-edit.feature[lines=33..44,indent=0]
+----
+
+==== Changing mission faction assignments without orga or admin permission
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-edit.feature[lines=47..58,indent=0]
+----
+
 === Listing missions
 
 [quote]
@@ -49,6 +182,34 @@ So that I can find planned campaign operations
 ____
 
 xref:attachment$bdd/dcis/mission-list.feature[Feature File]
+
+==== Listing missions anonymously
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-list.feature[lines=7..10,indent=0]
+----
+
+==== Listing missions when logged in
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-list.feature[lines=13..16,indent=0]
+----
+
+==== Listing deleted missions
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-list.feature[lines=19..22,indent=0]
+----
+
+==== Viewing mission tiles
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-list.feature[lines=25..29,indent=0]
+----
 
 === Undeleting a mission
 
@@ -61,6 +222,34 @@ ____
 
 xref:attachment$bdd/dcis/mission-undelete.feature[Feature File]
 
+==== Undeleting a mission successfully
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-undelete.feature[lines=7..12,indent=0]
+----
+
+==== Undeleting a mission without permission
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-undelete.feature[lines=15..18,indent=0]
+----
+
+==== Undeleting a mission that does not exist
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-undelete.feature[lines=21..24,indent=0]
+----
+
+==== Undeleting a mission when the system fails
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-undelete.feature[lines=27..31,indent=0]
+----
+
 === Viewing a mission
 
 [quote]
@@ -71,3 +260,31 @@ So that I can read the operation's permitted details
 ____
 
 xref:attachment$bdd/dcis/mission-view.feature[Feature File]
+
+==== Viewing a mission anonymously
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-view.feature[lines=7..10,indent=0]
+----
+
+==== Viewing a mission when logged in
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-view.feature[lines=13..16,indent=0]
+----
+
+==== Viewing a non-public mission without permission
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-view.feature[lines=19..23,indent=0]
+----
+
+==== Viewing a mission that does not exist
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-view.feature[lines=26..27,indent=0]
+----

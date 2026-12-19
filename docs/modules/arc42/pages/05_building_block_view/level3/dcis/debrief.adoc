@@ -16,6 +16,41 @@ ____
 
 xref:attachment$bdd/dcis/debrief-create.feature[Feature File]
 
+==== Creating a debrief successfully
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/debrief-create.feature[lines=7..13,indent=0]
+----
+
+==== Creating a debrief without permission
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/debrief-create.feature[lines=16..19,indent=0]
+----
+
+==== Creating a debrief with invalid data
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/debrief-create.feature[lines=22..25,indent=0]
+----
+
+==== Creating a debrief when the system fails
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/debrief-create.feature[lines=28..31,indent=0]
+----
+
+==== Creating a debrief with an invalid briefing or faction
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/debrief-create.feature[lines=34..43,indent=0]
+----
+
 === Deleting a debrief
 
 [quote]
@@ -26,6 +61,34 @@ So that it is no longer active
 ____
 
 xref:attachment$bdd/dcis/debrief-delete.feature[Feature File]
+
+==== Deleting a debrief successfully
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/debrief-delete.feature[lines=7..11,indent=0]
+----
+
+==== Deleting a debrief without permission
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/debrief-delete.feature[lines=14..17,indent=0]
+----
+
+==== Deleting a debrief that does not exist
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/debrief-delete.feature[lines=20..23,indent=0]
+----
+
+==== Deleting a debrief when the system fails
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/debrief-delete.feature[lines=26..29,indent=0]
+----
 
 === Editing a debrief
 
@@ -38,6 +101,41 @@ ____
 
 xref:attachment$bdd/dcis/debrief-edit.feature[Feature File]
 
+==== Editing a debrief successfully
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/debrief-edit.feature[lines=7..11,indent=0]
+----
+
+==== Editing a debrief without permission
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/debrief-edit.feature[lines=14..17,indent=0]
+----
+
+==== Saving a debrief changed by another user
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/debrief-edit.feature[lines=20..25,indent=0]
+----
+
+==== Editing a debrief when the system fails
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/debrief-edit.feature[lines=28..31,indent=0]
+----
+
+==== Attempting to assign a debrief's faction independently
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/debrief-edit.feature[lines=34..37,indent=0]
+----
+
 === Listing debriefs
 
 [quote]
@@ -48,6 +146,34 @@ So that I can review mission outcomes
 ____
 
 xref:attachment$bdd/dcis/debrief-list.feature[Feature File]
+
+==== Listing permitted debriefs
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/debrief-list.feature[lines=7..13,indent=0]
+----
+
+==== Listing deleted debriefs
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/debrief-list.feature[lines=16..19,indent=0]
+----
+
+==== Viewing debrief tiles
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/debrief-list.feature[lines=22..29,indent=0]
+----
+
+==== Listing non-public debriefs without permission
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/debrief-list.feature[lines=32..35,indent=0]
+----
 
 === Undeleting a debrief
 
@@ -60,6 +186,34 @@ ____
 
 xref:attachment$bdd/dcis/debrief-undelete.feature[Feature File]
 
+==== Undeleting a debrief successfully
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/debrief-undelete.feature[lines=7..12,indent=0]
+----
+
+==== Undeleting a debrief without permission
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/debrief-undelete.feature[lines=15..18,indent=0]
+----
+
+==== Undeleting a debrief that does not exist
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/debrief-undelete.feature[lines=21..24,indent=0]
+----
+
+==== Undeleting a debrief when the system fails
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/debrief-undelete.feature[lines=27..31,indent=0]
+----
+
 === Viewing a debrief
 
 [quote]
@@ -70,3 +224,24 @@ So that I can review the mission outcome
 ____
 
 xref:attachment$bdd/dcis/debrief-view.feature[Feature File]
+
+==== Viewing a debrief successfully
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/debrief-view.feature[lines=7..11,indent=0]
+----
+
+==== Viewing a non-public debrief without permission
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/debrief-view.feature[lines=14..18,indent=0]
+----
+
+==== Viewing a debrief that does not exist
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/debrief-view.feature[lines=21..23,indent=0]
+----

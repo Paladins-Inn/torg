@@ -9,34 +9,146 @@ NOTE: Reports are messages to the head quarter about unplanned missions. You may
 
 [quote]
 ____
-As a commander, judge, or admin
+As a commander, orga, judge, or admin
 I want to report an unplanned mission to headquarters
 So that its outcome can contribute to the campaign
 ____
 
 xref:attachment$bdd/dcis/report-create.feature[Feature File]
 
+==== Creating a report successfully
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-create.feature[lines=7..13,indent=0]
+----
+
+==== Creating a report without permission
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-create.feature[lines=16..19,indent=0]
+----
+
+==== Creating a report with invalid data
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-create.feature[lines=22..25,indent=0]
+----
+
+==== Creating a report when the system fails
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-create.feature[lines=28..31,indent=0]
+----
+
+==== Handing in a report with an invalid faction selection
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-create.feature[lines=34..42,indent=0]
+----
+
 === Deleting a report
 
 [quote]
 ____
-As a report owner, judge, or admin
+As a report owner, orga, judge, or admin
 I want to delete a report
 So that it is no longer active
 ____
 
 xref:attachment$bdd/dcis/report-delete.feature[Feature File]
 
+==== Deleting a report successfully
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-delete.feature[lines=7..10,indent=0]
+----
+
+==== Deleting a report without permission
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-delete.feature[lines=13..16,indent=0]
+----
+
+==== Deleting a report that does not exist
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-delete.feature[lines=19..22,indent=0]
+----
+
+==== Deleting a report when the system fails
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-delete.feature[lines=25..28,indent=0]
+----
+
 === Editing a report
 
 [quote]
 ____
-As a report owner, judge, or admin
+As a report owner, orga, judge, or admin
 I want to edit a report
 So that the account of the unplanned mission is accurate
 ____
 
 xref:attachment$bdd/dcis/report-edit.feature[Feature File]
+
+==== Editing a report successfully
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-edit.feature[lines=7..11,indent=0]
+----
+
+==== Editing a report without permission
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-edit.feature[lines=14..17,indent=0]
+----
+
+==== Saving a report changed by another user
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-edit.feature[lines=20..25,indent=0]
+----
+
+==== Editing a report when the system fails
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-edit.feature[lines=28..31,indent=0]
+----
+
+==== Editing a report with an invalid faction selection
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-edit.feature[lines=34..43,indent=0]
+----
+
+==== Registering an operative from another faction for a report
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-edit.feature[lines=46..51,indent=0]
+----
+
+==== Approving a report registration from another faction
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-edit.feature[lines=54..58,indent=0]
+----
 
 === Listing reports
 
@@ -49,24 +161,101 @@ ____
 
 xref:attachment$bdd/dcis/report-list.feature[Feature File]
 
+==== Listing permitted reports
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-list.feature[lines=7..13,indent=0]
+----
+
+==== Listing deleted reports
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-list.feature[lines=16..19,indent=0]
+----
+
+==== Viewing report tiles
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-list.feature[lines=22..29,indent=0]
+----
+
+==== Listing non-public reports without permission
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-list.feature[lines=32..35,indent=0]
+----
+
 === Undeleting a report
 
 [quote]
 ____
-As a report owner, judge, or admin
+As a report owner, orga, judge, or admin
 I want to restore a deleted report
 So that the unplanned mission outcome is available again
 ____
 
 xref:attachment$bdd/dcis/report-undelete.feature[Feature File]
 
+==== Undeleting a report successfully
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-undelete.feature[lines=7..11,indent=0]
+----
+
+==== Undeleting a report without permission
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-undelete.feature[lines=14..17,indent=0]
+----
+
+==== Undeleting a report that does not exist
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-undelete.feature[lines=20..23,indent=0]
+----
+
+==== Undeleting a report when the system fails
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-undelete.feature[lines=26..30,indent=0]
+----
+
 === Viewing a report
 
 [quote]
 ____
-As a report owner, judge, or admin
+As a report owner, mission operator, orga, judge, or admin
 I want to view a report
 So that I can review an unplanned mission's outcome
 ____
 
 xref:attachment$bdd/dcis/report-view.feature[Feature File]
+
+==== Viewing a report successfully
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-view.feature[lines=7..11,indent=0]
+----
+
+==== Viewing a non-public report without permission
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-view.feature[lines=14..18,indent=0]
+----
+
+==== Viewing a report that does not exist
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-view.feature[lines=21..23,indent=0]
+----

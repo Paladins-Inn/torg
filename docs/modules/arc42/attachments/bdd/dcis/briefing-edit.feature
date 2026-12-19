@@ -8,6 +8,7 @@ Feature: Editing a briefing
     And the user is the commander of the mission or is an orga, judge, or admin
     When the user saves valid changes to the briefing
     Then the changes are saved
+    And the briefing retains exactly one existing faction assigned to its mission
     And any changed schedule is reflected in the briefing calendar
 
   Scenario: Editing a briefing without permission
@@ -33,6 +34,7 @@ Feature: Editing a briefing
   Scenario: Register an operative for a briefing as handler of that operative
     Given a user is logged in
     And the user is the handler of an operative
+    And the operative belongs to an existing faction
     And the handler is not blocked from registering operatives for this briefing
     And the commander and all handlers have active user profiles
     And neither user's user profile blacklist contains the other user
@@ -46,6 +48,7 @@ Feature: Editing a briefing
   commander of the mission
     Given a user is logged in
     And the user is the commander of the mission
+    And the operative belongs to an existing faction
     And the handler of the operative is not blocked from registering operatives for this briefing
     And the commander and all handlers have active user profiles
     And neither user's user profile blacklist contains the other user
@@ -58,6 +61,7 @@ Feature: Editing a briefing
   Scenario: Approve registration as handler of an operative
     Given a user is logged in
     And the user is the handler of an operative that is tentatively registered for a briefing
+    And the operative and briefing belong to the same faction
     And all session participants have active user profiles
     And no participant's user profile blacklist contains another session participant
     And no pair of session participants appears in the arbitration-blocklist
@@ -70,6 +74,7 @@ Feature: Editing a briefing
     Given a user is logged in
     And the user is the commander of the mission
     And an operative is tentatively registered for a briefing
+    And the operative and briefing belong to the same faction
     And all session participants have active user profiles
     And no participant's user profile blacklist contains another session participant
     And no pair of session participants appears in the arbitration-blocklist
@@ -110,9 +115,9 @@ Feature: Editing a briefing
     Then the operative is no longer registered for the briefing
     And the commander of the mission is notified of that removal
     
-  Scenario: Remove registration of an operative as judge or admin
+  Scenario: Remove registration of an operative as an orga, judge, or admin
     Given a user is logged in
-    And the user is a judge or admin
+    And the user is an orga, judge, or admin
     And an operative is registered for a briefing
     When the user removes the registration of that operative
     Then the operative is no longer registered for the briefing
@@ -174,6 +179,7 @@ Feature: Editing a briefing
     And no user's blacklist contains another session participant
     And no pair of session participants appears in the arbitration-blocklist
     And no participating handler is blocked from the briefing
+    And every operative matches the briefing's faction or has explicit commander approval of its mismatch note
     When the user saves the gaming session's schedule for the briefing
     Then the schedule is saved
 
@@ -192,3 +198,41 @@ Feature: Editing a briefing
     When the user attempts to register the operative for the briefing
     Then the user receives an error message explaining that registration is blocked
     And no tentative registration is created
+
+  Scenario Outline: Reviewing a registration from another faction
+    Given a user is logged in as the <reviewer> of the briefing registration
+    And the operative and briefing belong to different factions
+    And the operative has a tentative registration
+    And all other registration and blocking checks pass
+    When the user reviews the special note identifying both factions
+    And the user confirms the registration
+    Then the registration has the state <state>
+    And only explicit approval by the briefing's commander authorises cross-faction participation
+
+    Examples:
+      | reviewer  | state     |
+      | handler   | tentative |
+      | commander | approved  |
+
+  Scenario Outline: Editing a briefing with an invalid faction selection
+    Given a user is logged in as the commander of the mission
+    And the mission has the following assigned factions:
+      | faction |
+      | alpha   |
+      | bravo   |
+    When the user saves the briefing with <selection>
+    Then the user receives a faction-validation error and the briefing remains unchanged
+
+    Examples:
+      | selection                           |
+      | no faction                          |
+      | more than one faction               |
+      | a faction that does not exist       |
+      | an existing faction not in the list |
+
+  Scenario: Scheduling with an unapproved faction mismatch
+    Given a user is logged in as the commander of the mission
+    And an operative from another faction has a tentative briefing registration
+    And all other scheduling and blocking checks pass
+    When the user schedules the operative as a participant
+    Then the user receives an approval-required error and the schedule remains unchanged

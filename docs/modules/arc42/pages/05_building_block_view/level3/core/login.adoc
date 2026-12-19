@@ -11,3 +11,38 @@ So that I can access the system's features
 ____
 
 xref:attachment$bdd/shared/oidc-login.feature[Feature File]
+
+=== Successful login with valid OIDC credentials
+
+[source,gherkin]
+----
+include::attachment$bdd/shared/oidc-login.feature[lines=7..11,indent=0]
+----
+
+=== Unsuccessful login due to invalid OIDC credentials during a session
+
+[source,gherkin]
+----
+include::attachment$bdd/shared/oidc-login.feature[lines=15..18,indent=0]
+----
+
+=== Unsucessful login due to invalid OIDC credentials without a session
+
+[source,gherkin]
+----
+include::attachment$bdd/shared/oidc-login.feature[lines=22..25,indent=0]
+----
+
+=== Unsuccessful login due to insufficient permissions
+
+[source,gherkin]
+----
+include::attachment$bdd/shared/oidc-login.feature[lines=28..32,indent=0]
+----
+
+=== Accessing a protected page while being logged in
+
+[source,gherkin]
+----
+include::attachment$bdd/shared/oidc-login.feature[lines=35..38,indent=0]
+----

@@ -23,7 +23,7 @@ package "Operative Lifecycle" as OperativeCases {
   Retire -[hidden]down- Reactivate
   Reactivate -[hidden]down- Delete
 
-  rectangle "The handler edits only their own operative.\nEditable fields: name, description,\nportrait, cosm, and occupation.\nXP and internal notes require orga/admin.\nAll actions use the selected faction." as EditInfo
+  rectangle "The handler edits only their own operative.\nEditable fields: name, description,\nportrait, cosm, and occupation.\nXP changes require orga/admin.\nPublic campaign notes are separate documents.\nOperative actions use the selected faction." as EditInfo
   EditInfo .right. Edit
 
   rectangle "Deletion removes personal operative data\nand retires the operative.\nHistory and faction remain.\nReactivation does not restore removed data." as DeleteInfo
@@ -32,21 +32,51 @@ package "Operative Lifecycle" as OperativeCases {
   rectangle "An operative is managed by a handler.\nThe operative is not a DCIS user role.\nOperative data is separate from the user profile.\nEvery write requires the handler to log in." as HandlerInfo
 }
 
-package "Briefing Registrations" as RegistrationCases {
-  usecase "Register own operative\nfor a briefing" as Register
+package "Activity Registrations" as RegistrationCases {
+  usecase "Register own operative\nfor a briefing, note, or report" as Register
   usecase "Approve or deny\nregistration of own operative" as Respond
   usecase "Remove own operative's\nbriefing registration" as Withdraw
 
   Register -[hidden]right- Respond
   Respond -[hidden]right- Withdraw
 
-  rectangle "Registration is tentative until approved.\nAll participants need active user profiles.\nUser blacklists, the arbitration-blocklist,\nand briefing-specific handler blocks apply.\nRestrictions are checked again on approval.\nThe commander is notified of the handler's actions." as RegisterInfo
+  rectangle "Briefing registration is tentative until approved.\nAll participants need active user profiles.\nUser blacklists, the arbitration-blocklist,\nand briefing-specific handler blocks apply.\nRestrictions are checked again on approval.\nThe commander is notified of the handler's actions." as RegisterInfo
   Register .down. RegisterInfo
+
+  rectangle "Operatives need an assigned faction.\nA mismatch permits tentative registration with a special note.\nThe activity's commander must explicitly approve\ncross-faction participation after reviewing that note.\nHandler confirmation alone cannot approve a mismatch.\nOther participation and blocking rules remain in force." as FactionRegistrationInfo
+  Register .up. FactionRegistrationInfo
 }
 
+package "Faction Membership" as FactionCases {
+  usecase "Register own operative\nwith a faction" as JoinFaction
+  usecase "Unregister own operative\nfrom its faction" as LeaveFaction
+  usecase "Transfer own operative\nto another faction" as TransferFaction
+
+  JoinFaction -[hidden]right- LeaveFaction
+  LeaveFaction -[hidden]right- TransferFaction
+
+  rectangle "Only the operative's handler manages membership.\nTransfers and unregistration reset existing\nbriefing registrations to tentative.\nThe briefing's commander must approve again." as FactionInfo
+  TransferFaction .down. FactionInfo
+}
+
+
+package "Public Campaign" as PublicCampaignCases {
+  usecase "Read public rumour notes\nas lists, tiles, or details" as PublicNotes
+  usecase "View the shared campaign\nand overlapping planning timelines" as PublicTimeline
+  usecase "View selected upcoming planning\nand published decision point ratings" as PublicDecisionPoints
+
+  PublicNotes -[hidden]down- PublicTimeline
+  PublicTimeline -[hidden]down- PublicDecisionPoints
+
+  rectangle "Anonymous and all logged-in users may read these records.\nNo operative or activity registration is required.\nUpcoming points show missions, timelines, and deadlines.\nNTO associations, drafts, and outcome analysis stay private.\nOnly orga users and admins manage or rate decision points." as PublicCampaignInfo
+  PublicTimeline .right. PublicCampaignInfo
+}
+
+Handler -[norank]- PublicCampaignCases
 Handler -[norank]- BrowseCases
 Handler -[norank]- OperativeCases
 Handler -[norank]- RegistrationCases
+Handler -[norank]- FactionCases
 
 Handler -[hidden]up- Browse
 Handler -[hidden]left- Retire

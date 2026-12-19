@@ -27,3 +27,30 @@ Feature: Creating a mission
     And the user is an orga, judge, or admin
     When the user creates the mission and the operation fails
     Then the user receives an error message and no partial mission is saved
+
+  Scenario Outline: Creating a mission with faction assignments as an orga or admin
+    Given a user is logged in as <role>
+    And the mission data is valid and its identifier is not already used
+    And factions alpha and bravo exist
+    When the user creates a mission with the following faction assignments:
+      | faction |
+      | alpha   |
+      | bravo   |
+    Then the mission is created with exactly those faction assignments
+
+    Examples:
+      | role  |
+      | orga  |
+      | admin |
+
+  Scenario Outline: Creating a mission with faction assignments without orga or admin permission
+    Given a user is logged in as <role> and is neither an orga nor an admin
+    When the user creates a mission with the following faction assignments:
+      | faction |
+      | alpha   |
+      | bravo   |
+    Then access is denied and no mission or faction assignments are created
+
+    Examples:
+      | role  |
+      | judge |

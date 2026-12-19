@@ -7,8 +7,10 @@ Feature: Creating a debrief
     Given a user is logged in
     And the user is the commander of the mission or is an orga, judge, or admin
     And the debrief data is valid
+    And the debrief identifies its briefing
     When the user creates the debrief
     Then the debrief is saved and linked to the mission
+    And the debrief inherits exactly the faction assigned to its briefing
 
   Scenario: Creating a debrief without permission
     Given a user is logged in
@@ -27,3 +29,15 @@ Feature: Creating a debrief
     And the user is the commander of the mission or is an orga, judge, or admin
     When the user creates the debrief and the operation fails
     Then the user receives an error message and no partial debrief is saved
+
+  Scenario Outline: Creating a debrief with an invalid briefing or faction
+    Given a user is logged in as the commander of the mission
+    When the user creates a debrief with <invalid_data>
+    Then the user receives validation errors and no debrief is created
+
+    Examples:
+      | invalid_data                                  |
+      | no related briefing                           |
+      | a briefing that does not exist                |
+      | a briefing without an assigned faction        |
+      | a faction different from the briefing's faction |

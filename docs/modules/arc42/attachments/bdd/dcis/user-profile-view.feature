@@ -24,6 +24,7 @@ Feature: Viewing a user profile
       | handler   |
       | commander |
       | judge     |
+      | orga      |
       | admin     |
 
   Scenario: Viewing another user's profile as a judge or admin

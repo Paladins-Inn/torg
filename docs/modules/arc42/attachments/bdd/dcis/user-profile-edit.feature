@@ -16,6 +16,7 @@ Feature: Editing a user profile
       | handler   |
       | commander |
       | judge     |
+      | orga      |
       | admin     |
 
   Scenario: Editing another user's profile as a judge or admin
@@ -61,6 +62,7 @@ Feature: Editing a user profile
       | handler   |
       | commander |
       | judge     |
+      | orga      |
       | admin     |
 
   Scenario: Removing a user from the shared blacklist

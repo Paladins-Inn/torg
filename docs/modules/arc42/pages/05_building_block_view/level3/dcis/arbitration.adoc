@@ -5,18 +5,92 @@ An arbitration can link a user pair to the shared blocklist to keep them out of 
 Every judge and admin may add or remove these entries.
 Other arbitration changes still require the preceding judge or an admin.
 
+== Arbitration Workflow
+
+Arbitration is a separate process, not a task within the mission workflow.
+The message end events in the
+xref:05_building_block_view/level3/dcis/mission.adoc[Mission Workflow] request a new case.
+Requests about reports, judges, or arbitration-blocklist entries may also start independently.
+The Handler/Commander swimlane shows eligible requests in a separate pool.
+A message flow carries these requests to the arbitration process.
+Other eligible parties and Orga may also request a case.
+Separate Judge and Admin swimlanes show case-editing responsibilities without changing their permissions.
+
+.Independent Arbitration (BPMN)
+[bpmn, dcis-arbitration-workflow, svg]
+----
+include::attachment$bpmn/dcis/arbitration-workflow.bpmn[]
+----
+
+xref:attachment$bpmn/dcis/arbitration-workflow.bpmn[BPMN Model]
+
+An eligible judge is assigned automatically; manual assignment remains Admin-only.
+The preceding Judge concludes a case, while Admin deletion marks it as deleted.
+A challenge to a judge or blocklist entry creates another case without concluding the original arbitration.
+Non-interrupting events on both case-handling tasks show this separation.
+The diagram describes the feature specifications, not an implemented workflow engine.
+
 == Features
 
 === Creating an arbitration
 
 [quote]
 ____
-As a user involved in a conflict
+As a user involved in a conflict or an orga managing the campaign
 I want to request an arbitration
 So that a judge can decide the conflict
 ____
 
 xref:attachment$bdd/dcis/arbitration-create.feature[Feature File]
+
+==== The handler of an operator challenges the debrief or report of a commander
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/arbitration-create.feature[lines=7..12,indent=0]
+----
+
+==== User challenges a judge
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/arbitration-create.feature[lines=15..19,indent=0]
+----
+
+==== Starting any available arbitration type as an orga
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/arbitration-create.feature[lines=22..36,indent=0]
+----
+
+==== Starting an arbitration anonymously
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/arbitration-create.feature[lines=39..41,indent=0]
+----
+
+==== Starting an arbitration about an unknown target as an orga
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/arbitration-create.feature[lines=44..46,indent=0]
+----
+
+==== Starting an arbitration as an orga when the system fails
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/arbitration-create.feature[lines=49..51,indent=0]
+----
+
+==== User challenges a judge managed blocklist entry
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/arbitration-create.feature[lines=54..59,indent=0]
+----
 
 === Deleting an arbitration
 
@@ -29,6 +103,41 @@ ____
 
 xref:attachment$bdd/dcis/arbitration-delete.feature[Feature File]
 
+==== Deleting an arbitration successfully as preceding judge
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/arbitration-delete.feature[lines=7..11,indent=0]
+----
+
+==== Deleting an arbitration successfully as admin
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/arbitration-delete.feature[lines=14..18,indent=0]
+----
+
+==== Deleting an arbitration without permission
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/arbitration-delete.feature[lines=21..24,indent=0]
+----
+
+==== Deleting an arbitration that does not exist
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/arbitration-delete.feature[lines=27..30,indent=0]
+----
+
+==== Deleting an arbitration when the system fails
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/arbitration-delete.feature[lines=33..36,indent=0]
+----
+
 === Editing an arbitration
 
 [quote]
@@ -39,6 +148,69 @@ So that I can record the handling of the conflict
 ____
 
 xref:attachment$bdd/dcis/arbitration-edit.feature[Feature File]
+
+==== Editing an arbitration successfully
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/arbitration-edit.feature[lines=7..10,indent=0]
+----
+
+==== Editing an arbitration without permission
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/arbitration-edit.feature[lines=13..16,indent=0]
+----
+
+==== Saving an arbitration changed by another user
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/arbitration-edit.feature[lines=19..24,indent=0]
+----
+
+==== Editing an arbitration when the system fails
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/arbitration-edit.feature[lines=27..30,indent=0]
+----
+
+==== Adding a user pair to the blocklist as a judge
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/arbitration-edit.feature[lines=33..41,indent=0]
+----
+
+==== Removing a user pair from the blocklist as another judge
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/arbitration-edit.feature[lines=44..50,indent=0]
+----
+
+==== Changing the arbitration-blocklist without permission
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/arbitration-edit.feature[lines=53..57,indent=0]
+----
+
+==== Changing the arbitration-blocklist when the system fails
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/arbitration-edit.feature[lines=60..63,indent=0]
+----
+
+==== Adding a user pair without an arbitration
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/arbitration-edit.feature[lines=66..70,indent=0]
+----
 
 === Listing arbitrations
 
@@ -51,6 +223,48 @@ ____
 
 xref:attachment$bdd/dcis/arbitration-list.feature[Feature File]
 
+==== Listing arbitrations as a judge or admin
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/arbitration-list.feature[lines=7..10,indent=0]
+----
+
+==== Listing deleted arbitrations
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/arbitration-list.feature[lines=13..16,indent=0]
+----
+
+==== Listing arbitrations as a user
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/arbitration-list.feature[lines=19..23,indent=0]
+----
+
+==== Viewing arbitration tiles as a judge or admin
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/arbitration-list.feature[lines=26..30,indent=0]
+----
+
+==== Viewing deleted arbitration tiles
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/arbitration-list.feature[lines=33..37,indent=0]
+----
+
+==== Viewing arbitration tiles as a user
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/arbitration-list.feature[lines=40..46,indent=0]
+----
+
 === Undeleting an arbitration
 
 [quote]
@@ -62,6 +276,34 @@ ____
 
 xref:attachment$bdd/dcis/arbitration-undelete.feature[Feature File]
 
+==== Undeleting an arbitration successfully
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/arbitration-undelete.feature[lines=7..11,indent=0]
+----
+
+==== Undeleting an arbitration without permission
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/arbitration-undelete.feature[lines=14..17,indent=0]
+----
+
+==== Undeleting an arbitration that does not exist
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/arbitration-undelete.feature[lines=20..23,indent=0]
+----
+
+==== Undeleting an arbitration when the system fails
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/arbitration-undelete.feature[lines=26..30,indent=0]
+----
+
 === Viewing an arbitration
 
 [quote]
@@ -72,3 +314,24 @@ So that I can follow the conflict and its decision
 ____
 
 xref:attachment$bdd/dcis/arbitration-view.feature[Feature File]
+
+==== Viewing an arbitration successfully
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/arbitration-view.feature[lines=7..11,indent=0]
+----
+
+==== Viewing an arbitration without permission
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/arbitration-view.feature[lines=14..17,indent=0]
+----
+
+==== Viewing an arbitration that does not exist
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/arbitration-view.feature[lines=20..23,indent=0]
+----

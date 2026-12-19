@@ -1,0 +1,207 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  id="DecisionPointDefinitions" targetNamespace="https://paladins-inn.de/dcis/campaign">
+  <bpmn:collaboration id="CampaignCollaboration">
+    <bpmn:participant id="DecisionPointPool" name="Decision Point" processRef="DecisionPointProcess"/>
+  </bpmn:collaboration>
+  <bpmn:process id="DecisionPointProcess" name="Decision Point Planning and Rating" isExecutable="false">
+    <bpmn:documentation>Independent planning, scoped outcome review, and rating of decision points with public planning data and secret NTO associations.</bpmn:documentation>
+    <bpmn:laneSet id="CampaignLanes">
+      <bpmn:lane id="OrgaLane" name="Orga or Admin">
+        <bpmn:flowNodeRef>Start</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>CreatePoint</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>AssignActivities</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>ReviewOutcomes</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>FormulateRating</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="SystemLane" name="System">
+        <bpmn:flowNodeRef>PublishPlanning</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Deadline</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>ValidateRating</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>ValidRating</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>PublishRating</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>ShowErrors</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="Start" name="Planning needed">
+      <bpmn:outgoing>Flow1</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="CreatePoint" name="Create unrated point: faction scope, planning timeline, and deadline">
+      <bpmn:incoming>Flow1</bpmn:incoming>
+      <bpmn:outgoing>Flow2</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="AssignActivities" name="Optionally preassign in-scope missions and secretly link rumour notes">
+      <bpmn:incoming>Flow2</bpmn:incoming>
+      <bpmn:outgoing>Flow3</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="PublishPlanning" name="Publish selected planning data, mission links, and deadline">
+      <bpmn:incoming>Flow3</bpmn:incoming>
+      <bpmn:outgoing>Flow4</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:intermediateCatchEvent id="Deadline" name="Deadline reached">
+      <bpmn:incoming>Flow4</bpmn:incoming>
+      <bpmn:outgoing>Flow5</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="DeadlineTimer">
+        <bpmn:timeDate xsi:type="bpmn:tFormalExpression">decisionPointDeadline</bpmn:timeDate>
+      </bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:userTask id="ReviewOutcomes" name="Review available in-scope outcomes or use independent judgement">
+      <bpmn:documentation>Reported outcomes inform but do not bind judgement. Rating is allowed without reports.</bpmn:documentation>
+      <bpmn:incoming>Flow5</bpmn:incoming>
+      <bpmn:outgoing>Flow6</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="FormulateRating" name="Formulate world history text and assign XP to involved in-scope factions">
+      <bpmn:incoming>Flow6</bpmn:incoming>
+      <bpmn:incoming>Flow12</bpmn:incoming>
+      <bpmn:outgoing>Flow7</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="ValidateRating" name="Validate published text, XP amounts, and faction scope">
+      <bpmn:incoming>Flow7</bpmn:incoming>
+      <bpmn:outgoing>Flow8</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="ValidRating" name="Valid?" default="Flow10">
+      <bpmn:incoming>Flow8</bpmn:incoming>
+      <bpmn:outgoing>Flow9</bpmn:outgoing>
+      <bpmn:outgoing>Flow10</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="PublishRating" name="Save text and XP together; publish rated point">
+      <bpmn:incoming>Flow9</bpmn:incoming>
+      <bpmn:outgoing>Flow11</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="ShowErrors" name="Show errors; keep point unrated with no partial publication">
+      <bpmn:incoming>Flow10</bpmn:incoming>
+      <bpmn:outgoing>Flow12</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="End" name="Rating published">
+      <bpmn:incoming>Flow11</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow1" sourceRef="Start" targetRef="CreatePoint"/>
+    <bpmn:sequenceFlow id="Flow2" sourceRef="CreatePoint" targetRef="AssignActivities"/>
+    <bpmn:sequenceFlow id="Flow3" sourceRef="AssignActivities" targetRef="PublishPlanning"/>
+    <bpmn:sequenceFlow id="Flow4" sourceRef="PublishPlanning" targetRef="Deadline"/>
+    <bpmn:sequenceFlow id="Flow5" sourceRef="Deadline" targetRef="ReviewOutcomes"/>
+    <bpmn:sequenceFlow id="Flow6" sourceRef="ReviewOutcomes" targetRef="FormulateRating"/>
+    <bpmn:sequenceFlow id="Flow7" sourceRef="FormulateRating" targetRef="ValidateRating"/>
+    <bpmn:sequenceFlow id="Flow8" sourceRef="ValidateRating" targetRef="ValidRating"/>
+    <bpmn:sequenceFlow id="Flow9" name="Yes" sourceRef="ValidRating" targetRef="PublishRating">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">ratingIsValid</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow10" name="No" sourceRef="ValidRating" targetRef="ShowErrors"/>
+    <bpmn:sequenceFlow id="Flow11" sourceRef="PublishRating" targetRef="End"/>
+    <bpmn:sequenceFlow id="Flow12" sourceRef="ShowErrors" targetRef="FormulateRating"/>
+    <bpmn:textAnnotation id="Concurrency">
+      <bpmn:text>One process instance per decision point. Timelines may overlap and deadlines may coincide; ratings and faction scopes remain independent.</bpmn:text>
+    </bpmn:textAnnotation>
+    <bpmn:textAnnotation id="Privacy">
+      <bpmn:text>Public: selected planning data and missions. Secret: NTO links, draft text, and outcome analysis. Scope: one, several, or all factions. Reports are optional evidence; no automatic XP or rating at the deadline.</bpmn:text>
+    </bpmn:textAnnotation>
+    <bpmn:association id="ConcurrencyAssociation" sourceRef="Concurrency" targetRef="CreatePoint"/>
+    <bpmn:association id="PrivacyAssociation" sourceRef="PublishPlanning" targetRef="Privacy"/>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="DecisionPointDiagram">
+    <bpmndi:BPMNPlane id="DecisionPointPlane" bpmnElement="CampaignCollaboration">
+      <bpmndi:BPMNShape id="PoolShape" bpmnElement="DecisionPointPool" isHorizontal="true">
+        <dc:Bounds x="20" y="60" width="1260" height="560"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="OrgaShape" bpmnElement="OrgaLane" isHorizontal="true">
+        <dc:Bounds x="50" y="60" width="1230" height="270"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="SystemShape" bpmnElement="SystemLane" isHorizontal="true">
+        <dc:Bounds x="50" y="330" width="1230" height="290"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="StartShape" bpmnElement="Start">
+        <dc:Bounds x="90" y="122" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="CreateShape" bpmnElement="CreatePoint">
+        <dc:Bounds x="140" y="105" width="180" height="70"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="AssignShape" bpmnElement="AssignActivities">
+        <dc:Bounds x="350" y="105" width="180" height="70"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="PlanningShape" bpmnElement="PublishPlanning">
+        <dc:Bounds x="380" y="380" width="180" height="70"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="DeadlineShape" bpmnElement="Deadline">
+        <dc:Bounds x="620" y="395" width="40" height="40"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ReviewShape" bpmnElement="ReviewOutcomes">
+        <dc:Bounds x="800" y="105" width="180" height="70"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="FormulateShape" bpmnElement="FormulateRating">
+        <dc:Bounds x="1010" y="105" width="200" height="70"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ValidateShape" bpmnElement="ValidateRating">
+        <dc:Bounds x="1030" y="380" width="180" height="70"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GatewayShape" bpmnElement="ValidRating" isMarkerVisible="true">
+        <dc:Bounds x="900" y="470" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="PublishShape" bpmnElement="PublishRating">
+        <dc:Bounds x="620" y="520" width="200" height="65"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ErrorsShape" bpmnElement="ShowErrors">
+        <dc:Bounds x="1030" y="520" width="180" height="65"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndShape" bpmnElement="End">
+        <dc:Bounds x="542" y="535" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ConcurrencyShape" bpmnElement="Concurrency">
+        <dc:Bounds x="80" y="10" width="1160" height="35"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="PrivacyShape" bpmnElement="Privacy">
+        <dc:Bounds x="90" y="480" width="410" height="105"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Edge1" bpmnElement="Flow1">
+        <di:waypoint x="126" y="140"/><di:waypoint x="140" y="140"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge2" bpmnElement="Flow2">
+        <di:waypoint x="320" y="140"/><di:waypoint x="350" y="140"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge3" bpmnElement="Flow3">
+        <di:waypoint x="440" y="175"/><di:waypoint x="440" y="380"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge4" bpmnElement="Flow4">
+        <di:waypoint x="560" y="415"/><di:waypoint x="620" y="415"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge5" bpmnElement="Flow5">
+        <di:waypoint x="660" y="415"/><di:waypoint x="710" y="415"/>
+        <di:waypoint x="710" y="140"/><di:waypoint x="800" y="140"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge6" bpmnElement="Flow6">
+        <di:waypoint x="980" y="140"/><di:waypoint x="1010" y="140"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge7" bpmnElement="Flow7">
+        <di:waypoint x="1110" y="175"/><di:waypoint x="1110" y="380"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge8" bpmnElement="Flow8">
+        <di:waypoint x="1030" y="415"/><di:waypoint x="925" y="415"/><di:waypoint x="925" y="470"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge9" bpmnElement="Flow9">
+        <di:waypoint x="925" y="520"/><di:waypoint x="925" y="552"/><di:waypoint x="820" y="552"/>
+        <bpmndi:BPMNLabel><dc:Bounds x="880" y="535" width="30" height="15"/></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge10" bpmnElement="Flow10">
+        <di:waypoint x="950" y="495"/><di:waypoint x="1120" y="495"/><di:waypoint x="1120" y="520"/>
+        <bpmndi:BPMNLabel><dc:Bounds x="990" y="478" width="30" height="15"/></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge11" bpmnElement="Flow11">
+        <di:waypoint x="620" y="552"/><di:waypoint x="578" y="552"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge12" bpmnElement="Flow12">
+        <di:waypoint x="1210" y="552"/><di:waypoint x="1250" y="552"/>
+        <di:waypoint x="1250" y="140"/><di:waypoint x="1210" y="140"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="ConcurrentEdge" bpmnElement="ConcurrencyAssociation">
+        <di:waypoint x="230" y="45"/><di:waypoint x="230" y="105"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="PrivacyEdge" bpmnElement="PrivacyAssociation">
+        <di:waypoint x="400" y="450"/><di:waypoint x="400" y="480"/>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

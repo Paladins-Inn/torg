@@ -8,6 +8,7 @@ Feature: Editing a debrief
     And the user is the commander of the mission or is an orga, judge, or admin
     When the user saves valid changes to the debrief
     Then the changes are saved
+    And the debrief's faction remains derived from its briefing
 
   Scenario: Editing a debrief without permission
     Given a user is logged in
@@ -28,3 +29,9 @@ Feature: Editing a debrief
     And the user is the commander of the mission or is an orga, judge, or admin
     When the user saves changes and the operation fails
     Then the user receives an error message and the debrief remains unchanged
+
+  Scenario: Attempting to assign a debrief's faction independently
+    Given a user is logged in as the commander of the mission
+    And the debrief belongs to a briefing with faction alpha
+    When the user saves the debrief with faction bravo
+    Then the user receives a faction-validation error and the debrief remains unchanged

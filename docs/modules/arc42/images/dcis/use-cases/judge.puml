@@ -50,6 +50,9 @@ package "Campaign Records" as CampaignCases {
   rectangle "Management covers creation, viewing, editing,\ndeletion, and restoration.\nLists and tiles may include deleted records." as MissionsInfo
   Missions .right. MissionsInfo
 
+  rectangle "Briefings and reports require exactly one faction.\nDebriefs inherit their briefing's faction.\nOrga users and admins manage faction assignments for\nmissions and notes to operatives.\nThe judge role alone cannot approve cross-faction participation.\nDecision points are public; only orga users and admins change them." as FactionInfo
+  Reports .left. FactionInfo
+
   rectangle "The handler and commander are notified.\nThe handler is blocked from registering\nany operatives for that briefing." as RemoveRegistrationInfo
   RemoveRegistration .right. RemoveRegistrationInfo
 
@@ -72,9 +75,23 @@ package "User Profiles" as ProfileCases {
   rectangle "User profiles for all roles may\nbe viewed, edited, deactivated, and restored.\nRole-specific fields follow the profile owner's roles.\nEach user has one user profile and one blacklist." as ProfilesInfo
   ProfilesInfo .down. Profiles
 
-  rectangle "Privileged actions require login.\nInternal operative notes remain orga/admin-only.\nUser profile changes do not grant roles." as JudgeInfo
+  rectangle "Privileged actions require login.\nCampaign rumour notes are public.\nOnly orga users and admins may change them.\nUser profile changes do not grant roles." as JudgeInfo
 }
 
+
+package "Public Campaign" as PublicCampaignCases {
+  usecase "Read public rumour notes\nas lists, tiles, or details" as PublicNotes
+  usecase "View the shared campaign\nand overlapping planning timelines" as PublicTimeline
+  usecase "View selected upcoming planning\nand published decision point ratings" as PublicDecisionPoints
+
+  PublicNotes -[hidden]down- PublicTimeline
+  PublicTimeline -[hidden]down- PublicDecisionPoints
+
+  rectangle "Anonymous and all logged-in users may read these records.\nNo operative or activity registration is required.\nUpcoming points show missions, timelines, and deadlines.\nNTO associations, drafts, and outcome analysis stay private.\nOnly orga users and admins manage or rate decision points." as PublicCampaignInfo
+  PublicTimeline .right. PublicCampaignInfo
+}
+
+Judge -[norank]- PublicCampaignCases
 Judge -[norank]- ArbitrationCases
 Judge -[norank]- CampaignCases
 Judge -[norank]- ProfileCases

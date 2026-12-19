@@ -1,0 +1,341 @@
+<?xml version='1.0' encoding='utf-8'?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="MissionDefinitions" targetNamespace="https://paladins-inn.de/dcis/mission">
+  <bpmn:message id="ArbitrationRequest" name="Arbitration requested" />
+  <bpmn:collaboration id="MissionCollaboration">
+    <bpmn:participant id="MissionPool" name="Mission and Briefing" processRef="MissionProcess" />
+  </bpmn:collaboration>
+  <bpmn:process id="MissionProcess" name="Mission, Briefing, Participation, and Debrief" isExecutable="false">
+    <bpmn:documentation>The mission remains a separate record. Arbitration requests end their flow path and start a separate case; they do not delete the mission or other registrations.</bpmn:documentation>
+    <bpmn:laneSet id="MissionLanes">
+      <bpmn:lane id="OrgaLane" name="Orga / Admin">
+        <bpmn:flowNodeRef>Start</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>CreateMission</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>AssignFactions</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="CommanderLane" name="Commander">
+        <bpmn:flowNodeRef>CreateBriefing</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>ReviewParticipation</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Schedule</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Play</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>CreateDebrief</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="HandlerOperatorLane" name="Handler / Operator">
+        <bpmn:flowNodeRef>RegisterConfirm</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>ReviewDebrief</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>ChallengeOutcome</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="SystemLane" name="System">
+        <bpmn:flowNodeRef>CheckParticipants</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Allowed</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>ChallengeBlocklist</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Blocked</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>BlocklistArbitration</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>OutcomeArbitration</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="Start" name="Mission planned">
+      <bpmn:outgoing>Flow1</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="CreateMission" name="Create the mission">
+      <bpmn:documentation>Orga, Judge, or Admin may create a mission. The diagram shows the normal Orga/Admin planning path.</bpmn:documentation>
+      <bpmn:incoming>Flow1</bpmn:incoming>
+      <bpmn:outgoing>Flow2</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="AssignFactions" name="Orga/Admin assigns mission factions">
+      <bpmn:incoming>Flow2</bpmn:incoming>
+      <bpmn:outgoing>Flow3</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="CreateBriefing" name="Commander creates a briefing and selects one mission faction">
+      <bpmn:incoming>Flow3</bpmn:incoming>
+      <bpmn:outgoing>Flow4</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="RegisterConfirm" name="Handler registers operators tentatively and confirms matching-faction participation">
+      <bpmn:documentation>The diagram shows Handler-led registration. Commander registration remains permitted. Matching-faction confirmation follows the existing rules. Handler confirmation alone does not approve a faction mismatch.</bpmn:documentation>
+      <bpmn:incoming>Flow4</bpmn:incoming>
+      <bpmn:outgoing>Flow5</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="ReviewParticipation" name="Review participation; give additional approval when required">
+      <bpmn:documentation>Matching-faction Handler confirmation remains sufficient. Cross-faction participation requires the Commander's explicit approval after reviewing the mismatch note. Membership changes reset briefing registrations to tentative and require Commander reapproval.</bpmn:documentation>
+      <bpmn:incoming>Flow5</bpmn:incoming>
+      <bpmn:outgoing>Flow17</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="CheckParticipants" name="Recheck profile, blocking, and faction approval restrictions">
+      <bpmn:incoming>Flow17</bpmn:incoming>
+      <bpmn:outgoing>Flow6</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="Allowed" name="Allowed?" default="Flow8">
+      <bpmn:incoming>Flow6</bpmn:incoming>
+      <bpmn:outgoing>Flow7</bpmn:outgoing>
+      <bpmn:outgoing>Flow8</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="Schedule" name="Commander schedules the session">
+      <bpmn:documentation>Orga, Judge, and Admin may also schedule; participant restrictions still apply.</bpmn:documentation>
+      <bpmn:incoming>Flow7</bpmn:incoming>
+      <bpmn:outgoing>Flow9</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:task id="Play" name="Commander and participants play the session">
+      <bpmn:incoming>Flow9</bpmn:incoming>
+      <bpmn:outgoing>Flow10</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:userTask id="CreateDebrief" name="Commander creates a debrief inheriting the briefing faction">
+      <bpmn:documentation>Orga, Judge, and Admin may also create the debrief under the existing permissions.</bpmn:documentation>
+      <bpmn:incoming>Flow10</bpmn:incoming>
+      <bpmn:outgoing>Flow11</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="ReviewDebrief" name="Review the debrief; an eligible handler or Orga may challenge it">
+      <bpmn:incoming>Flow11</bpmn:incoming>
+      <bpmn:outgoing>Flow12</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="ChallengeOutcome" name="Challenge?" default="Flow14">
+      <bpmn:incoming>Flow12</bpmn:incoming>
+      <bpmn:outgoing>Flow13</bpmn:outgoing>
+      <bpmn:outgoing>Flow14</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="ChallengeBlocklist" name="Blocklist challenge?" default="Flow16">
+      <bpmn:documentation>Only an eligible listed user or Orga may challenge an arbitration-blocklist entry. A personal blacklist or an unapproved registration is not a new arbitration target.</bpmn:documentation>
+      <bpmn:incoming>Flow8</bpmn:incoming>
+      <bpmn:outgoing>Flow15</bpmn:outgoing>
+      <bpmn:outgoing>Flow16</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="End" name="Debrief recorded">
+      <bpmn:incoming>Flow14</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:endEvent id="Blocked" name="Participation blocked">
+      <bpmn:incoming>Flow16</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:endEvent id="BlocklistArbitration" name="Arbitration requested">
+      <bpmn:incoming>Flow15</bpmn:incoming>
+      <bpmn:messageEventDefinition id="BlocklistRequestMessage" messageRef="ArbitrationRequest" />
+    </bpmn:endEvent>
+    <bpmn:endEvent id="OutcomeArbitration" name="Arbitration requested">
+      <bpmn:incoming>Flow13</bpmn:incoming>
+      <bpmn:messageEventDefinition id="OutcomeRequestMessage" messageRef="ArbitrationRequest" />
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow1" sourceRef="Start" targetRef="CreateMission" />
+    <bpmn:sequenceFlow id="Flow2" sourceRef="CreateMission" targetRef="AssignFactions" />
+    <bpmn:sequenceFlow id="Flow3" sourceRef="AssignFactions" targetRef="CreateBriefing" />
+    <bpmn:sequenceFlow id="Flow4" sourceRef="CreateBriefing" targetRef="RegisterConfirm" />
+    <bpmn:sequenceFlow id="Flow5" sourceRef="RegisterConfirm" targetRef="ReviewParticipation" />
+    <bpmn:sequenceFlow id="Flow17" sourceRef="ReviewParticipation" targetRef="CheckParticipants" />
+    <bpmn:sequenceFlow id="Flow6" sourceRef="CheckParticipants" targetRef="Allowed" />
+    <bpmn:sequenceFlow id="Flow7" name="Yes" sourceRef="Allowed" targetRef="Schedule">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">participantsAllowed</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow8" name="No" sourceRef="Allowed" targetRef="ChallengeBlocklist" />
+    <bpmn:sequenceFlow id="Flow9" sourceRef="Schedule" targetRef="Play" />
+    <bpmn:sequenceFlow id="Flow10" sourceRef="Play" targetRef="CreateDebrief" />
+    <bpmn:sequenceFlow id="Flow11" sourceRef="CreateDebrief" targetRef="ReviewDebrief" />
+    <bpmn:sequenceFlow id="Flow12" sourceRef="ReviewDebrief" targetRef="ChallengeOutcome" />
+    <bpmn:sequenceFlow id="Flow13" name="Yes" sourceRef="ChallengeOutcome" targetRef="OutcomeArbitration">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">eligibleOutcomeChallenge</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow14" name="No" sourceRef="ChallengeOutcome" targetRef="End" />
+    <bpmn:sequenceFlow id="Flow15" name="Yes" sourceRef="ChallengeBlocklist" targetRef="BlocklistArbitration">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">eligibleBlocklistChallenge</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow16" name="No" sourceRef="ChallengeBlocklist" targetRef="Blocked" />
+    <bpmn:textAnnotation id="RegistrationStates">
+      <bpmn:text>New registrations are tentative. A faction mismatch needs explicit Commander approval of the special note. Membership changes reset registrations to tentative and require Commander reapproval. Handler confirmation alone does not approve a mismatch.</bpmn:text>
+    </bpmn:textAnnotation>
+    <bpmn:association id="StateAssociation" sourceRef="RegistrationStates" targetRef="RegisterConfirm" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="mission-workflow-diagram">
+    <bpmndi:BPMNPlane id="mission-workflow-plane" bpmnElement="MissionCollaboration">
+      <bpmndi:BPMNShape id="MissionPool-shape" bpmnElement="MissionPool" isHorizontal="true">
+        <dc:Bounds x="20" y="50" width="1380" height="1080" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="OrgaLane-shape" bpmnElement="OrgaLane" isHorizontal="true">
+        <dc:Bounds x="50" y="50" width="1350" height="190" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="CommanderLane-shape" bpmnElement="CommanderLane" isHorizontal="true">
+        <dc:Bounds x="50" y="240" width="1350" height="270" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="HandlerOperatorLane-shape" bpmnElement="HandlerOperatorLane" isHorizontal="true">
+        <dc:Bounds x="50" y="510" width="1350" height="230" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="SystemLane-shape" bpmnElement="SystemLane" isHorizontal="true">
+        <dc:Bounds x="50" y="740" width="1350" height="390" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Start-shape" bpmnElement="Start">
+        <dc:Bounds x="95" y="117" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="85" y="175" width="110" height="30" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="CreateMission-shape" bpmnElement="CreateMission">
+        <dc:Bounds x="155" y="100" width="180" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="AssignFactions-shape" bpmnElement="AssignFactions">
+        <dc:Bounds x="375" y="100" width="180" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="CreateBriefing-shape" bpmnElement="CreateBriefing">
+        <dc:Bounds x="120" y="280" width="190" height="85" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="RegisterConfirm-shape" bpmnElement="RegisterConfirm">
+        <dc:Bounds x="360" y="550" width="210" height="85" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ReviewParticipation-shape" bpmnElement="ReviewParticipation">
+        <dc:Bounds x="600" y="280" width="220" height="85" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="CheckParticipants-shape" bpmnElement="CheckParticipants">
+        <dc:Bounds x="380" y="830" width="200" height="85" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Allowed-shape" bpmnElement="Allowed">
+        <dc:Bounds x="630" y="840" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="690" y="830" width="100" height="30" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Schedule-shape" bpmnElement="Schedule">
+        <dc:Bounds x="900" y="280" width="180" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Play-shape" bpmnElement="Play">
+        <dc:Bounds x="1120" y="280" width="180" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="CreateDebrief-shape" bpmnElement="CreateDebrief">
+        <dc:Bounds x="1120" y="410" width="180" height="75" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ReviewDebrief-shape" bpmnElement="ReviewDebrief">
+        <dc:Bounds x="900" y="550" width="180" height="75" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ChallengeOutcome-shape" bpmnElement="ChallengeOutcome">
+        <dc:Bounds x="780" y="555" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="745" y="520" width="120" height="25" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ChallengeBlocklist-shape" bpmnElement="ChallengeBlocklist">
+        <dc:Bounds x="650" y="990" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="705" y="940" width="155" height="35" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End-shape" bpmnElement="End">
+        <dc:Bounds x="680" y="562" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="600" y="600" width="100" height="35" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Blocked-shape" bpmnElement="Blocked">
+        <dc:Bounds x="810" y="997" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BlocklistArbitration-shape" bpmnElement="BlocklistArbitration">
+        <dc:Bounds x="520" y="997" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="OutcomeArbitration-shape" bpmnElement="OutcomeArbitration">
+        <dc:Bounds x="787" y="780" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="RegistrationStates-shape" bpmnElement="RegistrationStates">
+        <dc:Bounds x="620" y="95" width="650" height="110" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow1-edge" bpmnElement="Flow1">
+        <di:waypoint x="131" y="135" />
+        <di:waypoint x="155" y="135" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow2-edge" bpmnElement="Flow2">
+        <di:waypoint x="335" y="135" />
+        <di:waypoint x="375" y="135" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow3-edge" bpmnElement="Flow3">
+        <di:waypoint x="465" y="170" />
+        <di:waypoint x="465" y="215" />
+        <di:waypoint x="215" y="215" />
+        <di:waypoint x="215" y="280" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow4-edge" bpmnElement="Flow4">
+        <di:waypoint x="215" y="365" />
+        <di:waypoint x="215" y="590" />
+        <di:waypoint x="360" y="590" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow5-edge" bpmnElement="Flow5">
+        <di:waypoint x="465" y="550" />
+        <di:waypoint x="465" y="400" />
+        <di:waypoint x="650" y="400" />
+        <di:waypoint x="650" y="365" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow17-edge" bpmnElement="Flow17">
+        <di:waypoint x="740" y="365" />
+        <di:waypoint x="740" y="700" />
+        <di:waypoint x="480" y="700" />
+        <di:waypoint x="480" y="830" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow6-edge" bpmnElement="Flow6">
+        <di:waypoint x="580" y="865" />
+        <di:waypoint x="630" y="865" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow7-edge" bpmnElement="Flow7">
+        <di:waypoint x="680" y="865" />
+        <di:waypoint x="880" y="865" />
+        <di:waypoint x="880" y="375" />
+        <di:waypoint x="950" y="375" />
+        <di:waypoint x="950" y="350" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="710" y="842" width="40" height="18" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow8-edge" bpmnElement="Flow8">
+        <di:waypoint x="655" y="890" />
+        <di:waypoint x="655" y="935" />
+        <di:waypoint x="675" y="935" />
+        <di:waypoint x="675" y="990" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="610" y="914" width="35" height="18" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow9-edge" bpmnElement="Flow9">
+        <di:waypoint x="1080" y="315" />
+        <di:waypoint x="1120" y="315" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow10-edge" bpmnElement="Flow10">
+        <di:waypoint x="1210" y="350" />
+        <di:waypoint x="1210" y="410" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow11-edge" bpmnElement="Flow11">
+        <di:waypoint x="1210" y="485" />
+        <di:waypoint x="1210" y="587" />
+        <di:waypoint x="1080" y="587" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow12-edge" bpmnElement="Flow12">
+        <di:waypoint x="900" y="580" />
+        <di:waypoint x="830" y="580" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow13-edge" bpmnElement="Flow13">
+        <di:waypoint x="805" y="605" />
+        <di:waypoint x="805" y="780" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="825" y="640" width="35" height="18" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow14-edge" bpmnElement="Flow14">
+        <di:waypoint x="780" y="580" />
+        <di:waypoint x="716" y="580" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="750" y="610" width="35" height="18" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow15-edge" bpmnElement="Flow15">
+        <di:waypoint x="650" y="1015" />
+        <di:waypoint x="556" y="1015" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="585" y="990" width="35" height="18" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow16-edge" bpmnElement="Flow16">
+        <di:waypoint x="700" y="1015" />
+        <di:waypoint x="810" y="1015" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="735" y="990" width="35" height="18" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="StateAssociation-edge" bpmnElement="StateAssociation">
+        <di:waypoint x="750" y="205" />
+        <di:waypoint x="750" y="255" />
+        <di:waypoint x="330" y="255" />
+        <di:waypoint x="330" y="530" />
+        <di:waypoint x="480" y="530" />
+        <di:waypoint x="480" y="550" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
