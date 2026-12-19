@@ -1,4 +1,4 @@
-= Solution Strategy
+= Chapter 4. Solution Strategy
 :page-aliases: 04_solution_strategy.adoc
 include::partial$config.adoc[]
 

@@ -1,4 +1,4 @@
-= Deployment View
+= Chapter 7. Deployment View
 include::partial$config.adoc[]
 
 .Kubernetes objects of {system}: the Helm chart `microservice` and the objects derived from it.
@@ -294,7 +294,7 @@ After it, the following applies to every system `<system>`, today `codex` and `d
 * The application image, the schema image, and each data image have versions of their own ({adr-048}). Each data
   image declares the schema versions it applies to in `torg.data.schema-versions`, and the database updater refuses
   any other schema version. The application declares no schema version: Hibernate validates the schema at startup.
-  The concept xref:08_concepts/release-workflow.adoc#_image_dependencies[Release Workflow] shows the dependencies of
+  The concept xref:08_concepts/release-workflow.adoc#image_dependencies[Release Workflow] shows the dependencies of
   the images.
 * For the Torg Codex, the data image `codex-data-open` ships the credits below `/data/articles/`. The data image
   `codex-data-closed` also ships the gated publication assets below `/data/gated/` and the protected articles below

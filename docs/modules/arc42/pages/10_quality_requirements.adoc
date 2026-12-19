@@ -1,4 +1,4 @@
-= Quality Requirements
+= Chapter 10. Quality Requirements
 include::partial$config.adoc[]
 
 [cols="<.<1,<.<4a",options="header",frame="topbot",grid="rows"]
