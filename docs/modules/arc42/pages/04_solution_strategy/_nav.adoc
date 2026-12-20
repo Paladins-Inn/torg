@@ -1,7 +1,9 @@
-include::partial$config.adoc[]
 *** xref:04_solution_strategy/index.adoc[]
 **** xref:04_solution_strategy/hexagonal.adoc[]
 **** xref:04_solution_strategy/container-image-strategy.adoc[]
-**** Roles in {system}
-***** xref:04_solution_strategy/dcis/roles.adoc[Roles of DCIS]
-***** xref:04_solution_strategy/torgen/roles.adoc[Roles of TORGen]
+**** {codex}
+include::./codex/_nav.adoc[]
+**** {dcis}
+include::./dcis/_nav.adoc[]
+**** {torgen}
+include::./torgen/_nav.adoc[]

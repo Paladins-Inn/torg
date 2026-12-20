@@ -6,3 +6,9 @@ nav:
   - modules/ROOT/pages/_nav.adoc
   - modules/arc42/pages/_nav.adoc
   - modules/ROOT/pages/_nav.bottom.adoc
+asciidoc:
+  attributes:
+    system: pass:[<code>torg utilities</code>]
+    codex: pass:[<code>torg codex</code>]
+    dcis: pass:[<code>DCIS</code>]
+    torgen: pass:[<code>torgen</code>]

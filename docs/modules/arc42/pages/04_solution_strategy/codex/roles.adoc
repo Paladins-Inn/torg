@@ -1,0 +1,118 @@
+= Roles of the Torg Codex
+include::partial$config.adoc[]
+
+The Torg Codex distinguishes reader access from editorial access.
+This page describes the functional roles and their use cases.
+Product ownership controls reading; editorial roles and publication permissions control catalog maintenance.
+
+== Roles
+
+The following table maps each functional role to its access mechanism.
+The role names describe how a person uses the Codex, not additional authorities.
+
+.Roles of the Torg Codex
+[cols="<.<3h,<.<4a,<.<7a", options="header", frame="topbot", grid="rows"]
+|===
+| Role | Access Mechanism | Responsibilities and Limits
+
+| Anonymous (Free Tier)
+| No sign-in.
+Every caller receives the free tier `core-rulebook`.
+| Browse free-tier catalog entries and public reference data.
+Read public articles with ownership-based censoring.
+Receive purchase teasers for unowned entries requested directly.
+
+| DriveThruRPG
+| Reader sign-in with a DriveThruRPG API key.
+Owned publications provide `ROLE_<codex-id>` authorities.
+| Read entries and conditional passages granted by owned publications, plus the free tier.
+Product ownership grants no editorial access.
+
+| Editor
+| Editorial sign-in with `ROLE_EDITOR_<codex-id>` and the matching publication permissions.
+| Read uncensored source and maintain records within the editorial publication scope.
+Access requires coverage of every assigned publication and every positive or negated publication condition.
+Editorial access does not require reader ownership of those publications.
+
+| Editor-in-Chief
+| Editorial sign-in with `ROLE_CHIEF_EDITOR`.
+| Maintain the catalog across all publications without publication-specific permissions.
+Create publications, change storefront identifiers, and maintain tag definitions.
+Reader access still follows actual product ownership.
+|===
+
+== Use Cases
+
+The following table groups the main use cases by role.
+An editor-in-chief can perform the editorial use cases across the catalog.
+Reader use cases remain subject to ownership checks, regardless of editorial role.
+
+.Use Cases by Role
+[cols="<.<3h,<.<9a", options="header", frame="topbot", grid="rows"]
+|===
+| Role | Use Cases
+
+| Anonymous (Free Tier)
+a|
+* Browse and search accessible catalog entries.
+* Filter accessible entries by cosm or tag.
+* Read free-tier details and public articles.
+* View purchase teasers for unowned entries.
+
+| DriveThruRPG
+a|
+* Sign in and sign out of the reader interface.
+* Synchronise publication ownership with the DriveThruRPG library.
+* Browse and read entries granted by owned publications.
+* Read ownership-dependent passages through the normal censoring pipeline.
+
+| Editor
+a|
+* Browse and search records within the editorial scope.
+* View uncensored Markdown for authorised records.
+* Create and update authorised catalog records.
+* Maintain permitted relationships and assign tags.
+* Create missing tags while saving an authorised entry.
+* Preview an authorised draft with simulated reader ownership in the browser editor.
+
+| Editor-in-Chief
+a|
+* Perform editorial operations across the catalog.
+* Create publications and maintain their storefront identifiers.
+* Create and maintain standalone tag definitions.
+* Maintain records that lack publication assignments.
+|===
+
+Inline tag creation is available to any editor who may save the entry.
+Renaming, re-parenting, and deleting tags remain editor-in-chief operations ({adr-035}).
+Articles are files, not records maintained through the catalog editor ({adr-045}).
+
+== Reader and Editorial Boundaries
+
+Lists of product-bound catalog entries contain only entries granted by effective product ownership.
+Requesting an unowned product-bound entry returns a purchase teaser with status `403`.
+Product-bound entries without publication assignments behave like missing entries with status `404`.
+The free tier applies to anonymous and authenticated readers alike ({adr-019}).
+
+Editorial access uses Keycloak OpenID Connect (OIDC).
+The browser editor at `/admin` and the API at `/api/admin` use editorial credentials, not reader API keys.
+Publication editors need the appropriate `publication:read` or `publication:write` permission.
+The permission check covers stored records, proposed changes, and affected relationship endpoints ({adr-025}).
+
+Reader ownership MUST NOT grant editorial access.
+Editorial roles MUST NOT grant reader ownership.
+The browser editor's ownership simulation changes only the draft preview.
+It does not grant real ownership, change the reader security context, or save the draft ({adr-026}).
+
+Discord and API clients are access channels, not additional roles.
+Their reader access follows product ownership; Discord-specific channel behaviour is defined in {adr-038}.
+DCIS roles such as Handler, Commander, Orga, Judge, and Admin grant no extra Codex permissions.
+
+== Related Documentation
+
+The following pages describe the access mechanisms in detail:
+
+* xref:08_concepts/rbac.adoc#_catalog_editorial_credentials[Catalog Editorial Credentials]
+* xref:08_concepts/abac.adoc[Attribute-Based Access Control]
+* xref:08_concepts/torg_data/role-mapping.adoc[Role Mapping and Product Ownership]
+* xref:05_building_block_view/level3/core/login.adoc[Login]
