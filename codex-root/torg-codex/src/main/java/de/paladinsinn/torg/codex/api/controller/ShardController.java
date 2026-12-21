@@ -4,19 +4,22 @@
  */
 
 package de.paladinsinn.torg.codex.api.controller;
+
 import de.paladinsinn.torg.codex.api.configuration.OptionalDriveThruApiKey;
 import de.paladinsinn.torg.codex.api.dto.ShardSummaryDto;
 import de.paladinsinn.torg.codex.api.mapper.ShardMapper;
-import de.paladinsinn.torg.codex.application.port.in.RestrictedCatalogQuery;
 import de.paladinsinn.torg.codex.api.security.CurrentUserCensorFactory;
+import de.paladinsinn.torg.codex.application.port.in.RestrictedCatalogQuery;
 import de.paladinsinn.torg.codex.domain.markup.Censor;
 import de.paladinsinn.torg.codex.domain.model.Shard;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
+
 import java.util.List;
 import java.util.UUID;
+
 @OptionalDriveThruApiKey
 @RestController
 @RequestMapping("/api/shards")

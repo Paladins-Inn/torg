@@ -2117,6 +2117,13 @@ class NotificationsAcknowledged {
 }
 
 
+class OpenApiSecurityConfiguration {
+	{field} {static} +DRIVE_THRU_API_KEY : String
+	{method}  {static} -isMarked ( handlerMethod : HandlerMethod ) : boolean
+	{method} +optionalDriveThruApiKeyCustomizer () : OperationCustomizer
+}
+
+
 class Option {
 	{field} -checked : boolean
 	{field} -label : String
@@ -2145,6 +2152,8 @@ class Option {
 	{method} +value () : String
 }
 
+
+annotation OptionalDriveThruApiKey
 
 class Options {
 	{field} -nextOffset : Integer
@@ -3706,6 +3715,7 @@ ActiveSessionMetrics *--  ActiveSessionSource : source
 AdminNotificationController *--  WebNotificationSupport : notificationSupport
 ArticleController *--  ArticleMapper : mapper
 ArticleController *--  CurrentUserCensorFactory : censorFactory
+ArticleController --  OptionalDriveThruApiKey
 ArticleDetailDto "1" o-- "0..*"  PublicationRefDto : publications
 ArticleMapperImpl -->  TorgMappingSupport : torgMappingSupport
 ArticleMapperImpl ..|>  ArticleMapper
@@ -3750,6 +3760,7 @@ ContainerSessionSource ..|>  ActiveSessionSource
 CosmController *--  CatalogAccessResponses : responses
 CosmController *--  CosmMapper : mapper
 CosmController *--  CurrentUserCensorFactory : censorFactory
+CosmController --  OptionalDriveThruApiKey
 CosmDetailDto "1" o-- "0..*"  PublicationRefDto : publications
 CosmDetailDto *--  CosmRefDto : cosm
 CosmMapperImpl -->  TorgMappingSupport : torgMappingSupport
@@ -3833,6 +3844,7 @@ InvalidKey ..|>  Outcome
 ItemController *--  CatalogAccessResponses : responses
 ItemController *--  CurrentUserCensorFactory : censorFactory
 ItemController *--  ItemMapper : mapper
+ItemController --  OptionalDriveThruApiKey
 ItemDetailDto "1" o-- "0..*"  PublicationRefDto : publications
 ItemDetailDto *--  CosmRefDto : cosm
 ItemMapperImpl -->  TorgMappingSupport : torgMappingSupport
@@ -3849,11 +3861,13 @@ Message *--  AllowedMentions : allowedMentions
 MiracleController *--  CatalogAccessResponses : responses
 MiracleController *--  CurrentUserCensorFactory : censorFactory
 MiracleController *--  MiracleMapper : mapper
+MiracleController --  OptionalDriveThruApiKey
 MiracleDetailDto "1" o-- "0..*"  PublicationRefDto : publications
 MiracleDetailDto *--  DifficultyNumberDto : dn
 MiracleListController *--  CatalogAccessResponses : responses
 MiracleListController *--  CurrentUserCensorFactory : censorFactory
 MiracleListController *--  MiracleListMapper : mapper
+MiracleListController --  OptionalDriveThruApiKey
 MiracleListDetailDto "1" o-- "0..*"  PublicationRefDto : publications
 MiracleListDetailDto *--  CosmRefDto : cosm
 MiracleListMapperImpl -->  TorgMappingSupport : torgMappingSupport
@@ -3878,11 +3892,13 @@ PaginationViewModel "1" o-- "0..*"  SizeOption : sizeOptions
 PerkController *--  CatalogAccessResponses : responses
 PerkController *--  CurrentUserCensorFactory : censorFactory
 PerkController *--  PerkMapper : mapper
+PerkController --  OptionalDriveThruApiKey
 PerkDetailDto "1" o-- "0..*"  PublicationRefDto : publications
 PerkDetailDto *--  CosmRefDto : cosm
 PerkGroupController *--  CatalogAccessResponses : responses
 PerkGroupController *--  CurrentUserCensorFactory : censorFactory
 PerkGroupController *--  PerkGroupMapper : mapper
+PerkGroupController --  OptionalDriveThruApiKey
 PerkGroupDetailDto "1" o-- "0..*"  PublicationRefDto : publications
 PerkGroupMapperImpl -->  TorgMappingSupport : torgMappingSupport
 PerkGroupMapperImpl ..|>  PerkGroupMapper
@@ -3894,11 +3910,13 @@ PerkSummaryDto *--  CosmRefDto : cosm
 PowerController *--  CatalogAccessResponses : responses
 PowerController *--  CurrentUserCensorFactory : censorFactory
 PowerController *--  PowerMapper : mapper
+PowerController --  OptionalDriveThruApiKey
 PowerDetailDto "1" o-- "0..*"  PublicationRefDto : publications
 PowerDetailDto *--  DifficultyNumberDto : dn
 PowerListController *--  CatalogAccessResponses : responses
 PowerListController *--  CurrentUserCensorFactory : censorFactory
 PowerListController *--  PowerListMapper : mapper
+PowerListController --  OptionalDriveThruApiKey
 PowerListDetailDto "1" o-- "0..*"  PublicationRefDto : publications
 PowerListDetailDto *--  CosmRefDto : cosm
 PowerListMapperImpl -->  TorgMappingSupport : torgMappingSupport
@@ -3915,11 +3933,13 @@ PreviewWindow *--  Chrome : chrome
 PreviewWindow *--  Preview : preview
 PublicationCard *--  PublicationThumbnailViewModel : thumbnail
 PublicationController *--  PublicationMapper : mapper
+PublicationController --  OptionalDriveThruApiKey
 PublicationDeckGroupViewModel "1" o-- "0..*"  PublicationDeckLinkViewModel : decks
 PublicationMapperImpl ..|>  PublicationMapper
 RaceController *--  CatalogAccessResponses : responses
 RaceController *--  CurrentUserCensorFactory : censorFactory
 RaceController *--  RaceMapper : mapper
+RaceController --  OptionalDriveThruApiKey
 RaceDetailDto "1" o-- "0..*"  PublicationRefDto : publications
 RaceMapperImpl -->  TorgMappingSupport : torgMappingSupport
 RaceMapperImpl ..|>  RaceMapper
@@ -3934,6 +3954,7 @@ SessionCounts *--  SessionCounts : EMPTY
 ShardController *--  CatalogAccessResponses : responses
 ShardController *--  CurrentUserCensorFactory : censorFactory
 ShardController *--  ShardMapper : mapper
+ShardController --  OptionalDriveThruApiKey
 ShardDetailDto "1" o-- "0..*"  PublicationRefDto : publications
 ShardDetailDto *--  CosmRefDto : cosm
 ShardMapperImpl -->  TorgMappingSupport : torgMappingSupport
@@ -3944,11 +3965,13 @@ Source "1" o-- "0..*"  Option : options
 SpellController *--  CatalogAccessResponses : responses
 SpellController *--  CurrentUserCensorFactory : censorFactory
 SpellController *--  SpellMapper : mapper
+SpellController --  OptionalDriveThruApiKey
 SpellDetailDto "1" o-- "0..*"  PublicationRefDto : publications
 SpellDetailDto *--  DifficultyNumberDto : dn
 SpellListController *--  CatalogAccessResponses : responses
 SpellListController *--  CurrentUserCensorFactory : censorFactory
 SpellListController *--  SpellListMapper : mapper
+SpellListController --  OptionalDriveThruApiKey
 SpellListDetailDto "1" o-- "0..*"  PublicationRefDto : publications
 SpellListDetailDto *--  CosmRefDto : cosm
 SpellListMapperImpl -->  TorgMappingSupport : torgMappingSupport
@@ -3970,6 +3993,7 @@ TableViewModel *--  NavContextViewModel : nav
 TableViewModel *--  PaginationViewModel : pagination
 TableViewModel *--  PublicationFilterStatus : publicationFilter
 TagController *--  TagMapper : mapper
+TagController --  OptionalDriveThruApiKey
 TagDetailDto "1" o-- "0..*"  PublicationRefDto : publications
 TagMapperImpl ..|>  TagMapper
 TagSummaryDto "1" o-- "0..*"  PublicationRefDto : publications
@@ -3978,6 +4002,7 @@ TeaserViewModel *--  NavContextViewModel : nav
 ThreatController *--  CatalogAccessResponses : responses
 ThreatController *--  CurrentUserCensorFactory : censorFactory
 ThreatController *--  ThreatMapper : mapper
+ThreatController --  OptionalDriveThruApiKey
 ThreatDetailDto "1" o-- "0..*"  PublicationRefDto : publications
 ThreatDetailDto *--  CosmRefDto : cosm
 ThreatMapperImpl -->  TorgMappingSupport : torgMappingSupport
@@ -3996,6 +4021,7 @@ Unavailable ..|>  Outcome
 VehicleController *--  CatalogAccessResponses : responses
 VehicleController *--  CurrentUserCensorFactory : censorFactory
 VehicleController *--  VehicleMapper : mapper
+VehicleController --  OptionalDriveThruApiKey
 VehicleDetailDto "1" o-- "0..*"  PublicationRefDto : publications
 VehicleDetailDto "1" o-- "0..*"  VehicleWeaponDto : weaponry
 VehicleDetailDto *--  CosmRefDto : cosm
