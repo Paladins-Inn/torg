@@ -15,7 +15,7 @@
 title Codex - Entry Details
 {+
 {
-!include fragments/sidebar-anonymous.iuml
+!include arc42:image$wireframes/codex/fragments/sidebar-anonymous.iuml
 } | {
     <i>Home > Races > Human</i>
     {
@@ -47,7 +47,7 @@ title Codex - Entry Details
     {
       <i>Source publication(s):</i> [Core Rulebook] ([DriveThruRPG])
     }
-!include fragments/footer.iuml
+!include arc42:image$wireframes/codex/fragments/footer.iuml
   }
 }
 @endsalt

@@ -12,7 +12,7 @@
 title Codex - Article
 {+
 {
-!include fragments/sidebar-anonymous.iuml
+!include arc42:image$wireframes/codex/fragments/sidebar-anonymous.iuml
 } | {
     <i>Home > Changelog</i>
     {+
@@ -23,7 +23,7 @@ title Codex - Article
       .
       .
     }
-!include fragments/footer.iuml
+!include arc42:image$wireframes/codex/fragments/footer.iuml
   }
 }
 @endsalt

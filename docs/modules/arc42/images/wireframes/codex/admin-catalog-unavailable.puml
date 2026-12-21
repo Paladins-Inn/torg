@@ -11,7 +11,7 @@
 title Codex - Administration - Permissions Unavailable
 {+
 {
-!include fragments/admin-sidebar.iuml
+!include arc42:image$wireframes/codex/fragments/admin-sidebar.iuml
 } | {
     {+
       <&warning> Editorial permissions cannot be checked right now, so nothing was shown or saved. Please try again later.

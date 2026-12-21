@@ -11,7 +11,7 @@
 title Codex - Sign Out
 {+
 {
-!include fragments/sidebar.iuml
+!include arc42:image$wireframes/codex/fragments/sidebar.iuml
 } | {
     {+
       <b><size:14><&account-logout> Sign Out of Torg Codex</size></b>
@@ -20,7 +20,7 @@ title Codex - Sign Out
       [Sign Out]
       [Cancel and Return to Codex]
     }
-!include fragments/footer.iuml
+!include arc42:image$wireframes/codex/fragments/footer.iuml
   }
 }
 @endsalt

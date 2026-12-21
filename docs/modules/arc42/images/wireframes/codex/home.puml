@@ -13,7 +13,7 @@
 title Codex - Home
 {+
 {
-!include fragments/sidebar-anonymous.iuml
+!include arc42:image$wireframes/codex/fragments/sidebar-anonymous.iuml
 } | {
     {
       <b><size:14><&grid-three-up> Codex Categories</size></b>
@@ -61,7 +61,7 @@ title Codex - Home
         [Open]
       }
     }
-!include fragments/footer.iuml
+!include arc42:image$wireframes/codex/fragments/footer.iuml
   }
 }
 @endsalt

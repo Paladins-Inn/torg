@@ -12,7 +12,7 @@
 title Codex - Administration - Catalog Edit
 {+
 {
-!include fragments/admin-sidebar.iuml
+!include arc42:image$wireframes/codex/fragments/admin-sidebar.iuml
 } | {
     <i>Races > Human</i>
     {

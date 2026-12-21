@@ -11,7 +11,7 @@
 title Codex - Not Found
 {+
 {
-!include fragments/sidebar-anonymous.iuml
+!include arc42:image$wireframes/codex/fragments/sidebar-anonymous.iuml
 } | {
     {+
       <&compass>
@@ -19,7 +19,7 @@ title Codex - Not Found
       The page or entry does not exist.
       [<&home> Return to Codex Home]
     }
-!include fragments/footer.iuml
+!include arc42:image$wireframes/codex/fragments/footer.iuml
   }
 }
 @endsalt

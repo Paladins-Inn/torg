@@ -11,7 +11,7 @@
 title Codex - Sign In
 {+
 {
-!include fragments/sidebar-anonymous.iuml
+!include arc42:image$wireframes/codex/fragments/sidebar-anonymous.iuml
 } | {
     {+
       <i><&info> You have signed out. You are now browsing free-tier Core Rulebook content.</i>
@@ -23,7 +23,7 @@ title Codex - Sign In
       DriveThruRPG Application Key | "                                  "
       [Sign In]
     }
-!include fragments/footer.iuml
+!include arc42:image$wireframes/codex/fragments/footer.iuml
   }
 }
 @endsalt

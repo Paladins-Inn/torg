@@ -11,7 +11,7 @@
 title Codex - Administration - Catalog List
 {+
 {
-!include fragments/admin-sidebar.iuml
+!include arc42:image$wireframes/codex/fragments/admin-sidebar.iuml
 } | {
     {
       <b><size:14><&pencil> Races</size></b> | . | [<&plus> New entry]

@@ -9,6 +9,6 @@
 @startsalt
 title DCIS - History (fragment)
 {+
-!include fragments/history.iuml
+!include arc42:image$wireframes/dcis/fragments/history.iuml
 }
 @endsalt

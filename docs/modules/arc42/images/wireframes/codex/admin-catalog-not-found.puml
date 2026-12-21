@@ -11,7 +11,7 @@
 title Codex - Administration - Entry Not Found
 {+
 {
-!include fragments/admin-sidebar.iuml
+!include arc42:image$wireframes/codex/fragments/admin-sidebar.iuml
 } | {
     {+
       <&warning> The entry does not exist or is not editable with your editorial permissions.

@@ -12,7 +12,7 @@
 title Codex - Locked Entry (Teaser)
 {+
 {
-!include fragments/sidebar-anonymous.iuml
+!include arc42:image$wireframes/codex/fragments/sidebar-anonymous.iuml
 } | {
     <i>Home > Spells > Fireball</i>
     {+
@@ -44,7 +44,7 @@ title Codex - Locked Entry (Teaser)
         Already own one of these publications on DriveThruRPG? | [<&key> Sign In to Unlock]
       }
     }
-!include fragments/footer.iuml
+!include arc42:image$wireframes/codex/fragments/footer.iuml
   }
 }
 @endsalt

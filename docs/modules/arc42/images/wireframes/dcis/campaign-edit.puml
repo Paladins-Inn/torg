@@ -6,7 +6,7 @@
 title DCIS - Campaigns (edit)
 {+
 {
-!include fragments/sidebar.iuml
+!include arc42:image$wireframes/dcis/fragments/sidebar.iuml
 } | {
   {
     <b><size:14><&pencil> Edit Campaign</size></b> | [<&clock> History] | . | . | <i>ID: 550e8400-e29b-41d4-a716-446655440000</i>
@@ -15,7 +15,7 @@ title DCIS - Campaigns (edit)
   {
     History entry | "Modified campaign                    "
   }
-  !include fragments/footer.iuml
+  !include arc42:image$wireframes/dcis/fragments/footer.iuml
 }
 }
 @endsalt

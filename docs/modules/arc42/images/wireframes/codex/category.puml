@@ -14,7 +14,7 @@
 title Codex - Category List
 {+
 {
-!include fragments/sidebar-anonymous.iuml
+!include arc42:image$wireframes/codex/fragments/sidebar-anonymous.iuml
 } | {
     {
       <b><size:14><&list> Races</size></b>
@@ -38,7 +38,7 @@ title Codex - Category List
     {
       [<&chevron-left> Previous] | Page 1 of 3 | [Next <&chevron-right>] | Entries per page | ^25^ | [Apply]
     }
-!include fragments/footer.iuml
+!include arc42:image$wireframes/codex/fragments/footer.iuml
   }
 }
 @endsalt

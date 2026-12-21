@@ -13,7 +13,7 @@
 title DCIS - Operative Details (desktop, anonymous)
 {+
 {
-!include fragments/sidebar-anonymous.iuml
+!include arc42:image$wireframes/dcis/fragments/sidebar-anonymous.iuml
 } | {
     {
       <b><size:14><&person> Operative Details</size></b>
@@ -222,7 +222,7 @@ title DCIS - Operative Details (desktop, anonymous)
       . |
       .
     }
-    !include fragments/footer.iuml
+    !include arc42:image$wireframes/dcis/fragments/footer.iuml
   }
 }
 @endsalt

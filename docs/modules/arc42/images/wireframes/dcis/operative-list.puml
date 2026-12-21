@@ -13,7 +13,7 @@
 title DCIS - Operative List (desktop, anonymous)
 {+
 {
-!include fragments/sidebar-anonymous.iuml
+!include arc42:image$wireframes/dcis/fragments/sidebar-anonymous.iuml
 } | {
     {
       <b><size:14><&list> Operative List</size></b>
@@ -85,7 +85,7 @@ title DCIS - Operative List (desktop, anonymous)
     }
     .
       { [<&chevron-left> Previous] | Page 1 of 3 | [Next <&chevron-right>] }
-    !include fragments/footer.iuml
+    !include arc42:image$wireframes/dcis/fragments/footer.iuml
   }
 }
 @endsalt
