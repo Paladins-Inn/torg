@@ -38,7 +38,8 @@ API ({adr-043}) and needs a richer profile, clear edit rights and a deletion tha
   * Slugs match `^[a-z0-9]+(-[a-z0-9]+)*$` (at most 128 characters). `OperativeProfilePolicy` checks the rules; policy
     violations carry codes (`Violation(field, code, args)`) that UI and API translate. The existing string violations
     stay unchanged.
-  * `money` stays in the model and the database but is neither shown in the UI nor in the API.
+  * `money` stays in the model and the database but is neither shown in the UI nor in the API. The same holds for the
+    `payment` of a mission or report entry of the personnel file.
   * Cosm and faction slugs must be known to the configured catalog (`CatalogReferencePort`).
 . **Edit and visibility rights** (`OperativeVisibility`).
   * The owner or a privileged caller (ORGA/ADMIN) may edit an operative.
@@ -51,8 +52,19 @@ API ({adr-043}) and needs a richer profile, clear edit rights and a deletion tha
   portrait are removed (an uploaded image is deleted through `OperativePortraitPort`, only for own `/images/<uuid>`),
   the operative is retired. A replaced portrait is deleted the same way. The image is deleted on behalf of the owner
   of the operative (its namespace) and never as a privileged user, so the shared image function ({adr-042}) refuses
-  to delete an image of another user that was entered as portrait; that image stays. History and faction stay. Retiring is a separate status change without
+  to delete an image of another user that was entered as portrait; that image stays. History and faction stay; the creator and the text of the history entries that the former owner wrote are replaced ({adr-053}). Retiring is a separate status change without
   data removal.
+. **Retired operatives stay readable (exception to {adr-007}).** {adr-007} hides deleted entries from every caller
+  and shows them on request to `ADMIN`, `JUDGE`, and `ORGA` only. A retired operative has a `deleted` timestamp, but it
+  stays a public record of the campaign. Two parts of the rule of {adr-007} do not apply to operatives:
+  * The details page of a retired operative is readable for everyone. It shows the status `Retired` and the retirement
+    date.
+  * The list uses the same parameter as {adr-007}, `includeDeleted=true` (UI: the filter **include retired**), but every
+    caller may send it, including anonymous callers. It never answers 403. Without the parameter the list hides retired
+    operatives.
+  The reason is that players look up retired operatives of their campaign, and the pseudonymization has already removed
+  the personal data from them. The operative is the only data object with this exception. The older parameter name
+  `includeRetired` is gone.
 . **Migration.** The schema changes first shipped as one deployment under the exception of {adr-018}
   (`2026-12-14-001-expand`, `-002-migrate`, `-003-contract`). DCIS was never deployed, so the schema baseline
   `2026-12-17-001-baseline` of {adr-047} replaced these changesets. It creates the final columns directly:
@@ -79,6 +91,12 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-21
+| Pseudonymization also rewrites the creator and the text of the history entries of the former owner ({adr-053}).
+| 2026-12-21
+| The list parameter `includeRetired` is renamed to `includeDeleted`, as in {adr-007}. The exception for retired operatives (readable for everyone, no 403) is stated in detail.
+| 2026-12-21
+| Retired operatives stay readable for everyone: exception to the rule for deleted entries of {adr-007}.
 | 2026-12-17
 | Follows {adr-047}: the schema baseline `2026-12-17-001-baseline` replaces the changesets `2026-12-14-001-expand`,
 `-002-migrate`, and `-003-contract`, because DCIS has no deployment.

@@ -30,12 +30,30 @@ different factions must be separated, but a single user may act in several facti
 . **Faction = tenant**, identified by a slug (e.g. `delphi-council`). The list of factions is configured
   (`dcis.catalog.factions`, default faction `dcis.catalog.default-faction`); a faction catalog in the Torg Codex follows
   later.
-. **The tenant travels in the URL path:** UI `/operatives/+{faction}+/...`, API `/operatives/api/factions/+{faction}+/...`
-  (`/api/factions/+{faction}+/...` below the context path). An unknown faction answers 404. The tenant never appears in
-  forms, filters or tiles; a select box in the sidebar switches it.
+. **The tenant does not appear in the URL.** The DCIS runs at the context path `/`. The UI lives at `/operative/...`
+  and the REST API at `/api/operative/...`; the other data objects follow the same scheme. URLs stay clean and
+  identify an object by its UUID. The tenant reaches the DCIS in one of three ways:
+  * **One object (by UUID):** the object determines the tenant. A request for an object of a faction that the
+    configured list does not know answers 404. The optional query parameter `faction` MAY be sent. If it is sent and
+    differs from the faction of the object, the request answers 404.
+  * **Lists, searches, and creation (API):** the query parameter `faction=<slug>`. Without it, the default faction
+    `dcis.catalog.default-faction` applies. An unknown slug answers 404.
+  * **UI:** the faction that the user selected in the sidebar select box. The DCIS keeps it in the HTTP session; the
+    first request uses `dcis.catalog.default-faction`. The select box sends the selection with `POST /faction` and
+    returns to the list. The tenant does not appear in filters or tiles. The one exception is the form that
+    creates an operative: it carries the displayed faction as a hidden field, and the server answers 400 if the
+    field is missing or differs from the faction of the session.
+. **`POST /faction` is public and protected in other ways.** Anonymous visitors may switch the faction, so this one
+  request is exempt from CSRF tokens. The server compensates:
+  * It answers 403 for `Sec-Fetch-Site: cross-site` and for an `Origin` header whose host differs from the host of
+    the request. Requests with neither header stay allowed.
+  * The session cookie carries `SameSite=Lax` (`server.servlet.session.cookie.same-site`).
+  * The hidden field of the create form (see above) stops a foreign page from changing the faction between the form
+    display and the submission.
 . **Data separation** by the column `faction_slug`. Every use-case port takes the tenant explicitly; every query is
-  scoped to it. An operative of another faction answers 404 (no existence leak). The faction is set at creation from
-  the path and is immutable; a transfer workflow is a follow-up.
+  scoped to it. The application service resolves the tenant from the request (list, creation) or from the stored
+  object (one object). An operative of another faction answers 404 when the request names a different faction, exactly
+  like a missing one. The faction is set at creation and is immutable; a transfer workflow is a follow-up.
 . **Roles are global** (PLAYER/GM/JUDGE/ORGA/ADMIN, {adr-007}); the tenant only separates data.
 . **Authentication per {adr-007}:** the UI uses `oauth2Login` (CSRF on), the API is a stateless OAuth2 resource server
   validating bearer JWTs (`/api/**`, CSRF off, fail-closed with 401 without issuer). Only tokens whose `aud` claim
@@ -47,6 +65,14 @@ different factions must be separated, but a single user may act in several facti
 == Consequences
 
 * {adr-033} records that the DCIS is tenant-aware; it no longer assumes one tenant.
+* The list of missions and reports of an operative (`GET /api/operative/+{id}+/missions`) is public, like the details of
+  the operative. This includes the `report` text of each entry, which handlers write for the whole campaign. The list
+  never shows `payment`.
+* A UUID is enough to reach an object of any faction, because the URL no longer carries the tenant. Reading is
+  public anyway, and writes check the roles. A request that names a faction (`faction` parameter) still cannot cross
+  into another faction.
+* The tenant of the UI is state of the HTTP session. Bookmarks of a list show the faction of the session, not the
+  faction of the moment of the bookmark. Bookmarks of one object always work.
 * There is no asynchronous processing yet; once there is, the tenant and security context propagation rule of the
   constitution (section II) applies.
 * Images ({adr-042}) and the reference lists are outside the tenant.
@@ -60,6 +86,12 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-21
+| The missions and reports of an operative are public, without `payment`.
+| 2026-12-21
+| `POST /faction` is public and exempt from CSRF tokens. An origin check, `SameSite=Lax`, and a hidden faction field in the create form protect it.
+| 2026-12-21
+| The tenant no longer travels in the URL path. The context path is `/`, the API is below `/api`, and the tenant comes from the object, the query parameter `faction`, or the session.
 | 2026-12-16
 | Cross-ADR amendment wording replaced by a reference; the change is in ADR-033.
 | 2026-12-14

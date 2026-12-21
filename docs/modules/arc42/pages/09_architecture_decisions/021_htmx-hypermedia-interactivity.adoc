@@ -43,8 +43,8 @@ We adopt **htmx** as the hypermedia-driven interactivity library for the {system
 4. **Zero Client-Side DRM or Markup Logic**: All data retrieval runs exclusively through `RestrictedCatalogQuery` / `CatalogQuery` ({adr-019}) and `CurrentUserCensorFactory` ({adr-010}) on the server. No catalog filtering, permission evaluation, or Markdown rendering is duplicated in JavaScript.
 5. **Dedicated Authentication Pages**: Login and logout use standard full-page HTTP form/redirect flows (`/login`, `/logout`) so session and Spring Security context transitions cleanly refresh the entire navigation and page state.
 6. **DCIS UI**: The DCIS UI follows the same rules: htmx partials for filters and paging, full-page versus fragment
-   responses, and bookmarkable URLs. The tenant is part of the path (`/operatives/+{faction}+/...`, {adr-043}), so
-   every state-changing or filtered view stays addressable.
+   responses, and bookmarkable URLs. The tenant is not part of the path ({adr-043}); an object is addressed by its UUID
+   (`/operative/+{id}+`), and the list uses the faction of the session.
 7. **Pagination of Catalog Tables**: A catalog table with `250` matching entries or fewer shows all entries. A longer
    table shows one page, and a bar below the table links to the other pages. The web adapter slices the sorted and
    filtered entries; the application layer returns all matching entries.

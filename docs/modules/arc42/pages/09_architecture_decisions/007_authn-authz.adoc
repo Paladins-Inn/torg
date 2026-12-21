@@ -61,6 +61,10 @@ We adopt a **hybrid model** using Keycloak + Spring Security:
 5. **Implementation Notes**
 - No legacy policy-enforcer adapters; enforcement is done with standard Spring Security (custom `JwtAuthenticationConverter`, optional `AccessDeniedHandler` to issue UMA tickets).
 - Maintain a mapping between domain IDs and Keycloak resource IDs.
+6. **Deleted entries (all systems)**
+- An entry with a `deleted` timestamp is a deleted entry. Lists, details, counts, and the history of every system hide deleted entries, for every caller.
+- A request MAY ask for deleted entries explicitly with the query parameter `includeDeleted=true` (UI: the checkbox of the filter). Only callers with the role `ADMIN`, `JUDGE`, or `ORGA` get them. Any other caller who sends `includeDeleted=true` gets 403; the UI does not offer the option.
+- A rule that differs from this rule, for example a deleted entry that stays readable for everyone, MUST name {adr-007} in its own ADR as an exception and give the reason.
 
 == Consequences
 - **Lifecycle management:** We must create/update/delete Keycloak resources in sync with domain objects and store their resource IDs.
@@ -111,5 +115,21 @@ We adopt a **hybrid model** using Keycloak + Spring Security:
 *Pros:* Central choke point; coarse policies and rate limiting.
 *Cons:* Hard to express per-record ABAC and ownership semantics at the edge; services still need context.
 
+
+<<<
+
+== Changelog
+
+The following table lists the changes of this ADR ({adr-001}).
+
+.Changes of ADR-007
+[cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Date | Change
+| 2026-12-21
+| Rule for deleted entries added (decision 6): hidden by default, shown on request to `ADMIN`, `JUDGE`, and `ORGA` only.
+| 2025-10-03
+| Decision accepted.
+|===
 
 <<<

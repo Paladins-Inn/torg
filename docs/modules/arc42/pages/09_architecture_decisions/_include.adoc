@@ -50,3 +50,4 @@
 :adr-050: xref:arc42:page$09_architecture_decisions/050_shared-test-contexts-and-lean-test-containers.adoc[&uparrow;ADR-050]
 :adr-051: xref:arc42:page$09_architecture_decisions/051_native-deployment-with-graalvm.adoc[&uparrow;ADR-051]
 :adr-052: xref:arc42:page$09_architecture_decisions/052_combined-application-container.adoc[&uparrow;ADR-052]
+:adr-053: xref:arc42:page$09_architecture_decisions/053_history-of-dcis-data-objects.adoc[&uparrow;ADR-053]

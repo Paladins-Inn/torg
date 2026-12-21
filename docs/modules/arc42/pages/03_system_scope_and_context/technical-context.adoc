@@ -9,16 +9,16 @@ include::partial$whitebox-dcis.adoc[]
 
 == DCIS Interfaces
 
-The DCIS runs below the context path `/operatives` and is multi-tenant by faction ({adr-043}).
+The DCIS runs at the context path `/` and is multi-tenant by faction ({adr-043}). The faction does not appear in the path.
 
 [cols="2,3"]
 |===
 | Interface | Path
 
-| UI (anonymous read, SSO for editing) | `/operatives/+{faction}+/...`
-| REST API (bearer JWT for writes) | `/operatives/api/factions/+{faction}+/...`, `/operatives/api/factions`, `/operatives/api/cosms`
-| Images | `/operatives/images/+{id}+` (read, anonymous); upload `/operatives/api/images`
-| Swagger UI | `/operatives/swagger-ui.html`
+| UI (anonymous read, SSO for editing) | `/operative/...`
+| REST API (bearer JWT for writes) | `/api/operative/...`, `/api/factions`, `/api/cosms`
+| Images | `/images/+{id}+` (read, anonymous); upload `/api/images`
+| Swagger UI | `/swagger-ui.html`
 |===
 
 == API Documentation
@@ -34,7 +34,7 @@ port ({adr-006}, {adr-039}). The endpoints are open without authentication and a
 | `/v3/api-docs` (documents `/api/**` and `/discord/**`)
 
 | DCIS
-| `/operatives/swagger-ui.html`
+| `/swagger-ui.html`
 | `/operatives/v3/api-docs` (documents `/api/**`)
 |===
 

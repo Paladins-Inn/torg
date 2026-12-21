@@ -158,6 +158,7 @@ The project is a Maven Reactor with strict Hexagonal Architecture boundaries enf
 | 050 | `050_shared-test-contexts-and-lean-test-containers.adoc` |
 | 051 | `051_native-deployment-with-graalvm.adoc` |
 | 052 | `052_combined-application-container.adoc` |
+| 053 | `053_history-of-dcis-data-objects.adoc` |
 
 > This index MUST be kept in sync whenever an ADR is added, renamed, or superseded.
 

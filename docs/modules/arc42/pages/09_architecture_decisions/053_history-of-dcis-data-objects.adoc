@@ -1,0 +1,141 @@
+:adr-title: History of DCIS Data Objects
+:adr-state: Accepted
+:adr-date: 2026-12-21
+:adr-expires: ./.
+:adr-author: klenkes74
+:adr-body: klenkes74
+:adr-seq: 053
+:adr-short: ADR-{adr-seq}
+= {adr-short} -- {adr-title}
+include::partial$config.adoc[]
+
+[cols="<.<8h,<.<12a", frame="topbot", grid="rows"]
+|===
+| ADR | {adr-short}
+| Title | {adr-title}
+| State | {adr-state}
+| Author | {adr-author}
+| Decision Body | {adr-body}
+| Valid from | {adr-date}
+| Expires | {adr-expires}
+|===
+
+== Context
+
+The DCIS keeps no audit log of the changes and events of its data objects ({adr-033}). Operatives, missions, reports,
+and the other objects change over a campaign, and judges, organisers, and players need to see who changed what and why.
+The wireframes show a history on every details page and on every edit page.
+
+The class `OperativeHistoryEntry` already exists. It is a different element: it links an operative to the missions the
+operative took part in. It is not an audit log, and this ADR does not change it.
+
+== Decision
+
+. **Every data object has a history.** Every DCIS data object has a direct `Set<HistoryEntry>`: operatives, factions,
+  user profiles, handlers, commanders, judges, orgas, campaigns, missions, notes to operatives, reports, briefings,
+  debriefs, and arbitrations. The fields of a `HistoryEntry` are defined on the data object page
+  `_data-objects-history.adoc`: ID, creator, type (`public`, `private`, or `secret`), data, created, modified, and
+  deleted. A history entry is immutable: `modified` equals `created`.
+. **One table for all objects.** The table `history_entry` holds the entries of all data objects. The columns
+  `owner_type` (the kind of data object) and `owner_id` (its ID) tie an entry to its object. There is no database
+  foreign key, because one column cannot reference 14 tables. The application service checks the owner. An index on
+  (`owner_type`, `owner_id`, `created`) serves the display. Each JPA entity maps its `Set<HistoryEntry>` with
+  `@OneToMany(fetch = LAZY)` and a restriction on `owner_type`. The set is never loaded with the object: pages read the
+  history in a query of their own.
+. **The service writes the entry.** The application service of every use case writes the entry in the transaction
+  of the change. If the entry cannot be written, the change is rolled back, so the log has no gaps.
+  * Create writes `Created <type>`, modify writes `Modified <type>`, and delete writes `Deleted <type>`. `<type>` is the
+    display name of the data object type, for example `operative`. The display name comes from the resource bundles
+    ({adr-044}).
+  * The service writes the entry after it persisted the object. Therefore the set is not mandatory in the database:
+    an object exists for a moment without entries.
+  * The entry is `public` by default.
+. **The user may replace the default text.** The edit page shows the input **History entry**, filled with the default
+  text. The user may overwrite it. Create and update commands carry the optional field `historyEntry`. An empty value
+  selects the default.
+. **A use case may define its own default.** A use case that is more than create, modify, or delete passes its own text
+  and type to the history service. Example: recording the conclusion of an arbitration writes an entry
+  `Concluded arbitration`, together with the data of the conclusion. The default text of the common operations stays
+  in one place, the history service of `dcis-application`.
+. **Pseudonymization changes entries once.** History entries are immutable, with one exception. When a data object is
+  pseudonymized ({adr-041}), the same transaction replaces the `creator` of every entry of that object that carries the
+  former namespace with `torganized-play`, sets the `data` of those entries to `Removed by pseudonymization`, and sets
+  `modified` to the time of the change. The `DELETED` entry of the pseudonymization carries the pseudonym as creator.
+  A test proves that no entry of the object contains the former namespace afterwards.
+. **Hexagonal split** ({adr-005}).
+  * `dcis-domain`: the `HistoryEntry` model and the `HistoryType` enum.
+  * `dcis-application`: the driving port `HistoryQuery`, the driven port `HistoryPersistencePort`, and the
+    `HistoryService`. All other services call the `HistoryService`.
+  * `dcis-data`: the JPA entity, the repository, the adapter, and the MapStruct mapper.
+  * `dcis`: the REST controller and the JTE fragment.
+. **Visibility.** The service filters the entries with the type, the same way for UI and API.
+  * `public`: everyone who may see the data object.
+  * `private`: `ADMIN`, `JUDGE`, `ORGA`, the creator of the entry, and the user who controls the operative that the
+    entry belongs to.
+  * `secret`: `ADMIN`, `JUDGE`, and `ORGA` only.
+  * The creator of an entry is personal data ({adr-041}). The services show the creator only to `ADMIN`, `JUDGE`, and
+    `ORGA`, to the user who controls the data object, and to the creator of the entry. All other callers get no
+    creator: the field is empty in the API and shows a dash in the UI.
+  * Entries with a `deleted` timestamp follow {adr-007}: both endpoints hide them. `includeDeleted=true` shows them to
+    `ADMIN`, `JUDGE`, and `ORGA` only. This is no exception to {adr-007}.
+. **REST API.** Every data object type has the endpoint `GET <entry url>/history`: the history is always a
+  sub-resource of its entry: `GET /api/operative/<uuid>/history` for an operative, and
+  `/operative/<uuid>/history` for the UI fragment. The endpoint pages the entries (newest first) and filters by `type`. It follows
+  {adr-006}, {adr-008}, and {adr-043}: the OpenAPI contract describes all endpoints with one shared schema
+  `HistoryEntry`, the version travels in the media type, and a request for an object of another faction (parameter `faction`) answers 404. The same
+  sub-resource accepts `POST <entry url>/history` to add an entry (see the next point). There is no endpoint to change
+  or delete an entry.
+. **Manual entries.** Users with the role `HANDLER`, `ORGA`, `JUDGE`, or `ADMIN` may add entries to the history of any data
+  object they may see, in the UI and with `POST <entry url>/history`. The request carries the type and the data;
+  the creator is the caller.
+  * `JUDGE` and `ADMIN` may add entries of every type: `public`, `private`, and `secret`.
+  * `ORGA` may add entries of the types `private` and `secret`.
+  * `HANDLER` may add entries of the types `public` and `private` only. A `secret` entry of a handler answers 403.
+  * All other roles, including the owner of an operative, cannot add entries.
+  * The service checks the rule. The UI only hides the type options that the role may not use.
+. **UI.**
+  * The details page has the second tab **History**. HTMX loads the history fragment (`dcis/fragments/history.jte`)
+    when the reader opens the tab.
+  * The edit page has the button **History** right of the **Edit <type>** header. The button opens the same fragment
+    in a modal window. **Close** keeps the unsaved changes of the form.
+  * The fragment has no sidebar, header, or footer, so pages can include it.
+  * Users who may add entries see the form **Add history entry** below the list: a type select box and a text input.
+. **Roll-out.** The operative is the only data object with code today. It gets the history first. Every other data
+  object gets it when its code is written, and the work packages of that object MUST include the history.
+. **Migration.** The new table is an expand step ({adr-004}, {adr-011}). The schema changeset goes to
+  `dcis-data-schema` as a new changeset. Applied changesets stay unchanged ({adr-047}).
+
+== Consequences
+
+* The change of a data object and its history entry commit or fail together. Every write use case becomes a little
+  slower, because it writes one more row.
+* The history table grows with every change. A retention rule for entries of deleted objects is part of the data
+  protection concept and is not decided here.
+* An entry stores the text the user saw at the time. Entries are not translated later.
+* Without a foreign key, the database does not remove the entries of a removed object. The data protection concept
+  pseudonymises objects instead of removing them ({adr-041}), so this does not occur.
+* Tests prove the visibility with at least two roles on known entries of each type. The ADR does not change the
+  coverage rules of the constitution: all new code needs full coverage.
+* A handler can write `private` notes but not `secret` ones, so a handler cannot hide an entry from other handlers
+  with it. Entries `private` are visible to `ADMIN`, `JUDGE`, `ORGA`, the creator, and the controlling user.
+* The name `HistoryEntry` is free in `dcis-domain` and `dcis-data`. `OperativeHistoryEntry` keeps its name.
+
+== Changelog
+
+The following table lists the changes of this ADR ({adr-001}).
+
+.Changes of ADR-053
+[cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Date | Change
+| 2026-12-21
+| Decision accepted.
+| 2026-12-21
+| The creator is shown only to privileged callers, the controlling user, and the creator. Pseudonymization rewrites the creator and the data of the entries of the former owner.
+| 2026-12-21
+| Deleted history entries follow the rule of {adr-007}.
+| 2026-12-21
+| Decision proposed. The history is a sub-resource of its entry. `HANDLER`, `ORGA`, `JUDGE`, and `ADMIN` add manual entries.
+|===
+
+<<<
