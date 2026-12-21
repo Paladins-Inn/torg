@@ -13,8 +13,8 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 
 /**
- * Resolves the tenant (faction) of a request (ADR-043): a slug named by a request must be one of the configured
- * factions; a request that names none gets the default faction.
+ * Resolves the tenant (faction) of a request (ADR-043): a slug named by a request must be one of the known factions
+ * of the table {@code dcis_faction}; a request that names none gets the default faction.
  */
 @Component
 public class Factions {
@@ -22,7 +22,7 @@ public class Factions {
     private final String defaultFaction;
 
     /**
-     * @param catalog        the configured factions.
+     * @param catalog        the known factions.
      * @param defaultFaction the faction of requests that name none.
      */
     public Factions(
@@ -34,8 +34,8 @@ public class Factions {
 
     /**
      * @param slug the faction slug named by the request.
-     * @return the slug, if it is a configured faction.
-     * @throws UnknownFactionException if the faction is not configured.
+     * @return the slug, if it is a known faction.
+     * @throws UnknownFactionException if the faction is not known.
      */
     public String require(final String slug) {
         if (!isKnown(slug)) {
@@ -48,8 +48,8 @@ public class Factions {
      * The tenant of lists, searches, and creation: the faction named by the request, or the default faction.
      *
      * @param slug the faction slug named by the request; {@code null} if the request names none.
-     * @return the configured faction.
-     * @throws UnknownFactionException if the request names a faction that is not configured.
+     * @return the known faction.
+     * @throws UnknownFactionException if the request names a faction that is not known.
      */
     public String resolve(final String slug) {
         return slug == null ? defaultFaction : require(slug);
@@ -57,14 +57,14 @@ public class Factions {
 
     /**
      * @param slug the faction slug, may be {@code null}.
-     * @return {@code true} if the faction is configured.
+     * @return {@code true} if the faction is known.
      */
     public boolean isKnown(final String slug) {
         return catalog.isKnownFaction(slug);
     }
 
     /**
-     * @return the slugs of all configured factions.
+     * @return the slugs of all known factions.
      */
     public List<String> all() {
         return catalog.factions();

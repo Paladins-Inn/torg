@@ -22,24 +22,22 @@ include::partial$config.adoc[]
 
 == Context
 
-The proprietary catalog data is loaded by the single changeset `2` in `db/load/torg-data-load.yaml`. It reads
-the CSV files in `db/load/` with `loadData`. The changeset and the CSV files are git-ignored and exist only in
+The proprietary catalog data was loaded by the single changeset `2` in `db/load/torg-data-load.yaml`. It read
+the CSV files in `db/load/` with `loadData`. The changeset and the CSV files were git-ignored and existed only in
 fully checked-out local working copies.
 
-The CSV files have the format of the schema at the time of changeset `2`. Later changesets changed that schema
+The CSV files had the format of the schema at the time of changeset `2`. Later changesets changed that schema
 (for example, the cosm columns moved to the `torg_*_cosms` tables, {adr-018}). The checksum of a `loadData`
 changeset covers its CSV content, so adding rows to these files changes the checksum of an applied changeset.
 Existing databases then fail Liquibase validation, which contradicts the immutability rule of {adr-011}.
 
-New publications, such as Infiniverse titles, still need to be added to the catalog.
+New publications, such as Infiniverse titles, need to be added to the catalog.
 
 == Decision
 
 . **Loads in `codex-data-closed`.** The protected catalog data lives in the loads of the module `codex-data-closed`
   in the private repository `torg-data-closed` ({adr-047}). The loads are regenerated from an export of the
-  production database. The generator decides whether a load covers a publication or a table. The old CSV files, the
-  changeset `2` (`db/load/torg-data-load.yaml`), `free-1`, and the per-publication directories go away. The new loads
-  run on rebuilt, empty databases ({adr-047}).
+  production database. The generator decides whether a load covers a publication or a table.
 . **New changes are new changesets.** A later change of the data is a new changeset in `codex-data-closed`. Applied
   changesets of the new chain are never edited. The master changelog of `codex-data-closed` includes each of them,
   in order and after the loads ({adr-047}).
@@ -55,8 +53,7 @@ New publications, such as Infiniverse titles, still need to be added to the cata
   no-ops where they do not apply.
 . **Cross-publication corrections.** Corrections that span several publications (unique ids, publication assignments
   of reprints, values the original import dropped, entries found missing by the PDF analysis) are regular dated
-  migrate changesets in `db/changelog/` (decision of 2026-12-15, first `2026-12-15-003-migrate` to
-  `2026-12-15-008-migrate`), included after the publication loads that existed when they were written. Publication
+  migrate changesets in `db/changelog/` (decision of 2026-12-15), included after the publication loads that existed when they were written. Publication
   loads added later follow them in the master changelog of `codex-data-closed`, because they may assign entries the
   corrections created.
   A book that prints a threat with other values
@@ -64,13 +61,12 @@ New publications, such as Infiniverse titles, still need to be added to the cata
   removed from the original entry. Perks of threats are stored as markup with entity references
   (`<perk:slug>`, optionally followed by the printed details), so they render as links. Updates and assignment inserts are guarded and do
   nothing where the proprietary data is absent; a changeset that inserts entries carries a precondition that marks it
-  as ran without changes on databases without catalog data. Since `2026-12-15-003-migrate`, catalog ids are unique
+  as ran without changes on databases without catalog data. Catalog ids are unique
   across all entity tables; corrections address entries by table and id.
 . **Data changesets of the catalog stay private.** Corrections and other data changesets of the catalog live in
   `codex-data-closed` like the per-publication directories and are never published, whether they carry catalog content
   (stat blocks, perks, equipment, entries transcribed from the books) or only ids, assignments and guarded updates,
-  which still reveal values from the books (decision of 2026-12-15; today `2026-12-15-001-migrate` to
-  `2026-12-15-009-migrate`, which the regenerated loads of {adr-047} replace). Only the master changelog of
+  which still reveal values from the books (decision of 2026-12-15). Only the master changelog of
   `codex-data-closed` includes such a changeset.
 . **Guard tests.** `LiquibaseChangelogGuardTest` treats every changelog below such a directory, and every changelog
   the master changelog includes with `errorIfMissing: false`, like `load/torg-data-load.yaml`: its manifest entry and
@@ -99,14 +95,16 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-21
+| Removed statements about the state of the implementation; the ADR records the decision only.
 | 2026-12-16
 | Project owner decision ({adr-047}, option C3): the databases are rebuilt from the new chain, so the loads run on
 empty databases and the `MARK_RAN` statement no longer applies. The generator processes full-text and CLOB files as
 AsciiDoc.
 | 2026-12-16
 | Follows the schema baseline of {adr-047}: the loads are regenerated from an export of the production database into
-`codex-data-closed`, and the old CSV files, load changelogs, and per-publication directories go away. Decision points
-1 to 5 and 7 describe the new state. The new loads run on rebuilt, empty databases.
+`codex-data-closed`, and the old CSV files, load changelogs, and per-publication directories go away.
+The new loads run on rebuilt, empty databases.
 | 2026-12-16
 | Follows {adr-047}: the per-publication loads and the data changesets of the catalog live in `codex-data-ip`.
 | 2026-12-16

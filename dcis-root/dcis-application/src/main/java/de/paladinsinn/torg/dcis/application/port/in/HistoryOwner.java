@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.dcis.application.port.in;
 
+import de.paladinsinn.torg.dcis.domain.model.Faction;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
 
@@ -38,5 +39,16 @@ public record HistoryOwner(HistoryOwnerType type, UUID id, String controller) {
      */
     public static HistoryOwner of(final Operative operative) {
         return new HistoryOwner(HistoryOwnerType.OPERATIVE, operative.getId(), operative.getNameSpace());
+    }
+
+    /**
+     * Nobody controls a faction: only {@code ORGA} and {@code ADMIN} change factions, and they read every entry anyway
+     * (ADR-053). The faction stores no creator, so a controller could not be derived on later reads either.
+     *
+     * @param faction the faction.
+     * @return the faction as owner of its history; nobody controls it.
+     */
+    public static HistoryOwner of(final Faction faction) {
+        return new HistoryOwner(HistoryOwnerType.FACTION, faction.getId(), null);
     }
 }

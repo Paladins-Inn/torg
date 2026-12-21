@@ -80,7 +80,7 @@ public class DcisViewMapper {
                 .toList()
                 : List.of();
         return new Frame(t, request.getContextPath(), faction, factionOptions, languages, !caller.isAnonymous(),
-                caller.name(), caller.isAnonymous() ? null : CsrfViewModel.fromRequest(request),
+                caller.isPrivileged(), caller.name(), caller.isAnonymous() ? null : CsrfViewModel.fromRequest(request),
                 request.getRequestURI(), kept);
     }
 
@@ -203,7 +203,28 @@ public class DcisViewMapper {
                                final OperativeCaller caller, final HistoryType filter, final boolean includeDeleted,
                                final Page<HistoryEntry> entries, final Set<HistoryType> addTypes, final String data,
                                final List<String> errors) {
-        String url = request.getContextPath() + Frame.OPERATIVES + "/" + operative.getId() + "/history";
+        return history(request, request.getContextPath() + Frame.OPERATIVES + "/" + operative.getId() + "/history",
+                caller, filter, includeDeleted, entries, addTypes, data, errors);
+    }
+
+    /**
+     * The history fragment of any data object (ADR-053).
+     *
+     * @param request        the current request.
+     * @param url            the URL of the fragment, context path included.
+     * @param caller         the reader.
+     * @param filter         the type filter; {@code null} for all types.
+     * @param includeDeleted whether deleted entries are listed.
+     * @param entries        the entries the caller may read (zero based page).
+     * @param addTypes       the types the caller may add.
+     * @param data           the text to show again in the add form; {@code null} for none.
+     * @param errors         the localized errors of the add form.
+     * @return the history fragment.
+     */
+    public HistoryView history(final HttpServletRequest request, final String url, final OperativeCaller caller,
+                               final HistoryType filter, final boolean includeDeleted,
+                               final Page<HistoryEntry> entries, final Set<HistoryType> addTypes, final String data,
+                               final List<String> errors) {
         List<Option> types = new ArrayList<>();
         types.add(new Option("", t.text("history.filter.all"), filter == null));
         Arrays.stream(HistoryType.values())
@@ -246,7 +267,7 @@ public class DcisViewMapper {
      * @return an error page.
      */
     public ErrorView error(final Frame frame, final String title, final String text) {
-        return new ErrorView(frame, title, text);
+        return new ErrorView(frame, title, text, frame.listUrl());
     }
 
     /**

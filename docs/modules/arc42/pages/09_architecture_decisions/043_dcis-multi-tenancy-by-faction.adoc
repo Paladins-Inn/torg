@@ -27,14 +27,17 @@ different factions must be separated, but a single user may act in several facti
 
 == Decision
 
-. **Faction = tenant**, identified by a slug (e.g. `delphi-council`). The list of factions is configured
-  (`dcis.catalog.factions`, default faction `dcis.catalog.default-faction`); a faction catalog in the Torg Codex follows
-  later.
+. **Faction = tenant**, identified by a slug (e.g. `delphi-council`). A faction is a data object of its own with a UUID and a
+  slug (table `dcis_faction`). The slug is set at creation and never changes, and no other faction reuses it. The
+  default faction is configured (`dcis.catalog.default-faction`). The list of factions comes from the table. The seed
+  faction `delphi-council` is a data import of `dcis-data-open` ({adr-047}); `dcis-data-test` holds synthetic
+  factions. A faction catalog in the Torg Codex follows later.
 . **The tenant does not appear in the URL.** The DCIS runs at the context path `/`. The UI lives at `/operative/...`
   and the REST API at `/api/operative/...`; the other data objects follow the same scheme. URLs stay clean and
-  identify an object by its UUID. The tenant reaches the DCIS in one of three ways:
+  identify an object by its UUID. The one exception is the faction itself (see the
+  next point). The tenant reaches the DCIS in one of three ways:
   * **One object (by UUID):** the object determines the tenant. A request for an object of a faction that the
-    configured list does not know answers 404. The optional query parameter `faction` MAY be sent. If it is sent and
+    table does not know answers 404. The optional query parameter `faction` MAY be sent. If it is sent and
     differs from the faction of the object, the request answers 404.
   * **Lists, searches, and creation (API):** the query parameter `faction=<slug>`. Without it, the default faction
     `dcis.catalog.default-faction` applies. An unknown slug answers 404.
@@ -50,6 +53,28 @@ different factions must be separated, but a single user may act in several facti
   * The session cookie carries `SameSite=Lax` (`server.servlet.session.cookie.same-site`).
   * The hidden field of the create form (see above) stops a foreign page from changing the faction between the form
     display and the submission.
+. **The faction resource addresses a faction by UUID or by slug.** `/api/faction/+{id}+` takes either value on the same
+  path, with no `by-slug` segment.
+  * The controller has two methods for each verb. A regular expression in the path variable tells them apart: the UUID
+    pattern accepts exactly the shape 8-4-4-4-12 of hexadecimal digits, and the slug pattern starts with a letter, has
+    two to 63 characters of `a-z`, `0-9`, and `-`, and uses a negative lookahead that rejects the UUID shape. Without
+    the lookahead, a UUID that begins with `a` to `f` matches both methods, and Spring answers with an ambiguous
+    handler. No code inspects the value to decide between the two.
+  * A deleted faction is soft deleted. `DELETE` sets `deleted` and answers 409 while active operatives use the
+    faction. An unknown or deleted faction answers 404. Creating a slug that exists, deleted ones included, answers
+    409.
+  * `Orga` and `Admin` create, update, and delete factions. `PUT` changes the name and the description only, not the
+    slug. Reading is anonymous.
+  * The history of a faction follows {adr-053}, with the owner type `FACTION`.
+. **Reserved slugs are never slugs.** A slug MUST NOT be a reserved slug. The only reserved slug is `new`.
+  * The UI uses `new` as an action path: `GET /factions/new` shows the empty form, and `POST /factions/new` creates
+    the faction, as `/operative/new` does for operatives. A faction with the slug `new` would have a detail page that
+    the form hides, so the slug rule excludes `new`.
+  * The slug pattern has a second negative lookahead that rejects the reserved slugs, and the `CHECK` constraint of the
+    database holds the same rule. `/api/faction/new` and the paths below `/factions/new` therefore never address a
+    faction.
+  * Creating a faction with a reserved slug answers 400 with the violation code `violation.reserved`.
+  * The rule applies to every data object with a slug. Its reserved slugs are the action paths of its pages.
 . **Data separation** by the column `faction_slug`. Every use-case port takes the tenant explicitly; every query is
   scoped to it. The application service resolves the tenant from the request (list, creation) or from the stored
   object (one object). An operative of another faction answers 404 when the request names a different faction, exactly
@@ -64,6 +89,8 @@ different factions must be separated, but a single user may act in several facti
 
 == Consequences
 
+* A faction can be created and retired at run time. The operatives keep the slug in `faction_slug`, and the slug never
+  changes, so no migration of operatives is needed. The schema step is an expand step ({adr-004}, {adr-011}).
 * {adr-033} records that the DCIS is tenant-aware; it no longer assumes one tenant.
 * The list of missions and reports of an operative (`GET /api/operative/+{id}+/missions`) is public, like the details of
   the operative. This includes the `report` text of each entry, which handlers write for the whole campaign. The list
@@ -86,6 +113,10 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-21
+| The slug `new` is reserved, because the UI uses it as an action path. Reserved slugs apply to every data object with a slug.
+| 2026-12-21
+| A faction is a data object with a UUID and an immutable slug. `/api/faction/+{id}+` takes a UUID or a slug, told apart by regular expressions. Soft delete answers 409 for active operatives, `Orga` and `Admin` maintain factions, and the list of factions comes from the table.
 | 2026-12-21
 | The missions and reports of an operative are public, without `payment`.
 | 2026-12-21

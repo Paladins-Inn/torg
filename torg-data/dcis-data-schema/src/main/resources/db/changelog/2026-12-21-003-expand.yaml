@@ -1,0 +1,70 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Factions (ADR-043): the tenants of DCIS become a data object with a UUID and an immutable slug. The operatives keep
+# the slug in faction_slug, so nothing else changes. The CHECK constraint holds the slug rule of FactionSlug of
+# dcis-domain: no UUID shape, not the reserved slug new, a lower-case letter first, 2 to 63 characters of a-z, 0-9,
+# and the hyphen. The schema holds no data; the seed faction is open data of dcis-data-open (ADR-047). Expand step
+# only: a new table, nothing else changes (ADR-004, ADR-011).
+# Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-21-003-expand
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: dcis-data-schema-2.0.1
+      comment: Creates the table dcis_faction of the factions (tenants) of DCIS (ADR-043).
+      changes:
+        - createTable:
+            tableName: dcis_faction
+            remarks: The factions (tenants) of DCIS, for example the Delphi Council.
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    primaryKey: true
+                    primaryKeyName: dcis_faction_pk
+              - column:
+                  name: version
+                  type: integer
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+              - column:
+                  name: modified
+                  type: timestamp with time zone
+              - column:
+                  name: deleted
+                  type: timestamp with time zone
+                  remarks: Set when the faction has been deleted; its slug stays taken.
+              - column:
+                  name: slug
+                  type: varchar(63)
+                  remarks: The slug of the faction; set at creation, never changed, and never reused.
+                  constraints:
+                    nullable: false
+              - column:
+                  name: name
+                  type: varchar(100)
+                  remarks: The name of the faction.
+                  constraints:
+                    nullable: false
+              - column:
+                  name: description
+                  type: varchar(5000)
+                  remarks: The public description of the faction.
+        - addUniqueConstraint:
+            tableName: dcis_faction
+            columnNames: slug
+            constraintName: dcis_faction_slug_uk
+        - sql:
+            comment: The slug rule of FactionSlug, anchored to the whole value.
+            sql: >-
+              ALTER TABLE dcis_faction ADD CONSTRAINT dcis_faction_slug_ck
+              CHECK (slug ~ '^(?![0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$)(?!(?:new)$)[a-z][a-z0-9-]{1,62}$')

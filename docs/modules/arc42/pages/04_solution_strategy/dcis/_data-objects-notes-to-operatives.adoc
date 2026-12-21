@@ -1,3 +1,4 @@
+[[data-objects-notes-to-operatives]]
 = Notes to Operatives
 include::partial$config.adoc[]
 

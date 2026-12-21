@@ -3,3 +3,4 @@
 # Append new changesets once released; never edit or remove an existing line (constitution Principle IV).
 load/dcis-test-operatives.yaml|2026-12-16-001-test-data|paladins-inn
 changelog/dcis-data-test-version.yaml|dcis-data-test-version|paladins-inn
+load/dcis-test-factions.yaml|2026-12-21-001-test-data|paladins-inn

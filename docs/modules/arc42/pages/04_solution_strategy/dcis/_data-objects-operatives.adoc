@@ -1,3 +1,4 @@
+[[data-objects-operatives]]
 = Operatives
 include::partial$config.adoc[]
 

@@ -8,6 +8,173 @@ interface CatalogReferencePort {
 }
 
 
+class DeletedEntries {
+	{field} {static} +ROLES : Set
+	{method}  {static} +mayInclude ( caller : OperativeCaller ) : boolean
+	{method}  {static} +require ( includeDeleted : boolean , caller : OperativeCaller , objectId : UUID ) : boolean
+}
+
+
+interface FactionCommand {
+	{method} +create ( faction : Faction , caller : OperativeCaller ) : Faction
+	{method}  {abstract} +create ( faction : Faction , historyEntry : String , caller : OperativeCaller ) : Faction
+	{method}  {abstract} +delete ( id : UUID , caller : OperativeCaller ) : void
+	{method}  {abstract} +deleteBySlug ( slug : String , caller : OperativeCaller ) : void
+	{method}  {abstract} +update ( id : UUID , name : String , description : String , historyEntry : String , caller : OperativeCaller ) : Faction
+	{method}  {abstract} +updateBySlug ( slug : String , name : String , description : String , historyEntry : String , caller : OperativeCaller ) : Faction
+}
+
+
+class FactionInUseException {
+	{field} -operatives : long
+	{field} {static} -serialVersionUID : long
+	{field} -slug : String
+}
+
+
+class FactionNotFoundException {
+	{field} -reference : String
+	{field} {static} -serialVersionUID : long
+}
+
+
+interface FactionPersistencePort {
+	{method}  {abstract} +countActiveOperatives ( slug : String ) : long
+	{method}  {abstract} +findAllActive () : List
+	{method}  {abstract} +findAllActive ( request : PageRequest ) : Page
+	{method}  {abstract} +findById ( id : UUID ) : Optional
+	{method}  {abstract} +findBySlug ( slug : String ) : Optional
+	{method}  {abstract} +save ( faction : Faction , entry : HistoryEntry ) : Faction
+	{method}  {abstract} +slugExists ( slug : String ) : boolean
+}
+
+
+interface FactionQuery {
+	{method}  {abstract} +findById ( id : UUID ) : Optional
+	{method}  {abstract} +findBySlug ( slug : String ) : Optional
+	{method}  {abstract} +list ( request : PageRequest ) : Page
+}
+
+
+class FactionService {
+	{field} -clock : Clock
+	{field} {static} -log : Logger
+	{field} -policy : FactionNamingPolicy
+	{method}  {static} -authorize ( id : UUID , caller : OperativeCaller ) : void
+	{method} -change ( stored : Faction , name : String , description : String , historyEntry : String , caller : OperativeCaller ) : Faction
+	{method} +create ( faction : Faction , historyEntry : String , caller : OperativeCaller ) : Faction
+	{method} +delete ( id : UUID , caller : OperativeCaller ) : void
+	{method} +deleteBySlug ( slug : String , caller : OperativeCaller ) : void
+	{method} +findById ( id : UUID ) : Optional
+	{method} +findBySlug ( slug : String ) : Optional
+	{method} +list ( request : PageRequest ) : Page
+	{method} -remove ( stored : Faction , caller : OperativeCaller ) : void
+	{method} -requireById ( id : UUID ) : Faction
+	{method} -requireBySlug ( slug : String ) : Faction
+	{method} +update ( id : UUID , name : String , description : String , historyEntry : String , caller : OperativeCaller ) : Faction
+	{method} +updateBySlug ( slug : String , name : String , description : String , historyEntry : String , caller : OperativeCaller ) : Faction
+	{method} -validate ( faction : Faction , historyEntry : String ) : void
+}
+
+
+class FactionSlugTakenException {
+	{field} {static} -serialVersionUID : long
+	{field} -slug : String
+}
+
+
+enum HistoryAction {
+	{field} +CREATED
+	{field} +DELETED
+	{field} +MODIFIED
+	{field} +RETIRED
+}
+
+
+interface HistoryCommand {
+	{method}  {abstract} +add ( owner : HistoryOwner , type : HistoryType , data : String , caller : OperativeCaller ) : HistoryEntry
+}
+
+
+class HistoryOwner {
+	{field} -controller : String
+	{field} -id : UUID
+	{field} -type : HistoryOwnerType
+	{method} +controller () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method}  {static} +of ( faction : Faction ) : HistoryOwner
+	{method}  {static} +of ( operative : Operative ) : HistoryOwner
+	{method} +toString () : String
+	{method} +type () : HistoryOwnerType
+}
+
+
+interface HistoryPersistencePort {
+	{method}  {abstract} +append ( entry : HistoryEntry ) : HistoryEntry
+	{method}  {abstract} +find ( ownerType : HistoryOwnerType , ownerId : UUID , types : Set , privateCreator : String , includeDeleted : boolean , request : PageRequest ) : Page
+	{method}  {abstract} +pseudonymize ( pseudonymization : HistoryPseudonymization ) : int
+}
+
+
+class HistoryPseudonymization {
+	{field} -creator : String
+	{field} -data : String
+	{field} -formerCreator : String
+	{field} -modified : OffsetDateTime
+	{field} -ownerId : UUID
+	{field} -ownerType : HistoryOwnerType
+	{method} +creator () : String
+	{method} +data () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +formerCreator () : String
+	{method} +hashCode () : int
+	{method} +modified () : OffsetDateTime
+	{method} +ownerId () : UUID
+	{method} +ownerType () : HistoryOwnerType
+	{method} +toString () : String
+}
+
+
+interface HistoryQuery {
+	{method}  {abstract} +allowedTypes ( caller : OperativeCaller ) : Set
+	{method}  {abstract} +defaultText ( ownerType : HistoryOwnerType , action : HistoryAction ) : String
+	{method}  {abstract} +history ( owner : HistoryOwner , type : HistoryType , includeDeleted : boolean , request : PageRequest , caller : OperativeCaller ) : Page
+}
+
+
+class HistoryService {
+	{field} {static} -MANUAL_TYPES : Map
+	{field} {static} +READ_ALL_ROLES : Set
+	{field} -clock : Clock
+	{field} {static} -log : Logger
+	{method} +add ( owner : HistoryOwner , type : HistoryType , data : String , caller : OperativeCaller ) : HistoryEntry
+	{method} +allowedTypes ( caller : OperativeCaller ) : Set
+	{method} +defaultText ( ownerType : HistoryOwnerType , action : HistoryAction ) : String
+	{method} +entryFor ( owner : HistoryOwner , action : HistoryAction , text : String , caller : OperativeCaller ) : HistoryEntry
+	{method} +history ( owner : HistoryOwner , type : HistoryType , includeDeleted : boolean , request : PageRequest , caller : OperativeCaller ) : Page
+	{method}  {static} -isCreator ( caller : OperativeCaller , entry : HistoryEntry ) : boolean
+	{method} +pseudonymizationOf ( owner : HistoryOwner , pseudonym : String , caller : OperativeCaller ) : Pseudonymization
+	{method}  {static} -readsAll ( caller : OperativeCaller ) : boolean
+	{method} +violationsOf ( field : String , text : String ) : List
+}
+
+
+interface HistoryTextPort {
+	{method}  {abstract} +text ( key : String , arguments : Object[] ) : String
+}
+
+
+class InvalidFactionException {
+	{field} {static} -serialVersionUID : long
+	{field} -violationCodes : List
+	{field} -violations : List
+	{method}  {static} +of ( violations : List ) : InvalidFactionException
+	{method} +violationCodes () : List
+}
+
+
 class InvalidOperativeException {
 	{field} {static} -serialVersionUID : long
 	{field} -violationCodes : List
@@ -25,6 +192,12 @@ class KeycloakGroupAuthoritiesMapper {
 	{method}  {static} -groups ( claim : Object ) : List
 	{method} +mapAuthorities ( authorities : Collection ) : Collection
 	{method}  {static} -toRole ( group : String ) : String
+}
+
+
+enum Kind {
+	{field} +MISSION
+	{field} +REPORT
 }
 
 
@@ -61,20 +234,21 @@ interface OperativeCommand {
 	{method}  {abstract} +retire ( faction : String , id : UUID , caller : OperativeCaller ) : Operative
 	{method}  {abstract} +save ( operative : Operative , caller : OperativeCaller ) : Operative
 	{method}  {abstract} +save ( faction : String , operative : Operative , caller : OperativeCaller ) : Operative
+	{method}  {abstract} +save ( faction : String , operative : Operative , historyEntry : String , caller : OperativeCaller ) : Operative
 }
 
 
 class OperativeFilter {
 	{field} -clearance : ClearanceLevel
 	{field} -cosm : String
-	{field} -includeRetired : boolean
+	{field} -includeDeleted : boolean
 	{field} -text : String
 	{method}  {static} +all () : OperativeFilter
 	{method} +clearance () : ClearanceLevel
 	{method} +cosm () : String
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
-	{method} +includeRetired () : boolean
+	{method} +includeDeleted () : boolean
 	{method} +text () : String
 	{method} +toString () : String
 }
@@ -91,7 +265,9 @@ interface OperativePersistencePort {
 	{method}  {abstract} +findById ( id : UUID ) : Optional
 	{method}  {abstract} +findByNameSpace ( nameSpace : String ) : List
 	{method}  {abstract} +findByNameSpace ( nameSpace : String , request : PageRequest ) : Page
+	{method}  {abstract} +pseudonymize ( operative : Operative , entry : HistoryEntry , pseudonymization : HistoryPseudonymization ) : Operative
 	{method}  {abstract} +save ( operative : Operative ) : Operative
+	{method}  {abstract} +save ( operative : Operative , entry : HistoryEntry ) : Operative
 	{method}  {abstract} +search ( faction : String , filter : OperativeFilter , request : PageRequest ) : Page
 }
 
@@ -106,10 +282,12 @@ interface OperativeQuery {
 	{method}  {abstract} +findAll ( request : PageRequest ) : Page
 	{method}  {abstract} +findById ( id : UUID ) : Optional
 	{method}  {abstract} +findById ( faction : String , id : UUID ) : Optional
+	{method}  {abstract} +findByIdForRequest ( id : UUID , requestedFaction : String ) : Optional
 	{method}  {abstract} +findByOwner ( owner : String ) : List
 	{method}  {abstract} +findByOwner ( owner : String , request : PageRequest ) : Page
 	{method}  {abstract} +newOperative ( owner : String ) : Operative
 	{method}  {abstract} +newOperative ( faction : String , owner : String ) : Operative
+	{method}  {abstract} +personnelFile ( id : UUID , requestedFaction : String , kind : Kind , includeDeleted : boolean , request : PageRequest , caller : OperativeCaller ) : Page
 	{method}  {abstract} +search ( faction : String , filter : OperativeFilter , request : PageRequest ) : Page
 }
 
@@ -126,10 +304,12 @@ class OperativeService {
 	{method} +findAll ( request : PageRequest ) : Page
 	{method} +findById ( id : UUID ) : Optional
 	{method} +findById ( faction : String , id : UUID ) : Optional
+	{method} +findByIdForRequest ( id : UUID , requestedFaction : String ) : Optional
 	{method} +findByOwner ( owner : String ) : List
 	{method} +findByOwner ( owner : String , request : PageRequest ) : Page
 	{method} +newOperative ( owner : String ) : Operative
 	{method} +newOperative ( faction : String , owner : String ) : Operative
+	{method} +personnelFile ( id : UUID , requestedFaction : String , kind : Kind , includeDeleted : boolean , request : PageRequest , caller : OperativeCaller ) : Page
 	{method}  {static} -playerUpdate ( operative : Operative , stored : Operative ) : Operative
 	{method}  {static} -privilegedUpdate ( operative : Operative , stored : Operative ) : Operative
 	{method} +pseudonymize ( faction : String , id : UUID , caller : OperativeCaller ) : Operative
@@ -137,12 +317,14 @@ class OperativeService {
 	{method} -require ( faction : String , id : UUID ) : Operative
 	{method} +retire ( operative : Operative , caller : OperativeCaller ) : Operative
 	{method} +retire ( faction : String , id : UUID , caller : OperativeCaller ) : Operative
-	{method} -retireStored ( target : Operative , caller : OperativeCaller ) : Operative
+	{method} -retireStored ( operative : Operative , caller : OperativeCaller ) : Operative
 	{method} +save ( operative : Operative , caller : OperativeCaller ) : Operative
 	{method} +save ( faction : String , operative : Operative , caller : OperativeCaller ) : Operative
+	{method} +save ( faction : String , operative : Operative , historyEntry : String , caller : OperativeCaller ) : Operative
 	{method} +search ( faction : String , filter : OperativeFilter , request : PageRequest ) : Page
-	{method} -store ( faction : String , tenantScoped : boolean , operative : Operative , stored : Optional , caller : OperativeCaller ) : Operative
+	{method} -store ( faction : String , tenantScoped : boolean , operative : Operative , stored : Optional , historyEntry : String , caller : OperativeCaller ) : Operative
 	{method} -storedOf ( operative : Operative ) : Optional
+	{method}  {static} -withId ( operative : Operative ) : Operative
 }
 
 
@@ -182,6 +364,45 @@ class PageRequest {
 }
 
 
+class PersonnelFileEntry {
+	{field} {static} +NEWEST_FIRST : Comparator
+	{field} -created : OffsetDateTime
+	{field} -date : OffsetDateTime
+	{field} -deleted : OffsetDateTime
+	{field} -modified : OffsetDateTime
+	{field} -name : String
+	{field} -report : String
+	{field} -success : SuccessState
+	{field} -uid : UUID
+	{field} -xp : long
+	{method} +created () : OffsetDateTime
+	{method} +date () : OffsetDateTime
+	{method} +deleted () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +kind () : Kind
+	{method} +modified () : OffsetDateTime
+	{method} +name () : String
+	{method}  {static} +of ( mission : OperativeHistoryEntry ) : PersonnelFileEntry
+	{method}  {static} +of ( report : OperativeReportEntry ) : PersonnelFileEntry
+	{method} +report () : String
+	{method} +success () : SuccessState
+	{method} +toString () : String
+	{method} +uid () : UUID
+	{method} +xp () : long
+}
+
+
+class Pseudonymization {
+	{field} -entry : HistoryEntry
+	{method} +entry () : HistoryEntry
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +rewrite () : HistoryPseudonymization
+	{method} +toString () : String
+}
+
+
 class UnknownFactionException {
 	{field} {static} -serialVersionUID : long
 }
@@ -189,11 +410,22 @@ class UnknownFactionException {
 
 
 
+FactionService *--  FactionPersistencePort : persistence
+FactionService *--  HistoryService : history
+FactionService ..|>  FactionCommand
+FactionService ..|>  FactionQuery
+HistoryService *--  HistoryPersistencePort : persistence
+HistoryService *--  HistoryTextPort : texts
+HistoryService ..|>  HistoryCommand
+HistoryService ..|>  HistoryQuery
 OperativeService *--  CatalogReferencePort : catalog
+OperativeService *--  HistoryService : history
 OperativeService *--  OperativePersistencePort : persistence
 OperativeService *--  OperativePortraitPort : portraits
 OperativeService ..|>  OperativeCommand
 OperativeService ..|>  OperativeQuery
+PersonnelFileEntry *--  Kind : kind
+Pseudonymization *--  HistoryPseudonymization : rewrite
 
 hide methods
 

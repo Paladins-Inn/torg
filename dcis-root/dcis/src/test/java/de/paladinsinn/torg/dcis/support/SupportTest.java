@@ -6,8 +6,8 @@
 package de.paladinsinn.torg.dcis.support;
 
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
-import de.paladinsinn.torg.dcis.api.configuration.ConfiguredCatalogReferenceAdapter;
 import de.paladinsinn.torg.dcis.application.port.in.UnknownFactionException;
+import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
 import de.paladinsinn.torg.dcis.domain.model.Violation;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -45,9 +45,17 @@ class SupportTest {
 
     @Test
     void factionsMustBeConfigured() {
-        ConfiguredCatalogReferenceAdapter catalog = new ConfiguredCatalogReferenceAdapter();
-        catalog.setFactions(List.of("delphi-council", "other"));
-        catalog.setCosms(List.of("core-earth"));
+        CatalogReferencePort catalog = new CatalogReferencePort() {
+            @Override
+            public List<String> factions() {
+                return List.of("delphi-council", "other");
+            }
+
+            @Override
+            public List<String> cosms() {
+                return List.of("core-earth");
+            }
+        };
         Factions factions = new Factions(catalog, "delphi-council");
 
         assertThat(factions.require("other")).isEqualTo("other");
@@ -59,8 +67,17 @@ class SupportTest {
 
     @Test
     void requestsWithoutAFactionGetTheDefaultFaction() {
-        ConfiguredCatalogReferenceAdapter catalog = new ConfiguredCatalogReferenceAdapter();
-        catalog.setFactions(List.of("delphi-council", "other"));
+        CatalogReferencePort catalog = new CatalogReferencePort() {
+            @Override
+            public List<String> factions() {
+                return List.of("delphi-council", "other");
+            }
+
+            @Override
+            public List<String> cosms() {
+                return List.of("core-earth");
+            }
+        };
         Factions factions = new Factions(catalog, "delphi-council");
 
         assertThat(factions.resolve(null)).isEqualTo("delphi-council");

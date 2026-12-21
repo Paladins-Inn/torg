@@ -22,8 +22,8 @@ include::partial$config.adoc[]
 
 == Context
 
-The DCIS UI and API must be usable in several languages, and the Torg Codex UI should follow. Content translated from
-databases is out of scope: the Torg Codex data stays English only.
+The DCIS UI and API must be usable in several languages. The Torg Codex UI can use the same mechanism. Content translated
+from databases is out of scope: the Torg Codex data stays English only.
 
 == Decision
 
@@ -32,7 +32,7 @@ databases is out of scope: the Torg Codex data stays English only.
   system locale). JTE uses `LocalizationSupport`.
 . **Languages.** en-GB (base bundle, British spelling, required), de (required), fr and es-ES (optional, falling back
   to the base per key).
-. **New module `torg-i18n`** with the auto-configuration `TorgI18nAutoConfiguration` (servlet apps only), properties
+. **Module `torg-i18n`** with the auto-configuration `TorgI18nAutoConfiguration` (servlet apps only), properties
   `torg.i18n.*`, `MessageLocalizer` (implements the JTE `LocalizationSupport`) and `SlugLabels` (key `<type>.<slug>`,
   humanized slug as fallback). It depends on Spring Web MVC and JTE and on no `codex*` or `dcis-*` module.
 . **Locale resolution:** `?lang=<tag>` (supported tags only), then the cookie `TORG_LANG` (SameSite=Lax, one year, no
@@ -48,7 +48,19 @@ databases is out of scope: the Torg Codex data stays English only.
 
 * A new slug never breaks the UI (humanized fallback), but should get a label in en and de (checked by tests).
 * Anonymous browsing stays session-free; the language is kept in a cookie.
-* The Torg Codex can adopt the module later; its database content is not translated (see the internationalization
+* The Torg Codex can adopt the module; its database content is not translated (see the internationalization
   concept).
+
+== Changelog
+
+The following table lists the changes of this ADR.
+
+.Changes of ADR-044
+[cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Date | Change
+| 2026-12-21
+| Removed statements about the state of the implementation; the ADR records the decision only.
+|===
 
 <<<

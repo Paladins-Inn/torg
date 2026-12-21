@@ -1,37 +1,8 @@
+[[data-objects-orgas]]
 = Orgas
 include::partial$config.adoc[]
 
-include::partial$wireframes/dcis/orga-edit.adoc[]
+An orga is an <<data-objects-user-profiles,User Profile>> with the role `ORGA`.
 
-[cols="<.<4h,^.<1a,<.<6,<.<9a", options="header", frame="topbot", grid="rows"]
-|===
-| Field | Mand. | Type | Description
-
-| ID | {mand}
-| UUID
-| Unique identifier of the orga
-
-| Name | {mand}
-| String
-| Name of the orga
-
-| Created | {mand}
-| DateTime
-| Date and time of the creation of the orga
-
-| Modified | {mand}
-| DateTime
-| Date and time of the last modification of the orga
-
-| Deleted |
-| DateTime
-| Date and time of the deletion of the orga.
-Empty as long as the orga is not deleted.
-
-| History |
-| Set<HistoryEntry>
-| History of the orga.
-The system adds the first entry, with the text `Created`, when it creates the orga.
-The field is not mandatory, because the system writes the entry after the orga itself.
-
-|===
+There is no entity called `orga`.
+The orga in the domain model is based on the user profile.

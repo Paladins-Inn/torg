@@ -61,29 +61,42 @@ list without a second row of dropdowns, and gives the mobile fallback an obvious
 
 == Consequences
 
-* `codex/layout/navbar.jte` is deleted; `NavContextViewModel` and its `NavSectionGroup`/
-  `isSectionActive`/`activeArea` contract are unchanged, so controllers and existing navigation
-  tests needed no changes beyond the template this data is rendered into.
-* `codex.css` grows from 3 to 12 custom properties and gains body-level `--bs-*` overrides
+* The sidebar renders the navigation data of `NavContextViewModel` and its `NavSectionGroup`/
+  `isSectionActive`/`activeArea` contract. The theme changes only the template, not the data that
+  controllers supply.
+* `codex.css` defines the theme as custom properties and body-level `--bs-*` overrides
   (`--bs-body-color`, `--bs-secondary-color`, `--bs-link-color`, etc.) scoped to
   `body.codex-reader-theme`, which is the "Easy Domain Theming via CSS Variables" customization path
-  {adr-020} already names -- no Sass recompilation is introduced.
-* `marble.png`, `paper.png`, and `thunder.png` are recompressed in place (palette quantization,
-  alpha flattened onto an opaque fill) to keep the added per-page payload reasonable; pixel
-  dimensions are unchanged since all three are used as `background-size: cover` textures, not
-  foreground images.
-* Bootstrap surface utilities that would otherwise paint a flat rectangle over the textured
-  surfaces (`bg-white`, `table-light` on `<thead>`) are removed from the reader templates that used
-  them; semantic/status utilities (`alert-info`/`alert-danger`/`alert-warning`, `bg-warning-subtle`,
-  `text-bg-*` badges) are deliberately left on Bootstrap's own accessible color system rather than
-  flattened to parchment, since repainting them would destroy the color-coded meaning they carry.
-* The admin category menu moves from the nav pills above the catalog list into the sidebar, so it is
-  available on every admin page (`EditorialViews.Chrome.areas()`), not only on the list page.
+  {adr-020} already names -- no Sass recompilation is needed.
+* The textures are stored as palette-quantised images with an opaque fill instead of an alpha channel, to keep
+  the per-page payload small. They keep their pixel dimensions, because they are `background-size: cover`
+  textures, not foreground images.
+* Reader templates do not use Bootstrap surface utilities that paint a flat rectangle over the textured
+  surfaces (`bg-white`, `table-light` on `<thead>`). Semantic and status utilities
+  (`alert-info`/`alert-danger`/`alert-warning`, `bg-warning-subtle`, `text-bg-*` badges) deliberately stay on
+  Bootstrap's own accessible colour system. Repainting them as parchment would destroy the colour-coded meaning
+  they carry.
+* The admin category menu is part of the sidebar, so it is available on every admin page
+  (`EditorialViews.Chrome.areas()`), not only on the list page.
   `AdminLayoutThemeTest` asserts the shared theme, the sidebar navigation with the current category, and
   the navigation-free preview window.
-* A new `CodexReaderThemeTest` asserts the favicon link, logo `alt` text, skip link, and
+* `CodexReaderThemeTest` asserts the favicon link, logo `alt` text, skip link, and
   `<nav aria-label="Main navigation">` are present, and that rendered reader HTML contains none of
-  `bg-white`, `table-light`, `text-bg-light` as a regression guard against this cleanup being undone.
+  `bg-white`, `table-light`, `text-bg-light`. It guards the rule against surface utilities.
+
+== Changelog
+
+The following table lists the changes of this ADR ({adr-001}).
+
+.Changes of ADR-029
+[cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Date | Change
+| 2026-12-21
+| Removed statements about the state of the implementation; the ADR records the decision only.
+| 2026-12-11
+| Decision accepted.
+|===
 
 == Further Reading
 

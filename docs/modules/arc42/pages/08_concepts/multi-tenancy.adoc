@@ -7,7 +7,8 @@ The decision is recorded in {adr-043}.
 == Tenant = Faction
 
 * The tenant is the faction, identified by a slug (e.g. `delphi-council`).
-* The list of factions is configured (`dcis.catalog.factions`); the Torg Codex faction entity follows later.
+* A faction is a data object with a UUID and a slug (table `dcis_faction`). The list of factions comes from this table.
+  The default faction is configured (`dcis.catalog.default-faction`). The Torg Codex faction entity follows later.
 * The faction is stored with every operative (`faction_slug`). It is set at creation from the tenant of the request and does not change;
   a transfer workflow is a follow-up.
 

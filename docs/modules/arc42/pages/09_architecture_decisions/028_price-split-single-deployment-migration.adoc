@@ -49,8 +49,22 @@ three ship together, and the normal rule still governs the eventual `contract` s
   writes only the new columns from this deployment onward.
 * This specific deployment is not zero-downtime; it requires accepting a brief interruption instead
   of a rolling update.
-* The legacy `price` column remains in the schema, unused by the application, until a future
-  `contract` deployment drops it under the normal three-phase rule.
+* The application does not use the legacy `price` column. A `contract` deployment drops it under the normal
+  three-phase rule.
 * This ADR documents a one-time, change-specific deviation; it is not a standing precedent for
   skipping the dual-write requirement on future breaking schema changes without an equivalent,
   explicitly accepted ADR.
+
+== Changelog
+
+The following table lists the changes of this ADR ({adr-001}).
+
+.Changes of ADR-028
+[cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Date | Change
+| 2026-12-21
+| Removed statements about the state of the implementation; the ADR records the decision only.
+| 2026-12-11
+| Decision accepted.
+|===

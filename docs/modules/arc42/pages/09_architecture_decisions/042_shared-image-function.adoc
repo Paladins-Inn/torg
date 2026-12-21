@@ -22,7 +22,7 @@ include::partial$config.adoc[]
 
 == Context
 
-Operative portraits need uploaded images. The Torg Codex will need images as well (editorial content). Both applications
+Operative portraits need uploaded images. The Torg Codex needs images as well (editorial content). Both applications
 are self-contained systems with their own databases ({adr-003}, {adr-033}), so the function must be shared as code, not
 as a service or a shared table.
 
@@ -33,7 +33,7 @@ as a service or a shared table.
     `ImagePolicy`.
   * `torg-application` (`core.application.image`): `ImageCommand` (`upload`, `delete`), `ImageQuery`,
     `ImagePersistencePort`, `ImageService`, `ImageUrls` and the caller/exception types.
-  * New `torg-images`: JPA entity `ImageEntity`, repository, `JpaImagePersistenceAdapter`, MapStruct mapper, the
+  * `torg-images`: JPA entity `ImageEntity`, repository, `JpaImagePersistenceAdapter`, MapStruct mapper, the
     `ImageController` and the auto-configuration `TorgImagesAutoConfiguration`. It depends on `torg-domain`,
     `torg-application`, Spring Web/Data JPA, Liquibase and MapStruct and on no `codex*` or `dcis-*` module.
 . **Own table per application.** Each application includes the Liquibase changelog
@@ -55,5 +55,17 @@ as a service or a shared table.
 * Images are public once the URL is known; they must not contain gated content.
 * The module structure keeps `torg.core..` free of the self-contained systems (ArchUnit).
 * Each application sizes and backs up its own image table.
+
+== Changelog
+
+The following table lists the changes of this ADR.
+
+.Changes of ADR-042
+[cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Date | Change
+| 2026-12-21
+| Removed statements about the state of the implementation; the ADR records the decision only.
+|===
 
 <<<

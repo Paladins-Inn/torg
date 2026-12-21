@@ -146,8 +146,13 @@ public class OperativeHistoryPagesController {
                 .orElseThrow(() -> new OperativeNotFoundException(faction, id));
     }
 
-    /** The UI only offers known types; anything else shows all types (filter) or is reported as missing (form). */
-    private static HistoryType type(final String slug) {
+    /**
+     * The UI only offers known types; anything else shows all types (filter) or is reported as missing (form).
+     *
+     * @param slug the slug of the type.
+     * @return the type; {@code null} for an unknown slug.
+     */
+    static HistoryType type(final String slug) {
         return Arrays.stream(HistoryType.values()).filter(type -> type.getSlug().equals(slug)).findFirst()
                 .orElse(null);
     }

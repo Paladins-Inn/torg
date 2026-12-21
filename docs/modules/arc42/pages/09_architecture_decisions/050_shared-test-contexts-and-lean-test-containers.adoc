@@ -21,7 +21,7 @@ include::partial$config.adoc[]
 |===
 
 This ADR decides how the tests of `torg-codex` build their Spring test contexts and their test containers. It records
-the measurements behind each decision, the changes that were made, and the options that were rejected. The rules
+the measurements behind each decision and the options that were rejected. The rules
 apply to every application module of this repository.
 
 == Context
@@ -73,7 +73,7 @@ Four further findings shaped the decision:
 
 * No test reads the LGTM container. The application exports no OTLP data (`management.otlp.*.export.enabled: false`
   in `application.yaml`), and `MetricsExportConfigurationTest` checks this with an `ApplicationContextRunner`.
-* 48 of the 58 `@SpringBootTest` classes already share one context. `classes = TorgCodexApplication.class` gives the
+* 48 of the 58 `@SpringBootTest` classes share one context. `classes = TorgCodexApplication.class` gives the
   same cache key as the default.
 * `ClusterEventMessagingIT` and `RedisSessionSourceIT` start containers without a Spring context: RabbitMQ with the
   management plugin (10 s) and a second Redis.
@@ -97,20 +97,6 @@ Four further findings shaped the decision:
 . A test MAY keep a context of its own when its configuration is the subject of the test, for example timing values
   or an identity provider of its own.
 . Surefire and Failsafe keep one fork each.
-
-=== Changes Made
-
-[cols="<.<1,<.<6a,<.<5a", options="header", frame="topbot", grid="rows"]
-|===
-| # | Change | Rule
-| 1 | `TestcontainersConfiguration` no longer starts `grafana/otel-lgtm`. | 1
-| 2 | `DiscordInteractionsIT` and `SwaggerUiPublicAccessIT` extend the new `DiscordEnabledTestSupport`.
-`EditorialFixtureIT` extends `EditorialTestSupport`. | 2
-| 3 | `SharedImagesIT` became `SharedImagesTest`, and `CatalogRoutesIT` became `CatalogRoutesTest`. | 3
-| 4 | `SharedRedisContainer` replaces the two Redis containers. `RedisSessionSourceIT` uses database `1` and `flushDb`,
-Spring contexts use database `0`. | 4
-| 5 | `ClusterEventMessagingIT` uses `rabbitmq:4.1-alpine`. | 5
-|===
 
 === Measurements After the Change
 
@@ -139,7 +125,7 @@ started the LGTM container.
 |===
 | Option | Reason
 | Slice tests (`@WebMvcTest` and similar) for the 48 classes of the default context
-| These classes share one context today. Slices need mocked ports, and every combination of slice and mocks starts a
+| These classes share one context. Slices need mocked ports, and every combination of slice and mocks starts a
 context of its own. The total time would grow. The censoring tests need the real pipeline anyway ({adr-019}).
 | One context for `AsyncLibraryAccessTest` and `LibrarySyncEndToEndTest` with the default context
 | Their context runs with a heartbeat of 200 ms and a stale timeout of 2 s, against 10 s and 30 s in production. The
@@ -176,13 +162,11 @@ slower. `EditorialApiContractIT` took 75 s instead of 39 s in the second run.
 * New tests MUST follow the rules above. A new special configuration needs a base class, not annotations on a single
   test class.
 * A test with a context of its own needs a reason under rule 6. A reviewer checks this reason.
-* The test dependency `testcontainers-grafana` in `spring-boot-starter-parent` is no longer used. A later change MAY
-  remove it.
-* The CI still builds with `./mvnw package`. A separate change will switch the CI to `./mvnw verify`, so that it runs
-  the Failsafe tests and the JaCoCo check. That change follows this one because the Failsafe run is now short
-  enough.
-* Two Failsafe forks MAY be measured again on the CI runners after that switch. The runners use rootful Docker and
-  behave differently from the workstation.
+* The test dependency `testcontainers-grafana` in `spring-boot-starter-parent` is no longer used.
+* The Failsafe run is short enough for a CI build with `./mvnw verify`, which runs the Failsafe tests and the JaCoCo
+  check.
+* The measurement of two Failsafe forks applies to the workstation only. The CI runners use rootful Docker and behave
+  differently from the workstation.
 
 == Changelog
 
@@ -192,6 +176,9 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-21
+| Removed statements about the state of the implementation and about follow-up work; the ADR records the decision
+only.
 | 2026-12-17
 | Decision accepted.
 |===

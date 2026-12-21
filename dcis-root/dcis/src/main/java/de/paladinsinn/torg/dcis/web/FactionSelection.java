@@ -14,8 +14,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * The faction (tenant) of the UI (ADR-043): the faction selected in the sidebar, kept in the HTTP session. Reading
- * never creates a session, and the stored value is checked against the configured factions on every use; a value
- * that is missing or no longer configured falls back to the default faction.
+ * never creates a session, and the stored value is checked against the known factions on every use; a value
+ * that is missing or no longer known (for example a deleted faction) falls back to the default faction.
  */
 @Slf4j
 @Component

@@ -69,7 +69,7 @@ public interface OperativeQuery {
      *
      * @param id               the id of the operative.
      * @param requestedFaction the faction (tenant) slug named by the request; {@code null} if the request names none.
-     * @return the operative; empty if it does not exist, its faction is not a configured faction, or the request
+     * @return the operative; empty if it does not exist, its faction is not a known faction, or the request
      *         names another faction.
      */
     Optional<Operative> findByIdForRequest(UUID id, String requestedFaction);

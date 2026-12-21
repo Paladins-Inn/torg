@@ -1,0 +1,251 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Authoritative OpenAPI contract of the DCIS faction resource (ADR-006, ADR-008, ADR-043).
+openapi: 3.0.3
+info:
+  title: DCIS Factions API
+  version: 1.0.0
+  description: >-
+    The factions (tenants) of the Delphi Council Information System as a resource. One faction is addressed by its
+    UUID or by its slug on the same path /api/faction/{id}. A UUID has the shape 8-4-4-4-12 of lower-case hexadecimal
+    digits. A slug starts with a lower-case letter, has 2 to 63 characters of a-z, 0-9, and the hyphen, and never has
+    the shape of a UUID, so the server tells the two apart by the pattern alone. A slug is never a reserved slug. The
+    only reserved slug is new, because the UI uses it as the path of the create form. The slug is set at creation,
+    never changes, and is never reused, not even the one of a deleted faction. Reading is public. Creating, changing,
+    and deleting needs a bearer token of the realm with the role ORGA or ADMIN. Bodies use the versioned media type
+    application/vnd.1.3.6.1.4.1.33132.1.v1+json (IANA PEN 33132), errors are RFC 9457 problem details
+    (application/problem+json). Display names are the translations of the catalog in the language of the
+    Accept-Language header; a faction without a translation shows its stored name.
+servers:
+  - url: /
+paths:
+  /api/faction:
+    get:
+      operationId: listFactionResources
+      tags: [factions]
+      summary: Lists the factions that are not deleted, ordered by slug. Public.
+      parameters:
+        - $ref: '#/components/parameters/AcceptLanguage'
+        - {name: page, in: query, required: false, description: Zero based page., schema: {type: integer, minimum: 0, default: 0}}
+        - {name: size, in: query, required: false, description: 'Page size, at most 100.', schema: {type: integer, minimum: 1, default: 20}}
+      responses:
+        '200':
+          description: One page of factions.
+          headers:
+            Content-Language: {$ref: '#/components/headers/ContentLanguage'}
+          content:
+            application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+              schema: {$ref: '#/components/schemas/FactionPage'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+    post:
+      operationId: createFaction
+      tags: [factions]
+      summary: >-
+        Creates a faction with slug, name, and description. The id is assigned by the server. Needs the role ORGA or
+        ADMIN.
+      parameters:
+        - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+            schema: {$ref: '#/components/schemas/FactionWrite'}
+      responses:
+        '201':
+          description: The faction is created.
+          headers:
+            Location:
+              description: The faction addressed by its slug, /api/faction/<slug>.
+              required: true
+              schema: {type: string}
+          content:
+            application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+              schema: {$ref: '#/components/schemas/FactionDetail'}
+        '400': {$ref: '#/components/responses/Invalid'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/SlugTaken'}
+  /api/faction/{id}:
+    get:
+      operationId: getFaction
+      tags: [factions]
+      summary: Reads a faction by its UUID or its slug. Public.
+      parameters:
+        - $ref: '#/components/parameters/IdOrSlug'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: The faction.
+          headers:
+            Content-Language: {$ref: '#/components/headers/ContentLanguage'}
+          content:
+            application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+              schema: {$ref: '#/components/schemas/FactionDetail'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    put:
+      operationId: updateFaction
+      tags: [factions]
+      summary: >-
+        Changes name and description of a faction addressed by its UUID or its slug. A slug in the body is ignored,
+        because the slug never changes. Needs the role ORGA or ADMIN.
+      parameters:
+        - $ref: '#/components/parameters/IdOrSlug'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+            schema: {$ref: '#/components/schemas/FactionWrite'}
+      responses:
+        '200':
+          description: The changed faction.
+          content:
+            application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+              schema: {$ref: '#/components/schemas/FactionDetail'}
+        '400': {$ref: '#/components/responses/Invalid'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    delete:
+      operationId: deleteFaction
+      tags: [factions]
+      summary: >-
+        Deletes a faction addressed by its UUID or its slug (soft delete). The slug stays taken. Needs the role ORGA or
+        ADMIN.
+      parameters:
+        - $ref: '#/components/parameters/IdOrSlug'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '204':
+          description: The faction is deleted.
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/InUse'}
+components:
+  headers:
+    ContentLanguage:
+      description: The language of the display names and texts.
+      required: true
+      schema: {type: string}
+  parameters:
+    AcceptLanguage:
+      name: Accept-Language
+      in: header
+      required: false
+      description: Language of display names and error texts (en-GB, de, fr, es-ES).
+      schema: {type: string}
+    IdOrSlug:
+      name: id
+      in: path
+      required: true
+      description: >-
+        The UUID or the slug of the faction. A value of the UUID shape is always a UUID. The reserved slug new is no
+        slug. A value that is neither a UUID nor a slug answers 404.
+      schema:
+        type: string
+        pattern: '^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|(?!new$)[a-z][a-z0-9-]{1,62})$'
+  responses:
+    BadRequest:
+      description: Malformed input.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    Invalid:
+      description: >-
+        Malformed input, or the data violates the rules of the faction: a slug that does not follow the rule (code
+        violation.pattern), the reserved slug new (code violation.reserved), a missing name, or a text that is too
+        long.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    Unauthorized:
+      description: No valid bearer token. No body.
+    Forbidden:
+      description: The caller has neither the role ORGA nor the role ADMIN. No body.
+    NotFound:
+      description: Unknown or deleted faction; both look the same.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    SlugTaken:
+      description: A faction has the slug, deleted ones included.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    InUse:
+      description: Active operatives belong to the faction.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+  schemas:
+    FactionSummary:
+      type: object
+      additionalProperties: false
+      required: [slug, name]
+      properties:
+        slug: {type: string}
+        name: {type: string}
+    FactionDetail:
+      type: object
+      additionalProperties: false
+      required: [id, slug, name, created, modified]
+      properties:
+        id: {type: string, format: uuid}
+        slug: {type: string}
+        name: {type: string}
+        description: {type: string}
+        created: {type: string, format: date-time}
+        modified: {type: string, format: date-time}
+    FactionPage:
+      type: object
+      additionalProperties: false
+      required: [content, page, size, totalElements, totalPages]
+      properties:
+        content:
+          type: array
+          items: {$ref: '#/components/schemas/FactionSummary'}
+        page: {type: integer}
+        size: {type: integer}
+        totalElements: {type: integer, format: int64}
+        totalPages: {type: integer}
+    FactionWrite:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        slug:
+          type: string
+          description: >-
+            The slug of a new faction. Required at creation, ignored by a change. It starts with a lower-case letter,
+            has 2 to 63 characters of a-z, 0-9, and the hyphen, and never has the shape of a UUID. The reserved slug
+            new answers 400 with the violation code violation.reserved, because the UI uses new as the path of the
+            create form.
+        name: {type: string, minLength: 1, maxLength: 100}
+        description: {type: string, maxLength: 5000}
+        historyEntry:
+          type: string
+          description: >-
+            Text of the history entry of the change (ADR-053). Absent or blank selects the default text, for example
+            Created faction.
+    Problem:
+      type: object
+      required: [status, title]
+      properties:
+        type: {type: string}
+        title: {type: string}
+        status: {type: integer}
+        detail: {type: string}
+        instance: {type: string}
+        violations:
+          type: array
+          items: {$ref: '#/components/schemas/Violation'}
+    Violation:
+      type: object
+      additionalProperties: false
+      required: [field, code, message]
+      properties:
+        field: {type: string}
+        code: {type: string}
+        message: {type: string}

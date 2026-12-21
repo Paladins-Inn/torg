@@ -1,0 +1,12 @@
+.Wireframe of the details page of a faction in the {dcis} module.
+[plantuml, faction-details-wireframe]
+----
+include::image$wireframes/dcis/faction-details.puml[]
+----
+
+Read-only page::
+* The page is public. The URL takes the slug or the UUID of the faction ({adr-043}).
+* **Edit** and **Delete** are shown to `Orga` and `Admin` only. **Delete** asks for confirmation first.
+
+History::
+* The second tab, **History**, includes the history fragment (see xref:04_solution_strategy/dcis/data-objects.adoc#_history_entry[History Entry]). The first tab, **Details**, is the page itself.

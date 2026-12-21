@@ -1,5 +1,133 @@
 @startuml
 
+class Faction {
+	{field} -created : OffsetDateTime
+	{field} -deleted : OffsetDateTime
+	{field} -description : String
+	{field} -id : UUID
+	{field} -modified : OffsetDateTime
+	{field} -name : String
+	{field} -slug : String
+	{method}  {static} +builder () : FactionBuilder
+	{method} +delete ( clock : Clock ) : Faction
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method}  {static} +newFor ( slug : String , name : String , description : String , clock : Clock ) : Faction
+	{method} +toBuilder () : FactionBuilder
+	{method} +toString () : String
+	{method} +withDetails ( name : String , description : String , clock : Clock ) : Faction
+}
+
+
+class FactionBuilder {
+	{field} -created : OffsetDateTime
+	{field} -deleted : OffsetDateTime
+	{field} -description : String
+	{field} -id : UUID
+	{field} -modified : OffsetDateTime
+	{field} -name : String
+	{field} -slug : String
+	{method} +build () : Faction
+	{method} +created ( created : OffsetDateTime ) : FactionBuilder
+	{method} +deleted ( deleted : OffsetDateTime ) : FactionBuilder
+	{method} +description ( description : String ) : FactionBuilder
+	{method} +id ( id : UUID ) : FactionBuilder
+	{method} +modified ( modified : OffsetDateTime ) : FactionBuilder
+	{method} +name ( name : String ) : FactionBuilder
+	{method} +slug ( slug : String ) : FactionBuilder
+	{method} +toString () : String
+}
+
+
+class FactionNamingPolicy {
+	{field} {static} +DESCRIPTION_MAX_LENGTH : int
+	{field} {static} +NAME_MAX_LENGTH : int
+	{field} {static} +NAME_MIN_LENGTH : int
+	{method} +violationsOf ( faction : Faction ) : List
+}
+
+
+class FactionSlug {
+	{field} {static} +MAX_LENGTH : int
+	{field} {static} +PATTERN : String
+	{field} {static} +RESERVED : Set
+	{field} {static} -RESERVED_ALTERNATIVES : String
+	{field} {static} -SLUG : Pattern
+	{field} {static} +UUID_PATTERN : String
+	{method}  {static} +isValid ( slug : String ) : boolean
+}
+
+
+class HistoryEntry {
+	{field} {static} +MAX_DATA_LENGTH : int
+	{field} {static} +PSEUDONYMIZED_DATA : String
+	{field} -created : OffsetDateTime
+	{field} -creator : String
+	{field} -data : String
+	{field} -deleted : OffsetDateTime
+	{field} -id : UUID
+	{field} -modified : OffsetDateTime
+	{field} -ownerId : UUID
+	{method}  {static} -$default$id () : UUID
+	{method}  {static} -$default$type () : HistoryType
+	{method}  {static} +builder () : HistoryEntryBuilder
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method}  {static} +of ( ownerType : HistoryOwnerType , ownerId : UUID , creator : String , type : HistoryType , data : String , clock : Clock ) : HistoryEntry
+	{method} +toBuilder () : HistoryEntryBuilder
+	{method} +toString () : String
+}
+
+
+class HistoryEntryBuilder {
+	{field} -created : OffsetDateTime
+	{field} -creator : String
+	{field} -data : String
+	{field} -deleted : OffsetDateTime
+	{field} -id$set : boolean
+	{field} -id$value : UUID
+	{field} -modified : OffsetDateTime
+	{field} -ownerId : UUID
+	{field} -type$set : boolean
+	{method} +build () : HistoryEntry
+	{method} +created ( created : OffsetDateTime ) : HistoryEntryBuilder
+	{method} +creator ( creator : String ) : HistoryEntryBuilder
+	{method} +data ( data : String ) : HistoryEntryBuilder
+	{method} +deleted ( deleted : OffsetDateTime ) : HistoryEntryBuilder
+	{method} +id ( id : UUID ) : HistoryEntryBuilder
+	{method} +modified ( modified : OffsetDateTime ) : HistoryEntryBuilder
+	{method} +ownerId ( ownerId : UUID ) : HistoryEntryBuilder
+	{method} +ownerType ( ownerType : HistoryOwnerType ) : HistoryEntryBuilder
+	{method} +toString () : String
+	{method} +type ( type : HistoryType ) : HistoryEntryBuilder
+}
+
+
+enum HistoryOwnerType {
+	{field} +ARBITRATION
+	{field} +BRIEFING
+	{field} +CAMPAIGN
+	{field} +COMMANDER
+	{field} +DEBRIEF
+	{field} +FACTION
+	{field} +HANDLER
+	{field} +JUDGE
+	{field} +MISSION
+	{field} +NOTE_TO_OPERATIVE
+	{field} +OPERATIVE
+	{field} +ORGA
+	{field} +REPORT
+	{field} +USER_PROFILE
+}
+
+
+enum HistoryType {
+	{field} +PRIVATE
+	{field} +PUBLIC
+	{field} +SECRET
+}
+
+
 class Operative {
 	{field} {static} +CORE_EARTH : String
 	{field} {static} +DEFAULT_FACTION : String
@@ -25,9 +153,11 @@ class Operative {
 	{method} +equals ( o : Object ) : boolean
 	{method} +getClearance () : ClearanceLevel
 	{method} +getNoOfMissions () : int
+	{method} +getNoOfReports () : int
 	{method} +hashCode () : int
 	{method} +isRetired () : boolean
 	{method} +lastMissionDate () : Optional
+	{method} +lastReportDate () : Optional
 	{method}  {static} +newFor ( nameSpace : String , clock : Clock ) : Operative
 	{method}  {static} +newFor ( faction : String , nameSpace : String , clock : Clock ) : Operative
 	{method} +pseudonymize ( clock : Clock ) : Operative
@@ -56,6 +186,7 @@ class OperativeBuilder {
 	{field} -xp : long
 	{method} +build () : Operative
 	{method} +clearHistory () : OperativeBuilder
+	{method} +clearReports () : OperativeBuilder
 	{method} +cosm ( cosm : String ) : OperativeBuilder
 	{method} +created ( created : OffsetDateTime ) : OperativeBuilder
 	{method} +deleted ( deleted : OffsetDateTime ) : OperativeBuilder
@@ -71,6 +202,8 @@ class OperativeBuilder {
 	{method} +notes ( notes : String ) : OperativeBuilder
 	{method} +occupation ( occupation : String ) : OperativeBuilder
 	{method} +portraitUrl ( portraitUrl : String ) : OperativeBuilder
+	{method} +reportEntry ( reportEntry : OperativeReportEntry ) : OperativeBuilder
+	{method} +reports ( reports : Collection ) : OperativeBuilder
 	{method} +toString () : String
 	{method} +xp ( xp : long ) : OperativeBuilder
 }
@@ -165,11 +298,67 @@ class OperativeProfilePolicy {
 }
 
 
+class OperativeReportEntry {
+	{field} {static} +DEFAULT_PAYMENT : long
+	{field} {static} +DEFAULT_XP : long
+	{field} -created : OffsetDateTime
+	{field} -deleted : OffsetDateTime
+	{field} -modified : OffsetDateTime
+	{field} -payment : long
+	{field} -report : String
+	{field} -reportDate : OffsetDateTime
+	{field} -reportName : String
+	{field} -reportUid : UUID
+	{field} -success : SuccessState
+	{field} -xp : long
+	{method}  {static} -$default$payment () : long
+	{method}  {static} -$default$reportUid () : UUID
+	{method}  {static} -$default$success () : SuccessState
+	{method}  {static} -$default$xp () : long
+	{method}  {static} +builder () : OperativeReportEntryBuilder
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toBuilder () : OperativeReportEntryBuilder
+	{method} +toString () : String
+}
+
+
+class OperativeReportEntryBuilder {
+	{field} -created : OffsetDateTime
+	{field} -deleted : OffsetDateTime
+	{field} -modified : OffsetDateTime
+	{field} -payment$set : boolean
+	{field} -payment$value : long
+	{field} -report : String
+	{field} -reportDate : OffsetDateTime
+	{field} -reportName : String
+	{field} -reportUid$set : boolean
+	{field} -reportUid$value : UUID
+	{field} -success$set : boolean
+	{field} -success$value : SuccessState
+	{field} -xp$set : boolean
+	{field} -xp$value : long
+	{method} +build () : OperativeReportEntry
+	{method} +created ( created : OffsetDateTime ) : OperativeReportEntryBuilder
+	{method} +deleted ( deleted : OffsetDateTime ) : OperativeReportEntryBuilder
+	{method} +modified ( modified : OffsetDateTime ) : OperativeReportEntryBuilder
+	{method} +payment ( payment : long ) : OperativeReportEntryBuilder
+	{method} +report ( report : String ) : OperativeReportEntryBuilder
+	{method} +reportDate ( reportDate : OffsetDateTime ) : OperativeReportEntryBuilder
+	{method} +reportName ( reportName : String ) : OperativeReportEntryBuilder
+	{method} +reportUid ( reportUid : UUID ) : OperativeReportEntryBuilder
+	{method} +success ( success : SuccessState ) : OperativeReportEntryBuilder
+	{method} +toString () : String
+	{method} +xp ( xp : long ) : OperativeReportEntryBuilder
+}
+
+
 class Violation {
 	{field} {static} +LENGTH : String
 	{field} {static} +PATTERN : String
 	{field} {static} +PORTRAIT_URL : String
 	{field} {static} +REQUIRED : String
+	{field} {static} +RESERVED : String
 	{field} {static} +SLUG : String
 	{field} {static} +UNKNOWN_COSM : String
 	{field} {static} +UNKNOWN_FACTION : String
@@ -189,8 +378,14 @@ class Violation {
 
 
 
+HistoryEntry *--  HistoryOwnerType : ownerType
+HistoryEntry *--  HistoryType : type
+HistoryEntryBuilder -->  HistoryOwnerType : ownerType
+HistoryEntryBuilder -->  HistoryType : type$value
 Operative "1" o-- "0..*"  OperativeHistoryEntry : history
+Operative "1" o-- "0..*"  OperativeReportEntry : reports
 OperativeBuilder "1" o-- "0..*"  OperativeHistoryEntry : history
+OperativeBuilder "1" o-- "0..*"  OperativeReportEntry : reports
 
 hide methods
 

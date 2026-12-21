@@ -17,11 +17,21 @@ class ApiExceptionHandler {
 	{field} {static} -log : Logger
 	{field} -t : MessageLocalizer
 	{method} +badRequest ( exception : Exception ) : ResponseEntity
+	{method} +factionInUse ( exception : FactionInUseException ) : ResponseEntity
 	{method} +forbidden ( exception : OperativeAccessDeniedException ) : ResponseEntity
 	{method} +invalid ( exception : InvalidOperativeException ) : ResponseEntity
+	{method} +invalidFaction ( exception : InvalidFactionException ) : ResponseEntity
 	{method} +notFound ( exception : RuntimeException ) : ResponseEntity
 	{method} -problem ( status : HttpStatus , kind : String ) : ProblemDetail
 	{method}  {static} -respond ( problem : ProblemDetail ) : ResponseEntity
+	{method} +slugTaken ( exception : FactionSlugTakenException ) : ResponseEntity
+	{method} -withViolations ( problem : ProblemDetail , codes : List ) : ProblemDetail
+}
+
+
+class CatalogProperties {
+	{field} +cosms : List
+	{field} +defaultFaction : String
 }
 
 
@@ -43,15 +53,6 @@ class ClearanceDto {
 }
 
 
-class ConfiguredCatalogReferenceAdapter {
-	{field} +cosms : List
-	{field} +defaultFaction : String
-	{field} +factions : List
-	{method} +cosms () : List
-	{method} +factions () : List
-}
-
-
 class CosmDto {
 	{field} -name : String
 	{field} -slug : String
@@ -60,6 +61,13 @@ class CosmDto {
 	{method} +name () : String
 	{method} +slug () : String
 	{method} +toString () : String
+}
+
+
+class CrossSiteRequests {
+	{field} {static} ~SEC_FETCH_SITE : String
+	{method}  {static} -hostOf ( origin : String ) : String
+	{method}  {static} +isCrossSite ( request : HttpServletRequest ) : boolean
 }
 
 
@@ -83,6 +91,10 @@ class DcisApplication {
 
 
 class DcisSecurityConfig {
+	{field} {static} ~FACTION_API : String[]
+	{field} {static} ~FACTION_FORM : String
+	{field} {static} ~FACTION_MAINTAINERS : String[]
+	{field} {static} ~FACTION_SELECTION : String
 	{field} {static} ~PUBLIC_API_READS : String[]
 	{field} {static} ~PUBLIC_PAGES : String[]
 	{field} {static} ~PUBLIC_PATHS : String[]
@@ -97,7 +109,9 @@ class DcisSecurityConfig {
 
 
 class DcisViewMapper {
+	{field} {static} ~NO_CREATOR : String
 	{field} {static} +PAGE_SIZE : int
+	{field} -history : HistoryQuery
 	{field} -t : MessageLocalizer
 	{method} +clearanceLabel ( level : ClearanceLevel ) : String
 	{method}  {static} +defaults () : OperativeFormInput
@@ -105,10 +119,14 @@ class DcisViewMapper {
 	{method} +error ( frame : Frame , title : String , text : String ) : ErrorView
 	{method} +form ( frame : Frame , operative : Operative , input : OperativeFormInput , caller : OperativeCaller , errors : List ) : FormView
 	{method} +frame ( request : HttpServletRequest , caller : OperativeCaller , faction : String ) : Frame
+	{method} +history ( request : HttpServletRequest , operative : Operative , caller : OperativeCaller , filter : HistoryType , includeDeleted : boolean , entries : Page , addTypes : Set , data : String , errors : List ) : HistoryView
+	{method} +history ( request : HttpServletRequest , url : String , caller : OperativeCaller , filter : HistoryType , includeDeleted : boolean , entries : Page , addTypes : Set , data : String , errors : List ) : HistoryView
+	{method}  {static} -historyUrl ( url : String , filter : HistoryType , includeDeleted : boolean , page : int ) : String
 	{method} +list ( frame : Frame , filter : OperativeFilter , page : Page ) : ListView
 	{method} -pageUrl ( frame : Frame , filter : OperativeFilter , page : int ) : String
 	{method} -status ( operative : Operative ) : String
 	{method}  {static} -stored ( operative : Operative ) : OperativeFormInput
+	{method} -typeLabel ( type : HistoryType ) : String
 	{method} -xp ( operative : Operative ) : String
 }
 
@@ -119,6 +137,7 @@ class DetailView {
 	{field} -description : String
 	{field} -editUrl : String
 	{field} -hired : String
+	{field} -historyUrl : String
 	{field} -id : String
 	{field} -modified : String
 	{field} -name : String
@@ -137,6 +156,7 @@ class DetailView {
 	{method} +frame () : Frame
 	{method} +hashCode () : int
 	{method} +hired () : String
+	{method} +historyUrl () : String
 	{method} +id () : String
 	{method} +modified () : String
 	{method} +name () : String
@@ -152,13 +172,100 @@ class DetailView {
 
 
 class ErrorView {
+	{field} -backUrl : String
 	{field} -text : String
 	{field} -title : String
+	{method} +backUrl () : String
 	{method} +equals ( o : Object ) : boolean
 	{method} +frame () : Frame
 	{method} +hashCode () : int
 	{method} +text () : String
 	{method} +title () : String
+	{method} +toString () : String
+}
+
+
+class FactionApiController {
+	{field} {static} +BASE : String
+	{field} {static} ~BY_ID : String
+	{field} {static} ~BY_SLUG : String
+	{field} {static} ~MAX_PAGE_SIZE : int
+	{field} -callers : OperativeCallerFactory
+	{field} -command : FactionCommand
+	{field} -query : FactionQuery
+	{field} -t : MessageLocalizer
+	{method} +create ( body : FactionWriteDto , authentication : Authentication ) : ResponseEntity
+	{method} +delete ( id : UUID , authentication : Authentication ) : ResponseEntity
+	{method} +deleteBySlug ( slug : String , authentication : Authentication ) : ResponseEntity
+	{method} +get ( id : UUID ) : FactionDetailDto
+	{method} +getBySlug ( slug : String ) : FactionDetailDto
+	{method} +list ( page : int , size : int ) : FactionPageDto
+	{method} +update ( id : UUID , body : FactionWriteDto , authentication : Authentication ) : FactionDetailDto
+	{method} +updateBySlug ( slug : String , body : FactionWriteDto , authentication : Authentication ) : FactionDetailDto
+}
+
+
+interface FactionApiMapper {
+	{field} {static} +CATALOG_PREFIX : String
+	{method}  {static} +displayName ( faction : Faction , t : MessageLocalizer ) : String
+	{method}  {abstract} +toDetail ( faction : Faction , t : MessageLocalizer ) : FactionDetailDto
+	{method} +toFaction ( dto : FactionWriteDto ) : Faction
+	{method}  {abstract} +toPage ( page : Page , t : MessageLocalizer ) : FactionPageDto
+	{method} +toSummaries ( factions : List , t : MessageLocalizer ) : List
+	{method}  {abstract} +toSummary ( faction : Faction , t : MessageLocalizer ) : FactionSummaryDto
+}
+
+
+class FactionApiMapperImpl {
+	{method} +toDetail ( faction : Faction , t : MessageLocalizer ) : FactionDetailDto
+	{method} +toPage ( page : Page , t : MessageLocalizer ) : FactionPageDto
+	{method} +toSummary ( faction : Faction , t : MessageLocalizer ) : FactionSummaryDto
+}
+
+
+class FactionDetailDto {
+	{field} -created : OffsetDateTime
+	{field} -description : String
+	{field} -id : UUID
+	{field} -modified : OffsetDateTime
+	{field} -name : String
+	{field} -slug : String
+	{method} +created () : OffsetDateTime
+	{method} +description () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +modified () : OffsetDateTime
+	{method} +name () : String
+	{method} +slug () : String
+	{method} +toString () : String
+}
+
+
+class FactionDetailView {
+	{field} -canEdit : boolean
+	{field} -created : String
+	{field} -deleteUrl : String
+	{field} -description : String
+	{field} -editUrl : String
+	{field} -historyUrl : String
+	{field} -id : String
+	{field} -modified : String
+	{field} -name : String
+	{field} -slug : String
+	{method} +canEdit () : boolean
+	{method} +created () : String
+	{method} +deleteUrl () : String
+	{method} +description () : String
+	{method} +editUrl () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +frame () : Frame
+	{method} +hashCode () : int
+	{method} +historyUrl () : String
+	{method} +id () : String
+	{method} +modified () : String
+	{method} +name () : String
+	{method} +slug () : String
 	{method} +toString () : String
 }
 
@@ -174,13 +281,227 @@ class FactionDto {
 }
 
 
+class FactionFormInput {
+	{field} -description : String
+	{field} -historyEntry : String
+	{field} -name : String
+	{field} -slug : String
+	{method} +description () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +historyEntry () : String
+	{method} +name () : String
+	{method} +slug () : String
+	{method} +toString () : String
+}
+
+
+class FactionFormView {
+	{field} -action : String
+	{field} -cancelUrl : String
+	{field} -create : boolean
+	{field} -created : String
+	{field} -deleteUrl : String
+	{field} -description : String
+	{field} -errors : List
+	{field} -historyEntry : String
+	{field} -historyUrl : String
+	{field} -id : String
+	{field} -modified : String
+	{field} -name : String
+	{field} -slug : String
+	{field} -slugMaxLength : int
+	{method} +action () : String
+	{method} +cancelUrl () : String
+	{method} +create () : boolean
+	{method} +created () : String
+	{method} +deleteUrl () : String
+	{method} +description () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +errors () : List
+	{method} +frame () : Frame
+	{method} +hashCode () : int
+	{method} +historyEntry () : String
+	{method} +historyUrl () : String
+	{method} +id () : String
+	{method} +modified () : String
+	{method} +name () : String
+	{method} +slug () : String
+	{method} +slugMaxLength () : int
+	{method} +toString () : String
+}
+
+
+class FactionHistoryPagesController {
+	{field} {static} -BY_ID : String
+	{field} {static} -BY_SLUG : String
+	{field} {static} -VIEW : String
+	{field} -callers : OperativeCallerFactory
+	{field} -command : HistoryCommand
+	{field} -factions : FactionQuery
+	{field} -query : HistoryQuery
+	{field} -t : MessageLocalizer
+	{method} -add ( faction : Faction , type : String , data : String , htmx : String , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : void
+	{method} +add ( id : UUID , type : String , data : String , htmx : String , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+	{method} +addBySlug ( slug : String , type : String , data : String , htmx : String , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+	{method} +history ( id : UUID , type : String , includeDeleted : boolean , page : int , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
+	{method} +historyBySlug ( slug : String , type : String , includeDeleted : boolean , page : int , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
+	{method} -render ( request : HttpServletRequest , model : Model , faction : Faction , caller : OperativeCaller , filter : HistoryType , includeDeleted : boolean , page : int , data : String , errors : List ) : void
+	{method} -requireById ( id : UUID ) : Faction
+	{method} -requireBySlug ( slug : String ) : Faction
+}
+
+
+class FactionListView {
+	{field} -nextUrl : String
+	{field} -page : int
+	{field} -pages : int
+	{field} -previousUrl : String
+	{field} -total : long
+	{method} +equals ( o : Object ) : boolean
+	{method} +frame () : Frame
+	{method} +hashCode () : int
+	{method} +nextUrl () : String
+	{method} +page () : int
+	{method} +pages () : int
+	{method} +previousUrl () : String
+	{method} +rows () : List
+	{method} +toString () : String
+	{method} +total () : long
+}
+
+
+class FactionPageDto {
+	{field} -page : int
+	{field} -size : int
+	{field} -totalElements : long
+	{field} -totalPages : int
+	{method} +content () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +page () : int
+	{method} +size () : int
+	{method} +toString () : String
+	{method} +totalElements () : long
+	{method} +totalPages () : int
+}
+
+
+class FactionPagesController {
+	{field} {static} ~BY_ID : String
+	{field} {static} ~BY_SLUG : String
+	{field} {static} ~LIST : String
+	{field} {static} -NEW : String
+	{field} {static} -VIEW_DETAIL : String
+	{field} {static} -VIEW_FORM : String
+	{field} -callers : OperativeCallerFactory
+	{field} -command : FactionCommand
+	{field} -query : FactionQuery
+	{field} -t : MessageLocalizer
+	{method}  {static} -blankToNull ( value : String ) : String
+	{method} +create ( input : FactionFormInput , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+	{method} +delete ( id : UUID , authentication : Authentication , request : HttpServletRequest ) : String
+	{method} +deleteBySlug ( slug : String , authentication : Authentication , request : HttpServletRequest ) : String
+	{method} -detail ( faction : Faction , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
+	{method} +detail ( id : UUID , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
+	{method} +detailBySlug ( slug : String , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
+	{method} +edit ( id : UUID , input : FactionFormInput , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+	{method} +editBySlug ( slug : String , input : FactionFormInput , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+	{method} -editForm ( faction : Faction , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
+	{method} +editForm ( id : UUID , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
+	{method} +editFormBySlug ( slug : String , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
+	{method} -frame ( request : HttpServletRequest , caller : OperativeCaller ) : Frame
+	{method} +list ( page : int , htmx : String , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+	{method} +newForm ( authentication : Authentication , request : HttpServletRequest , model : Model ) : String
+	{method} -privileged ( authentication : Authentication , faction : UUID ) : OperativeCaller
+	{method}  {static} -redirect ( request : HttpServletRequest , path : String ) : String
+	{method} -requireById ( id : UUID ) : Faction
+	{method} -requireBySlug ( slug : String ) : Faction
+	{method} -submit ( stored : Faction , input : FactionFormInput , caller : OperativeCaller , request : HttpServletRequest , response : HttpServletResponse , model : Model , save : Supplier ) : String
+}
+
+
+class FactionPagesExceptionHandler {
+	{field} {static} -VIEW : String
+	{field} -callers : OperativeCallerFactory
+	{field} {static} -log : Logger
+	{method} +forbidden ( exception : OperativeAccessDeniedException , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+	{method} +inUse ( exception : FactionInUseException , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+	{method} +notFound ( exception : FactionNotFoundException , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+	{method} -render ( status : HttpStatus , title : String , text : String , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+}
+
+
+class FactionRow {
+	{field} -name : String
+	{field} -slug : String
+	{field} -url : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +name () : String
+	{method} +slug () : String
+	{method} +toString () : String
+	{method} +url () : String
+}
+
+
+class FactionSelection {
+	{field} {static} ~ATTRIBUTE : String
+	{field} {static} -log : Logger
+	{method} +current ( request : HttpServletRequest ) : String
+	{method} +select ( request : HttpServletRequest , slug : String ) : String
+}
+
+
+class FactionSummaryDto {
+	{field} -name : String
+	{field} -slug : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +name () : String
+	{method} +slug () : String
+	{method} +toString () : String
+}
+
+
+class FactionViewMapper {
+	{field} {static} +PAGE_SIZE : int
+	{field} -history : HistoryQuery
+	{field} -t : MessageLocalizer
+	{method} +detail ( frame : Frame , faction : Faction , caller : OperativeCaller ) : FactionDetailView
+	{method} +error ( frame : Frame , title : String , text : String ) : ErrorView
+	{method} +errors ( invalid : InvalidFactionException ) : List
+	{method} +form ( frame : Frame , faction : Faction , input : FactionFormInput , errors : List ) : FactionFormView
+	{method} +list ( frame : Frame , page : Page ) : FactionListView
+	{method} +name ( faction : Faction ) : String
+	{method}  {static} -pageUrl ( frame : Frame , page : int ) : String
+}
+
+
+class FactionWriteDto {
+	{field} -description : String
+	{field} -historyEntry : String
+	{field} -name : String
+	{field} -slug : String
+	{method} +description () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +historyEntry () : String
+	{method} +name () : String
+	{method} +slug () : String
+	{method} +toString () : String
+}
+
+
 class Factions {
 	{field} -catalog : CatalogReferencePort
 	{field} -defaultFaction : String
 	{method} +all () : List
 	{method} +cosms () : List
 	{method} +defaultFaction () : String
+	{method} +isKnown ( slug : String ) : boolean
 	{method} +require ( slug : String ) : String
+	{method} +resolve ( slug : String ) : String
 }
 
 
@@ -191,6 +512,8 @@ class FormView {
 	{field} -description : String
 	{field} -errors : List
 	{field} -hired : String
+	{field} -historyEntry : String
+	{field} -historyUrl : String
 	{field} -id : String
 	{field} -modified : String
 	{field} -name : String
@@ -214,6 +537,8 @@ class FormView {
 	{method} +frame () : Frame
 	{method} +hashCode () : int
 	{method} +hired () : String
+	{method} +historyEntry () : String
+	{method} +historyUrl () : String
 	{method} +id () : String
 	{method} +modified () : String
 	{method} +name () : String
@@ -232,9 +557,12 @@ class FormView {
 
 
 class Frame {
+	{field} {static} +FACTIONS : String
+	{field} {static} +OPERATIVES : String
 	{field} -ctx : String
 	{field} -currentUrl : String
 	{field} -faction : String
+	{field} -privileged : boolean
 	{field} -signedIn : boolean
 	{field} -t : MessageLocalizer
 	{field} -userName : String
@@ -243,16 +571,135 @@ class Frame {
 	{method} +currentUrl () : String
 	{method} +equals ( o : Object ) : boolean
 	{method} +faction () : String
+	{method} +factionListUrl () : String
+	{method} +factionPageUrl ( slug : String ) : String
+	{method} +factionUrl () : String
 	{method} +factions () : List
 	{method} +hashCode () : int
 	{method} +keptParams () : List
 	{method} +languages () : List
 	{method} +listUrl () : String
+	{method} +newFactionUrl () : String
 	{method} +newUrl () : String
+	{method} +operativeUrl ( id : Object ) : String
+	{method} +privileged () : boolean
 	{method} +signedIn () : boolean
 	{method} +t () : MessageLocalizer
 	{method} +toString () : String
 	{method} +userName () : String
+}
+
+
+interface HistoryApiMapper {
+	{method}  {abstract} +toDto ( entry : HistoryEntry ) : HistoryEntryDto
+	{method}  {abstract} +toDtos ( entries : List ) : List
+	{method}  {abstract} +toPage ( page : Page ) : HistoryPageDto
+	{method} +toSlug ( type : HistoryType ) : String
+	{method} +toType ( slug : String ) : HistoryType
+}
+
+
+class HistoryApiMapperImpl {
+	{method} +toDto ( entry : HistoryEntry ) : HistoryEntryDto
+	{method} +toDtos ( entries : List ) : List
+	{method} +toPage ( page : Page ) : HistoryPageDto
+}
+
+
+class HistoryEntryDto {
+	{field} -created : OffsetDateTime
+	{field} -creator : String
+	{field} -data : String
+	{field} -deleted : OffsetDateTime
+	{field} -id : UUID
+	{field} -modified : OffsetDateTime
+	{field} -type : String
+	{method} +created () : OffsetDateTime
+	{method} +creator () : String
+	{method} +data () : String
+	{method} +deleted () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +modified () : OffsetDateTime
+	{method} +toString () : String
+	{method} +type () : String
+}
+
+
+class HistoryEntryWriteDto {
+	{field} -data : String
+	{field} -type : String
+	{method} +data () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+	{method} +type () : String
+}
+
+
+class HistoryPageDto {
+	{field} -page : int
+	{field} -size : int
+	{field} -totalElements : long
+	{field} -totalPages : int
+	{method} +content () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +page () : int
+	{method} +size () : int
+	{method} +toString () : String
+	{method} +totalElements () : long
+	{method} +totalPages () : int
+}
+
+
+class HistoryRow {
+	{field} -creator : String
+	{field} -data : String
+	{field} -date : String
+	{field} -deleted : boolean
+	{field} -type : String
+	{method} +creator () : String
+	{method} +data () : String
+	{method} +date () : String
+	{method} +deleted () : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+	{method} +type () : String
+}
+
+
+class HistoryView {
+	{field} -data : String
+	{field} -errors : List
+	{field} -includeDeleted : boolean
+	{field} -mayIncludeDeleted : boolean
+	{field} -newerUrl : String
+	{field} -olderUrl : String
+	{field} -page : int
+	{field} -pages : int
+	{field} -t : MessageLocalizer
+	{field} -url : String
+	{method} +addTypes () : List
+	{method} +csrf () : CsrfViewModel
+	{method} +data () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +errors () : List
+	{method} +hashCode () : int
+	{method} +includeDeleted () : boolean
+	{method} +mayAdd () : boolean
+	{method} +mayIncludeDeleted () : boolean
+	{method} +newerUrl () : String
+	{method} +olderUrl () : String
+	{method} +page () : int
+	{method} +pages () : int
+	{method} +rows () : List
+	{method} +t () : MessageLocalizer
+	{method} +toString () : String
+	{method} +types () : List
+	{method} +url () : String
 }
 
 
@@ -271,7 +718,7 @@ class KeycloakGroupJwtAuthenticationConverter {
 
 
 class ListView {
-	{field} -includeRetired : boolean
+	{field} -includeDeleted : boolean
 	{field} -nextUrl : String
 	{field} -page : int
 	{field} -pages : int
@@ -283,7 +730,7 @@ class ListView {
 	{method} +equals ( o : Object ) : boolean
 	{method} +frame () : Frame
 	{method} +hashCode () : int
-	{method} +includeRetired () : boolean
+	{method} +includeDeleted () : boolean
 	{method} +nextUrl () : String
 	{method} +page () : int
 	{method} +pages () : int
@@ -292,6 +739,12 @@ class ListView {
 	{method} +tiles () : List
 	{method} +toString () : String
 	{method} +total () : long
+}
+
+
+class LocalizedHistoryTextAdapter {
+	{field} -t : MessageLocalizer
+	{method} +text ( key : String , arguments : Object[] ) : String
 }
 
 
@@ -304,12 +757,12 @@ class OperativeApiController {
 	{field} -t : MessageLocalizer
 	{method} -context ( authentication : Authentication , request : HttpServletRequest ) : ApiContext
 	{method} +create ( faction : String , body : OperativeWriteDto , authentication : Authentication , request : HttpServletRequest ) : ResponseEntity
-	{method} +get ( faction : String , id : UUID , authentication : Authentication , request : HttpServletRequest ) : OperativeDetailDto
-	{method} +list ( faction : String , q : String , cosm : String , clearance : String , includeRetired : boolean , page : int , size : int , authentication : Authentication , request : HttpServletRequest ) : OperativePageDto
-	{method} +pseudonymize ( faction : String , id : UUID , authentication : Authentication ) : ResponseEntity
-	{method} -require ( faction : String , id : UUID ) : Operative
-	{method} +retire ( faction : String , id : UUID , authentication : Authentication , request : HttpServletRequest ) : OperativeDetailDto
-	{method} +update ( faction : String , id : UUID , body : OperativeWriteDto , authentication : Authentication , request : HttpServletRequest ) : OperativeDetailDto
+	{method} +get ( id : UUID , faction : String , authentication : Authentication , request : HttpServletRequest ) : OperativeDetailDto
+	{method} +list ( faction : String , q : String , cosm : String , clearance : String , includeDeleted : boolean , page : int , size : int , authentication : Authentication , request : HttpServletRequest ) : OperativePageDto
+	{method} +pseudonymize ( id : UUID , faction : String , authentication : Authentication ) : ResponseEntity
+	{method} -require ( id : UUID , faction : String ) : Operative
+	{method} +retire ( id : UUID , faction : String , authentication : Authentication , request : HttpServletRequest ) : OperativeDetailDto
+	{method} +update ( id : UUID , faction : String , body : OperativeWriteDto , authentication : Authentication , request : HttpServletRequest ) : OperativeDetailDto
 }
 
 
@@ -332,10 +785,15 @@ class OperativeApiMapperImpl {
 
 
 class OperativeConfiguration {
+	{method} +catalogReferencePort ( factions : FactionPersistencePort , properties : CatalogProperties ) : CatalogReferencePort
 	{method} +dcisClock () : Clock
-	{method} +operativePersistenceAdapter ( repository : OperativeRepository , mapper : OperativeEntityMapper ) : JpaOperativePersistenceAdapter
+	{method} +factionPersistenceAdapter ( repository : FactionRepository , mapper : FactionEntityMapper , operatives : OperativeRepository , history : HistoryPersistencePort ) : JpaFactionPersistenceAdapter
+	{method} +factionService ( persistence : FactionPersistencePort , history : HistoryService , dcisClock : Clock ) : FactionService
+	{method} +historyPersistenceAdapter ( repository : HistoryEntryRepository , mapper : HistoryEntryEntityMapper ) : JpaHistoryPersistenceAdapter
+	{method} +historyService ( history : HistoryPersistencePort , t : MessageLocalizer , dcisClock : Clock ) : HistoryService
+	{method} +operativePersistenceAdapter ( repository : OperativeRepository , mapper : OperativeEntityMapper , history : HistoryPersistencePort ) : JpaOperativePersistenceAdapter
 	{method} +operativePortraitPort ( images : ImageCommand ) : OperativePortraitPort
-	{method} +operativeService ( persistence : OperativePersistencePort , catalog : CatalogReferencePort , portraits : OperativePortraitPort , dcisClock : Clock ) : OperativeService
+	{method} +operativeService ( persistence : OperativePersistencePort , catalog : CatalogReferencePort , portraits : OperativePortraitPort , history : HistoryService , dcisClock : Clock ) : OperativeService
 }
 
 
@@ -375,6 +833,7 @@ class OperativeDetailDto {
 class OperativeFormInput {
 	{field} -cosm : String
 	{field} -description : String
+	{field} -historyEntry : String
 	{field} -name : String
 	{field} -notes : String
 	{field} -occupation : String
@@ -384,12 +843,41 @@ class OperativeFormInput {
 	{method} +description () : String
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
+	{method} +historyEntry () : String
 	{method} +name () : String
 	{method} +notes () : String
 	{method} +occupation () : String
 	{method} +portraitUrl () : String
 	{method} +toString () : String
 	{method} +xp () : String
+}
+
+
+class OperativeHistoryApiController {
+	{field} -callers : OperativeCallerFactory
+	{field} -command : HistoryCommand
+	{field} -operatives : OperativeQuery
+	{field} -query : HistoryQuery
+	{method} +add ( id : UUID , faction : String , body : HistoryEntryWriteDto , authentication : Authentication ) : HistoryEntryDto
+	{method} +history ( id : UUID , faction : String , type : String , includeDeleted : boolean , page : int , size : int , authentication : Authentication ) : HistoryPageDto
+	{method} -require ( id : UUID , faction : String ) : Operative
+}
+
+
+class OperativeHistoryPagesController {
+	{field} {static} -HISTORY : String
+	{field} {static} +PAGE_SIZE : int
+	{field} {static} -VIEW : String
+	{field} -callers : OperativeCallerFactory
+	{field} -command : HistoryCommand
+	{field} -operatives : OperativeQuery
+	{field} -query : HistoryQuery
+	{field} -t : MessageLocalizer
+	{method} +add ( id : UUID , faction : String , type : String , data : String , htmx : String , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+	{method} +history ( id : UUID , faction : String , type : String , includeDeleted : boolean , page : int , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
+	{method} -render ( request : HttpServletRequest , model : Model , operative : Operative , caller : OperativeCaller , filter : HistoryType , includeDeleted : boolean , page : int , data : String , errors : List ) : void
+	{method} -require ( id : UUID , faction : String ) : Operative
+	{method}  {static} ~type ( slug : String ) : HistoryType
 }
 
 
@@ -414,7 +902,6 @@ class OperativePagesController {
 	{field} {static} -EDIT : String
 	{field} {static} -LIST : String
 	{field} {static} -NEW : String
-	{field} {static} -SLUG : String
 	{field} {static} -UUID_PATTERN : String
 	{field} {static} -VIEW_FORM : String
 	{field} -callers : OperativeCallerFactory
@@ -424,18 +911,19 @@ class OperativePagesController {
 	{field} -t : MessageLocalizer
 	{method}  {static} -blankToNull ( value : String ) : String
 	{method} +create ( faction : String , input : OperativeFormInput , file : MultipartFile , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
-	{method} +detail ( faction : String , id : UUID , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
-	{method} +edit ( faction : String , id : UUID , input : OperativeFormInput , file : MultipartFile , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
-	{method} +editForm ( faction : String , id : UUID , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
+	{method} +detail ( id : UUID , faction : String , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
+	{method} +edit ( id : UUID , faction : String , input : OperativeFormInput , file : MultipartFile , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+	{method} +editForm ( id : UUID , faction : String , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
 	{method}  {static} -level ( clearance : String ) : ClearanceLevel
-	{method} +list ( faction : String , q : String , cosm : String , clearance : String , includeRetired : boolean , page : int , htmx : String , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
-	{method} +newForm ( faction : String , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
+	{method} +list ( q : String , cosm : String , clearance : String , includeDeleted : boolean , page : int , htmx : String , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+	{method} +newForm ( authentication : Authentication , request : HttpServletRequest , model : Model ) : String
 	{method} -parseXp ( text : String , errors : List , builder : OperativeBuilder ) : void
-	{method} +pseudonymize ( faction : String , id : UUID , authentication : Authentication , request : HttpServletRequest ) : String
+	{method} +pseudonymize ( id : UUID , faction : String , authentication : Authentication , request : HttpServletRequest ) : String
 	{method}  {static} -redirect ( request : HttpServletRequest , path : String ) : String
-	{method} -require ( faction : String , id : UUID ) : Operative
-	{method} +retire ( faction : String , id : UUID , authentication : Authentication , request : HttpServletRequest ) : String
-	{method} +root ( faction : String , to : String , request : HttpServletRequest ) : String
+	{method} -require ( id : UUID , faction : String ) : Operative
+	{method} +retire ( id : UUID , faction : String , authentication : Authentication , request : HttpServletRequest ) : String
+	{method} +root ( request : HttpServletRequest ) : String
+	{method} +selectFaction ( faction : String , request : HttpServletRequest ) : String
 	{method} -submit ( faction : String , base : Operative , create : boolean , input : OperativeFormInput , file : MultipartFile , caller : OperativeCaller , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 }
 
@@ -443,9 +931,18 @@ class OperativePagesController {
 class OperativePagesExceptionHandler {
 	{field} {static} -VIEW : String
 	{field} -callers : OperativeCallerFactory
+	{field} {static} -log : Logger
 	{method} +forbidden ( exception : OperativeAccessDeniedException , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 	{method} +notFound ( exception : RuntimeException , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+	{method} +rejected ( exception : RejectedFormException , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 	{method} -render ( status : HttpStatus , title : String , text : String , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+}
+
+
+class OperativePersonnelFileApiController {
+	{field} -callers : OperativeCallerFactory
+	{field} -query : OperativeQuery
+	{method} +personnelFile ( id : UUID , faction : String , type : String , includeDeleted : boolean , page : int , size : int , authentication : Authentication ) : PersonnelFilePageDto
 }
 
 
@@ -473,6 +970,7 @@ class OperativeSummaryDto {
 class OperativeWriteDto {
 	{field} -cosm : String
 	{field} -description : String
+	{field} -historyEntry : String
 	{field} -name : String
 	{field} -notes : String
 	{field} -occupation : String
@@ -482,6 +980,7 @@ class OperativeWriteDto {
 	{method} +description () : String
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
+	{method} +historyEntry () : String
 	{method} +name () : String
 	{method} +notes () : String
 	{method} +occupation () : String
@@ -504,10 +1003,92 @@ class Option {
 }
 
 
+class PersistedCatalogReferenceAdapter {
+	{field} -factions : FactionPersistencePort
+	{method} +cosms () : List
+	{method} +factions () : List
+	{method} +isKnownFaction ( slug : String ) : boolean
+}
+
+
+interface PersonnelFileApiMapper {
+	{field} {static} +MISSIONS : String
+	{field} {static} +REPORTS : String
+	{method}  {abstract} +toDto ( entry : PersonnelFileEntry ) : PersonnelFileEntryDto
+	{method}  {abstract} +toDtos ( entries : List ) : List
+	{method} +toKind ( type : String ) : Kind
+	{method}  {abstract} +toPage ( page : Page ) : PersonnelFilePageDto
+	{method} +toSlug ( kind : Kind ) : String
+	{method} +toSlug ( success : SuccessState ) : String
+}
+
+
+class PersonnelFileApiMapperImpl {
+	{method} +toDto ( entry : PersonnelFileEntry ) : PersonnelFileEntryDto
+	{method} +toDtos ( entries : List ) : List
+	{method} +toPage ( page : Page ) : PersonnelFilePageDto
+}
+
+
+class PersonnelFileEntryDto {
+	{field} -created : OffsetDateTime
+	{field} -date : OffsetDateTime
+	{field} -deleted : OffsetDateTime
+	{field} -kind : String
+	{field} -modified : OffsetDateTime
+	{field} -name : String
+	{field} -report : String
+	{field} -success : String
+	{field} -uid : UUID
+	{field} -xp : long
+	{method} +created () : OffsetDateTime
+	{method} +date () : OffsetDateTime
+	{method} +deleted () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +kind () : String
+	{method} +modified () : OffsetDateTime
+	{method} +name () : String
+	{method} +report () : String
+	{method} +success () : String
+	{method} +toString () : String
+	{method} +uid () : UUID
+	{method} +xp () : long
+}
+
+
+class PersonnelFilePageDto {
+	{field} -page : int
+	{field} -size : int
+	{field} -totalElements : long
+	{field} -totalPages : int
+	{method} +content () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +page () : int
+	{method} +size () : int
+	{method} +toString () : String
+	{method} +totalElements () : long
+	{method} +totalPages () : int
+}
+
+
 class PortraitUrls {
 	{field} {static} -IMAGES : String
 	{method}  {static} +relativize ( url : String , contextPath : String ) : String
 	{method}  {static} +resolve ( url : String , contextPath : String ) : String
+}
+
+
+enum Reason {
+	{field} +CROSS_SITE
+	{field} +FACTION_CHANGED
+}
+
+
+class RejectedFormException {
+	{field} {static} -serialVersionUID : long
+	{method} +reason () : Reason
 }
 
 
@@ -543,12 +1124,33 @@ CatalogReferenceApiController *--  Factions : factions
 DcisViewMapper *--  Factions : factions
 DetailView *--  Frame : frame
 ErrorView *--  Frame : frame
+FactionApiController *--  FactionApiMapper : mapper
+FactionApiMapperImpl ..|>  FactionApiMapper
+FactionDetailView *--  Frame : frame
+FactionFormView *--  Frame : frame
+FactionHistoryPagesController *--  DcisViewMapper : views
+FactionListView "1" o-- "0..*"  FactionRow : rows
+FactionListView *--  Frame : frame
+FactionPageDto "1" o-- "0..*"  FactionSummaryDto : content
+FactionPagesController *--  DcisViewMapper : views
+FactionPagesController *--  FactionSelection : selection
+FactionPagesController *--  FactionViewMapper : factions
+FactionPagesExceptionHandler *--  DcisViewMapper : views
+FactionPagesExceptionHandler *--  FactionSelection : selection
+FactionPagesExceptionHandler *--  FactionViewMapper : factions
+FactionSelection *--  Factions : factions
 FormView "1" o-- "0..*"  Option : cosms
 FormView *--  Frame : frame
 Frame "1" o-- "0..*"  Option : factions
 Frame "1" o-- "0..*"  Option : keptParams
 Frame "1" o-- "0..*"  Option : languages
 Frame *--  CsrfViewModel : csrf
+HistoryApiMapperImpl ..|>  HistoryApiMapper
+HistoryPageDto "1" o-- "0..*"  HistoryEntryDto : content
+HistoryView "1" o-- "0..*"  HistoryRow : rows
+HistoryView "1" o-- "0..*"  Option : addTypes
+HistoryView "1" o-- "0..*"  Option : types
+HistoryView *--  CsrfViewModel : csrf
 ListView "1" o-- "0..*"  Option : clearances
 ListView "1" o-- "0..*"  Option : cosms
 ListView "1" o-- "0..*"  Tile : tiles
@@ -558,13 +1160,20 @@ OperativeApiController *--  OperativeApiMapper : mapper
 OperativeApiMapperImpl ..|>  OperativeApiMapper
 OperativeDetailDto *--  ClearanceDto : clearance
 OperativeDetailDto *--  CosmDto : cosm
+OperativeHistoryApiController *--  HistoryApiMapper : mapper
+OperativeHistoryPagesController *--  DcisViewMapper : views
 OperativePageDto "1" o-- "0..*"  OperativeSummaryDto : content
 OperativePagesController *--  DcisViewMapper : views
-OperativePagesController *--  Factions : factions
+OperativePagesController *--  FactionSelection : selection
 OperativePagesExceptionHandler *--  DcisViewMapper : views
-OperativePagesExceptionHandler *--  Factions : factions
+OperativePagesExceptionHandler *--  FactionSelection : selection
+OperativePersonnelFileApiController *--  PersonnelFileApiMapper : mapper
 OperativeSummaryDto *--  ClearanceDto : clearance
 OperativeSummaryDto *--  CosmDto : cosm
+PersistedCatalogReferenceAdapter *--  CatalogProperties : properties
+PersonnelFileApiMapperImpl ..|>  PersonnelFileApiMapper
+PersonnelFilePageDto "1" o-- "0..*"  PersonnelFileEntryDto : content
+RejectedFormException *--  Reason : reason
 
 hide methods
 

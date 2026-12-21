@@ -1,3 +1,4 @@
+[[data-objects-campaigns]]
 = Campaigns
 include::partial$config.adoc[]
 

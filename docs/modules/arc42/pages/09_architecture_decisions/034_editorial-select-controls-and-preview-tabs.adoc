@@ -47,8 +47,8 @@ with htmx and progressive enhancement ({adr-021}). All assets are self-hosted.
   `GET /admin/catalog/+{area}+/options/+{field}+?q=&offset=&record=`, which renders `<option>` elements through JTE
   using the shared editorial choice rules (`EditorialCatalog.choices`, purpose `RELATIONSHIP`). There is no new
   JSON surface on the browser path.
-. **Unchanged parameter names and values.** Reference values are still posted as `values.<field>` (slugs, Codex IDs
-  or UUIDs, exactly as before), so the REST API and the form parsing keep their contract.
+. **Stable parameter names and values.** Reference values are posted as `values.<field>` (slugs, Codex IDs, or
+  UUIDs), so the REST API and the form parsing keep their contract.
 . **Relationship editing as a selected set.** A relationship select posts the complete selection as
   `relationships.<field>.selected` together with the marker `relationships.<field>.present`. The web adapter turns
   it into the existing UUID delta: added = selected minus the current readable members; removed = the current
@@ -72,7 +72,19 @@ with htmx and progressive enhancement ({adr-021}). All assets are self-hosted.
 * One additional self-hosted library (about 50 kB minified). It has to be updated like the other WebJars.
   Rejected alternatives were Choices.js (weaker remote loading and grouping), select2 (requires jQuery, contrary to
   {adr-020}) and a custom htmx dropdown (more own JavaScript and accessibility work).
-* The browser tests and the markup assertions of the editor tests change from checkbox and radio markup to the
-  select markup. The raw-form tests remain valid because the parameters are unchanged.
-* The preview rules of {adr-026} are unchanged: a server-side rendering of the authorized draft, stale htmx
-  responses are ignored, and no draft data appears in URLs, caches or history.
+* The preview rules of {adr-026} still apply: a server-side rendering of the authorized draft, stale htmx
+  responses are ignored, and no draft data appears in URLs, caches, or history.
+
+== Changelog
+
+The following table lists the changes of this ADR ({adr-001}).
+
+.Changes of ADR-034
+[cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Date | Change
+| 2026-12-21
+| Removed statements about the state of the implementation; the ADR records the decision only.
+| 2026-12-12
+| Decision accepted.
+|===

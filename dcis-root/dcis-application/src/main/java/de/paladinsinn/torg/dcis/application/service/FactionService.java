@@ -1,0 +1,193 @@
+/*
+ * Copyright (c) 2026 Roland T. Lichti
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+package de.paladinsinn.torg.dcis.application.service;
+
+import de.paladinsinn.torg.dcis.application.port.Page;
+import de.paladinsinn.torg.dcis.application.port.PageRequest;
+import de.paladinsinn.torg.dcis.application.port.in.FactionCommand;
+import de.paladinsinn.torg.dcis.application.port.in.FactionInUseException;
+import de.paladinsinn.torg.dcis.application.port.in.FactionNotFoundException;
+import de.paladinsinn.torg.dcis.application.port.in.FactionQuery;
+import de.paladinsinn.torg.dcis.application.port.in.FactionSlugTakenException;
+import de.paladinsinn.torg.dcis.application.port.in.HistoryAction;
+import de.paladinsinn.torg.dcis.application.port.in.HistoryOwner;
+import de.paladinsinn.torg.dcis.application.port.in.InvalidFactionException;
+import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedException;
+import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
+import de.paladinsinn.torg.dcis.application.port.out.FactionPersistencePort;
+import de.paladinsinn.torg.dcis.domain.model.Faction;
+import de.paladinsinn.torg.dcis.domain.model.FactionNamingPolicy;
+import de.paladinsinn.torg.dcis.domain.model.Violation;
+import lombok.extern.slf4j.Slf4j;
+
+import java.time.Clock;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * Use cases for reading and changing the factions (tenants, ADR-043). Reading is public, and a deleted faction looks
+ * exactly like a missing one. Only {@code ORGA} and {@code ADMIN} create, change, and delete factions. The slug is set
+ * at creation, never changes, and is never reused. Every change writes its history entry in the transaction of the
+ * change (ADR-053).
+ *
+ * @author klenkes74
+ * @since 2.0.1
+ */
+@Slf4j
+public final class FactionService implements FactionQuery, FactionCommand {
+    private final FactionPersistencePort persistence;
+    private final FactionNamingPolicy policy;
+    private final HistoryService history;
+    private final Clock clock;
+
+    /**
+     * @param persistence the persistence of the factions.
+     * @param policy      the rules for slug, name, and description.
+     * @param history     the history of the factions (ADR-053).
+     * @param clock       the clock for creation, change, and deletion times.
+     */
+    public FactionService(
+            final FactionPersistencePort persistence,
+            final FactionNamingPolicy policy,
+            final HistoryService history,
+            final Clock clock) {
+        this.persistence = Objects.requireNonNull(persistence, "persistence");
+        this.policy = Objects.requireNonNull(policy, "policy");
+        this.history = Objects.requireNonNull(history, "history");
+        this.clock = Objects.requireNonNull(clock, "clock");
+    }
+
+    @Override
+    public Optional<Faction> findById(final UUID id) {
+        Optional<Faction> result = persistence.findById(id).filter(faction -> !faction.isDeleted());
+        log.debug("Loaded faction. id={}, found={}", id, result.isPresent());
+        return result;
+    }
+
+    @Override
+    public Optional<Faction> findBySlug(final String slug) {
+        Optional<Faction> result = persistence.findBySlug(slug).filter(faction -> !faction.isDeleted());
+        log.debug("Loaded faction. slug={}, found={}", slug, result.isPresent());
+        return result;
+    }
+
+    @Override
+    public Page<Faction> list(final PageRequest request) {
+        Page<Faction> result = persistence.findAllActive(request);
+        log.debug("Loaded page of factions. page={}/{}, total={}",
+                result.page(), result.totalPages(), result.totalElements());
+        return result;
+    }
+
+    @Override
+    public Faction create(final Faction faction, final String historyEntry, final OperativeCaller caller) {
+        log.debug("Creating faction. slug={}, caller={}", faction.getSlug(), caller.name());
+        authorize(faction.getId(), caller);
+
+        // Only slug, name, and description come from the request; id and timestamps are new.
+        Faction toSave = Faction.newFor(faction.getSlug(), faction.getName(), faction.getDescription(), clock);
+        validate(toSave, historyEntry);
+        if (persistence.slugExists(toSave.getSlug())) {
+            log.info("Faction not created: slug taken. slug={}, caller={}", toSave.getSlug(), caller.name());
+            throw new FactionSlugTakenException(toSave.getSlug());
+        }
+
+        Faction result = persistence.save(toSave,
+                history.entryFor(HistoryOwner.of(toSave), HistoryAction.CREATED, historyEntry, caller));
+        log.info("Faction created. faction={}, slug={}, caller={}", toSave.getId(), toSave.getSlug(), caller.name());
+        return result;
+    }
+
+    @Override
+    public Faction update(
+            final UUID id, final String name, final String description, final String historyEntry,
+            final OperativeCaller caller) {
+        log.debug("Changing faction. id={}, caller={}", id, caller.name());
+        authorize(id, caller);
+        return change(requireById(id), name, description, historyEntry, caller);
+    }
+
+    @Override
+    public Faction updateBySlug(
+            final String slug, final String name, final String description, final String historyEntry,
+            final OperativeCaller caller) {
+        log.debug("Changing faction. slug={}, caller={}", slug, caller.name());
+        authorize(null, caller);
+        return change(requireBySlug(slug), name, description, historyEntry, caller);
+    }
+
+    private Faction change(
+            final Faction stored, final String name, final String description, final String historyEntry,
+            final OperativeCaller caller) {
+        // The slug never changes: only name and description are taken from the request (ADR-043).
+        Faction toSave = stored.withDetails(name, description, clock);
+        validate(toSave, historyEntry);
+
+        Faction result = persistence.save(toSave,
+                history.entryFor(HistoryOwner.of(toSave), HistoryAction.MODIFIED, historyEntry, caller));
+        log.info("Faction changed. faction={}, slug={}, caller={}", toSave.getId(), toSave.getSlug(), caller.name());
+        return result;
+    }
+
+    @Override
+    public void delete(final UUID id, final OperativeCaller caller) {
+        log.debug("Deleting faction. id={}, caller={}", id, caller.name());
+        authorize(id, caller);
+        remove(requireById(id), caller);
+    }
+
+    @Override
+    public void deleteBySlug(final String slug, final OperativeCaller caller) {
+        log.debug("Deleting faction. slug={}, caller={}", slug, caller.name());
+        authorize(null, caller);
+        remove(requireBySlug(slug), caller);
+    }
+
+    private void remove(final Faction stored, final OperativeCaller caller) {
+        long operatives = persistence.countActiveOperatives(stored.getSlug());
+        if (operatives > 0) {
+            log.info("Faction not deleted: active operatives. slug={}, operatives={}", stored.getSlug(), operatives);
+            throw new FactionInUseException(stored.getSlug(), operatives);
+        }
+
+        persistence.save(stored.delete(clock),
+                history.entryFor(HistoryOwner.of(stored), HistoryAction.DELETED, null, caller));
+        log.info("Faction deleted. faction={}, slug={}, caller={}", stored.getId(), stored.getSlug(), caller.name());
+    }
+
+    private void validate(final Faction faction, final String historyEntry) {
+        List<Violation> violations = new ArrayList<>(policy.violationsOf(faction));
+        violations.addAll(history.violationsOf("historyEntry", historyEntry));
+        if (!violations.isEmpty()) {
+            log.info("Faction not saved: data is invalid. slug={}, errors={}", faction.getSlug(), violations);
+            throw InvalidFactionException.of(violations);
+        }
+    }
+
+    private Faction requireById(final UUID id) {
+        return findById(id).orElseThrow(() -> {
+            log.info("Faction not found. id={}", id);
+            return new FactionNotFoundException(id);
+        });
+    }
+
+    private Faction requireBySlug(final String slug) {
+        return findBySlug(slug).orElseThrow(() -> {
+            log.info("Faction not found. slug={}", slug);
+            return new FactionNotFoundException(slug);
+        });
+    }
+
+    private static void authorize(final UUID id, final OperativeCaller caller) {
+        if (!caller.isPrivileged()) {
+            log.info("Faction change denied: the caller is not privileged. caller={}, faction={}", caller.name(), id);
+            throw new OperativeAccessDeniedException(caller.name(), id);
+        }
+    }
+}

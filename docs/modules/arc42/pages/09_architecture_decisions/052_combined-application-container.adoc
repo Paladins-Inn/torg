@@ -13,7 +13,6 @@ include::partial$config.adoc[]
 This proposal compares separate deployments with a single container for Codex, DCIS, and Torgen.
 It compares Tomcat, a Spring Boot launcher, Netty, and hybrid or fully reactive execution.
 The main driver is resource use in the Kubernetes cluster, balanced against development and operational costs.
-No deployment option has been selected, and no consolidation measurements exist yet.
 
 [cols="<.<8h,<.<12a", frame="topbot", grid="rows"]
 |===
@@ -32,7 +31,7 @@ Codex, DCIS, and Torgen have separate Spring Boot entry points:
 `TorgCodexApplication`, `DcisApplication`, and `TorgenApplication`.
 Codex and DCIS use Spring MVC and blocking JPA persistence.
 Torgen is a scaffold, has no business implementation, and is not included in the root reactor.
-Its current footprint does not predict the resource use of a completed application.
+The footprint of the scaffold does not predict the resource use of a completed application.
 
 {adr-033} and the xref:08_concepts/scs.adoc[Self-Contained Systems] concept require independent deployment and
 separate domain and data ownership.
@@ -67,7 +66,7 @@ The evaluation includes supporting services, replica counts, rolling-update peak
 == Options
 
 The following table compares seven deployment options.
-The baseline is an architectural option, not a claim that all three applications already run in the cluster.
+The baseline is an architectural option, not a claim that all three applications run in the cluster.
 
 .Application Deployment Options
 [cols="<.<1h,<.<4a,<.<5a,<.<5a", options="header", frame="topbot", grid="rows"]
@@ -229,7 +228,7 @@ The evaluation must prove persistence, concurrency, rollback, tenant, and access
 
 Both options retain inward dependencies and framework-free domain models ({adr-005}).
 Any asynchronous port contracts must preserve the framework-free boundaries of {adr-033}.
-C6 would depart from the JPA decision in {adr-004} and the current persistence module rules.
+C6 would depart from the JPA decision in {adr-004} and the persistence module rules.
 Acceptance would require an explicit approved replacement decision and matching architecture documentation.
 This proposal neither changes those rules nor authorises a persistence migration.
 
@@ -266,7 +265,7 @@ C0 distributes this workload across three application containers, one per system
 C1 to C6 run the same workload in one container containing all three applications.
 The per-system workload mix, completed request throughput, response-time targets, and aggregate resource capacity
 remain comparable. Concurrent users do not imply 75 simultaneous HTTP requests or 75 stored HTTP sessions.
-The estimates assume modest active request concurrency; request rates and actual concurrency are not yet measured.
+The estimates assume modest active request concurrency; they rest on no measured request rates or concurrency.
 The workload parameters change the runtime memory and steady-state CPU assessment, not startup or migration costs.]
 footnote:container-resource-confidence[Confidence in the resource and startup ratings is low.
 These judgements establish neither measured improvements nor regressions.]
@@ -292,7 +291,7 @@ footnote:container-resource-confidence[]
 | Lower initial implementation effort
 footnote:container-migration-assessment[The effort scale reaches its lower bound for C5 and C6;
 this does not mean their migration costs are equal.
-The lower migration rating for C4 follows from the current use of servlet APIs and blocking persistence.]
+The lower migration rating for C4 follows from the use of servlet APIs and blocking persistence.]
 | 0.25 | 0.0 | -2.0 | -3.0 | -3.0 | -5.0 | -5.0 | -5.0
 | Lower added development and maintenance effort footnote:container-migration-assessment[]
 | 2.00 | 0.0 | -2.0 | -2.0 | -3.0 | -4.0 | -5.0 | -5.0
@@ -351,7 +350,7 @@ One decimal place preserves the requested table format; it does not imply that p
   Possible context-switch savings may be offset by reactive operators, buffering, driver work, and mapping.
 |===
 
-Every alternative's range includes C0; none is a reliable CPU saving at this stage.
+Every alternative's range includes C0; without measurements, none is a reliable CPU saving.
 At low concurrency, C4 to C6 could consume more CPU because scheduling costs dominate.
 For CPU-bound rendering or domain work, fewer waiting threads do not remove the computation.
 At high concurrency, fewer threads may help C6, but database capacity and backpressure can limit throughput.
@@ -478,7 +477,7 @@ The following questions need evidence before a decision.
 | Placement and capacity calculations using safe limits, replicas, and rolling-update peaks.
 | C-U3
 | What will completed Torgen require?
-| A clearly marked scaffold measurement and later measurements of its implemented feature set.
+| A clearly marked scaffold measurement and measurements of its implemented feature set.
   Do not extrapolate the scaffold as a full production workload.
 | C-U4
 | Can all applications keep isolated configuration and sessions?
@@ -592,6 +591,8 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-21
+| Removed statements about the state of the implementation; the ADR records the proposal only.
 | 2026-12-19
 | Moved the matrix commentary into named footnotes linked to the relevant criteria and the criterion header.
 | 2026-12-19

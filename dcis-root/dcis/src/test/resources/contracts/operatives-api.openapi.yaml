@@ -19,7 +19,7 @@ paths:
     get:
       operationId: listFactions
       tags: [catalog]
-      summary: Lists the configured factions (tenants). Public.
+      summary: Lists the factions (tenants) of the table dcis_faction that are not deleted. Public.
       parameters:
         - $ref: '#/components/parameters/AcceptLanguage'
       responses:
@@ -516,7 +516,7 @@ components:
           description: >-
             The user who wrote the entry. Only present for ADMIN, JUDGE, ORGA, the player of the operative, and the
             creator of the entry.
-        data: {type: string, description: The text of the entry in the language the creator saw.}
+        data: {type: string, description: The text of the entry; a default text is always English.}
         created: {type: string, format: date-time}
         modified:
           type: string

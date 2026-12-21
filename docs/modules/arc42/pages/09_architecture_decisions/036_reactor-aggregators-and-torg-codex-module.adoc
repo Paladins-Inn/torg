@@ -26,8 +26,6 @@ include::partial$config.adoc[]
 Torg core modules (`torg-domain`, `torg-application`) to the reactor. All ten modules sat flat next to each
 other in the repository root, so the grouping into self-contained systems was not visible in the build.
 
-All ten modules sat flat in the repository root; the Torg Codex modules are grouped like the others.
-
 {adr-033} also named the Torg Codex application module `codex` and reserved the prefix `torg-` for the
 shared Torg core modules. The product and deployment name of the application, however, is `torg-codex`.
 
@@ -94,7 +92,6 @@ shared Torg core modules. The product and deployment name of the application, ho
 * The PlantUML class diagrams of the nested modules are written to `${project.basedir}/../../docs`.
 * Dependency rules, ArchUnit tests and the JaCoCo gate are unaffected; they check packages and run per
   module.
-* IDE projects have to be re-imported from Maven.
 * Each GitHub workflow has path filters for its system and builds only its application with its dependencies.
   `CONTRIBUTING.md` lists the scoped build commands for developers and AI agents.
 * A module restored from the build cache skips its tests and its JaCoCo gate. This is safe only because the cache key
@@ -118,6 +115,8 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-21
+| Removed statements about the state of the implementation; the ADR records the decision only.
 | 2026-12-17
 | Follows {adr-047}: the new aggregator `torg-data/` holds the public data modules of all systems, and the root POM
 lists it. `codex-root/` and `dcis-root/` no longer list data modules other than `<system>-data`. The parent of the

@@ -25,8 +25,8 @@ include::partial$config.adoc[]
 The physical card decks of Torg Eternity (cosm decks, drama decks, the destiny deck, magic item and
 cyberware decks, the Infiniverse boosters) exist as 759 scanned card images plus one back image per
 deck/publication pair, organised on disk as
-`<deck-slug>__<publication-codex-id>/<card-code>.{webp,jpg}`. None of this is reachable from the
-application: there is no deck table, no `/decks` route, no deck template. The predecessor site
+`<deck-slug>__<publication-codex-id>/<card-code>.{webp,jpg}`. When this decision was made, none of this was
+reachable from the application: it had no deck table, no `/decks` route, and no deck template. The predecessor site
 (torg-codex.com/decks) exposed this material as a download hub -- a table grouped by cosm offering a
 ZIP of the cards (WebP and JPEG), a Foundry VTT "Standard Deck Format" (SDF) archive, and the card
 back image, per deck. The Codex needs the same capability under its own DRM: a caller may only ever
@@ -47,18 +47,18 @@ Three design questions had to be settled before any code could be written:
 
 == Decision
 
-=== Decks are the 18th `CatalogArea`, not a bespoke surface
+=== Decks are a `CatalogArea`, not a bespoke surface
 
-`CatalogArea.DECK` is added with no backing `EntityType` (`isProductBound()` returns `false`), the
-same shape as `PUBLICATION`, `ARTICLE` (removed by {adr-045}) and `TAG`. This was verified against every constraint that
-could have forced a bespoke surface instead, and none did:
+`CatalogArea.DECK` has no backing `EntityType` (`isProductBound()` returns `false`), the same shape as
+`PUBLICATION` and `TAG`. This was verified against every constraint that could have forced a bespoke surface
+instead, and none did:
 
 * `CodexCategoryBrowseControllerTest`'s `@EnumSource(CatalogArea.class)` test asserts, for a
   non-product-bound area, only `200`, `Vary: HX-Request`, `Cache-Control: private, no-store`, the
   presence of `<table id="catalog-results">`, and the two usage counters -- all of which a deck table
   satisfies unchanged.
-* `CatalogUsageObservabilityAdapter` pre-registers one counter per `CatalogArea.values()`, so an 18th
-  value is instrumented automatically.
+* `CatalogUsageObservabilityAdapter` pre-registers one counter per `CatalogArea.values()`, so the deck
+  area is instrumented automatically.
 * `CatalogDetailResult.PublicReferenceEntry.entry` is typed as a plain `CatalogEntry`, so a granted
   deck detail needs no change to that sealed result.
 
@@ -71,21 +71,11 @@ deck detail page.
 The one accepted inconsistency: `isProductBound()` is `false` for `DECK` even though deck content
 *is* ownership-gated. The flag's actual contract is "served through `RestrictedCatalogQuery` over one
 of the 14 `EntityType`s", which is correctly `false` here, but it reads as "not gated" to anyone
-skimming the enum. `CatalogDrmArchitectureTest` gains an explicit assertion that `CatalogArea.DECK`
-is never wired through the unrestricted `CatalogQuery`, and that its `AreaSource` filters exclusively
-through `CallerProductsPort`, so the inconsistency cannot silently regress into an unfiltered area.
+skimming the enum. `CatalogDrmArchitectureTest` asserts that `CatalogArea.DECK` is never wired through the
+unrestricted `CatalogQuery`, and that its `AreaSource` filters exclusively through `CallerProductsPort`, so the
+inconsistency cannot silently regress into an unfiltered area.
 
-Two approved edits to existing tests follow directly from adding the 18th value:
-
-* `CatalogAreaTest`'s reject-list `@ValueSource` for `CatalogArea.fromPathSegment` contained a
-  pre-staged `"decks"` entry asserting it resolved to nothing. That entry is removed -- it was only
-  ever asserting "unknown segment", and the other 15 reserved segments remain asserted. `decks` is
-  **not** added to `RESERVED_PATH_PREFIXES` (removed by {adr-040}): as a real `CatalogArea` slug it must resolve through
-  `BY_PATH`, not be rejected ahead of it.
-* `GatedResourceControllerTest`'s three `200`-path assertions pointed at production assets under
-  `codex-root/torg-codex/src/main/resources/gated/`. Since that directory is now git-ignored (see below), the
-  test is repointed at tiny synthetic fixtures committed under
-  `codex-root/torg-codex/src/test/resources/gated/**`, so the suite is deterministic in any checkout.
+As a real `CatalogArea` slug, `decks` resolves through `BY_PATH`; it is no reserved path prefix ({adr-040}).
 
 === A deck-local access policy, not a reuse of `CatalogAccessPolicy`
 
@@ -130,16 +120,12 @@ any byte of the response is written:
   truncated mid-stream cannot carry an HTTP status;
 . only then is `ResponseEntity<StreamingResponseBody>` returned.
 
-`StreamingResponseBody`, not a direct write inside the handler, is required because
-`spring.datasource.hikari.maximum-pool-size` is `4`: the handler runs inside
+`StreamingResponseBody`, not a direct write inside the handler, is required because the connection pool
+(`spring.datasource.hikari.maximum-pool-size`) is small: the handler runs inside
 `@Transactional(readOnly = true)`, which binds a pooled connection for the method's duration.
 `StreamingResponseBody` executes its callback on the async dispatch *after* the handler returns, so
-the connection is released before the (up to ~26 MiB) transfer begins; writing synchronously would
-hold a connection for the whole transfer, and four concurrent slow downloads would exhaust the pool.
-
-NOTE: Since 2026-12-13 the pool holds `10` connections with a `5 s` connection timeout, after crawler
-bursts on reader detail pages exhausted the 4-connection pool. The reasoning is unchanged: a few
-concurrent slow downloads would still exhaust it, so archive streaming stays on the async dispatch.
+the connection is released before the (up to ~26 MiB) transfer begins. Writing synchronously would
+hold a connection for the whole transfer, and a few concurrent slow downloads would exhaust the pool.
 
 ZIP entries for card images use `ZipEntry.STORED` with precomputed size/CRC -- WebP and JPEG are
 already entropy-coded, so `DEFLATED` would spend CPU for no size benefit -- while the plain-text
@@ -156,27 +142,24 @@ are Java SE and therefore permitted there under `ApplicationPurityArchitectureTe
 
 `CatalogDrmArchitectureTest` rule A1 enforces a hard-coded `APPROVED_PERSISTENCE_CONSUMERS` set that
 names `CatalogQueryConfiguration` as the sole `@Configuration` permitted to construct a catalog
-persistence adapter. Introducing a separate `DeckQueryConfiguration` that constructs
-`JpaDeckPersistenceAdapter` would violate A1 and force a third old-test edit beyond the two already
-approved. All deck beans (`DeckCatalogQuery`, `DeckDownloadQuery`, and the `AreaSource` for `DECK`)
+persistence adapter. A separate `DeckQueryConfiguration` that constructs `JpaDeckPersistenceAdapter`
+would violate A1. All deck beans (`DeckCatalogQuery`, `DeckDownloadQuery`, and the `AreaSource` for `DECK`)
 are therefore declared inside `CatalogQueryConfiguration`, alongside the 14 `RestrictedCatalogQuery`
-beans it already owns. This keeps A1, A2, A3 and A6 green with zero widening of the approved-consumer
-set.
+beans it owns. This keeps rules A1, A2, A3, and A6 without widening the approved-consumer set.
 
-=== Gated artwork moves out of git entirely
+=== Gated artwork stays out of the public repository
 
-`codex-root/torg-codex/src/main/resources/gated/` becomes git-ignored in full (it previously held 470 tracked
-files, ~52 MiB). Card artwork added by this feature would otherwise add roughly 418 MiB across 1,600
-files to the repository; rather than accept that growth, the whole directory follows the same model
-as the original data `.orig-data/` -- proprietary binary content that exists only locally in the private repository
-`torg-data-closed` and is reconstructed by its import script `.orig-data/import-scripts/decks_import.py`, never
-pushed to the public repository. The two CSVs the script emits (`torg_deck.csv`, `torg_deck_card.csv`) are deck
-*metadata* only -- no artwork, no licensed card text -- and belong to the closed data of `codex-data-closed`
-({adr-047}). Tests do not read
-them; they use synthetic decks from `codex-data-test`. The gated artwork moves into the module `codex-data-closed`
-of the private repository `torg-data-closed`, which stores it with Git LFS ({adr-046}, {adr-047}). The CI of
-`torg-data-closed` builds the data image `codex-data-closed` with the artwork below `/data/gated/`. The deployable
-artifacts therefore no longer need a full working copy.
+The gated artwork is proprietary binary content of roughly 470 MiB in about 1,600 files. It is never pushed to the
+public repository: `codex-root/torg-codex/src/main/resources/gated/` is git-ignored in full. The artwork follows the
+same model as the original data `.orig-data/`. It lives in the module `codex-data-closed` of the private repository
+`torg-data-closed`, which stores it with Git LFS ({adr-046}, {adr-047}). The import script
+`.orig-data/import-scripts/decks_import.py` of that repository reconstructs it. The CI of `torg-data-closed` builds
+the data image `codex-data-closed` with the artwork below `/data/gated/`, so the deployable artefacts need no full
+working copy.
+
+The two CSVs the script emits (`torg_deck.csv`, `torg_deck_card.csv`) are deck *metadata* only -- no artwork, no
+licensed card text -- and belong to the closed data of `codex-data-closed` ({adr-047}). Tests do not read them;
+they use synthetic decks from `codex-data-test`.
 
 == Consequences
 
@@ -187,16 +170,14 @@ artifacts therefore no longer need a full working copy.
   pairwise different (not merely differently labelled) -- satisfying constitution Principle VIII's
   requirement that byte-identical outputs across ownership states do not count as proof of
   censoring. These tests use synthetic decks and synthetic asset fixtures ({adr-047}).
-* `CatalogAreaTest` and `GatedResourceControllerTest` are each modified in one narrow, approved way;
-  no other existing test changes.
-* `codex-root/torg-codex/src/test/resources/contracts/freeze-list.md` gains no new entries: every deck-adjacent class
-  reaches ownership exclusively through `CallerProductsPort`/`DeckAccessPolicy`, so
+* `codex-root/torg-codex/src/test/resources/contracts/freeze-list.md` needs no entry for decks: every
+  deck-adjacent class reaches ownership exclusively through `CallerProductsPort`/`DeckAccessPolicy`, so
   `CensoringSingleMechanismArchitectureTest` and `WebUiSurfaceSeparationArchitectureTest` (rule W3)
   pass without exception.
 * No OpenAPI contract changes: the deck download routes are reader-UI binary endpoints, outside
   `catalog-api.openapi.yaml` (constitution Principle III governs JSON REST APIs), exactly as {adr-031}
   reasoned for the single-image endpoint.
-* Publication detail pages gain an additive "Card Decks" section grouped by deck type (names, types
+* Publication detail pages have a "Card Decks" section grouped by deck type (names, types
   and per-publication card counts only -- no card art, no card codes), rather than a
   `PublicationContentCount` tile, because that record's compact constructor rejects non-product-bound
   areas by design and that invariant is not relaxed for this feature.
@@ -204,7 +185,7 @@ artifacts therefore no longer need a full working copy.
 == Rejected alternatives
 
 * *A bespoke reserved `/decks` surface with its own controller and templates*: rejected as strictly
-  more code than the 18th-area approach, for no benefit once the `@EnumSource` contract was verified
+  more code than the catalog-area approach, for no benefit once the `@EnumSource` contract was verified
   to already accommodate a non-product-bound area.
 * *Reusing/relaxing `EntryAccess`/`CatalogAccessPolicy`/`ProductBoundEntry` to admit a null
   `EntityType`*: rejected because it would weaken DRM invariant A3 for every one of the 14 existing
@@ -212,7 +193,7 @@ artifacts therefore no longer need a full working copy.
 * *A second `@Configuration` class for deck persistence wiring*: rejected because it collides with
   `CatalogDrmArchitectureTest` rule A1's closed approved-consumer set.
 * *Synchronous in-handler ZIP writing*: rejected because it would hold a pooled database connection
-  for the whole multi-second transfer against a 4-connection pool.
+  for the whole multi-second transfer against a small connection pool.
 * *Keeping gated artwork tracked in git*: rejected once this feature's artwork made the directory's
   growth (52 MiB -> ~470 MiB) disproportionate to a game-content-hosting application; the proprietary
   `orig-data/` precedent was extended to cover it instead.
@@ -225,6 +206,8 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-21
+| Removed statements about the state of the implementation; the ADR records the decision only.
 | 2026-12-16
 | The original data `.orig-data/` with the import scripts moves from the public repository into the private
 repository `torg-data-closed`; the deck metadata belongs to the closed data ({adr-047}).

@@ -24,6 +24,8 @@ class ViolationTest {
         assertThat(Violation.of("portraitUrl", Violation.PORTRAIT_URL).message()).contains("portraitUrl");
         assertThat(Violation.of("faction", Violation.UNKNOWN_FACTION).message()).contains("faction");
         assertThat(Violation.of("cosm", Violation.UNKNOWN_COSM).message()).contains("cosm");
+        assertThat(Violation.of("slug", Violation.RESERVED, "new").message())
+                .isEqualTo("slug: The string must not be the reserved word 'new'.");
         assertThat(Violation.of("x", "violation.other").message()).isEqualTo("x: violation.other");
     }
 

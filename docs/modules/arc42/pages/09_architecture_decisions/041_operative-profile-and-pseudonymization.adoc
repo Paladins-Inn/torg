@@ -23,16 +23,16 @@ include::partial$config.adoc[]
 == Context
 
 The operative did not match the `Operative` model of {adr-033}. {adr-033} allowed players
-to change only the name of their operative and treated deleting as removing the row. The DCIS now gets a UI and a REST
+to change only the name of their operative and treated deleting as removing the row. The DCIS has a UI and a REST
 API ({adr-043}) and needs a richer profile, clear edit rights and a deletion that respects the data protection concept.
 
 == Decision
 
 . **Profile fields.**
-  * `cosm` is stored only as a slug (`core-earth`, default) and replaces the id + name pair (`CosmReference` stays
-    unchanged in `codex-domain`). Display names are a presentation concern ({adr-044}).
+  * `cosm` is stored only as a slug (`core-earth`, default), not as an id and name pair. Display names are a
+    presentation concern ({adr-044}).
   * `faction` is the tenant slug ({adr-043}).
-  * `occupation` is new free text (at most 100 characters).
+  * `occupation` is free text (at most 100 characters).
   * `portraitUrl` is either `/images/<uuid>` (an upload, {adr-042}) or an external `https://` URL (at most 500
     characters).
   * Slugs match `^[a-z0-9]+(-[a-z0-9]+)*$` (at most 128 characters). `OperativeProfilePolicy` checks the rules; policy
@@ -63,13 +63,10 @@ API ({adr-043}) and needs a richer profile, clear edit rights and a deletion tha
     caller may send it, including anonymous callers. It never answers 403. Without the parameter the list hides retired
     operatives.
   The reason is that players look up retired operatives of their campaign, and the pseudonymization has already removed
-  the personal data from them. The operative is the only data object with this exception. The older parameter name
-  `includeRetired` is gone.
-. **Migration.** The schema changes first shipped as one deployment under the exception of {adr-018}
-  (`2026-12-14-001-expand`, `-002-migrate`, `-003-contract`). DCIS was never deployed, so the schema baseline
-  `2026-12-17-001-baseline` of {adr-047} replaced these changesets. It creates the final columns directly:
-  `faction_slug` with the default `delphi-council` and `cosm_slug` with the default `core-earth`, both `NOT NULL`, and
-  no `cosm_id` or `cosm_name`. An empty database needs no backfill.
+  the personal data from them. The operative is the only data object with this exception.
+. **Columns.** The schema stores the faction in `faction_slug` with the default `delphi-council` and the cosm in
+  `cosm_slug` with the default `core-earth`, both `NOT NULL`. It has no `cosm_id` or `cosm_name`. The schema
+  baseline of {adr-047} creates these columns.
 
 == Consequences
 
@@ -81,7 +78,6 @@ API ({adr-043}) and needs a richer profile, clear edit rights and a deletion tha
   and the Keycloak realm reserves the name with a disabled user ({tr010}).
 * External portrait URLs leak the viewer's IP address to the third party. The UI renders them with
   `referrerpolicy="no-referrer"` (see data protection concept).
-* Existing operative tests change only where the behaviour changes (delete, player rights, slug cosm).
 
 == Changelog
 
@@ -91,6 +87,8 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-21
+| Removed statements about the state of the implementation; the ADR records the decision only.
 | 2026-12-21
 | Pseudonymization also rewrites the creator and the text of the history entries of the former owner ({adr-053}).
 | 2026-12-21

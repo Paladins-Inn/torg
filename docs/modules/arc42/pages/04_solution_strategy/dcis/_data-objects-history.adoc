@@ -1,3 +1,4 @@
+[[data-objects-history]]
 = History Entry
 include::partial$config.adoc[]
 
@@ -29,7 +30,9 @@ secret::
 
 | Data | {mand}
 | Text
-| Data of the history entry
+| Data of the history entry.
+The default texts, for example `Created operative`, are English, whatever the language of the UI ({adr-053}).
+A text that the user enters is stored as written.
 
 | Created | {mand}
 | DateTime

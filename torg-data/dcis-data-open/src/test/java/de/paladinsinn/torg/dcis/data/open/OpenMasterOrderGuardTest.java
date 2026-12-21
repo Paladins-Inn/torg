@@ -14,7 +14,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Order guard (ADR-047): the open master includes the changesets of the schema master completely and in the same
- * order. DCIS has no open data yet, so only the version changeset follows the schema.
+ * order. The open data follows the schema, and the version changeset comes last.
  */
 class OpenMasterOrderGuardTest {
     @Test
@@ -25,6 +25,7 @@ class OpenMasterOrderGuardTest {
         assertThat(schema).isNotEmpty();
         assertThat(open.subList(0, schema.size())).containsExactlyElementsOf(schema);
         assertThat(open.subList(schema.size(), open.size()))
-                .containsExactly("db/changelog/dcis-data-open-version.yaml|dcis-data-open-version");
+                .containsExactly("db/changelog/2026-12-21-001-migrate.yaml|2026-12-21-001-migrate",
+                        "db/changelog/dcis-data-open-version.yaml|dcis-data-open-version");
     }
 }

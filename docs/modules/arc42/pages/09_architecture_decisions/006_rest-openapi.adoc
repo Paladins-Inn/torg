@@ -31,7 +31,7 @@ Key considerations include:
 
 == Decision
 We will implement our APIs as **classic REST endpoints documented with OpenAPI**.
-HATEOAS will not be applied consistently, and GraphQL will not be used at this stage.
+HATEOAS will not be applied consistently, and GraphQL will not be used.
 
 New APIs, such as the DCIS API ({adr-043}), report errors as RFC 9457 `ProblemDetail` (`application/problem+json`). A
 `@RestControllerAdvice` maps the errors to the status codes `400`/`422`, `403`, and `404`. The message texts are
@@ -42,7 +42,7 @@ localised ({adr-044}).
 - We will maintain an OpenAPI specification as the single source of truth for API contracts.
 - API clients will rely on documented paths and operations, not on hypermedia navigation (HATEOAS).
 - If future use cases demand client-driven querying flexibility, a dedicated GraphQL layer may be considered separately.
-- The Torg Codex keeps its existing `Problem` record until a later change migrates it to `ProblemDetail`.
+- The Torg Codex reports errors with its `Problem` record. New APIs use `ProblemDetail`.
 
 == Benefits
 - **Developer familiarity**: REST+OpenAPI is widely understood by backend and frontend developers.
@@ -127,7 +127,7 @@ A single endpoint; the client formulates a query: "give me exactly these fields,
 === 5. Summary
 
 - HATEOAS is *theoretically part of the REST canon*, but rarely applied in practice.
-- Today, the common choices are **classic REST (with OpenAPI)** or **GraphQL**.
+- The common choices are **classic REST (with OpenAPI)** or **GraphQL**.
 - Decision depends on use case:
 * full client flexibility → GraphQL
 * stable, lean interfaces → REST/JSON
@@ -143,6 +143,8 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-21
+| Removed statements about the state of the implementation; the ADR records the decision only.
 | 2026-12-14
 | Added RFC 9457 `ProblemDetail` as the error format of new APIs.
 | 2025-10-03

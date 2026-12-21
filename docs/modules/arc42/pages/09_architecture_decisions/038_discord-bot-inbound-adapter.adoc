@@ -101,7 +101,7 @@ to every interaction within 3 seconds and signs every request with Ed25519.
   covered by WireMock contracts.
 * HTML produced by the markup pipeline is converted to Discord Markdown. Tables become code blocks and long texts
   are shortened with a link to the web reader ({tr008}).
-* The ArchUnit surface rule W1 now allows `de.paladinsinn.torg.codex.discord..` as a third inbound surface.
+* The ArchUnit surface rule W1 allows `de.paladinsinn.torg.codex.discord..` as a third inbound surface.
 
 == Changelog
 
@@ -111,6 +111,8 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-21
+| Removed statements about the state of the implementation; the ADR records the decision only.
 | 2026-12-16
 | `/codex list` gets the option `subarea`, which lists the members of one list; the answer stays private.
 | 2026-12-13

@@ -66,8 +66,17 @@ the structured JSON requirement, monitoring, and alerting remain unchanged.
   fields itself ({adr-022}).
 * Existing ingestion pipelines must accept the ECS field names; the application
   must not assume the former encoder's output schema.
-* The domain DRM implementation plan includes configuration, dependency inspection,
-  and emitted-output verification. Acceptance of this ADR does not assert that
-  runtime logging has already been configured.
+
+== Changelog
+
+The following table lists the changes of this ADR ({adr-001}).
+
+.Changes of ADR-017
+[cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Date | Change
+| 2026-12-21
+| Removed statements about the state of the implementation; the ADR records the decision only.
+|===
 
 <<<

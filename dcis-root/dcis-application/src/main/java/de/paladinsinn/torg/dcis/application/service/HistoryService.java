@@ -59,7 +59,7 @@ public final class HistoryService implements HistoryQuery, HistoryCommand {
 
     /**
      * @param persistence the persistence of the entries.
-     * @param texts       the texts in the language of the request.
+     * @param texts       the English texts of the entries.
      * @param clock       the clock for the creation times.
      */
     public HistoryService(final HistoryPersistencePort persistence, final HistoryTextPort texts, final Clock clock) {

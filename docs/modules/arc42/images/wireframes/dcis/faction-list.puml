@@ -1,0 +1,31 @@
+' Copyright (c) 2026 Roland T. Lichti
+' SPDX-License-Identifier: AGPL-3.0-or-later
+' Wireframe: DCIS - Faction List (anonymous)
+'
+' Source of truth for the implementation:
+'   dcis-root/dcis/src/main/jte/dcis/pages/factionList.jte  (rows: dcis/fragments/factionResults.jte)
+'   dcis-root/dcis/src/main/jte/dcis/layout/{page,sidebar,footer}.jte
+'
+' State shown: desktop (Bootstrap >= lg, sidebar always visible), anonymous visitor (read-only).
+' ORGA and ADMIN also see the button New Faction right of the header.
+' Icons: PlantUML uses OpenIconic (<&name>); the real page uses Bootstrap Icons (bi-*).
+@startsalt
+title DCIS - Faction List (desktop, anonymous)
+{+
+{
+!include arc42:image$wireframes/dcis/fragments/sidebar-anonymous.iuml
+} | {
+    {
+      <b><size:14><&flag> Factions</size></b>
+    }
+    {#
+      <b>Name | <b>Slug
+      <u>Delphi Council</u> | delphi-council
+      <u>Other Faction</u> | other-faction
+    }
+    .
+      { [<&chevron-left> Previous] | Page 1 of 1 | [Next <&chevron-right>] }
+    !include arc42:image$wireframes/dcis/fragments/footer.iuml
+  }
+}
+@endsalt

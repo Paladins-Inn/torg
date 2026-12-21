@@ -5,8 +5,8 @@
 
 package de.paladinsinn.torg.dcis.web;
 
-import de.paladinsinn.torg.dcis.api.configuration.ConfiguredCatalogReferenceAdapter;
 import de.paladinsinn.torg.dcis.application.port.in.UnknownFactionException;
+import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
 import de.paladinsinn.torg.dcis.support.Factions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -19,16 +19,24 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * The faction of the UI lives in the session and is checked against the configured factions on every use (ADR-043).
+ * The faction of the UI lives in the session and is checked against the known factions on every use (ADR-043).
  */
 class FactionSelectionTest {
     private FactionSelection selection;
 
     @BeforeEach
     void setUp() {
-        ConfiguredCatalogReferenceAdapter catalog = new ConfiguredCatalogReferenceAdapter();
-        catalog.setFactions(List.of("delphi-council", "other-faction"));
-        catalog.setCosms(List.of("core-earth"));
+        CatalogReferencePort catalog = new CatalogReferencePort() {
+            @Override
+            public List<String> factions() {
+                return List.of("delphi-council", "other-faction");
+            }
+
+            @Override
+            public List<String> cosms() {
+                return List.of("core-earth");
+            }
+        };
         selection = new FactionSelection(new Factions(catalog, "delphi-council"));
     }
 

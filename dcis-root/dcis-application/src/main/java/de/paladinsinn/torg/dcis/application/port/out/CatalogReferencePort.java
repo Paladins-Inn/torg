@@ -8,7 +8,8 @@ package de.paladinsinn.torg.dcis.application.port.out;
 import java.util.List;
 
 /**
- * Driven port: the configured reference lists (slugs only; display names are a presentation concern).
+ * Driven port: the reference lists (slugs only; display names are a presentation concern). The factions come from
+ * the table of the factions (ADR-043), the cosms from the configuration.
  */
 public interface CatalogReferencePort {
     /** @return the slugs of the known factions. */

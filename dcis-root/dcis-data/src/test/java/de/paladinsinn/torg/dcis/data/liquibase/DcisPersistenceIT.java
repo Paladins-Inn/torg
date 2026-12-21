@@ -12,8 +12,10 @@ import de.paladinsinn.torg.dcis.application.port.PageRequest;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeFilter;
 import de.paladinsinn.torg.dcis.data.DcisDataTestApplication;
 import de.paladinsinn.torg.dcis.application.port.out.HistoryPseudonymization;
+import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaFactionPersistenceAdapter;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaHistoryPersistenceAdapter;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaOperativePersistenceAdapter;
+import de.paladinsinn.torg.dcis.domain.model.Faction;
 import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.HistoryType;
@@ -68,8 +70,12 @@ class DcisPersistenceIT {
     @Autowired
     private JpaHistoryPersistenceAdapter history;
 
+    @Autowired
+    private JpaFactionPersistenceAdapter factions;
+
     @BeforeEach
     void cleanUp() {
+        jdbc.update("DELETE FROM dcis_faction");
         jdbc.update("DELETE FROM dcis_operative");
         jdbc.update("DELETE FROM history_entry");
     }
@@ -415,6 +421,73 @@ class DcisPersistenceIT {
         // no foreign key: the database keeps the entries; DCIS pseudonymizes instead of deleting (ADR-041)
         assertThat(jdbc.queryForObject("SELECT count(*) FROM history_entry WHERE owner_id = ?", Integer.class,
                 operative.getId())).isEqualTo(1);
+    }
+
+    // ---- factions (ADR-043) ----
+
+    @Test
+    void roundTripsFactionsWithTheEntryOfTheChange() {
+        OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS);
+        Faction created = Faction.newFor("syn-faction", "SYN Faction", "Synthetic faction.", CLOCK);
+        factions.save(created, factionEntry(created.getId(), "Created faction", now));
+
+        Faction loaded = factions.findBySlug("syn-faction").orElseThrow();
+        assertThat(loaded.getId()).isEqualTo(created.getId());
+        assertThat(loaded.getName()).isEqualTo("SYN Faction");
+        assertThat(loaded.getDescription()).isEqualTo("Synthetic faction.");
+        assertThat(loaded.getCreated()).isNotNull();
+        assertThat(factions.findById(created.getId())).contains(loaded);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM history_entry WHERE owner_type = 'FACTION'"
+                + " AND owner_id = ?", Integer.class, created.getId())).isEqualTo(1);
+
+        factions.save(loaded.withDetails("SYN Renamed", null, CLOCK),
+                factionEntry(created.getId(), "Modified faction", now));
+        assertThat(factions.findById(created.getId()).orElseThrow())
+                .satisfies(faction -> {
+                    assertThat(faction.getSlug()).isEqualTo("syn-faction");
+                    assertThat(faction.getName()).isEqualTo("SYN Renamed");
+                    assertThat(faction.getDescription()).isNull();
+                });
+    }
+
+    @Test
+    void deletedFactionsAreNotListedButKeepTheirSlug() {
+        OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS);
+        for (String slug : List.of("syn-c", "syn-a", "syn-b")) {
+            Faction faction = Faction.newFor(slug, "SYN " + slug, null, CLOCK);
+            factions.save(faction, factionEntry(faction.getId(), "Created faction", now));
+        }
+        Faction deleted = factions.findBySlug("syn-b").orElseThrow().delete(CLOCK);
+        factions.save(deleted, factionEntry(deleted.getId(), "Deleted faction", now));
+
+        assertThat(factions.findAllActive()).extracting(Faction::getSlug).containsExactly("syn-a", "syn-c");
+        Page<Faction> second = factions.findAllActive(new PageRequest(1, 1));
+        assertThat(second.content()).extracting(Faction::getSlug).containsExactly("syn-c");
+        assertThat(second.totalElements()).isEqualTo(2);
+        assertThat(factions.slugExists("syn-b")).isTrue();
+        assertThat(factions.slugExists("syn-free")).isFalse();
+        assertThat(factions.findBySlug("syn-b")).hasValueSatisfying(faction ->
+                assertThat(faction.isDeleted()).isTrue());
+
+        Faction duplicate = Faction.newFor("syn-b", "SYN again", null, CLOCK);
+        assertThatThrownBy(() -> factions.save(duplicate,
+                factionEntry(duplicate.getId(), "Created faction", now)))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    private static HistoryEntry factionEntry(final UUID owner, final String data, final OffsetDateTime created) {
+        return HistoryEntry.builder().ownerType(HistoryOwnerType.FACTION).ownerId(owner).creator("test-orga")
+                .data(data).created(created).build();
+    }
+
+    @Test
+    void countsOnlyTheActiveOperativesOfAFaction() {
+        adapter.save(operative("syn-faction", "Quin-Active", "aysle", 0));
+        adapter.save(operative("syn-faction", "Quin-Retired", "aysle", 0).retire(CLOCK));
+        adapter.save(operative("other-faction", "Quin-Other", "aysle", 0));
+
+        assertThat(factions.countActiveOperatives("syn-faction")).isEqualTo(1);
+        assertThat(factions.countActiveOperatives("syn-empty")).isZero();
     }
 
     @Test

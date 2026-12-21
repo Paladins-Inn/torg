@@ -37,7 +37,7 @@ kept its own prefix list.This had three consequences:
 
 . **Allowlist.** `CatalogRouteRegistrar` registers, at start-up, `GET /<segment>` and `GET /<segment>/+{identifier}+`
   for every slug and alias of `CatalogArea` in Spring MVC's `RequestMappingHandlerMapping`. There is no catch-all
-  route and no list of reserved prefixes; `CatalogArea.RESERVED_PATH_PREFIXES` is removed. A slug that clashes with
+  route and no list of reserved prefixes. A slug that clashes with
   another route fails the start-up with Spring's ambiguous-mapping error.
 . **Split controller.** `CodexCategoryController` handles the category lists (and htmx table updates),
   `CodexEntryDetailController` the entry details, including the member tables of list detail pages and their htmx
@@ -51,15 +51,15 @@ kept its own prefix list.This had three consequences:
 . **Request categories.** `UserRequestClassification` counts only `/`, `/decks/**`, the file-based articles
   `/articles/**` ({adr-045}) and the registered categories as `reader-page` and adds the categories `gated`,
   `api-docs` and `unmatched` (observability concept).
-. **Fixed routes.** Besides the registered categories, the reader has the fixed routes `/`, `/decks/**` and, since
-  {adr-045}, `/articles/<slug>`. `articles` is no `CatalogArea` slug any more, so the registrar cannot clash with it.
+. **Fixed routes.** Besides the registered categories, the reader has the fixed routes `/`, `/decks/**`, and
+  `/articles/<slug>` ({adr-045}). `articles` is no `CatalogArea` slug, so the registrar cannot clash with it.
 
 == Consequences
 
-* URLs are unchanged. Paths in a different letter case (e.g. `/SPELLS`) no longer resolve; slugs are lower case.
+* The URLs of the reader keep their form. Paths in a different letter case (e.g. `/SPELLS`) do not resolve; slugs
+  are lower case.
 * The `uri` tag of reader pages is a bounded, stable template per category (`/spells`, `/spells/+{identifier}+`), so
-  response times per category come from `http_server_requests_seconds_*` without a new metric. Dashboards filtering
-  on the former regex value have to be switched to the new templates.
+  response times per category come from `http_server_requests_seconds_*` without a new metric.
 * New top-level routes need no change in the reader. The reserved-prefix sections of {adr-031} and {adr-032} are
   superseded by this ADR.
 
@@ -71,6 +71,8 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-21
+| Removed statements about the state of the implementation; the ADR records the decision only.
 | 2026-12-16
 | The detail handler takes the query parameters of the member table of a list detail page.
 | 2026-12-14

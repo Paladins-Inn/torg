@@ -1,0 +1,43 @@
+' Copyright (c) 2026 Roland T. Lichti
+' SPDX-License-Identifier: AGPL-3.0-or-later
+' Wireframe: DCIS - Faction Details (read-only)
+'
+' Source of truth for the implementation:
+'   dcis-root/dcis/src/main/jte/dcis/pages/factionDetail.jte
+'   dcis-root/dcis/src/main/jte/dcis/layout/{page,sidebar,footer}.jte
+'
+' State shown: desktop (Bootstrap >= lg, sidebar always visible), signed in as ORGA/ADMIN.
+' Anonymous visitors and all other roles see the same page without the buttons Edit and Delete.
+' Icons: PlantUML uses OpenIconic (<&name>); the real page uses Bootstrap Icons (bi-*).
+@startsalt
+title DCIS - Faction Details (desktop, ORGA/ADMIN)
+{+
+{
+!include arc42:image$wireframes/dcis/fragments/sidebar.iuml
+} | {
+    {
+      <b><size:14><&flag> Faction Details</size></b>
+    }
+    {/ <b>Details | History }
+    {
+      Faction ID | 550e8400-e29b-41d4-a716-446655440000
+      Slug | delphi-council
+      Name | Delphi Council
+      Created | 2026-12-21 10:30
+      Last modified | 2026-12-21 18:12
+    }
+    {
+      [<&pencil> Edit] | [<&trash> Delete]
+    }
+    {
+      Description
+      {+
+        The Delphi Council is a Core-Earth organization.
+        It organizes the resistance against the invaders.
+        .
+      }
+    }
+    !include arc42:image$wireframes/dcis/fragments/footer.iuml
+  }
+}
+@endsalt

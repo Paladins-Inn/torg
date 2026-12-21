@@ -1,0 +1,99 @@
+<%-- Copyright (c) 2026 Roland T. Lichti
+     SPDX-License-Identifier: AGPL-3.0-or-later --%>
+@param de.paladinsinn.torg.dcis.web.model.FactionFormView view
+
+!{var t = view.frame().t();}
+!{var csrf = view.frame().csrf();}
+!{var heading = view.create() ? t.text("factions.form.new.heading") : t.text("factions.form.edit.heading");}
+@template.dcis.layout.page(frame = view.frame(), title = heading, content = @`
+    <div class="d-flex flex-wrap align-items-center gap-3 mb-4">
+        <h1 class="h4 mb-0">
+            <i class="bi ${view.create() ? "bi-plus-lg" : "bi-pencil"} me-2" aria-hidden="true"></i>${heading}
+        </h1>
+        @if(view.historyUrl() != null)
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal"
+                    data-bs-target="#dcis-history-modal" hx-get="${view.historyUrl()}"
+                    hx-target="#dcis-history-modal-body" hx-swap="innerHTML">
+                <i class="bi bi-clock me-1" aria-hidden="true"></i>${t.text("history.heading")}
+            </button>
+        @endif
+    </div>
+
+    @if(!view.errors().isEmpty())
+        <div class="alert alert-danger" role="alert">
+            <strong>${t.text("factions.form.errors")}</strong>
+            <ul class="mb-0">
+                @for(var error : view.errors())
+                    <li>${error}</li>
+                @endfor
+            </ul>
+        </div>
+    @endif
+
+    <form method="post" action="${view.action()}" novalidate>
+        @if(csrf != null)
+            <input type="hidden" name="${csrf.parameterName()}" value="${csrf.token()}">
+        @endif
+        @if(view.create())
+            <div class="mb-3">
+                <label class="form-label" for="f-slug">${t.text("factions.slug")}</label>
+                <input class="form-control" id="f-slug" name="slug" type="text" value="${view.slug()}" required
+                       maxlength="${view.slugMaxLength()}" autocapitalize="none" spellcheck="false" aria-describedby="f-slug-help">
+                <div class="form-text" id="f-slug-help">${t.text("factions.slug.hint")}</div>
+            </div>
+        @else
+            <dl class="row dcis-facts">
+                <dt class="col-sm-3">${t.text("factions.id")}</dt><dd class="col-sm-9"><code>${view.id()}</code></dd>
+                <dt class="col-sm-3">${t.text("factions.slug")}</dt><dd class="col-sm-9"><code>${view.slug()}</code></dd>
+                <dt class="col-sm-3">${t.text("factions.created")}</dt><dd class="col-sm-9">${view.created()}</dd>
+                <dt class="col-sm-3">${t.text("factions.modified")}</dt><dd class="col-sm-9">${view.modified()}</dd>
+            </dl>
+        @endif
+        <div class="mb-3">
+            <label class="form-label" for="f-name">${t.text("factions.name")}</label>
+            <input class="form-control" id="f-name" name="name" type="text" value="${view.name()}" maxlength="100" required>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="f-description">${t.text("factions.description")}</label>
+            <textarea class="form-control" id="f-description" name="description" rows="5" maxlength="5000">${view.description()}</textarea>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="f-history-entry">${t.text("form.history-entry")}</label>
+            <input class="form-control" id="f-history-entry" name="historyEntry" type="text" maxlength="5000"
+                   value="${view.historyEntry()}">
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+            <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>${t.text("action.save")}</button>
+            <a class="btn btn-outline-secondary" href="${view.cancelUrl()}">${t.text("action.cancel")}</a>
+            @if(view.deleteUrl() != null)
+                <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#dcis-delete-modal">
+                    <i class="bi bi-trash me-1" aria-hidden="true"></i>${t.text("factions.action.delete")}
+                </button>
+            @endif
+        </div>
+    </form>
+
+    @if(view.historyUrl() != null)
+        <%-- Outside the form: the history has forms of its own, and Close keeps the unsaved changes of the form. --%>
+        <div class="modal fade" id="dcis-history-modal" tabindex="-1" aria-labelledby="dcis-history-modal-title" aria-hidden="true">
+            <div class="modal-dialog modal-xl modal-dialog-scrollable">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h2 class="modal-title h5" id="dcis-history-modal-title">${t.text("history.heading")}</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="${t.text("action.close")}"></button>
+                    </div>
+                    <div class="modal-body" id="dcis-history-modal-body" aria-live="polite"></div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">${t.text("action.close")}</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    @endif
+    @if(view.deleteUrl() != null)
+        @template.dcis.fragments.confirmModal(modalId = "dcis-delete-modal", action = view.deleteUrl(), csrf = csrf,
+            title = t.text("factions.confirm.delete.title"), text = t.text("factions.confirm.delete.text"),
+            confirm = t.text("factions.action.delete"), cancel = t.text("action.cancel"), danger = true)
+    @endif
+`)

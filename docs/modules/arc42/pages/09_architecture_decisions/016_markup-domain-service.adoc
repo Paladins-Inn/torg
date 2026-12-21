@@ -31,10 +31,8 @@ own text-rendering domain logic and bound that logic to the Spring container.
 Constitution v2.0.0 Principle I and Principle VI assigned markup processing to
 `codex-application`. However, the markup pipeline is pure, deterministic domain logic
 with no framework dependency other than the `commonmark` Markdown renderer. By explicit user
-authority (recorded in `specs/002-markup-to-domain/spec.md` and consolidated into
-`specs/003-data-persistence-boundary/spec.md` as Phase A), the pipeline is reassigned to
-`codex-domain` as a framework-free domain service. This supersedes the markup assignment
-in Constitution v2.0.0 Principle I and Principle VI.
+authority, the pipeline is reassigned to `codex-domain` as a framework-free domain service. This supersedes the
+markup assignment in Constitution v2.0.0 Principle I and Principle VI.
 
 == Decision
 
@@ -54,12 +52,9 @@ configuration lives in the `codex-application` Maven artifact but outside the ch
 `de.paladinsinn.torg.codex.application.*` sub-tree, so `ApplicationPurityArchitectureTest`
 remains satisfied.
 
-Move the `org.commonmark:commonmark:0.24.0` dependency from `codex-data` to
-`codex-domain` (compile scope), since the Markdown renderer is now consumed exclusively
-by the domain markup classes. Update the 33 consumer import paths from
-`de.paladinsinn.torg.codex.data.markup.*` to `de.paladinsinn.torg.codex.domain.markup.*`
-(import-path changes only, no logic changes). The 6 markup unit tests move to
-`codex-domain` and instantiate the classes directly, without a Spring context.
+The `org.commonmark:commonmark` dependency belongs to `codex-domain` (compile scope), since the
+Markdown renderer is consumed exclusively by the domain markup classes. The markup unit tests live
+in `codex-domain` and instantiate the classes directly, without a Spring context.
 
 == Consequences
 
@@ -75,5 +70,17 @@ by the domain markup classes. Update the 33 consumer import paths from
 * This decision supersedes the markup assignment in Constitution v2.0.0 Principle I and
   Principle VI; the constitution is amended to v2.1.0 to record markup ownership in
   `codex-domain`.
+
+== Changelog
+
+The following table lists the changes of this ADR ({adr-001}).
+
+.Changes of ADR-016
+[cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Date | Change
+| 2026-12-21
+| Removed statements about the state of the implementation; the ADR records the decision only.
+|===
 
 <<<

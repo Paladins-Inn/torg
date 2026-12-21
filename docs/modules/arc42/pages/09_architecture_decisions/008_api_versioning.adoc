@@ -37,7 +37,7 @@ API versioning is required to introduce changes in a controlled manner and ensur
 
 
 == Decision
-API versioning will be implemented using media-type versioning in the HTTP header (e.g. `Content-Type: application/vnd.1.3.6.1.4.1.33132.1.v1+json`).
+API versioning uses media-type versioning in the HTTP header (e.g. `Content-Type: application/vnd.1.3.6.1.4.1.33132.1.v1+json`).
 This approach provides flexibility, allowing different versions to operate in parallel and independently of the URL structure.
 It is especially suitable when clients and servers require precise control over exchanged data formats.
 
@@ -78,6 +78,18 @@ t use it) `csv`.
 - URL versioning (`/v1/resource`)
 - Header versioning (`X-API-Version: 1`)
 - Media-Type versioning (`Content-Type: application/vnd.company.v1+json`)
+
+== Changelog
+
+The following table lists the changes of this ADR ({adr-001}).
+
+.Changes of ADR-008
+[cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Date | Change
+| 2026-12-21
+| Removed statements about the state of the implementation; the ADR records the decision only.
+|===
 
 == Further Reading
 

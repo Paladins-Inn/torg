@@ -4,6 +4,22 @@
 include::image$wireframes/dcis/faction-edit.puml[]
 ----
 
+Access::
+* Only `Orga` and `Admin` open the form. The page answers 403 for every other signed-in user, and anonymous visitors
+  are sent to the login.
+
+Fields::
+* The create form (**New Faction**) has the input **Slug**. The slug cannot be changed later, so the edit form shows
+  it read-only, together with the ID, **Created**, and **Last modified**.
+* **Name** is mandatory, with at most 100 characters. **Description** is optional, with at most 5000 characters.
+* Invalid input shows the errors above the form and keeps the input. A slug that a faction uses, deleted ones
+  included, is an error as well.
+
+Buttons::
+* **Save** stores the changes. **Cancel** returns to the list (create) or to the details page (edit).
+* **Delete** asks for confirmation and then deletes the faction (soft delete). A faction with active operatives
+  is not deleted; the page shows an error instead.
+
 History::
 * The **History** button right of the **Edit <type>** header opens the history fragment in a modal window above the form (see xref:04_solution_strategy/dcis/data-objects.adoc#_history_entry[History Entry]). **Close** keeps the unsaved changes of the form.
 * The input **History entry** is filled with the default text `<Created|Modified|Deleted> <type>`, depending on the operation. The user may overwrite it ({adr-053}).

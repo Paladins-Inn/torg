@@ -1,37 +1,8 @@
+[[data-objects-judges]]
 = Judges
 include::partial$config.adoc[]
 
-include::partial$wireframes/dcis/judge-edit.adoc[]
+A judge is an <<data-objects-user-profiles,User Profile>> with the role `JUDGE`.
 
-[cols="<.<4h,^.<1a,<.<6,<.<9a", options="header", frame="topbot", grid="rows"]
-|===
-| Field | Mand. | Type | Description
-
-| ID | {mand}
-| UUID
-| Unique identifier of the judge
-
-| Name | {mand}
-| String
-| Name of the judge
-
-| Created | {mand}
-| DateTime
-| Date and time of the creation of the judge
-
-| Modified | {mand}
-| DateTime
-| Date and time of the last modification of the judge
-
-| Deleted |
-| DateTime
-| Date and time of the deletion of the judge.
-Empty as long as the judge is not deleted.
-
-| History |
-| Set<HistoryEntry>
-| History of the judge.
-The system adds the first entry, with the text `Created`, when it creates the judge.
-The field is not mandatory, because the system writes the entry after the judge itself.
-
-|===
+There is no entity called `judge`.
+The judge in the domain model is based on the user profile.

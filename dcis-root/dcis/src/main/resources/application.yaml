@@ -126,13 +126,11 @@ torg:
     # The image upload endpoint of the shared image function lives below /api (bearer token, ADR-042).
     upload-path: /api/images
 
-# The tenants (factions) and the cosms known to the DCIS (ADR-043). Display names are translated in the catalog bundles
-# (i18n/catalog*.properties); a faction catalog in the Torg Codex replaces this list later.
+# The default tenant (faction) and the cosms known to the DCIS (ADR-043). The factions themselves live in the table
+# dcis_faction. Display names are translated in the catalog bundles (i18n/catalog*.properties).
 dcis:
   catalog:
     default-faction: delphi-council
-    factions:
-      - delphi-council
     cosms:
       - core-earth
       - aysle

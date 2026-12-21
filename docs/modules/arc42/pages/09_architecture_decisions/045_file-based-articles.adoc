@@ -48,7 +48,7 @@ title: "Changelog"
 +
 The front matter is removed before the text enters the markup pipeline ({adr-016}); the body is Torg markup like
 any catalog text and is censored through the current user's `Censor` (`<IF:...>` blocks keep working).
-. **No catalog area.** `CatalogArea.ARTICLE` is removed. Articles appear neither in categories, sidebar, home tiles,
+. **No catalog area.** Articles are no `CatalogArea`. They appear neither in categories, sidebar, home tiles,
   tags ({adr-035}), `[BLOCK:...]` tokens ({adr-030}), Discord choices ({adr-038}) nor in the admin editor.
 . **Read-only repository.** `ClassPathArticleRepository` (driven port `ArticleRepositoryPort`) reads
   `classpath*:articles/*.md` and the directory that `torg.codex.articles.location` names (decision item 9) like a
@@ -69,9 +69,7 @@ any catalog text and is censored through the current user's `Censor` (`<IF:...>`
   operations cannot remain functional, because the articles are no longer stored; the project owner approved this
   exception from the six-month availability rule of the constitution (section III). Reads of the article area in
   the admin API answer `404` like any unknown area.
-. **Database.** The baseline schema of {adr-047} has no table `torg_article`, so there is no contract changeset. For migration purposes
-  `2026-12-15-001-migrate` copies the 1.3.1 changelog into the Changelog row; `2026-12-15-002-migrate` removes the
-  orphaned tag assignments of the article area. The application no longer reads the table.
+. **No database table.** The database stores no articles. The schema has no table `torg_article` ({adr-047}).
 . **Articles in data images.** The credits (`credits.md`) live in `codex-data-open`, and the data image
   `codex-data-open` ships them below `/data/articles/`. The protected articles, such as
   `special-possibility-tokens.md`, are protected data ({adr-047}). They live in `codex-data-closed` in the private
@@ -95,15 +93,13 @@ any catalog text and is censored through the current user's `Censor` (`<IF:...>`
 
 * A changelog entry is a normal source change of `changelog.md`, reviewed and released with the code.
 * Article views are measured per article. A new article file adds one time series as soon as a reader opens it.
-* Articles can no longer be edited in the admin editor; the editorial categories shrink to 16, the catalog areas
-  to 17.
+* Articles cannot be edited in the admin editor and are no editorial category.
 * API clients keep working with the same ids. Clients writing articles through the admin API get `410` and have to
   be changed before the sunset date, after which the deprecated operations are removed from the contract.
-* The database article data and its loader stay untouched, so a rollback to 1.3.0 still finds its rows.
 * Protected articles reach the pod only through the data image `codex-data-closed` ({adr-047}). A pod with the open
   data image serves the articles of the classpath and the credits, but no protected articles.
 * The credits change with `codex-data-open`, and the changelog and the imprint change with the application. A change
-  of the credits no longer needs an application release.
+  of the credits needs no application release.
 * A duplicate between open and closed articles fails the build of the closed image and, as a second guard, the
   start of the application.
 
@@ -115,6 +111,8 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-21
+| Removed statements about the state of the implementation; the ADR records the decision only.
 | 2026-12-16
 | Project owner decision ({adr-047}, option C3): the databases are rebuilt from the new chain. The baseline never
 creates `torg_article`, so the contract changeset `2026-12-17-002-contract` is removed.

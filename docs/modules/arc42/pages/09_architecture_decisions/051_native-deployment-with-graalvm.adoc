@@ -12,7 +12,6 @@ include::partial$config.adoc[]
 This proposal compares Java virtual machine (JVM) deployment with GraalVM Native Image.
 The main drivers are memory use, CPU use, startup time, and the added development and maintenance effort.
 The Torg Codex is the first evaluation candidate.
-No option has been selected, and no native performance measurements exist yet.
 
 [cols="<.<8h,<.<12a", frame="topbot", grid="rows"]
 |===
@@ -28,9 +27,9 @@ No option has been selected, and no native performance measurements exist yet.
 == Context
 
 The applications use Java 25 and the shared Spring Boot application parent ({adr-039}).
-The Codex container currently starts `app.jar` with a Java runtime.
+The Codex container starts `app.jar` with a Java runtime.
 The Dockerfile configures heap percentages, G1 garbage collection, and memory pretouch.
-The shared parent already declares `native-maven-plugin`, but that declaration does not prove native compatibility.
+The shared parent declares `native-maven-plugin`, but that declaration does not prove native compatibility.
 
 GraalVM Native Image compiles a closed set of application code and resources into a platform-specific executable
 ({graalvm-native-image}, {spring-boot-native-image}).
@@ -204,7 +203,7 @@ These are risks to investigate, not claims that a feature is unsupported.
   Do not assume the web application's AOT output covers the job context.
 |===
 
-Lombok, MapStruct, and JTE source generation already occur during the build.
+Lombok, MapStruct, and JTE source generation occur during the build.
 They are favourable starting points, not proof that their generated code and runtime resources need no metadata.
 The dependency review also covers springdoc, mail, Quartz, Spring Modulith, and their enabled auto-configurations.
 Inherited dependencies are not evidence that every corresponding feature runs in production.
@@ -322,6 +321,8 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-21
+| Removed statements about the state of the implementation; the ADR records the proposal only.
 | 2026-12-19
 | Reassessed effects from -5.0 to +5.0 against N0 and recalculated the weighted totals.
 | 2026-12-19

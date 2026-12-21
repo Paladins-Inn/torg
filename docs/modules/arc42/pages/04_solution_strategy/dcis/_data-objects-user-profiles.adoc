@@ -1,7 +1,12 @@
+[[data-objects-user-profiles]]
 = User Profiles
 include::partial$config.adoc[]
 
 include::partial$wireframes/dcis/user-profile-edit.adoc[]
+
+The user profile is the central representation of an user in the system.
+It contains all inforamtion about the user relevant to the system.
+It may be used as handler, commander, judge or orga in the system, depending on the roles assigned to the profile.
 
 [cols="<.<4h,^.<1a,<.<6,<.<9a", options="header", frame="topbot", grid="rows"]
 |===

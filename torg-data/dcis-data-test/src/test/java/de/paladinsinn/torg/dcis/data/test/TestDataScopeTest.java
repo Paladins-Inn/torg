@@ -25,13 +25,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 class TestDataScopeTest {
     private static final Path DB = Path.of("src", "main", "resources", "db");
     private static final Path DATA = DB.resolve("load").resolve("dcis-test-operatives.yaml");
+    private static final Path FACTIONS = DB.resolve("load").resolve("dcis-test-factions.yaml");
     private static final Set<String> FORBIDDEN = Set.of("klenkes74", "rlichti", "roland", "lichti", "kaiserpfalz");
 
     @Test
     void holdsExactlyTheExpectedDataFile() throws IOException {
         try (var stream = Files.list(DB.resolve("load"))) {
             assertThat(stream.map(path -> path.getFileName().toString()).toList())
-                    .containsExactly("dcis-test-operatives.yaml");
+                    .containsExactlyInAnyOrder("dcis-test-factions.yaml", "dcis-test-operatives.yaml");
         }
     }
 
@@ -41,6 +42,19 @@ class TestDataScopeTest {
 
         assertThat(count(data, "tableName: dcis_operative\\n")).isEqualTo(4);
         assertThat(count(data, "tableName: dcis_operative_history\\n")).isEqualTo(2);
+    }
+
+    @Test
+    void holdsTheSeedFactionAndOneInventedFaction() throws IOException {
+        String data = Files.readString(FACTIONS);
+        Matcher matcher = Pattern.compile("name: slug, value: (\\S+)}").matcher(data);
+        Set<String> slugs = new TreeSet<>();
+        while (matcher.find()) {
+            slugs.add(matcher.group(1));
+        }
+
+        assertThat(count(data, "tableName: dcis_faction\\n")).isEqualTo(2);
+        assertThat(slugs).containsExactly("delphi-council", "other-faction");
     }
 
     @Test

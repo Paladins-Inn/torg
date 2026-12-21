@@ -21,8 +21,7 @@ include::partial$config.adoc[]
 |===
 
 This ADR decides how the gated publication assets reach the application without being part of its container image.
-The page xref:04_solution_strategy/container-image-strategy.adoc[Container Image Strategy] discusses the background,
-and the spec xref:specs/lean-application-image.adoc[Lean Application Image] plans the implementation.
+The page xref:04_solution_strategy/container-image-strategy.adoc[Container Image Strategy] discusses the background.
 
 == Context
 
@@ -34,7 +33,7 @@ The gated publication assets are the card scans and plates that only owners of a
 * No file reaches 1 MiB. The JPEG files are deck cards, which only the deck archives contain.
 * No code lists the directory. The application builds every asset path from a URL or from deck metadata.
 
-The assets are classpath resources today. Two code paths read them:
+Before this decision, the assets were classpath resources. Two code paths read them:
 
 * `GatedResourceController` loads a single asset directly with `ClassPathResource` ({adr-031}).
 * The deck archives read the assets through the driven port `DeckAssetPort` and its only adapter
@@ -155,7 +154,7 @@ for this project.
   instead of a separate asset image. One image, one pipeline, and one version carry all protected content.
 
 The following diagram shows the read path after the decision. Both callers check the ownership through
-`CallerProductsPort` before they read an asset, as today.
+`CallerProductsPort` before they read an asset.
 
 [plantuml, adr-046-gated-asset-read-path]
 ----
@@ -210,8 +209,6 @@ adapter --> volume : TORG_CODEX_GATED_LOCATION:\nfile:/data/gated/
 * Each node caches the data image `codex-data-closed`. A new asset version reaches a pod only when Kubernetes creates
   the pod again.
 * A local container without the volume answers gated asset requests with `404` and deck archive requests with `500`.
-* {adr-031} (decision item 3) and {adr-032} (the section on gated artwork and its consequence for the deployable
-  artifact) change in place when this decision is implemented.
 
 == Changelog
 
@@ -221,6 +218,8 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-21
+| Removed statements about the state of the implementation; the ADR records the decision only.
 | 2026-12-16
 | Project owner decision: the data module `codex-data-ip` is renamed `codex-data-closed`, its image `codex-data-closed`,
 and the private repository `torg-data` is renamed `torg-data-closed`. A pod mounts one data image, open or closed,
@@ -242,7 +241,6 @@ is dropped, and the cluster reads `file:/data/gated/`.
 * {adr-042}
 * {adr-047}
 * xref:04_solution_strategy/container-image-strategy.adoc[Container Image Strategy]
-* xref:specs/lean-application-image.adoc[Lean Application Image]
 * {k8s-image-volume}
 
 <<<

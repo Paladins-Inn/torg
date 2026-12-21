@@ -26,8 +26,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Applies the open master to an empty database: the schema baseline comes first, and DCIS holds no open data yet
- * (ADR-047).
+ * Applies the open master to an empty database: the schema baseline comes first, and the open data follows: the seed
+ * faction {@code delphi-council} (ADR-043, ADR-047).
  */
 @Testcontainers
 class OpenMasterIT {
@@ -58,9 +58,11 @@ class OpenMasterIT {
             assertThat(strings(connection, "SELECT filename FROM databasechangelog ORDER BY orderexecuted"))
                     .startsWith("db/changelog/2026-12-17-001-baseline.yaml");
 
-            // the schema changesets (baseline, history of ADR-053, reports) and the version changesets of
-            // dcis-data-schema and dcis-data-open
-            assertThat(strings(connection, "SELECT count(*) FROM databasechangelog")).containsExactly("5");
+            // the schema changesets (baseline, history of ADR-053, reports, factions), the version changeset of
+            // dcis-data-schema, the open data, and the version changeset of dcis-data-open
+            assertThat(strings(connection, "SELECT count(*) FROM databasechangelog")).containsExactly("7");
+            assertThat(strings(connection, "SELECT labels FROM databasechangelog WHERE id = '2026-12-21-001-migrate'"))
+                    .containsExactly("dcis-data-open-2.0.1");
             assertThat(strings(connection, "SELECT filename FROM databasechangelog ORDER BY orderexecuted").getLast())
                     .isEqualTo("db/changelog/dcis-data-open-version.yaml");
             assertThat(strings(connection, "SELECT table_schema FROM information_schema.tables"
@@ -68,6 +70,13 @@ class OpenMasterIT {
             assertThat(strings(connection, "SELECT tag FROM databasechangelog WHERE tag IS NOT NULL ORDER BY orderexecuted"))
                     .hasSize(2).allMatch(tag -> tag.matches("dcis-data-(schema|open)-\\d+\\.\\d+\\.\\d+(-SNAPSHOT)?"));
             assertThat(strings(connection, "SELECT count(*) FROM dcis_operative")).containsExactly("0");
+
+            // the seed faction, the default faction of DCIS (ADR-043)
+            assertThat(strings(connection, "SELECT id || '|' || version || '|' || slug || '|' || name || '|'"
+                    + " || description || '|' || (deleted IS NULL) FROM dcis_faction")).containsExactly(
+                    "d0489453-ced8-4a79-a6fd-dcdd5bbdb725|0|delphi-council|Delphi Council|The Delphi Council is a"
+                            + " Core-Earth organization. It organizes the resistance against the invaders.|true");
+            assertThat(strings(connection, "SELECT created = modified FROM dcis_faction")).containsExactly("t");
         }
     }
 

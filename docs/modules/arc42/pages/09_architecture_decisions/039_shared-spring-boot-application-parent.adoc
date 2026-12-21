@@ -34,9 +34,9 @@ Both applications also need the same developer-facing API documentation (Swagger
 
 . **Shared parent.** `spring-boot-starter-parent` at the top level of the repository
   (`de.paladins-inn.torg.core:spring-boot-starter-parent`, packaging `pom`, parent Spring Boot's
-  `spring-boot-starter-parent`) is the parent of every Spring Boot application module. Today these are `torg-codex`
+  `spring-boot-starter-parent`) is the parent of every Spring Boot application module, such as `torg-codex`
   and `dcis`.
-. **Version.** The shared parent has a SemVer version of its own, starting with `5.0.0-SNAPSHOT`. It is independent of
+. **Version.** The shared parent has a SemVer version of its own. It is independent of
   the Spring Boot version and of the versions of `core-root`, `codex-root`, and `dcis-root`. It is a release component
   of release-please ({adr-048}). The changelog of each release names the Spring Boot version it uses: a change of the
   Spring Boot version is a commit of type `deps` that names the new version.
@@ -46,15 +46,15 @@ Both applications also need the same developer-facing API documentation (Swagger
   made in both parents.
 . **Content.** The shared parent carries:
   * the BOM imports (Spring Cloud, Spring Modulith, datasource-micrometer) and the security overrides of
-    transitive dependencies. Spring Cloud is the release train 2026.0.0 (Spring Cloud Stream 5.1), which starts on
-    Spring Boot 4.2. It no longer contains Spring Cloud Contract, so the parent imports
-    `spring-cloud-contract-dependencies` 5.0.3 itself;
+    transitive dependencies. Spring Cloud is the release train that matches the Spring Boot version. From the
+    release train 2026.0 on, it does not contain Spring Cloud Contract, so the parent imports
+    `spring-cloud-contract-dependencies` itself;
   * the common dependency set (persistence, security, observability, JTE and WebJars, Spring Modulith, test
     libraries), `springdoc-openapi-starter-webmvc-ui` for Swagger UI, and `spring-boot-starter-session-data-redis`
     ({adr-027}) and `spring-cloud-starter-stream-rabbit` ({adr-003}) with their test support;
   * Liquibase in scope `test` only: the applications use `spring-boot-starter-liquibase` in their tests. They get the
     test master changelog and the synthetic data from the dependency `<system>-data-test` ({adr-047}). The parent
-    adds no test resource directory of another module, such as the former `liquibase.resource.path`;
+    adds no test resource directory of another module;
   * the compiler and annotation-processor setup (Lombok, MapStruct, configuration processor);
   * the build plugins (Failsafe, Hibernate enhancement, Spring Boot repackage without Lombok);
   * the JaCoCo coverage gate of the constitution (Principle VIII): `prepare-agent`, `report`, and `check` with
@@ -64,17 +64,17 @@ Both applications also need the same developer-facing API documentation (Swagger
   * plugins that need module content, each in a profile that activates only when that content exists in the
     module being built (otherwise they fail or write stray files, e.g. for the parent POM itself):
     `jte-templates` (`src/main/jte`, JTE precompilation), `contract-tests` (`src/test/resources/contracts`,
-    Spring Cloud Contract with the contract Maven plugin 5.0.3) and `class-diagrams` (`src/main/java`, PlantUML
+    Spring Cloud Contract with the contract Maven plugin) and `class-diagrams` (`src/main/java`, PlantUML
     class diagrams).
 . **Application POMs** declare only their own modules, the dependencies the parent does not have (e.g. the
   OAuth2 client of `dcis`) and settings specific to the module (e.g. the Mockito agent of `dcis`, the PlantUML scan
   package).
-. **Aggregators.** `torg-codex` no longer uses Spring Boot's `spring-boot-starter-parent` directly; both
-  application modules use the shared parent. {adr-036} records this, and the aggregators stay as described there.
+. **Aggregators.** Both application modules use the shared parent, not Spring Boot's
+  `spring-boot-starter-parent` directly. {adr-036} records this, and the aggregators stay as described there.
 
 == Consequences
 
-* `dcis` inherits libraries that only the Torg Codex uses today (JTE, Quartz, mail, Spring Modulith JPA, Spring
+* `dcis` inherits libraries that only the Torg Codex uses (JTE, Quartz, mail, Spring Modulith JPA, Spring
   Cloud Contract). This is accepted for the sake of one consistent build; the auto-configurations stay inactive or
   use in-memory defaults as long as `dcis` does not configure them.
 * Swagger UI (`/swagger-ui.html`) and the generated OpenAPI document (`/v3/api-docs`) are available in both
@@ -82,10 +82,9 @@ Both applications also need the same developer-facing API documentation (Swagger
   Codex, `/discord/**`. The authoritative contracts stay the hand-written OpenAPI specifications ({adr-006}).
 * springdoc 3.3 is built on swagger-core 3 (Jackson 3). `swagger-request-validator` (and its successor
   `openapi-request-validator`) still need swagger-core 2 (Jackson 2) under the same Maven coordinates, so the two can
-  not share a classpath. The validator is removed; the contract tests use the test helper `OpenApiContract`, which
-  reads the hand-written specifications with swagger-core 3 and validates requests and responses with the OpenAPI 3.0
-  dialect of the networknt JSON Schema validator (Jackson 3). The security overrides for Guava and Rhino, which only
-  that validator pulled in, are dropped.
+  not share a classpath. The contract tests therefore do not use that validator. They use the test helper
+  `OpenApiContract`, which reads the hand-written specifications with swagger-core 3 and validates requests and
+  responses with the OpenAPI 3.0 dialect of the networknt JSON Schema validator (Jackson 3).
 * JUnit: Spring Boot 4.2 manages JUnit 6 (Jupiter 6.1); ArchUnit is used as `archunit-junit6` 1.5.x. Spring Cloud
   Contract keeps `testFramework` `JUNIT5`, which generates Jupiter tests that run on JUnit 6.
 * The applications exclude the auto-configurations of the Redis session store and of the RabbitMQ binder by default
@@ -99,7 +98,7 @@ Both applications also need the same developer-facing API documentation (Swagger
 * `-DskipTests` skips unit and integration tests in every module. Failsafe 3.6+ (managed by Spring Boot 4.2) no
   longer reads the `skipTests` user property, so this parent and `torg-root` default the property `skipITs` to
   `$+{skipTests}+`; `-DskipITs` alone still skips only the integration tests.
-* Dependency rules, ArchUnit tests and module boundaries are unchanged.
+* The shared parent changes no dependency rule, ArchUnit test, or module boundary.
 
 == Changelog
 
@@ -109,6 +108,8 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-21
+| Removed statements about the state of the implementation; the ADR records the decision only.
 | 2026-12-16
 | The shared parent builds like the new build parent `torg-parent` and also runs Checkstyle ({adr-048}). `torg-codex`
 and `dcis` import the BOMs of the components.

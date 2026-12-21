@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.dcis.api.security;
 
+import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.security.KeycloakGroupAuthoritiesMapper;
 import de.paladinsinn.torg.dcis.security.OperativeCallerFactory;
 import lombok.extern.slf4j.Slf4j;
@@ -31,8 +32,9 @@ import org.springframework.security.web.util.matcher.RequestMatcher;
 
 /**
  * Security of the DCIS (ADR-007, ADR-043): the REST API under {@code /api/**} is a stateless OAuth2 resource server
- * validating bearer JWTs, the UI uses the OIDC login with CSRF protection. Reading operatives is public, every
- * write needs a login. Without an identity provider the DCIS fails closed: everything that is not public is denied.
+ * validating bearer JWTs, the UI uses the OIDC login with CSRF protection. Reading operatives and factions is public,
+ * every write needs a login, and only {@code ORGA} and {@code ADMIN} write factions. Without an identity provider the
+ * DCIS fails closed: everything that is not public is denied.
  */
 @Slf4j
 @Configuration(proxyBeanMethods = false)
@@ -47,9 +49,16 @@ public class DcisSecurityConfig {
 
     /** Read access of the REST API that does not need a token. */
     static final String[] PUBLIC_API_READS = {
-        "/api/factions", "/api/operative", "/api/operative/*", "/api/operative/*/history",
-        "/api/operative/*/missions", "/api/cosms"
+        "/api/factions", "/api/faction", "/api/faction/*", "/api/operative", "/api/operative/*",
+        "/api/operative/*/history", "/api/operative/*/missions", "/api/cosms"
     };
+
+    /** The faction resource (ADR-043): every request that is no read needs one of {@link #FACTION_MAINTAINERS}. */
+    static final String[] FACTION_API = {"/api/faction", "/api/faction/*"};
+
+    /** The roles that create, change, and delete factions: the privileged roles of the use cases. */
+    static final String[] FACTION_MAINTAINERS = OperativeCaller.PRIVILEGED_ROLES.stream().sorted()
+            .toArray(String[]::new);
 
     /** Static resources of the UI and the images (portraits are public, ADR-042). */
     static final String[] PUBLIC_RESOURCES = {"/images/**", "/webjars/**", "/themes/**", "/js/**", "/error"};
@@ -63,8 +72,11 @@ public class DcisSecurityConfig {
      */
     static final String[] PUBLIC_PAGES = {
         "/", "/operative", "/operative/", "/operative/{id:[0-9a-fA-F-]{36}}",
-        "/operative/{id:[0-9a-fA-F-]{36}}/history"
+        "/operative/{id:[0-9a-fA-F-]{36}}/history", "/factions", "/factions/", "/factions/*", "/factions/*/history"
     };
+
+    /** The form to create a faction: below {@code /factions/*}, but not public. */
+    static final String FACTION_FORM = "/factions/new";
 
     /**
      * @param groupClaim the claim containing the Keycloak groups.
@@ -116,6 +128,7 @@ public class DcisSecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers(HttpMethod.GET, PUBLIC_API_READS).permitAll()
+                        .requestMatchers(FACTION_API).hasAnyRole(FACTION_MAINTAINERS)
                         .anyRequest().authenticated());
 
         if (decoders.getIfAvailable() != null) {
@@ -156,6 +169,7 @@ public class DcisSecurityConfig {
                         .requestMatchers(PUBLIC_PATHS).permitAll()
                         .requestMatchers(factionSelection).permitAll()
                         .requestMatchers(HttpMethod.GET, PUBLIC_RESOURCES).permitAll()
+                        .requestMatchers(HttpMethod.GET, FACTION_FORM).authenticated()
                         .requestMatchers(HttpMethod.GET, PUBLIC_PAGES).permitAll()
                         .anyRequest().authenticated());
 

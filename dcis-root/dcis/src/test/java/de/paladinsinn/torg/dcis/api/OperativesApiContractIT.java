@@ -8,7 +8,6 @@ package de.paladinsinn.torg.dcis.api;
 import com.jayway.jsonpath.JsonPath;
 import de.paladinsinn.torg.core.test.contract.OpenApiContract;
 import de.paladinsinn.torg.core.test.contract.OpenApiContract.ContractResponse;
-import de.paladinsinn.torg.dcis.TestcontainersConfiguration;
 import de.paladinsinn.torg.core.domain.rules.SuccessState;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCommand;
@@ -23,17 +22,10 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.security.oauth2.jwt.BadJwtException;
-import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.RequestBuilder;
 import org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder;
@@ -60,9 +52,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
  * (owner and others) and ORGA, bearer tokens validated by a test decoder, two factions named by the query parameter
  * {@code faction} or by the stored operative.
  */
-@SpringBootTest(properties = "dcis.catalog.factions=delphi-council,other-faction")
-@Import({TestcontainersConfiguration.class, OperativesApiContractIT.Tokens.class})
-class OperativesApiContractIT {
+class OperativesApiContractIT extends BearerTokenApiTestSupport {
     private static final Path SPECIFICATION = Path.of("src", "test", "resources", "contracts",
             "operatives-api.openapi.yaml").toAbsolutePath().normalize();
     private static final String MEDIA_TYPE = "application/vnd.1.3.6.1.4.1.33132.1.v1+json";
@@ -85,22 +75,6 @@ class OperativesApiContractIT {
     private String alice;
     private String bob;
     private String orga;
-
-    /** Bearer tokens have the form {@code <user>_<group>}; the decoder validates them without an identity provider. */
-    @TestConfiguration(proxyBeanMethods = false)
-    static class Tokens {
-        @Bean
-        JwtDecoder jwtDecoder() {
-            return token -> {
-                String[] parts = token.split("_");
-                if (parts.length != 2) {
-                    throw new BadJwtException("not a test token");
-                }
-                return Jwt.withTokenValue(token).header("alg", "none").subject("sub-" + parts[0])
-                        .claim("preferred_username", parts[0]).claim("groups", List.of(parts[1])).build();
-            };
-        }
-    }
 
     @BeforeAll
     static void loadContract() {
@@ -494,12 +468,13 @@ class OperativesApiContractIT {
                 body("Again-" + id.substring(0, 6)).replace("}", ",\"historyEntry\":\"\"}")), 200);
         call(bearer(post(url + "/retirement"), alice, "player"), 200);
 
+        // The default text is English, also for a request in German (ADR-053).
         assertThat(historyOf(id, null)).containsExactly("Retired operative", "Modified operative",
-                "Synthetic rename", "Operator erstellt");
+                "Synthetic rename", "Created operative");
         MockHttpServletResponse page = call(bearer(get(url + "/history"), alice, "player")
                 .queryParam("size", "2").queryParam("page", "1"), 200);
         assertThat((List<String>) JsonPath.read(page.getContentAsString(), "$.content[*].data"))
-                .containsExactly("Synthetic rename", "Operator erstellt");
+                .containsExactly("Synthetic rename", "Created operative");
         assertThat((Integer) JsonPath.read(page.getContentAsString(), "$.totalElements")).isEqualTo(4);
         assertThat((String) JsonPath.read(page.getContentAsString(), "$.content[0].type")).isEqualTo("public");
         assertThat((String) JsonPath.read(page.getContentAsString(), "$.content[0].creator")).isEqualTo(alice);

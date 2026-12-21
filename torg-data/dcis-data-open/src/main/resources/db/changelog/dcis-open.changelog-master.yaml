@@ -1,10 +1,15 @@
 # Copyright (c) 2026 Roland T. Lichti
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Open master of DCIS (ADR-047): the schema master plus the open data. DCIS has no open data yet, so this master
-# holds the schema only. Add open data files below db/load/ and include them after the schema.
+# Open master of DCIS (ADR-047): the schema master plus the open data. The open data is the seed faction
+# delphi-council (ADR-043). Add further open data files below db/load/open/ and include their changesets after the
+# schema and before the version tag.
 databaseChangeLog:
   - include:
       file: dcis-schema.changelog-master.yaml
+      relativeToChangelogFile: true
+  - include:
+      # The seed faction delphi-council (ADR-043).
+      file: 2026-12-21-001-migrate.yaml
       relativeToChangelogFile: true
   - include:
       file: dcis-data-open-version.yaml

@@ -1,0 +1,33 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Synthetic test data of DCIS (ADR-047): the factions (tenants, ADR-043) of the tests. delphi-council is the seed faction
+# of the open data with the same id and text, and other-faction is invented. The test master applies them before the
+# operatives, which name their faction. The data contains no real names, no real account names, and no text of
+# protected publications. It is applied after the schema, only to databases of tests.
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-21-001-test-data
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: dcis-data-test-2.0.1
+      comment: The seed faction and one invented faction (synthetic test data).
+      changes:
+        - insert:
+            tableName: dcis_faction
+            columns:
+              - column: {name: id, value: "d0489453-ced8-4a79-a6fd-dcdd5bbdb725"}
+              - column: {name: version, valueNumeric: 0}
+              - column: {name: created, valueComputed: now()}
+              - column: {name: modified, valueComputed: now()}
+              - column: {name: slug, value: delphi-council}
+              - column: {name: name, value: Delphi Council}
+              - column: {name: description, value: The Delphi Council is a Core-Earth organization. It organizes the resistance against the invaders.}
+        - insert:
+            tableName: dcis_faction
+            columns:
+              - column: {name: id, value: "20000000-0000-4000-8000-000000000002"}
+              - column: {name: version, valueNumeric: 0}
+              - column: {name: created, valueComputed: now()}
+              - column: {name: modified, valueComputed: now()}
+              - column: {name: slug, value: other-faction}
+              - column: {name: name, value: Other Faction}
+              - column: {name: description, value: Invented faction for tests.}

@@ -1,37 +1,8 @@
+[[data-objects-commanders]]
 = Commanders
 include::partial$config.adoc[]
 
-include::partial$wireframes/dcis/commander-edit.adoc[]
+A commander is an <<data-objects-user-profiles,User Profile>> with the role `COMMANDER`.
 
-[cols="<.<4h,^.<1a,<.<6,<.<9a", options="header", frame="topbot", grid="rows"]
-|===
-| Field | Mand. | Type | Description
-
-| ID | {mand}
-| UUID
-| Unique identifier of the commander
-
-| Name | {mand}
-| String
-| Name of the commander
-
-| Created | {mand}
-| DateTime
-| Date and time of the creation of the commander
-
-| Modified | {mand}
-| DateTime
-| Date and time of the last modification of the commander
-
-| Deleted |
-| DateTime
-| Date and time of the deletion of the commander.
-Empty as long as the commander is not deleted.
-
-| History |
-| Set<HistoryEntry>
-| History of the commander.
-The system adds the first entry, with the text `Created`, when it creates the commander.
-The field is not mandatory, because the system writes the entry after the commander itself.
-
-|===
+There is no entity called `commander`.
+The commander in the domain model is based on the user profile.

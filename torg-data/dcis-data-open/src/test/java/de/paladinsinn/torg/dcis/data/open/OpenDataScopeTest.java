@@ -11,14 +11,16 @@ import org.yaml.snakeyaml.Yaml;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Scope check (ADR-047): DCIS has no open data yet, so this module holds the open master and nothing else. Its data
- * image has the same form as the one of the Torg Codex, without articles: the metadata names the system, the variant,
- * the data version, and the schema versions the data works with, and the stage script copies only files of git.
+ * Scope check (ADR-047): the open data of DCIS is the seed faction {@code delphi-council} (ADR-043), one changeset with
+ * one load file. Its data image has the same form as the one of the Torg Codex, without articles: the metadata names
+ * the system, the variant, the data version, and the schema versions the data works with, and the stage script copies
+ * only files of git.
  */
 class OpenDataScopeTest {
     private static final Path DB = Path.of("src", "main", "resources", "db");
@@ -26,12 +28,26 @@ class OpenDataScopeTest {
     private static final Path CONTEXT = Path.of("target", "docker");
 
     @Test
-    void holdsNoDataYet() throws IOException {
+    void holdsTheMasterAndTheLoadOfTheFactions() throws IOException {
         try (var stream = Files.walk(DB)) {
             assertThat(stream.filter(Files::isRegularFile).map(path -> DB.relativize(path).toString()).toList())
                     .containsExactlyInAnyOrder("changelog/dcis-open.changelog-master.yaml",
+                            "changelog/2026-12-21-001-migrate.yaml", "load/open/dcis_faction.csv",
                             "changelog/dcis-data-open-version.yaml", "changelog/dcis-data-open-version.properties");
         }
+    }
+
+    @Test
+    void theOnlyFactionIsTheSeedFaction() throws IOException {
+        List<String> rows = Files.readAllLines(DB.resolve("load/open/dcis_faction.csv")).stream()
+                .filter(line -> !line.isBlank())
+                .toList();
+
+        assertThat(rows).hasSize(2);
+        assertThat(rows.getFirst()).isEqualTo("id,version,created,modified,slug,name,description");
+        assertThat(rows.get(1)).startsWith("\"d0489453-ced8-4a79-a6fd-dcdd5bbdb725\",\"0\",")
+                .endsWith(",\"delphi-council\",\"Delphi Council\",\"The Delphi Council is a Core-Earth organization."
+                        + " It organizes the resistance against the invaders.\"");
     }
 
     @Test

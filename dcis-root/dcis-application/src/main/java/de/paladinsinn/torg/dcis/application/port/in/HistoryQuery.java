@@ -51,7 +51,7 @@ public interface HistoryQuery {
     /**
      * @param ownerType the kind of the data object.
      * @param action    the use case.
-     * @return the default text of the entry in the language of the request, for example {@code Modified operative}.
+     * @return the default text of the entry in English, for example {@code Modified operative}.
      */
     String defaultText(HistoryOwnerType ownerType, HistoryAction action);
 }

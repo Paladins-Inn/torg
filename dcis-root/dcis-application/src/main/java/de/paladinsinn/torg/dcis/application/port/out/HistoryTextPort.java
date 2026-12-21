@@ -6,14 +6,15 @@
 package de.paladinsinn.torg.dcis.application.port.out;
 
 /**
- * Driven port: the texts of the resource bundles in the language of the current request (ADR-044). The history
- * service uses it for the default texts of the entries and the display names of the data object types (ADR-053).
+ * Driven port: the English texts of the history entries (ADR-053). The history service uses it for the default texts
+ * of the entries and the display names of the data object types. History entries are written in English only, so the
+ * texts never depend on the language of the request; the translated resource bundles are for the UI only (ADR-044).
  */
 public interface HistoryTextPort {
     /**
      * @param key       the message key.
      * @param arguments the arguments of the message.
-     * @return the text in the language of the current request.
+     * @return the text in English.
      */
     String text(String key, Object... arguments);
 }

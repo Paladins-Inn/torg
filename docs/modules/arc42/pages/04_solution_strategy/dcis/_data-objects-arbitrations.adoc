@@ -1,3 +1,4 @@
+[[data-objects-arbitrations]]
 = Arbitrations
 include::partial$config.adoc[]
 

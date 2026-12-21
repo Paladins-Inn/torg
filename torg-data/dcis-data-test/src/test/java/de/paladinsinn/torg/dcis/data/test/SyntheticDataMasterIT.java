@@ -60,6 +60,10 @@ class SyntheticDataMasterIT {
             List<String> files = strings(connection, "SELECT filename FROM databasechangelog ORDER BY orderexecuted");
             assertThat(files.getLast()).isEqualTo("db/changelog/dcis-data-test-version.yaml");
             assertThat(files.get(files.size() - 2)).isEqualTo("db/load/dcis-test-operatives.yaml");
+            // the factions come before the operatives, which name their faction
+            assertThat(files.get(files.size() - 3)).isEqualTo("db/load/dcis-test-factions.yaml");
+            assertThat(strings(connection, "SELECT labels FROM databasechangelog WHERE id = '2026-12-21-001-test-data'"))
+                    .containsExactly("dcis-data-test-2.0.1");
             assertThat(strings(connection, "SELECT table_schema FROM information_schema.tables"
                     + " WHERE table_name IN ('dcis_operative', 'databasechangelog')")).containsOnly("dcis");
             assertThat(strings(connection, "SELECT labels FROM databasechangelog WHERE id = '2026-12-16-001-test-data'"))
@@ -70,6 +74,14 @@ class SyntheticDataMasterIT {
             assertThat(strings(connection, "SELECT count(*) FROM dcis_operative_history")).containsExactly("2");
             assertThat(strings(connection, "SELECT DISTINCT faction_slug FROM dcis_operative"))
                     .containsExactly("synthetic-faction");
+            // the seed faction of the open data and one invented faction (ADR-043); synthetic-faction of the
+            // operatives stays unknown, as a faction that the table does not know
+            assertThat(strings(connection, "SELECT slug || '|' || name || '|' || (deleted IS NULL) FROM dcis_faction"
+                    + " ORDER BY slug")).containsExactly("delphi-council|Delphi Council|true",
+                    "other-faction|Other Faction|true");
+            assertThat(strings(connection, "SELECT description FROM dcis_faction WHERE slug = 'delphi-council'"))
+                    .containsExactly("The Delphi Council is a Core-Earth organization. It organizes the resistance"
+                            + " against the invaders.");
         }
     }
 

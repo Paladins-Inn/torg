@@ -49,18 +49,31 @@ maintain the catalog. Reader enforcement from ADR-019 must remain unchanged.
   Keep editorial authorities separate from `ROLE_<codex-id>`. Do not cache
   editorial content or render uncensored source as HTML.
 
-== Clarification after acceptance
+== Editorial Role Names
 
-The feature specification replaced the original `ROLE_EDITOR_CHIEF` name with
-`ROLE_CHIEF_EDITOR`, outside the `ROLE_EDITOR_<codex-id>` namespace. The original
-name is not an alias for chief access. Verified OIDC role claims may remain
+The chief editor role is `ROLE_CHIEF_EDITOR`, outside the `ROLE_EDITOR_<codex-id>` namespace. The
+name `ROLE_EDITOR_CHIEF` is not an alias for chief access. Verified OIDC role claims may remain
 effective until their credential expires; renewal must replace them. Publication
 UMA checks still apply to scoped editors, including on marker-free records.
 
 == Consequences
 
 Architecture tests must distinguish the new explicitly authorized path from
-reader calls and reject editor DTO use on reader routes. Document and verify the
-Keycloak resource configuration and role mapping before implementation merge.
+reader calls and reject editor DTO use on reader routes. The
+Keycloak resource configuration and role mapping are documented and verified.
 A raw repository read from admin controllers, synthetic product grants
 for administrators, and partial redaction in the editor are rejected.
+
+== Changelog
+
+The following table lists the changes of this ADR ({adr-001}).
+
+.Changes of ADR-025
+[cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Date | Change
+| 2026-12-21
+| Removed statements about the state of the implementation; the ADR records the decision only.
+|===
+
+

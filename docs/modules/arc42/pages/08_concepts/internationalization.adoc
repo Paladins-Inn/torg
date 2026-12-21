@@ -7,7 +7,8 @@ The decision is recorded in {adr-044}.
 == Scope
 
 Translated are UI texts and the display names of slugs (cosm, faction, clearance, status). Content that comes from a
-database is *not* translated.
+database is *not* translated. The DCIS writes its history entries in English only, whatever the language of the
+request ({adr-053}). The `messages` bundles therefore hold the labels of the history UI, but no texts of entries.
 
 == Languages
 

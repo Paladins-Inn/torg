@@ -17,8 +17,8 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 /**
- * The configured factions and cosms with their display names in the language of the request. Both lists are public
- * and outside the tenant.
+ * The factions of the table {@code dcis_faction} (ADR-043) and the configured cosms with their display names in the
+ * language of the request. Both lists are public and outside the tenant.
  */
 @RestController
 @RequestMapping(
@@ -30,7 +30,7 @@ public class CatalogReferenceApiController {
     private final MessageLocalizer t;
 
     /**
-     * @return all factions (tenants).
+     * @return all factions (tenants) that are not deleted.
      */
     @GetMapping("/factions")
     public List<FactionDto> factions() {

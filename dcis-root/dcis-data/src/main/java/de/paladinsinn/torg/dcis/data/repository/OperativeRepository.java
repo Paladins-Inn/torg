@@ -30,4 +30,10 @@ public interface OperativeRepository extends JpaRepository<Operative, UUID>, Jpa
      * @return a page of operatives of the namespace.
      */
     Page<Operative> findByNameSpace(String nameSpace, Pageable pageable);
+
+    /**
+     * @param factionSlug the slug of the faction.
+     * @return the number of operatives of the faction that are not retired.
+     */
+    long countByFactionSlugAndDeletedIsNull(String factionSlug);
 }

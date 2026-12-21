@@ -1,5 +1,10 @@
+[[data-objects-factions]]
 = Factions
 include::partial$config.adoc[]
+
+include::partial$wireframes/dcis/faction-list.adoc[]
+
+include::partial$wireframes/dcis/faction-details.adoc[]
 
 include::partial$wireframes/dcis/faction-edit.adoc[]
 
@@ -11,9 +16,22 @@ include::partial$wireframes/dcis/faction-edit.adoc[]
 | UUID
 | Unique identifier of the faction
 
+| Slug | {mand}
+| String
+| Readable identifier of the faction, for example `delphi-council`.
+The slug is unique, also among deleted factions, and the system never changes it or reuses it.
+It starts with a letter, has two to 63 characters of `a-z`, `0-9`, and `-`, and never has the shape of a UUID.
+It is never the reserved slug `new`.
+Operatives refer to it in `faction-slug`.
+
 | Name | {mand}
 | String
-| Name of the faction
+| Name of the faction.
+The UI translates the names of known factions through the catalog bundles and shows this value as the fallback.
+
+| Description |
+| String
+| Short description of the faction
 
 | Created | {mand}
 | DateTime
@@ -28,10 +46,27 @@ include::partial$wireframes/dcis/faction-edit.adoc[]
 | Date and time of the deletion of the faction.
 Empty as long as the faction is not deleted.
 
+| Version | {mand}
+| Number
+| Version counter for optimistic locking
+
 | History |
 | Set<HistoryEntry>
 | History of the faction.
-The system adds the first entry, with the text `Created`, when it creates the faction.
+The system adds the first entry, with the text `Created faction`, when it creates the faction.
 The field is not mandatory, because the system writes the entry after the faction itself.
 
 |===
+
+== Rules
+
+* The database table is `dcis_faction`. The seed faction `delphi-council` is a data import of `dcis-data-open`
+  ({adr-047}), and `dcis-data-test` holds synthetic factions.
+* The REST resource `/api/faction/+{id}+` takes the UUID or the slug of the faction on the same path ({adr-043}).
+* The slug `new` is reserved ({adr-043}). The UI uses `/factions/new` as the path of the create form, so no faction
+  has this slug. Creating it answers 400 with the violation code `violation.reserved`, and the `CHECK` constraint of
+  `dcis_faction` rejects it as well. The same rule applies to every data object with a slug.
+* `Orga` and `Admin` create, update, and delete factions. Everybody may read them.
+* An update changes the name and the description only.
+* A delete is a soft delete: it sets `Deleted`. It answers 409 while active operatives belong to the faction.
+* The history of the faction follows {adr-053}.

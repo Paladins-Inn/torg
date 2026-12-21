@@ -24,10 +24,9 @@ include::partial$config.adoc[]
 
 Editors need to embed per-entry artwork (item cards, deck art, sourcebook plates) that is only
 licensed for readers who own the corresponding publication -- unlike `static/covers/**` and
-`static/icons/**`, which are public by design (ADR of record for those is none; they were always
-unauthenticated static assets). These binary files were added under
-`src/main/resources/gated/<codexId>/...`, deliberately *not* under `static/`, so Spring Boot's
-default static-resource handler never serves them unauthenticated.
+`static/icons/**`, which are public, unauthenticated static assets. The gated files live under
+`gated/<codexId>/...`, deliberately *not* under `static/`, so Spring Boot's default static-resource handler never
+serves them unauthenticated.
 
 Constitution Principle V requires a single censoring mechanism: ownership is decided exclusively
 from `ROLE_<codex-id>` `GrantedAuthority` entries on the `SecurityContext`
@@ -76,17 +75,11 @@ without that annotation.
 
 === Reserved path prefix
 
-NOTE: Superseded by {adr-040}: reader routes are an allowlist registered from `CatalogArea`; there is no reserved
-prefix list any more.
+NOTE: Superseded by {adr-040}: reader routes are an allowlist registered from `CatalogArea`, so `/gated/**` cannot
+collide with a catalog route and needs no reserved prefix.
 
-`gated` was added to `CatalogArea.RESERVED_PATH_PREFIXES` and to the negative-lookahead regex in
-both `CodexCatalogController` mappings, mirroring the fix already applied for `icons`, `img`,
-`covers`, and `favicon`: without it, the generic `/+{category}+/+{identifier}+` catalog route would
-have matched `/gated/<slug>/<file>` first and returned a false "not found" page instead of ever
-reaching the new controller, since `RequestMappingHandlerMapping` ranks a literal path segment
-(`/gated/...`) as more specific than a single-variable one (`/+{category}+/...`) only when both
-mappings exist in the *same* handler mapping and Spring's specificity comparator is given the
-chance to choose -- reserving the prefix removes any doubt and documents the collision explicitly.
+The point decided here was that the path prefix `gated` must not be caught by the generic catalog route
+`/+{category}+/+{identifier}+`, which would otherwise answer `/gated/<slug>/<file>` with a false "not found" page.
 
 == Consequences
 
@@ -96,11 +89,25 @@ chance to choose -- reserving the prefix removes any doubt and documents the col
   through a nested sub-directory; an unknown filename under an owned slug is `404`; a malformed
   slug or relative path is rejected by the controller's own allow-list as `404`; and a literal
   `..` traversal attempt is independently rejected by Spring Security's firewall as `400`.
-* `CatalogAreaTest` and the `CodexCatalogController` route regexes were extended with `gated`
-  alongside the already-reserved `icons`/`img`/`covers`/`favicon` prefixes.
 * No OpenAPI contract changes: this is a browser/reader-UI binary endpoint, not a JSON API, and is
   therefore outside the `catalog-api.openapi.yaml` contract (constitution Principle III governs
   JSON REST APIs).
+
+== Changelog
+
+The following table lists the changes of this ADR ({adr-001}).
+
+.Changes of ADR-031
+[cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Date | Change
+| 2026-12-21
+| Removed statements about the state of the implementation; the ADR records the decision only.
+| 2026-12-14
+| The reserved path prefix is superseded by the route allowlist of {adr-040}.
+| 2026-12-12
+| Decision accepted.
+|===
 
 == Further Reading
 

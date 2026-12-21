@@ -22,7 +22,7 @@ include::partial$config.adoc[]
 
 == Context
 
-Asynchronous background workflows in {system}—starting with non-blocking DriveThruRPG library synchronization ({adr-023}) and extending to future administrative operations in `/admin`—must inform users of progress, completion, warnings, and errors without blocking HTTP responses, replacing open reading content, or coupling application/domain logic to web templates.
+Asynchronous background workflows in {system}—starting with non-blocking DriveThruRPG library synchronization ({adr-023}) and extending to administrative operations in `/admin`—must inform users of progress, completion, warnings, and errors without blocking HTTP responses, replacing open reading content, or coupling application/domain logic to web templates.
 
 Periodic HTTP browser polling creates continuous idle request chatter across open tabs and introduces multi-second delivery latency. At the same time, notifications need two distinct addressing modes:
 
@@ -78,7 +78,7 @@ We introduce a generic, event-driven asynchronous user notification subsystem bu
 == Benefits for {system}
 
 * **Zero Polling Overhead & Instant Delivery**: Idle open browser tabs generate zero periodic HTTP requests while live notifications arrive immediately on Spring Event publication.
-* **Unified Session & Admin-Broadcast Addressing**: Both single-session workflow feedback and future `/admin` announcements use the exact same `ApplicationEventPublisher` contract without leaking across anonymous sessions or coupling recipients' dismissal state.
+* **Unified Session & Admin-Broadcast Addressing**: Both single-session workflow feedback and `/admin` announcements use the exact same `ApplicationEventPublisher` contract without leaking across anonymous sessions or coupling recipients' dismissal state.
 * **Redirect & Navigation Resilience**: Combining `SseEmitter` push with non-destructive pending buffering + CSRF-protected acknowledgments prevents lost toasts across post-login redirects and page transitions.
 * **Strict Hexagonal & Theme Isolation**: Producers know nothing about SSE, JTE, or Bootstrap, while reader and `/admin` shells render notifications in their own isolated themes.
 
@@ -118,6 +118,8 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-21
+| Removed statements about the state of the implementation; the ADR records the decision only.
 | 2026-12-16
 | The end of a stream does not save the session, so a stream that outlives its session no longer ends with
   HTTP 500.

@@ -71,7 +71,7 @@ Schema migrations are executed exclusively by the **`db-updater`** project, a de
 `db-updater` is the only component authorised to modify the database schema.
 It is executed as a Kubernetes Job *before* the new application version is rolled out.
 
-Every system, today the Torg Codex and DCIS, packages its changelogs into images as {adr-047} decides. In this list,
+Every system (the Torg Codex and DCIS) packages its changelogs into images as {adr-047} decides. In this list,
 `<system>` stands for the name of a system, `codex` or `dcis`:
 
 * `<system>-data-schema` builds the schema image `<system>-data-schema` with the schema changelogs and the schema
@@ -86,10 +86,6 @@ Every system, today the Torg Codex and DCIS, packages its changelogs into images
 * The Helm chart `microservice` (from 3.1.0, `dbUpdate`) renders the job as an Argo CD `PreSync` hook. The GitOps
   values switch it on for each application. DCIS gets the same job.
 * The applications contain no `liquibase-core`, so they cannot migrate at startup.
-
-Until the spec xref:specs/data-management-and-synthetic-test-data.adoc[Data Management and Synthetic Test Data] is
-implemented, the Torg Codex runs the image `torg-codex-db-update`, which bundles all changelogs, and DCIS migrates at
-startup.
 
 Details: xref:08_concepts/db-migrations.adoc#_packaging_and_running[Concept: Packaging and Running] and
 xref:07_deployment_view.adoc#_database_updater[Deployment View].
@@ -121,6 +117,8 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-21
+| Removed statements about the state of the implementation; the ADR records the decision only.
 | 2026-12-17
 | Follows {adr-047}: DCIS has no deployment, so its schema chain is replaced by a baseline as well. The one-time
 exception to the immutability of applied changesets covers the DCIS chain too.

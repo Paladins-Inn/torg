@@ -21,8 +21,7 @@ include::partial$config.adoc[]
 |===
 
 This ADR decides how an application of this repository takes its database connections: a transaction takes a
-connection only at its first SQL statement. It also decides how read-only transactions can use a read-only database
-later.
+connection only at its first SQL statement. It also decides how read-only transactions can use a read-only database.
 
 == Context
 
@@ -38,7 +37,8 @@ requests need.
 
 Most requests of the Torg Codex only read. The controllers and the persistence adapters mark these transactions with
 `@Transactional(readOnly = true)`. CloudNativePG also offers the service `-ro`, which points to the replicas only, and
-the service `-r`, which points to any instance ({cnpg-services}). Today, all reads go to the primary.
+the service `-r`, which points to any instance ({cnpg-services}). With one pool on the service `-rw`, all reads go to
+the primary.
 
 {adr-047} sets the schema of a system in the configuration: `spring.datasource.hikari.schema` and
 `spring.jpa.properties.hibernate.default_schema`. Hibernate validates the schema at startup
@@ -97,13 +97,13 @@ of Spring calls it for read-only transactions.
   Spring Boot wraps the bean `dataSource` in a `LazyConnectionDataSourceProxy`. A transaction takes a connection from
   the pool only at its first SQL statement, and a transaction without SQL takes none. The project has no own code for
   it.
-. **Read/write switch (option R4).** If a read-only database is needed later, the proxy gets a read-only data source
+. **Read/write switch (option R4).** If a deployment uses a read-only database, the proxy gets a read-only data source
   through `LazyConnectionDataSourceProxy#setReadOnlyDataSource`. Read-only transactions
-  (`@Transactional(readOnly = true)`) then use it, all others use the primary pool.
-. **Not used for now.** The deployments of the Torg Codex use no read-only database for now; all transactions use the
-  service `-rw`. Spring Boot has no property for the read-only data source of the proxy. Using R4 therefore needs a
-  small configuration in the application: a second Hikari pool with the settings of the primary pool and read-only
-  connections, and the call of `setReadOnlyDataSource`. That configuration is written when R4 is used.
+  (`@Transactional(readOnly = true)`) then use it, all others use the primary pool. Without a read-only database, all
+  transactions use the service `-rw`.
+. **Configuration of R4.** Spring Boot has no property for the read-only data source of the proxy. R4 therefore needs
+  a small configuration in the application: a second Hikari pool with the settings of the primary pool and read-only
+  connections, and the call of `setReadOnlyDataSource`.
 . **Read-only URL in the cluster.** The secret `-app` of CloudNativePG holds no connection data for the services `-ro`
   and `-r`: its keys `host`, `jdbc-uri`, `uri`, and their `fqdn-` variants all name the service `-rw`. The read-only
   URL is therefore set in the GitOps values, for example `jdbc:postgresql://<cluster>-ro:5432/app`. The URL holds no
@@ -135,9 +135,11 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-21
+| Removed statements about the state of the implementation; the ADR records the decision only.
 | 2026-12-17
-| Decision accepted: lazy connections through `spring.datasource.connection-fetch`; option R4 for a later read-only
-database, not used for now.
+| Decision accepted: lazy connections through `spring.datasource.connection-fetch`; option R4 for a read-only
+database.
 |===
 
 == Further Reading

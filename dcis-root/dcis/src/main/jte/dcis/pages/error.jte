@@ -6,5 +6,5 @@
 @template.dcis.layout.page(frame = view.frame(), title = t.text(view.title()), content = @`
     <h1 class="h4 mb-3">${t.text(view.title())}</h1>
     <p>${t.text(view.text())}</p>
-    <a class="btn btn-outline-secondary" href="${view.frame().listUrl()}">${t.text("action.back")}</a>
+    <a class="btn btn-outline-secondary" href="${view.backUrl()}">${t.text("action.back")}</a>
 `)

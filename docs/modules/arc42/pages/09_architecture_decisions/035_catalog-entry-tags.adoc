@@ -22,7 +22,7 @@ include::partial$config.adoc[]
 
 == Context
 
-Tags already exist as a public reference category (`torg_tag`, hierarchical through `parent`). No catalog entry
+Tags exist as a public reference category (`torg_tag`, hierarchical through `parent`). No catalog entry
 can carry tags, so they cannot be used to group entries across categories. Editors want a multi-tag field that
 suggests matching existing tags while typing and creates missing ones. Readers should see the tags of an entry and
 filter category lists by tag.
@@ -63,3 +63,15 @@ filter category lists by tag.
   foreign key.
 * Inline creation can produce near-duplicates that differ in spelling. Editors-in-chief can clean them up in the
   tag category.
+
+== Changelog
+
+The following table lists the changes of this ADR.
+
+.Changes of ADR-035
+[cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Date | Change
+| 2026-12-21
+| Removed statements about the state of the implementation; the ADR records the decision only.
+|===

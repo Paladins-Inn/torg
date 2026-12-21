@@ -6,19 +6,24 @@
 package de.paladinsinn.torg.dcis.api.configuration;
 
 import de.paladinsinn.torg.core.application.image.ImageCommand;
-import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
+import de.paladinsinn.torg.dcis.application.port.out.FactionPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePortraitPort;
+import de.paladinsinn.torg.dcis.application.service.FactionService;
 import de.paladinsinn.torg.dcis.application.service.HistoryService;
 import de.paladinsinn.torg.dcis.application.service.OperativeService;
+import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaFactionPersistenceAdapter;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaHistoryPersistenceAdapter;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaOperativePersistenceAdapter;
+import de.paladinsinn.torg.dcis.data.mapper.FactionEntityMapper;
 import de.paladinsinn.torg.dcis.data.mapper.HistoryEntryEntityMapper;
 import de.paladinsinn.torg.dcis.data.mapper.OperativeEntityMapper;
+import de.paladinsinn.torg.dcis.data.repository.FactionRepository;
 import de.paladinsinn.torg.dcis.data.repository.HistoryEntryRepository;
 import de.paladinsinn.torg.dcis.data.repository.OperativeRepository;
+import de.paladinsinn.torg.dcis.domain.model.FactionNamingPolicy;
 import de.paladinsinn.torg.dcis.domain.model.OperativeNamingPolicy;
 import de.paladinsinn.torg.dcis.domain.model.OperativeProfilePolicy;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -31,7 +36,7 @@ import java.time.Clock;
  * Wires the framework-free DCIS use cases with their driven adapters (hexagonal architecture, ADR-005, ADR-033).
  */
 @Configuration(proxyBeanMethods = false)
-@EnableConfigurationProperties(ConfiguredCatalogReferenceAdapter.class)
+@EnableConfigurationProperties(CatalogProperties.class)
 public class OperativeConfiguration {
     /**
      * @return the clock used by the use cases.
@@ -70,15 +75,30 @@ public class OperativeConfiguration {
     }
 
     /**
-     * @param history   the persistence of the history entries.
-     * @param t         the localizer of the request, for the default texts.
-     * @param dcisClock the clock.
-     * @return the history use cases ({@code HistoryQuery}, {@code HistoryCommand}, ADR-053).
+     * Registered as bean so its {@code @Transactional} methods are proxied.
+     *
+     * @param repository the Spring Data repository of the factions.
+     * @param mapper     the entity mapper.
+     * @param operatives the Spring Data repository of the operatives, to count the operatives of a faction.
+     * @param history    the persistence of the history entries; joins the transaction of a change.
+     * @return the persistence adapter of the factions (ADR-043).
      */
     @Bean
-    public HistoryService historyService(
-            final HistoryPersistencePort history, final MessageLocalizer t, final Clock dcisClock) {
-        return new HistoryService(history, new LocalizedHistoryTextAdapter(t), dcisClock);
+    public JpaFactionPersistenceAdapter factionPersistenceAdapter(
+            final FactionRepository repository, final FactionEntityMapper mapper,
+            final OperativeRepository operatives, final HistoryPersistencePort history) {
+        return new JpaFactionPersistenceAdapter(repository, mapper, operatives, history);
+    }
+
+    /**
+     * @param history   the persistence of the history entries.
+     * @param dcisClock the clock.
+     * @return the history use cases ({@code HistoryQuery}, {@code HistoryCommand}, ADR-053), with the English texts
+     *         of the entries.
+     */
+    @Bean
+    public HistoryService historyService(final HistoryPersistencePort history, final Clock dcisClock) {
+        return new HistoryService(history, new EnglishHistoryTextAdapter(), dcisClock);
     }
 
     /**
@@ -92,7 +112,7 @@ public class OperativeConfiguration {
 
     /**
      * @param persistence the persistence port.
-     * @param catalog     the configured factions and cosms.
+     * @param catalog     the known factions and cosms.
      * @param portraits   the portrait port.
      * @param history     the history use cases.
      * @param dcisClock   the clock.
@@ -107,5 +127,28 @@ public class OperativeConfiguration {
             final Clock dcisClock) {
         return new OperativeService(persistence, catalog, portraits, new OperativeNamingPolicy(),
                 new OperativeProfilePolicy(), history, dcisClock);
+    }
+
+    /**
+     * @param factions   the persistence of the factions.
+     * @param properties the configured cosms.
+     * @return the reference lists: the factions of the table and the configured cosms (ADR-043).
+     */
+    @Bean
+    public CatalogReferencePort catalogReferencePort(
+            final FactionPersistencePort factions, final CatalogProperties properties) {
+        return new PersistedCatalogReferenceAdapter(factions, properties);
+    }
+
+    /**
+     * @param persistence the persistence of the factions.
+     * @param history     the history use cases.
+     * @param dcisClock   the clock.
+     * @return the faction use cases ({@code FactionQuery}, {@code FactionCommand}, ADR-043).
+     */
+    @Bean
+    public FactionService factionService(
+            final FactionPersistencePort persistence, final HistoryService history, final Clock dcisClock) {
+        return new FactionService(persistence, new FactionNamingPolicy(), history, dcisClock);
     }
 }

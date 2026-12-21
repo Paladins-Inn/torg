@@ -10,6 +10,8 @@
       ++ <&list> Open Briefings
       + <&person> <b>Operators
       ++ <&list> List Operators
+      + <&flag> <b>Factions
+      ++ <&list> List Factions
     }
     .
     --

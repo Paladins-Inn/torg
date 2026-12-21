@@ -34,11 +34,11 @@ The generic Torg Eternity building blocks of `kp-rpg-torg` that are not already 
 Codex (dice and bonus chart) also need a framework-free home that both self-contained systems may use.
 
 At first, DCIS took the shared Torg vocabulary (`ClearanceLevel` and `SuccessState`) from `codex-domain`. This tied
-one self-contained system to another ({adr-003}): DCIS needed the BOM and the version of the Torg Codex, and the
-planned Torgen would have needed them as well.
+one self-contained system to another ({adr-003}): DCIS needed the BOM and the version of the Torg Codex, and
+Torgen would have needed them as well.
 
-The legacy Liquibase changesets were never applied to a productive database. The legacy UI is going to
-be rebuilt with the reader UI stack ({adr-020}, {adr-021}).
+The legacy Liquibase changesets were never applied to a productive database. The legacy UI is rebuilt
+with the reader UI stack ({adr-020}, {adr-021}).
 
 == Decision
 
@@ -71,7 +71,7 @@ and `dcis-data-closed` (protected data, in the private repository `torg-data-clo
 * **Torg Codex** (`codex-domain`): the catalog entries, the publications, the access rules, the markup pipeline,
   the decks, and the articles. The Torg Codex publishes the rules data; it does not own the rules.
 * **DCIS** (`dcis-domain`): the operatives, their personnel files, and the tenants by faction ({adr-043}).
-* **Torgen** (planned): the creation of player characters.
+* **Torgen**: the creation of player characters.
 +
 A context depends on the kernel, never on another context. Rules data such as spells, perks, or races stays with
 the Torg Codex, together with its access rules. A context that needs this data gets it from the Torg Codex through
@@ -80,28 +80,29 @@ its REST API or its events, never through a shared database ({adr-003}).
   `ClearanceLevel`, `SuccessState`, and `DifficultyNumber`. The XP thresholds 0/50/200/500/1000 that map the
   experience of an operative to a clearance level remain a DCIS rule; XP below 50 maps to ALPHA. DCIS uses no
   module of the Torg Codex. Operatives reference the cosm of the Torg Codex catalog only by its slug ({adr-041}).
-. **Growth of the kernel.** The kernel grows with Torgen. Its next content is the model of a player character: the
+. **Growth of the kernel.** The kernel grows with Torgen. Its content includes the model of a player character: the
   attributes, the skills, the perks, the spells, the miracles, the psionic powers, the axioms, and how they relate.
   Only types without catalog, markup, or access rules go into the kernel.
 . **Torg core modules.** `torg-domain` (package `de.paladinsinn.torg.core.domain`) contains the Torg rules
   kernel, and the framework-free dice (`T20`, `T20M`, `BD`) and the `BonusChart` ported from `kp-rpg-torg`, with an
   injectable `RandomGenerator` and corrected value ranges (1-20, 1-6). `torg-application`
-  (`de.paladinsinn.torg.core.application`) is an intentionally empty skeleton for generic Torg use cases
-  and framework adapters. `torg-observability` (`de.paladinsinn.torg.core.observability`) gives both systems the
+  (`de.paladinsinn.torg.core.application`) holds the generic Torg use cases and framework adapters, such as the
+  image ports and the `ImageService` of {adr-042}; it depends only on `torg-domain` and Spring Core/Context.
+  `torg-observability` (`de.paladinsinn.torg.core.observability`) gives both systems the
   log field `sessionId` as a Spring Boot auto-configuration ({adr-022}); it depends on no logging backend, and its
   functions are tested only in the module. Images are a shared function ({adr-042}). None of the core modules may
   depend on DCIS or the Torg Codex.
 . **Module naming.** Each self-contained system uses its own module prefix: the Torg Codex modules are
-  `codex-domain`, `codex-application` and `codex-data` (formerly `torg-codex*`) and the application module
+  `codex-domain`, `codex-application` and `codex-data` and the application module
   `torg-codex` ({adr-036}), the DCIS modules `dcis*`. The prefix `torg-` is reserved for the shared Torg core
   modules, the reactor root `torg-root`, the build parent `torg-parent`, the data aggregator `torg-data`, and the
   Torg Codex application module `torg-codex`. Aggregators of one system are named `<system>-root`: `codex-root`,
-  `core-root`, and `dcis-root` ({adr-036}). Java packages
-  (`de.paladinsinn.torg.codex..`) and the product/deployment name `torg-codex` are unchanged.
-. **New Liquibase baseline.** The legacy changesets are dropped. The schema baseline
-  `2026-12-17-001-baseline` creates the current schema; it is guarded by `LiquibaseChangelogGuardTest`
-  in `dcis-data-schema` ({adr-011}, {adr-047}).
-. **Legacy UI removed.** The Thymeleaf controllers and templates are removed. Their use cases (listing,
+  `core-root`, and `dcis-root` ({adr-036}). The module prefix does not rename the Java packages
+  (`de.paladinsinn.torg.codex..`) or the product and deployment name `torg-codex`.
+. **Liquibase baseline.** The legacy changesets are not taken over. The DCIS schema starts with the schema baseline
+  `2026-12-17-001-baseline`; `LiquibaseChangelogGuardTest` in `dcis-data-schema` guards the changelog ({adr-011},
+  {adr-047}).
+. **No legacy UI.** The Thymeleaf controllers and templates are not taken over. Their use cases (listing,
   creating, editing with field protection, retiring, deleting) are available as driving ports. Players may change
   the name, description, portrait, cosm, and occupation of their own operative, and deleting an operative
   pseudonymises it ({adr-041}).
@@ -113,15 +114,12 @@ its REST API or its events, never through a shared database ({adr-003}).
 
 * The new modules are verified by ArchUnit (`DcisArchitectureTest`, `DcisDomainPurityArchitectureTest`,
   `TorgDomainPurityArchitectureTest`) and by a JaCoCo gate of 100 % line, branch and method coverage.
-* Legacy bugs are fixed while moving the code: retiring persists the retirement, the "retired" check is
-  no longer inverted, and players can create operatives (with forced namespace and without XP, money,
-  history and notes). Ownership is checked against the stored operative as well (the legacy code only checked
-  the submitted namespace, allowing a player to rename a foreign operative by its id), and retiring and
-  deleting require the owner or a privileged caller.
+* The legacy bugs are not taken over: retiring persists the retirement, and players can create operatives (with
+  forced namespace and without XP, money, history, and notes). Ownership is checked against the stored operative
+  as well, not only against the submitted namespace, so a player cannot rename a foreign operative by its id.
+  Retiring and deleting require the owner or a privileged caller.
 * The database updater job of {adr-011} migrates the DCIS database. The DCIS application contains no
-  `liquibase-core` and no longer migrates at startup ({adr-047}).
-* The container image and the mapping of IdP identities to internal UUIDs (data protection concept) are follow-up
-  work. The UI and the REST API exist ({adr-043}, {adr-044}).
+  `liquibase-core` and does not migrate at startup ({adr-047}).
 * The Torg Codex uses the rules kernel of `torg-domain`. Its persistence model keeps its own `ClearanceLevel` and
   `DifficultyNumber`, which the mappers of `codex-data` convert.
 * DCIS depends on no artefact of the Torg Codex: not on `codex-domain`, `codex-bom`, or `codex.version`. A release
@@ -137,6 +135,8 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-21
+| Removed statements about the state of the implementation; the ADR records the decision only.
 | 2026-12-17
 | Project owner decision: the shared Torg vocabulary moves from `codex-domain` into the Torg rules kernel of
 `torg-domain`, together with `DifficultyNumber`. The four bounded contexts are recorded, and DCIS no longer depends

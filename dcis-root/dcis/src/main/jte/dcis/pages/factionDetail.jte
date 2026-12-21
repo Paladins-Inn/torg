@@ -1,0 +1,55 @@
+<%-- Copyright (c) 2026 Roland T. Lichti
+     SPDX-License-Identifier: AGPL-3.0-or-later --%>
+@param de.paladinsinn.torg.dcis.web.model.FactionDetailView view
+
+!{var t = view.frame().t();}
+@template.dcis.layout.page(frame = view.frame(), title = view.name(), content = @`
+    <h1 class="h4 mb-4"><i class="bi bi-flag me-2" aria-hidden="true"></i>${t.text("factions.detail.heading")}</h1>
+
+    <ul class="nav nav-tabs mb-4" id="dcis-detail-tabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="dcis-tab-details" data-bs-toggle="tab" data-bs-target="#dcis-pane-details"
+                    type="button" role="tab" aria-controls="dcis-pane-details" aria-selected="true">${t.text("detail.tab.details")}</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="dcis-tab-history" data-bs-toggle="tab" data-bs-target="#dcis-pane-history"
+                    type="button" role="tab" aria-controls="dcis-pane-history" aria-selected="false"
+                    hx-get="${view.historyUrl()}" hx-trigger="click once" hx-target="#dcis-history-slot"
+                    hx-swap="innerHTML">${t.text("detail.tab.history")}</button>
+        </li>
+    </ul>
+
+    <div class="tab-content">
+    <div class="tab-pane fade show active" id="dcis-pane-details" role="tabpanel" aria-labelledby="dcis-tab-details" tabindex="0">
+        <dl class="row dcis-facts">
+            <dt class="col-sm-3">${t.text("factions.id")}</dt><dd class="col-sm-9"><code>${view.id()}</code></dd>
+            <dt class="col-sm-3">${t.text("factions.slug")}</dt><dd class="col-sm-9"><code>${view.slug()}</code></dd>
+            <dt class="col-sm-3">${t.text("factions.name")}</dt><dd class="col-sm-9">${view.name()}</dd>
+            <dt class="col-sm-3">${t.text("factions.created")}</dt><dd class="col-sm-9">${view.created()}</dd>
+            <dt class="col-sm-3">${t.text("factions.modified")}</dt><dd class="col-sm-9">${view.modified()}</dd>
+        </dl>
+        @if(view.canEdit())
+            <div class="d-flex flex-wrap gap-2 mb-4">
+                <a class="btn btn-primary" href="${view.editUrl()}"><i class="bi bi-pencil me-1" aria-hidden="true"></i>${t.text("action.edit")}</a>
+                <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#dcis-delete-modal">
+                    <i class="bi bi-trash me-1" aria-hidden="true"></i>${t.text("factions.action.delete")}
+                </button>
+            </div>
+        @endif
+
+        <section class="mb-4" aria-labelledby="detail-description">
+            <h2 class="h5" id="detail-description">${t.text("factions.description")}</h2>
+            <div class="card"><div class="card-body dcis-text">${view.description() == null ? "" : view.description()}</div></div>
+        </section>
+    </div>
+    <div class="tab-pane fade" id="dcis-pane-history" role="tabpanel" aria-labelledby="dcis-tab-history" tabindex="0">
+        <div id="dcis-history-slot" aria-live="polite"></div>
+    </div>
+    </div>
+
+    @if(view.canEdit())
+        @template.dcis.fragments.confirmModal(modalId = "dcis-delete-modal", action = view.deleteUrl(), csrf = view.frame().csrf(),
+            title = t.text("factions.confirm.delete.title"), text = t.text("factions.confirm.delete.text"),
+            confirm = t.text("factions.action.delete"), cancel = t.text("action.cancel"), danger = true)
+    @endif
+`)

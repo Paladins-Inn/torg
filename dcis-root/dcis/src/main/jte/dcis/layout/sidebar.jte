@@ -25,6 +25,17 @@
                     </li>
                 @endif
             </ul>
+            <div class="fw-semibold py-2"><i class="bi bi-flag me-2" aria-hidden="true"></i>${t.text("nav.factions")}</div>
+            <ul class="nav flex-column ms-3">
+                <li class="nav-item">
+                    <a class="nav-link py-1" href="${frame.factionListUrl()}"><i class="bi bi-list me-2"></i>${t.text("nav.factions.list")}</a>
+                </li>
+                @if(frame.privileged())
+                    <li class="nav-item">
+                        <a class="nav-link py-1" href="${frame.newFactionUrl()}"><i class="bi bi-plus-lg me-2"></i>${t.text("nav.factions.new")}</a>
+                    </li>
+                @endif
+            </ul>
         </nav>
 
         <div class="mt-auto pt-3 border-top border-light-subtle d-flex flex-column gap-3">

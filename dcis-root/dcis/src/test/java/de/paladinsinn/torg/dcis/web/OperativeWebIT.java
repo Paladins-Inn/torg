@@ -63,7 +63,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * The server rendered UI (ADR-020, ADR-021, ADR-043, ADR-044): public read-only pages, the faction (tenant) of the
  * session or of the operative, language switch, and the signed in forms with CSRF protection.
  */
-@SpringBootTest(properties = "dcis.catalog.factions=delphi-council,other-faction")
+@SpringBootTest
 @Import({TestcontainersConfiguration.class, TestSsoRegistration.class})
 class OperativeWebIT {
     private static final String LIST = "/operative";
@@ -800,8 +800,9 @@ class OperativeWebIT {
                 .andExpect(content().string(containsString("hx-get=\"" + historyUrl(operative) + "\"")))
                 .andExpect(content().string(containsString("name=\"historyEntry\"")))
                 .andExpect(content().string(containsString("value=\"Modified operative\"")));
+        // The default text is English, also in the German UI (ADR-053).
         mvc.perform(get(OPERATIVE + "new").with(login(alice, "PLAYER")).queryParam("lang", "de"))
-                .andExpect(content().string(containsString("value=\"Operator erstellt\"")))
+                .andExpect(content().string(containsString("value=\"Created operative\"")))
                 .andExpect(content().string(not(containsString("dcis-history-modal"))));
     }
 

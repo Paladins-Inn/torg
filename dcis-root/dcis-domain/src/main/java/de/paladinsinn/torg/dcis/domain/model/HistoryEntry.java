@@ -49,7 +49,7 @@ public final class HistoryEntry {
     private final String creator;
     @Builder.Default
     private final HistoryType type = HistoryType.PUBLIC;
-    /** The text of the entry, stored in the language the creator saw. */
+    /** The text of the entry: a default text in English, or the text the user wrote, as written. */
     private final String data;
     private final OffsetDateTime created;
     /** Equal to {@code created}, unless the pseudonymization of the data object rewrote the entry. */

@@ -1,0 +1,14 @@
+.Wireframe of the list page of factions in the {dcis} module.
+[plantuml, faction-list-wireframe]
+----
+include::image$wireframes/dcis/faction-list.puml[]
+----
+
+Public page::
+* The page is public (anonymous, read-only). It lists the factions that are not deleted, ordered by slug.
+* The name is translated through the catalog bundles; a faction without a translation shows its stored name.
+* The name links to the details page, which the URL addresses by the slug, for example `/factions/delphi-council`.
+* `Orga` and `Admin` also see the button **New Faction**.
+
+Paging::
+* The list is paged with **Previous** and **Next**. HTMX replaces the table without a full page reload.

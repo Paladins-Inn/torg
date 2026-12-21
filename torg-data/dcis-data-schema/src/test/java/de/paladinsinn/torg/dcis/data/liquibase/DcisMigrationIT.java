@@ -32,7 +32,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * Applies the schema master to an empty schema {@code dcis} and checks the final schema of the operatives (ADR-041,
  * ADR-043) that the schema baseline {@code 2026-12-17-001-baseline} creates (ADR-047): the columns with their defaults
  * and {@code NOT NULL} constraints, the unique constraints, the indexes, and the cascading personnel file. A second
- * run applies nothing.
+ * run applies nothing. The table of the factions enforces the slug rule and holds no data.
  */
 @Testcontainers
 class DcisMigrationIT {
@@ -55,10 +55,11 @@ class DcisMigrationIT {
             // test classpath)
             assertThat(strings(connection, "SELECT id FROM databasechangelog ORDER BY orderexecuted"))
                     .containsExactly("2026-12-17-001-baseline", "2026-12-21-001-expand", "2026-12-21-002-expand",
-                            "dcis-data-version");
+                            "2026-12-21-003-expand", "dcis-data-version");
             assertThat(strings(connection, "SELECT table_name FROM information_schema.tables"
                     + " WHERE table_schema = 'dcis' AND table_name LIKE 'dcis_%' ORDER BY table_name"))
-                    .containsExactly("dcis_operative", "dcis_operative_history", "dcis_operative_report");
+                    .containsExactly("dcis_faction", "dcis_operative", "dcis_operative_history",
+                            "dcis_operative_report");
             assertThat(count(connection, "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public'"))
                     .isZero();
             assertThat(columns(connection, "dcis_operative")).containsExactly(
@@ -69,7 +70,8 @@ class DcisMigrationIT {
                     "xp", "payment", "success", "report");
             assertThat(strings(connection, "SELECT indexname FROM pg_indexes WHERE schemaname = 'dcis'"
                     + " AND tablename LIKE 'dcis_%' ORDER BY indexname")).containsExactly(
-                    "dcis_operative_faction_idx", "dcis_operative_history_operative_mission_uk",
+                    "dcis_faction_pk", "dcis_faction_slug_uk", "dcis_operative_faction_idx",
+                    "dcis_operative_history_operative_mission_uk",
                     "dcis_operative_namespace_idx", "dcis_operative_namespace_name_uk", "dcis_operative_pk",
                     "dcis_operative_report_operative_report_uk");
             // the reports of the personnel file mirror the missions
@@ -134,6 +136,50 @@ class DcisMigrationIT {
         }
     }
 
+    @Test
+    void theFactionTableHoldsNoDataAndEnforcesTheSlugRule() throws Exception {
+        try (Connection connection = connect()) {
+            try (Statement statement = connection.createStatement()) {
+                statement.execute("CREATE SCHEMA IF NOT EXISTS dcis");
+            }
+            migrate();
+
+            // the factions (ADR-043): UUID, immutable slug, name, description, and the audit fields
+            assertThat(columns(connection, "dcis_faction")).containsExactly(
+                    "id", "version", "created", "modified", "deleted", "slug", "name", "description");
+            // the schema holds no data; the seed faction is open data of dcis-data-open (ADR-047)
+            assertThat(count(connection, "SELECT count(*) FROM dcis_faction")).isZero();
+
+            UUID valid = UUID.randomUUID();
+            insertFaction(connection, valid, "syn-faction");
+            assertThat(strings(connection, "SELECT version || '/' || slug FROM dcis_faction"))
+                    .containsExactly("0/syn-faction");
+            insertFaction(connection, UUID.randomUUID(), "a1");
+            // a slug that only contains the reserved slug new is an ordinary slug
+            insertFaction(connection, UUID.randomUUID(), "news");
+            insertFaction(connection, UUID.randomUUID(), "new-faction");
+
+            // the slug rule of FactionSlug: no UUID shape, not the reserved slug new, a lower-case letter first, 2 to
+            // 63 characters
+            for (String slug : new String[] {"a3f1b2c4-0000-4000-8000-000000000001", "Syn-Faction", "1abc", "a",
+                    "-x", "new"}) {
+                assertThatThrownBy(() -> insertFaction(connection, UUID.randomUUID(), slug))
+                        .as(slug)
+                        .isInstanceOf(SQLException.class).hasMessageContaining("dcis_faction_slug_ck");
+            }
+            assertThatThrownBy(() -> insertFaction(connection, UUID.randomUUID(), "a" + "b".repeat(63)))
+                    .isInstanceOf(SQLException.class);
+            // a slug is never reused, not even the one of a deleted faction
+            assertThatThrownBy(() -> insertFaction(connection, UUID.randomUUID(), "syn-faction"))
+                    .isInstanceOf(SQLException.class).hasMessageContaining("dcis_faction_slug_uk");
+            try (PreparedStatement insert = connection.prepareStatement(
+                    "INSERT INTO dcis_faction (id, created, slug, name) VALUES (?, now(), 'syn-nameless', NULL)")) {
+                insert.setObject(1, UUID.randomUUID());
+                assertThatThrownBy(insert::executeUpdate).isInstanceOf(SQLException.class);
+            }
+        }
+    }
+
     /** Applies the schema master; Liquibase closes its own connection with the Liquibase object. */
     private static void migrate() throws Exception {
         Database database = DatabaseFactory.getInstance()
@@ -158,6 +204,17 @@ class DcisMigrationIT {
                         + "VALUES (?, 0, now(), 'synthetic-player', ?)")) {
             insert.setObject(1, id);
             insert.setString(2, name);
+            insert.executeUpdate();
+        }
+    }
+
+    private static void insertFaction(final Connection connection, final UUID id, final String slug)
+            throws SQLException {
+        try (PreparedStatement insert = connection.prepareStatement(
+                "INSERT INTO dcis_faction (id, created, slug, name, description) "
+                        + "VALUES (?, now(), ?, 'Synthetic Faction', 'Invented faction for tests.')")) {
+            insert.setObject(1, id);
+            insert.setString(2, slug);
             insert.executeUpdate();
         }
     }

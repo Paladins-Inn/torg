@@ -64,7 +64,8 @@ class I18nBundlesTest {
                 .load("application", new ClassPathResource("application.yaml"));
         Binder binder = new Binder(ConfigurationPropertySources.from(sources));
         List<String> cosms = binder.bind("dcis.catalog.cosms", Bindable.listOf(String.class)).get();
-        List<String> factions = binder.bind("dcis.catalog.factions", Bindable.listOf(String.class)).get();
+        // The factions live in the table dcis_faction (ADR-043); the configured default faction is the seed faction.
+        List<String> factions = List.of(binder.bind("dcis.catalog.default-faction", String.class).get());
 
         List<String> keys = new ArrayList<>();
         cosms.forEach(slug -> keys.add("cosm." + slug));
@@ -84,7 +85,7 @@ class I18nBundlesTest {
     @Test
     void everyViolationCodeIsTranslatedInEnglishAndGerman() throws IOException {
         List<String> codes = List.of(Violation.REQUIRED, Violation.LENGTH, Violation.PATTERN, Violation.SLUG,
-                Violation.PORTRAIT_URL, Violation.UNKNOWN_FACTION, Violation.UNKNOWN_COSM);
+                Violation.PORTRAIT_URL, Violation.UNKNOWN_FACTION, Violation.UNKNOWN_COSM, Violation.RESERVED);
 
         for (String name : List.of("messages", "messages_de")) {
             assertThat(load(name).stringPropertyNames()).as(name).containsAll(codes);
@@ -115,10 +116,29 @@ class I18nBundlesTest {
     }
 
     @Test
+    void theTextsOfTheHistoryEntriesAreNoUiTexts() throws IOException {
+        // History entries are written in English only (ADR-053); the UI bundles must not offer translations of them.
+        for (String name : List.of("messages", "messages_de", "messages_fr", "messages_es")) {
+            assertThat(load(name).stringPropertyNames()).as(name)
+                    .noneMatch(key -> key.startsWith("history.default.") || key.startsWith("history.owner."));
+        }
+        Properties english = new Properties();
+        try (var reader = new java.io.InputStreamReader(
+                new ClassPathResource("dcis/history-texts.properties").getInputStream(), StandardCharsets.UTF_8)) {
+            english.load(reader);
+        }
+        assertThat(english.stringPropertyNames()).contains("history.owner.operative", "history.owner.faction",
+                "history.default.created", "history.default.modified", "history.default.deleted",
+                "history.default.retired");
+        assertThat(new ClassPathResource("dcis/history-texts_de.properties").exists()).isFalse();
+    }
+
+    @Test
     void dynamicKeysOfTheApiExist() throws IOException {
         Properties base = load("messages");
 
-        for (String kind : List.of("invalid", "forbidden", "not-found", "bad-request")) {
+        for (String kind : List.of("invalid", "forbidden", "not-found", "bad-request", "invalid-faction",
+                "faction-slug-taken", "faction-in-use")) {
             assertThat(base.stringPropertyNames()).contains("api.problem." + kind + ".title",
                     "api.problem." + kind + ".detail");
         }

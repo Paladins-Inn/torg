@@ -5,6 +5,10 @@ databaseChangeLog:
       file: dcis-schema.changelog-master.yaml
       relativeToChangelogFile: true
   - include:
+      # The factions first: the operatives name their faction (ADR-043).
+      file: ../load/dcis-test-factions.yaml
+      relativeToChangelogFile: true
+  - include:
       file: ../load/dcis-test-operatives.yaml
       relativeToChangelogFile: true
   - include:

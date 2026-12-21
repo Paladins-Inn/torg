@@ -1,0 +1,43 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Open data of DCIS (ADR-047): the seed faction delphi-council, the default faction (tenant) of DCIS (ADR-043). The
+# faction is no protected intellectual property, so it is open data. The schema module holds no data; this changeset
+# loads the row after the schema changesets.
+# Applied changesets are immutable: never edit this file or its load file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-21-001-migrate
+      author: paladins-inn
+      # Version label (ADR-047): the version of dcis-data-open that ships the changeset.
+      labels: dcis-data-open-2.0.1
+      comment: Loads the seed faction delphi-council (ADR-043).
+      changes:
+        - loadData:
+            tableName: dcis_faction
+            file: ../load/open/dcis_faction.csv
+            relativeToChangelogFile: true
+            separator: ','
+            quotchar: '"'
+            encoding: UTF-8
+            columns:
+              - column:
+                  name: id
+                  type: UUID
+              - column:
+                  name: version
+                  type: NUMERIC
+              - column:
+                  name: created
+                  type: COMPUTED
+              - column:
+                  name: modified
+                  type: COMPUTED
+              - column:
+                  name: slug
+                  type: STRING
+              - column:
+                  name: name
+                  type: STRING
+              - column:
+                  name: description
+                  type: STRING

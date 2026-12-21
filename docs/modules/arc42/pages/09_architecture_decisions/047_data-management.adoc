@@ -22,18 +22,17 @@ include::partial$config.adoc[]
 
 This ADR decides how every system of this repository manages its schema, its test data, its open data, and its
 protected data. It also decides that tests use only synthetic data and that no application migrates its own
-database. In this ADR, `<system>` stands for the name of a system, today `codex` and `dcis`. The spec
-xref:specs/data-management-and-synthetic-test-data.adoc[Data Management and Synthetic Test Data] plans the
-implementation, and the concept xref:08_concepts/testing.adoc[Testing] shows how to use it. The page
+database. In this ADR, `<system>` stands for the name of a system, for example `codex` or `dcis`. The concept
+xref:08_concepts/testing.adoc[Testing] shows how to use the data modules. The page
 xref:04_solution_strategy/container-image-strategy.adoc[Container Image Strategy] discusses the background of the
 images.
 
 == Context
 
-{adr-011} makes the database updater the only component that changes the schema. The Torg Codex cluster already
-works this way: an Argo CD `PreSync` job runs the image `torg-codex-db-update`, and the GitOps values of the
-application set `SPRING_LIQUIBASE_ENABLED=false`. Only this environment variable keeps the application from
-migrating. DCIS still migrates at application startup.
+{adr-011} makes the database updater the only component that changes the schema. The Torg Codex cluster works this
+way: an Argo CD `PreSync` job runs the image `torg-codex-db-update`, and the GitOps values of the application set
+`SPRING_LIQUIBASE_ENABLED=false`. Only this environment variable keeps the application from migrating. DCIS migrates
+at application startup.
 
 One module mixes several kinds of data. `codex-data` holds the persistence code, the changelogs, the custom changes
 `EncodedListTokenizer` and `ProseListToMarkdownChange`, the committed open data (publications and decks), and, in a
@@ -270,8 +269,8 @@ tests set the schema in their configuration.
   includes the schema master completely and in the same order. A guard in each variant module checks this order
   against the schema master.
 . **Rebuild of the databases.** The project owner sets up the databases `torg-codex-ng` and `torg-codex-ng-dev`
-  anew from the new chain. They hold no runtime data and will hold none before the switch. No changeset of the new
-  chain has a `MARK_RAN` precondition or a `sqlCheck` on an old changeset. All changesets run on an empty database.
+  anew from the new chain, because they hold no runtime data. No changeset of the new chain has a `MARK_RAN`
+  precondition or a `sqlCheck` on an old changeset. All changesets run on an empty database.
   The old chain is retired with the old databases.
 . **Old files go away.** The old changelogs, the old load files, and the custom changes `EncodedListTokenizer` and
   `ProseListToMarkdownChange` are removed. Their tests are not deleted before the project owner has approved a list
@@ -297,8 +296,7 @@ tests set the schema in their configuration.
   in `codex-data-open`, and `2026-12-17-004-migrate.yaml` (closed loads), `2026-12-17-005-migrate.yaml` (full text
   of censored open values) in `codex-data-closed`. The masters are
   `codex-schema.changelog-master.yaml` (baseline and `torg-images`), `codex-open.changelog-master.yaml` (schema
-  and `003`), and `codex-closed.changelog-master.yaml` (the open master, `004`, and `005`). The teaser changeset
-  `2026-12-17-006-migrate.yaml` was retired on 2026-12-17 before it reached a shared database. The DCIS chain has
+  and `003`), and `codex-closed.changelog-master.yaml` (the open master, `004`, and `005`). The DCIS chain has
   `2026-12-17-001-baseline.yaml` and the `torg-images` include in `dcis-data-schema`. Its schema master is
   `dcis-schema.changelog-master.yaml`.
 . **One file per table.** The closed data is one load file for each table, not one directory for each publication.
@@ -333,7 +331,7 @@ threat tables.
 | Always open.
 
 | Deck, deck card
-| They follow `DeckAccessPolicy`. Today all are closed.
+| They follow `DeckAccessPolicy`.
 
 | Markup text of an open row
 | Censored to the free tier: the `<IF:...>` blocks that the free tier does not see are removed. The changeset
@@ -381,7 +379,7 @@ threat tables.
   `torg-data-closed` never start automatically: a user starts each run manually and decides whether it pushes an
   image.
 . **One schema per system.** All database objects of a system MUST live in a PostgreSQL schema of its own: `codex`
-  for the Torg Codex, `dcis` for DCIS, and `torgen` for the planned Torgen. No object lives in the schema `public`.
+  for the Torg Codex, `dcis` for DCIS, and `torgen` for Torgen. No object lives in the schema `public`.
   The table `torg_image` of the shared image function ({adr-042}) lives in the schema of the application whose master
   includes the changelog of `torg-images`.
 . **Liquibase tables in the schema.** The tables `DATABASECHANGELOG` and `DATABASECHANGELOGLOCK` of a system live in
@@ -389,8 +387,8 @@ threat tables.
 . **Schema from the configuration.** Changesets and the SQL of the schema baseline MUST NOT name a schema: they use
   no `schemaName` and no qualified names. JPA entities MUST NOT set `@Table(schema = ...)`. The configuration sets
   the schema (option N2):
-** The database updater gets `LIQUIBASE_DEFAULT_SCHEMA=<schema>`, an existing variable of the generic database
-   updater. Liquibase uses the default schema also for its own tables.
+** The database updater gets `LIQUIBASE_DEFAULT_SCHEMA=<schema>`, a variable of the generic database updater.
+   Liquibase uses the default schema also for its own tables.
 ** The applications set `spring.datasource.hikari.schema: <schema>` and
    `spring.jpa.properties.hibernate.default_schema: <schema>`.
 ** Tests set `spring.liquibase.default-schema` and `spring.liquibase.liquibase-schema` to the schema, and they create
@@ -404,8 +402,8 @@ threat tables.
   their version changes with every release. A guard test in each data module checks the label of every changeset.
 . **Labels of the move.** The changesets that the Torg Codex released with version `1.5.0` keep their labels
   `codex-data-1.5.0`, `codex-data-open-1.5.0`, and `codex-data-test-1.5.0`. The label guard of `codex-data-schema`
-  accepts `codex-data-schema-<version>` and the legacy `codex-data-<version>`. DCIS `2.0.0` was never released, so the
-  DCIS schema changesets change their label once from `dcis-data-2.0.0` to `dcis-data-schema-2.0.0`. Labels are not
+  accepts `codex-data-schema-<version>` and the legacy `codex-data-<version>`. The first release of DCIS is `2.0.0`, so
+  the DCIS schema changesets change their label once from `dcis-data-2.0.0` to `dcis-data-schema-2.0.0`. Labels are not
   part of the checksum. New changesets always get the label of their new module. The DCIS schema baseline carries
   the label `dcis-data-schema-2.0.0`.
 . **Version tag.** Every data module with changelogs (`<system>-data-schema`, `<system>-data-open`,
@@ -415,7 +413,7 @@ threat tables.
   release-please keeps it equal to the version of the module through the markers `x-release-please-start-version`
   and `x-release-please-end` of a generic extra file ({adr-048}). Between releases, the value therefore ends with
   `-SNAPSHOT`. A new version changes the checksum of the changeset, so the changeset runs again and tags the database
-  state of that rollout.
+  at that deployment.
 . **Tag of the schema module.** Changeset identities are append-only, so the tag changeset of `<system>-data-schema`
   keeps the file and the id of `<system>-data`: `db/changelog/<system>-data-version.yaml` with the id
   `<system>-data-version`. Its tag is `<system>-data-schema-${<system>-data-schema.version}`, and the value comes
@@ -505,8 +503,7 @@ job ..> closedImage : /data (closed)
   ({adr-011}, {adr-018}): the new chain starts on empty databases. From then on, every applied changeset is immutable
   again. The same one-time exception applies to the DCIS chain: DCIS has no deployment, and local DCIS databases are
   set up anew from the baseline.
-* The project owner sets up the databases `torg-codex-ng` and `torg-codex-ng-dev` anew before the first rollout of the
-  new chain. The old `DATABASECHANGELOG` rows go with the old databases.
+* The old `DATABASECHANGELOG` rows go with the old databases.
 * The editorial runtime tables are never distributed as data loads. Their content stays in the production database.
 * Tests that use real data move to the data variant modules or switch to synthetic data. They keep their purpose.
   The project owner approved these changes on 2026-12-16.
@@ -526,13 +523,12 @@ job ..> closedImage : /data (closed)
   rollout with a new module version adds a tag.
 * Every database updater job, every application, and every test configuration names the schema of its system. The
   GitOps values of the database updater jobs need `LIQUIBASE_DEFAULT_SCHEMA`.
-* The generic database updater in the separate repository `db-updater` needs a release that creates the schema.
-  Until this release exists, the CI smoke tests create the schema with `psql` before they run the database updater.
+* The schema creation is a function of the generic database updater in the separate repository `db-updater`.
 * release-please needs an extra file for each `<module>-version.properties` ({adr-048}).
 * The labels of the DCIS schema changesets change once from `dcis-data-2.0.0` to `dcis-data-schema-2.0.0`. Their
   checksums stay the same, but their files and the SHA-256 manifests of the changelog guards change once. The rule that
   a label never changes does not apply to this one-time rename. The project owner approved it on 2026-12-17, because
-  DCIS `2.0.0` was never released.
+  the first release of DCIS is `2.0.0`.
 
 == Changelog
 
@@ -542,6 +538,9 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-21
+| Removed statements about the state of the implementation and the references to the specs; the ADR records the
+decision only.
 | 2026-12-17
 | The exception "rebuild before the first release" is closed with the first productive release 1.5.1; every applied
 changeset is immutable since then.
@@ -555,9 +554,8 @@ without `-SNAPSHOT` the databases are rebuilt, so changesets may change up to th
 the one-time exception to the immutability of applied changesets covers the DCIS chain too.
 | 2026-12-17
 | Project owner decision: the open data holds no purchase teasers, only the entries of the free tier and the
-publications as a public listing. Teaser entries are closed data; the changeset `2026-12-17-006-migrate` is retired,
-and `003` and `004` were generated again before the chain reached a shared database other than `torg-codex-ng-dev`,
-which is rebuilt. Tags stay a public listing, and decks follow `DeckAccessPolicy`.
+publications as a public listing. Teaser entries are closed data, and the changeset `2026-12-17-006-migrate` is
+retired. Tags stay a public listing, and decks follow `DeckAccessPolicy`.
 | 2026-12-17
 | Project owner decision: `<system>-data-test` has the version of `<system>-root` instead of the schema version, so
 new test data needs no schema release.
@@ -611,7 +609,8 @@ classpath articles with the directory `torg.codex.articles.location` in memory, 
 checks for duplicate articles. `<system>-data-test` also provides synthetic articles for the tests of `torg-codex`.
 | 2026-12-16
 | Extended to the data management of every system, including the gated assets and the protected articles: four data modules, synthetic test data only, open and protected
-data images, schema in `<system>-data`, private repository `torg-data`. Replaces the planned module `codex-db`.
+data images, schema in `<system>-data`, private repository `torg-data`. Replaces the module `codex-db` of the
+original decision.
 Title changed from "Database Migrations Outside the Application".
 | 2026-12-16
 | Decision accepted.
@@ -626,11 +625,9 @@ Title changed from "Database Migrations Outside the Application".
 * {adr-042}
 * {adr-046}
 * {adr-048}
-* xref:specs/data-management-and-synthetic-test-data.adoc[Data Management and Synthetic Test Data]
 * xref:08_concepts/testing.adoc[Testing]
 * xref:08_concepts/db-migrations.adoc[Database Migrations]
 * xref:04_solution_strategy/container-image-strategy.adoc[Container Image Strategy]
-* xref:specs/lean-application-image.adoc[Lean Application Image]
 * {liquibase}
 * {iso-27002}
 * {nist-800-53}
