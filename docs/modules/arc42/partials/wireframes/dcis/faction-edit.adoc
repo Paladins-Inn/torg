@@ -1,0 +1,5 @@
+.Edit wireframe of the faction in the {dcis} module.
+[plantuml, faction-edit-wireframe]
+----
+include::image$wireframes/dcis/faction-edit.puml[]
+----

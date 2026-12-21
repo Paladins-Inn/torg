@@ -1,0 +1,5 @@
+.Edit wireframe of the user profile in the {dcis} module.
+[plantuml, user-profile-edit-wireframe]
+----
+include::image$wireframes/dcis/user-profile-edit.puml[]
+----

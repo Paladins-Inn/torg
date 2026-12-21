@@ -1,0 +1,35 @@
+= Debriefs
+include::partial$config.adoc[]
+
+include::partial$wireframes/dcis/debrief-edit.adoc[]
+
+[cols="<.<4h,^.<1a,<.<6,<.<9a", options="header", frame="topbot", grid="rows"]
+|===
+| Field | Mand. | Type | Description
+
+| ID | {mand}
+| UUID
+| Unique identifier of the debrief
+
+| Name | {mand}
+| String
+| Name of the debrief
+
+| Owner | {mand}
+| User
+| Link to the user who owns the debrief
+
+| Created | {mand}
+| DateTime
+| Date and time of the creation of the debrief
+
+| Modified | {mand}
+| DateTime
+| Date and time of the last modification of the debrief
+
+| Deleted |
+| DateTime
+| Date and time of the deletion of the debrief.
+Empty as long as the debrief is not deleted.
+
+|===

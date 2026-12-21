@@ -1,0 +1,5 @@
+.Edit wireframe of the note to operatives in the {dcis} module.
+[plantuml, notes-to-operatives-edit-wireframe]
+----
+include::image$wireframes/dcis/notes-to-operatives-edit.puml[]
+----

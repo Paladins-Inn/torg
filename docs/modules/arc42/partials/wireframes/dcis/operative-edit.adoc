@@ -1,0 +1,25 @@
+.Wireframe of the edit page of an operative in the {dcis} module.
+[plantuml, operative-edit-wireframe]
+----
+include::image$wireframes/dcis/operative-edit.puml[]
+----
+
+Read-only fields::
+* Operator ID (UUID), Player (namespace), Status, Hired (created), Last modified, and Retired.
+* No money is ever shown. The faction comes from the sidebar selection (tenant) and cannot be changed here.
+
+Rights per role::
+* Player (owner of the operative): name, description, portrait, cosm, and occupation.
+* ORGA and ADMIN: additionally XP and internal notes. A player sees XP as non-editable and does not see the internal notes.
+* Portrait: either a file upload or an external https URL, not both.
+* The internal notes are below the description.
+
+Buttons::
+* **Save** stores the changes. **Cancel** returns to the details page.
+* **Retire** sets the operative to retired, after a confirmation dialog.
+* **Pseudonymize** asks for confirmation. It replaces the namespace with `torganized-play` and the name with a pseudonym,
+  deletes the description and the portrait (an uploaded image is removed), and retires the operative.
+* Every action is also available in the REST API.
+
+Open points::
+* NAME_PATTERN currently does not allow spaces in operative names, so sample names are written "Jane-Doe".

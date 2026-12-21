@@ -1,0 +1,35 @@
+= Briefings
+include::partial$config.adoc[]
+
+include::partial$wireframes/dcis/briefing-edit.adoc[]
+
+[cols="<.<4h,^.<1a,<.<6,<.<9a", options="header", frame="topbot", grid="rows"]
+|===
+| Field | Mand. | Type | Description
+
+| ID | {mand}
+| UUID
+| Unique identifier of the briefing
+
+| Name | {mand}
+| String
+| Name of the briefing
+
+| Owner | {mand}
+| User
+| Link to the user who owns the briefing
+
+| Created | {mand}
+| DateTime
+| Date and time of the creation of the briefing
+
+| Modified | {mand}
+| DateTime
+| Date and time of the last modification of the briefing
+
+| Deleted |
+| DateTime
+| Date and time of the deletion of the briefing.
+Empty as long as the briefing is not deleted.
+
+|===

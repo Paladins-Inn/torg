@@ -1,0 +1,35 @@
+= Notes to Operatives
+include::partial$config.adoc[]
+
+include::partial$wireframes/dcis/notes-to-operatives-edit.adoc[]
+
+[cols="<.<4h,^.<1a,<.<6,<.<9a", options="header", frame="topbot", grid="rows"]
+|===
+| Field | Mand. | Type | Description
+
+| ID | {mand}
+| UUID
+| Unique identifier of the note to operatives
+
+| Name | {mand}
+| String
+| Name of the note to operatives
+
+| Owner | {mand}
+| User
+| Link to the user who owns the note to operatives
+
+| Created | {mand}
+| DateTime
+| Date and time of the creation of the note to operatives
+
+| Modified | {mand}
+| DateTime
+| Date and time of the last modification of the note to operatives
+
+| Deleted |
+| DateTime
+| Date and time of the deletion of the note to operatives.
+Empty as long as the note to operatives is not deleted.
+
+|===

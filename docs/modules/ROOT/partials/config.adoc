@@ -18,3 +18,4 @@ include::ROOT:page$_glossary.include.adoc[]
 :codex: pass:[<code>torg codex</code>]
 :dcis: pass:[<code>DCIS</code>]
 :torgen: pass:[<code>torgen</code>]
+:mand: &#10003;

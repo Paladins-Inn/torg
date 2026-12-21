@@ -1,0 +1,5 @@
+.Edit wireframe of the debrief in the {dcis} module.
+[plantuml, debrief-edit-wireframe]
+----
+include::image$wireframes/dcis/debrief-edit.puml[]
+----

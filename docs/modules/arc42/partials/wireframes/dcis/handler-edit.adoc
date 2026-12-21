@@ -1,0 +1,5 @@
+.Edit wireframe of the handler in the {dcis} module.
+[plantuml, handler-edit-wireframe]
+----
+include::image$wireframes/dcis/handler-edit.puml[]
+----

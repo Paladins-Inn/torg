@@ -1,0 +1,22 @@
+.Wireframe of the list page of operatives in the {dcis} module.
+[plantuml, operative-list-wireframe]
+----
+include::image$wireframes/dcis/operative-list.puml[]
+----
+
+Public page::
+* The page is public (anonymous, read-only). Creating operatives requires a login.
+* The list is scoped to the faction selected in the sidebar (tenant). There is no faction filter.
+* Sidebar: anonymous variant with faction and language select boxes (language: English (UK), Deutsch, Français, Español).
+
+Tiles::
+* Each tile shows the portrait thumbnail, name, clearance, cosm, and occupation. The tile is plain text and a link to the details page.
+* The clearance is derived from the XP. Cosm and clearance are shown with their translated display names.
+
+Filter and paging::
+* Filters: name (text), cosm (dropdown), clearance (dropdown), and include retired (checkbox, default off).
+* HTMX loads and updates the results: a search replaces the tile area without a full page reload.
+* The result is paged with Previous and Next. The page starts with the unfiltered first page.
+
+Open points::
+* NAME_PATTERN currently does not allow spaces in operative names, so sample names are written "Jane-Doe".

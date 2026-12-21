@@ -22,7 +22,7 @@ include::partial$config.adoc[]
 
 == Context
 
-The DCIS wireframe `operator-details.puml` did not match the `Operative` model of {adr-033}. {adr-033} allowed players
+The operative did not match the `Operative` model of {adr-033}. {adr-033} allowed players
 to change only the name of their operative and treated deleting as removing the row. The DCIS now gets a UI and a REST
 API ({adr-043}) and needs a richer profile, clear edit rights and a deletion that respects the data protection concept.
 

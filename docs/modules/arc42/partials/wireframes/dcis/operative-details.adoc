@@ -1,0 +1,32 @@
+.Wireframe of the details page of an operative in the {dcis} module.
+[plantuml, operative-details-wireframe]
+----
+include::image$wireframes/dcis/operative-details.puml[]
+----
+
+Read-only page::
+* All fields are plain text, there are no inputs and no action buttons. Editing is on the edit page (signed in).
+* Operator ID is the UUID of the entity.
+* XP is shown with the clearance in brackets, e.g. "10 (α - Alpha)".
+* Status is Active or Retired. Retired shows the retirement date, otherwise "—".
+* Hired = created, Last modified = modified, Retired = deleted timestamp.
+* No Faction field: the faction comes from the sidebar selection (tenant). No money is ever shown.
+* Cosm and Status are shown with their translated display names.
+* "Internal notes" is <b>visible to ORGA/ADMIN only</b> and is not rendered for anonymous users. It is drawn greyed here for documentation only.
+* Sidebar: anonymous variant with faction and language select boxes (language: English (UK), Deutsch, Français, Español).
+
+Missions::
+Missions are official Torganized Play campain missions.
+* Rated is a mark if the results are considered for the shared campaign.
+* The success rating is assigned by the handler to the mission or incident given the default Torg success rating.
+* The handler's notes are read only and taken from the mission/incident report.
+* [Mission title] is a link to the official briefing.
+* [Mission date] is a link to the debriefing of the mission by the handler.
+* [Handlers name] is a link to the handler's profile.
+
+Incidents::
+  Incidents are external games that have no official mission briefing. They are reported by the handler.</i>
+* [Incident title] is a link to the handler's incident report.
+
+Open points::
+* NAME_PATTERN currently does not allow spaces in operative names, so sample names are written "Jane-Doe".

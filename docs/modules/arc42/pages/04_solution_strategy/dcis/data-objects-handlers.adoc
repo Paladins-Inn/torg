@@ -1,0 +1,35 @@
+= Handlers
+include::partial$config.adoc[]
+
+include::partial$wireframes/dcis/handler-edit.adoc[]
+
+[cols="<.<4h,^.<1a,<.<6,<.<9a", options="header", frame="topbot", grid="rows"]
+|===
+| Field | Mand. | Type | Description
+
+| ID | {mand}
+| UUID
+| Unique identifier of the handler
+
+| Name | {mand}
+| String
+| Name of the handler
+
+| Owner | {mand}
+| User
+| Link to the user who owns the handler
+
+| Created | {mand}
+| DateTime
+| Date and time of the creation of the handler
+
+| Modified | {mand}
+| DateTime
+| Date and time of the last modification of the handler
+
+| Deleted |
+| DateTime
+| Date and time of the deletion of the handler.
+Empty as long as the handler is not deleted.
+
+|===

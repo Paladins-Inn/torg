@@ -1,0 +1,82 @@
+= Operatives
+include::partial$config.adoc[]
+
+include::partial$wireframes/dcis/operative-edit.adoc[]
+
+[cols="<.<4h,^.<1a,<.<6,<.<9a", options="header", frame="topbot", grid="rows"]
+|===
+| Field | Mand. | Type | Description
+
+| UUID | {mand}
+| UUID
+| Unique identifier of the operative
+
+| Name | {mand}
+| String
+| Name of the operative
+
+| Cosm | {mand}
+| cosm-slug
+| The cosm this operative belongs to.
+`cosm-slug` is the {codex} cosm-slug, which is a unique identifier of a cosm.
+
+| Faction | {mand}
+| faction-slug
+| The faction this operative belongs to.
+
+| Occupation |
+| String
+| The occupation of the operative.
+A short name or description of the normal role of the operative in the teams he is assigned to.
+
+| Description |
+| Text
+| Description of the operative
+
+| Portrait |
+| Image
+| Portrait of the operative.
+A reference of an image file.
+
+| XP | {mand}
+| Positive Integer
+| Experience points of the operative.
+Will be used to calculate the `clearance level` of the operative.
+
+| Status | {mand}
+| Enum: `active`, `inactive`, `retired`
+| Status of the operative.
+
+| Creation Date | {mand}
+| DateTime
+| Date and time of the creation of the operative.
+Will be displayed as `hired date` in the UI.
+
+| Modification Date | {mand}
+| DateTime
+| Date and time of the last modification of the operative.
+
+| Deletion Date |
+| DateTime
+| Date and time of the deletion of the operative.
+Will be displayed as `retired date` in the UI.
+
+| Internal Notes |
+| Text
+| Internal notes about the operative.
+Will only be visible to users with roles `admin` or `orga`.
+
+| Missions |
+| Set<Briefings>
+| List of missions the operative is assigned to or took part in.
+
+| Incidents |
+| Set<Report>
+| List of incidents the operative was involved in.
+Incidents are the reports the operative was involved with.
+
+| Arbitrations |
+| Set<Arbitrations>
+| List of arbitrations the operative was part of.
+
+|===

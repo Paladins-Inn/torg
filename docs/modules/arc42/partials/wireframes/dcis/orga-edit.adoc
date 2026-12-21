@@ -1,0 +1,5 @@
+.Edit wireframe of the orga in the {dcis} module.
+[plantuml, orga-edit-wireframe]
+----
+include::image$wireframes/dcis/orga-edit.puml[]
+----

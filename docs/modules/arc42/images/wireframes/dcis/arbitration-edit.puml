@@ -1,0 +1,11 @@
+' Copyright (c) 2026 Roland T. Lichti
+' SPDX-License-Identifier: AGPL-3.0-or-later
+' Wireframe: DCIS - Arbitrations (edit)
+' Placeholder: the wireframe is not drawn yet.
+@startsalt
+title DCIS - Arbitrations (edit)
+{+
+  .
+  !include fragments/footer.iuml
+}
+@endsalt

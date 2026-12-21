@@ -62,32 +62,7 @@ title DCIS - Operative Edit (desktop, signed in)
     {
       [Save] | [Cancel] | [Retire] | [Pseudonymize]
     }
-    --
-    {
-      <&document> <u>Impressum</u> | <&document> <u>Data Protection</u> | <&document> <u>Terms and Conditions</u> | . | <i>With permission of Ulisses Spiele. Torg and Torg: Eternity are trademarks of Ulisses Medien und Spiele Distributions GmbH.</i>
-    }
+    !include fragments/footer.iuml
   }
 }
-legend left
-  Notes for the implementation
-  ----
-  <b>Read-only fields</b>
-  * Operator ID (UUID), Player (namespace), Status, Hired (created), Last modified, Retired.
-  * Money is never shown. The faction comes from the sidebar selection (tenant) and cannot be changed here.
-
-  <b>Rights per role</b>
-  * Player (owner of the operative): name, description, portrait, cosm, occupation.
-  * ORGA/ADMIN: additionally XP and internal notes.
-  * Portrait: either a file upload or an external https URL (one of both). The notes are below the description.
-
-  <b>Buttons</b>
-  * Save stores the changes, Cancel returns to the detail page.
-  * Retire sets the operative retired (confirmation dialog).
-  * Pseudonymize (confirmation dialog): replaces the namespace by torganized-play, the name by a pseudonym,
-    deletes description and portrait (an uploaded image is removed); the operative is retired.
-  * Every action is also available in the REST API.
-
-  <b>Open points</b>
-  * NAME_PATTERN currently does not allow spaces in operative names, so sample names are written "Jane-Doe".
-endlegend
 @endsalt

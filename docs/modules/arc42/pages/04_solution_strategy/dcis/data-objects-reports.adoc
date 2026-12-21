@@ -1,0 +1,35 @@
+= Reports
+include::partial$config.adoc[]
+
+include::partial$wireframes/dcis/report-edit.adoc[]
+
+[cols="<.<4h,^.<1a,<.<6,<.<9a", options="header", frame="topbot", grid="rows"]
+|===
+| Field | Mand. | Type | Description
+
+| ID | {mand}
+| UUID
+| Unique identifier of the report
+
+| Name | {mand}
+| String
+| Name of the report
+
+| Owner | {mand}
+| User
+| Link to the user who owns the report
+
+| Created | {mand}
+| DateTime
+| Date and time of the creation of the report
+
+| Modified | {mand}
+| DateTime
+| Date and time of the last modification of the report
+
+| Deleted |
+| DateTime
+| Date and time of the deletion of the report.
+Empty as long as the report is not deleted.
+
+|===

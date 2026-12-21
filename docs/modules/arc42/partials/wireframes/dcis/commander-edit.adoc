@@ -1,0 +1,5 @@
+.Edit wireframe of the commander in the {dcis} module.
+[plantuml, commander-edit-wireframe]
+----
+include::image$wireframes/dcis/commander-edit.puml[]
+----

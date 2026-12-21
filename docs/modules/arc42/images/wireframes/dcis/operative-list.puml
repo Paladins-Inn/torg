@@ -85,27 +85,7 @@ title DCIS - Operative List (desktop, anonymous)
     }
     .
       { [<&chevron-left> Previous] | Page 1 of 3 | [Next <&chevron-right>] }
-    --
-    {
-      <&document> <u>Impressum</u> | <&document> <u>Data Protection</u> | <&document> <u>Terms and Conditions</u> | . | <i>With permission of Ulisses Spiele. Torg and Torg: Eternity are trademarks of Ulisses Medien und Spiele Distributions GmbH.</i>
-    }
+    !include fragments/footer.iuml
   }
 }
-legend left
-  Notes for the implementation
-  ----
-  <b>Tiles</b>
-  * Each tile (portrait thumbnail, name, clearance, cosm, occupation) is plain text and a link to the detail page.
-  * Clearance is derived from the XP; cosm and clearance are shown with their translated display names.
-
-  <b>Filter and list</b>
-  * The list is scoped to the faction selected in the sidebar (tenant). There is no faction filter.
-  * Filters: name (text), cosm (dropdown), clearance (dropdown), include retired (checkbox, default off).
-  * Results are loaded and updated via HTMX (search replaces the tile area, no full page reload).
-  * The result is paged (Previous / Next). The page starts with the unfiltered first page.
-  * The page is public (anonymous, read-only); creating operatives requires login.
-
-  <b>Open points</b>
-  * NAME_PATTERN currently does not allow spaces in operative names, so sample names are written "Jane-Doe".
-endlegend
 @endsalt
