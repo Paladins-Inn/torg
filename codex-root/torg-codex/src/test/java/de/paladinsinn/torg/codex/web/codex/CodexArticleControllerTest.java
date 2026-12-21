@@ -72,6 +72,18 @@ class CodexArticleControllerTest {
                 .counter()).isNull();
     }
 
+    @Test
+    void anArticleWithoutVariantInTheSessionLanguageIsShownInEnglish() throws Exception {
+        String english = mockMvc.perform(get("/articles/credits")).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        String german = mockMvc.perform(get("/articles/credits").locale(java.util.Locale.GERMAN))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+
+        assertThat(german).contains("<article");
+        assertThat(german.substring(german.indexOf("<article"), german.indexOf("</article>")))
+                .isEqualTo(english.substring(english.indexOf("<article"), english.indexOf("</article>")));
+    }
+
     private double articleViews(final String slug) {
         Counter counter = meterRegistry.find(ArticleViewObservabilityAdapter.VIEW_COUNTER).tag("slug", slug).counter();
         return counter == null ? 0 : counter.count();

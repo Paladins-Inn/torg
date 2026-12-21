@@ -29,7 +29,7 @@ package "codex-root (aggregator)" {
 package "Shared Core Libraries" {
   [torg-domain] as kernel
   [torg-application] as imageApplication
-  [torg-images] as imageAdapter
+  [torg-content] as imageAdapter
   [torg-observability] as observability
 }
 
@@ -137,7 +137,7 @@ The following table describes these modules and the related building blocks.
 | Independent self-contained system for the operatives of Torganized Play, with its own database. It uses no module of
   the Torg Codex; the shared vocabulary comes from the Torg rules kernel in `torg-domain` ({adr-033}). The module `dcis`
   now provides a multi-tenant web UI (`dcis.web`, JTE) and a REST API (`dcis.api`); each faction is a tenant
-  ({adr-043}). The module uses `torg-application`, `torg-images`, `torg-i18n`, and `torg-observability`. In addition,
+  ({adr-043}). The module uses `torg-application`, `torg-content`, `torg-i18n`, and `torg-observability`. In addition,
   the system has the modules `dcis-data-schema`, `dcis-data-test`, and `dcis-data-open` in `torg-data/` and
   `dcis-data-closed` ({adr-047}). See xref:05_building_block_view/level1/dcis/index.adoc[].
 | Java 25, Spring Boot 4, JPA, Liquibase, JTE, Bootstrap 5, htmx
@@ -152,7 +152,7 @@ The following table describes these modules and the related building blocks.
 
 3+h| Level 1: Shared Core Adapters and Test Support ({adr-022}, {adr-042}, {adr-044})
 
-| [[bb-torg-images,torg-images]] **core-root: torg-images**
+| [[bb-torg-content,torg-content]] **core-root: torg-content**
 | Shared image function (hexagonal adapter): JPA entity `ImageEntity` (table `torg_image`), persistence adapter,
   `ImageController` (`GET /images/+{id}+`, upload as multipart), and Liquibase changelog. The auto-configuration
   `TorgImagesAutoConfiguration` adds the module to an application.

@@ -1,0 +1,105 @@
+:adr-title: Shared File-based Articles
+:adr-state: Accepted
+:adr-date: 2026-12-21
+:adr-expires: ./.
+:adr-author: klenkes74
+:adr-body: klenkes74
+:adr-seq: 054
+:adr-short: ADR-{adr-seq}
+= {adr-short} -- {adr-title}
+include::partial$config.adoc[]
+
+[cols="<.<8h,<.<12a", frame="topbot", grid="rows"]
+|===
+| ADR | {adr-short}
+| Title | {adr-title}
+| State | {adr-state}
+| Author | {adr-author}
+| Decision Body | {adr-body}
+| Valid from | {adr-date}
+| Expires | {adr-expires}
+|===
+
+== Context
+
+The Torg Codex serves fixed texts, such as the imprint, as Markdown files ({adr-045}). The DCIS needs the same
+texts, and the planned Torgen application will need them too. The code that reads, parses, and finds the files lives
+in `torg-codex` and `codex-application`, so another application cannot use it. A copy in every application would
+drift apart, and so would the templates that show an article.
+
+== Decision
+
+. **One method for all applications.** `torg-codex`, `dcis`, and later Torgen read and show articles with the same
+  code. An article is a file `<slug>.md` with a YAML front matter, as {adr-045} defines it. The file format, the
+  duplicate checks, and the reader URL `/articles/<slug>` do not change.
+. **Hexagonal split** ({adr-005}, {adr-033}).
+  * `torg-domain`: the record `Article` (`id`, `slug`, `title`, `text`).
+  * `torg-application`: the driving port `ArticleQuery`, the driven ports `ArticleRepositoryPort` and
+    `ArticleViewObserver`, and the service `ArticleQueryService`, in the package `de.paladinsinn.torg.core.application.article`.
+  * `torg-content`: the adapter module with the front matter parser, the repository over the class path and a
+    directory, the renderer for plain Markdown, and the shared JTE fragment, in the package
+    `de.paladinsinn.torg.core.content.article`. It is auto-configured via `TorgArticlesAutoConfiguration`. The module
+    is the former `torg-images` ({adr-042}): both functions are content that every application shows, so they share
+    one module with one auto-configuration each. The Liquibase changelog directory `db/changelog/torg-images/` and
+    the labels of its changesets keep their names, because applied changesets are immutable ({adr-047}).
+. **Where the files live.** Every application keeps its own articles in `articles/` on its class path. A directory
+  that the property `torg.articles.location` names adds further articles, for example the mounted data image
+  ({adr-046}). The application merges both sources in memory; a duplicate slug or id fails at startup.
+  `torg-codex` keeps its property `torg.codex.articles.location` as an alias of `torg.articles.location`, so that
+  existing deployments need no change.
+. **Languages.** An article MAY exist in several languages as files `<slug>.md` (English, the default) and
+  `<slug>.<lang>.md`, for example `imprint.de.md`. The reader URL stays `/articles/<slug>`. The repository chooses the
+  file `<slug>.<lang>.md` when the language of the session is not English and that variant exists; otherwise it
+  chooses `<slug>.md`. A variant needs a default file with the same slug and the same `id` in its front matter, and
+  the duplicate checks cover slug and `id` per language. A suffix that is no ISO 639 language code belongs to the
+  slug. A variant without a default file, or with another `id`, fails at startup. The application passes the language
+  of the session to `ArticleQuery`.
+. **Rendering stays with the application.** The Torg markup pipeline ({adr-016}) is used by many functions of the
+  Torg Codex: catalog texts, table cells, attribute groups, and the Discord output. It stays in `codex-domain` and
+  is not moved. `torg-content` has a small renderer of its own for the DCIS and Torgen. It uses the same libraries
+  as the last two stages of that pipeline ({adr-010}): flexmark-java with the CommonMark emulation profile, then the
+  OWASP HTML sanitizer. It has no game tokens, entity references, and censoring. The Torg Codex passes the result of
+  its own pipeline and its censoring ({adr-019}) to the shared fragment.
+. **One template for the article.** The fragment `torg/articles/article.jte` shows breadcrumb, title, and the already
+  sanitized content. Each application keeps its own page that includes the fragment in its layout, because the layouts
+  differ. The template source lives in `torg-content` below `src/main/resources/torg-jte/`. Each application
+  copies it into a JTE source directory in the phase `initialize` and generates its templates from there ({adr-020}).
+  JTE compiles a template call against a template source, so a compiled class in a library is not enough. The build
+  copies the source from the module and does not unpack the JAR, because Maven cannot unpack a reactor artifact before
+  the phase `package`.
+. **Views are observable per application.** `ArticleViewObserver` stays a port. The Torg Codex keeps its counter
+  `torg.codex.article.views` ({adr-045}); the DCIS reports no views at first.
+. **Dependency rules.** `torg-content` MUST NOT depend on any `codex*` or `dcis-*` module. The applications MUST NOT
+  copy the shared code or the shared template source; the build step above is no copy in the repository.
+
+== Consequences
+
+* A new application shows its imprint with one dependency, one page, and one Markdown file.
+* A change of the article format or of the fragment applies to all applications at once. Changes need tests in
+  `torg-content` only; the applications test their own page and link ({adr-022}).
+* The applications that use the shared template need the copy step in their build.
+* Existing identifiers do not change: `ArticleQuery` and the other types only move to another package, and the
+  Codex API keeps its paths, DTOs, and ids ({adr-045}).
+* The DCIS needs public access to `/articles/**` and its own imprint text in each supported language.
+
+== Changelog
+
+The following table lists the changes of this ADR ({adr-001}).
+
+.Changes of ADR-054
+[cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Date | Change
+| 2026-12-21
+| Decision accepted.
+| 2026-12-21
+| The adapter lives in `torg-content`, the former `torg-images`. Articles have language variants `<slug>.<lang>.md`.
+|===
+
+== Further Reading
+
+* {adr-045}
+* {adr-033}
+* {adr-042}
+
+<<<

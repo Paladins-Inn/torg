@@ -43,6 +43,6 @@ copy_changelogs() {
 }
 
 copy_changelogs "${MODULE}"
-copy_changelogs "${ROOT}/core-root/torg-images"
+copy_changelogs "${ROOT}/core-root/torg-content"
 
 echo "Staged ${CONTEXT} ($(find "${CONTEXT}" -type f | wc -l) files)"

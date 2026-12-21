@@ -5,7 +5,7 @@
 # init container, before the new application version starts (ADR-011, arc42 chapter 7).
 #
 # Build context: the assembled changelog bundle codex-root/codex-data/target/db-updater, after
-#   ./mvnw -pl :codex-data-schema,:codex-data-open,:torg-images -am package
+#   ./mvnw -pl :codex-data-schema,:codex-data-open,:torg-content -am package
 #   codex-root/codex-data/src/main/docker/assemble-changelog-bundle.sh [--closed <codex-data-closed resources>]
 #   docker build -f codex-root/codex-data/src/main/docker/Dockerfile codex-root/codex-data/target/db-updater
 #

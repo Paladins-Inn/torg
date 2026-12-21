@@ -112,6 +112,8 @@ The following table lists the changes of this ADR ({adr-001}).
 |===
 | Date | Change
 | 2026-12-21
+| The code that reads and shows articles is shared with the DCIS and Torgen ({adr-054}). `torg-content` replaces `ClassPathArticleRepository` and the parser of `torg-codex`; the property `torg.codex.articles.location` stays as an alias.
+| 2026-12-21
 | Removed statements about the state of the implementation; the ADR records the decision only.
 | 2026-12-16
 | Project owner decision ({adr-047}, option C3): the databases are rebuilt from the new chain. The baseline never

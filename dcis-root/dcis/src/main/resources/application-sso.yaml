@@ -8,7 +8,10 @@ spring:
             provider: sso
             client-id: ${SSO_CLIENT_ID}
             client-secret: ${SSO_CLIENT_SECRET}
-            scope: ${SSO_SCOPES:openid,profile,email}
+            scope:
+            - openid
+            - profile
+            - email
             authorization-grant-type: authorization_code
             client-authentication-method: client_secret_post
         provider:

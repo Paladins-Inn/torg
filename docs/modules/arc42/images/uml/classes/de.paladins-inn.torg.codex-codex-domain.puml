@@ -21,21 +21,6 @@ enum AccessDecision {
 }
 
 
-class Article {
-	{field} -id : UUID
-	{field} -slug : String
-	{field} -text : String
-	{field} -title : String
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method} +id () : UUID
-	{method} +slug () : String
-	{method} +text () : String
-	{method} +title () : String
-	{method} +toString () : String
-}
-
-
 class AttributeField {
 	{field} -label : String
 	{field} -renderAsLink : boolean

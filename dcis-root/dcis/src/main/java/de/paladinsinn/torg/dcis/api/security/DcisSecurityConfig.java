@@ -67,12 +67,13 @@ public class DcisSecurityConfig {
     static final String FACTION_SELECTION = "/faction";
 
     /**
-     * Root, list, read-only detail pages, and the history fragment (ADR-053) of the UI. The tenant is never part of a URL (ADR-043); the registration
-     * page {@code /operative/new} is not public.
+     * Root, list, read-only detail pages, the history fragment (ADR-053), and the file-based articles (ADR-054) of
+     * the UI. The tenant is never part of a URL (ADR-043); the registration page {@code /operative/new} is not public.
      */
     static final String[] PUBLIC_PAGES = {
         "/", "/operative", "/operative/", "/operative/{id:[0-9a-fA-F-]{36}}",
-        "/operative/{id:[0-9a-fA-F-]{36}}/history", "/factions", "/factions/", "/factions/*", "/factions/*/history"
+        "/operative/{id:[0-9a-fA-F-]{36}}/history", "/factions", "/factions/", "/factions/*", "/factions/*/history",
+        "/articles/*"
     };
 
     /** The form to create a faction: below {@code /factions/*}, but not public. */

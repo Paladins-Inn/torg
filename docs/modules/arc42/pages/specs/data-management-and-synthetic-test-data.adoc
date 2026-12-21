@@ -77,7 +77,7 @@ The work fails, even if it technically works, if one of these happens:
   changesets of the new chain are immutable again.
 * No changeset of the new chain has a `MARK_RAN` precondition or a `sqlCheck` on an old changeset. All changesets run
   on an empty database.
-* `torg_image` stays with the changelog of `torg-images`, which is not squashed.
+* `torg_image` stays with the changelog of `torg-content`, which is not squashed.
 * Maven 3 resolves an attached artifact with a custom classifier of a reactor module only after `package`. Only the
   standard `test-jar` resolves to `target/test-classes` in earlier phases. A spike on 2026-12-16 confirmed this with
   Maven 3.9.14.
@@ -259,11 +259,11 @@ openImage <-- closedImage : FROM
   {adr-047}. The rule follows `OwnedProducts`, the censoring, and {adr-019}.
 * **Files of the new chain.** The new chain consists of these changesets:
 ** `codex-data-schema`: `2026-12-17-001-baseline.yaml` (with `.sql`). The schema master also includes the changelog of
-   `torg-images`.
+   `torg-content`.
 ** `codex-data-open`: `2026-12-17-003-migrate.yaml`, the open loads.
 ** `codex-data-closed`: `2026-12-17-004-migrate.yaml` (the closed loads), `2026-12-17-005-migrate.yaml` (the full
    text of censored open values), and `2026-12-17-006-migrate.yaml` (the full content of the teaser rows).
-** Masters: `codex-schema.changelog-master.yaml` (baseline and `torg-images`),
+** Masters: `codex-schema.changelog-master.yaml` (baseline and `torg-content`),
    `codex-open.changelog-master.yaml` (schema and `003`), and `codex-closed.changelog-master.yaml` (schema and `003`
    to `006`).
 * **One file per table.** The closed data is one load file for each table, not one directory for each publication. The
@@ -278,7 +278,7 @@ openImage <-- closedImage : FROM
   `ProseListToMarkdownChange` are removed. Their tests stay until the project owner has approved the list in the
   section "Tests to Move or Convert".
 * **Schema master.** `<system>-data-schema` provides a master changelog with the baseline and the later schema changesets
-  in their order. The changelog of `torg-images` stays included.
+  in their order. The changelog of `torg-content` stays included.
 * **Variant masters.** Each variant module has its own master changelog. It includes the schema master completely and
   in the same order, followed by its own data changesets. A master changelog contains no changesets, so its file
   name may differ between the variants.
@@ -291,7 +291,7 @@ openImage <-- closedImage : FROM
 * **Proof.** The implementation runs the new chain against an empty database. The scope checks count the rows of the
   distributed tables, split into open and closed. No check compares the data byte for byte with the old production
   database.
-* **Core module changelogs.** The schema master includes the changelogs of shared core modules, today `torg-images`.
+* **Core module changelogs.** The schema master includes the changelogs of shared core modules, today `torg-content`.
   The schema image bundles them together with the changelogs of `<system>-data-schema`.
 * **Synthetic data at the end.** The test master appends the synthetic data after the last schema changeset, in the
   final schema.

@@ -84,10 +84,10 @@ class DcisArchitectureTest {
     void transactionsAreOnlyDemarcatedInPersistence() {
         // The shared image function owns the transactions of its own persistence adapter (ADR-042).
         noMethods().that().areDeclaredInClassesThat()
-                .resideOutsideOfPackages("de.paladinsinn.torg.dcis.data..", "de.paladinsinn.torg.core.images..")
+                .resideOutsideOfPackages("de.paladinsinn.torg.dcis.data..", "de.paladinsinn.torg.core.content.image..")
                 .should().beAnnotatedWith(Transactional.class)
                 .check(CLASSES);
-        noClasses().that().resideOutsideOfPackages("de.paladinsinn.torg.dcis.data..", "de.paladinsinn.torg.core.images..")
+        noClasses().that().resideOutsideOfPackages("de.paladinsinn.torg.dcis.data..", "de.paladinsinn.torg.core.content.image..")
                 .should().beAnnotatedWith(Transactional.class)
                 .check(CLASSES);
     }

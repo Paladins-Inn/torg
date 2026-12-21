@@ -20,7 +20,7 @@ package "core-root (aggregator)" {
   [torg-core-bom] as bom
   [torg-domain] as domain
   [torg-application] as application
-  [torg-images] as images
+  [torg-content] as images
   [torg-i18n] as i18n
   [torg-observability] as observability
   [torg-test-support] as testSupport <<test scope only>>
@@ -72,12 +72,16 @@ The following table describes these modules.
   manage image upload, retrieval, and deletion. `ImageUrls` builds image URLs ({adr-042}).
 | Java 25, Spring Context
 
-| **torg-images**
-| Shared image adapter with `ImageController`, the JPA entity `ImageEntity`, its repository, and a MapStruct mapper.
+| **torg-content**
+| Shared content adapter with two functions.
+  The image function has `ImageController`, the JPA entity `ImageEntity`, its repository, and a MapStruct mapper.
   `JpaImagePersistenceAdapter` implements the image persistence port.
   `TorgImagesAutoConfiguration` wires the image function into an application ({adr-042}).
   Its Liquibase changelog creates `torg_image` in that application's schema.
-| Java 25, Spring Web, Spring Data JPA, MapStruct, Liquibase, PostgreSQL
+  The article function has `ArticleFileParser`, `ClassPathArticleRepository` with language variants
+  `<slug>.<lang>.md`, `ArticleRenderer`, and the shared JTE template source `torg/articles/article.jte`.
+  `TorgArticlesAutoConfiguration` wires it into an application ({adr-054}).
+| Java 25, Spring Web, Spring Data JPA, MapStruct, Liquibase, PostgreSQL, flexmark-java, OWASP HTML Sanitizer
 
 | **torg-i18n**
 | Locale resolution and JTE localisation through `MessageLocalizer` and `SlugLabels`.

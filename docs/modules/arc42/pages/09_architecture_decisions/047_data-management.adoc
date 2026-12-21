@@ -57,7 +57,7 @@ example `db/changelog/2026-12-13-001-expand.yaml` or `db/load/torg-data-load.yam
 name the classes by their fully qualified names.
 
 All tables of a system and the tables of Liquibase live in the PostgreSQL schema `public`. Both the Torg Codex and
-DCIS include the changelog of `torg-images` ({adr-042}), so its changesets cannot name the schema of one system.
+DCIS include the changelog of `torg-content` ({adr-042}), so its changesets cannot name the schema of one system.
 Liquibase does not include labels in the checksum of a changeset. Liquibase 5 does not create a missing schema, not
 even for its own tables. A database does not record which version of a data module it has received.
 
@@ -208,7 +208,7 @@ The following table compares the options for setting the schema of a system.
 | N1: Schema in the changesets
 | Every changeset names the schema (`schemaName` or qualified names), and every JPA entity has
 `@Table(schema = ...)`.
-| Rejected. The Torg Codex and DCIS share the changelog of `torg-images`, so it cannot name one schema. The checksums
+| Rejected. The Torg Codex and DCIS share the changelog of `torg-content`, so it cannot name one schema. The checksums
 of the applied DCIS changesets would change.
 
 | N2: Schema from the configuration
@@ -252,7 +252,7 @@ tests set the schema in their configuration.
   coincidental common phrases, and each entry states why the phrase is not a quote. The allowlist MUST NOT contain real
   quotes from protected publications.
 . **Changeset author.** Every changeset of every system has the author `paladins-inn`: the schema, the open, the
-  closed, and the test data of the Torg Codex, of DCIS, and of Torgen, and the changelog of `torg-images`. The data
+  closed, and the test data of the Torg Codex, of DCIS, and of Torgen, and the changelog of `torg-content`. The data
   generator of `torg-data-closed` writes this author, too.
 . **Rebuild before the first release.** Until the first productive release, the databases were rebuilt from empty
   schemas, and changesets could change, including their identity (file, `id`, and author). This exception is
@@ -260,7 +260,7 @@ tests set the schema in their configuration.
   time. Since then, every applied changeset is immutable without exception.
 . **Schema baseline.** The schema of the Torg Codex is squashed into one new changeset in `codex-data-schema`,
   `db/changelog/2026-12-17-001-baseline.yaml` (with a `.sql` file). It is generated from the
-  schema of the production database. It excludes `torg_image`, which stays with the changelog of `torg-images`
+  schema of the production database. It excludes `torg_image`, which stays with the changelog of `torg-content`
   ({adr-042}), the tables of Liquibase, and `torg_article`. The schema of DCIS is squashed the same way into
   `db/changelog/2026-12-17-001-baseline.yaml` (with a `.sql` file) in `dcis-data-schema`. It
   creates the schema that the old DCIS chain built and excludes `torg_image` and the tables of Liquibase. DCIS was
@@ -292,12 +292,12 @@ tests set the schema in their configuration.
   Everything else is closed data and lives in `<system>-data-closed`. The following table gives the rule for every
   kind of row.
 . **Files of the new chain.** The chain has these changesets: `2026-12-17-001-baseline.yaml` in
-  `codex-data-schema`, the `torg-images` include in `codex-data-schema`, `2026-12-17-003-migrate.yaml` (open loads)
+  `codex-data-schema`, the `torg-content` include in `codex-data-schema`, `2026-12-17-003-migrate.yaml` (open loads)
   in `codex-data-open`, and `2026-12-17-004-migrate.yaml` (closed loads), `2026-12-17-005-migrate.yaml` (full text
   of censored open values) in `codex-data-closed`. The masters are
-  `codex-schema.changelog-master.yaml` (baseline and `torg-images`), `codex-open.changelog-master.yaml` (schema
+  `codex-schema.changelog-master.yaml` (baseline and `torg-content`), `codex-open.changelog-master.yaml` (schema
   and `003`), and `codex-closed.changelog-master.yaml` (the open master, `004`, and `005`). The DCIS chain has
-  `2026-12-17-001-baseline.yaml` and the `torg-images` include in `dcis-data-schema`. Its schema master is
+  `2026-12-17-001-baseline.yaml` and the `torg-content` include in `dcis-data-schema`. Its schema master is
   `dcis-schema.changelog-master.yaml`.
 . **One file per table.** The closed data is one load file for each table, not one directory for each publication.
   The export does not record from which publication a row came, and many rows belong to several publications.
@@ -381,7 +381,7 @@ threat tables.
 . **One schema per system.** All database objects of a system MUST live in a PostgreSQL schema of its own: `codex`
   for the Torg Codex, `dcis` for DCIS, and `torgen` for Torgen. No object lives in the schema `public`.
   The table `torg_image` of the shared image function ({adr-042}) lives in the schema of the application whose master
-  includes the changelog of `torg-images`.
+  includes the changelog of `torg-content`.
 . **Liquibase tables in the schema.** The tables `DATABASECHANGELOG` and `DATABASECHANGELOGLOCK` of a system live in
   its schema. The Liquibase settings `defaultSchemaName` and `liquibaseSchemaName` both name the schema of the system.
 . **Schema from the configuration.** Changesets and the SQL of the schema baseline MUST NOT name a schema: they use
@@ -511,12 +511,12 @@ job ..> closedImage : /data (closed)
   {adr-039}, {adr-046}, {adr-048}, and the concepts xref:08_concepts/db-migrations.adoc[Database Migrations] and
   xref:08_concepts/data-protection.adoc[Data Protection] follow this decision.
 * Developers without access to `torg-data-closed` run the applications locally with the open data.
-* The same changelog of `torg-images` creates `torg_image` in the schema `codex` or `dcis`, depending on the
+* The same changelog of `torg-content` creates `torg_image` in the schema `codex` or `dcis`, depending on the
   configuration of the database updater.
 * The checksums of the applied DCIS changesets stay the same: the changesets name no schema, and Liquibase does not
   include labels in the checksum. The files of the changesets change once when they get their labels, so the SHA-256
   manifests of the changelog guards change once. The project owner approved this one-time change of the applied
-  changeset files of DCIS and `torg-images` on 2026-12-16. Their file, `id`, and author stay the same.
+  changeset files of DCIS and `torg-content` on 2026-12-16. Their file, `id`, and author stay the same.
 * An application fails at startup if its tables are not in its configured schema, because Hibernate validates the
   schema (`ddl-auto: validate`).
 * The column `TAG` of `DATABASECHANGELOG` shows which version of each data module a database has received. Every
@@ -566,7 +566,7 @@ replaces S2), and the public data modules move into the aggregator `torg-data/` 
 has the schema version, and the schema version no longer equals the application version. The schema tag changeset
 keeps its file and id, and the DCIS schema labels become `dcis-data-schema-2.0.0`.
 | 2026-12-16
-| Project owner decision: the applied changesets of DCIS and `torg-images` get their version labels once, which
+| Project owner decision: the applied changesets of DCIS and `torg-content` get their version labels once, which
 changes their files but not their checksums. The protected changesets of `codex-data-closed` carry labels too, the
 generator writes them, and each closed master ends with the version tag of its module.
 | 2026-12-16

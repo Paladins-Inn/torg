@@ -29,6 +29,29 @@ class ApiExceptionHandler {
 }
 
 
+class ArticlePagesController {
+	{field} {static} +ARTICLES : String
+	{field} {static} -VIEW : String
+	{field} {static} -VIEW_ERROR : String
+	{field} -articles : ArticleQuery
+	{field} -callers : OperativeCallerFactory
+	{field} -renderer : ArticleRenderer
+	{method} +article ( slug : String , locale : Locale , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+}
+
+
+class ArticleView {
+	{field} -html : String
+	{field} -title : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +frame () : Frame
+	{method} +hashCode () : int
+	{method} +html () : String
+	{method} +title () : String
+	{method} +toString () : String
+}
+
+
 class CatalogProperties {
 	{field} +cosms : List
 	{field} +defaultFaction : String
@@ -168,6 +191,14 @@ class DetailView {
 	{method} +status () : String
 	{method} +toString () : String
 	{method} +xp () : String
+}
+
+
+class EnglishHistoryTextAdapter {
+	{field} {static} -PLACEHOLDER : Pattern
+	{field} {static} +TEXTS : String
+	{field} -texts : ResourceBundle
+	{method} +text ( key : String , arguments : Object[] ) : String
 }
 
 
@@ -742,12 +773,6 @@ class ListView {
 }
 
 
-class LocalizedHistoryTextAdapter {
-	{field} -t : MessageLocalizer
-	{method} +text ( key : String , arguments : Object[] ) : String
-}
-
-
 class OperativeApiController {
 	{field} {static} ~MAX_PAGE_SIZE : int
 	{field} {static} +MEDIA_TYPE : String
@@ -790,7 +815,7 @@ class OperativeConfiguration {
 	{method} +factionPersistenceAdapter ( repository : FactionRepository , mapper : FactionEntityMapper , operatives : OperativeRepository , history : HistoryPersistencePort ) : JpaFactionPersistenceAdapter
 	{method} +factionService ( persistence : FactionPersistencePort , history : HistoryService , dcisClock : Clock ) : FactionService
 	{method} +historyPersistenceAdapter ( repository : HistoryEntryRepository , mapper : HistoryEntryEntityMapper ) : JpaHistoryPersistenceAdapter
-	{method} +historyService ( history : HistoryPersistencePort , t : MessageLocalizer , dcisClock : Clock ) : HistoryService
+	{method} +historyService ( history : HistoryPersistencePort , dcisClock : Clock ) : HistoryService
 	{method} +operativePersistenceAdapter ( repository : OperativeRepository , mapper : OperativeEntityMapper , history : HistoryPersistencePort ) : JpaOperativePersistenceAdapter
 	{method} +operativePortraitPort ( images : ImageCommand ) : OperativePortraitPort
 	{method} +operativeService ( persistence : OperativePersistencePort , catalog : CatalogReferencePort , portraits : OperativePortraitPort , history : HistoryService , dcisClock : Clock ) : OperativeService
@@ -1120,6 +1145,9 @@ class ViolationMessages {
 
 
 
+ArticlePagesController *--  DcisViewMapper : views
+ArticlePagesController *--  FactionSelection : selection
+ArticleView *--  Frame : frame
 CatalogReferenceApiController *--  Factions : factions
 DcisViewMapper *--  Factions : factions
 DetailView *--  Frame : frame

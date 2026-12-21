@@ -25,7 +25,7 @@ import de.paladinsinn.torg.codex.domain.catalog.DetailSectionDescriptor.Prose;
 import de.paladinsinn.torg.codex.domain.catalog.DetailSectionDescriptor.ProseMap;
 import de.paladinsinn.torg.codex.domain.deck.DeckType;
 import de.paladinsinn.torg.codex.domain.markup.Censor;
-import de.paladinsinn.torg.codex.domain.model.Article;
+import de.paladinsinn.torg.core.domain.article.Article;
 import de.paladinsinn.torg.codex.domain.markup.EntityType;
 import de.paladinsinn.torg.codex.domain.model.CatalogEntry;
 import de.paladinsinn.torg.core.domain.rules.ClearanceLevel;

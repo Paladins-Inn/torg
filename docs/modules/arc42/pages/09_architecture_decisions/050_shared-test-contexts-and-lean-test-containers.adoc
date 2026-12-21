@@ -116,7 +116,7 @@ The measurement after the change used the same command and machine as the baseli
 | `EditorialFixtureIT` | 6.2 s | 0.0 s | shared context
 |===
 
-The upstream modules `torg-images`, `codex-data`, and `codex-data-test` use their own test configurations and never
+The upstream modules `torg-content`, `codex-data`, and `codex-data-test` use their own test configurations and never
 started the LGTM container.
 
 === Rejected Options

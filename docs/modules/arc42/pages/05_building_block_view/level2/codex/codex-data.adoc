@@ -108,7 +108,7 @@ The following table describes the classes and interfaces of the data model.
 
 | Liquibase changesets
 | The schema master `db/changelog/codex-schema.changelog-master.yaml` includes the baseline
-  `2026-12-17-001-baseline.yaml` (with its `.sql` file), the changelog of `torg-images` ({adr-042}), and last the
+  `2026-12-17-001-baseline.yaml` (with its `.sql` file), the changelog of `torg-content` ({adr-042}), and last the
   version tag changeset `codex-data-version.yaml`. The data modules include the schema master completely and in the
   same order, and a guard in each of them checks this order. The module has no data loads. The changesets name no
   schema: the database updater puts all tables and the Liquibase tables into the schema `codex` ({adr-047}).
@@ -145,7 +145,7 @@ and the images that they build.
 | `codex-data-schema`
 | The schema changelogs, the schema master `codex-schema.changelog-master.yaml`, the version tag changeset, and the
   changelog guards. No Java main code.
-| `quay.io/paladinsinn/codex-data-schema`: `/schema/db/` (the changelogs of `codex-data-schema` and `torg-images`).
+| `quay.io/paladinsinn/codex-data-schema`: `/schema/db/` (the changelogs of `codex-data-schema` and `torg-content`).
 
 | `codex-data-test`
 | Synthetic test data, the test master changelog, synthetic articles, and the checks of their scope. Other modules use

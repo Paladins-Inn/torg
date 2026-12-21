@@ -40,6 +40,6 @@ class SchemaImageTest {
                 .contains("MASTER=\"db/changelog/dcis-schema.changelog-master.yaml\"")
                 .contains("ls-files -z --cached --others --exclude-standard -- \"${relative}/src/main/resources/db\")")
                 .contains("copy_changelogs \"${MODULE}\"")
-                .contains("copy_changelogs \"${ROOT}/core-root/torg-images\"");
+                .contains("copy_changelogs \"${ROOT}/core-root/torg-content\"");
     }
 }

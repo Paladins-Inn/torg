@@ -195,7 +195,7 @@ The following table lists the images of the target state.
 | Schema image
 | Public CI
 | `quay.io/paladinsinn/codex-data-schema`
-| Schema changelogs and schema master of `codex-data-schema` and `torg-images`, `FROM scratch`
+| Schema changelogs and schema master of `codex-data-schema` and `torg-content`, `FROM scratch`
 | Image volume `/schema` of the `PreSync` job
 
 | Open data image
@@ -396,7 +396,7 @@ The following table lists the build scripts and files that change.
 | Replaced by the image builds of `codex-data-schema` and `codex-data-open`
 
 | `build-full-image.sh` and the `Dockerfile` of the database updater
-| `tools/` of `torg-data-closed` and `codex-root/codex-data/src/main/docker/`, Maven build of `:codex-data,:torg-images`
+| `tools/` of `torg-data-closed` and `codex-root/codex-data/src/main/docker/`, Maven build of `:codex-data,:torg-content`
 | Replaced by the workflow of `codex-data-closed` in `torg-data-closed`
 
 | `build-and-push-images.sh`
@@ -413,7 +413,7 @@ The following table lists the build scripts and files that change.
 | Evaluates the version inside the reactor and pushes the only application image
 |===
 
-The changelog of `torg-images` stays in `torg-images`. The schema master of `codex-data-schema` includes it.
+The changelog of `torg-content` stays in `torg-content`. The schema master of `codex-data-schema` includes it.
 
 === Local Development
 
@@ -446,7 +446,7 @@ package "torg-data-closed/codex-data-closed" {
   folder "gated/ and articles/\nGit LFS" as closedFiles
 }
 
-package "core-root/torg-images" {
+package "core-root/torg-content" {
   folder "db/changelog/torg-images/" as imagesChangelog
 }
 

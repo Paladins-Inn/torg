@@ -38,7 +38,7 @@ One database can hold DCIS and the Torg Codex, because each system uses a schema
      -e LIQUIBASE_DEFAULT_SCHEMA=dcis \
      -e SPRING_LIQUIBASE_CHANGE_LOG=classpath:db/changelog/dcis-open.changelog-master.yaml \
      -v "$PWD/torg-data/dcis-data-schema/src/main/resources/db:/changelogs/dcis-data-schema/db:ro" \
-     -v "$PWD/core-root/torg-images/src/main/resources/db:/changelogs/torg-images/db:ro" \
+     -v "$PWD/core-root/torg-content/src/main/resources/db:/changelogs/torg-images/db:ro" \
      -v "$PWD/torg-data/dcis-data-open/src/main/resources/db:/changelogs/dcis-data-open/db:ro" \
      --entrypoint java quay.io/paladinsinn/db-updater:latest \
      -Dfile.encoding=UTF-8 -Duser.timezone=UTC \

@@ -1,0 +1,118 @@
+@startuml
+
+class ArticleFileParser {
+	{field} {static} -DELIMITER : String
+	{method}  {static} -header ( slug : String , yaml : String ) : Map
+	{method}  {static} -id ( slug : String , value : Object ) : UUID
+	{method}  {static} -invalid ( slug : String , problem : String ) : IllegalArgumentException
+	{method}  {static} +parse ( slug : String , source : String ) : Article
+	{method}  {static} -title ( slug : String , value : Object ) : String
+}
+
+
+class ArticleRenderer {
+	{field} {static} -BULLET_POINT : Pattern
+	{field} {static} -POLICY : PolicyFactory
+	{field} -parser : Parser
+	{field} -renderer : HtmlRenderer
+	{method} +render ( markdown : String ) : String
+}
+
+
+class ClassPathArticleRepository {
+	{field} {static} +CACHE : String
+	{field} {static} -EXTENSION : String
+	{field} {static} -LANGUAGES : Set
+	{field} {static} ~LOCATION : String
+	{field} {static} +LOCATION_PROPERTY : String
+	{field} {static} -VARIANT : Pattern
+	{field} -directory : String
+	{field} -resolver : ResourcePatternResolver
+	{method} -directoryResources () : List
+	{method} +findAll () : List
+	{method}  {static} -read ( resource : Resource ) : String
+	{method} -resources ( pattern : String ) : Resource[]
+}
+
+
+class ImageController {
+	{field} {static} -CACHE_DAYS : long
+	{field} -command : ImageCommand
+	{field} -privilegedAuthorities : Set
+	{field} -query : ImageQuery
+	{method} +get ( id : UUID ) : ResponseEntity
+	{method} +invalidImage ( exception : InvalidImageException ) : ResponseEntity
+	{method} +upload ( file : MultipartFile , authentication : Authentication ) : ResponseEntity
+}
+
+
+class ImageEntity {
+	{field} {static} -CONTENT_TYPE_LENGTH : int
+	{field} {static} -SHA256_LENGTH : int
+	{field} +contentType : String
+	{field} +created : OffsetDateTime
+	{field} +data : byte[]
+	{field} +id : UUID
+	{field} +owner : String
+	{field} +sha256 : String
+	{field} +size : long
+	{method} #canEqual ( other : Object ) : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+}
+
+
+interface ImageEntityMapper {
+	{method}  {abstract} +toDomain ( entity : ImageEntity ) : Image
+	{method}  {abstract} +toEntity ( image : Image ) : ImageEntity
+}
+
+
+class ImageEntityMapperImpl {
+	{method} +toDomain ( entity : ImageEntity ) : Image
+	{method} +toEntity ( image : Image ) : ImageEntity
+}
+
+
+interface ImageEntityRepository {
+}
+
+
+class JpaImagePersistenceAdapter {
+	{method} +deleteById ( id : UUID ) : void
+	{method} +findById ( id : UUID ) : Optional
+	{method} +save ( image : Image ) : Image
+}
+
+
+class TorgArticlesAutoConfiguration {
+	{method} ~articleQuery ( repository : ArticleRepositoryPort , viewObserver : ArticleViewObserver ) : ArticleQuery
+	{method} ~articleRenderer () : ArticleRenderer
+	{method} ~articleRepository ( location : String ) : ArticleRepositoryPort
+	{method} ~articleViewObserver () : ArticleViewObserver
+}
+
+
+class TorgImagesAutoConfiguration {
+	{method} ~torgImagePersistenceAdapter ( repository : ImageEntityRepository ) : JpaImagePersistenceAdapter
+	{method} ~torgImagePolicy ( properties : TorgImagesProperties ) : ImagePolicy
+	{method} ~torgImageService ( persistence : ImagePersistencePort , policy : ImagePolicy , clock : ObjectProvider ) : ImageService
+}
+
+
+class TorgImagesProperties {
+	{field} +maxSize : DataSize
+	{field} +privilegedRoles : List
+	{field} +uploadPath : String
+}
+
+
+
+
+ImageEntityMapperImpl ..|>  ImageEntityMapper
+JpaImagePersistenceAdapter *--  ImageEntityMapper : mapper
+JpaImagePersistenceAdapter *--  ImageEntityRepository : repository
+
+hide methods
+
+@enduml

@@ -76,7 +76,7 @@ Every system (the Torg Codex and DCIS) packages its changelogs into images as {a
 
 * `<system>-data-schema` builds the schema image `<system>-data-schema` with the schema changelogs and the schema
   master changelog.
-  The schema master of the Torg Codex also includes the changelog of `torg-images` ({adr-042}).
+  The schema master of the Torg Codex also includes the changelog of `torg-content` ({adr-042}).
 * `<system>-data-open` builds the data image `<system>-data-open`. In the private repository `torg-data-closed`,
   `<system>-data-closed` builds the data image `<system>-data-closed` from the `open` image.
 * The job runs the generic image `quay.io/paladinsinn/db-updater`. It mounts the schema image at `/schema` and one

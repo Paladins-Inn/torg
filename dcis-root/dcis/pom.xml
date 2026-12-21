@@ -85,7 +85,7 @@
     <!-- Shared Torg core: image upload/serving (ADR-042) and internationalization (ADR-044). -->
     <dependency>
       <groupId>de.paladins-inn.torg.core</groupId>
-      <artifactId>torg-images</artifactId>
+      <artifactId>torg-content</artifactId>
     </dependency>
     <dependency>
       <groupId>de.paladins-inn.torg.core</groupId>
@@ -135,6 +135,46 @@
             <goals>
               <goal>properties</goal>
             </goals>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-resources-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>assemble-jte-sources</id>
+            <phase>initialize</phase>
+            <goals>
+              <goal>copy-resources</goal>
+            </goals>
+            <configuration>
+              <outputDirectory>${project.build.directory}/jte-source</outputDirectory>
+              <resources>
+                <resource>
+                  <!-- Shared template sources of torg-content (ADR-054). JTE compiles a template call against the template
+                       source; a reactor JAR cannot be unpacked before the package phase (MDEP-98), so the build copies
+                       the sources from the module. -->
+                  <directory>${project.basedir}/../../core-root/torg-content/src/main/resources/torg-jte</directory>
+                </resource>
+                <resource>
+                  <directory>${project.basedir}/src/main/jte</directory>
+                </resource>
+              </resources>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <groupId>gg.jte</groupId>
+        <artifactId>jte-maven-plugin</artifactId>
+        <version>3.2.5</version>
+        <executions>
+          <execution>
+            <id>jte-generate</id>
+            <configuration>
+              <sourceDirectory>${project.build.directory}/jte-source</sourceDirectory>
+            </configuration>
           </execution>
         </executions>
       </plugin>

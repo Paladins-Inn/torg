@@ -100,33 +100,6 @@ interface AreaSource {
 }
 
 
-interface ArticleQuery {
-	{method}  {abstract} +findAll () : List
-	{method}  {abstract} +findById ( id : UUID ) : Optional
-	{method}  {abstract} +findBySlug ( slug : String ) : Optional
-	{method}  {abstract} +viewBySlug ( slug : String ) : Optional
-}
-
-
-class ArticleQueryService {
-	{field} {static} -BY_TITLE : Comparator
-	{method} +findAll () : List
-	{method} +findById ( id : UUID ) : Optional
-	{method} +findBySlug ( slug : String ) : Optional
-	{method} +viewBySlug ( slug : String ) : Optional
-}
-
-
-interface ArticleRepositoryPort {
-	{method}  {abstract} +findAll () : List
-}
-
-
-interface ArticleViewObserver {
-	{method}  {abstract} +articleViewed ( slug : String ) : void
-}
-
-
 class Builder {
 	{field} -publications : Supplier
 	{field} -sources : Map
@@ -2389,10 +2362,6 @@ ApiKeyAuthenticationFilter -->  ApiKeySessionAuthentication : sessionAuthenticat
 ApiKeySessionAuthentication *--  GenerationAwareSecurityContextRepository : contextRepository
 ApiKeySessionAuthentication -->  DriveThruLibrarySynchronizer : synchronizer
 ApiKeySessionAuthentication -->  DriveThruRPGService : driveThruRPGService
-ArticleQueryService *--  ArticleRepositoryPort : repository
-ArticleQueryService *--  ArticleViewObserver : viewObserver
-ArticleQueryService ..|>  ArticleQuery
-ArticleViewObserver *--  ArticleViewObserver : NO_OP
 Builder *--  EditorialPermissionsPort : permissions
 ByUuid ..|>  PublicationFilter
 CatalogBlockContentResolver *--  CatalogBrowseQuery : browseQuery

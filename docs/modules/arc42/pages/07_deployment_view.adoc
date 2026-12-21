@@ -206,7 +206,7 @@ The job _Database Initialization_ runs the database updater before the new appli
 
 The database updater is the image `torg-codex-db-update`. It is derived from the db-updater base
 image `quay.io/paladinsinn/db-updater` (a Spring Boot CLI that runs Liquibase, see its arc42 chapters 6 and 7) and
-adds the Liquibase changelogs of `codex-data` and `torg-images`. It runs once per rollout as Kubernetes job or init
+adds the Liquibase changelogs of `codex-data` and `torg-content`. It runs once per rollout as Kubernetes job or init
 container and exits when the database is up to date.
 
 [cols="<.<3,<.<9a",options="header",frame="topbot",grid="rows"]
@@ -269,7 +269,7 @@ in the application's values (`gitops-paladins-inn`, `pandur/torganized-play/conf
 {adr-047} replaces the combined database updater image with two images that the generic database updater mounts as
 image volumes at `/schema` and `/data`. The GitHub workflow `codex-data-images.yml` builds and pushes the public ones:
 
-* `quay.io/paladinsinn/codex-data-schema` holds the schema changelogs of `codex-data-schema` and `torg-images`.
+* `quay.io/paladinsinn/codex-data-schema` holds the schema changelogs of `codex-data-schema` and `torg-content`.
 * `quay.io/paladinsinn/codex-data-open` holds the open master, the open data, and the credits article.
 
 Both images have the tags `<version>` and `latest`, and a snapshot also `<version>-<sha>`. `<version>` is the version of the module

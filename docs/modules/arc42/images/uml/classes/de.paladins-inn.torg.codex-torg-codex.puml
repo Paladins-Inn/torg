@@ -37,11 +37,6 @@ class AllowedMentions {
 }
 
 
-class ArticleConfiguration {
-	{method} ~articleQuery ( repository : ArticleRepositoryPort , viewObserver : ArticleViewObserver ) : ArticleQuery
-}
-
-
 class ArticleController {
 	{field} -articles : ArticleQuery
 	{method} +getById ( id : UUID ) : ResponseEntity
@@ -62,16 +57,6 @@ class ArticleDetailDto {
 	{method} +publications () : List
 	{method} +text () : String
 	{method} +toString () : String
-}
-
-
-class ArticleFileParser {
-	{field} {static} -DELIMITER : String
-	{method}  {static} -header ( slug : String , yaml : String ) : Map
-	{method}  {static} -id ( slug : String , value : Object ) : UUID
-	{method}  {static} -invalid ( slug : String , problem : String ) : IllegalArgumentException
-	{method}  {static} +parse ( slug : String , source : String ) : Article
-	{method}  {static} -title ( slug : String , value : Object ) : String
 }
 
 
@@ -336,20 +321,6 @@ class Chrome {
 }
 
 
-class ClassPathArticleRepository {
-	{field} {static} +CACHE : String
-	{field} {static} -EXTENSION : String
-	{field} {static} ~LOCATION : String
-	{field} {static} +LOCATION_PROPERTY : String
-	{field} -directory : String
-	{field} -resolver : ResourcePatternResolver
-	{method} -directoryResources () : List
-	{method} +findAll () : List
-	{method}  {static} -read ( resource : Resource ) : String
-	{method} -resources ( pattern : String ) : Resource[]
-}
-
-
 class ClassPathDeckAssetAdapter {
 	{method} +exists ( classpathPath : String ) : boolean
 	{method} +read ( classpathPath : String ) : Optional
@@ -419,7 +390,7 @@ class ClusterEventStreamOffsetCustomizer {
 
 class CodexArticleController {
 	{field} -articles : ArticleQuery
-	{method} +article ( slug : String , authentication : Authentication , response : HttpServletResponse , model : Model ) : String
+	{method} +article ( slug : String , locale : Locale , authentication : Authentication , response : HttpServletResponse , model : Model ) : String
 }
 
 

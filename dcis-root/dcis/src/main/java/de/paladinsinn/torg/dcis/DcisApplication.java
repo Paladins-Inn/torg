@@ -8,6 +8,7 @@ package de.paladinsinn.torg.dcis;
 import de.paladinsinn.torg.dcis.data.EnableDcisData;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.cache.annotation.EnableCaching;
 
 /**
  * DCIS -- Delphi Council Information System: the self-contained system managing the operatives (Storm Knights)
@@ -18,6 +19,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
  */
 @SpringBootApplication
 @EnableDcisData
+@EnableCaching
 public class DcisApplication {
     /**
      * Starts the DCIS.

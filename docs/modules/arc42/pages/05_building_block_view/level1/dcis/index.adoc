@@ -31,7 +31,7 @@ package "dcis-root (aggregator)" {
 package "Shared Core Libraries" {
   [torg-domain] as kernel
   [torg-application] as imageApplication
-  [torg-images] as imageAdapter
+  [torg-content] as imageAdapter
   [torg-i18n] as i18n
   [torg-observability] as observability
 }

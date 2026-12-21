@@ -271,7 +271,7 @@ changelogs.
   the private repository `torg-data-closed`. `<system>-data-test` holds the synthetic test data. The public modules
   lie in the directory `torg-data/`. `<system>-data` holds only the persistence code and stays in `<system>-root`.
 * *Schema baseline.* The schema of the Torg Codex is one new changeset in `codex-data-schema`, generated from the
-  production schema. It excludes `torg_image`, which stays with the changelog of `torg-images`, the tables of
+  production schema. It excludes `torg_image`, which stays with the changelog of `torg-content`, the tables of
   Liquibase, and `torg_article`. The schema of DCIS is one baseline changeset in `dcis-data-schema` as well. See the
   section "Schema Baseline" below.
 * *Schema per system.* All database objects of a system live in a PostgreSQL schema of its own: `codex`, `dcis`, and,
@@ -288,7 +288,7 @@ changelogs.
   the new chain. Every master includes its own version tag changeset last (see <<_version_labels_and_tags>>). A guard
   in each variant module checks that its master includes the schema changesets of the schema master completely and
   in the same order. A master changelog holds no changesets, so its file name is not recorded.
-* *Torg images.* The schema masters of the Torg Codex and of DCIS also include the changelog of `torg-images`
+* *Torg images.* The schema masters of the Torg Codex and of DCIS also include the changelog of `torg-content`
   ({adr-042}). Its table `torg_image` lives in the schema of the system that includes it.
 * *Two images.* `<system>-data-schema` builds the schema image `<system>-data-schema`. `<system>-data-open` builds the
   data image `<system>-data-open`. `<system>-data-closed` builds the data image `<system>-data-closed` `FROM` the
@@ -316,7 +316,7 @@ none before the switch, so nothing has to be kept. The new chain has the followi
 
 . The schema baseline `db/changelog/2026-12-17-001-baseline.yaml` (with a `.sql` file) in `codex-data-schema`,
   author `codex`.
-. The changelog of `torg-images`, included by the schema master.
+. The changelog of `torg-content`, included by the schema master.
 . The open loads `2026-12-17-003-migrate.yaml` in `codex-data-open`.
 . The closed loads `2026-12-17-004-migrate.yaml` and the full text of censored open values
   `2026-12-17-005-migrate.yaml` in `codex-data-closed`. The open data holds no purchase teasers, so the former teaser
@@ -327,7 +327,7 @@ The loads are generated from an export of the production database, one file for 
 chain has no contract changeset: the baseline never creates `torg_article`, so there is nothing to drop. No check
 compares the new data byte for byte with the old production database. The scope checks of the data modules count rows.
 
-The masters are `codex-schema.changelog-master.yaml` (baseline and `torg-images`),
+The masters are `codex-schema.changelog-master.yaml` (baseline and `torg-content`),
 `codex-open.changelog-master.yaml` (schema and `003`), and `codex-closed.changelog-master.yaml` (the open master,
 `004`, and `005`).
 
@@ -337,9 +337,9 @@ changesets. The new chain starts on empty databases, and from then on every appl
 DCIS has no deployment, so {adr-047} replaces its chain by a baseline too. The schema baseline
 `db/changelog/2026-12-17-001-baseline.yaml` (with a `.sql` file) in `dcis-data-schema`, author `codex`, creates the
 schema that the old changesets `2026-12-12-001-expand` to `2026-12-14-003-contract` built. It excludes `torg_image`,
-which the changelog of `torg-images` creates, and the tables of Liquibase. The backfill `2026-12-14-002-migrate` has
+which the changelog of `torg-content` creates, and the tables of Liquibase. The backfill `2026-12-14-002-migrate` has
 no successor, because an empty database needs no backfill. The schema master `dcis-schema.changelog-master.yaml`
-includes the baseline, the changelog of `torg-images`, and the version tag changeset. Local DCIS databases are set up
+includes the baseline, the changelog of `torg-content`, and the version tag changeset. Local DCIS databases are set up
 anew.
 
 === Large Text Values in Loads

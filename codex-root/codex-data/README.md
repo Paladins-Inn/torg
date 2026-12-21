@@ -46,7 +46,7 @@ each system uses a schema of its own.
      -e LIQUIBASE_DEFAULT_SCHEMA=codex \
      -e SPRING_LIQUIBASE_CHANGE_LOG=classpath:db/changelog/codex-open.changelog-master.yaml \
      -v "$PWD/torg-data/codex-data-schema/src/main/resources/db:/changelogs/codex-data-schema/db:ro" \
-     -v "$PWD/core-root/torg-images/src/main/resources/db:/changelogs/torg-images/db:ro" \
+     -v "$PWD/core-root/torg-content/src/main/resources/db:/changelogs/torg-images/db:ro" \
      -v "$PWD/torg-data/codex-data-open/src/main/resources/db:/changelogs/codex-data-open/db:ro" \
      --entrypoint java quay.io/paladinsinn/db-updater:latest \
      -Dfile.encoding=UTF-8 -Duser.timezone=UTC \

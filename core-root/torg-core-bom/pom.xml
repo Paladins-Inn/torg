@@ -34,7 +34,7 @@
       </dependency>
       <dependency>
         <groupId>de.paladins-inn.torg.core</groupId>
-        <artifactId>torg-images</artifactId>
+        <artifactId>torg-content</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>

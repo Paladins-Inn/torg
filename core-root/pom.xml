@@ -26,7 +26,7 @@
     <module>torg-domain</module>
     <module>torg-application</module>
     <module>torg-test-support</module>
-    <module>torg-images</module>
+    <module>torg-content</module>
     <module>torg-i18n</module>
     <module>torg-observability</module>
   </modules>

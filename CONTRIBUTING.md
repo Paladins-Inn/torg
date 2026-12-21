@@ -137,7 +137,7 @@ The following table lists the scoped build of each system:
 | Torg Codex (`codex-root/`) | `./mvnw clean verify -pl :torg-codex -am` |
 | DCIS (`dcis-root/`) | `./mvnw clean verify -pl :dcis -am` |
 | One module, for example `codex-data` | `./mvnw clean verify -pl :codex-data -am` |
-| One core module, for example `torg-images` | `./mvnw clean verify -pl :torg-images -am` |
+| One core module, for example `torg-images` | `./mvnw clean verify -pl :torg-content -am` |
 | Data modules of the Torg Codex (`torg-data/codex-data-*`) | `./mvnw clean verify -pl :codex-data-schema,:codex-data-test,:codex-data-open -am` |
 | Data modules of DCIS (`torg-data/dcis-data-*`) | `./mvnw clean verify -pl :dcis-data-schema,:dcis-data-test,:dcis-data-open -am` |
 

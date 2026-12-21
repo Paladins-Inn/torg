@@ -5,7 +5,7 @@
 
 package de.paladinsinn.torg.codex.api.observability;
 
-import de.paladinsinn.torg.codex.application.port.out.ArticleViewObserver;
+import de.paladinsinn.torg.core.application.article.ArticleViewObserver;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import org.springframework.stereotype.Component;

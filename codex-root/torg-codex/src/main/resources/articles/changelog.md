@@ -4,6 +4,8 @@ id: b3a08d46-d21c-48f4-a733-db747f9051f3
 ---
 
 ## Work in Progress
+* Articles such as the changelog can now exist in several languages. The Codex shows the article in the language of
+  your session if a translation exists, and in English otherwise.
 * Swagger UI now shows that the API key of DriveThruRPG is optional for the catalog API. You can try every request
   without a key, and use **Authorize** to see the content of your library.
 * The Codex uses a database connection only while a page really reads or writes data, so more pages can load at the

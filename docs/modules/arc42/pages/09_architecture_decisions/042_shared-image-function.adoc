@@ -33,7 +33,7 @@ as a service or a shared table.
     `ImagePolicy`.
   * `torg-application` (`core.application.image`): `ImageCommand` (`upload`, `delete`), `ImageQuery`,
     `ImagePersistencePort`, `ImageService`, `ImageUrls` and the caller/exception types.
-  * `torg-images`: JPA entity `ImageEntity`, repository, `JpaImagePersistenceAdapter`, MapStruct mapper, the
+  * `torg-content`: JPA entity `ImageEntity`, repository, `JpaImagePersistenceAdapter`, MapStruct mapper, the
     `ImageController` and the auto-configuration `TorgImagesAutoConfiguration`. It depends on `torg-domain`,
     `torg-application`, Spring Web/Data JPA, Liquibase and MapStruct and on no `codex*` or `dcis-*` module.
 . **Own table per application.** Each application includes the Liquibase changelog
@@ -66,6 +66,10 @@ The following table lists the changes of this ADR.
 | Date | Change
 | 2026-12-21
 | Removed statements about the state of the implementation; the ADR records the decision only.
+| 2026-12-21
+| The module `torg-images` is now `torg-content` and also holds the shared articles ({adr-054}). The package is
+`de.paladinsinn.torg.core.content.image`. The changelog directory `db/changelog/torg-images/` and the labels of its
+changesets keep their names.
 |===
 
 <<<
