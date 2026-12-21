@@ -56,7 +56,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "SSO_API_AUDIENCE=dcis-api"
 })
 class DcisApiAudienceIT {
-    private static final String OPERATIVE = "/api/factions/delphi-council/operatives/" + UUID.randomUUID();
+    private static final String OPERATIVE = "/api/operative/" + UUID.randomUUID();
 
     private static String issuer;
     private static RSAKey key;

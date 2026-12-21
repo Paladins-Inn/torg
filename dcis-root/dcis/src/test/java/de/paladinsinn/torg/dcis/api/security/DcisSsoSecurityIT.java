@@ -56,18 +56,18 @@ class DcisSsoSecurityIT {
 
     @Test
     void anonymousUsersAreRedirectedToTheLoginForEverythingThatChangesData() throws Exception {
-        mvc.perform(get("/delphi-council/new")).andExpect(status().is3xxRedirection())
+        mvc.perform(get("/operative/new")).andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/oauth2/authorization/sso"));
     }
 
     @Test
     void theListIsPublic() throws Exception {
-        mvc.perform(get("/delphi-council/")).andExpect(status().isOk());
+        mvc.perform(get("/operative")).andExpect(status().isOk());
     }
 
     @Test
     void loggedInUsersPassTheSecurityChain() throws Exception {
-        mvc.perform(get("/delphi-council/new").with(oidcLogin())).andExpect(status().isOk());
+        mvc.perform(get("/operative/new").with(oidcLogin())).andExpect(status().isOk());
     }
 
     @Test

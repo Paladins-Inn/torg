@@ -14,7 +14,7 @@ import java.util.List;
  * @param q              the name filter.
  * @param cosms          the cosm select box.
  * @param clearances     the clearance select box.
- * @param includeRetired the "include retired" filter.
+ * @param includeDeleted the "include retired" filter.
  * @param tiles          the operatives of the current page.
  * @param page           the current page, starting at 1.
  * @param pages          the number of pages.
@@ -27,7 +27,7 @@ public record ListView(
         String q,
         List<Option> cosms,
         List<Option> clearances,
-        boolean includeRetired,
+        boolean includeDeleted,
         List<Tile> tiles,
         int page,
         int pages,

@@ -13,8 +13,8 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 
 /**
- * Resolves the tenant (faction) of a request: the slug in the path must be one of the configured factions
- * (ADR-043, multi-tenancy concept).
+ * Resolves the tenant (faction) of a request (ADR-043): a slug named by a request must be one of the configured
+ * factions; a request that names none gets the default faction.
  */
 @Component
 public class Factions {
@@ -23,7 +23,7 @@ public class Factions {
 
     /**
      * @param catalog        the configured factions.
-     * @param defaultFaction the faction the root page redirects to.
+     * @param defaultFaction the faction of requests that name none.
      */
     public Factions(
             final CatalogReferencePort catalog,
@@ -33,15 +33,34 @@ public class Factions {
     }
 
     /**
-     * @param slug the faction slug from the request path.
+     * @param slug the faction slug named by the request.
      * @return the slug, if it is a configured faction.
      * @throws UnknownFactionException if the faction is not configured.
      */
     public String require(final String slug) {
-        if (!catalog.isKnownFaction(slug)) {
+        if (!isKnown(slug)) {
             throw new UnknownFactionException(slug);
         }
         return slug;
+    }
+
+    /**
+     * The tenant of lists, searches, and creation: the faction named by the request, or the default faction.
+     *
+     * @param slug the faction slug named by the request; {@code null} if the request names none.
+     * @return the configured faction.
+     * @throws UnknownFactionException if the request names a faction that is not configured.
+     */
+    public String resolve(final String slug) {
+        return slug == null ? defaultFaction : require(slug);
+    }
+
+    /**
+     * @param slug the faction slug, may be {@code null}.
+     * @return {@code true} if the faction is configured.
+     */
+    public boolean isKnown(final String slug) {
+        return catalog.isKnownFaction(slug);
     }
 
     /**

@@ -24,6 +24,7 @@ package de.paladinsinn.torg.dcis.web.model;
  * @param portraitSrc the portrait source, {@code null} for none.
  * @param canEdit     whether the viewer may edit the operative.
  * @param editUrl     the edit page.
+ * @param historyUrl  the history fragment, loaded by the History tab (ADR-053).
  */
 public record DetailView(
         Frame frame,
@@ -41,6 +42,7 @@ public record DetailView(
         String notes,
         String portraitSrc,
         boolean canEdit,
-        String editUrl
+        String editUrl,
+        String historyUrl
 ) {
 }

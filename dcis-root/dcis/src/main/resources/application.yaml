@@ -70,8 +70,14 @@ gg:
 
 server:
   port: ${HTTP_PORT:8080}
+  # The DCIS runs at the root; the UI lives below /operative, the REST API below /api (ADR-043).
   servlet:
-    context-path: /operatives
+    context-path: /
+    # Browsers do not send the session cookie with POST requests of other sites (ADR-043: the faction of the
+    # session is changed without CSRF token).
+    session:
+      cookie:
+        same-site: lax
   request:
     header:
       forwarded:

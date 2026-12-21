@@ -14,7 +14,8 @@ import java.util.List;
  *
  * @param t           the localizer for every visible text.
  * @param ctx         the context path, prefixed to every absolute URL.
- * @param faction     the selected faction (tenant).
+ * @param faction     the faction (tenant) of the page: the one selected in the session, or the faction of the shown
+ *                    operative.
  * @param factions    the faction select box.
  * @param languages   the language select box.
  * @param signedIn    whether a user is signed in.
@@ -35,17 +36,35 @@ public record Frame(
         String currentUrl,
         List<Option> keptParams
 ) {
+    /** The path of the operative pages; the tenant is never part of a URL (ADR-043). */
+    public static final String OPERATIVES = "/operative";
+
     /**
-     * @return the list page of the selected faction.
+     * @return the list page; it shows the faction selected in the session.
      */
     public String listUrl() {
-        return ctx + "/" + faction + "/";
+        return ctx + OPERATIVES;
     }
 
     /**
-     * @return the page to register a new operative in the selected faction.
+     * @return the page to register a new operative in the faction selected in the session.
      */
     public String newUrl() {
-        return ctx + "/" + faction + "/new";
+        return ctx + OPERATIVES + "/new";
+    }
+
+    /**
+     * @param id the id of the operative.
+     * @return the detail page of the operative.
+     */
+    public String operativeUrl(final Object id) {
+        return ctx + OPERATIVES + "/" + id;
+    }
+
+    /**
+     * @return the target of the faction select box, which stores the selection in the session.
+     */
+    public String factionUrl() {
+        return ctx + "/faction";
     }
 }

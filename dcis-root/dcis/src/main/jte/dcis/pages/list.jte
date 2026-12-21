@@ -32,7 +32,7 @@
         </div>
         <div class="col-12 col-md-2">
             <div class="form-check">
-                <input class="form-check-input" id="filter-retired" name="includeRetired" type="checkbox" value="true" checked="${view.includeRetired()}">
+                <input class="form-check-input" id="filter-retired" name="includeDeleted" type="checkbox" value="true" checked="${view.includeDeleted()}">
                 <label class="form-check-label" for="filter-retired">${t.text("list.filter.retired")}</label>
             </div>
         </div>

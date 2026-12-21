@@ -30,6 +30,8 @@ import java.util.List;
  * @param xp           the XP field.
  * @param notes        the notes field.
  * @param privileged   whether XP and notes can be edited.
+ * @param historyEntry the History entry input, prefilled with the default text of the change (ADR-053).
+ * @param historyUrl   the history fragment of the History modal; {@code null} on the create form.
  * @param errors       the errors to show at the top of the form.
  */
 public record FormView(
@@ -53,6 +55,8 @@ public record FormView(
         String xp,
         String notes,
         boolean privileged,
+        String historyEntry,
+        String historyUrl,
         List<String> errors
 ) {
 }

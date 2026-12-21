@@ -26,6 +26,8 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
 import org.springframework.security.web.csrf.XorCsrfTokenRequestAttributeHandler;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 
 /**
  * Security of the DCIS (ADR-007, ADR-043): the REST API under {@code /api/**} is a stateless OAuth2 resource server
@@ -45,15 +47,23 @@ public class DcisSecurityConfig {
 
     /** Read access of the REST API that does not need a token. */
     static final String[] PUBLIC_API_READS = {
-        "/api/factions", "/api/factions/*/operatives", "/api/factions/*/operatives/*", "/api/cosms"
+        "/api/factions", "/api/operative", "/api/operative/*", "/api/operative/*/history",
+        "/api/operative/*/missions", "/api/cosms"
     };
 
     /** Static resources of the UI and the images (portraits are public, ADR-042). */
     static final String[] PUBLIC_RESOURCES = {"/images/**", "/webjars/**", "/themes/**", "/js/**", "/error"};
 
-    /** Root, faction list and read-only detail pages of the UI: the tenant is the first path segment. */
+    /** The faction select box of the UI (ADR-043): public and without CSRF token, the only such request. */
+    static final String FACTION_SELECTION = "/faction";
+
+    /**
+     * Root, list, read-only detail pages, and the history fragment (ADR-053) of the UI. The tenant is never part of a URL (ADR-043); the registration
+     * page {@code /operative/new} is not public.
+     */
     static final String[] PUBLIC_PAGES = {
-        "/", "/{faction:[a-z0-9-]+}", "/{faction:[a-z0-9-]+}/", "/{faction:[a-z0-9-]+}/{id:[0-9a-fA-F-]{36}}"
+        "/", "/operative", "/operative/", "/operative/{id:[0-9a-fA-F-]{36}}",
+        "/operative/{id:[0-9a-fA-F-]{36}}/history"
     };
 
     /**
@@ -135,11 +145,16 @@ public class DcisSecurityConfig {
             final ObjectProvider<ClientRegistrationRepository> registrations,
             final KeycloakGroupAuthoritiesMapper mapper
     ) {
+        // The faction select box stores a view preference in the session and changes no data; anonymous visitors use
+        // it without a CSRF token, so viewing a page never needs a token (and a session). Only this request is exempt.
+        RequestMatcher factionSelection = PathPatternRequestMatcher.pathPattern(HttpMethod.POST, FACTION_SELECTION);
         http.csrf(csrf -> csrf
                         .csrfTokenRepository(new HttpSessionCsrfTokenRepository())
-                        .csrfTokenRequestHandler(new XorCsrfTokenRequestAttributeHandler()))
+                        .csrfTokenRequestHandler(new XorCsrfTokenRequestAttributeHandler())
+                        .ignoringRequestMatchers(factionSelection))
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers(PUBLIC_PATHS).permitAll()
+                        .requestMatchers(factionSelection).permitAll()
                         .requestMatchers(HttpMethod.GET, PUBLIC_RESOURCES).permitAll()
                         .requestMatchers(HttpMethod.GET, PUBLIC_PAGES).permitAll()
                         .anyRequest().authenticated());

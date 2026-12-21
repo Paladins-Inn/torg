@@ -9,10 +9,10 @@ import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedExcepti
 import de.paladinsinn.torg.dcis.application.port.in.OperativeNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.UnknownFactionException;
 import de.paladinsinn.torg.dcis.security.OperativeCallerFactory;
-import de.paladinsinn.torg.dcis.support.Factions;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.ui.Model;
@@ -23,13 +23,14 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
  * Renders the error pages of the UI. An operative of another faction looks exactly like a missing one (multi-tenancy
  * concept: no existence leak).
  */
-@ControllerAdvice(assignableTypes = OperativePagesController.class)
+@Slf4j
+@ControllerAdvice(assignableTypes = {OperativePagesController.class, OperativeHistoryPagesController.class})
 @RequiredArgsConstructor
 public class OperativePagesExceptionHandler {
     private static final String VIEW = "dcis/pages/error";
 
     private final OperativeCallerFactory callers;
-    private final Factions factions;
+    private final FactionSelection selection;
     private final DcisViewMapper views;
 
     /**
@@ -70,6 +71,30 @@ public class OperativePagesExceptionHandler {
                 request, response, model);
     }
 
+    /**
+     * @param exception the rejected form.
+     * @param authentication the user, if any.
+     * @param request the request.
+     * @param response the response.
+     * @param model the model.
+     * @return the 403 page for requests of other sites, the 400 page for a form of another faction.
+     */
+    @ExceptionHandler(RejectedFormException.class)
+    public String rejected(
+            final RejectedFormException exception,
+            final Authentication authentication,
+            final HttpServletRequest request,
+            final HttpServletResponse response,
+            final Model model) {
+        log.info("Form rejected. reason={}, path={}", exception.reason(), request.getRequestURI());
+        if (exception.reason() == RejectedFormException.Reason.CROSS_SITE) {
+            return render(HttpStatus.FORBIDDEN, "error.cross-site.title", "error.cross-site.text", authentication,
+                    request, response, model);
+        }
+        return render(HttpStatus.BAD_REQUEST, "error.faction-changed.title", "error.faction-changed.text",
+                authentication, request, response, model);
+    }
+
     private String render(
             final HttpStatus status,
             final String title,
@@ -80,7 +105,7 @@ public class OperativePagesExceptionHandler {
             final Model model) {
         response.setStatus(status.value());
         model.addAttribute("view", views.error(
-                views.frame(request, callers.from(authentication), factions.defaultFaction()), title, text));
+                views.frame(request, callers.from(authentication), selection.current(request)), title, text));
         return VIEW;
     }
 }

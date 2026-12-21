@@ -4,3 +4,5 @@
 # (ADR-047); DCIS was never deployed, and its old chain was replaced before it was applied to a shared database.
 changelog/2026-12-17-001-baseline.yaml|2026-12-17-001-baseline|paladins-inn
 changelog/dcis-data-version.yaml|dcis-data-version|paladins-inn
+changelog/2026-12-21-001-expand.yaml|2026-12-21-001-expand|paladins-inn
+changelog/2026-12-21-002-expand.yaml|2026-12-21-002-expand|paladins-inn

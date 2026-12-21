@@ -58,8 +58,9 @@ class OpenMasterIT {
             assertThat(strings(connection, "SELECT filename FROM databasechangelog ORDER BY orderexecuted"))
                     .startsWith("db/changelog/2026-12-17-001-baseline.yaml");
 
-            // the schema baseline and the version changesets of dcis-data-schema and dcis-data-open
-            assertThat(strings(connection, "SELECT count(*) FROM databasechangelog")).containsExactly("3");
+            // the schema changesets (baseline, history of ADR-053, reports) and the version changesets of
+            // dcis-data-schema and dcis-data-open
+            assertThat(strings(connection, "SELECT count(*) FROM databasechangelog")).containsExactly("5");
             assertThat(strings(connection, "SELECT filename FROM databasechangelog ORDER BY orderexecuted").getLast())
                     .isEqualTo("db/changelog/dcis-data-open-version.yaml");
             assertThat(strings(connection, "SELECT table_schema FROM information_schema.tables"

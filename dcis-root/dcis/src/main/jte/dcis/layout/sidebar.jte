@@ -44,7 +44,8 @@
                 </a>
             @endif
 
-            <form method="get" action="${frame.ctx()}/" class="d-flex flex-column gap-1">
+            <%-- The faction selection is public and needs no CSRF token, so anonymous viewing creates no session. --%>
+            <form method="post" action="${frame.factionUrl()}" class="d-flex flex-column gap-1">
                 <label class="form-label small mb-0" for="dcis-faction">${t.text("nav.faction")}</label>
                 <select class="form-select form-select-sm" id="dcis-faction" name="faction" data-autosubmit>
                     @for(var option : frame.factions())

@@ -8,9 +8,15 @@ package de.paladinsinn.torg.dcis.web;
 import de.paladinsinn.torg.core.domain.rules.ClearanceLevel;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import de.paladinsinn.torg.dcis.application.port.Page;
+import de.paladinsinn.torg.dcis.application.port.in.DeletedEntries;
+import de.paladinsinn.torg.dcis.application.port.in.HistoryAction;
+import de.paladinsinn.torg.dcis.application.port.in.HistoryQuery;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeFilter;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeVisibility;
+import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
+import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
+import de.paladinsinn.torg.dcis.domain.model.HistoryType;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
 import de.paladinsinn.torg.dcis.support.Factions;
 import de.paladinsinn.torg.dcis.support.PortraitUrls;
@@ -19,6 +25,8 @@ import de.paladinsinn.torg.dcis.web.model.DetailView;
 import de.paladinsinn.torg.dcis.web.model.ErrorView;
 import de.paladinsinn.torg.dcis.web.model.FormView;
 import de.paladinsinn.torg.dcis.web.model.Frame;
+import de.paladinsinn.torg.dcis.web.model.HistoryRow;
+import de.paladinsinn.torg.dcis.web.model.HistoryView;
 import de.paladinsinn.torg.dcis.web.model.ListView;
 import de.paladinsinn.torg.dcis.web.model.Option;
 import de.paladinsinn.torg.dcis.web.model.OperativeFormInput;
@@ -28,8 +36,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.web.util.UriComponentsBuilder;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Builds the view models of the pages. Every visible text is translated here or in the templates through the
@@ -41,13 +51,17 @@ public class DcisViewMapper {
     /** Operatives per list page. */
     public static final int PAGE_SIZE = 12;
 
+    /** What the history shows instead of a creator the reader may not see (ADR-053). */
+    static final String NO_CREATOR = "—";
+
     private final MessageLocalizer t;
     private final Factions factions;
+    private final HistoryQuery history;
 
     /**
      * @param request the current request.
      * @param caller  the caller (anonymous for visitors).
-     * @param faction the selected faction.
+     * @param faction the faction (tenant) of the page.
      * @return the layout data.
      */
     public Frame frame(final HttpServletRequest request, final OperativeCaller caller, final String faction) {
@@ -86,7 +100,7 @@ public class DcisViewMapper {
                 .toList();
         List<Tile> tiles = page.content().stream()
                 .map(operative -> new Tile(
-                        frame.ctx() + "/" + frame.faction() + "/" + operative.getId(),
+                        frame.operativeUrl(operative.getId()),
                         operative.getName(),
                         PortraitUrls.resolve(operative.getPortraitUrl(), frame.ctx()),
                         clearanceLabel(operative.getClearance()),
@@ -96,7 +110,7 @@ public class DcisViewMapper {
                 .toList();
         int pages = Math.max(page.totalPages(), 1);
         int current = page.page() + 1;
-        return new ListView(frame, filter.text(), cosms, clearances, filter.includeRetired(), tiles, current, pages,
+        return new ListView(frame, filter.text(), cosms, clearances, filter.includeDeleted(), tiles, current, pages,
                 page.totalElements(),
                 current > 1 ? pageUrl(frame, filter, current - 1) : null,
                 current < pages ? pageUrl(frame, filter, current + 1) : null);
@@ -114,8 +128,8 @@ public class DcisViewMapper {
         if (filter.clearance() != null) {
             builder.queryParam("clearance", filter.clearance().getFullName());
         }
-        if (filter.includeRetired()) {
-            builder.queryParam("includeRetired", true);
+        if (filter.includeDeleted()) {
+            builder.queryParam("includeDeleted", true);
         }
         return builder.queryParam("page", page).encode().buildAndExpand(filter.text()).toUriString();
     }
@@ -127,7 +141,7 @@ public class DcisViewMapper {
      * @return the read-only detail page.
      */
     public DetailView detail(final Frame frame, final Operative operative, final OperativeCaller caller) {
-        String base = frame.ctx() + "/" + frame.faction() + "/" + operative.getId();
+        String base = frame.operativeUrl(operative.getId());
         return new DetailView(frame, operative.getId().toString(), operative.getName(),
                 t.label("cosm", operative.getCosm()), operative.getOccupation(), xp(operative),
                 status(operative), t.date(operative.getCreated()), t.date(operative.getModified()),
@@ -136,7 +150,7 @@ public class DcisViewMapper {
                 OperativeVisibility.canSeeOwner(operative, caller) ? operative.getNameSpace() : null,
                 OperativeVisibility.canSeeNotes(operative, caller) ? operative.getNotes() : null,
                 PortraitUrls.resolve(operative.getPortraitUrl(), frame.ctx()),
-                OperativeVisibility.canEdit(operative, caller), base + "/edit");
+                OperativeVisibility.canEdit(operative, caller), base + "/edit", base + "/history");
     }
 
     /**
@@ -151,13 +165,15 @@ public class DcisViewMapper {
                          final OperativeCaller caller, final List<String> errors) {
         boolean create = operative == null;
         OperativeFormInput values = input != null ? input : (create ? defaults() : stored(operative));
-        String base = frame.ctx() + "/" + frame.faction() + "/";
+        // The History entry input starts with the default text of the change (ADR-053).
+        String historyEntry = input != null ? input.historyEntry() : history.defaultText(HistoryOwnerType.OPERATIVE,
+                create ? HistoryAction.CREATED : HistoryAction.MODIFIED);
         List<Option> cosms = factions.cosms().stream()
                 .map(slug -> new Option(slug, t.label("cosm", slug), slug.equals(values.cosm())))
                 .toList();
         return new FormView(frame, create,
-                create ? base + "new" : base + operative.getId() + "/edit",
-                create ? base : base + operative.getId(),
+                create ? frame.newUrl() : frame.operativeUrl(operative.getId()) + "/edit",
+                create ? frame.listUrl() : frame.operativeUrl(operative.getId()),
                 create ? null : operative.getId().toString(),
                 create ? null : operative.getNameSpace(),
                 create ? null : status(operative),
@@ -167,7 +183,60 @@ public class DcisViewMapper {
                 !create && operative.isRetired(),
                 values.name(), cosms, values.occupation(), values.portraitUrl(),
                 create ? null : PortraitUrls.resolve(operative.getPortraitUrl(), frame.ctx()),
-                values.description(), values.xp(), values.notes(), caller.isPrivileged(), errors);
+                values.description(), values.xp(), values.notes(), caller.isPrivileged(), historyEntry,
+                create ? null : frame.operativeUrl(operative.getId()) + "/history", errors);
+    }
+
+    /**
+     * @param request        the current request.
+     * @param operative      the operative whose history is shown.
+     * @param caller         the reader.
+     * @param filter         the type filter; {@code null} for all types.
+     * @param includeDeleted whether deleted entries are listed.
+     * @param entries        the entries the caller may read (zero based page).
+     * @param addTypes       the types the caller may add.
+     * @param data           the text to show again in the add form; {@code null} for none.
+     * @param errors         the localized errors of the add form.
+     * @return the history fragment.
+     */
+    public HistoryView history(final HttpServletRequest request, final Operative operative,
+                               final OperativeCaller caller, final HistoryType filter, final boolean includeDeleted,
+                               final Page<HistoryEntry> entries, final Set<HistoryType> addTypes, final String data,
+                               final List<String> errors) {
+        String url = request.getContextPath() + Frame.OPERATIVES + "/" + operative.getId() + "/history";
+        List<Option> types = new ArrayList<>();
+        types.add(new Option("", t.text("history.filter.all"), filter == null));
+        Arrays.stream(HistoryType.values())
+                .forEach(type -> types.add(new Option(type.getSlug(), typeLabel(type), type == filter)));
+        List<HistoryRow> rows = entries.content().stream()
+                .map(entry -> new HistoryRow(t.date(entry.getCreated()), typeLabel(entry.getType()),
+                        entry.getCreator() == null ? NO_CREATOR : entry.getCreator(), entry.getData(),
+                        entry.getDeleted() != null))
+                .toList();
+        int pages = Math.max(entries.totalPages(), 1);
+        int current = entries.page() + 1;
+        return new HistoryView(t, url, caller.isAnonymous() ? null : CsrfViewModel.fromRequest(request), types,
+                includeDeleted, DeletedEntries.mayInclude(caller), rows, current, pages,
+                current > 1 ? historyUrl(url, filter, includeDeleted, current - 1) : null,
+                current < pages ? historyUrl(url, filter, includeDeleted, current + 1) : null,
+                addTypes.stream().map(type -> new Option(type.getSlug(), typeLabel(type), false)).toList(),
+                data, errors);
+    }
+
+    private String typeLabel(final HistoryType type) {
+        return t.text("history.type." + type.getSlug());
+    }
+
+    private static String historyUrl(final String url, final HistoryType filter, final boolean includeDeleted,
+                                     final int page) {
+        UriComponentsBuilder builder = UriComponentsBuilder.fromPath(url);
+        if (filter != null) {
+            builder.queryParam("type", filter.getSlug());
+        }
+        if (includeDeleted) {
+            builder.queryParam("includeDeleted", true);
+        }
+        return builder.queryParam("page", page).toUriString();
     }
 
     /**
@@ -199,13 +268,13 @@ public class DcisViewMapper {
     private static OperativeFormInput stored(final Operative operative) {
         return new OperativeFormInput(operative.getName(), operative.getCosm(), operative.getOccupation(),
                 operative.getPortraitUrl(), operative.getDescription(), String.valueOf(operative.getXp()),
-                operative.getNotes());
+                operative.getNotes(), null);
     }
 
     /**
      * @return the default values of the form to register a new operative.
      */
     public static OperativeFormInput defaults() {
-        return new OperativeFormInput(null, Operative.CORE_EARTH, null, null, null, "0", null);
+        return new OperativeFormInput(null, Operative.CORE_EARTH, null, null, null, "0", null, null);
     }
 }

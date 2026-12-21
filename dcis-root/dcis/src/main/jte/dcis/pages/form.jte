@@ -5,9 +5,18 @@
 !{var t = view.frame().t();}
 !{var csrf = view.frame().csrf();}
 @template.dcis.layout.page(frame = view.frame(), title = view.create() ? t.text("form.new.heading") : t.text("form.edit.heading"), content = @`
-    <h1 class="h4 mb-4">
-        <i class="bi ${view.create() ? "bi-plus-lg" : "bi-pencil"} me-2"></i>${view.create() ? t.text("form.new.heading") : t.text("form.edit.heading")}
-    </h1>
+    <div class="d-flex flex-wrap align-items-center gap-3 mb-4">
+        <h1 class="h4 mb-0">
+            <i class="bi ${view.create() ? "bi-plus-lg" : "bi-pencil"} me-2"></i>${view.create() ? t.text("form.new.heading") : t.text("form.edit.heading")}
+        </h1>
+        @if(view.historyUrl() != null)
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal"
+                    data-bs-target="#dcis-history-modal" hx-get="${view.historyUrl()}"
+                    hx-target="#dcis-history-modal-body" hx-swap="innerHTML">
+                <i class="bi bi-clock me-1" aria-hidden="true"></i>${t.text("history.heading")}
+            </button>
+        @endif
+    </div>
 
     @if(!view.errors().isEmpty())
         <div class="alert alert-danger" role="alert">
@@ -23,6 +32,10 @@
     <form method="post" action="${view.action()}" enctype="multipart/form-data" novalidate>
         @if(csrf != null)
             <input type="hidden" name="${csrf.parameterName()}" value="${csrf.token()}">
+        @endif
+        @if(view.create())
+            <%-- The faction the form was shown for; the server rejects the form if the session switched since. --%>
+            <input type="hidden" name="faction" value="${view.frame().faction()}">
         @endif
         <div class="row g-4 mb-4">
             <div class="col-12 col-lg-7">
@@ -94,6 +107,12 @@
             </div>
         @endif
 
+        <div class="mb-3">
+            <label class="form-label" for="f-history-entry">${t.text("form.history-entry")}</label>
+            <input class="form-control" id="f-history-entry" name="historyEntry" type="text" maxlength="5000"
+                   value="${view.historyEntry()}">
+        </div>
+
         <div class="d-flex flex-wrap gap-2">
             <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>${t.text("action.save")}</button>
             <a class="btn btn-outline-secondary" href="${view.cancelUrl()}">${t.text("action.cancel")}</a>
@@ -110,6 +129,23 @@
         </div>
     </form>
 
+    @if(view.historyUrl() != null)
+        <%-- Outside the form: the history has forms of its own, and Close keeps the unsaved changes of the form. --%>
+        <div class="modal fade" id="dcis-history-modal" tabindex="-1" aria-labelledby="dcis-history-modal-title" aria-hidden="true">
+            <div class="modal-dialog modal-xl modal-dialog-scrollable">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h2 class="modal-title h5" id="dcis-history-modal-title">${t.text("history.heading")}</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="${t.text("action.close")}"></button>
+                    </div>
+                    <div class="modal-body" id="dcis-history-modal-body" aria-live="polite"></div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">${t.text("action.close")}</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    @endif
     @if(!view.create())
         @if(!view.retired())
             @template.dcis.fragments.confirmModal(modalId = "dcis-retire-modal", action = view.cancelUrl() + "/retire", csrf = csrf,

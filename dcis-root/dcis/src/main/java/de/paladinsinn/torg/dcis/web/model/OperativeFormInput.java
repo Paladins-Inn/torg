@@ -15,7 +15,8 @@ package de.paladinsinn.torg.dcis.web.model;
  * @param portraitUrl the portrait URL (used when no file is uploaded).
  * @param description the description.
  * @param xp          the XP (ORGA/ADMIN only).
- * @param notes       the internal notes (ORGA/ADMIN only).
+ * @param notes        the internal notes (ORGA/ADMIN only).
+ * @param historyEntry the text of the history entry of the change; blank for the default text (ADR-053).
  */
 public record OperativeFormInput(
         String name,
@@ -24,6 +25,7 @@ public record OperativeFormInput(
         String portraitUrl,
         String description,
         String xp,
-        String notes
+        String notes,
+        String historyEntry
 ) {
 }

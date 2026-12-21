@@ -6,6 +6,21 @@
 @template.dcis.layout.page(frame = view.frame(), title = view.name(), content = @`
     <h1 class="h4 mb-4"><i class="bi bi-person me-2"></i>${t.text("detail.heading")}</h1>
 
+    <ul class="nav nav-tabs mb-4" id="dcis-detail-tabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="dcis-tab-details" data-bs-toggle="tab" data-bs-target="#dcis-pane-details"
+                    type="button" role="tab" aria-controls="dcis-pane-details" aria-selected="true">${t.text("detail.tab.details")}</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="dcis-tab-history" data-bs-toggle="tab" data-bs-target="#dcis-pane-history"
+                    type="button" role="tab" aria-controls="dcis-pane-history" aria-selected="false"
+                    hx-get="${view.historyUrl()}" hx-trigger="click once" hx-target="#dcis-history-slot"
+                    hx-swap="innerHTML">${t.text("detail.tab.history")}</button>
+        </li>
+    </ul>
+
+    <div class="tab-content">
+    <div class="tab-pane fade show active" id="dcis-pane-details" role="tabpanel" aria-labelledby="dcis-tab-details" tabindex="0">
     <div class="row g-4 mb-4">
         <div class="col-12 col-md-4 col-lg-3">
             <div class="dcis-portrait dcis-portrait-large">
@@ -49,4 +64,9 @@
             <div class="card"><div class="card-body dcis-text">${view.notes()}</div></div>
         </section>
     @endif
+    </div>
+    <div class="tab-pane fade" id="dcis-pane-history" role="tabpanel" aria-labelledby="dcis-tab-history" tabindex="0">
+        <div id="dcis-history-slot" aria-live="polite"></div>
+    </div>
+    </div>
 `)

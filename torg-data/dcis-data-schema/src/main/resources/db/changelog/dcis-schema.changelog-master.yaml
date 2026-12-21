@@ -14,6 +14,14 @@ databaseChangeLog:
       file: db/changelog/torg-images/torg-images.changelog.yaml
       errorIfMissing: false
   - include:
+      # History of the DCIS data objects (ADR-053).
+      file: 2026-12-21-001-expand.yaml
+      relativeToChangelogFile: true
+  - include:
+      # Reports of the personnel file of the operatives, sibling of the missions.
+      file: 2026-12-21-002-expand.yaml
+      relativeToChangelogFile: true
+  - include:
       # Version tag of dcis-data-schema (ADR-047): always the last changeset of the schema master.
       file: dcis-data-version.yaml
       relativeToChangelogFile: true

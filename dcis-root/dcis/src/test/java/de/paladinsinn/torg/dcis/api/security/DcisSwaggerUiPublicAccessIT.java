@@ -58,6 +58,6 @@ class DcisSwaggerUiPublicAccessIT {
 
     @Test
     void otherPathsStillNeedAuthentication() throws Exception {
-        mvc.perform(get("/delphi-council/new")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/operative/new")).andExpect(status().isUnauthorized());
     }
 }

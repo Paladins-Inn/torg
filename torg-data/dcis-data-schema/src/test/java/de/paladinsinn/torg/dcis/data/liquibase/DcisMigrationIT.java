@@ -51,12 +51,14 @@ class DcisMigrationIT {
             migrate();
             int applied = count(connection, "SELECT count(*) FROM databasechangelog");
 
-            // the baseline and the version tag of dcis-data-schema (torg-images is not on the test classpath)
+            // the baseline, the later changesets, and the version tag of dcis-data-schema (torg-images is not on the
+            // test classpath)
             assertThat(strings(connection, "SELECT id FROM databasechangelog ORDER BY orderexecuted"))
-                    .containsExactly("2026-12-17-001-baseline", "dcis-data-version");
+                    .containsExactly("2026-12-17-001-baseline", "2026-12-21-001-expand", "2026-12-21-002-expand",
+                            "dcis-data-version");
             assertThat(strings(connection, "SELECT table_name FROM information_schema.tables"
                     + " WHERE table_schema = 'dcis' AND table_name LIKE 'dcis_%' ORDER BY table_name"))
-                    .containsExactly("dcis_operative", "dcis_operative_history");
+                    .containsExactly("dcis_operative", "dcis_operative_history", "dcis_operative_report");
             assertThat(count(connection, "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public'"))
                     .isZero();
             assertThat(columns(connection, "dcis_operative")).containsExactly(
@@ -68,7 +70,25 @@ class DcisMigrationIT {
             assertThat(strings(connection, "SELECT indexname FROM pg_indexes WHERE schemaname = 'dcis'"
                     + " AND tablename LIKE 'dcis_%' ORDER BY indexname")).containsExactly(
                     "dcis_operative_faction_idx", "dcis_operative_history_operative_mission_uk",
-                    "dcis_operative_namespace_idx", "dcis_operative_namespace_name_uk", "dcis_operative_pk");
+                    "dcis_operative_namespace_idx", "dcis_operative_namespace_name_uk", "dcis_operative_pk",
+                    "dcis_operative_report_operative_report_uk");
+            // the reports of the personnel file mirror the missions
+            assertThat(columns(connection, "dcis_operative_report")).containsExactly(
+                    "operative_id", "created", "modified", "deleted", "report_uid", "report_name", "report_date",
+                    "xp", "payment", "success", "report");
+
+            // the history of all data objects (ADR-053): one table, no foreign key, an index for the display
+            assertThat(columns(connection, "history_entry")).containsExactly(
+                    "id", "owner_type", "owner_id", "creator", "type", "data", "created", "modified", "deleted");
+            assertThat(strings(connection, "SELECT indexname FROM pg_indexes WHERE schemaname = 'dcis'"
+                    + " AND tablename = 'history_entry' ORDER BY indexname"))
+                    .containsExactly("history_entry_owner_idx", "history_entry_pk");
+            assertThat(strings(connection, "SELECT indexdef FROM pg_indexes WHERE schemaname = 'dcis'"
+                    + " AND indexname = 'history_entry_owner_idx'"))
+                    .singleElement().asString().contains("(owner_type, owner_id, created)");
+            assertThat(count(connection, "SELECT count(*) FROM information_schema.table_constraints"
+                    + " WHERE table_schema = 'dcis' AND table_name = 'history_entry'"
+                    + " AND constraint_type = 'FOREIGN KEY'")).isZero();
 
             // defaults and NOT NULL of faction_slug and cosm_slug (ADR-041, ADR-043)
             UUID defaulted = UUID.randomUUID();
@@ -96,10 +116,18 @@ class DcisMigrationIT {
             assertThatThrownBy(() -> insertHistoryEntry(connection, defaulted, mission))
                     .isInstanceOf(SQLException.class)
                     .hasMessageContaining("dcis_operative_history_operative_mission_uk");
+            UUID report = UUID.randomUUID();
+            insertReportEntry(connection, defaulted, report);
+            assertThat(strings(connection, "SELECT xp || '/' || payment || '/' || success FROM dcis_operative_report"))
+                    .containsExactly("5/200/NONE");
+            assertThatThrownBy(() -> insertReportEntry(connection, defaulted, report))
+                    .isInstanceOf(SQLException.class)
+                    .hasMessageContaining("dcis_operative_report_operative_report_uk");
             try (Statement statement = connection.createStatement()) {
                 statement.execute("DELETE FROM dcis_operative");
             }
             assertThat(count(connection, "SELECT count(*) FROM dcis_operative_history")).isZero();
+            assertThat(count(connection, "SELECT count(*) FROM dcis_operative_report")).isZero();
 
             migrate();
             assertThat(count(connection, "SELECT count(*) FROM databasechangelog")).isEqualTo(applied);
@@ -141,6 +169,17 @@ class DcisMigrationIT {
                         + "VALUES (?, now(), ?, 'Synthetic Mission', now())")) {
             insert.setObject(1, operative);
             insert.setObject(2, mission);
+            insert.executeUpdate();
+        }
+    }
+
+    private static void insertReportEntry(final Connection connection, final UUID operative, final UUID report)
+            throws SQLException {
+        try (PreparedStatement insert = connection.prepareStatement(
+                "INSERT INTO dcis_operative_report (operative_id, created, report_uid, report_name, report_date) "
+                        + "VALUES (?, now(), ?, 'Synthetic Report', now())")) {
+            insert.setObject(1, operative);
+            insert.setObject(2, report);
             insert.executeUpdate();
         }
     }

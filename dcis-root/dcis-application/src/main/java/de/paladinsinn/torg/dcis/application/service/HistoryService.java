@@ -1,0 +1,213 @@
+/*
+ * Copyright (c) 2026 Roland T. Lichti
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+package de.paladinsinn.torg.dcis.application.service;
+
+import de.paladinsinn.torg.dcis.application.port.Page;
+import de.paladinsinn.torg.dcis.application.port.PageRequest;
+import de.paladinsinn.torg.dcis.application.port.in.DeletedEntries;
+import de.paladinsinn.torg.dcis.application.port.in.HistoryAction;
+import de.paladinsinn.torg.dcis.application.port.in.HistoryCommand;
+import de.paladinsinn.torg.dcis.application.port.in.HistoryOwner;
+import de.paladinsinn.torg.dcis.application.port.in.HistoryQuery;
+import de.paladinsinn.torg.dcis.application.port.in.InvalidOperativeException;
+import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedException;
+import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
+import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
+import de.paladinsinn.torg.dcis.application.port.out.HistoryPseudonymization;
+import de.paladinsinn.torg.dcis.application.port.out.HistoryTextPort;
+import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
+import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
+import de.paladinsinn.torg.dcis.domain.model.HistoryType;
+import de.paladinsinn.torg.dcis.domain.model.Violation;
+import lombok.extern.slf4j.Slf4j;
+
+import java.time.Clock;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+
+/**
+ * The history of the DCIS data objects (ADR-053): who reads which entries, who adds which manual entries, and the
+ * default texts of the common use cases. The other services call it for the entry of their change and store the
+ * entry together with the change, so both commit or fail together.
+ *
+ * @author klenkes74
+ * @since 2.0.1
+ */
+@Slf4j
+public final class HistoryService implements HistoryQuery, HistoryCommand {
+    /** Roles that read every entry. */
+    public static final Set<String> READ_ALL_ROLES = Set.of("ADMIN", "JUDGE", "ORGA");
+
+    /** The types of manual entries per role. */
+    private static final Map<String, Set<HistoryType>> MANUAL_TYPES = Map.of(
+            "ADMIN", EnumSet.allOf(HistoryType.class),
+            "JUDGE", EnumSet.allOf(HistoryType.class),
+            "ORGA", EnumSet.of(HistoryType.PRIVATE, HistoryType.SECRET),
+            "HANDLER", EnumSet.of(HistoryType.PUBLIC, HistoryType.PRIVATE));
+
+    private final HistoryPersistencePort persistence;
+    private final HistoryTextPort texts;
+    private final Clock clock;
+
+    /**
+     * @param persistence the persistence of the entries.
+     * @param texts       the texts in the language of the request.
+     * @param clock       the clock for the creation times.
+     */
+    public HistoryService(final HistoryPersistencePort persistence, final HistoryTextPort texts, final Clock clock) {
+        this.persistence = Objects.requireNonNull(persistence, "persistence");
+        this.texts = Objects.requireNonNull(texts, "texts");
+        this.clock = Objects.requireNonNull(clock, "clock");
+    }
+
+    @Override
+    public Page<HistoryEntry> history(
+            final HistoryOwner owner,
+            final HistoryType type,
+            final boolean includeDeleted,
+            final PageRequest request,
+            final OperativeCaller caller) {
+        boolean deleted = DeletedEntries.require(includeDeleted, caller, owner.id());
+        Set<HistoryType> visible = EnumSet.of(HistoryType.PUBLIC);
+        String privateCreator = null;
+        if (readsAll(caller)) {
+            visible = EnumSet.allOf(HistoryType.class);
+        } else if (caller.owns(owner.controller())) {
+            visible.add(HistoryType.PRIVATE);
+        } else if (!caller.isAnonymous()) {
+            privateCreator = caller.name();
+        }
+        if (type != null) {
+            visible.retainAll(EnumSet.of(type));
+            if (type != HistoryType.PRIVATE) {
+                privateCreator = null;
+            }
+        }
+
+        log.debug("Loading history. owner={}, types={}, privateCreator={}, includeDeleted={}, page={}",
+                owner, visible, privateCreator, deleted, request.page());
+        Page<HistoryEntry> result = persistence.find(owner.type(), owner.id(), visible, privateCreator, deleted,
+                request);
+        if (readsAll(caller) || caller.owns(owner.controller())) {
+            return result;
+        }
+        // The creator is personal data: only the creator of an entry sees it, besides the roles above (ADR-053).
+        return new Page<>(result.content().stream()
+                .map(entry -> isCreator(caller, entry) ? entry : entry.toBuilder().creator(null).build())
+                .toList(), result.page(), result.size(), result.totalElements());
+    }
+
+    private static boolean readsAll(final OperativeCaller caller) {
+        return caller.roles().stream().anyMatch(READ_ALL_ROLES::contains);
+    }
+
+    private static boolean isCreator(final OperativeCaller caller, final HistoryEntry entry) {
+        return !caller.isAnonymous() && caller.name().equals(entry.getCreator());
+    }
+
+    @Override
+    public Set<HistoryType> allowedTypes(final OperativeCaller caller) {
+        Set<HistoryType> result = EnumSet.noneOf(HistoryType.class);
+        caller.roles().forEach(role -> result.addAll(MANUAL_TYPES.getOrDefault(role, Set.of())));
+        return Collections.unmodifiableSet(result);
+    }
+
+    @Override
+    public String defaultText(final HistoryOwnerType ownerType, final HistoryAction action) {
+        return texts.text(action.key(), texts.text("history.owner." + ownerType.getSlug()));
+    }
+
+    @Override
+    public HistoryEntry add(
+            final HistoryOwner owner, final HistoryType type, final String data, final OperativeCaller caller) {
+        Set<HistoryType> allowed = allowedTypes(caller);
+        if (allowed.isEmpty() || (type != null && !allowed.contains(type))) {
+            log.info("History entry denied: type not allowed for the caller. owner={}, type={}, caller={}",
+                    owner, type, caller.name());
+            throw new OperativeAccessDeniedException(caller.name(), owner.id());
+        }
+
+        List<Violation> violations = new ArrayList<>();
+        if (type == null) {
+            violations.add(Violation.of("type", Violation.REQUIRED));
+        }
+        if (data == null || data.isBlank()) {
+            violations.add(Violation.of("data", Violation.REQUIRED));
+        } else {
+            violations.addAll(violationsOf("data", data));
+        }
+        if (!violations.isEmpty()) {
+            log.info("History entry not added: data is invalid. owner={}, errors={}", owner, violations);
+            throw InvalidOperativeException.of(violations);
+        }
+
+        HistoryEntry result = persistence.append(
+                HistoryEntry.of(owner.type(), owner.id(), caller.name(), type, data.strip(), clock));
+        log.info("History entry added. owner={}, entry={}, type={}, caller={}",
+                owner, result.getId(), type, caller.name());
+        return result;
+    }
+
+    /**
+     * Prepares the {@code public} entry of a change; the calling service stores it together with the change.
+     *
+     * @param owner  the changed data object.
+     * @param action the use case.
+     * @param text   the text the user entered; {@code null} or blank for the default text of the use case.
+     * @param caller the user who changes the data object.
+     * @return the entry, not yet stored.
+     */
+    public HistoryEntry entryFor(
+            final HistoryOwner owner, final HistoryAction action, final String text, final OperativeCaller caller) {
+        String data = text == null || text.isBlank() ? defaultText(owner.type(), action) : text.strip();
+        return HistoryEntry.of(owner.type(), owner.id(), caller.name(), HistoryType.PUBLIC, data, clock);
+    }
+
+    /**
+     * Prepares the pseudonymization of the history of a data object (ADR-053): the entry {@code Deleted <type>} and
+     * the rewrite of the entries of the former owner. The entry carries the pseudonym as creator when the former owner
+     * pseudonymizes the object, so it never names the former owner.
+     *
+     * @param owner     the data object before the pseudonymization; its controller is the former owner.
+     * @param pseudonym the namespace of pseudonymized objects.
+     * @param caller    the user who pseudonymizes the data object.
+     * @return the entry and the rewrite; the calling service stores both together with the change.
+     */
+    public Pseudonymization pseudonymizationOf(
+            final HistoryOwner owner, final String pseudonym, final OperativeCaller caller) {
+        String creator = caller.owns(owner.controller()) ? pseudonym : caller.name();
+        HistoryEntry entry = HistoryEntry.of(owner.type(), owner.id(), creator, HistoryType.PUBLIC,
+                defaultText(owner.type(), HistoryAction.DELETED), clock);
+        return new Pseudonymization(entry, new HistoryPseudonymization(owner.type(), owner.id(), owner.controller(),
+                pseudonym, HistoryEntry.PSEUDONYMIZED_DATA, entry.getCreated()));
+    }
+
+    /**
+     * The history changes of a pseudonymization.
+     *
+     * @param entry   the entry of the pseudonymization.
+     * @param rewrite the rewrite of the entries of the former owner.
+     */
+    public record Pseudonymization(HistoryEntry entry, HistoryPseudonymization rewrite) {
+    }
+
+    /**
+     * @param field the name of the field of the text.
+     * @param text  the text of an entry, may be {@code null}.
+     * @return the violation if the text is too long for an entry; empty otherwise.
+     */
+    public List<Violation> violationsOf(final String field, final String text) {
+        if (text != null && text.strip().length() > HistoryEntry.MAX_DATA_LENGTH) {
+            return List.of(Violation.of(field, Violation.LENGTH, 1, HistoryEntry.MAX_DATA_LENGTH));
+        }
+        return List.of();
+    }
+}

@@ -9,6 +9,16 @@ import com.jayway.jsonpath.JsonPath;
 import de.paladinsinn.torg.core.test.contract.OpenApiContract;
 import de.paladinsinn.torg.core.test.contract.OpenApiContract.ContractResponse;
 import de.paladinsinn.torg.dcis.TestcontainersConfiguration;
+import de.paladinsinn.torg.core.domain.rules.SuccessState;
+import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
+import de.paladinsinn.torg.dcis.application.port.in.OperativeCommand;
+import de.paladinsinn.torg.dcis.application.port.in.OperativeQuery;
+import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
+import de.paladinsinn.torg.dcis.domain.model.Operative;
+import de.paladinsinn.torg.dcis.domain.model.OperativeHistoryEntry;
+import de.paladinsinn.torg.dcis.domain.model.OperativeReportEntry;
+import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
+import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -34,6 +44,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.Base64;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -46,7 +57,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 /**
  * The operatives REST API against its authoritative OpenAPI contract (ADR-006, ADR-043): anonymous readers, players
- * (owner and others) and ORGA, bearer tokens validated by a test decoder, two factions.
+ * (owner and others) and ORGA, bearer tokens validated by a test decoder, two factions named by the query parameter
+ * {@code faction} or by the stored operative.
  */
 @SpringBootTest(properties = "dcis.catalog.factions=delphi-council,other-faction")
 @Import({TestcontainersConfiguration.class, OperativesApiContractIT.Tokens.class})
@@ -54,7 +66,7 @@ class OperativesApiContractIT {
     private static final Path SPECIFICATION = Path.of("src", "test", "resources", "contracts",
             "operatives-api.openapi.yaml").toAbsolutePath().normalize();
     private static final String MEDIA_TYPE = "application/vnd.1.3.6.1.4.1.33132.1.v1+json";
-    private static final String BASE = "/api/factions/delphi-council/operatives";
+    private static final String BASE = "/api/operative";
     private static final byte[] PNG = Base64.getDecoder().decode(
             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==");
 
@@ -62,6 +74,12 @@ class OperativesApiContractIT {
 
     @Autowired
     private WebApplicationContext context;
+    @Autowired
+    private HistoryPersistencePort historyEntries;
+    @Autowired
+    private OperativeQuery operatives;
+    @Autowired
+    private OperativeCommand operativeCommand;
 
     private MockMvc mvc;
     private String alice;
@@ -249,28 +267,30 @@ class OperativesApiContractIT {
         call(bearer(put(unknown), alice, "player").contentType(MEDIA_TYPE).content(body("Ghost-Writer")), 404);
         call(bearer(post(unknown + "/retirement"), alice, "player"), 404);
         call(bearer(delete(unknown), alice, "player"), 404);
-        call(get("/api/factions/nobody/operatives"), 404);
-        call(get("/api/factions/nobody/operatives/" + UUID.randomUUID()), 404);
-        call(bearer(post("/api/factions/nobody/operatives"), alice, "player").contentType(MEDIA_TYPE)
+        call(get(BASE).queryParam("faction", "nobody"), 404);
+        call(get(BASE + "/" + UUID.randomUUID()).queryParam("faction", "nobody"), 404);
+        call(bearer(post(BASE), alice, "player").queryParam("faction", "nobody").contentType(MEDIA_TYPE)
                 .content(body("Nowhere")), 404);
-        call(bearer(put("/api/factions/nobody/operatives/" + UUID.randomUUID()), alice, "player")
+        call(bearer(put(BASE + "/" + UUID.randomUUID()), alice, "player").queryParam("faction", "nobody")
                 .contentType(MEDIA_TYPE).content(body("Nowhere")), 404);
-        call(bearer(post("/api/factions/nobody/operatives/" + UUID.randomUUID() + "/retirement"), alice, "player"),
-                404);
-        call(bearer(delete("/api/factions/nobody/operatives/" + UUID.randomUUID()), alice, "player"), 404);
+        call(bearer(post(BASE + "/" + UUID.randomUUID() + "/retirement"), alice, "player")
+                .queryParam("faction", "nobody"), 404);
+        call(bearer(delete(BASE + "/" + UUID.randomUUID()), alice, "player").queryParam("faction", "nobody"), 404);
     }
 
     @Test
     void anOperativeOfAnotherFactionLooksMissing() throws Exception {
-        MockHttpServletResponse created = call(bearer(post("/api/factions/other-faction/operatives"), alice, "player")
-                .contentType(MEDIA_TYPE).content(body(uniqueName())), 201);
+        MockHttpServletResponse created = call(bearer(post(BASE), alice, "player")
+                .queryParam("faction", "other-faction").contentType(MEDIA_TYPE).content(body(uniqueName())), 201);
         String id = JsonPath.read(created.getContentAsString(), "$.id");
 
-        call(get("/api/factions/other-faction/operatives/" + id), 200);
-        call(get(BASE + "/" + id), 404);
-        call(bearer(put(BASE + "/" + id), alice, "player").contentType(MEDIA_TYPE).content(body("Moved-Away")), 404);
-        call(bearer(post(BASE + "/" + id + "/retirement"), alice, "player"), 404);
-        call(bearer(delete(BASE + "/" + id), alice, "player"), 404);
+        call(get(BASE + "/" + id).queryParam("faction", "other-faction"), 200);
+        call(get(BASE + "/" + id).queryParam("faction", "delphi-council"), 404);
+        call(bearer(put(BASE + "/" + id), alice, "player").queryParam("faction", "delphi-council")
+                .contentType(MEDIA_TYPE).content(body("Moved-Away")), 404);
+        call(bearer(post(BASE + "/" + id + "/retirement"), alice, "player").queryParam("faction", "delphi-council"),
+                404);
+        call(bearer(delete(BASE + "/" + id), alice, "player").queryParam("faction", "delphi-council"), 404);
     }
 
     @Test
@@ -327,7 +347,7 @@ class OperativesApiContractIT {
         assertThat(retired).contains("\"retiredAt\"");
         assertThat((Integer) JsonPath.read(call(get(BASE).queryParam("q", name), 200).getContentAsString(),
                 "$.totalElements")).isZero();
-        assertThat((Integer) JsonPath.read(call(get(BASE).queryParam("q", name).queryParam("includeRetired", "true"),
+        assertThat((Integer) JsonPath.read(call(get(BASE).queryParam("q", name).queryParam("includeDeleted", "true"),
                 200).getContentAsString(), "$.totalElements")).isEqualTo(1);
     }
 
@@ -349,6 +369,7 @@ class OperativesApiContractIT {
 
     @Test
     void uploadedPortraitsArePrefixedWithTheContextPath() throws Exception {
+        // The DCIS runs at the root context; a deployment below a context path still gets usable portrait URLs.
         String portrait = "/images/" + UUID.randomUUID();
         MockHttpServletResponse created = mvc.perform(bearer(post("/operatives" + BASE), alice, "player")
                 .contextPath("/operatives").contentType(MEDIA_TYPE)
@@ -387,5 +408,316 @@ class OperativesApiContractIT {
                 body("Other-Portrait").replace("}", ",\"portraitUrl\":\"https://example.org/b.png\"}")), 200);
 
         assertThat(mvc.perform(get(url)).andReturn().getResponse().getStatus()).isEqualTo(404);
+    }
+
+    // ---- faction (tenant) of the request, ADR-043 ----
+
+    private List<String> names(final String prefix, final String faction) throws Exception {
+        var list = get(BASE).accept(MEDIA_TYPE).queryParam("q", prefix);
+        if (faction != null) {
+            list.queryParam("faction", faction);
+        }
+        return JsonPath.read(call(list, 200).getContentAsString(), "$.content[*].name");
+    }
+
+    @Test
+    void listsAndCreationUseTheFactionOfTheRequestOrTheDefault() throws Exception {
+        String prefix = "Tenant" + UUID.randomUUID().toString().substring(0, 6);
+        String home = prefix + "-home";
+        String other = prefix + "-other";
+        create(alice, home);
+        MockHttpServletResponse created = call(bearer(post(BASE), alice, "player").queryParam("faction", "other-faction")
+                .contentType(MEDIA_TYPE).accept(MEDIA_TYPE).content(body(other)), 201);
+        // the location identifies the operative by its id alone
+        assertThat(created.getHeader(HttpHeaders.LOCATION))
+                .endsWith(BASE + "/" + JsonPath.read(created.getContentAsString(), "$.id")).doesNotContain("?");
+
+        assertThat(names(prefix, null)).containsExactly(home);
+        assertThat(names(prefix, "delphi-council")).containsExactly(home);
+        assertThat(names(prefix, "other-faction")).containsExactly(other);
+    }
+
+    @Test
+    void theStoredOperativeDeterminesTheFactionOfOneOperative() throws Exception {
+        MockHttpServletResponse created = call(bearer(post(BASE), alice, "player")
+                .queryParam("faction", "other-faction").contentType(MEDIA_TYPE).content(body(uniqueName())), 201);
+        String id = JsonPath.read(created.getContentAsString(), "$.id");
+        String url = BASE + "/" + id;
+        String renamed = "Still-" + id.substring(0, 8);
+
+        // without the parameter the operative decides; the faction can not be changed with a later request
+        call(get(url), 200);
+        call(bearer(put(url), alice, "player").contentType(MEDIA_TYPE).content(body(renamed)), 200);
+        call(bearer(put(url), alice, "player").queryParam("faction", "other-faction").contentType(MEDIA_TYPE)
+                .content(body(renamed)), 200);
+        assertThat(names(renamed, "other-faction")).containsExactly(renamed);
+        assertThat(names(renamed, null)).isEmpty();
+
+        call(bearer(post(url + "/retirement"), alice, "player").queryParam("faction", "other-faction"), 200);
+        call(bearer(delete(url), alice, "player"), 204);
+    }
+
+    // ---- history of the operative (ADR-053, ADR-007) ----
+
+    private List<String> historyOf(final String id, final String token, final String... query) throws Exception {
+        var request = get(BASE + "/" + id + "/history").accept(MEDIA_TYPE);
+        for (int i = 0; i < query.length; i += 2) {
+            request.queryParam(query[i], query[i + 1]);
+        }
+        if (token != null) {
+            request.header(HttpHeaders.AUTHORIZATION, "Bearer " + token);
+        }
+        return JsonPath.read(call(request, 200).getContentAsString(), "$.content[*].data");
+    }
+
+    private MockHttpServletResponse addEntry(final String id, final String token, final String type,
+                                             final String data, final int status) throws Exception {
+        var request = post(BASE + "/" + id + "/history").contentType(MEDIA_TYPE).accept(MEDIA_TYPE)
+                .content("{\"type\":\"" + type + "\",\"data\":\"" + data + "\"}");
+        if (token != null) {
+            request.header(HttpHeaders.AUTHORIZATION, "Bearer " + token);
+        }
+        return call(request, status);
+    }
+
+    @Test
+    void everyChangeWritesItsEntryWithTheDefaultOrTheGivenText() throws Exception {
+        MockHttpServletResponse created = call(bearer(post(BASE), alice, "player").contentType(MEDIA_TYPE)
+                .header("Accept-Language", "de").content(body(uniqueName())), 201);
+        String id = JsonPath.read(created.getContentAsString(), "$.id");
+        String url = BASE + "/" + id;
+
+        call(bearer(put(url), alice, "player").contentType(MEDIA_TYPE).content(
+                body("Renamed-" + id.substring(0, 6)).replace("}", ",\"historyEntry\":\" Synthetic rename \"}")),
+                200);
+        call(bearer(put(url), alice, "player").contentType(MEDIA_TYPE).content(
+                body("Again-" + id.substring(0, 6)).replace("}", ",\"historyEntry\":\"\"}")), 200);
+        call(bearer(post(url + "/retirement"), alice, "player"), 200);
+
+        assertThat(historyOf(id, null)).containsExactly("Retired operative", "Modified operative",
+                "Synthetic rename", "Operator erstellt");
+        MockHttpServletResponse page = call(bearer(get(url + "/history"), alice, "player")
+                .queryParam("size", "2").queryParam("page", "1"), 200);
+        assertThat((List<String>) JsonPath.read(page.getContentAsString(), "$.content[*].data"))
+                .containsExactly("Synthetic rename", "Operator erstellt");
+        assertThat((Integer) JsonPath.read(page.getContentAsString(), "$.totalElements")).isEqualTo(4);
+        assertThat((String) JsonPath.read(page.getContentAsString(), "$.content[0].type")).isEqualTo("public");
+        assertThat((String) JsonPath.read(page.getContentAsString(), "$.content[0].creator")).isEqualTo(alice);
+        assertThat(page.getContentAsString()).doesNotContain("\"deleted\"");
+        // a too long text stores nothing
+        call(bearer(put(url), orga, "orga").contentType(MEDIA_TYPE).content(
+                body("Long-" + id.substring(0, 6)).replace("}", ",\"historyEntry\":\"" + "x".repeat(5001) + "\"}")),
+                422);
+        assertThat(historyOf(id, null)).hasSize(4);
+    }
+
+    @Test
+    void thePseudonymizationRemovesTheFormerOwnerFromTheHistory() throws Exception {
+        String id = create(alice, uniqueName());
+        String url = BASE + "/" + id;
+        call(bearer(put(url), alice, "player").contentType(MEDIA_TYPE).content(
+                body("Renamed-" + id.substring(0, 6)).replace("}", ",\"historyEntry\":\"Note of " + alice + "\"}")),
+                200);
+        addEntry(id, "judge_judge", "secret", "judge-secret", 201);
+
+        call(bearer(delete(url), alice, "player"), 204);
+
+        MockHttpServletResponse history = call(get(url + "/history").header(HttpHeaders.AUTHORIZATION,
+                "Bearer orga_orga"), 200);
+        assertThat(history.getContentAsString()).doesNotContain(alice);
+        assertThat((List<String>) JsonPath.read(history.getContentAsString(), "$.content[*].data")).containsExactly(
+                "Deleted operative", "judge-secret", "Removed by pseudonymization", "Removed by pseudonymization");
+        assertThat((List<String>) JsonPath.read(history.getContentAsString(), "$.content[*].creator")).containsExactly(
+                "torganized-play", "judge", "torganized-play", "torganized-play");
+    }
+
+    @Test
+    void theCreatorIsShownToPrivilegedCallersTheOwnerAndTheCreatorOnly() throws Exception {
+        String id = create(alice, uniqueName());
+        String handler = "handler" + alice.substring(5);
+        addEntry(id, handler + "_handler", "public", "handler-public", 201);
+
+        List<String> creators = List.of();
+        java.util.Map<String, List<String>> seen = new java.util.LinkedHashMap<>();
+        for (String token : new String[] {null, bob + "_player", "other" + alice.substring(5) + "_handler",
+                alice + "_player", handler + "_handler", "orga_orga", "judge_judge", "admin_admin"}) {
+            var request = get(BASE + "/" + id + "/history").accept(MEDIA_TYPE);
+            if (token != null) {
+                request.header(HttpHeaders.AUTHORIZATION, "Bearer " + token);
+            }
+            String json = call(request, 200).getContentAsString();
+            creators = JsonPath.read(json, "$.content[*].creator");
+            seen.put(String.valueOf(token), creators);
+        }
+
+        assertThat(seen.get("null")).isEmpty();
+        assertThat(seen.get(bob + "_player")).isEmpty();
+        assertThat(seen.get("other" + alice.substring(5) + "_handler")).isEmpty();
+        assertThat(seen.get(handler + "_handler")).containsExactly(handler);
+        assertThat(seen.get(alice + "_player")).containsExactly(handler, alice);
+        for (String privileged : new String[] {"orga_orga", "judge_judge", "admin_admin"}) {
+            assertThat(seen.get(privileged)).containsExactly(handler, alice);
+        }
+    }
+
+    @Test
+    void theRolesDecideWhichEntriesAreReadAndAdded() throws Exception {
+        String id = create(alice, uniqueName());
+        String handler = "handler" + alice.substring(5);
+
+        addEntry(id, "judge_judge", "public", "judge-public", 201);
+        addEntry(id, "judge_judge", "secret", "judge-secret", 201);
+        addEntry(id, "admin_admin", "private", "admin-private", 201);
+        addEntry(id, "orga_orga", "secret", "orga-secret", 201);
+        addEntry(id, handler + "_handler", "private", "handler-private", 201);
+        MockHttpServletResponse added = addEntry(id, handler + "_handler", "public", "handler-public", 201);
+        assertThat((String) JsonPath.read(added.getContentAsString(), "$.creator")).isEqualTo(handler);
+
+        // forbidden types and roles
+        addEntry(id, "orga_orga", "public", "orga-public", 403);
+        addEntry(id, handler + "_handler", "secret", "handler-secret", 403);
+        addEntry(id, alice + "_player", "public", "owner-public", 403);
+        addEntry(id, null, "public", "anonymous-public", 401);
+        addEntry(id, "judge_judge", "supreme", "unknown type", 400);
+        addEntry(id, "judge_judge", "public", " ", 422);
+        call(post(BASE + "/" + id + "/history").header(HttpHeaders.AUTHORIZATION, "Bearer judge_judge")
+                .contentType(MEDIA_TYPE).content("{\"data\":\"no type\"}"), 422);
+
+        List<String> anonymous = historyOf(id, null);
+        List<String> owner = historyOf(id, alice + "_player");
+        List<String> other = historyOf(id, bob + "_player");
+        List<String> ownHandler = historyOf(id, handler + "_handler");
+        List<String> privileged = historyOf(id, "orga_orga");
+
+        assertThat(anonymous).containsExactly("handler-public", "judge-public", "Created operative");
+        assertThat(other).isEqualTo(anonymous);
+        assertThat(owner).containsExactly("handler-public", "handler-private", "admin-private", "judge-public",
+                "Created operative");
+        assertThat(ownHandler).containsExactly("handler-public", "handler-private", "judge-public",
+                "Created operative");
+        assertThat(privileged).containsExactly("handler-public", "handler-private", "orga-secret", "admin-private",
+                "judge-secret", "judge-public", "Created operative");
+        assertThat(historyOf(id, "judge_judge")).isEqualTo(privileged);
+        assertThat(historyOf(id, "orga_orga", "type", "secret")).containsExactly("orga-secret", "judge-secret");
+        assertThat(historyOf(id, bob + "_player", "type", "secret")).isEmpty();
+        assertThat(historyOf(id, handler + "_handler", "type", "private")).containsExactly("handler-private");
+        assertThat(historyOf(id, null, "type", " ")).isEqualTo(anonymous);
+        call(get(BASE + "/" + id + "/history").queryParam("type", "supreme"), 400);
+    }
+
+    @Test
+    void deletedEntriesAreShownOnRequestToAdminJudgeAndOrgaOnly() throws Exception {
+        String id = create(alice, uniqueName());
+        historyEntries.append(HistoryEntry.builder().ownerType(HistoryOwnerType.OPERATIVE).ownerId(UUID.fromString(id))
+                .creator("orga").data("deleted-entry").created(java.time.OffsetDateTime.now())
+                .deleted(java.time.OffsetDateTime.now()).build());
+
+        for (String token : new String[] {null, alice + "_player", "orga_orga", "judge_judge"}) {
+            assertThat(historyOf(id, token)).containsExactly("Created operative");
+        }
+        for (String token : new String[] {"orga_orga", "judge_judge", "admin_admin"}) {
+            MockHttpServletResponse page = call(get(BASE + "/" + id + "/history").queryParam("includeDeleted", "true")
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + token), 200);
+            assertThat((List<String>) JsonPath.read(page.getContentAsString(), "$.content[*].data"))
+                    .contains("deleted-entry", "Created operative");
+            assertThat(page.getContentAsString()).contains("\"deleted\"");
+        }
+        call(get(BASE + "/" + id + "/history").queryParam("includeDeleted", "true"), 403);
+        call(bearer(get(BASE + "/" + id + "/history"), alice, "player").queryParam("includeDeleted", "true"), 403);
+        call(bearer(get(BASE + "/" + id + "/history"), "handler1", "handler").queryParam("includeDeleted", "true"),
+                403);
+    }
+
+    @Test
+    void theHistoryOfAMissingOrForeignOperativeIsNotFound() throws Exception {
+        String id = create(alice, uniqueName());
+
+        call(get(BASE + "/" + UUID.randomUUID() + "/history"), 404);
+        call(get(BASE + "/" + id + "/history").queryParam("faction", "other-faction"), 404);
+        call(get(BASE + "/" + id + "/history").queryParam("faction", "delphi-council"), 200);
+        addEntry(UUID.randomUUID().toString(), "judge_judge", "public", "nowhere", 404);
+        call(post(BASE + "/" + id + "/history").queryParam("faction", "nobody")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer judge_judge").contentType(MEDIA_TYPE)
+                .content("{\"type\":\"public\",\"data\":\"x\"}"), 404);
+    }
+
+    // ---- personnel file: missions and reports ----
+
+    private String withPersonnelFile() throws Exception {
+        String id = create(alice, uniqueName());
+        java.time.OffsetDateTime now = java.time.OffsetDateTime.now(java.time.ZoneOffset.UTC);
+        Operative operative = operatives.findById(UUID.fromString(id)).orElseThrow();
+        operativeCommand.save("delphi-council", operative.toBuilder()
+                .historyEntry(OperativeHistoryEntry.builder().missionName("Synthetic Mission").missionDate(now.minusDays(3))
+                        .success(SuccessState.SUCCESS).report("Synthetic mission text").build())
+                .historyEntry(OperativeHistoryEntry.builder().missionName("Deleted Mission").missionDate(now)
+                        .deleted(now).build())
+                .reportEntry(OperativeReportEntry.builder().reportName("Synthetic Report").reportDate(now.minusDays(1))
+                        .success(SuccessState.GOOD).xp(7).payment(300).report("Synthetic report text").build())
+                .build(), new OperativeCaller("orga", java.util.Set.of("ORGA")));
+        return id;
+    }
+
+    private List<String> personnelFile(final String id, final String token, final String... query) throws Exception {
+        var request = get(BASE + "/" + id + "/missions").accept(MEDIA_TYPE);
+        for (int i = 0; i < query.length; i += 2) {
+            request.queryParam(query[i], query[i + 1]);
+        }
+        if (token != null) {
+            request.header(HttpHeaders.AUTHORIZATION, "Bearer " + token);
+        }
+        return JsonPath.read(call(request, 200).getContentAsString(), "$.content[*].name");
+    }
+
+    @Test
+    void thePersonnelFileListsMissionsAndReportsTogether() throws Exception {
+        String id = withPersonnelFile();
+
+        MockHttpServletResponse both = call(get(BASE + "/" + id + "/missions").accept(MEDIA_TYPE), 200);
+        String json = both.getContentAsString();
+        assertThat((List<String>) JsonPath.read(json, "$.content[*].name"))
+                .containsExactly("Synthetic Report", "Synthetic Mission");
+        assertThat((List<String>) JsonPath.read(json, "$.content[*].kind")).containsExactly("report", "mission");
+        assertThat((String) JsonPath.read(json, "$.content[0].success")).isEqualTo("good");
+        assertThat((Integer) JsonPath.read(json, "$.content[0].xp")).isEqualTo(7);
+        // the payment is stored (300) but never output, like the money of the operative
+        assertThat((Map<String, Object>) JsonPath.read(json, "$.content[0]")).doesNotContainKeys("payment", "money");
+        assertThat((Map<String, Object>) JsonPath.read(json, "$.content[1]")).doesNotContainKeys("payment", "money");
+        assertThat((Map<String, Object>) JsonPath.read(json, "$")).doesNotContainKeys("payment", "money");
+        assertThat(json).doesNotContain("payment").doesNotContain("money");
+        assertThat((String) JsonPath.read(json, "$.content[0].report")).isEqualTo("Synthetic report text");
+        assertThat(json).doesNotContain("money").doesNotContain("\"deleted\"").doesNotContain(alice);
+
+        assertThat(personnelFile(id, null, "type", "missions")).containsExactly("Synthetic Mission");
+        assertThat(personnelFile(id, null, "type", "reports")).containsExactly("Synthetic Report");
+        assertThat(personnelFile(id, null, "type", " ")).containsExactly("Synthetic Report", "Synthetic Mission");
+        assertThat(personnelFile(id, null, "size", "1", "page", "1")).containsExactly("Synthetic Mission");
+        assertThat(personnelFile(id, alice + "_player")).isEqualTo(personnelFile(id, null));
+        call(get(BASE + "/" + id + "/missions").queryParam("type", "incidents"), 400);
+        call(get(BASE + "/" + id + "/missions").queryParam("size", "0"), 400);
+    }
+
+    @Test
+    void deletedPersonnelFileEntriesAreShownOnRequestToAdminJudgeAndOrgaOnly() throws Exception {
+        String id = withPersonnelFile();
+
+        assertThat(personnelFile(id, "orga_orga")).doesNotContain("Deleted Mission");
+        for (String token : new String[] {"orga_orga", "judge_judge", "admin_admin"}) {
+            assertThat(personnelFile(id, token, "includeDeleted", "true"))
+                    .containsExactly("Deleted Mission", "Synthetic Report", "Synthetic Mission");
+        }
+        call(get(BASE + "/" + id + "/missions").queryParam("includeDeleted", "true"), 403);
+        call(bearer(get(BASE + "/" + id + "/missions"), alice, "player").queryParam("includeDeleted", "true"), 403);
+        call(bearer(get(BASE + "/" + id + "/missions"), "handler1", "handler").queryParam("includeDeleted", "true"),
+                403);
+    }
+
+    @Test
+    void thePersonnelFileOfAMissingOrForeignOperativeIsNotFound() throws Exception {
+        String id = create(alice, uniqueName());
+
+        call(get(BASE + "/" + UUID.randomUUID() + "/missions"), 404);
+        call(get(BASE + "/" + id + "/missions").queryParam("faction", "other-faction"), 404);
+        assertThat(personnelFile(id, null, "faction", "delphi-council")).isEmpty();
     }
 }

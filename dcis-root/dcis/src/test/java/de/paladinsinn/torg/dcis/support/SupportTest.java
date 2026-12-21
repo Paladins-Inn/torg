@@ -58,6 +58,20 @@ class SupportTest {
     }
 
     @Test
+    void requestsWithoutAFactionGetTheDefaultFaction() {
+        ConfiguredCatalogReferenceAdapter catalog = new ConfiguredCatalogReferenceAdapter();
+        catalog.setFactions(List.of("delphi-council", "other"));
+        Factions factions = new Factions(catalog, "delphi-council");
+
+        assertThat(factions.resolve(null)).isEqualTo("delphi-council");
+        assertThat(factions.resolve("other")).isEqualTo("other");
+        assertThatThrownBy(() -> factions.resolve("nobody")).isInstanceOf(UnknownFactionException.class);
+        assertThat(factions.isKnown("other")).isTrue();
+        assertThat(factions.isKnown("nobody")).isFalse();
+        assertThat(factions.isKnown(null)).isFalse();
+    }
+
+    @Test
     void violationsAreTranslatedWithTheFieldName() {
         MessageLocalizer t = TestLocalizer.create();
 

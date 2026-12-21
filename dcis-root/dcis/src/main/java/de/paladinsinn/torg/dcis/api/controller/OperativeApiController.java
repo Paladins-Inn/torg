@@ -40,12 +40,14 @@ import java.net.URI;
 import java.util.UUID;
 
 /**
- * The operatives of one faction (tenant) as REST resource (ADR-006, ADR-008, ADR-043). Thin controller: HTTP mapping
- * only, every decision is made by the use cases.
+ * The operatives as REST resource (ADR-006, ADR-008, ADR-043). The faction (tenant) is never part of the path: lists,
+ * searches, and creation use the query parameter {@code faction} (default {@code dcis.catalog.default-faction}), one
+ * operative is identified by its id and its stored faction. A request that names another faction gets the same 404 as
+ * for a missing operative. Thin controller: HTTP mapping only, every decision is made by the use cases.
  */
 @RestController
 @RequestMapping(
-        value = "/api/factions/{faction}/operatives",
+        value = "/api/operative",
         produces = {OperativeApiController.MEDIA_TYPE, "application/json"})
 @RequiredArgsConstructor
 public class OperativeApiController {
@@ -62,11 +64,11 @@ public class OperativeApiController {
     private final MessageLocalizer t;
 
     /**
-     * @param faction        the faction (tenant).
+     * @param faction        the faction (tenant); {@code null} for the default faction.
      * @param q              text searched in the name.
      * @param cosm           the cosm slug.
      * @param clearance      the clearance level (alpha ... omega).
-     * @param includeRetired whether retired operatives are listed.
+     * @param includeDeleted whether retired operatives are listed; open to every caller (ADR-041).
      * @param page           the zero based page.
      * @param size           the page size.
      * @param authentication the caller, if any.
@@ -75,40 +77,41 @@ public class OperativeApiController {
      */
     @GetMapping
     public OperativePageDto list(
-            @PathVariable final String faction,
+            @RequestParam(required = false) final String faction,
             @RequestParam(required = false) final String q,
             @RequestParam(required = false) final String cosm,
             @RequestParam(required = false) final String clearance,
-            @RequestParam(defaultValue = "false") final boolean includeRetired,
+            @RequestParam(defaultValue = "false") final boolean includeDeleted,
             @RequestParam(defaultValue = "0") final int page,
             @RequestParam(defaultValue = "20") final int size,
             final Authentication authentication,
             final HttpServletRequest request) {
-        factions.require(faction);
+        String tenant = factions.resolve(faction);
         ClearanceLevel level = clearance == null || clearance.isBlank() ? null : ClearanceLevel.fromDb(clearance);
-        var result = query.search(faction, new OperativeFilter(q, cosm, level, includeRetired),
+        var result = query.search(tenant, new OperativeFilter(q, cosm, level, includeDeleted),
                 new PageRequest(page, Math.min(size, MAX_PAGE_SIZE)));
         return mapper.toPage(result, context(authentication, request));
     }
 
     /**
-     * @param faction        the faction (tenant).
      * @param id             the operative id.
+     * @param faction        the faction named by the request, if any; it must be the faction of the operative.
      * @param authentication the caller, if any.
      * @param request        the request.
      * @return the operative.
      */
     @GetMapping("/{id}")
     public OperativeDetailDto get(
-            @PathVariable final String faction,
             @PathVariable final UUID id,
+            @RequestParam(required = false) final String faction,
             final Authentication authentication,
             final HttpServletRequest request) {
-        return mapper.toDetail(require(faction, id), context(authentication, request));
+        return mapper.toDetail(require(id, faction), context(authentication, request));
     }
 
     /**
-     * @param faction        the faction (tenant).
+     * @param faction        the faction (tenant) of the new operative; {@code null} for the default faction. It can
+     *                       not be changed later.
      * @param body           the fields of the new operative.
      * @param authentication the caller.
      * @param request        the request.
@@ -116,22 +119,25 @@ public class OperativeApiController {
      */
     @PostMapping(consumes = {MEDIA_TYPE, "application/json"})
     public ResponseEntity<OperativeDetailDto> create(
-            @PathVariable final String faction,
+            @RequestParam(required = false) final String faction,
             @RequestBody final OperativeWriteDto body,
             final Authentication authentication,
             final HttpServletRequest request) {
-        factions.require(faction);
+        String tenant = factions.resolve(faction);
         OperativeCaller caller = callers.from(authentication);
         // The id is never chosen by the client.
-        Operative fresh = query.newOperative(faction, caller.name());
-        Operative saved = command.save(faction, mapper.apply(body, fresh, request.getContextPath()), caller);
-        URI location = ServletUriComponentsBuilder.fromCurrentRequest().path("/{id}").buildAndExpand(saved.getId()).toUri();
+        Operative fresh = query.newOperative(tenant, caller.name());
+        Operative saved = command.save(tenant, mapper.apply(body, fresh, request.getContextPath()),
+                body.historyEntry(), caller);
+        // The location identifies the operative by its id alone, without the query of the request.
+        URI location = ServletUriComponentsBuilder.fromCurrentRequestUri().path("/{id}").buildAndExpand(saved.getId())
+                .toUri();
         return ResponseEntity.created(location).body(mapper.toDetail(saved, context(authentication, request)));
     }
 
     /**
-     * @param faction        the faction (tenant).
      * @param id             the operative id.
+     * @param faction        the faction named by the request, if any; it must be the faction of the operative.
      * @param body           the new fields.
      * @param authentication the caller.
      * @param request        the request.
@@ -139,57 +145,54 @@ public class OperativeApiController {
      */
     @PutMapping(value = "/{id}", consumes = {MEDIA_TYPE, "application/json"})
     public OperativeDetailDto update(
-            @PathVariable final String faction,
             @PathVariable final UUID id,
+            @RequestParam(required = false) final String faction,
             @RequestBody final OperativeWriteDto body,
             final Authentication authentication,
             final HttpServletRequest request) {
         // Saving an id that exists nowhere would create an operative, so the target has to exist first.
-        Operative stored = require(faction, id);
-        Operative saved = command.save(faction, mapper.apply(body, stored, request.getContextPath()),
-                callers.from(authentication));
+        Operative stored = require(id, faction);
+        Operative saved = command.save(stored.getFaction(), mapper.apply(body, stored, request.getContextPath()),
+                body.historyEntry(), callers.from(authentication));
         return mapper.toDetail(saved, context(authentication, request));
     }
 
     /**
-     * @param faction        the faction (tenant).
      * @param id             the operative id.
+     * @param faction        the faction named by the request, if any; it must be the faction of the operative.
      * @param authentication the caller.
      * @param request        the request.
      * @return the retired operative.
      */
     @PostMapping("/{id}/retirement")
     public OperativeDetailDto retire(
-            @PathVariable final String faction,
             @PathVariable final UUID id,
+            @RequestParam(required = false) final String faction,
             final Authentication authentication,
             final HttpServletRequest request) {
-        factions.require(faction);
-        return mapper.toDetail(command.retire(faction, id, callers.from(authentication)),
+        return mapper.toDetail(command.retire(require(id, faction).getFaction(), id, callers.from(authentication)),
                 context(authentication, request));
     }
 
     /**
      * Deleting an operative pseudonymizes it (ADR-041).
      *
-     * @param faction        the faction (tenant).
      * @param id             the operative id.
+     * @param faction        the faction named by the request, if any; it must be the faction of the operative.
      * @param authentication the caller.
      * @return no content.
      */
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> pseudonymize(
-            @PathVariable final String faction,
             @PathVariable final UUID id,
+            @RequestParam(required = false) final String faction,
             final Authentication authentication) {
-        factions.require(faction);
-        command.pseudonymize(faction, id, callers.from(authentication));
+        command.pseudonymize(require(id, faction).getFaction(), id, callers.from(authentication));
         return ResponseEntity.noContent().build();
     }
 
-    private Operative require(final String faction, final UUID id) {
-        factions.require(faction);
-        return query.findById(faction, id).orElseThrow(() -> new OperativeNotFoundException(faction, id));
+    private Operative require(final UUID id, final String faction) {
+        return query.findByIdForRequest(id, faction).orElseThrow(() -> new OperativeNotFoundException(faction, id));
     }
 
     private ApiContext context(final Authentication authentication, final HttpServletRequest request) {

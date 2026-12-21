@@ -132,7 +132,7 @@ class OperativeApiMapperTest {
     @Test
     void writableFieldsReplaceTheOnesOfTheOperative() {
         Operative changed = mapper.apply(new OperativeWriteDto("New-Name", "tharkold", "Pilot",
-                "/operatives/images/abc", "Text", 200L, "n"), operative, "/operatives");
+                "/operatives/images/abc", "Text", 200L, "n", null), operative, "/operatives");
 
         assertThat(changed.getName()).isEqualTo("New-Name");
         assertThat(changed.getCosm()).isEqualTo("tharkold");
@@ -146,7 +146,7 @@ class OperativeApiMapperTest {
 
     @Test
     void absentCosmXpAndNotesKeepTheirValue() {
-        Operative changed = mapper.apply(new OperativeWriteDto("New-Name", null, null, null, null, null, null),
+        Operative changed = mapper.apply(new OperativeWriteDto("New-Name", null, null, null, null, null, null, null),
                 operative, "");
 
         assertThat(changed.getCosm()).isEqualTo("core-earth");

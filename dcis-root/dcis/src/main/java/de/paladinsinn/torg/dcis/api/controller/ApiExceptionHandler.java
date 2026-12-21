@@ -30,7 +30,8 @@ import java.util.Map;
  * details and violation messages are translated into the language of the request; the codes are stable.
  */
 @Slf4j
-@RestControllerAdvice(assignableTypes = {OperativeApiController.class, CatalogReferenceApiController.class})
+@RestControllerAdvice(assignableTypes = {OperativeApiController.class, OperativeHistoryApiController.class,
+        OperativePersonnelFileApiController.class, CatalogReferenceApiController.class})
 @RequiredArgsConstructor
 public class ApiExceptionHandler {
     private final MessageLocalizer t;

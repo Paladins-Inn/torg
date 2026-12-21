@@ -8,10 +8,13 @@ package de.paladinsinn.torg.dcis.data.adapter.out.persistence;
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeFilter;
+import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
+import de.paladinsinn.torg.dcis.application.port.out.HistoryPseudonymization;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePersistencePort;
 import de.paladinsinn.torg.dcis.data.mapper.OperativeEntityMapper;
 import de.paladinsinn.torg.dcis.data.repository.OperativeRepository;
 import de.paladinsinn.torg.dcis.data.repository.OperativeSpecifications;
+import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Pageable;
@@ -32,14 +35,20 @@ import java.util.UUID;
 public class JpaOperativePersistenceAdapter implements OperativePersistencePort {
     private final OperativeRepository repository;
     private final OperativeEntityMapper mapper;
+    private final HistoryPersistencePort history;
 
     /**
      * @param repository the Spring Data repository.
      * @param mapper     the entity mapper.
+     * @param history    the persistence of the history entries; joins the transaction of the change.
      */
-    public JpaOperativePersistenceAdapter(final OperativeRepository repository, final OperativeEntityMapper mapper) {
+    public JpaOperativePersistenceAdapter(
+            final OperativeRepository repository,
+            final OperativeEntityMapper mapper,
+            final HistoryPersistencePort history) {
         this.repository = Objects.requireNonNull(repository, "repository");
         this.mapper = Objects.requireNonNull(mapper, "mapper");
+        this.history = Objects.requireNonNull(history, "history");
     }
 
     @Override
@@ -86,6 +95,24 @@ public class JpaOperativePersistenceAdapter implements OperativePersistencePort 
         }
 
         return mapper.toDomain(repository.saveAndFlush(entity));
+    }
+
+    @Override
+    @Transactional
+    public Operative save(final Operative operative, final HistoryEntry entry) {
+        // One transaction: the operative and the entry of its change are stored together or not at all (ADR-053).
+        Operative saved = save(operative);
+        history.append(entry);
+        return saved;
+    }
+
+    @Override
+    @Transactional
+    public Operative pseudonymize(
+            final Operative operative, final HistoryEntry entry, final HistoryPseudonymization pseudonymization) {
+        // One transaction: the entries of the former owner lose the namespace together with the operative (ADR-053).
+        history.pseudonymize(pseudonymization);
+        return save(operative, entry);
     }
 
     @Override

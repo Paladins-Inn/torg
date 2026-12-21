@@ -21,6 +21,7 @@ public interface OperativeEntityMapper {
      * @return the domain model.
      */
     @Mapping(target = "historyEntry", ignore = true) // Lombok @Singular adder; "history" is mapped as a whole
+    @Mapping(target = "reportEntry", ignore = true) // Lombok @Singular adder; "reports" is mapped as a whole
     @Mapping(target = "faction", source = "factionSlug")
     @Mapping(target = "cosm", source = "cosmSlug")
     de.paladinsinn.torg.dcis.domain.model.Operative toDomain(de.paladinsinn.torg.dcis.data.model.Operative entity);
@@ -30,6 +31,7 @@ public interface OperativeEntityMapper {
      * @return a new, not yet persisted entity.
      */
     @Mapping(target = "version", ignore = true)
+    @Mapping(target = "historyEntries", ignore = true) // written by the history service, never loaded (ADR-053)
     @Mapping(target = "factionSlug", source = "faction")
     @Mapping(target = "cosmSlug", source = "cosm")
     de.paladinsinn.torg.dcis.data.model.Operative toEntity(de.paladinsinn.torg.dcis.domain.model.Operative model);
@@ -43,6 +45,7 @@ public interface OperativeEntityMapper {
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "version", ignore = true)
     @Mapping(target = "created", ignore = true)
+    @Mapping(target = "historyEntries", ignore = true) // written by the history service, never loaded (ADR-053)
     @Mapping(target = "factionSlug", source = "faction")
     @Mapping(target = "cosmSlug", source = "cosm")
     void update(de.paladinsinn.torg.dcis.domain.model.Operative model,
@@ -61,4 +64,18 @@ public interface OperativeEntityMapper {
      */
     de.paladinsinn.torg.dcis.data.model.OperativeHistoryEntry toEntity(
             de.paladinsinn.torg.dcis.domain.model.OperativeHistoryEntry model);
+
+    /**
+     * @param entity the embeddable.
+     * @return the domain model.
+     */
+    de.paladinsinn.torg.dcis.domain.model.OperativeReportEntry toDomain(
+            de.paladinsinn.torg.dcis.data.model.OperativeReportEntry entity);
+
+    /**
+     * @param model the domain model.
+     * @return the embeddable.
+     */
+    de.paladinsinn.torg.dcis.data.model.OperativeReportEntry toEntity(
+            de.paladinsinn.torg.dcis.domain.model.OperativeReportEntry model);
 }

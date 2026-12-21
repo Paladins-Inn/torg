@@ -64,6 +64,36 @@ public interface OperativeQuery {
     Optional<Operative> findById(String faction, UUID id);
 
     /**
+     * Loads one operative by its id; the stored operative determines the faction (tenant, ADR-043). A request may
+     * name a faction: then an operative of another faction looks exactly like a missing one.
+     *
+     * @param id               the id of the operative.
+     * @param requestedFaction the faction (tenant) slug named by the request; {@code null} if the request names none.
+     * @return the operative; empty if it does not exist, its faction is not a configured faction, or the request
+     *         names another faction.
+     */
+    Optional<Operative> findByIdForRequest(UUID id, String requestedFaction);
+
+    /**
+     * Pages the personnel file of one operative: its missions and reports in one list, newest first by date, then by
+     * uid. The operative decides the faction like {@link #findByIdForRequest(UUID, String)}. Deleted entries are
+     * hidden unless the request asks for them; only {@code ADMIN}, {@code JUDGE}, and {@code ORGA} may ask (ADR-007,
+     * {@link DeletedEntries}).
+     *
+     * @param id               the id of the operative.
+     * @param requestedFaction the faction (tenant) slug named by the request; {@code null} if the request names none.
+     * @param kind             only entries of this kind; {@code null} for missions and reports.
+     * @param includeDeleted   whether deleted entries are listed too.
+     * @param request          the requested page.
+     * @param caller           the reader.
+     * @return a page of the personnel file.
+     * @throws OperativeNotFoundException     if the operative does not exist or belongs to another faction.
+     * @throws OperativeAccessDeniedException if the request asks for deleted entries and the caller may not see them.
+     */
+    Page<PersonnelFileEntry> personnelFile(UUID id, String requestedFaction, PersonnelFileEntry.Kind kind,
+                                           boolean includeDeleted, PageRequest request, OperativeCaller caller);
+
+    /**
      * @param faction the faction (tenant) slug.
      * @param filter  the search criteria.
      * @param request the requested page.

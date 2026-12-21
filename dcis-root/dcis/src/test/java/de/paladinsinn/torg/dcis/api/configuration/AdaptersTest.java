@@ -5,6 +5,8 @@
 
 package de.paladinsinn.torg.dcis.api.configuration;
 
+import de.paladinsinn.torg.dcis.support.TestLocalizer;
+
 import de.paladinsinn.torg.core.application.image.ImageCaller;
 import de.paladinsinn.torg.core.application.image.ImageCommand;
 import de.paladinsinn.torg.core.application.image.ImagePersistencePort;
@@ -46,6 +48,28 @@ class AdaptersTest {
 
         assertThat(catalog.factions()).containsExactly("a", "b");
         assertThat(catalog.isKnownCosm("x")).isTrue();
+    }
+
+    @Test
+    void historyTextsComeFromTheBundlesInTheLanguageOfTheRequest() {
+        LocalizedHistoryTextAdapter texts = new LocalizedHistoryTextAdapter(TestLocalizer.create());
+
+        org.springframework.context.i18n.LocaleContextHolder.setLocale(java.util.Locale.GERMAN);
+        try {
+            assertThat(texts.text("history.default.created", texts.text("history.owner.operative")))
+                    .isEqualTo("Operator erstellt");
+        } finally {
+            org.springframework.context.i18n.LocaleContextHolder.resetLocaleContext();
+        }
+        org.springframework.context.i18n.LocaleContextHolder.setLocale(java.util.Locale.UK);
+        try {
+            assertThat(texts.text("history.default.retired", texts.text("history.owner.operative")))
+                    .isEqualTo("Retired operative");
+        } finally {
+            org.springframework.context.i18n.LocaleContextHolder.resetLocaleContext();
+        }
+        org.assertj.core.api.Assertions.assertThatNullPointerException()
+                .isThrownBy(() -> new LocalizedHistoryTextAdapter(null));
     }
 
     @Test

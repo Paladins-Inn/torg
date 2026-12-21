@@ -169,6 +169,46 @@ class OperativeTest {
                 .doesNotContain("secret");
     }
 
+    // ---- reports of the personnel file, mirroring the missions ----
+
+    @Test
+    void newOperativesHaveNoReports() {
+        Operative operative = Operative.newFor("tester42", CLOCK);
+
+        assertThat(operative.getReports()).isEmpty();
+        assertThat(operative.getNoOfReports()).isZero();
+        assertThat(operative.lastReportDate()).isEmpty();
+    }
+
+    @Test
+    void reportsAreAnUnmodifiableCopyAndKeptByThePseudonymization() {
+        List<OperativeReportEntry> entries = new ArrayList<>(List.of(report("first", NOW.minusDays(2))));
+        Operative operative = Operative.builder().id(UUID.randomUUID()).reports(entries).build();
+        entries.add(report("second", NOW));
+
+        assertThat(operative.getReports()).hasSize(1);
+        assertThatThrownBy(() -> operative.getReports().add(report("third", NOW)))
+                .isInstanceOf(UnsupportedOperationException.class);
+        assertThat(operative.pseudonymize(CLOCK).getReports()).hasSize(1);
+    }
+
+    @Test
+    void countsReportsAndReportsTheLastReportDate() {
+        Operative single = Operative.builder().reportEntry(report("first", NOW)).build();
+        Operative operative = Operative.builder()
+                .reports(List.of(report("first", NOW.minusDays(2)), report("second", NOW)))
+                .build();
+
+        assertThat(single.getNoOfReports()).isEqualTo(1);
+        assertThat(operative.getNoOfReports()).isEqualTo(2);
+        assertThat(operative.lastReportDate()).contains(NOW);
+        assertThat(Operative.builder().reports(List.of(report("undated", null))).build().lastReportDate()).isEmpty();
+    }
+
+    private static OperativeReportEntry report(final String name, final OffsetDateTime date) {
+        return OperativeReportEntry.builder().reportName(name).reportDate(date).build();
+    }
+
     private static OperativeHistoryEntry mission(final String name, final OffsetDateTime date) {
         return OperativeHistoryEntry.builder().missionName(name).missionDate(date).build();
     }

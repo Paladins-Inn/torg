@@ -8,10 +8,15 @@ package de.paladinsinn.torg.dcis.data.adapter.out.persistence;
 import de.paladinsinn.torg.core.domain.rules.SuccessState;
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
+import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
+import de.paladinsinn.torg.dcis.application.port.out.HistoryPseudonymization;
 import de.paladinsinn.torg.dcis.data.mapper.OperativeEntityMapperImpl;
 import de.paladinsinn.torg.dcis.data.repository.OperativeRepository;
+import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
+import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
 import de.paladinsinn.torg.dcis.domain.model.OperativeHistoryEntry;
+import de.paladinsinn.torg.dcis.domain.model.OperativeReportEntry;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeFilter;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -40,20 +45,55 @@ class JpaOperativePersistenceAdapterTest {
     private static final String AYSLE = "aysle";
 
     private OperativeRepository repository;
+    private HistoryPersistencePort history;
     private JpaOperativePersistenceAdapter adapter;
 
     @BeforeEach
     void setUp() {
         repository = mock(OperativeRepository.class);
-        adapter = new JpaOperativePersistenceAdapter(repository, new OperativeEntityMapperImpl());
+        history = mock(HistoryPersistencePort.class);
+        adapter = new JpaOperativePersistenceAdapter(repository, new OperativeEntityMapperImpl(), history);
     }
 
     @Test
     void requiresRepositoryAndMapper() {
         OperativeEntityMapperImpl mapper = new OperativeEntityMapperImpl();
 
-        assertThatNullPointerException().isThrownBy(() -> new JpaOperativePersistenceAdapter(null, mapper));
-        assertThatNullPointerException().isThrownBy(() -> new JpaOperativePersistenceAdapter(repository, null));
+        assertThatNullPointerException().isThrownBy(() -> new JpaOperativePersistenceAdapter(null, mapper, history));
+        assertThatNullPointerException().isThrownBy(() -> new JpaOperativePersistenceAdapter(repository, null, history));
+        assertThatNullPointerException().isThrownBy(() -> new JpaOperativePersistenceAdapter(repository, mapper, null));
+    }
+
+    @Test
+    void pseudonymizesTheHistoryTogetherWithTheOperative() {
+        UUID id = UUID.randomUUID();
+        when(repository.findById(id)).thenReturn(Optional.empty());
+        when(repository.saveAndFlush(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        HistoryEntry entry = HistoryEntry.builder().ownerType(HistoryOwnerType.OPERATIVE).ownerId(id)
+                .creator("torganized-play").data("Deleted operative").created(NOW).build();
+        HistoryPseudonymization rewrite = new HistoryPseudonymization(HistoryOwnerType.OPERATIVE, id, "tester42",
+                "torganized-play", HistoryEntry.PSEUDONYMIZED_DATA, NOW);
+
+        Operative saved = adapter.pseudonymize(domain(id), entry, rewrite);
+
+        assertThat(saved.getId()).isEqualTo(id);
+        org.mockito.InOrder order = org.mockito.Mockito.inOrder(history);
+        order.verify(history).pseudonymize(rewrite);
+        order.verify(history).append(entry);
+    }
+
+    @Test
+    void savesTheOperativeAndAppendsTheEntryOfTheChange() {
+        UUID id = UUID.randomUUID();
+        when(repository.findById(id)).thenReturn(Optional.empty());
+        when(repository.saveAndFlush(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        HistoryEntry entry = HistoryEntry.builder().ownerType(HistoryOwnerType.OPERATIVE).ownerId(id)
+                .creator("tester42").data("Created operative").created(NOW).build();
+
+        Operative saved = adapter.save(domain(id), entry);
+
+        assertThat(saved.getId()).isEqualTo(id);
+        verify(history).append(entry);
     }
 
     @Test
@@ -158,6 +198,48 @@ class JpaOperativePersistenceAdapterTest {
         assertThat(existing.getName()).isEqualTo("Renamed");
         assertThat(saved.getXp()).isEqualTo(77);
         assertThat(saved.getHistory()).isEmpty();
+    }
+
+    @Test
+    void mapsTheReportsOfThePersonnelFileBothWays() {
+        UUID id = UUID.randomUUID();
+        de.paladinsinn.torg.dcis.data.model.OperativeReportEntry report =
+                new de.paladinsinn.torg.dcis.data.model.OperativeReportEntry();
+        report.setReportUid(UUID.randomUUID());
+        report.setReportName("Synthetic Report");
+        report.setReportDate(NOW);
+        report.setXp(5);
+        report.setPayment(200);
+        report.setSuccess(SuccessState.OUTSTANDING);
+        report.setReport("Synthetic report text");
+        de.paladinsinn.torg.dcis.data.model.Operative entity = entity(id);
+        entity.setReports(new java.util.ArrayList<>(List.of(report)));
+        when(repository.findById(id)).thenReturn(Optional.of(entity));
+
+        Operative operative = adapter.findById(id).orElseThrow();
+
+        assertThat(operative.getReports()).singleElement().satisfies(entry -> {
+            assertThat(entry.getReportUid()).isEqualTo(report.getReportUid());
+            assertThat(entry.getSuccess()).isEqualTo(SuccessState.OUTSTANDING);
+            assertThat(entry.getReport()).isEqualTo("Synthetic report text");
+        });
+        assertThat(operative.getNoOfReports()).isEqualTo(1);
+
+        UUID fresh = UUID.randomUUID();
+        when(repository.findById(fresh)).thenReturn(Optional.empty());
+        ArgumentCaptor<de.paladinsinn.torg.dcis.data.model.Operative> stored =
+                ArgumentCaptor.forClass(de.paladinsinn.torg.dcis.data.model.Operative.class);
+        when(repository.saveAndFlush(stored.capture())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        adapter.save(domain(fresh).toBuilder().reportEntry(OperativeReportEntry.builder()
+                .reportName("Synthetic Report").reportDate(NOW).success(SuccessState.GOOD).build()).build());
+
+        assertThat(stored.getValue().getReports()).singleElement().satisfies(entry -> {
+            assertThat(entry.getReportName()).isEqualTo("Synthetic Report");
+            assertThat(entry.getXp()).isEqualTo(5);
+            assertThat(entry.getPayment()).isEqualTo(200);
+            assertThat(entry.getSuccess()).isEqualTo(SuccessState.GOOD);
+        });
     }
 
     @Test

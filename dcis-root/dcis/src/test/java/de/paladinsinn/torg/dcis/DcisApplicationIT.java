@@ -86,15 +86,15 @@ class DcisApplicationIT {
 
     @Test
     void theRootAndTheListArePublic() throws Exception {
-        mvc.perform(get("/")).andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/delphi-council/"));
-        mvc.perform(get("/delphi-council/")).andExpect(status().isOk());
+        mvc.perform(get("/")).andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/operative"));
+        mvc.perform(get("/operative")).andExpect(status().isOk());
     }
 
     @Test
     void everythingThatChangesDataIsDeniedWithoutIdentityProvider() throws Exception {
-        mvc.perform(get("/delphi-council/new")).andExpect(status().isUnauthorized());
-        mvc.perform(get("/api/factions/delphi-council/operatives")).andExpect(status().isOk());
-        mvc.perform(post("/api/factions/delphi-council/operatives").contentType("application/json").content("{}"))
+        mvc.perform(get("/operative/new")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/operative")).andExpect(status().isOk());
+        mvc.perform(post("/api/operative").contentType("application/json").content("{}"))
                 .andExpect(status().isUnauthorized());
     }
 }

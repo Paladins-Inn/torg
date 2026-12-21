@@ -16,7 +16,8 @@ package de.paladinsinn.torg.dcis.api.dto;
  * @param portraitUrl the portrait: an uploaded image ({@code /images/{uuid}}) or an {@code https://} URL.
  * @param description the public description.
  * @param xp          the XP (ORGA/ADMIN only).
- * @param notes       the internal notes (ORGA/ADMIN only).
+ * @param notes        the internal notes (ORGA/ADMIN only).
+ * @param historyEntry the text of the history entry of the change; absent or blank for the default text (ADR-053).
  */
 public record OperativeWriteDto(
         String name,
@@ -25,6 +26,7 @@ public record OperativeWriteDto(
         String portraitUrl,
         String description,
         Long xp,
-        String notes
+        String notes,
+        String historyEntry
 ) {
 }

@@ -33,4 +33,14 @@ class DcisServerConfigurationTest {
                     assertThat(environment.containsProperty("server.error.whitelabel.enabled")).isFalse();
                 });
     }
+
+    @Test
+    void runsAtTheRootContext() {
+        new ApplicationContextRunner()
+                .withInitializer(context ->
+                        context.getEnvironment().setConversionService(new ApplicationConversionService()))
+                .withInitializer(new ConfigDataApplicationContextInitializer())
+                .run(context -> assertThat(context.getEnvironment().getProperty("server.servlet.context-path"))
+                        .isEqualTo("/"));
+    }
 }

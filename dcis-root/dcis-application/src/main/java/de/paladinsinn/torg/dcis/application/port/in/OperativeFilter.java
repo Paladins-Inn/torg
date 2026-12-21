@@ -13,9 +13,10 @@ import de.paladinsinn.torg.core.domain.rules.ClearanceLevel;
  * @param text           the text the name contains (case-insensitive); {@code null} or blank for any.
  * @param cosm           the cosm slug; {@code null} or blank for any.
  * @param clearance      the clearance level; {@code null} for any.
- * @param includeRetired {@code true} to include retired operatives.
+ * @param includeDeleted {@code true} to include retired operatives; every caller may ask for them (ADR-041, the
+ *                       exception to the rule for deleted entries of ADR-007).
  */
-public record OperativeFilter(String text, String cosm, ClearanceLevel clearance, boolean includeRetired) {
+public record OperativeFilter(String text, String cosm, ClearanceLevel clearance, boolean includeDeleted) {
     /** @return a filter matching all active operatives. */
     public static OperativeFilter all() {
         return new OperativeFilter(null, null, null, false);

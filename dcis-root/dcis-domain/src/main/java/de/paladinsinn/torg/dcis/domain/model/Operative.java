@@ -78,6 +78,10 @@ public final class Operative {
     @Singular("historyEntry")
     private final List<OperativeHistoryEntry> history;
 
+    /** The reports of the personnel file (immutable, built by Lombok's {@code @Singular}). */
+    @Singular("reportEntry")
+    private final List<OperativeReportEntry> reports;
+
     /**
      * Creates a new, not yet persisted operative for the given namespace.
      *
@@ -133,6 +137,23 @@ public final class Operative {
     }
 
     /**
+     * @return the number of reports in the personnel file.
+     */
+    public int getNoOfReports() {
+        return reports.size();
+    }
+
+    /**
+     * @return the date of the last report in the personnel file, if any.
+     */
+    public Optional<OffsetDateTime> lastReportDate() {
+        if (reports.isEmpty()) {
+            return Optional.empty();
+        }
+        return Optional.ofNullable(reports.getLast().getReportDate());
+    }
+
+    /**
      * @return {@code true} if the operative has been retired.
      */
     public boolean isRetired() {
@@ -155,7 +176,7 @@ public final class Operative {
 
     /**
      * Pseudonymizes (and retires) the operative: the namespace and name are replaced, description and portrait are
-     * dropped. Faction, cosm, occupation, XP, money, notes and the personnel file are kept.
+     * dropped. Faction, cosm, occupation, XP, money, notes and the personnel file (missions and reports) are kept.
      *
      * @param clock the clock to read the time from.
      * @return the pseudonymized copy of this operative.

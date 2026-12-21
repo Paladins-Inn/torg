@@ -62,6 +62,23 @@ class OperativeEntityLifecycleTest {
     }
 
     @Test
+    void persistingAndUpdatingTouchTheReportsLikeTheMissions() {
+        OperativeReportEntry entry = new OperativeReportEntry();
+        Operative operative = new Operative();
+        operative.setReports(new ArrayList<>(List.of(entry)));
+
+        operative.prePersist();
+
+        assertThat(entry.getCreated()).isNotNull().isEqualTo(entry.getModified());
+
+        entry.setCreated(PAST);
+        operative.preUpdate();
+
+        assertThat(entry.getCreated()).isEqualTo(PAST);
+        assertThat(entry.getModified()).isAfter(PAST);
+    }
+
+    @Test
     void equalityIsRestrictedToTheIdentity() {
         UUID id = UUID.randomUUID();
         Operative first = new Operative();

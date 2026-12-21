@@ -7,9 +7,15 @@ package de.paladinsinn.torg.dcis.web;
 
 import de.paladinsinn.torg.dcis.TestSsoRegistration;
 import de.paladinsinn.torg.dcis.TestcontainersConfiguration;
+import de.paladinsinn.torg.dcis.application.port.in.HistoryCommand;
+import de.paladinsinn.torg.dcis.application.port.in.HistoryOwner;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCommand;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeQuery;
+import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
+import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
+import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
+import de.paladinsinn.torg.dcis.domain.model.HistoryType;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -18,6 +24,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -31,6 +38,7 @@ import org.springframework.web.context.WebApplicationContext;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Base64;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Matcher;
@@ -52,13 +60,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * The server rendered UI (ADR-020, ADR-021, ADR-043, ADR-044): public read-only pages, tenant path, language switch,
- * and the signed in forms with CSRF protection.
+ * The server rendered UI (ADR-020, ADR-021, ADR-043, ADR-044): public read-only pages, the faction (tenant) of the
+ * session or of the operative, language switch, and the signed in forms with CSRF protection.
  */
 @SpringBootTest(properties = "dcis.catalog.factions=delphi-council,other-faction")
 @Import({TestcontainersConfiguration.class, TestSsoRegistration.class})
 class OperativeWebIT {
-    private static final String FACTION = "/delphi-council/";
+    private static final String LIST = "/operative";
+    private static final String OPERATIVE = LIST + "/";
+    private static final String HOME = "delphi-council";
     private static final byte[] PNG = Base64.getDecoder().decode(
             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==");
     private static final Pattern IMAGE_SRC = Pattern.compile("src=\"(/images/[0-9a-f-]{36})\"");
@@ -69,6 +79,10 @@ class OperativeWebIT {
     private OperativeCommand command;
     @Autowired
     private OperativeQuery query;
+    @Autowired
+    private HistoryCommand historyCommand;
+    @Autowired
+    private HistoryPersistencePort historyPersistence;
 
     private MockMvc mvc;
     private String alice;
@@ -114,13 +128,13 @@ class OperativeWebIT {
         String name = uniqueName();
         Operative operative = persistWithNotes(alice, name);
 
-        MvcResult result = mvc.perform(get(FACTION).queryParam("q", name))
+        MvcResult result = mvc.perform(get(LIST).queryParam("q", name))
                 .andExpect(status().isOk())
                 .andExpect(header().string(HttpHeaders.CONTENT_LANGUAGE, "en-GB"))
                 .andExpect(header().stringValues(HttpHeaders.VARY, org.hamcrest.Matchers.hasItem("HX-Request")))
                 .andExpect(content().string(containsString("<html lang=\"en-GB\">")))
                 .andExpect(content().string(containsString(name)))
-                .andExpect(content().string(containsString("href=\"" + FACTION + operative.getId() + "\"")))
+                .andExpect(content().string(containsString("href=\"" + OPERATIVE + operative.getId() + "\"")))
                 .andExpect(content().string(containsString("Core Earth")))
                 .andExpect(content().string(containsString("β - Beta")))
                 .andExpect(content().string(containsString("Realm Runner")))
@@ -139,17 +153,17 @@ class OperativeWebIT {
         String name = uniqueName();
         persist(alice, name);
 
-        mvc.perform(get("/delphi-council").queryParam("q", name)).andExpect(status().isOk())
+        mvc.perform(get(LIST).queryParam("q", name)).andExpect(status().isOk())
                 .andExpect(content().string(containsString("<html")));
 
-        mvc.perform(get(FACTION).queryParam("q", name).header("HX-Request", "true"))
+        mvc.perform(get(OPERATIVE).queryParam("q", name).header("HX-Request", "true"))
                 .andExpect(status().isOk())
                 .andExpect(header().stringValues(HttpHeaders.VARY, org.hamcrest.Matchers.hasItem("HX-Request")))
                 .andExpect(content().string(containsString("id=\"dcis-results\"")))
                 .andExpect(content().string(containsString(name)))
                 .andExpect(content().string(not(containsString("<html"))));
 
-        mvc.perform(get(FACTION).queryParam("q", "nobody-" + UUID.randomUUID()).queryParam("clearance", "unknown"))
+        mvc.perform(get(LIST).queryParam("q", "nobody-" + UUID.randomUUID()).queryParam("clearance", "unknown"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("No operatives found.")));
     }
@@ -161,18 +175,18 @@ class OperativeWebIT {
             persist(alice, prefix + "-" + i);
         }
 
-        mvc.perform(get(FACTION).queryParam("q", prefix).queryParam("cosm", "core-earth")
-                        .queryParam("clearance", "alpha").queryParam("includeRetired", "true"))
+        mvc.perform(get(LIST).queryParam("q", prefix).queryParam("cosm", "core-earth")
+                        .queryParam("clearance", "alpha").queryParam("includeDeleted", "true"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Page 1 of 2")))
                 .andExpect(content().string(containsString("13 operatives found")))
                 .andExpect(content().string(containsString("q=" + prefix + "&amp;cosm=core-earth&amp;clearance=alpha"
-                        + "&amp;includeRetired=true&amp;page=2")));
-        mvc.perform(get(FACTION).queryParam("q", prefix).queryParam("page", "2"))
+                        + "&amp;includeDeleted=true&amp;page=2")));
+        mvc.perform(get(LIST).queryParam("q", prefix).queryParam("page", "2"))
                 .andExpect(content().string(containsString("Page 2 of 2")))
                 .andExpect(content().string(containsString("q=" + prefix + "&amp;page=1")));
         // a page before the first one is the first one
-        mvc.perform(get(FACTION).queryParam("q", prefix).queryParam("page", "-4"))
+        mvc.perform(get(LIST).queryParam("q", prefix).queryParam("page", "-4"))
                 .andExpect(content().string(containsString("Page 1 of 2")));
     }
 
@@ -180,7 +194,7 @@ class OperativeWebIT {
     void anonymousVisitorsReadTheDetailsWithoutPlayerNotesAndEditControls() throws Exception {
         Operative operative = persistWithNotes(alice, uniqueName());
 
-        MvcResult result = mvc.perform(get(FACTION + operative.getId()))
+        MvcResult result = mvc.perform(get(OPERATIVE + operative.getId()))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString(operative.getName())))
                 .andExpect(content().string(containsString("Experienced field operator")))
@@ -201,7 +215,7 @@ class OperativeWebIT {
     @Test
     void ownersSeeThePlayerAndTheEditLinkOrgaAlsoTheNotes() throws Exception {
         Operative operative = persistWithNotes(alice, uniqueName());
-        String url = FACTION + operative.getId();
+        String url = OPERATIVE + operative.getId();
 
         mvc.perform(get(url).with(login(alice, "PLAYER")))
                 .andExpect(status().isOk())
@@ -227,10 +241,10 @@ class OperativeWebIT {
         command.save("delphi-council", operative.toBuilder().portraitUrl("https://example.org/jane.png").build(),
                 new OperativeCaller(alice, Set.of("PLAYER")));
 
-        mvc.perform(get(FACTION + operative.getId()))
+        mvc.perform(get(OPERATIVE + operative.getId()))
                 .andExpect(content().string(containsString("src=\"https://example.org/jane.png\"")))
                 .andExpect(content().string(containsString("referrerpolicy=\"no-referrer\"")));
-        mvc.perform(get(FACTION).queryParam("q", operative.getName()))
+        mvc.perform(get(LIST).queryParam("q", operative.getName()))
                 .andExpect(content().string(containsString("src=\"https://example.org/jane.png\"")));
     }
 
@@ -238,7 +252,7 @@ class OperativeWebIT {
     void theLanguageIsSwitchedWithAParameterAndRemembered() throws Exception {
         Operative retired = persist(alice, uniqueName());
         retired = command.retire("delphi-council", retired.getId(), new OperativeCaller(alice, Set.of("PLAYER")));
-        String url = FACTION + retired.getId();
+        String url = OPERATIVE + retired.getId();
 
         mvc.perform(get(url).queryParam("lang", "de"))
                 .andExpect(status().isOk())
@@ -257,34 +271,40 @@ class OperativeWebIT {
                 .andExpect(content().string(containsString("Retirado")));
         mvc.perform(get(url).queryParam("lang", "xx"))
                 .andExpect(content().string(containsString("Core Earth")));
-        mvc.perform(get(FACTION).queryParam("lang", "de").queryParam("q", "abc"))
+        mvc.perform(get(LIST).queryParam("lang", "de").queryParam("q", "abc"))
                 .andExpect(content().string(containsString("type=\"hidden\" name=\"q\" value=\"abc\"")));
     }
 
     @Test
     void theFactionSwitchLeadsToTheOtherTenant() throws Exception {
-        mvc.perform(get("/")).andExpect(status().is3xxRedirection()).andExpect(redirectedUrl(FACTION));
-        mvc.perform(get("/").queryParam("faction", "other-faction"))
-                .andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/other-faction/"));
-        mvc.perform(get("/").queryParam("faction", "other-faction").queryParam("to", "new"))
-                .andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/other-faction/new"));
-        mvc.perform(get("/").queryParam("faction", "nobody")).andExpect(status().isNotFound())
+        mvc.perform(get("/")).andExpect(status().is3xxRedirection()).andExpect(redirectedUrl(LIST));
+        MockHttpSession session = new MockHttpSession();
+        mvc.perform(post("/faction").session(session).with(login(alice, "PLAYER")).with(csrf())
+                        .param("faction", "other-faction"))
+                .andExpect(status().isSeeOther()).andExpect(redirectedUrl(LIST));
+        mvc.perform(post("/faction").session(session).with(login(alice, "PLAYER")).with(csrf())
+                        .param("faction", "nobody"))
+                .andExpect(status().isNotFound())
                 .andExpect(content().string(containsString("Not found")));
 
-        mvc.perform(get("/other-faction/"))
+        mvc.perform(get(LIST).session(session).with(login(alice, "PLAYER")))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("<option value=\"other-faction\" selected>Other Faction")));
-        mvc.perform(get("/nobody/")).andExpect(status().isNotFound());
+        mvc.perform(get(OPERATIVE + "new").session(session).with(login(alice, "PLAYER")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("<option value=\"other-faction\" selected>Other Faction")));
     }
 
     @Test
     void operativesOfOtherFactionsAreNotFound() throws Exception {
         Operative operative = persist(alice, uniqueName());
 
-        mvc.perform(get("/other-faction/" + operative.getId())).andExpect(status().isNotFound());
-        mvc.perform(get(FACTION + UUID.randomUUID())).andExpect(status().isNotFound())
+        mvc.perform(get(OPERATIVE + operative.getId()).queryParam("faction", "other-faction"))
+                .andExpect(status().isNotFound());
+        mvc.perform(get(OPERATIVE + UUID.randomUUID())).andExpect(status().isNotFound())
                 .andExpect(content().string(containsString("The faction or the operative does not exist.")));
-        mvc.perform(get("/other-faction/" + operative.getId() + "/edit").with(login(alice, "PLAYER")))
+        mvc.perform(get(OPERATIVE + operative.getId() + "/edit").queryParam("faction", "other-faction")
+                        .with(login(alice, "PLAYER")))
                 .andExpect(status().isNotFound());
     }
 
@@ -300,12 +320,12 @@ class OperativeWebIT {
     void writingNeedsALogin() throws Exception {
         Operative operative = persist(alice, uniqueName());
 
-        for (String path : new String[] {FACTION + "new", FACTION + operative.getId() + "/edit"}) {
+        for (String path : new String[] {OPERATIVE + "new", OPERATIVE + operative.getId() + "/edit"}) {
             mvc.perform(get(path)).andExpect(status().is3xxRedirection())
                     .andExpect(redirectedUrl("/oauth2/authorization/sso"));
         }
-        for (String path : new String[] {FACTION + "new", FACTION + operative.getId() + "/edit",
-                FACTION + operative.getId() + "/retire", FACTION + operative.getId() + "/pseudonymize"}) {
+        for (String path : new String[] {OPERATIVE + "new", OPERATIVE + operative.getId() + "/edit",
+                OPERATIVE + operative.getId() + "/retire", OPERATIVE + operative.getId() + "/pseudonymize"}) {
             mvc.perform(post(path).with(csrf())).andExpect(status().is3xxRedirection())
                     .andExpect(redirectedUrl("/oauth2/authorization/sso"));
         }
@@ -315,9 +335,9 @@ class OperativeWebIT {
     void formsRejectRequestsWithoutCsrfToken() throws Exception {
         Operative operative = persist(alice, uniqueName());
 
-        mvc.perform(post(FACTION + "new").with(login(alice, "PLAYER")).param("name", "No-Csrf"))
+        mvc.perform(post(OPERATIVE + "new").with(login(alice, "PLAYER")).param("name", "No-Csrf"))
                 .andExpect(status().isForbidden());
-        mvc.perform(post(FACTION + operative.getId() + "/pseudonymize").with(login(alice, "PLAYER")))
+        mvc.perform(post(OPERATIVE + operative.getId() + "/pseudonymize").with(login(alice, "PLAYER")))
                 .andExpect(status().isForbidden());
     }
 
@@ -325,7 +345,7 @@ class OperativeWebIT {
     void playersRegisterANewOperative() throws Exception {
         String name = uniqueName();
 
-        mvc.perform(get(FACTION + "new").with(login(alice, "PLAYER")))
+        mvc.perform(get(OPERATIVE + "new").with(login(alice, "PLAYER")))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("name=\"_csrf\"")))
                 .andExpect(content().string(containsString("enctype=\"multipart/form-data\"")))
@@ -334,12 +354,12 @@ class OperativeWebIT {
                 .andExpect(content().string(not(containsString("name=\"notes\""))))
                 .andExpect(content().string(not(containsString("name=\"xp\""))));
 
-        MockHttpServletResponse response = mvc.perform(post(FACTION + "new").with(login(alice, "PLAYER")).with(csrf())
+        MockHttpServletResponse response = mvc.perform(post(OPERATIVE + "new").with(login(alice, "PLAYER")).with(csrf()).param("faction", HOME)
                         .param("name", name).param("cosm", "tharkold").param("occupation", "Pilot")
                         .param("description", "Hello").param("portraitUrl", "https://example.org/a.png")
                         .param("xp", "999").param("notes", "sneaky"))
                 .andExpect(status().isSeeOther())
-                .andExpect(redirectedUrlPattern(FACTION + "*")).andReturn().getResponse();
+                .andExpect(redirectedUrlPattern(OPERATIVE + "*")).andReturn().getResponse();
 
         Operative saved = query.findById("delphi-council", UUID.fromString(idOf(response))).orElseThrow();
         assertThat(saved.getNameSpace()).isEqualTo(alice);
@@ -352,7 +372,7 @@ class OperativeWebIT {
 
     @Test
     void invalidInputIsShownAgainInTheForm() throws Exception {
-        mvc.perform(post(FACTION + "new").with(login(alice, "PLAYER")).with(csrf())
+        mvc.perform(post(OPERATIVE + "new").with(login(alice, "PLAYER")).with(csrf()).param("faction", HOME)
                         .param("name", "x").param("cosm", "atlantis").param("occupation", "Pilot")
                         .param("portraitUrl", "ftp://example.org/a.png"))
                 .andExpect(status().isUnprocessableContent())
@@ -361,11 +381,11 @@ class OperativeWebIT {
                 .andExpect(content().string(containsString("Portrait must be an uploaded image or an https URL.")))
                 .andExpect(content().string(containsString("value=\"x\"")))
                 .andExpect(content().string(containsString("value=\"Pilot\"")));
-        mvc.perform(post(FACTION + "new").with(login(alice, "PLAYER")).with(csrf()).param("lang", "de")
+        mvc.perform(post(OPERATIVE + "new").with(login(alice, "PLAYER")).with(csrf()).param("faction", HOME).param("lang", "de")
                         .param("name", "x"))
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(content().string(containsString("Name muss zwischen 3 und 100 Zeichen lang sein.")));
-        mvc.perform(post(FACTION + "new").with(login(alice, "PLAYER")).with(csrf()))
+        mvc.perform(post(OPERATIVE + "new").with(login(alice, "PLAYER")).with(csrf()).param("faction", HOME))
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(content().string(containsString("Name is required.")));
     }
@@ -374,8 +394,8 @@ class OperativeWebIT {
     void portraitsCanBeUploadedAndAreRemovedWhenReplaced() throws Exception {
         MockMultipartFile file = new MockMultipartFile("portraitFile", "portrait.png", "image/png", PNG);
 
-        MockHttpServletResponse created = mvc.perform(multipart(FACTION + "new").file(file)
-                        .with(login(alice, "PLAYER")).with(csrf()).param("name", uniqueName())
+        MockHttpServletResponse created = mvc.perform(multipart(OPERATIVE + "new").file(file)
+                        .with(login(alice, "PLAYER")).with(csrf()).param("faction", HOME).param("name", uniqueName())
                         .param("portraitUrl", "https://example.org/ignored.png"))
                 .andExpect(status().isSeeOther()).andReturn().getResponse();
         String detail = mvc.perform(get(created.getRedirectedUrl())).andExpect(status().isOk()).andReturn()
@@ -398,26 +418,26 @@ class OperativeWebIT {
                 "plain text".getBytes(StandardCharsets.UTF_8));
         String name = uniqueName();
 
-        mvc.perform(multipart(FACTION + "new").file(notAnImage).with(login(alice, "PLAYER")).with(csrf())
+        mvc.perform(multipart(OPERATIVE + "new").file(notAnImage).with(login(alice, "PLAYER")).with(csrf()).param("faction", HOME)
                         .param("name", name))
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(content().string(containsString("not a valid PNG, JPEG or WebP image")))
                 .andExpect(content().string(containsString("value=\"" + name + "\"")));
         // an image that is stored, but then the data is rejected, leaves no image behind
         MockMultipartFile file = new MockMultipartFile("portraitFile", "portrait.png", "image/png", PNG);
-        mvc.perform(multipart(FACTION + "new").file(file).with(login(alice, "PLAYER")).with(csrf()).param("name", "x"))
+        mvc.perform(multipart(OPERATIVE + "new").file(file).with(login(alice, "PLAYER")).with(csrf()).param("faction", HOME).param("name", "x"))
                 .andExpect(status().isUnprocessableContent());
         // an empty file field is no upload
-        mvc.perform(multipart(FACTION + "new")
+        mvc.perform(multipart(OPERATIVE + "new")
                         .file(new MockMultipartFile("portraitFile", "", "application/octet-stream", new byte[0]))
-                        .with(login(alice, "PLAYER")).with(csrf()).param("name", uniqueName()))
+                        .with(login(alice, "PLAYER")).with(csrf()).param("faction", HOME).param("name", uniqueName()))
                 .andExpect(status().isSeeOther());
     }
 
     @Test
     void ownersEditTheirProfileButOnlyOrgaChangesXpAndNotes() throws Exception {
         Operative operative = persistWithNotes(alice, uniqueName());
-        String url = FACTION + operative.getId();
+        String url = OPERATIVE + operative.getId();
 
         mvc.perform(get(url + "/edit").with(login(alice, "PLAYER")))
                 .andExpect(status().isOk())
@@ -450,12 +470,12 @@ class OperativeWebIT {
         Operative operative = persist(alice, uniqueName());
 
         for (String xp : new String[] {"many", "-5"}) {
-            mvc.perform(post(FACTION + operative.getId() + "/edit").with(login(orga, "ORGA")).with(csrf())
+            mvc.perform(post(OPERATIVE + operative.getId() + "/edit").with(login(orga, "ORGA")).with(csrf())
                             .param("name", operative.getName()).param("xp", xp))
                     .andExpect(status().isUnprocessableContent())
                     .andExpect(content().string(containsString("The XP must be a whole number of zero or more.")));
         }
-        mvc.perform(post(FACTION + operative.getId() + "/edit").with(login(orga, "ORGA")).with(csrf())
+        mvc.perform(post(OPERATIVE + operative.getId() + "/edit").with(login(orga, "ORGA")).with(csrf())
                         .param("name", operative.getName()).param("xp", " "))
                 .andExpect(status().isSeeOther());
     }
@@ -463,7 +483,7 @@ class OperativeWebIT {
     @Test
     void otherPlayersMayNotEdit() throws Exception {
         Operative operative = persist(alice, uniqueName());
-        String url = FACTION + operative.getId();
+        String url = OPERATIVE + operative.getId();
 
         mvc.perform(get(url + "/edit").with(login(bob, "PLAYER")))
                 .andExpect(status().isForbidden())
@@ -473,12 +493,13 @@ class OperativeWebIT {
         mvc.perform(post(url + "/retire").with(login(bob, "PLAYER")).with(csrf())).andExpect(status().isForbidden());
         mvc.perform(post(url + "/pseudonymize").with(login(bob, "PLAYER")).with(csrf()))
                 .andExpect(status().isForbidden());
-        mvc.perform(post(FACTION + UUID.randomUUID() + "/edit").with(login(bob, "PLAYER")).with(csrf())
+        mvc.perform(post(OPERATIVE + UUID.randomUUID() + "/edit").with(login(bob, "PLAYER")).with(csrf())
                         .param("name", "Ghost-Writer"))
                 .andExpect(status().isNotFound());
-        mvc.perform(post(FACTION + UUID.randomUUID() + "/retire").with(login(bob, "PLAYER")).with(csrf()))
+        mvc.perform(post(OPERATIVE + UUID.randomUUID() + "/retire").with(login(bob, "PLAYER")).with(csrf()))
                 .andExpect(status().isNotFound());
-        mvc.perform(post("/nobody/" + UUID.randomUUID() + "/pseudonymize").with(login(bob, "PLAYER")).with(csrf()))
+        mvc.perform(post(OPERATIVE + UUID.randomUUID() + "/pseudonymize").param("faction", "nobody")
+                        .with(login(bob, "PLAYER")).with(csrf()))
                 .andExpect(status().isNotFound());
     }
 
@@ -487,18 +508,18 @@ class OperativeWebIT {
         Operative retired = persist(alice, uniqueName());
         Operative pseudonymized = persist(alice, uniqueName());
 
-        mvc.perform(post(FACTION + retired.getId() + "/retire").with(login(alice, "PLAYER")).with(csrf()))
-                .andExpect(status().isSeeOther()).andExpect(redirectedUrl(FACTION + retired.getId()));
-        mvc.perform(get(FACTION + retired.getId())).andExpect(content().string(containsString("Retired")));
-        mvc.perform(get(FACTION + retired.getId() + "/edit").with(login(alice, "PLAYER")))
+        mvc.perform(post(OPERATIVE + retired.getId() + "/retire").with(login(alice, "PLAYER")).with(csrf()))
+                .andExpect(status().isSeeOther()).andExpect(redirectedUrl(OPERATIVE + retired.getId()));
+        mvc.perform(get(OPERATIVE + retired.getId())).andExpect(content().string(containsString("Retired")));
+        mvc.perform(get(OPERATIVE + retired.getId() + "/edit").with(login(alice, "PLAYER")))
                 .andExpect(content().string(not(containsString("dcis-retire-modal"))));
 
-        mvc.perform(get(FACTION + pseudonymized.getId() + "/edit").with(login(alice, "PLAYER")))
+        mvc.perform(get(OPERATIVE + pseudonymized.getId() + "/edit").with(login(alice, "PLAYER")))
                 .andExpect(content().string(containsString("dcis-pseudonymize-modal")))
                 .andExpect(content().string(containsString("dcis-retire-modal")));
-        mvc.perform(post(FACTION + pseudonymized.getId() + "/pseudonymize").with(login(alice, "PLAYER")).with(csrf()))
+        mvc.perform(post(OPERATIVE + pseudonymized.getId() + "/pseudonymize").with(login(alice, "PLAYER")).with(csrf()))
                 .andExpect(status().isSeeOther());
-        mvc.perform(get(FACTION + pseudonymized.getId()).with(login(orga, "ORGA")))
+        mvc.perform(get(OPERATIVE + pseudonymized.getId()).with(login(orga, "ORGA")))
                 .andExpect(content().string(containsString("pseudonym-" + pseudonymized.getId().toString()
                         .replace("-", ""))))
                 .andExpect(content().string(containsString("torganized-play")));
@@ -513,8 +534,377 @@ class OperativeWebIT {
 
     @Test
     void theErrorPageIsLocalized() throws Exception {
-        ResultActions result = mvc.perform(get(FACTION + UUID.randomUUID()).queryParam("lang", "de"));
+        ResultActions result = mvc.perform(get(OPERATIVE + UUID.randomUUID()).queryParam("lang", "de"));
 
         result.andExpect(status().isNotFound()).andExpect(content().string(containsString("Nicht gefunden")));
+    }
+
+    // ---- faction (tenant) of the session and of the operative, ADR-043 ----
+
+    private Operative persistIn(final String faction, final String owner, final String name) {
+        return command.save(faction, query.newOperative(faction, owner).toBuilder().name(name).build(),
+                new OperativeCaller(owner, Set.of("PLAYER")));
+    }
+
+    private static String nameOf(final String prefix, final String faction) {
+        return prefix + "-" + faction.substring(0, 5);
+    }
+
+    @Test
+    void theListShowsOnlyTheFactionSelectedInTheSession() throws Exception {
+        String prefix = "Tenant" + UUID.randomUUID().toString().substring(0, 6);
+        persistIn("delphi-council", alice, nameOf(prefix, "delphi-council"));
+        persistIn("other-faction", alice, nameOf(prefix, "other-faction"));
+        MockHttpSession session = new MockHttpSession();
+
+        String before = mvc.perform(get(LIST).session(session).with(login(alice, "PLAYER")).queryParam("q", prefix))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        mvc.perform(post("/faction").session(session).with(login(alice, "PLAYER")).with(csrf())
+                .param("faction", "other-faction")).andExpect(status().isSeeOther());
+        String after = mvc.perform(get(LIST).session(session).with(login(alice, "PLAYER")).queryParam("q", prefix)
+                        .header("HX-Request", "true"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+
+        assertThat(before).contains(nameOf(prefix, "delphi-council")).doesNotContain(nameOf(prefix, "other-faction"))
+                .contains("1 operatives found").doesNotContain("faction=");
+        assertThat(after).contains(nameOf(prefix, "other-faction")).doesNotContain(nameOf(prefix, "delphi-council"))
+                .doesNotContain("faction=");
+        assertThat(before).isNotEqualTo(after);
+    }
+
+    @Test
+    void aFactionOfTheSessionThatIsNotConfiguredFallsBackToTheDefault() throws Exception {
+        String prefix = "Fallback" + UUID.randomUUID().toString().substring(0, 6);
+        persistIn("delphi-council", alice, nameOf(prefix, "delphi-council"));
+        persistIn("other-faction", alice, nameOf(prefix, "other-faction"));
+
+        for (Object stored : new Object[] {"dissolved-faction", 42}) {
+            MockHttpSession session = new MockHttpSession();
+            session.setAttribute(FactionSelection.ATTRIBUTE, stored);
+            mvc.perform(get(LIST).session(session).queryParam("q", prefix))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString(nameOf(prefix, "delphi-council"))))
+                    .andExpect(content().string(not(containsString(nameOf(prefix, "other-faction")))));
+        }
+    }
+
+    @Test
+    void newOperativesBelongToTheFactionOfTheSession() throws Exception {
+        MockHttpSession session = new MockHttpSession();
+        mvc.perform(post("/faction").session(session).with(login(alice, "PLAYER")).with(csrf())
+                .param("faction", "other-faction")).andExpect(status().isSeeOther());
+
+        // the form names the faction it was shown for
+        mvc.perform(get(OPERATIVE + "new").session(session).with(login(alice, "PLAYER")))
+                .andExpect(content().string(containsString("<input type=\"hidden\" name=\"faction\" "
+                        + "value=\"other-faction\">")));
+        MockHttpServletResponse response = mvc.perform(post(OPERATIVE + "new").session(session)
+                        .with(login(alice, "PLAYER")).with(csrf()).param("name", uniqueName())
+                        .param("faction", "other-faction"))
+                .andExpect(status().isSeeOther()).andExpect(redirectedUrlPattern(OPERATIVE + "*"))
+                .andReturn().getResponse();
+
+        UUID id = UUID.fromString(idOf(response));
+        assertThat(query.findById(id).orElseThrow().getFaction()).isEqualTo("other-faction");
+    }
+
+    @Test
+    void aFormOfAnotherFactionThanTheSessionIsRejected() throws Exception {
+        MockHttpSession session = new MockHttpSession();
+        mvc.perform(post("/faction").session(session).with(login(alice, "PLAYER")).with(csrf())
+                .param("faction", "other-faction")).andExpect(status().isSeeOther());
+        String name = uniqueName();
+
+        // a form shown for the default faction, or one without faction, does not register in the faction switched to
+        mvc.perform(post(OPERATIVE + "new").session(session).with(login(alice, "PLAYER")).with(csrf())
+                        .param("name", name).param("faction", HOME))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().string(containsString("Faction changed")));
+        mvc.perform(post(OPERATIVE + "new").session(session).with(login(alice, "PLAYER")).with(csrf())
+                        .param("name", name).param("lang", "de"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().string(containsString("Fraktion gewechselt")));
+        mvc.perform(post(OPERATIVE + "new").with(login(alice, "PLAYER")).with(csrf()).param("name", name))
+                .andExpect(status().isBadRequest());
+
+        for (String faction : new String[] {HOME, "other-faction"}) {
+            MockHttpSession tenant = new MockHttpSession();
+            tenant.setAttribute(FactionSelection.ATTRIBUTE, faction);
+            mvc.perform(get(LIST).session(tenant).queryParam("q", name))
+                    .andExpect(content().string(containsString("No operatives found.")));
+        }
+    }
+
+    @Test
+    void theFactionSelectionRejectsRequestsOfOtherSites() throws Exception {
+        MockHttpSession session = new MockHttpSession();
+        mvc.perform(post("/faction").session(session).param("faction", "other-faction"))
+                .andExpect(status().isSeeOther());
+
+        mvc.perform(post("/faction").session(session).param("faction", HOME).header("Sec-Fetch-Site", "cross-site"))
+                .andExpect(status().isForbidden())
+                .andExpect(content().string(containsString("Request rejected")));
+        mvc.perform(post("/faction").session(session).param("faction", HOME)
+                        .header(HttpHeaders.ORIGIN, "https://evil.example"))
+                .andExpect(status().isForbidden());
+        mvc.perform(get(LIST).session(session))
+                .andExpect(content().string(containsString("<option value=\"other-faction\" selected>Other Faction")));
+
+        for (String site : new String[] {"same-origin", "none"}) {
+            mvc.perform(post("/faction").session(session).param("faction", HOME).header("Sec-Fetch-Site", site))
+                    .andExpect(status().isSeeOther()).andExpect(redirectedUrl(LIST));
+        }
+        mvc.perform(post("/faction").session(session).param("faction", "other-faction")
+                        .header(HttpHeaders.ORIGIN, "http://localhost").header("Sec-Fetch-Site", "same-origin"))
+                .andExpect(status().isSeeOther());
+        mvc.perform(get(LIST).session(session))
+                .andExpect(content().string(containsString("<option value=\"other-faction\" selected>Other Faction")));
+        mvc.perform(post("/faction").session(session).param("faction", HOME)).andExpect(status().isSeeOther());
+        mvc.perform(get(LIST).session(session))
+                .andExpect(content().string(containsString("<option value=\"delphi-council\" selected>Delphi Council")));
+    }
+
+    @Test
+    void thePagesOfOneOperativeUseItsFaction() throws Exception {
+        Operative operative = persistIn("other-faction", alice, uniqueName());
+        String url = OPERATIVE + operative.getId();
+
+        // the session (default faction) does not matter, the operative decides
+        mvc.perform(get(url).with(login(alice, "PLAYER")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(operative.getName())))
+                .andExpect(content().string(containsString("<option value=\"other-faction\" selected>Other Faction")));
+        mvc.perform(get(url)).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Other Faction")));
+        mvc.perform(get(url).queryParam("faction", "other-faction")).andExpect(status().isOk());
+        mvc.perform(get(url + "/edit").with(login(alice, "PLAYER"))).andExpect(status().isOk())
+                .andExpect(content().string(containsString("action=\"" + url + "/edit\"")));
+
+        // a request naming another faction looks like one for a missing operative
+        for (String faction : new String[] {"delphi-council", "nobody"}) {
+            mvc.perform(get(url).queryParam("faction", faction)).andExpect(status().isNotFound())
+                    .andExpect(content().string(containsString("The faction or the operative does not exist.")));
+            mvc.perform(post(url + "/edit").param("faction", faction).with(login(alice, "PLAYER")).with(csrf())
+                    .param("name", "Moved-Away")).andExpect(status().isNotFound());
+            mvc.perform(post(url + "/retire").param("faction", faction).with(login(alice, "PLAYER")).with(csrf()))
+                    .andExpect(status().isNotFound());
+            mvc.perform(post(url + "/pseudonymize").param("faction", faction).with(login(alice, "PLAYER"))
+                    .with(csrf())).andExpect(status().isNotFound());
+        }
+        assertThat(query.findById(operative.getId()).orElseThrow())
+                .extracting(Operative::getName, Operative::isRetired).containsExactly(operative.getName(), false);
+
+        mvc.perform(post(url + "/retire").param("faction", "other-faction").with(login(alice, "PLAYER")).with(csrf()))
+                .andExpect(status().isSeeOther()).andExpect(redirectedUrl(url));
+        assertThat(query.findById(operative.getId()).orElseThrow().isRetired()).isTrue();
+    }
+
+    @Test
+    void anonymousVisitorsSeeAndSwitchTheFactionWithoutASessionOnMereViewing() throws Exception {
+        String prefix = "Anon" + UUID.randomUUID().toString().substring(0, 6);
+        persistIn("delphi-council", alice, nameOf(prefix, "delphi-council"));
+        persistIn("other-faction", alice, nameOf(prefix, "other-faction"));
+
+        MvcResult viewing = mvc.perform(get(LIST).queryParam("q", prefix))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("<form method=\"post\" action=\"/faction\"")))
+                .andExpect(content().string(containsString("<option value=\"delphi-council\" selected>Delphi Council")))
+                .andExpect(content().string(not(containsString("name=\"_csrf\""))))
+                .andReturn();
+        assertThat(viewing.getRequest().getSession(false)).isNull();
+        String before = viewing.getResponse().getContentAsString();
+
+        // the selection needs neither a login nor a CSRF token; only the POST creates the session
+        MvcResult switched = mvc.perform(post("/faction").param("faction", "other-faction"))
+                .andExpect(status().isSeeOther()).andExpect(redirectedUrl(LIST)).andReturn();
+        MockHttpSession session = (MockHttpSession) switched.getRequest().getSession(false);
+        assertThat(session).isNotNull();
+        String after = mvc.perform(get(LIST).session(session).queryParam("q", prefix))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("<option value=\"other-faction\" selected>Other Faction")))
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(before).contains(nameOf(prefix, "delphi-council")).doesNotContain(nameOf(prefix, "other-faction"));
+        assertThat(after).contains(nameOf(prefix, "other-faction")).doesNotContain(nameOf(prefix, "delphi-council"));
+
+        mvc.perform(post("/faction").session(session).param("faction", "nobody")).andExpect(status().isNotFound());
+        mvc.perform(get(LIST).session(session).queryParam("q", prefix))
+                .andExpect(content().string(containsString(nameOf(prefix, "other-faction"))));
+    }
+
+    @Test
+    void onlyTheFactionSelectionIsExemptFromCsrf() throws Exception {
+        Operative operative = persist(alice, uniqueName());
+
+        // anonymous writes still need a login
+        mvc.perform(post(OPERATIVE + "new").param("name", uniqueName())).andExpect(status().isForbidden());
+        mvc.perform(post(OPERATIVE + "new").with(csrf()).param("name", uniqueName()))
+                .andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/oauth2/authorization/sso"));
+        // every other POST still needs the token, also for signed in users
+        mvc.perform(post(OPERATIVE + "new").with(login(alice, "PLAYER")).param("name", uniqueName()))
+                .andExpect(status().isForbidden());
+        mvc.perform(post(OPERATIVE + operative.getId() + "/retire").with(login(alice, "PLAYER")))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/faction/other").with(login(alice, "PLAYER"))).andExpect(status().isForbidden());
+        mvc.perform(post("/logout").with(login(alice, "PLAYER"))).andExpect(status().isForbidden());
+        assertThat(query.findById(operative.getId()).orElseThrow().isRetired()).isFalse();
+        // signed in users switch without the token as well
+        mvc.perform(post("/faction").with(login(alice, "PLAYER")).param("faction", "other-faction"))
+                .andExpect(status().isSeeOther()).andExpect(redirectedUrl(LIST));
+    }
+
+    @Test
+    void anonymousVisitorsSeeRetiredOperativesOnlyWhenTheyAskForThem() throws Exception {
+        Operative retired = command.retire(HOME, persist(alice, uniqueName()).getId(),
+                new OperativeCaller(alice, Set.of("PLAYER")));
+
+        // retired operatives are the exception of ADR-041: every caller may ask for them, nobody gets 403
+        mvc.perform(get(LIST).queryParam("q", retired.getName()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString(retired.getName() + "<"))))
+                .andExpect(content().string(containsString("No operatives found.")));
+        mvc.perform(get(LIST).queryParam("q", retired.getName()).queryParam("includeDeleted", "true"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("href=\"" + OPERATIVE + retired.getId() + "\"")))
+                .andExpect(content().string(containsString("name=\"includeDeleted\"")));
+        mvc.perform(get(OPERATIVE + retired.getId())).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Retired")));
+    }
+
+    // ---- history of the operative (ADR-053) ----
+
+    /** The values of the type select box of the form "Add history entry". */
+    private static List<String> addOptions(final String html) {
+        String select = html.substring(html.indexOf("id=\"dcis-history-add-type\""));
+        select = select.substring(0, select.indexOf("</select>"));
+        return java.util.regex.Pattern.compile("<option value=\"([a-z]+)\"").matcher(select).results()
+                .map(match -> match.group(1)).toList();
+    }
+
+    private String historyUrl(final Operative operative) {
+        return OPERATIVE + operative.getId() + "/history";
+    }
+
+    @Test
+    void detailsAndEditPagesOfferTheHistory() throws Exception {
+        Operative operative = persist(alice, uniqueName());
+        String url = OPERATIVE + operative.getId();
+
+        mvc.perform(get(url))
+                .andExpect(content().string(containsString("role=\"tablist\"")))
+                .andExpect(content().string(containsString("aria-controls=\"dcis-pane-history\"")))
+                .andExpect(content().string(containsString("hx-get=\"" + historyUrl(operative) + "\"")));
+        mvc.perform(get(url + "/edit").with(login(alice, "PLAYER")))
+                .andExpect(content().string(containsString("data-bs-target=\"#dcis-history-modal\"")))
+                .andExpect(content().string(containsString("id=\"dcis-history-modal\"")))
+                .andExpect(content().string(containsString("hx-get=\"" + historyUrl(operative) + "\"")))
+                .andExpect(content().string(containsString("name=\"historyEntry\"")))
+                .andExpect(content().string(containsString("value=\"Modified operative\"")));
+        mvc.perform(get(OPERATIVE + "new").with(login(alice, "PLAYER")).queryParam("lang", "de"))
+                .andExpect(content().string(containsString("value=\"Operator erstellt\"")))
+                .andExpect(content().string(not(containsString("dcis-history-modal"))));
+    }
+
+    @Test
+    void theFormStoresTheHistoryTextOfTheUser() throws Exception {
+        Operative operative = persist(alice, uniqueName());
+
+        mvc.perform(post(OPERATIVE + operative.getId() + "/edit").with(login(alice, "PLAYER")).with(csrf())
+                        .param("name", operative.getName()).param("historyEntry", "Synthetic correction"))
+                .andExpect(status().isSeeOther());
+
+        mvc.perform(get(historyUrl(operative)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Synthetic correction")))
+                .andExpect(content().string(containsString("<td>\u2014</td>")))
+                .andExpect(content().string(not(containsString("<html"))));
+    }
+
+    @Test
+    void theFragmentShowsWhatTheReaderMaySee() throws Exception {
+        Operative operative = persist(alice, uniqueName());
+        String handler = "handler" + alice.substring(5);
+        HistoryOwner owner = HistoryOwner.of(operative);
+        historyCommand.add(owner, HistoryType.SECRET, "secret ruling", new OperativeCaller("judge", Set.of("JUDGE")));
+        historyCommand.add(owner, HistoryType.PUBLIC, "public note", new OperativeCaller(handler, Set.of("HANDLER")));
+
+        String anonymous = mvc.perform(get(historyUrl(operative))).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        String privileged = mvc.perform(get(historyUrl(operative)).with(login(orga, "ORGA")))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+
+        assertThat(anonymous).contains("public note").doesNotContain("secret ruling").doesNotContain(handler)
+                .doesNotContain(alice).contains("<td>\u2014</td>")
+                .doesNotContain("dcis-history-deleted").doesNotContain("Add history entry");
+        assertThat(privileged).contains("public note", "secret ruling", handler, "judge", alice,
+                "dcis-history-deleted", "Add history entry");
+        assertThat(addOptions(privileged)).containsExactly("private", "secret");
+        assertThat(anonymous).isNotEqualTo(privileged);
+        String ownHandler = mvc.perform(get(historyUrl(operative)).with(login(handler, "HANDLER")))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(ownHandler).contains("<td>" + handler + "</td>").doesNotContain(alice);
+        assertThat(addOptions(ownHandler)).containsExactly("public", "private");
+        mvc.perform(get(historyUrl(operative)).with(login(orga, "ORGA")).queryParam("type", "secret"))
+                .andExpect(content().string(containsString("secret ruling")))
+                .andExpect(content().string(not(containsString("public note"))));
+        mvc.perform(get(historyUrl(operative)).queryParam("type", "unknown"))
+                .andExpect(content().string(containsString("public note")));
+    }
+
+    @Test
+    void theFragmentPagesAndHidesDeletedEntries() throws Exception {
+        Operative operative = persist(alice, uniqueName());
+        HistoryOwner owner = HistoryOwner.of(operative);
+        OperativeCaller judge = new OperativeCaller("judge", Set.of("JUDGE"));
+        for (int i = 0; i < 10; i++) {
+            historyCommand.add(owner, HistoryType.PUBLIC, "entry-" + i, judge);
+        }
+        historyPersistence.append(HistoryEntry.of(HistoryOwnerType.OPERATIVE, operative.getId(), "judge",
+                HistoryType.PUBLIC, "deleted-entry", java.time.Clock.systemUTC()).toBuilder()
+                .deleted(java.time.OffsetDateTime.now()).build());
+
+        mvc.perform(get(historyUrl(operative)))
+                .andExpect(content().string(containsString("Page 1 of 2")))
+                .andExpect(content().string(containsString("hx-get=\"" + historyUrl(operative) + "?page=2\"")))
+                .andExpect(content().string(not(containsString("deleted-entry"))));
+        // the operative was created outside a request, so its first entry uses the default language of the JVM
+        mvc.perform(get(historyUrl(operative)).queryParam("page", "2"))
+                .andExpect(content().string(containsString("Page 2 of 2")))
+                .andExpect(content().string(not(containsString("entry-0"))))
+                .andExpect(content().string(containsString("hx-get=\"" + historyUrl(operative) + "?page=1\"")));
+        mvc.perform(get(historyUrl(operative)).queryParam("includeDeleted", "true").queryParam("type", "public")
+                        .with(login(orga, "ORGA")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("deleted-entry")))
+                .andExpect(content().string(containsString("?type=public&amp;includeDeleted=true&amp;page=2")));
+        mvc.perform(get(historyUrl(operative)).queryParam("includeDeleted", "true")).andExpect(status().isForbidden());
+        mvc.perform(get(historyUrl(operative)).queryParam("includeDeleted", "true").with(login(alice, "PLAYER")))
+                .andExpect(status().isForbidden());
+        mvc.perform(get(historyUrl(operative)).queryParam("faction", "other-faction")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void allowedRolesAddEntriesInTheFragment() throws Exception {
+        Operative operative = persist(alice, uniqueName());
+
+        mvc.perform(post(historyUrl(operative)).with(login("judge", "JUDGE")).with(csrf())
+                        .param("type", "secret").param("data", "Synthetic ruling"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Synthetic ruling")))
+                .andExpect(content().string(containsString("id=\"dcis-history\"")));
+        mvc.perform(post(historyUrl(operative)).with(login("judge", "JUDGE")).with(csrf()).param("type", "public"))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(content().string(containsString("Data is required.")));
+        mvc.perform(post(historyUrl(operative)).with(login("judge", "JUDGE")).with(csrf()).header("HX-Request", "true")
+                        .param("type", "public").param("data", " "))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Data is required.")));
+        mvc.perform(post(historyUrl(operative)).with(login(alice, "PLAYER")).with(csrf())
+                        .param("type", "public").param("data", "Mine"))
+                .andExpect(status().isForbidden());
+        mvc.perform(post(historyUrl(operative)).with(csrf()).param("type", "public").param("data", "Anonymous"))
+                .andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/oauth2/authorization/sso"));
+        mvc.perform(post(historyUrl(operative)).with(login("judge", "JUDGE")).param("type", "public")
+                .param("data", "No token")).andExpect(status().isForbidden());
     }
 }

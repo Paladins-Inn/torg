@@ -1,5 +1,5 @@
 /*
- * Progressive enhancement: select boxes marked with data-autosubmit submit their (GET) form on change. Without
+ * Progressive enhancement: select boxes marked with data-autosubmit submit their form on change. Without
  * JavaScript the form keeps its submit button (noscript).
  */
 (function () {

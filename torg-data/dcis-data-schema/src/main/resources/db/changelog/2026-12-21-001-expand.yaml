@@ -1,0 +1,79 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# History (audit log) of the DCIS data objects (ADR-053): one table for the entries of all kinds of data objects. The
+# columns owner_type and owner_id tie an entry to its object; there is no foreign key, because one column can not
+# reference the tables of all kinds. Expand step only: a new table, nothing else changes (ADR-004, ADR-011).
+# Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-21-001-expand
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: dcis-data-schema-2.0.1
+      comment: Creates the table history_entry of the history of all DCIS data objects (ADR-053).
+      changes:
+        - createTable:
+            tableName: history_entry
+            remarks: The history (audit log) of all DCIS data objects; entries are immutable.
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    primaryKey: true
+                    primaryKeyName: history_entry_pk
+              - column:
+                  name: owner_type
+                  type: varchar(32)
+                  remarks: The kind of the data object the entry belongs to, for example OPERATIVE.
+                  constraints:
+                    nullable: false
+              - column:
+                  name: owner_id
+                  type: uuid
+                  remarks: The id of the data object the entry belongs to.
+                  constraints:
+                    nullable: false
+              - column:
+                  name: creator
+                  type: varchar(100)
+                  remarks: The user who wrote the entry.
+                  constraints:
+                    nullable: false
+              - column:
+                  name: type
+                  type: varchar(16)
+                  remarks: Who may read the entry - PUBLIC, PRIVATE, or SECRET.
+                  constraints:
+                    nullable: false
+              - column:
+                  name: data
+                  type: varchar(5000)
+                  remarks: The text of the entry in the language the creator saw.
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+              - column:
+                  name: modified
+                  type: timestamp with time zone
+                  remarks: Always equal to created, because entries are immutable.
+                  constraints:
+                    nullable: false
+              - column:
+                  name: deleted
+                  type: timestamp with time zone
+        - createIndex:
+            tableName: history_entry
+            indexName: history_entry_owner_idx
+            columns:
+              - column:
+                  name: owner_type
+              - column:
+                  name: owner_id
+              - column:
+                  name: created

@@ -7,6 +7,9 @@ package de.paladinsinn.torg.dcis.application.service;
 
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
+import de.paladinsinn.torg.dcis.application.port.in.DeletedEntries;
+import de.paladinsinn.torg.dcis.application.port.in.HistoryAction;
+import de.paladinsinn.torg.dcis.application.port.in.HistoryOwner;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidOperativeException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
@@ -14,6 +17,7 @@ import de.paladinsinn.torg.dcis.application.port.in.OperativeCommand;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeFilter;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeQuery;
+import de.paladinsinn.torg.dcis.application.port.in.PersonnelFileEntry;
 import de.paladinsinn.torg.dcis.application.port.in.UnknownFactionException;
 import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePersistencePort;
@@ -30,6 +34,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 /**
  * Use cases for reading and changing operatives. The faction (tenant) is an explicit parameter of the tenant-scoped
@@ -45,6 +50,7 @@ public final class OperativeService implements OperativeQuery, OperativeCommand 
     private final OperativePortraitPort portraits;
     private final OperativeNamingPolicy namingPolicy;
     private final OperativeProfilePolicy profilePolicy;
+    private final HistoryService history;
     private final Clock clock;
 
     /**
@@ -53,6 +59,7 @@ public final class OperativeService implements OperativeQuery, OperativeCommand 
      * @param portraits     the stored portrait images.
      * @param namingPolicy  the naming rules for operatives.
      * @param profilePolicy the profile rules for operatives.
+     * @param history       the history of the operatives (ADR-053).
      * @param clock         the clock for creation and retirement times.
      */
     public OperativeService(
@@ -61,6 +68,7 @@ public final class OperativeService implements OperativeQuery, OperativeCommand 
             final OperativePortraitPort portraits,
             final OperativeNamingPolicy namingPolicy,
             final OperativeProfilePolicy profilePolicy,
+            final HistoryService history,
             final Clock clock
     ) {
         this.persistence = Objects.requireNonNull(persistence, "persistence");
@@ -68,6 +76,7 @@ public final class OperativeService implements OperativeQuery, OperativeCommand 
         this.portraits = Objects.requireNonNull(portraits, "portraits");
         this.namingPolicy = Objects.requireNonNull(namingPolicy, "namingPolicy");
         this.profilePolicy = Objects.requireNonNull(profilePolicy, "profilePolicy");
+        this.history = Objects.requireNonNull(history, "history");
         this.clock = Objects.requireNonNull(clock, "clock");
     }
 
@@ -82,6 +91,42 @@ public final class OperativeService implements OperativeQuery, OperativeCommand 
     @Override
     public Optional<Operative> findById(final String faction, final UUID id) {
         return findById(id).filter(operative -> faction.equals(operative.getFaction()));
+    }
+
+    @Override
+    public Optional<Operative> findByIdForRequest(final UUID id, final String requestedFaction) {
+        // The stored operative determines the tenant; a request naming another faction gets no hint that it exists.
+        Optional<Operative> result = findById(id)
+                .filter(operative -> catalog.isKnownFaction(operative.getFaction()))
+                .filter(operative -> requestedFaction == null || requestedFaction.equals(operative.getFaction()));
+        log.debug("Resolved operative of the request. operative={}, requestedFaction={}, found={}",
+                id, requestedFaction, result.isPresent());
+        return result;
+    }
+
+    @Override
+    public Page<PersonnelFileEntry> personnelFile(
+            final UUID id,
+            final String requestedFaction,
+            final PersonnelFileEntry.Kind kind,
+            final boolean includeDeleted,
+            final PageRequest request,
+            final OperativeCaller caller) {
+        Operative operative = findByIdForRequest(id, requestedFaction)
+                .orElseThrow(() -> new OperativeNotFoundException(requestedFaction, id));
+        boolean deleted = DeletedEntries.require(includeDeleted, caller, id);
+        List<PersonnelFileEntry> entries = Stream.concat(
+                        operative.getHistory().stream().map(PersonnelFileEntry::of),
+                        operative.getReports().stream().map(PersonnelFileEntry::of))
+                .filter(entry -> kind == null || entry.kind() == kind)
+                .filter(entry -> deleted || entry.deleted() == null)
+                .sorted(PersonnelFileEntry.NEWEST_FIRST)
+                .toList();
+        int from = (int) Math.min((long) request.page() * request.size(), entries.size());
+        int to = Math.min(from + request.size(), entries.size());
+        log.debug("Loaded personnel file. operative={}, kind={}, includeDeleted={}, total={}",
+                id, kind, deleted, entries.size());
+        return new Page<>(entries.subList(from, to), request.page(), request.size(), entries.size());
     }
 
     @Override
@@ -140,11 +185,17 @@ public final class OperativeService implements OperativeQuery, OperativeCommand 
     @Override
     public Operative save(final Operative operative, final OperativeCaller caller) {
         log.debug("Saving operative. operative={}, caller={}", operative.getId(), caller.name());
-        return store(operative.getFaction(), false, operative, storedOf(operative), caller);
+        return store(operative.getFaction(), false, operative, storedOf(operative), null, caller);
     }
 
     @Override
     public Operative save(final String faction, final Operative operative, final OperativeCaller caller) {
+        return save(faction, operative, null, caller);
+    }
+
+    @Override
+    public Operative save(
+            final String faction, final Operative operative, final String historyEntry, final OperativeCaller caller) {
         log.debug("Saving operative. faction={}, operative={}, caller={}", faction, operative.getId(), caller.name());
 
         if (!catalog.isKnownFaction(faction)) {
@@ -160,7 +211,7 @@ public final class OperativeService implements OperativeQuery, OperativeCommand 
             throw new OperativeNotFoundException(faction, operative.getId());
         }
 
-        return store(faction, true, operative, stored, caller);
+        return store(faction, true, operative, stored, historyEntry, caller);
     }
 
     private Optional<Operative> storedOf(final Operative operative) {
@@ -172,6 +223,7 @@ public final class OperativeService implements OperativeQuery, OperativeCommand 
             final boolean tenantScoped,
             final Operative operative,
             final Optional<Operative> stored,
+            final String historyEntry,
             final OperativeCaller caller
     ) {
         // Ownership is checked against the submitted data and, for existing operatives, against the stored record,
@@ -179,22 +231,26 @@ public final class OperativeService implements OperativeQuery, OperativeCommand 
         authorize(operative, caller);
         stored.ifPresent(original -> authorize(original, caller));
 
-        Operative toSave = stored
+        Operative toSave = withId(stored
                 .map(original -> caller.isPrivileged() ? privilegedUpdate(operative, original)
                         : playerUpdate(operative, original))
-                .orElseGet(() -> createFor(faction, operative, caller));
+                .orElseGet(() -> createFor(faction, operative, caller)));
 
         List<Violation> violations = new ArrayList<>(namingPolicy.violationsOf(toSave));
         violations.addAll(profilePolicy.violationsOf(toSave));
         if (tenantScoped && toSave.getCosm() != null && !catalog.isKnownCosm(toSave.getCosm())) {
             violations.add(Violation.of("cosm", Violation.UNKNOWN_COSM, toSave.getCosm()));
         }
+        violations.addAll(history.violationsOf("historyEntry", historyEntry));
         if (!violations.isEmpty()) {
             log.info("Operative not saved: data is invalid. operative={}, errors={}", operative.getId(), violations);
             throw InvalidOperativeException.of(violations);
         }
 
-        Operative result = persistence.save(toSave);
+        // The entry of the change is stored in the transaction of the change (ADR-053).
+        HistoryAction action = stored.isPresent() ? HistoryAction.MODIFIED : HistoryAction.CREATED;
+        Operative result = persistence.save(toSave,
+                history.entryFor(HistoryOwner.of(toSave), action, historyEntry, caller));
         stored.filter(original -> original.getPortraitUrl() != null
                         && !original.getPortraitUrl().equals(toSave.getPortraitUrl()))
                 .ifPresent(original -> portraits.delete(original.getPortraitUrl(), original.getNameSpace()));
@@ -225,8 +281,8 @@ public final class OperativeService implements OperativeQuery, OperativeCommand 
     }
 
     /**
-     * New operatives belong to the faction. New operatives of players start without XP, money, history and Delphi
-     * Council notes and in the namespace of the player.
+     * New operatives belong to the faction. New operatives of players start without XP, money, missions, reports and
+     * Delphi Council notes and in the namespace of the player.
      */
     private static Operative createFor(
             final String faction, final Operative operative, final OperativeCaller caller) {
@@ -242,6 +298,7 @@ public final class OperativeService implements OperativeQuery, OperativeCommand 
                 .money(0)
                 .notes(null)
                 .clearHistory()
+                .clearReports()
                 .build();
     }
 
@@ -260,10 +317,12 @@ public final class OperativeService implements OperativeQuery, OperativeCommand 
         return retireStored(require(faction, id), caller);
     }
 
-    private Operative retireStored(final Operative target, final OperativeCaller caller) {
-        authorize(target, caller);
+    private Operative retireStored(final Operative operative, final OperativeCaller caller) {
+        authorize(operative, caller);
+        Operative target = withId(operative);
 
-        Operative result = persistence.save(target.retire(clock));
+        Operative result = persistence.save(target.retire(clock),
+                history.entryFor(HistoryOwner.of(target), HistoryAction.RETIRED, null, caller));
         log.info("Operative retired. operative={}, caller={}", result.getId(), caller.name());
         return result;
     }
@@ -290,7 +349,10 @@ public final class OperativeService implements OperativeQuery, OperativeCommand 
     private Operative pseudonymizeStored(final Operative target, final OperativeCaller caller) {
         authorize(target, caller);
 
-        Operative result = persistence.save(target.pseudonymize(clock));
+        // The entries of the former owner lose the namespace in the same transaction (ADR-053).
+        HistoryService.Pseudonymization changes =
+                history.pseudonymizationOf(HistoryOwner.of(target), Operative.PSEUDONYM_NAMESPACE, caller);
+        Operative result = persistence.pseudonymize(target.pseudonymize(clock), changes.entry(), changes.rewrite());
         Optional.ofNullable(target.getPortraitUrl()).ifPresent(url -> portraits.delete(url, target.getNameSpace()));
         log.info("Operative pseudonymized. operative={}, caller={}", result.getId(), caller.name());
         return result;
@@ -301,6 +363,14 @@ public final class OperativeService implements OperativeQuery, OperativeCommand 
             log.info("Operative not found. faction={}, operative={}", faction, id);
             return new OperativeNotFoundException(faction, id);
         });
+    }
+
+    /**
+     * The history entry names its operative, so an operative gets its id before it is stored (the persistence would
+     * assign one otherwise).
+     */
+    private static Operative withId(final Operative operative) {
+        return operative.getId() != null ? operative : operative.toBuilder().id(UUID.randomUUID()).build();
     }
 
     private static void authorize(final Operative operative, final OperativeCaller caller) {

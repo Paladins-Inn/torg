@@ -18,7 +18,8 @@ public interface OperativeCommand {
      *
      * <p>Only the owner (checked against the submitted and the stored operative) or a privileged caller (ORGA,
      * ADMIN) may save an operative. Players may only change the
-     * name of an existing operative; new operatives of players start without XP, money, history and notes.</p>
+     * name of an existing operative; new operatives of players start without XP, money, missions, reports and
+     * notes.</p>
      *
      * @param operative the operative to save.
      * @param caller    the caller saving the operative.
@@ -64,6 +65,23 @@ public interface OperativeCommand {
      * @throws InvalidOperativeException      if the operative violates the rules.
      */
     Operative save(String faction, Operative operative, OperativeCaller caller);
+
+    /**
+     * Saves an operative of a faction like {@link #save(String, Operative, OperativeCaller)} and writes the history
+     * entry of the change with the text of the user (ADR-053).
+     *
+     * @param faction      the faction (tenant) slug.
+     * @param operative    the operative to save.
+     * @param historyEntry the text of the history entry; {@code null} or blank for the default text
+     *                     ({@code Created operative} or {@code Modified operative}).
+     * @param caller       the caller saving the operative.
+     * @return the saved operative.
+     * @throws UnknownFactionException        if the faction is not known.
+     * @throws OperativeNotFoundException     if the operative belongs to another faction.
+     * @throws OperativeAccessDeniedException if the caller may not change the operative.
+     * @throws InvalidOperativeException      if the operative violates the rules or the text is too long.
+     */
+    Operative save(String faction, Operative operative, String historyEntry, OperativeCaller caller);
 
     /**
      * Retires an operative of a faction.

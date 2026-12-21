@@ -1,0 +1,35 @@
+/*
+ * Copyright (c) 2026 Roland T. Lichti
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+package de.paladinsinn.torg.dcis.api.dto;
+
+import com.fasterxml.jackson.annotation.JsonInclude;
+
+import java.time.OffsetDateTime;
+import java.util.UUID;
+
+/**
+ * One entry of the history of a data object (ADR-053), the shared schema {@code HistoryEntry} of the contract.
+ *
+ * @param id       the id.
+ * @param type     the type slug: {@code public}, {@code private}, or {@code secret}.
+ * @param creator  the user who wrote the entry; only present for ADMIN, JUDGE, ORGA, the player of the operative,
+ *                 and the creator of the entry (ADR-053).
+ * @param data     the text of the entry.
+ * @param created  when the entry was written.
+ * @param modified equal to {@code created}, unless the pseudonymization of the operative rewrote the entry.
+ * @param deleted  when the entry was deleted; only present for deleted entries.
+ */
+@JsonInclude(JsonInclude.Include.NON_NULL)
+public record HistoryEntryDto(
+        UUID id,
+        String type,
+        String creator,
+        String data,
+        OffsetDateTime created,
+        OffsetDateTime modified,
+        OffsetDateTime deleted
+) {
+}

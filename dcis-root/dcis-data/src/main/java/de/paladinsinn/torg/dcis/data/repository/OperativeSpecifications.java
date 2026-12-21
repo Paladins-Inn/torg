@@ -47,7 +47,7 @@ public final class OperativeSpecifications {
                 predicates.add(builder.greaterThanOrEqualTo(root.<Long>get("xp"), min));
                 maxXp(filter.clearance()).ifPresent(max -> predicates.add(builder.lessThan(root.<Long>get("xp"), max)));
             }
-            if (!filter.includeRetired()) {
+            if (!filter.includeDeleted()) {
                 predicates.add(builder.isNull(root.get("deleted")));
             }
             return builder.and(predicates.toArray(Predicate[]::new));

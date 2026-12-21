@@ -1,0 +1,80 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Reports of the personnel file of an operative: the sibling of dcis_operative_history, the link of an operative to a
+# mission, with the same columns and rules. Expand step only: a new table, nothing else changes (ADR-004, ADR-011).
+# Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-21-002-expand
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: dcis-data-schema-2.0.1
+      comment: Creates the table dcis_operative_report of the reports of the personnel file of the operatives.
+      changes:
+        - createTable:
+            tableName: dcis_operative_report
+            remarks: The personnel file entries (reports) of the operatives.
+            columns:
+              - column:
+                  name: operative_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+              - column:
+                  name: modified
+                  type: timestamp with time zone
+              - column:
+                  name: deleted
+                  type: timestamp with time zone
+              - column:
+                  name: report_uid
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: report_name
+                  type: varchar(100)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: report_date
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+              - column:
+                  name: xp
+                  type: bigint
+                  defaultValueNumeric: 5
+                  constraints:
+                    nullable: false
+              - column:
+                  name: payment
+                  type: bigint
+                  defaultValueNumeric: 200
+                  constraints:
+                    nullable: false
+              - column:
+                  name: success
+                  type: varchar(32)
+                  defaultValue: NONE
+                  constraints:
+                    nullable: false
+              - column:
+                  name: report
+                  type: varchar(5000)
+        - addUniqueConstraint:
+            tableName: dcis_operative_report
+            columnNames: operative_id, report_uid
+            constraintName: dcis_operative_report_operative_report_uk
+        - addForeignKeyConstraint:
+            baseTableName: dcis_operative_report
+            baseColumnNames: operative_id
+            constraintName: dcis_operative_report_operative_fk
+            referencedTableName: dcis_operative
+            referencedColumnNames: id
+            onDelete: CASCADE

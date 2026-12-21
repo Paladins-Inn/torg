@@ -6,12 +6,18 @@
 package de.paladinsinn.torg.dcis.api.configuration;
 
 import de.paladinsinn.torg.core.application.image.ImageCommand;
+import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
+import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePortraitPort;
+import de.paladinsinn.torg.dcis.application.service.HistoryService;
 import de.paladinsinn.torg.dcis.application.service.OperativeService;
+import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaHistoryPersistenceAdapter;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaOperativePersistenceAdapter;
+import de.paladinsinn.torg.dcis.data.mapper.HistoryEntryEntityMapper;
 import de.paladinsinn.torg.dcis.data.mapper.OperativeEntityMapper;
+import de.paladinsinn.torg.dcis.data.repository.HistoryEntryRepository;
 import de.paladinsinn.torg.dcis.data.repository.OperativeRepository;
 import de.paladinsinn.torg.dcis.domain.model.OperativeNamingPolicy;
 import de.paladinsinn.torg.dcis.domain.model.OperativeProfilePolicy;
@@ -40,12 +46,39 @@ public class OperativeConfiguration {
      *
      * @param repository the Spring Data repository.
      * @param mapper     the entity mapper.
+     * @return the persistence adapter of the history entries (ADR-053).
+     */
+    @Bean
+    public JpaHistoryPersistenceAdapter historyPersistenceAdapter(
+            final HistoryEntryRepository repository, final HistoryEntryEntityMapper mapper) {
+        return new JpaHistoryPersistenceAdapter(repository, mapper);
+    }
+
+    /**
+     * Registered as bean so its {@code @Transactional} methods are proxied.
+     *
+     * @param repository the Spring Data repository.
+     * @param mapper     the entity mapper.
+     * @param history    the persistence of the history entries; joins the transaction of a change.
      * @return the persistence adapter.
      */
     @Bean
     public JpaOperativePersistenceAdapter operativePersistenceAdapter(
-            final OperativeRepository repository, final OperativeEntityMapper mapper) {
-        return new JpaOperativePersistenceAdapter(repository, mapper);
+            final OperativeRepository repository, final OperativeEntityMapper mapper,
+            final HistoryPersistencePort history) {
+        return new JpaOperativePersistenceAdapter(repository, mapper, history);
+    }
+
+    /**
+     * @param history   the persistence of the history entries.
+     * @param t         the localizer of the request, for the default texts.
+     * @param dcisClock the clock.
+     * @return the history use cases ({@code HistoryQuery}, {@code HistoryCommand}, ADR-053).
+     */
+    @Bean
+    public HistoryService historyService(
+            final HistoryPersistencePort history, final MessageLocalizer t, final Clock dcisClock) {
+        return new HistoryService(history, new LocalizedHistoryTextAdapter(t), dcisClock);
     }
 
     /**
@@ -61,6 +94,7 @@ public class OperativeConfiguration {
      * @param persistence the persistence port.
      * @param catalog     the configured factions and cosms.
      * @param portraits   the portrait port.
+     * @param history     the history use cases.
      * @param dcisClock   the clock.
      * @return the operative use cases ({@code OperativeQuery}, {@code OperativeCommand}).
      */
@@ -69,8 +103,9 @@ public class OperativeConfiguration {
             final OperativePersistencePort persistence,
             final CatalogReferencePort catalog,
             final OperativePortraitPort portraits,
+            final HistoryService history,
             final Clock dcisClock) {
         return new OperativeService(persistence, catalog, portraits, new OperativeNamingPolicy(),
-                new OperativeProfilePolicy(), dcisClock);
+                new OperativeProfilePolicy(), history, dcisClock);
     }
 }

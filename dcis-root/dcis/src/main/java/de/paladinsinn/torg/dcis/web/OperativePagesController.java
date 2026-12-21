@@ -22,8 +22,8 @@ import de.paladinsinn.torg.dcis.application.port.in.OperativeQuery;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeVisibility;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
 import de.paladinsinn.torg.dcis.security.OperativeCallerFactory;
-import de.paladinsinn.torg.dcis.support.Factions;
 import de.paladinsinn.torg.dcis.support.ViolationMessages;
+import de.paladinsinn.torg.dcis.web.model.Frame;
 import de.paladinsinn.torg.dcis.web.model.OperativeFormInput;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -49,17 +49,18 @@ import java.util.UUID;
 
 /**
  * The server rendered pages of the DCIS (ADR-020, ADR-021, ADR-043): the list and the read-only detail page are
- * public, everything that changes data needs a login (enforced by the security chain and the use cases). The
- * faction (tenant) is the first path segment.
+ * public, everything that changes data needs a login (enforced by the security chain and the use cases). The faction
+ * (tenant) is never part of a URL: list, search, and registration use the faction selected in the session, the pages of
+ * one operative use the faction of the operative. A request that names another faction ({@code faction} parameter)
+ * gets the same 404 as for a missing operative.
  */
 @Controller
 @RequiredArgsConstructor
 public class OperativePagesController {
-    private static final String SLUG = "[a-z0-9-]+";
     private static final String UUID_PATTERN = "[0-9a-fA-F-]{36}";
-    private static final String LIST = "/{faction:" + SLUG + "}";
-    private static final String DETAIL = "/{faction:" + SLUG + "}/{id:" + UUID_PATTERN + "}";
-    private static final String NEW = "/{faction:" + SLUG + "}/new";
+    private static final String LIST = Frame.OPERATIVES;
+    private static final String DETAIL = LIST + "/{id:" + UUID_PATTERN + "}";
+    private static final String NEW = LIST + "/new";
     private static final String EDIT = DETAIL + "/edit";
     private static final String VIEW_FORM = "dcis/pages/form";
 
@@ -67,33 +68,43 @@ public class OperativePagesController {
     private final OperativeCommand command;
     private final ImageCommand images;
     private final OperativeCallerFactory callers;
-    private final Factions factions;
+    private final FactionSelection selection;
     private final DcisViewMapper views;
     private final MessageLocalizer t;
 
     /**
-     * The root leads to a faction: the default one, or the one chosen with the faction select box of the sidebar.
-     *
-     * @param faction the chosen faction, if any.
-     * @param to      {@code new} to continue at the registration page of that faction.
      * @param request the request.
-     * @return a redirect to the faction.
+     * @return a redirect to the list.
      */
     @GetMapping("/")
-    public String root(
-            @RequestParam(required = false) final String faction,
-            @RequestParam(required = false) final String to,
-            final HttpServletRequest request) {
-        String target = faction == null ? factions.defaultFaction() : factions.require(faction);
-        return redirect(request, "/" + target + "/" + ("new".equals(to) ? "new" : ""));
+    public String root(final HttpServletRequest request) {
+        return redirect(request, LIST);
     }
 
     /**
-     * @param faction        the faction (tenant).
+     * Stores the faction chosen with the select box of the sidebar in the session. The request is public and needs no
+     * CSRF token: it changes no data, only the faction the session shows (ADR-043).
+     *
+     * @param faction the chosen faction.
+     * @param request the request.
+     * @return a redirect to the list, which now shows the chosen faction.
+     * @throws RejectedFormException if a browser sent the request on behalf of another site.
+     */
+    @PostMapping("/faction")
+    public String selectFaction(@RequestParam final String faction, final HttpServletRequest request) {
+        // Without CSRF token, the origin of the request protects the session against other sites.
+        if (CrossSiteRequests.isCrossSite(request)) {
+            throw new RejectedFormException(RejectedFormException.Reason.CROSS_SITE);
+        }
+        selection.select(request, faction);
+        return redirect(request, LIST);
+    }
+
+    /**
      * @param q              text searched in the name.
      * @param cosm           the cosm slug.
      * @param clearance      the clearance level.
-     * @param includeRetired whether retired operatives are listed.
+     * @param includeDeleted whether retired operatives are listed; open to every caller (ADR-041).
      * @param page           the page, starting at 1.
      * @param htmx           set by HTMX requests, which only need the result fragment.
      * @param authentication the user, if any.
@@ -104,20 +115,19 @@ public class OperativePagesController {
      */
     @GetMapping({LIST, LIST + "/"})
     public String list(
-            @PathVariable final String faction,
             @RequestParam(required = false) final String q,
             @RequestParam(required = false) final String cosm,
             @RequestParam(required = false) final String clearance,
-            @RequestParam(defaultValue = "false") final boolean includeRetired,
+            @RequestParam(defaultValue = "false") final boolean includeDeleted,
             @RequestParam(defaultValue = "1") final int page,
             @RequestHeader(name = "HX-Request", required = false) final String htmx,
             final Authentication authentication,
             final HttpServletRequest request,
             final HttpServletResponse response,
             final Model model) {
-        factions.require(faction);
+        String faction = selection.current(request);
         OperativeFilter filter = new OperativeFilter(blankToNull(q), blankToNull(cosm), level(clearance),
-                includeRetired);
+                includeDeleted);
         var found = query.search(faction, filter, new PageRequest(Math.max(page, 1) - 1, DcisViewMapper.PAGE_SIZE));
         model.addAttribute("view", views.list(
                 views.frame(request, callers.from(authentication), faction), filter, found));
@@ -126,8 +136,8 @@ public class OperativePagesController {
     }
 
     /**
-     * @param faction        the faction (tenant).
      * @param id             the operative id.
+     * @param faction        the faction named by the request, if any; it must be the faction of the operative.
      * @param authentication the user, if any.
      * @param request        the request.
      * @param model          the model.
@@ -135,37 +145,40 @@ public class OperativePagesController {
      */
     @GetMapping(DETAIL)
     public String detail(
-            @PathVariable final String faction,
             @PathVariable final UUID id,
+            @RequestParam(required = false) final String faction,
             final Authentication authentication,
             final HttpServletRequest request,
             final Model model) {
         OperativeCaller caller = callers.from(authentication);
-        model.addAttribute("view", views.detail(views.frame(request, caller, faction), require(faction, id), caller));
+        Operative operative = require(id, faction);
+        model.addAttribute("view", views.detail(views.frame(request, caller, operative.getFaction()), operative,
+                caller));
         return "dcis/pages/detail";
     }
 
     /**
-     * @param faction        the faction (tenant).
      * @param authentication the signed in user.
      * @param request        the request.
      * @param model          the model.
-     * @return the form to register a new operative.
+     * @return the form to register a new operative in the faction selected in the session.
      */
     @GetMapping(NEW)
     public String newForm(
-            @PathVariable final String faction,
             final Authentication authentication,
             final HttpServletRequest request,
             final Model model) {
-        factions.require(faction);
         OperativeCaller caller = callers.from(authentication);
-        model.addAttribute("view", views.form(views.frame(request, caller, faction), null, null, caller, List.of()));
+        model.addAttribute("view", views.form(views.frame(request, caller, selection.current(request)), null, null,
+                caller, List.of()));
         return VIEW_FORM;
     }
 
     /**
-     * @param faction        the faction (tenant).
+     * Registers a new operative in the faction selected in the session; the faction can not be changed later. The
+     * form names the faction it was shown for, so a faction switch in the meantime can not redirect the registration.
+     *
+     * @param faction        the faction the form was shown for.
      * @param input          the submitted fields.
      * @param file           the uploaded portrait, if any.
      * @param authentication the signed in user.
@@ -173,26 +186,30 @@ public class OperativePagesController {
      * @param response       the response.
      * @param model          the model.
      * @return a redirect to the new operative, or the form with the errors.
-     * @throws IOException if the upload can not be read.
+     * @throws IOException           if the upload can not be read.
+     * @throws RejectedFormException if the form names no faction or another one than the session.
      */
     @PostMapping(NEW)
     public String create(
-            @PathVariable final String faction,
+            @RequestParam(required = false) final String faction,
             @ModelAttribute final OperativeFormInput input,
             @RequestParam(name = "portraitFile", required = false) final MultipartFile file,
             final Authentication authentication,
             final HttpServletRequest request,
             final HttpServletResponse response,
             final Model model) throws IOException {
-        factions.require(faction);
+        String tenant = selection.current(request);
+        if (!tenant.equals(faction)) {
+            throw new RejectedFormException(RejectedFormException.Reason.FACTION_CHANGED);
+        }
         OperativeCaller caller = callers.from(authentication);
-        return submit(faction, query.newOperative(faction, caller.name()), true, input, file, caller, request,
+        return submit(tenant, query.newOperative(tenant, caller.name()), true, input, file, caller, request,
                 response, model);
     }
 
     /**
-     * @param faction        the faction (tenant).
      * @param id             the operative id.
+     * @param faction        the faction named by the request, if any; it must be the faction of the operative.
      * @param authentication the signed in user.
      * @param request        the request.
      * @param model          the model.
@@ -200,24 +217,24 @@ public class OperativePagesController {
      */
     @GetMapping(EDIT)
     public String editForm(
-            @PathVariable final String faction,
             @PathVariable final UUID id,
+            @RequestParam(required = false) final String faction,
             final Authentication authentication,
             final HttpServletRequest request,
             final Model model) {
         OperativeCaller caller = callers.from(authentication);
-        Operative operative = require(faction, id);
+        Operative operative = require(id, faction);
         if (!OperativeVisibility.canEdit(operative, caller)) {
             throw new OperativeAccessDeniedException(caller.name(), id);
         }
-        model.addAttribute("view", views.form(views.frame(request, caller, faction), operative, null, caller,
-                List.of()));
+        model.addAttribute("view", views.form(views.frame(request, caller, operative.getFaction()), operative, null,
+                caller, List.of()));
         return VIEW_FORM;
     }
 
     /**
-     * @param faction        the faction (tenant).
      * @param id             the operative id.
+     * @param faction        the faction named by the request, if any; it must be the faction of the operative.
      * @param input          the submitted fields.
      * @param file           the uploaded portrait, if any.
      * @param authentication the signed in user.
@@ -229,8 +246,8 @@ public class OperativePagesController {
      */
     @PostMapping(EDIT)
     public String edit(
-            @PathVariable final String faction,
             @PathVariable final UUID id,
+            @RequestParam(required = false) final String faction,
             @ModelAttribute final OperativeFormInput input,
             @RequestParam(name = "portraitFile", required = false) final MultipartFile file,
             final Authentication authentication,
@@ -238,44 +255,43 @@ public class OperativePagesController {
             final HttpServletResponse response,
             final Model model) throws IOException {
         // Saving an id that exists nowhere would create an operative, so the target has to exist first.
-        return submit(faction, require(faction, id), false, input, file, callers.from(authentication), request,
+        Operative stored = require(id, faction);
+        return submit(stored.getFaction(), stored, false, input, file, callers.from(authentication), request,
                 response, model);
     }
 
     /**
-     * @param faction        the faction (tenant).
      * @param id             the operative id.
+     * @param faction        the faction named by the request, if any; it must be the faction of the operative.
      * @param authentication the signed in user.
      * @param request        the request.
      * @return a redirect to the operative.
      */
     @PostMapping(DETAIL + "/retire")
     public String retire(
-            @PathVariable final String faction,
             @PathVariable final UUID id,
+            @RequestParam(required = false) final String faction,
             final Authentication authentication,
             final HttpServletRequest request) {
-        factions.require(faction);
-        command.retire(faction, id, callers.from(authentication));
-        return redirect(request, "/" + faction + "/" + id);
+        command.retire(require(id, faction).getFaction(), id, callers.from(authentication));
+        return redirect(request, LIST + "/" + id);
     }
 
     /**
-     * @param faction        the faction (tenant).
      * @param id             the operative id.
+     * @param faction        the faction named by the request, if any; it must be the faction of the operative.
      * @param authentication the signed in user.
      * @param request        the request.
      * @return a redirect to the operative.
      */
     @PostMapping(DETAIL + "/pseudonymize")
     public String pseudonymize(
-            @PathVariable final String faction,
             @PathVariable final UUID id,
+            @RequestParam(required = false) final String faction,
             final Authentication authentication,
             final HttpServletRequest request) {
-        factions.require(faction);
-        command.pseudonymize(faction, id, callers.from(authentication));
-        return redirect(request, "/" + faction + "/" + id);
+        command.pseudonymize(require(id, faction).getFaction(), id, callers.from(authentication));
+        return redirect(request, LIST + "/" + id);
     }
 
     private String submit(
@@ -316,8 +332,8 @@ public class OperativePagesController {
 
         if (errors.isEmpty()) {
             try {
-                Operative saved = command.save(faction, builder.build(), caller);
-                return redirect(request, "/" + faction + "/" + saved.getId());
+                Operative saved = command.save(faction, builder.build(), input.historyEntry(), caller);
+                return redirect(request, LIST + "/" + saved.getId());
             } catch (InvalidOperativeException invalid) {
                 invalid.violationCodes().forEach(violation -> errors.add(ViolationMessages.message(violation, t)));
             }
@@ -344,9 +360,8 @@ public class OperativePagesController {
         }
     }
 
-    private Operative require(final String faction, final UUID id) {
-        factions.require(faction);
-        return query.findById(faction, id).orElseThrow(() -> new OperativeNotFoundException(faction, id));
+    private Operative require(final UUID id, final String faction) {
+        return query.findByIdForRequest(id, faction).orElseThrow(() -> new OperativeNotFoundException(faction, id));
     }
 
     private static ClearanceLevel level(final String clearance) {
