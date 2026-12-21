@@ -1,0 +1,42 @@
+= Perk Groups
+include::partial$config.adoc[]
+
+
+
+[cols="<.<4h,^.<1a,<.<6,<.<9a", options="header", frame="topbot", grid="rows"]
+|===
+| Field | Mand. | Type | Description
+
+| id | {mand}
+| UUID
+| Unique identifier of the perk group
+
+| name | {mand}
+| String
+| Name of the perk group
+
+| clearanceLevel |
+| ClearanceLevel
+| Clearance level of the perk group: `alpha`, `beta`, `gamma`, `delta`, or `omega`.
+
+| products |
+| Set<codex-id>
+| Codex ids of the publications the perk group is assigned to.
+An empty set means the perk group is unassigned: readers get status `404`, and only the editor-in-chief maintains it.
+
+| text |
+| Markdown
+| Description text.
+It passes the markup pipeline, so it may contain conditional product blocks, entity references, and game tokens.
+
+| infos |
+| Markdown
+| Additional information on the group.
+
+| slugSeed |
+| String
+| Stable base of the reader slug.
+It is pinned on the first rename, so reader URLs and slug-backed references survive renames.
+Empty while the slug derives from the name.
+
+|===

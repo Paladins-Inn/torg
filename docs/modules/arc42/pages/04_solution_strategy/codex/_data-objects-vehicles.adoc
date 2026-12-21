@@ -1,0 +1,98 @@
+= Vehicles
+include::partial$config.adoc[]
+
+A vehicle references its weapons as items.
+
+[cols="<.<4h,^.<1a,<.<6,<.<9a", options="header", frame="topbot", grid="rows"]
+|===
+| Field | Mand. | Type | Description
+
+| id | {mand}
+| UUID
+| Unique identifier of the vehicle
+
+| name | {mand}
+| String
+| Name of the vehicle
+
+| clearanceLevel |
+| ClearanceLevel
+| Clearance level of the vehicle: `alpha`, `beta`, `gamma`, `delta`, or `omega`.
+
+| products |
+| Set<codex-id>
+| Codex ids of the publications the vehicle is assigned to.
+An empty set means the vehicle is unassigned: readers get status `404`, and only the editor-in-chief maintains it.
+
+| cosms |
+| Set<cosm-slug>
+| Slugs of the cosms the vehicle belongs to.
+
+| type |
+| String
+| Type of the vehicle.
+
+| axiomTech |
+| String
+| Tech axiom level of the vehicle.
+
+| unique |
+| boolean
+| Whether the vehicle is unique.
+
+| speed |
+| String
+| Speed in words.
+
+| speedValue |
+| String
+| Speed as a value.
+
+| speedMod |
+| String
+| Speed modifier.
+
+| size |
+| String
+| Size of the vehicle.
+
+| passengers |
+| String
+| Passenger capacity.
+
+| maneuverRating |
+| String
+| Manoeuvre rating.
+
+| wounds |
+| String
+| Wounds the vehicle can take.
+
+| tough |
+| String
+| Toughness of the vehicle.
+
+| priceMoney |
+| Long
+| Price in money.
+
+| priceInfluence |
+| Integer
+| Price in influence.
+
+| weaponry |
+| List<VehicleWeapon>
+| Mounted weapons. A `VehicleWeapon` holds the id of the weapon item (`weaponId`), its `ammo`, and its `amount`.
+
+| text |
+| Markdown
+| Description text.
+It passes the markup pipeline, so it may contain conditional product blocks, entity references, and game tokens.
+
+| slugSeed |
+| String
+| Stable base of the reader slug.
+It is pinned on the first rename, so reader URLs and slug-backed references survive renames.
+Empty while the slug derives from the name.
+
+|===

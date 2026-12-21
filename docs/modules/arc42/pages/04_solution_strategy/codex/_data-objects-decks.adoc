@@ -1,0 +1,43 @@
+= Decks
+include::partial$config.adoc[]
+
+Decks and their cards are catalog entries of the area `deck`.
+A card belongs to the publication that grants it, so the archives of a deck contain only the cards the reader owns ({adr-032}).
+
+[cols="<.<4h,^.<1a,<.<6,<.<9a", options="header", frame="topbot", grid="rows"]
+|===
+| Field | Mand. | Type | Description
+
+| id | {mand}
+| UUID
+| Unique identifier of the deck
+
+| slug | {mand}
+| String
+| Slug of the deck.
+
+| name | {mand}
+| String
+| Name of the deck
+
+| type | {mand}
+| DeckType
+| Enum: `COSM`, `DRAMA`, `DESTINY`, `MAGIC_ITEM`, `CYBERWARE`, `PROGRAM`, `INJURY`.
+
+| cosmSlug | {mand}
+| cosm-slug
+| Cosm of the deck.
+
+| cosmName |
+| String
+| Display name of the cosm.
+
+| displayOrder |
+| int
+| Position in the list of decks.
+
+| cards |
+| List<DeckCard>
+| Cards of the deck. A `DeckCard` holds the card `code` (also the asset file name), the `publicationCodexId` that grants it, and its `order`.
+
+|===

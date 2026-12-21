@@ -1,0 +1,58 @@
+= Spell Lists
+include::partial$config.adoc[]
+
+
+
+[cols="<.<4h,^.<1a,<.<6,<.<9a", options="header", frame="topbot", grid="rows"]
+|===
+| Field | Mand. | Type | Description
+
+| id | {mand}
+| UUID
+| Unique identifier of the spell list
+
+| name | {mand}
+| String
+| Name of the spell list
+
+| clearanceLevel |
+| ClearanceLevel
+| Clearance level of the spell list: `alpha`, `beta`, `gamma`, `delta`, or `omega`.
+
+| products |
+| Set<codex-id>
+| Codex ids of the publications the spell list is assigned to.
+An empty set means the spell list is unassigned: readers get status `404`, and only the editor-in-chief maintains it.
+
+| cosms |
+| Set<cosm-slug>
+| Slugs of the cosms the spell list belongs to.
+
+| unlockingPerks |
+| Set<String>
+| Perks that unlock the list.
+
+| spells |
+| List<UUID>
+| Ordered ids of the spells in the list.
+
+| text |
+| Markdown
+| Description text.
+It passes the markup pipeline, so it may contain conditional product blocks, entity references, and game tokens.
+
+| notes |
+| Text
+| Notes on the use of the list.
+
+| disableIf |
+| String
+| Condition under which the list is not available.
+
+| slugSeed |
+| String
+| Stable base of the reader slug.
+It is pinned on the first rename, so reader URLs and slug-backed references survive renames.
+Empty while the slug derives from the name.
+
+|===

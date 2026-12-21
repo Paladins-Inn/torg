@@ -1,0 +1,37 @@
+= Publications
+include::partial$config.adoc[]
+
+A publication is a product of the catalog, for example a rulebook.
+Its `codexId` is the slug and the key of the ownership role `ROLE_<codex-id>`.
+
+[cols="<.<4h,^.<1a,<.<6,<.<9a", options="header", frame="topbot", grid="rows"]
+|===
+| Field | Mand. | Type | Description
+
+| id | {mand}
+| UUID
+| Unique identifier of the publication
+
+| codexId | {mand}
+| String
+| Codex id of the publication.
+It is the slug and the key of `ROLE_<codex-id>`.
+
+| name | {mand}
+| String
+| Name of the publication
+
+| primaryProductId |
+| int
+| DriveThruRPG product id that supplies cover and product link.
+`0` means no id is assigned.
+
+| productIds |
+| Set<Integer>
+| All DriveThruRPG product ids that grant ownership of the publication.
+
+| thirdParty |
+| String
+| Name of the third-party publisher, if the publication is not by Ulisses.
+
+|===

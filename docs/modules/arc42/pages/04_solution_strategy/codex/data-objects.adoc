@@ -1,0 +1,45 @@
+= Data Objects of the Torg Codex
+include::partial$config.adoc[]
+
+The Torg Codex stores its content as catalog entries, one data object for each catalog area.
+Most entries share the fields `ID`, `Name`, `Clearance Level`, `Products`, and `Slug Seed`.
+`Products` lists the publications that grant the entry, and `Cosms` lists the cosms it belongs to.
+Both refer to codex ids and slugs, never to database ids.
+The domain model (`codex-domain`) and the persistence entities (`codex-data`) are separate classes ({adr-005}).
+
+include::./_data-objects-publications.adoc[leveloffset=+1]
+
+include::./_data-objects-cosms.adoc[leveloffset=+1]
+
+include::./_data-objects-tags.adoc[leveloffset=+1]
+
+include::./_data-objects-articles.adoc[leveloffset=+1]
+
+include::./_data-objects-races.adoc[leveloffset=+1]
+
+include::./_data-objects-perk-groups.adoc[leveloffset=+1]
+
+include::./_data-objects-perks.adoc[leveloffset=+1]
+
+include::./_data-objects-powers.adoc[leveloffset=+1]
+
+include::./_data-objects-power-lists.adoc[leveloffset=+1]
+
+include::./_data-objects-spells.adoc[leveloffset=+1]
+
+include::./_data-objects-spell-lists.adoc[leveloffset=+1]
+
+include::./_data-objects-miracles.adoc[leveloffset=+1]
+
+include::./_data-objects-miracle-lists.adoc[leveloffset=+1]
+
+include::./_data-objects-shards.adoc[leveloffset=+1]
+
+include::./_data-objects-items.adoc[leveloffset=+1]
+
+include::./_data-objects-vehicles.adoc[leveloffset=+1]
+
+include::./_data-objects-threats.adoc[leveloffset=+1]
+
+include::./_data-objects-decks.adoc[leveloffset=+1]
+

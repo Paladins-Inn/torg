@@ -1,0 +1,118 @@
+= Threats
+include::partial$config.adoc[]
+
+
+
+[cols="<.<4h,^.<1a,<.<6,<.<9a", options="header", frame="topbot", grid="rows"]
+|===
+| Field | Mand. | Type | Description
+
+| id | {mand}
+| UUID
+| Unique identifier of the threat
+
+| name | {mand}
+| String
+| Name of the threat
+
+| clearanceLevel |
+| ClearanceLevel
+| Clearance level of the threat: `alpha`, `beta`, `gamma`, `delta`, or `omega`.
+
+| products |
+| Set<codex-id>
+| Codex ids of the publications the threat is assigned to.
+An empty set means the threat is unassigned: readers get status `404`, and only the editor-in-chief maintains it.
+
+| cosms |
+| Set<cosm-slug>
+| Slugs of the cosms the threat belongs to.
+
+| unique |
+| boolean
+| Whether the threat is a unique character.
+
+| subName |
+| String
+| Subtitle of the threat.
+
+| quote |
+| String
+| Flavour quote.
+
+| text |
+| Markdown
+| Description text.
+It passes the markup pipeline, so it may contain conditional product blocks, entity references, and game tokens.
+
+| charisma |
+| String
+| Charisma attribute.
+
+| dexterity |
+| String
+| Dexterity attribute.
+
+| mind |
+| String
+| Mind attribute.
+
+| spirit |
+| String
+| Spirit attribute.
+
+| strength |
+| String
+| Strength attribute.
+
+| skills |
+| Map<String, String>
+| Skill values by skill name.
+
+| moveWalk |
+| String
+| Walking speed.
+
+| moveFly |
+| String
+| Flying speed.
+
+| moveSwim |
+| String
+| Swimming speed.
+
+| tough |
+| String
+| Toughness.
+
+| shock |
+| String
+| Shock value.
+
+| wounds |
+| String
+| Wounds the threat can take.
+
+| equipment |
+| List<String>
+| Equipment of the threat.
+
+| perks |
+| List<String>
+| Perks of the threat.
+
+| possibilities |
+| String
+| Possibilities of the threat.
+
+| specialAbilities |
+| Map<String, String>
+| Special abilities by name, with their text.
+
+| slugSeed |
+| String
+| Stable base of the reader slug.
+It is pinned on the first rename, so reader URLs and slug-backed references survive renames.
+Empty while the slug derives from the name.
+
+|===

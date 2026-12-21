@@ -1,0 +1,44 @@
+= Cosms
+include::partial$config.adoc[]
+
+
+
+[cols="<.<4h,^.<1a,<.<6,<.<9a", options="header", frame="topbot", grid="rows"]
+|===
+| Field | Mand. | Type | Description
+
+| id | {mand}
+| UUID
+| Unique identifier of the cosm
+
+| name | {mand}
+| String
+| Name of the cosm
+
+| clearanceLevel |
+| ClearanceLevel
+| Clearance level of the cosm: `alpha`, `beta`, `gamma`, `delta`, or `omega`.
+
+| slug | {mand}
+| String
+| Slug of the cosm. Other entries reference the cosm by this slug.
+
+| products |
+| Set<codex-id>
+| Codex ids of the publications the cosm is assigned to.
+An empty set means the cosm is unassigned: readers get status `404`, and only the editor-in-chief maintains it.
+
+| axioms |
+| Map<String, Integer>
+| Axiom levels of the cosm, by axiom name.
+
+| text |
+| Markdown
+| Description text.
+It passes the markup pipeline, so it may contain conditional product blocks, entity references, and game tokens.
+
+| worldLaws |
+| Markdown
+| World laws of the cosm.
+
+|===

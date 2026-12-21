@@ -1,0 +1,82 @@
+= Items
+include::partial$config.adoc[]
+
+
+
+[cols="<.<4h,^.<1a,<.<6,<.<9a", options="header", frame="topbot", grid="rows"]
+|===
+| Field | Mand. | Type | Description
+
+| id | {mand}
+| UUID
+| Unique identifier of the item
+
+| name | {mand}
+| String
+| Name of the item
+
+| clearanceLevel |
+| ClearanceLevel
+| Clearance level of the item: `alpha`, `beta`, `gamma`, `delta`, or `omega`.
+
+| products |
+| Set<codex-id>
+| Codex ids of the publications the item is assigned to.
+An empty set means the item is unassigned: readers get status `404`, and only the editor-in-chief maintains it.
+
+| cosms |
+| Set<cosm-slug>
+| Slugs of the cosms the item belongs to.
+
+| type |
+| String
+| Type of the item, for example weapon or armour.
+
+| axiomTech |
+| String
+| Tech axiom level needed to use the item.
+
+| axiomMagic |
+| String
+| Magic axiom level needed to use the item.
+
+| priceMoney |
+| Long
+| Price in money.
+
+| priceInfluence |
+| Integer
+| Price in influence.
+
+| bonus |
+| String
+| Bonus the item gives.
+
+| ammo |
+| String
+| Ammunition of the item.
+
+| range |
+| String
+| Range of the item.
+
+| features |
+| String
+| Features of the item.
+
+| additionalFeatures |
+| String
+| Additional features of the item.
+
+| text |
+| Markdown
+| Description text.
+It passes the markup pipeline, so it may contain conditional product blocks, entity references, and game tokens.
+
+| slugSeed |
+| String
+| Stable base of the reader slug.
+It is pinned on the first rename, so reader URLs and slug-backed references survive renames.
+Empty while the slug derives from the name.
+
+|===

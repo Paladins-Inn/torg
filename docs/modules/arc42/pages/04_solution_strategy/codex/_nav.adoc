@@ -1,1 +1,2 @@
 ****** xref:04_solution_strategy/codex/roles.adoc[]
+****** xref:04_solution_strategy/codex/data-objects.adoc[]

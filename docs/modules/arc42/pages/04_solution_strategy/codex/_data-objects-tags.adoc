@@ -1,0 +1,33 @@
+= Tags
+include::partial$config.adoc[]
+
+Tags form a tree and classify entries.
+Inline creation is open to every editor; renaming, re-parenting, and deleting are editor-in-chief operations.
+
+[cols="<.<4h,^.<1a,<.<6,<.<9a", options="header", frame="topbot", grid="rows"]
+|===
+| Field | Mand. | Type | Description
+
+| id | {mand}
+| UUID
+| Unique identifier of the tag
+
+| name | {mand}
+| String
+| Name of the tag
+
+| clearanceLevel |
+| ClearanceLevel
+| Clearance level of the tag: `alpha`, `beta`, `gamma`, `delta`, or `omega`.
+
+| parent |
+| UUID
+| Parent tag. Empty for a root tag.
+
+| slugSeed |
+| String
+| Stable base of the reader slug.
+It is pinned on the first rename, so reader URLs and slug-backed references survive renames.
+Empty while the slug derives from the name.
+
+|===

@@ -1,0 +1,27 @@
+= Articles
+include::partial$config.adoc[]
+
+Articles are files that ship with the application ({adr-045}); the catalog editor does not maintain them.
+
+[cols="<.<4h,^.<1a,<.<6,<.<9a", options="header", frame="topbot", grid="rows"]
+|===
+| Field | Mand. | Type | Description
+
+| id | {mand}
+| UUID
+| Unique identifier of the article
+
+| slug | {mand}
+| String
+| Slug of the article, taken from the file name.
+
+| title | {mand}
+| String
+| Title of the article.
+
+| text |
+| Markdown
+| Description text.
+It passes the markup pipeline, so it may contain conditional product blocks, entity references, and game tokens.
+
+|===
