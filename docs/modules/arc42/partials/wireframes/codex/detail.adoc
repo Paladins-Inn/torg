@@ -1,0 +1,16 @@
+.Wireframe of the details page of a catalog entry in the {codex} module.
+[plantuml, detail-wireframe]
+----
+include::image$wireframes/codex/detail.puml[]
+----
+
+Layout::
+* The header shows the name, the cosm badges, the clearance badge, and the tags (links to the tag page).
+* The attribute groups are cards. For non-publication entries they are in a column on the right; for publications they are in the header beside the thumbnail.
+* Prose sections and embedded groups (references to other entries) are cards on the left.
+* The footer lists the source publications with a link to the detail page and to DriveThruRPG.
+Publication variant::
+* A publication additionally shows the thumbnail, the content tiles of its areas, the card decks, and the member table with filter panel.
+* Images are shown as gallery with lightbox.
+Censoring::
+* Gated blocks are only rendered for readers whose `ROLE_<codex-id>` authority matches. All others see the free-tier output.

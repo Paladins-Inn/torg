@@ -1,0 +1,9 @@
+.Wireframe of the entry-not-found page of the administration in the {codex} module.
+[plantuml, admin-catalog-not-found-wireframe]
+----
+include::image$wireframes/codex/admin-catalog-not-found.puml[]
+----
+
+Alert::
+* Neutral alert (`alert-secondary`). The text does not say whether the entry exists, so it leaks nothing to editors without permission.
+* The link leads back to the catalog.

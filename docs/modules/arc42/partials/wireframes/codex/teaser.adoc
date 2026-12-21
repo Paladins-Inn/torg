@@ -1,0 +1,9 @@
+.Wireframe of the teaser page of a locked entry in the {codex} module.
+[plantuml, teaser-wireframe]
+----
+include::image$wireframes/codex/teaser.puml[]
+----
+
+Teaser::
+* The page shows only the name of the entry, never its content. It lists the publications that unlock it.
+* The sign-in hint is shown for anonymous readers only.

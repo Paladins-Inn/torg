@@ -1,0 +1,22 @@
+' Copyright (c) 2026 Roland T. Lichti
+' SPDX-License-Identifier: AGPL-3.0-or-later
+' Wireframe: Codex - Administration - Permission Denied
+'
+' Source of truth for the implementation:
+'   codex-root/torg-codex/src/main/jte/admin/pages/catalogDenied.jte
+'
+' State shown: desktop, signed in as editor.
+' Icons: PlantUML uses OpenIconic (<&name>); the real page uses Bootstrap Icons (bi-*).
+@startsalt
+title Codex - Administration - Permission Denied
+{+
+{
+!include fragments/admin-sidebar.iuml
+} | {
+    {+
+      <&warning> Your editorial permissions do not allow this operation.
+      [Back to the catalog]
+    }
+  }
+}
+@endsalt

@@ -1,0 +1,14 @@
+.Wireframe of the preview window in the {codex} module.
+[plantuml, admin-preview-window-wireframe]
+----
+include::image$wireframes/codex/admin-preview-window.puml[]
+----
+
+Window::
+* The page opens in a window of its own (`navigation = false`): no sidebar and no footer.
+* The ownership switches belong to the form of the editor window. They update both previews while the editor window is open.
+Preview states::
+* The preview uses the standard reader censoring and sanitisation pipeline (ADR-025, ADR-026). It never changes the `SecurityContext`.
+* **Teaser:** the simulated reader would see the purchase teaser instead of the entry.
+* **Hidden:** without a publication assignment, readers cannot see the entry.
+* **Unavailable:** the draft cannot be previewed. The page lists the problems.

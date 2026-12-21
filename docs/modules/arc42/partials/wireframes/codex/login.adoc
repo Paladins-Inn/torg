@@ -1,0 +1,11 @@
+.Wireframe of the sign-in page in the {codex} module.
+[plantuml, login-wireframe]
+----
+include::image$wireframes/codex/login.puml[]
+----
+
+Banners::
+* The sign-out banner appears after sign-out. The error banner shows a failed sign-in.
+Sign-in::
+* The reader enters the personal DriveThruRPG application key. The key unlocks the publications of the library for this session.
+* The form is protected with a CSRF token.

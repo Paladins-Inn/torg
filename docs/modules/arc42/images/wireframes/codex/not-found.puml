@@ -1,0 +1,25 @@
+' Copyright (c) 2026 Roland T. Lichti
+' SPDX-License-Identifier: AGPL-3.0-or-later
+' Wireframe: Codex - Not Found
+'
+' Source of truth for the implementation:
+'   codex-root/torg-codex/src/main/jte/codex/pages/notFound.jte
+'
+' State shown: desktop, anonymous visitor.
+' Icons: PlantUML uses OpenIconic (<&name>); the real page uses Bootstrap Icons (bi-*).
+@startsalt
+title Codex - Not Found
+{+
+{
+!include fragments/sidebar-anonymous.iuml
+} | {
+    {+
+      <&compass>
+      <b><size:14>Page not found</size></b>
+      The page or entry does not exist.
+      [<&home> Return to Codex Home]
+    }
+!include fragments/footer.iuml
+  }
+}
+@endsalt

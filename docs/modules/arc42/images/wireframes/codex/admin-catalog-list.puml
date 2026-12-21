@@ -1,0 +1,30 @@
+' Copyright (c) 2026 Roland T. Lichti
+' SPDX-License-Identifier: AGPL-3.0-or-later
+' Wireframe: Codex - Administration - Catalog List
+'
+' Source of truth for the implementation:
+'   codex-root/torg-codex/src/main/jte/admin/pages/catalogList.jte
+'
+' State shown: desktop, signed in as editor.
+' Icons: PlantUML uses OpenIconic (<&name>); the real page uses Bootstrap Icons (bi-*).
+@startsalt
+title Codex - Administration - Catalog List
+{+
+{
+!include fragments/admin-sidebar.iuml
+} | {
+    {
+      <b><size:14><&pencil> Races</size></b> | . | [<&plus> New entry]
+    }
+    {
+      "Search by name                 " | [<&magnifying-glass> Search]
+    }
+    {+
+      [Human]
+      [Edeinos]
+      [Ork]
+    }
+    [More results]
+  }
+}
+@endsalt

@@ -1,0 +1,30 @@
+' Copyright (c) 2026 Roland T. Lichti
+' SPDX-License-Identifier: AGPL-3.0-or-later
+' Wireframe: Codex - Administration - Display Names
+'
+' Source of truth for the implementation:
+'   codex-root/torg-codex/src/main/jte/admin/pages/editors.jte
+'
+' State shown: desktop, signed in as editor.
+' Icons: PlantUML uses OpenIconic (<&name>); the real page uses Bootstrap Icons (bi-*).
+@startsalt
+title Codex - Administration - Display Names
+{+
+{
+!include fragments/admin-sidebar.iuml
+} | {
+    {
+      <b><size:14><&badge> Display names</size></b> | . | [Back to the catalog]
+    }
+    Your display name is shown wherever the administration names an editor. It must be unique and grants no permissions.
+    {
+      <b>Your display name
+      "Jane-Doe                  " | [Save]
+    }
+    {
+      <b>Other editors
+      John-Smith | "John-Smith               " | [Save]
+    }
+  }
+}
+@endsalt

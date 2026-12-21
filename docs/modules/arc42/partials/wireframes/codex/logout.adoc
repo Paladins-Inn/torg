@@ -1,0 +1,9 @@
+.Wireframe of the sign-out page in the {codex} module.
+[plantuml, logout-wireframe]
+----
+include::image$wireframes/codex/logout.puml[]
+----
+
+Variants::
+* Signed in: the page explains the effect of signing out and offers **Sign Out** (POST with CSRF token) and **Cancel and Return to Codex**.
+* Not signed in: the page says that the reader is already on the free tier and offers **Sign In** and **Return to Codex Home**.

@@ -1,0 +1,67 @@
+' Copyright (c) 2026 Roland T. Lichti
+' SPDX-License-Identifier: AGPL-3.0-or-later
+' Wireframe: Codex - Home
+'
+' Source of truth for the implementation:
+'   codex-root/torg-codex/src/main/jte/codex/pages/home.jte
+'   codex-root/torg-codex/src/main/jte/codex/fragments/{categoryTile
+'   codex-root/torg-codex/src/main/jte/publicationTile}.jte
+'
+' State shown: desktop (Bootstrap >= lg), anonymous visitor (free tier).
+' Icons: PlantUML uses OpenIconic (<&name>); the real page uses Bootstrap Icons (bi-*).
+@startsalt
+title Codex - Home
+{+
+{
+!include fragments/sidebar-anonymous.iuml
+} | {
+    {
+      <b><size:14><&grid-three-up> Codex Categories</size></b>
+    }
+    {
+      {+ <b>Races | 12 } | {+ <b>Perks | 48 } | {+ <b>Items | 130 } | {+ <b>Cosms | 7 }
+    }
+    .
+    {+
+      <b><size:14>Torg: Eternity Reference Codex</size></b>
+      You are browsing free-tier Core Rulebook content. [Sign in with your DriveThruRPG key] to unlock purchased sourcebooks.
+      [<&key> Unlock My Books]
+      Unlock progress: [########..........]
+    }
+    .
+    {
+      <b><size:14><&book> Available Sourcebooks</size></b> | . | [View all publications]
+    }
+    {
+      {+
+        {+ .
+          <i>  thumbnail  </i>
+          . }
+        <b>Sourcebook A
+        Publication
+        Core Earth
+        [Open]
+      } |
+      {+
+        {+ .
+          <i>  thumbnail  </i>
+          . }
+        <b>Sourcebook B
+        Publication
+        Core Earth
+        [Open]
+      } |
+      {+
+        {+ .
+          <i>  thumbnail  </i>
+          . }
+        <b>Sourcebook C
+        Publication
+        Core Earth
+        [Open]
+      }
+    }
+!include fragments/footer.iuml
+  }
+}
+@endsalt

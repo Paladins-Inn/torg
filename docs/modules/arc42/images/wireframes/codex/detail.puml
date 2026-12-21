@@ -1,0 +1,53 @@
+' Copyright (c) 2026 Roland T. Lichti
+' SPDX-License-Identifier: AGPL-3.0-or-later
+' Wireframe: Codex - Entry Details
+'
+' Source of truth for the implementation:
+'   codex-root/torg-codex/src/main/jte/codex/pages/detail.jte
+'   codex-root/torg-codex/src/main/jte/codex/fragments/{badges
+'   codex-root/torg-codex/src/main/jte/attributeGroupCard
+'   codex-root/torg-codex/src/main/jte/richText
+'   codex-root/torg-codex/src/main/jte/imageGallery}.jte
+'
+' State shown: desktop, anonymous visitor, entry with access.
+' Icons: PlantUML uses OpenIconic (<&name>); the real page uses Bootstrap Icons (bi-*).
+@startsalt
+title Codex - Entry Details
+{+
+{
+!include fragments/sidebar-anonymous.iuml
+} | {
+    <i>Home > Races > Human</i>
+    {
+      <b><size:14>Human</size></b> | . | <i>Core Earth</i> | <i>α - Alpha</i>
+    }
+    {
+      [<&tag> adventurer] | [<&tag> core]
+    }
+    --
+    {
+      {+
+        <b>Description
+        Prose of the entry, rendered from the sanitised markup.
+        .
+        .
+      }
+      {+
+        <b>Related
+        [Realm Runner] | Perk
+        [Aysle] | Cosm
+      }
+    } | {+
+      <b>Attributes
+      Strength | 8
+      Dexterity | 8
+      Spirit | 8
+    }
+    .
+    {
+      <i>Source publication(s):</i> [Core Rulebook] ([DriveThruRPG])
+    }
+!include fragments/footer.iuml
+  }
+}
+@endsalt

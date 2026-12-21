@@ -1,0 +1,9 @@
+' Copyright (c) 2026 Roland T. Lichti
+' SPDX-License-Identifier: AGPL-3.0-or-later
+' Fragment: Codex footer. Implemented by codex-root/torg-codex/src/main/jte/codex/layout/footer.jte
+{
+  --
+  {
+    <&info> <u>Imprint</u> | <&check> <u>System Status</u> | . | <i>With permission of Ulisses Spiele. Torg and Torg: Eternity are trademarks of Ulisses Medien und Spiele Distributions GmbH.</i>
+  }
+}

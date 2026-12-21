@@ -1,0 +1,26 @@
+' Copyright (c) 2026 Roland T. Lichti
+' SPDX-License-Identifier: AGPL-3.0-or-later
+' Wireframe: Codex - Sign Out
+'
+' Source of truth for the implementation:
+'   codex-root/torg-codex/src/main/jte/codex/pages/logout.jte
+'
+' State shown: desktop, signed in reader.
+' Icons: PlantUML uses OpenIconic (<&name>); the real page uses Bootstrap Icons (bi-*).
+@startsalt
+title Codex - Sign Out
+{+
+{
+!include fragments/sidebar.iuml
+} | {
+    {+
+      <b><size:14><&account-logout> Sign Out of Torg Codex</size></b>
+      --
+      Signing out clears your active DriveThruRPG library session on this browser and returns the codex to free-tier Core Rulebook access.
+      [Sign Out]
+      [Cancel and Return to Codex]
+    }
+!include fragments/footer.iuml
+  }
+}
+@endsalt

@@ -1,0 +1,12 @@
+.Wireframe of the home page in the {codex} module.
+[plantuml, home-wireframe]
+----
+include::image$wireframes/codex/home.puml[]
+----
+
+Public page::
+* The page is public. Signed-in readers see "Signed in via DriveThruRPG" with the number of unlocked publications, **Sign Out**, and **Your Publications** instead of the free-tier text.
+* The category tiles come from the catalog areas. Each tile shows the number of entries the reader may access.
+* **Available Sourcebooks** lists the publications that the reader does not own. **Free Publications** (anonymous) or **Your Publications** (signed in) lists the others.
+* The progress bar shows the share of unlocked publications.
+* Locked publications show a purchase link to DriveThruRPG, owned publications a marker.

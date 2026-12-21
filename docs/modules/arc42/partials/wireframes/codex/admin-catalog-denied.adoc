@@ -1,0 +1,9 @@
+.Wireframe of the permission-denied page of the administration in the {codex} module.
+[plantuml, admin-catalog-denied-wireframe]
+----
+include::image$wireframes/codex/admin-catalog-denied.puml[]
+----
+
+Alert::
+* Warning alert (`alert-warning`). Shown when the editor lacks the permission for the operation.
+* The link leads back to the catalog.

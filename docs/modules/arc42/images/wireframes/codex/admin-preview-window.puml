@@ -1,0 +1,29 @@
+' Copyright (c) 2026 Roland T. Lichti
+' SPDX-License-Identifier: AGPL-3.0-or-later
+' Wireframe: Codex - Administration - Preview Window
+'
+' Source of truth for the implementation:
+'   codex-root/torg-codex/src/main/jte/admin/pages/previewWindow.jte
+'   codex-root/torg-codex/src/main/jte/admin/fragments/editorialPreview.jte
+'
+' State shown: separate browser window, signed in as editor, without navigation.
+' Icons: PlantUML uses OpenIconic (<&name>); the real page uses Bootstrap Icons (bi-*).
+@startsalt
+title Codex - Administration - Preview Window
+{+
+    <i>Preview of the draft in the editor window. Use Preview or Open preview in window there to refresh it.</i>
+    {+
+      <&eye> <b>Simulated reader</b> | . | <i>Owns: Core Rulebook</i>
+      --
+      Unsaved preview of the draft. It changes neither the catalog nor any reader's access.
+      Simulated ownership
+      The free tier is always owned. The switches affect only this preview.
+      [X] Owns Core Rulebook
+      [ ] Owns Sourcebook A
+      --
+      Name | Human
+      Cosm | Core Earth
+      Prose of the entry, rendered like the reader sees it.
+    }
+}
+@endsalt

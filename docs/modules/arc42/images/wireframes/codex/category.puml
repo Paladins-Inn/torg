@@ -1,0 +1,44 @@
+' Copyright (c) 2026 Roland T. Lichti
+' SPDX-License-Identifier: AGPL-3.0-or-later
+' Wireframe: Codex - Category List
+'
+' Source of truth for the implementation:
+'   codex-root/torg-codex/src/main/jte/codex/pages/category.jte
+'   codex-root/torg-codex/src/main/jte/codex/fragments/{filterPanel
+'   codex-root/torg-codex/src/main/jte/categoryResults
+'   codex-root/torg-codex/src/main/jte/pagination}.jte
+'
+' State shown: desktop, anonymous visitor.
+' Icons: PlantUML uses OpenIconic (<&name>); the real page uses Bootstrap Icons (bi-*).
+@startsalt
+title Codex - Category List
+{+
+{
+!include fragments/sidebar-anonymous.iuml
+} | {
+    {
+      <b><size:14><&list> Races</size></b>
+    }
+    {
+      Races of the Possibility Wars
+    }
+    {+
+      Name | "                          "
+      Cosm | [X] Core Earth | [ ] Aysle | [ ] Cyberpapacy
+      Tag | ^All tags^
+      [Apply] | [Reset]
+    }
+    {+
+      <i>12 entries</i> | . | .
+      Name | Cosm | Clearance | Source
+      [Human] | Core Earth | α - Alpha | Core Rulebook
+      [Edeinos] | Aysle | α - Alpha | Core Rulebook
+      [Ork] | Aysle | β - Beta | <&lock-locked> locked
+    }
+    {
+      [<&chevron-left> Previous] | Page 1 of 3 | [Next <&chevron-right>] | Entries per page | ^25^ | [Apply]
+    }
+!include fragments/footer.iuml
+  }
+}
+@endsalt

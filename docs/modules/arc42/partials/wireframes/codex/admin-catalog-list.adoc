@@ -1,0 +1,10 @@
+.Wireframe of the administration catalog list in the {codex} module.
+[plantuml, admin-catalog-list-wireframe]
+----
+include::image$wireframes/codex/admin-catalog-list.puml[]
+----
+
+List::
+* The sidebar lists the areas that the editor may edit. The list shows the entries of the selected area.
+* The search form filters by name. **More results** loads the next page.
+* **New entry** opens the edit page in create mode. The entry name is a link to the edit page.

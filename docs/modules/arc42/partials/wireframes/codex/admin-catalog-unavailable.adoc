@@ -1,0 +1,9 @@
+.Wireframe of the permissions-unavailable page of the administration in the {codex} module.
+[plantuml, admin-catalog-unavailable-wireframe]
+----
+include::image$wireframes/codex/admin-catalog-unavailable.puml[]
+----
+
+Alert::
+* Danger alert (`alert-danger`). Shown when the permission check fails, for example when the identity provider is down.
+* The administration fails closed: it shows and saves nothing.

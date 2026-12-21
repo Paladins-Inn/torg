@@ -1,0 +1,20 @@
+' Copyright (c) 2026 Roland T. Lichti
+' SPDX-License-Identifier: AGPL-3.0-or-later
+' Fragment: Codex administration sidebar. Implemented by codex-root/torg-codex/src/main/jte/admin/layout/sidebar.jte
+  {
+    <b><size:16>Torg Codex</size></b>  <i>(logo)</i>
+    <i>ADMINISTRATION</i>
+    ..
+    {T
+      + <&pencil> <b>Catalog
+      ++ Races
+      ++ Perks
+      ++ Spells
+      ++ Items
+      ++ Publications
+    }
+    .
+    --
+    [<&person> Jane-Doe] <&bell>
+    [<&book> Open the codex]
+  } |

@@ -1,0 +1,9 @@
+.Wireframe of the not-found page of the reader in the {codex} module.
+[plantuml, not-found-wireframe]
+----
+include::image$wireframes/codex/not-found.puml[]
+----
+
+Not found::
+* Title and message come from the view model, so the same page serves unknown paths and unknown entries.
+* The page never reveals whether an entry exists but is locked. Locked entries show the teaser page.

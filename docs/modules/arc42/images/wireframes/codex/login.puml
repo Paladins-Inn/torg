@@ -1,0 +1,29 @@
+' Copyright (c) 2026 Roland T. Lichti
+' SPDX-License-Identifier: AGPL-3.0-or-later
+' Wireframe: Codex - Sign In
+'
+' Source of truth for the implementation:
+'   codex-root/torg-codex/src/main/jte/codex/pages/login.jte
+'
+' State shown: desktop, anonymous visitor.
+' Icons: PlantUML uses OpenIconic (<&name>); the real page uses Bootstrap Icons (bi-*).
+@startsalt
+title Codex - Sign In
+{+
+{
+!include fragments/sidebar-anonymous.iuml
+} | {
+    {+
+      <i><&info> You have signed out. You are now browsing free-tier Core Rulebook content.</i>
+    }
+    {+
+      <b><size:14><&key> DriveThruRPG Library Sign In</size></b>
+      --
+      Enter your personal DriveThruRPG Application Key to unlock all publications in your library for this session.
+      DriveThruRPG Application Key | "                                  "
+      [Sign In]
+    }
+!include fragments/footer.iuml
+  }
+}
+@endsalt

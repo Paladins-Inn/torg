@@ -1,0 +1,9 @@
+.Wireframe of the article page in the {codex} module.
+[plantuml, article-wireframe]
+----
+include::image$wireframes/codex/article.puml[]
+----
+
+Articles::
+* Articles are file-based (ADR-045): changelog, credits, imprint, data protection, and terms.
+* The content is pre-sanitised HTML. The page has no filters and no actions.

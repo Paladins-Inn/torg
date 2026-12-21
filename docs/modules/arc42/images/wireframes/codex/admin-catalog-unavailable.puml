@@ -1,0 +1,22 @@
+' Copyright (c) 2026 Roland T. Lichti
+' SPDX-License-Identifier: AGPL-3.0-or-later
+' Wireframe: Codex - Administration - Permissions Unavailable
+'
+' Source of truth for the implementation:
+'   codex-root/torg-codex/src/main/jte/admin/pages/catalogUnavailable.jte
+'
+' State shown: desktop, signed in as editor.
+' Icons: PlantUML uses OpenIconic (<&name>); the real page uses Bootstrap Icons (bi-*).
+@startsalt
+title Codex - Administration - Permissions Unavailable
+{+
+{
+!include fragments/admin-sidebar.iuml
+} | {
+    {+
+      <&warning> Editorial permissions cannot be checked right now, so nothing was shown or saved. Please try again later.
+      [Back to the catalog]
+    }
+  }
+}
+@endsalt

@@ -1,0 +1,13 @@
+.Wireframe of the administration edit page in the {codex} module.
+[plantuml, admin-catalog-edit-wireframe]
+----
+include::image$wireframes/codex/admin-catalog-edit.puml[]
+----
+
+Actions::
+* **Save** (or **Create**) stores the entry. **Preview** renders the unsaved draft as a simulated reader in the preview tab (HTMX, no side effects).
+* **Open preview in window** shows the draft in a window of its own. **Discard changes** reloads the saved version.
+Form::
+* The inputs come from the area: text, integer, boolean (switch), enum, select (Tom Select, also remote), rows, list, relationship, Markdown (EasyMDE), and read-only.
+* The page sends the revision with the form. A save with an outdated revision shows a danger message with a link to the saved version.
+* Field problems appear below the field. The preview follows the ADR-025 and ADR-026 rules.

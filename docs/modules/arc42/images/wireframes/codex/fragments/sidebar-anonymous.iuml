@@ -1,0 +1,29 @@
+' Copyright (c) 2026 Roland T. Lichti
+' SPDX-License-Identifier: AGPL-3.0-or-later
+' Fragment: Codex sidebar (anonymous). Implemented by codex-root/torg-codex/src/main/jte/codex/layout/sidebar.jte
+' The sections and areas come from NavigationSection and CatalogArea; the sample shows a subset.
+  {
+    <b><size:16>Torg Codex</size></b>  <i>(logo)</i>
+    ..
+    {T
+      + <&person> <b>Storm Knights
+      ++ Races
+      ++ Perks
+      ++ Perk Groups
+      + <&shield> <b>Gear & Vehicles
+      ++ Items
+      ++ Vehicles
+      + <&compass> <b>Game Master
+      ++ Cosms
+      ++ Threats
+      + <&book> <b>Reference
+      ++ Publications
+      ++ Tags
+      ++ Changelog
+      ++ Credits
+    }
+    .
+    --
+    <&book> Free tier
+    [<&key> Sign In]
+  } |

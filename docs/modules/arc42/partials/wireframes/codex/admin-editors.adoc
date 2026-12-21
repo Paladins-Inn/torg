@@ -1,0 +1,9 @@
+.Wireframe of the administration display names in the {codex} module.
+[plantuml, admin-editors-wireframe]
+----
+include::image$wireframes/codex/admin-editors.puml[]
+----
+
+Display names::
+* Every editor changes the own display name. The name MUST be unique and grants no permissions.
+* **Other editors** is visible to the editor-in-chief only, who may correct any display name.

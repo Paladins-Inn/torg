@@ -1,0 +1,50 @@
+' Copyright (c) 2026 Roland T. Lichti
+' SPDX-License-Identifier: AGPL-3.0-or-later
+' Wireframe: Codex - Locked Entry (Teaser)
+'
+' Source of truth for the implementation:
+'   codex-root/torg-codex/src/main/jte/codex/pages/teaser.jte
+'   codex-root/torg-codex/src/main/jte/codex/fragments/publicationTile.jte
+'
+' State shown: desktop, anonymous visitor, entry without access.
+' Icons: PlantUML uses OpenIconic (<&name>); the real page uses Bootstrap Icons (bi-*).
+@startsalt
+title Codex - Locked Entry (Teaser)
+{+
+{
+!include fragments/sidebar-anonymous.iuml
+} | {
+    <i>Home > Spells > Fireball</i>
+    {+
+      <b><&lock-locked> Purchase Required</b> | . | <i>Spell</i>
+      --
+      <b><size:14>Fireball</size></b>
+      Full rules and statistics for this spell are available when you own at least one of the following publications.
+      {
+      {+
+        {+ .
+          <i>  thumbnail  </i>
+          . }
+        <b>Sourcebook A
+        Publication
+        Core Earth
+        [Open]
+      } |
+      {+
+        {+ .
+          <i>  thumbnail  </i>
+          . }
+        <b>Sourcebook B
+        Publication
+        Core Earth
+        [Open]
+      }
+      }
+      {+
+        Already own one of these publications on DriveThruRPG? | [<&key> Sign In to Unlock]
+      }
+    }
+!include fragments/footer.iuml
+  }
+}
+@endsalt
