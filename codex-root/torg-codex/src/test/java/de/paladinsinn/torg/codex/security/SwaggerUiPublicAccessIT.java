@@ -80,6 +80,27 @@ class SwaggerUiPublicAccessIT extends DiscordEnabledTestSupport {
     }
 
     @Test
+    void openApiDocumentDescribesTheDriveThruApiKeyAsOptionalForTheReaderCatalog() throws Exception {
+        MvcResult result = mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        JsonNode document = JsonMapper.builder().build().readTree(result.getResponse().getContentAsString());
+        JsonNode scheme = document.at("/components/securitySchemes/driveThruApiKey");
+        assertThat(scheme.path("type").asString()).isEqualTo("apiKey");
+        assertThat(scheme.path("in").asString()).isEqualTo("header");
+        assertThat(scheme.path("name").asString()).isEqualTo("Authorization");
+
+        JsonNode catalogOperation = document.at("/paths/~1api~1cosms/get");
+        assertThat(catalogOperation.path("security")).hasSize(2);
+        assertThat(catalogOperation.at("/security/0").size()).as("empty requirement: no key needed").isZero();
+        assertThat(catalogOperation.at("/security/1").has("driveThruApiKey")).isTrue();
+
+        JsonNode editorialOperation = document.at("/paths/~1api~1admin~1catalog~1{area}/get");
+        assertThat(editorialOperation.has("security")).as("editorial API does not use the reader key").isFalse();
+    }
+
+    @Test
     void openApiDocumentIsExemptFromTheBrowserUiCorsPolicy() throws Exception {
         mockMvc.perform(get("/v3/api-docs").header(HttpHeaders.ORIGIN, FOREIGN_ORIGIN))
                 .andExpect(status().isOk())

@@ -4,6 +4,7 @@
  */
 
 package de.paladinsinn.torg.codex.api.controller;
+import de.paladinsinn.torg.codex.api.configuration.OptionalDriveThruApiKey;
 import de.paladinsinn.torg.codex.api.dto.TagDetailDto;
 import de.paladinsinn.torg.codex.api.dto.TagSummaryDto;
 import de.paladinsinn.torg.codex.api.mapper.TagMapper;
@@ -15,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.UUID;
+@OptionalDriveThruApiKey
 @RestController
 @RequestMapping("/api/tags")
 @RequiredArgsConstructor

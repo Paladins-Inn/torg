@@ -4,6 +4,7 @@
  */
 
 package de.paladinsinn.torg.codex.api.controller;
+import de.paladinsinn.torg.codex.api.configuration.OptionalDriveThruApiKey;
 import de.paladinsinn.torg.codex.api.dto.ArticleDetailDto;
 import de.paladinsinn.torg.codex.api.dto.ArticleSummaryDto;
 import de.paladinsinn.torg.codex.api.mapper.ArticleMapper;
@@ -15,6 +16,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.UUID;
+@OptionalDriveThruApiKey
 @RestController
 @RequestMapping("/api/articles")
 @RequiredArgsConstructor
