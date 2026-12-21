@@ -17,6 +17,9 @@
                 <i class="bi bi-clock me-1" aria-hidden="true"></i>${t.text("history.heading")}
             </button>
         @endif
+        @if(!view.create())
+            <span class="dcis-id"><span class="text-muted">${t.text("factions.id")}</span> <code>${view.id()}</code></span>
+        @endif
     </div>
 
     @if(!view.errors().isEmpty())
@@ -43,7 +46,6 @@
             </div>
         @else
             <dl class="row dcis-facts">
-                <dt class="col-sm-3">${t.text("factions.id")}</dt><dd class="col-sm-9"><code>${view.id()}</code></dd>
                 <dt class="col-sm-3">${t.text("factions.slug")}</dt><dd class="col-sm-9"><code>${view.slug()}</code></dd>
                 <dt class="col-sm-3">${t.text("factions.created")}</dt><dd class="col-sm-9">${view.created()}</dd>
                 <dt class="col-sm-3">${t.text("factions.modified")}</dt><dd class="col-sm-9">${view.modified()}</dd>
