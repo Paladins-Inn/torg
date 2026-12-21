@@ -1,0 +1,68 @@
+@startuml
+
+class LanguageHeadersInterceptor {
+	{method} +preHandle ( request : HttpServletRequest , response : HttpServletResponse , handler : Object ) : boolean
+}
+
+
+class LanguageParamInterceptor {
+	{method} +preHandle ( request : HttpServletRequest , response : HttpServletResponse , handler : Object ) : boolean
+}
+
+
+class MessageLocalizer {
+	{field} {static} -MISSING : String
+	{field} -messages : MessageSource
+	{method} +date ( value : OffsetDateTime ) : String
+	{method} +label ( type : String , slug : String ) : String
+	{method} +languageName ( language : Locale ) : String
+	{method} +languageTag () : String
+	{method} +locale () : Locale
+	{method} +lookup ( key : String ) : String
+	{method} +supportedLocales () : List
+	{method} +text ( key : String , args : Object[] ) : String
+}
+
+
+class SlugLabels {
+	{method}  {static} +humanize ( slug : String ) : String
+}
+
+
+class TorgI18nAutoConfiguration {
+	{method} +addInterceptors ( registry : InterceptorRegistry ) : void
+	{method} ~messageLocalizer ( messageSource : MessageSource ) : MessageLocalizer
+	{method} ~torgLocaleResolver () : LocaleResolver
+}
+
+
+class TorgI18nProperties {
+	{field} +cookieName : String
+	{field} +defaultLocale : Locale
+	{field} +excludedPaths : List
+	{field} +paramName : String
+	{field} +supportedLocales : List
+	{field} +timeZone : ZoneId
+}
+
+
+class TorgLocaleResolver {
+	{field} {static} -COOKIE_MAX_AGE : Duration
+	{field} {static} ~REQUEST_ATTRIBUTE : String
+	{method} -cookie ( request : HttpServletRequest ) : Optional
+	{method} ~match ( languageRanges : String ) : Optional
+	{method} +resolveLocale ( request : HttpServletRequest ) : Locale
+	{method} +setLocale ( request : HttpServletRequest , response : HttpServletResponse , locale : Locale ) : void
+}
+
+
+
+
+LanguageParamInterceptor *--  TorgI18nProperties : properties
+MessageLocalizer *--  TorgI18nProperties : properties
+TorgI18nAutoConfiguration *--  TorgI18nProperties : properties
+TorgLocaleResolver *--  TorgI18nProperties : properties
+
+hide methods
+
+@enduml

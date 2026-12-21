@@ -1,0 +1,36 @@
+@startuml
+
+class SessionCorrelationFilter {
+	{field} {static} +MDC_KEY : String
+	{field} {static} +SESSION_ATTRIBUTE : String
+	{field} {static} +SPAN_NAME : String
+	{field} -tracer : Tracer
+	{method} -correlate ( request : HttpServletRequest , response : HttpServletResponse , filterChain : FilterChain , traceId : String ) : void
+	{method}  {static} -correlationIdOf ( session : HttpSession , traceId : String ) : String
+	{method} #doFilterInternal ( request : HttpServletRequest , response : HttpServletResponse , filterChain : FilterChain ) : void
+	{method}  {static} -rememberForNewSession ( request : HttpServletRequest , traceId : String ) : void
+	{method}  {static} -restore ( previous : String ) : void
+}
+
+
+class SessionIdThreadLocalAccessor {
+	{field} {static} +KEY : String
+	{method} +getValue () : String
+	{method} +key () : Object
+	{method} +setValue () : void
+	{method} +setValue ( value : String ) : void
+}
+
+
+class TorgObservabilityAutoConfiguration {
+	{field} {static} +FILTER_ORDER : int
+	{method} ~sessionCorrelationFilterRegistration ( tracer : Tracer ) : FilterRegistrationBean
+}
+
+
+
+
+
+hide methods
+
+@enduml

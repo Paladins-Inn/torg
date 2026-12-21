@@ -70,6 +70,3 @@ jte-classes/
 !/codex-root/codex-data/src/main/resources/db/load/torg_deck_card.csv
 /docs-dcis-old/
 /codex-root/data-import/
-
-### Generated class diagrams (rebuilt by the Maven build) ###
-/docs/modules/arc42/images/uml/classes/

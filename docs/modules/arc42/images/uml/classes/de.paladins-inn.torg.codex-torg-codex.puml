@@ -1,0 +1,4011 @@
+@startuml
+
+class ActionRow {
+	{method} +components () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+class ActiveSessionMetrics {
+	{field} {static} +ACTIVE : String
+	{field} {static} +ACTIVE_AUTH : String
+	{method} -auth ( registry : MeterRegistry , kind : String , count : ToDoubleFunction ) : void
+	{method} +bindTo ( registry : MeterRegistry ) : void
+}
+
+
+interface ActiveSessionSource {
+	{method}  {abstract} +counts () : SessionCounts
+}
+
+
+class AdminNotificationController {
+	{method} +acknowledgeToasts ( ids : List , request : HttpServletRequest , response : HttpServletResponse ) : ResponseEntity
+	{method} +streamToasts ( request : HttpServletRequest , response : HttpServletResponse ) : ResponseEntity
+}
+
+
+class AllowedMentions {
+	{field} -parse : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method}  {static} +none () : AllowedMentions
+	{method} +parse () : List
+	{method} +toString () : String
+}
+
+
+class ArticleConfiguration {
+	{method} ~articleQuery ( repository : ArticleRepositoryPort , viewObserver : ArticleViewObserver ) : ArticleQuery
+}
+
+
+class ArticleController {
+	{field} -articles : ArticleQuery
+	{method} +getById ( id : UUID ) : ResponseEntity
+	{method} +list () : List
+}
+
+
+class ArticleDetailDto {
+	{field} -clearanceLevel : ClearanceLevel
+	{field} -id : UUID
+	{field} -name : String
+	{field} -text : String
+	{method} +clearanceLevel () : ClearanceLevel
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +name () : String
+	{method} +publications () : List
+	{method} +text () : String
+	{method} +toString () : String
+}
+
+
+class ArticleFileParser {
+	{field} {static} -DELIMITER : String
+	{method}  {static} -header ( slug : String , yaml : String ) : Map
+	{method}  {static} -id ( slug : String , value : Object ) : UUID
+	{method}  {static} -invalid ( slug : String , problem : String ) : IllegalArgumentException
+	{method}  {static} +parse ( slug : String , source : String ) : Article
+	{method}  {static} -title ( slug : String , value : Object ) : String
+}
+
+
+interface ArticleMapper {
+	{method}  {abstract} +toDetail ( article : Article , censor : Censor ) : ArticleDetailDto
+	{method}  {abstract} +toSummary ( article : Article ) : ArticleSummaryDto
+}
+
+
+class ArticleMapperImpl {
+	{method} +toDetail ( article : Article , censor : Censor ) : ArticleDetailDto
+	{method} +toSummary ( article : Article ) : ArticleSummaryDto
+}
+
+
+class ArticleSummaryDto {
+	{field} -clearanceLevel : ClearanceLevel
+	{field} -id : UUID
+	{field} -name : String
+	{method} +clearanceLevel () : ClearanceLevel
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +name () : String
+	{method} +publications () : List
+	{method} +toString () : String
+}
+
+
+class ArticleViewModel {
+	{field} -title : String
+	{method} +content () : SanitizedHtml
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +nav () : NavContextViewModel
+	{method} +title () : String
+	{method} +toString () : String
+}
+
+
+class ArticleViewObservabilityAdapter {
+	{field} {static} +VIEW_COUNTER : String
+	{field} -registry : MeterRegistry
+	{method} +articleViewed ( slug : String ) : void
+}
+
+
+class AttributeGroupViewModel {
+	{field} -title : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +items () : List
+	{method} +title () : String
+	{method} +toString () : String
+}
+
+
+class AttributeItem {
+	{field} -href : String
+	{field} -label : String
+	{field} -plainValue : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +href () : String
+	{method} +label () : String
+	{method} +markupValue () : SanitizedHtml
+	{method} +plainValue () : String
+	{method} +toString () : String
+}
+
+
+class AuthPageViewModel {
+	{field} -errorMessage : String
+	{field} -signedOutBanner : boolean
+	{method} +csrf () : CsrfViewModel
+	{method} +equals ( o : Object ) : boolean
+	{method} +errorMessage () : String
+	{method} +hashCode () : int
+	{method} +nav () : NavContextViewModel
+	{method} +signedOutBanner () : boolean
+	{method} +toString () : String
+}
+
+
+class Authoring {
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +links () : List
+	{method} +markers () : List
+	{method} +toString () : String
+}
+
+
+class Autocomplete {
+	{method} +choices () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+class CatalogAccessObservabilityAdapter {
+	{field} {static} +COUNTER_NAME : String
+	{field} -counters : Map
+	{field} {static} -log : Logger
+	{method} +entryWithoutProducts ( area : EntityType , id : UUID , name : String ) : void
+}
+
+
+class CatalogAccessResponses {
+	{method} +toResponse ( access : EntryAccess , detailMapper : Function ) : ResponseEntity
+}
+
+
+class CatalogBrowseConfiguration {
+	{method} ~catalogBrowseQuery ( sources : List , usageObserver : CatalogUsageObserver , deckCatalogQuery : DeckCatalogQuery , entryTags : EntryTagPort ) : CatalogBrowseQuery
+	{method} ~codexOverviewQuery ( sources : List , callerProducts : CallerProductsPort ) : CodexOverviewQuery
+	{method} ~cosmAreaSource ( query : RestrictedCatalogQuery ) : AreaSource
+	{method} ~deckAreaSource ( query : DeckCatalogQuery ) : AreaSource
+	{method} ~itemAreaSource ( query : RestrictedCatalogQuery ) : AreaSource
+	{method} ~miracleAreaSource ( query : RestrictedCatalogQuery ) : AreaSource
+	{method} ~miracleListAreaSource ( query : RestrictedCatalogQuery ) : AreaSource
+	{method} ~perkAreaSource ( query : RestrictedCatalogQuery ) : AreaSource
+	{method} ~perkGroupAreaSource ( query : RestrictedCatalogQuery ) : AreaSource
+	{method} ~powerAreaSource ( query : RestrictedCatalogQuery ) : AreaSource
+	{method} ~powerListAreaSource ( query : RestrictedCatalogQuery ) : AreaSource
+	{method} ~publicationAreaSource ( query : CatalogQuery ) : AreaSource
+	{method} ~raceAreaSource ( query : RestrictedCatalogQuery ) : AreaSource
+	{method} ~shardAreaSource ( query : RestrictedCatalogQuery ) : AreaSource
+	{method} ~spellAreaSource ( query : RestrictedCatalogQuery ) : AreaSource
+	{method} ~spellListAreaSource ( query : RestrictedCatalogQuery ) : AreaSource
+	{method} ~tagAreaSource ( query : CatalogQuery ) : AreaSource
+	{method} ~threatAreaSource ( query : RestrictedCatalogQuery ) : AreaSource
+	{method} ~vehicleAreaSource ( query : RestrictedCatalogQuery ) : AreaSource
+}
+
+
+class CatalogPageRequest {
+	{field} {static} +ALL : String
+	{field} {static} +DEFAULT_SIZE : String
+	{field} {static} +SIZES : List
+	{field} {static} +THRESHOLD : int
+	{field} -explicitSize : boolean
+	{field} -page : int
+	{field} -size : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +explicitSize () : boolean
+	{method} +hashCode () : int
+	{method}  {static} +isValidSize ( size : String ) : boolean
+	{method} +limit ( matching : int ) : int
+	{method} +page () : int
+	{method} +size () : String
+	{method} +toString () : String
+}
+
+
+class CatalogQueryConfiguration {
+	{field} -callerProducts : CallerProductsPort
+	{field} -editorialProvider : ObjectProvider
+	{field} -observer : CatalogAccessObserver
+	{field} -policy : CatalogAccessPolicy
+	{field} -usageObserver : CatalogUsageObserver
+	{method} -accessPorts () : AccessPorts
+	{method} ~catalogReferenceQuery ( cosmRepository : CosmRepository , publicationRepository : PublicationRepository , referenceMapper : CatalogReferenceEntityMapper ) : CatalogReferenceQuery
+	{method} ~cosmCatalogQuery ( repository : CosmRepository , mapper : CosmEntityMapper ) : RestrictedCatalogQuery
+	{method} ~deckArchiveAssembler ( assets : DeckAssetPort ) : DeckArchiveAssembler
+	{method} ~deckCatalogService ( repository : DeckRepository , mapper : DeckEntityMapper , assets : DeckAssetPort , deckUsage : DeckUsageObserver ) : DeckCatalogService
+	{method} -editorialPermissions () : EditorialPermissionsPort
+	{method} ~itemCatalogQuery ( repository : ItemRepository , mapper : ItemEntityMapper ) : RestrictedCatalogQuery
+	{method} ~miracleCatalogQuery ( repository : MiracleRepository , mapper : MiracleEntityMapper ) : RestrictedCatalogQuery
+	{method} ~miracleListCatalogQuery ( repository : MiracleListRepository , mapper : MiracleListEntityMapper , miracleRepository : MiracleRepository , miracleMapper : MiracleEntityMapper ) : RestrictedCatalogQuery
+	{method} ~perkCatalogQuery ( repository : PerkRepository , mapper : PerkEntityMapper ) : RestrictedCatalogQuery
+	{method} ~perkGroupCatalogQuery ( repository : PerkGroupRepository , mapper : PerkGroupEntityMapper ) : RestrictedCatalogQuery
+	{method} ~powerCatalogQuery ( repository : PowerRepository , mapper : PowerEntityMapper ) : RestrictedCatalogQuery
+	{method} ~powerListCatalogQuery ( repository : PowerListRepository , mapper : PowerListEntityMapper , powerRepository : PowerRepository , powerMapper : PowerEntityMapper ) : RestrictedCatalogQuery
+	{method} ~publicationCatalogQuery ( repository : PublicationRepository , mapper : PublicationEntityMapper ) : CatalogQuery
+	{method} ~raceCatalogQuery ( repository : RaceRepository , mapper : RaceEntityMapper ) : RestrictedCatalogQuery
+	{method} -restricted ( area : EntityType , persistence : CatalogPersistencePort ) : RestrictedCatalogQuery
+	{method} ~shardCatalogQuery ( repository : ShardRepository , mapper : ShardEntityMapper ) : RestrictedCatalogQuery
+	{method} ~spellCatalogQuery ( repository : SpellRepository , mapper : SpellEntityMapper ) : RestrictedCatalogQuery
+	{method} ~spellListCatalogQuery ( repository : SpellListRepository , mapper : SpellListEntityMapper , spellRepository : SpellRepository , spellMapper : SpellEntityMapper ) : RestrictedCatalogQuery
+	{method} ~tagCatalogQuery ( repository : TagRepository , mapper : TagEntityMapper ) : CatalogQuery
+	{method} ~threatCatalogQuery ( repository : ThreatRepository , mapper : ThreatEntityMapper ) : RestrictedCatalogQuery
+	{method} ~vehicleCatalogQuery ( repository : VehicleRepository , mapper : VehicleEntityMapper ) : RestrictedCatalogQuery
+}
+
+
+class CatalogRouteRegistrar {
+	{field} {static} -BROWSE : Method
+	{field} {static} -DETAIL : Method
+	{field} -handlerMapping : RequestMappingHandlerMapping
+	{field} {static} -log : Logger
+	{method} +afterSingletonsInstantiated () : void
+	{method}  {static} -handler ( type : Class , name : String , parameters : Class[] ) : Method
+	{method}  {static} +segments () : List
+}
+
+
+class CatalogUsageObservabilityAdapter {
+	{field} {static} +CATEGORY_COUNTER : String
+	{field} {static} +COSM_COUNTER : String
+	{field} {static} +DETAIL_COUNTER : String
+	{field} {static} +FAMILY_CATEGORY_COUNTER : String
+	{field} {static} +FAMILY_COSM_COUNTER : String
+	{field} {static} +FAMILY_DETAIL_COUNTER : String
+	{field} {static} +FAMILY_GROUPING_COUNTER : String
+	{field} {static} +GROUPING_COUNTER : String
+	{field} {static} +NOT_FOUND_ENTRY_SENTINEL : String
+	{field} {static} +OUTCOME_DRM_GRANTED_COUNTER : String
+	{field} {static} +OUTCOME_NOT_FOUND_COUNTER : String
+	{field} {static} +OUTCOME_PUBLIC_REF_COUNTER : String
+	{field} {static} +OUTCOME_TEASER_COUNTER : String
+	{field} -categoryCounters : Map
+	{field} -familyCategoryTotal : Counter
+	{field} -familyCosmTotal : Counter
+	{field} -familyDetailTotal : Counter
+	{field} -familyGroupingTotal : Counter
+	{field} -notFoundDetailCounters : Map
+	{field} -outcomeRollups : Map
+	{field} -registry : MeterRegistry
+	{method} +categoryAccessed ( area : CatalogArea ) : void
+	{method} +cosmAccessed ( cosmSlug : String ) : void
+	{method} +detailAccessed ( area : CatalogArea , entrySlug : String , outcome : DetailAccessOutcome ) : void
+	{method} +detailNotFound ( area : CatalogArea ) : void
+	{method} +groupingAccessed ( dimension : GroupingDimension , groupKey : String ) : void
+}
+
+
+class CategoryCard {
+	{field} -accessibleCount : int
+	{field} -area : CatalogArea
+	{method} +accessibleCount () : int
+	{method} +area () : CatalogArea
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+class Choice {
+	{field} -name : String
+	{field} -value : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +name () : String
+	{method} +toString () : String
+	{method} +value () : String
+}
+
+
+class Chrome {
+	{field} -editor : String
+	{field} -title : String
+	{method} +areas () : List
+	{method} +csrf () : CsrfViewModel
+	{method} +editor () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +title () : String
+	{method} +toString () : String
+	{method} +toasts () : ToastRegionViewModel
+}
+
+
+class ClassPathArticleRepository {
+	{field} {static} +CACHE : String
+	{field} {static} -EXTENSION : String
+	{field} {static} ~LOCATION : String
+	{field} {static} +LOCATION_PROPERTY : String
+	{field} -directory : String
+	{field} -resolver : ResourcePatternResolver
+	{method} -directoryResources () : List
+	{method} +findAll () : List
+	{method}  {static} -read ( resource : Resource ) : String
+	{method} -resources ( pattern : String ) : Resource[]
+}
+
+
+class ClassPathDeckAssetAdapter {
+	{method} +exists ( classpathPath : String ) : boolean
+	{method} +read ( classpathPath : String ) : Optional
+}
+
+
+class Classification {
+	{field} -fallbackCompletionRoute : String
+	{field} -startRoute : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +fallbackCompletionRoute () : String
+	{method} +hashCode () : int
+	{method} +startRoute () : String
+	{method} +tier () : RequestTier
+	{method} +toString () : String
+}
+
+
+class ClusterEventConsumer {
+	{field} {static} -log : Logger
+	{field} -mapper : JsonMapper
+	{field} -publisher : ApplicationEventPublisher
+	{method} +accept ( message : Message ) : void
+	{method} -resolve ( header : Object ) : Class
+}
+
+
+class ClusterEventMessaging {
+	{field} {static} +ACCEPTED_PACKAGE : String
+	{field} {static} +EXCHANGE_SUFFIX : String
+	{field} {static} +OUTPUT_BINDING : String
+	{field} {static} +QUEUE_SUFFIX : String
+	{field} {static} +ROUTING_KEY_HEADER : String
+	{field} {static} +ROUTING_KEY_SUFFIX : String
+	{field} {static} +TYPE_HEADER : String
+}
+
+
+class ClusterEventMessagingConfiguration {
+	{method} +clusterEventStreamOffsetCustomizer ( properties : LibrarySyncProperties , messaging : ClusterEventMessagingProperties ) : ListenerContainerCustomizer
+	{method} +clusterEvents ( mapper : JsonMapper , publisher : ApplicationEventPublisher ) : ClusterEventConsumer
+	{method} +streamClusterEventPublisher ( streamBridge : StreamBridge , mapper : JsonMapper , messaging : ClusterEventMessagingProperties ) : ClusterEventPort
+}
+
+
+class ClusterEventMessagingProperties {
+	{field} {static} +DEFAULT_PREFIX : String
+	{field} -prefix : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +exchange () : String
+	{method} +hashCode () : int
+	{method} +prefix () : String
+	{method} +queue () : String
+	{method} +routingKeyPrefix () : String
+	{method} +toString () : String
+}
+
+
+class ClusterEventStreamOffsetCustomizer {
+	{field} {static} +STREAM_OFFSET : String
+	{field} -clock : Clock
+	{field} -properties : LibrarySyncProperties
+	{field} -queue : String
+	{method} +configure ( container : MessageListenerContainer , destinationName : String , group : String ) : void
+}
+
+
+class CodexArticleController {
+	{field} -articles : ArticleQuery
+	{method} +article ( slug : String , authentication : Authentication , response : HttpServletResponse , model : Model ) : String
+}
+
+
+class CodexAuthController {
+	{field} {static} -AUTH_FAILED_TITLE : String
+	{field} {static} -INVALID_KEY_MESSAGE : String
+	{field} {static} -SERVICE_UNAVAILABLE_TITLE : String
+	{field} {static} -UNAVAILABLE_MESSAGE : String
+	{field} {static} -log : Logger
+	{field} -sessionAuthentication : ApiKeySessionAuthentication
+	{field} -synchronizer : DriveThruLibrarySynchronizer
+	{method} -buildAuthPageModel ( authentication : Authentication , request : HttpServletRequest , errorMessage : String , signedOutBanner : boolean ) : AuthPageViewModel
+	{method} +cancelLibrarySync ( authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+	{method} +login ( logoutParam : String , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+	{method} +logoutPage ( authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+	{method} +performLogin ( apiKey : String , currentAuthentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+	{method}  {static} -redirectAnonymousReload ( htmxRequest : boolean , response : HttpServletResponse ) : String
+	{method} +reloadLibrary ( authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+	{method}  {static} -resolveSafeRefererPath ( request : HttpServletRequest ) : String
+	{method} +resumeLibrarySync ( authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+	{method} -toastsOrRedirect ( htmxRequest : boolean , request : HttpServletRequest , model : Model ) : String
+}
+
+
+class CodexCategoryController {
+	{field} -browseQuery : CatalogBrowseQuery
+	{field} {static} -log : Logger
+	{method} +browseCategory ( queryParams : MultiValueMap , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+}
+
+
+class CodexEntryDetailController {
+	{field} {static} -DETAIL_VIEW : String
+	{field} -browseQuery : CatalogBrowseQuery
+	{field} {static} -log : Logger
+	{method} -render ( area : CatalogArea , identifier : String , queryParams : MultiValueMap , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+	{method} -renderEntry ( detail : DetailViewModel , entryId : UUID , canonicalSlug : String , queryParams : MultiValueMap , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
+	{method} +viewEntryDetail ( categorySegment : String , identifier : String , authentication : Authentication , response : HttpServletResponse , model : Model ) : String
+	{method} +viewEntryDetail ( identifier : String , queryParams : MultiValueMap , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+}
+
+
+class CodexExceptionAdvice {
+	{field} {static} -log : Logger
+	{method} +handleDisconnectedClient ( exception : AsyncRequestNotUsableException , request : HttpServletRequest , response : HttpServletResponse ) : void
+	{method} +handleUnexpectedException ( exception : Exception , request : HttpServletRequest , response : HttpServletResponse , authentication : Authentication , model : Model ) : String
+}
+
+
+class CodexHomeController {
+	{field} -overviewQuery : CodexOverviewQuery
+	{method} +home ( authentication : Authentication , response : HttpServletResponse , model : Model ) : String
+}
+
+
+class CodexNotFoundAdvice {
+	{field} {static} -log : Logger
+	{method}  {static} -acceptsHtml ( request : HttpServletRequest ) : boolean
+	{method} +handleUnknownPath ( exception : NoResourceFoundException , request : HttpServletRequest , response : HttpServletResponse , authentication : Authentication , model : Model ) : String
+	{method}  {static} -isAdminOrApi ( path : String ) : boolean
+}
+
+
+class CodexNotificationController {
+	{method} +acknowledgeToasts ( ids : List , request : HttpServletRequest , response : HttpServletResponse ) : ResponseEntity
+	{method} +streamToasts ( request : HttpServletRequest , response : HttpServletResponse ) : ResponseEntity
+}
+
+
+class CodexViewMapper {
+	{field} {static} -PAGE_WINDOW : int
+	{field} -callerProducts : CallerProductsPort
+	{method} -buildCategoryUrl ( basePath : String , criteria : CatalogFilterCriteria , publicationParam : String , sortKey : String , dir : SortDirection ) : String
+	{method} -buildDetailViewModel ( nav : NavContextViewModel , rawDescriptor : CatalogCategoryDescriptor , entry : CatalogEntry , canonicalSlug : String , cosmLabels : Map , embeddedReferences : Map , publications : List ) : DetailViewModel
+	{method} -buildPageUrl ( basePath : String , criteria : CatalogFilterCriteria , publicationParam : String , page : int , size : String ) : String
+	{method} -buildSortUrl ( basePath : String , criteria : CatalogFilterCriteria , nextSortKey : String , nextDir : SortDirection ) : String
+	{method} -categoryUrlBuilder ( basePath : String , criteria : CatalogFilterCriteria , publicationParam : String , sortKey : String , dir : SortDirection ) : UriComponentsBuilder
+	{method}  {static} -isExternalUrl ( value : String ) : boolean
+	{method} +isSignedIn ( authentication : Authentication ) : boolean
+	{method} -mapPublications ( codexIds : Set , resolvedPublications : List ) : List
+	{method}  {static} -tagBadges ( area : CatalogArea , tags : List ) : List
+	{method} +toArticleViewModel ( article : Article , authentication : Authentication ) : ArticleViewModel
+	{method} -toCell ( col : ColumnDescriptor , entry : CatalogEntry , detailPath : String , cosmLabels : Map , censor : Censor ) : TableCellViewModel
+	{method} -toColumnHeader ( basePath : String , col : ColumnDescriptor , criteria : CatalogFilterCriteria ) : ColumnHeaderViewModel
+	{method} +toDetailViewModel ( granted : GrantedProductEntry , authentication : Authentication ) : DetailViewModel
+	{method} +toDetailViewModel ( pubRef : PublicReferenceEntry , authentication : Authentication ) : DetailViewModel
+	{method} +toHomeViewModel ( overview : CodexHomeOverview , authentication : Authentication ) : HomeViewModel
+	{method} +toNavContext ( activeArea : CatalogArea , authentication : Authentication ) : NavContextViewModel
+	{method} +toNotFoundViewModel ( activeArea : CatalogArea , title : String , message : String , authentication : Authentication ) : NotFoundViewModel
+	{method} -toPagination ( basePath : String , criteria : CatalogFilterCriteria , pageRequest : CatalogPageRequest , page : int , totalPages : int , from : int , to : int , matching : int ) : PaginationViewModel
+	{method} -toPublicationCard ( pub : Publication , detailPath : String , owned : boolean ) : PublicationCard
+	{method} -toPublicationCards ( area : CatalogArea , entries : List , authentication : Authentication ) : List
+	{method}  {static} -toPublicationDeckGroups ( contributions : List ) : List
+	{method}  {static} -toPublicationParam ( filter : PublicationFilter ) : String
+	{method} -toRequiredProductTiles ( requiredProducts : List ) : List
+	{method} -toTableRow ( area : CatalogArea , descriptor : CatalogCategoryDescriptor , resolved : ResolvedEntry , cosmLabels : Map , censor : Censor ) : TableRowViewModel
+	{method} +toTableViewModel ( result : CatalogBrowseResult , authentication : Authentication ) : TableViewModel
+	{method} +toTableViewModel ( result : CatalogBrowseResult , authentication : Authentication , pageRequest : CatalogPageRequest ) : TableViewModel
+	{method} +toTableViewModel ( result : CatalogBrowseResult , authentication : Authentication , pageRequest : CatalogPageRequest , basePath : String ) : TableViewModel
+	{method} +toTeaserViewModel ( teaserResult : ReferenceTeaser , authentication : Authentication ) : TeaserViewModel
+	{method} +toTeaserViewModel ( teaserResult : RestrictedTeaser , authentication : Authentication ) : TeaserViewModel
+	{method}  {static} -toThumbnail ( pub : Publication ) : PublicationThumbnailViewModel
+}
+
+
+class Collaborators {
+	{field} -executor : TaskExecutor
+	{field} -meters : MeterRegistry
+	{method} +catalog () : DiscordCatalogService
+	{method} +equals ( o : Object ) : boolean
+	{method} +executor () : TaskExecutor
+	{method} +hashCode () : int
+	{method} +help () : DiscordHelpResponder
+	{method} +messaging () : DiscordMessagingPort
+	{method} +meters () : MeterRegistry
+	{method} +rateLimiter () : DiscordRateLimiter
+	{method} +registration () : DiscordRegistrationService
+	{method} +sessions () : DiscordSessionRegistry
+	{method} +toString () : String
+}
+
+
+class Column {
+	{field} -key : String
+	{field} -label : String
+	{field} -numeric : boolean
+	{field} -remote : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +key () : String
+	{method} +label () : String
+	{method} +label ( value : String ) : String
+	{method} +numeric () : boolean
+	{method} +options () : List
+	{method} +reference () : boolean
+	{method} +remote () : String
+	{method} +toString () : String
+}
+
+
+class ColumnHeaderViewModel {
+	{field} -activeSort : boolean
+	{field} -ascending : boolean
+	{field} -key : String
+	{field} -label : String
+	{field} -sortUrl : String
+	{field} -sortable : boolean
+	{method} +activeSort () : boolean
+	{method} +ascending () : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +key () : String
+	{method} +label () : String
+	{method} +sortUrl () : String
+	{method} +sortable () : boolean
+	{method} +toString () : String
+}
+
+
+class CommandLineJobRunner {
+	{field} {static} -log : Logger
+	{method}  {static} +application () : SpringApplication
+	{method}  {static} +requested ( args : String[] ) : boolean
+	{method}  {static} +run ( application : SpringApplication , args : String[] ) : int
+}
+
+
+class Component {
+	{field} -customId : String
+	{field} -value : String
+	{method} +customId () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+	{method} +value () : String
+}
+
+
+class ContainerSessionSource {
+	{field} -sessions : Set
+	{method} +counts () : SessionCounts
+	{method} +sessionCreated ( event : HttpSessionEvent ) : void
+	{method} +sessionDestroyed ( event : HttpSessionEvent ) : void
+}
+
+
+class CosmBadgeViewModel {
+	{field} {static} -KNOWN_THEMED_COSMS : Set
+	{field} -cssClass : String
+	{field} -label : String
+	{field} -slug : String
+	{method} +cssClass () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +label () : String
+	{method}  {static} +of ( rawSlug : String , explicitLabel : String ) : CosmBadgeViewModel
+	{method} +slug () : String
+	{method} +toString () : String
+}
+
+
+class CosmController {
+	{field} -catalogQuery : RestrictedCatalogQuery
+	{method} +getById ( id : UUID ) : ResponseEntity
+	{method} +list () : List
+}
+
+
+class CosmDetailDto {
+	{field} -axioms : Map
+	{field} -clearanceLevel : ClearanceLevel
+	{field} -id : UUID
+	{field} -name : String
+	{field} -text : String
+	{field} -worldLaws : String
+	{method} +axioms () : Map
+	{method} +clearanceLevel () : ClearanceLevel
+	{method} +cosm () : CosmRefDto
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +name () : String
+	{method} +publications () : List
+	{method} +text () : String
+	{method} +toString () : String
+	{method} +worldLaws () : String
+}
+
+
+interface CosmMapper {
+	{method}  {abstract} +toDetail ( cosm : Cosm , censor : Censor ) : CosmDetailDto
+	{method}  {abstract} +toSummary ( cosm : Cosm ) : CosmSummaryDto
+}
+
+
+class CosmMapperImpl {
+	{method} #clearanceLevelToClearanceLevel ( clearanceLevel : ClearanceLevel ) : ClearanceLevel
+	{method} #clearanceLevelToClearanceLevel1 ( clearanceLevel : ClearanceLevel , censor : Censor ) : ClearanceLevel
+	{method} +toDetail ( cosm : Cosm , censor : Censor ) : CosmDetailDto
+	{method} +toSummary ( cosm : Cosm ) : CosmSummaryDto
+}
+
+
+class CosmRefDto {
+	{field} -id : UUID
+	{field} -name : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +name () : String
+	{method} +toString () : String
+}
+
+
+class CosmSummaryDto {
+	{field} -clearanceLevel : ClearanceLevel
+	{field} -id : UUID
+	{field} -name : String
+	{method} +clearanceLevel () : ClearanceLevel
+	{method} +cosm () : CosmRefDto
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +name () : String
+	{method} +publications () : List
+	{method} +toString () : String
+}
+
+
+class CsrfViewModel {
+	{field} -headerName : String
+	{field} -parameterName : String
+	{field} -token : String
+	{method} +equals ( o : Object ) : boolean
+	{method}  {static} +fromRequest ( request : HttpServletRequest ) : CsrfViewModel
+	{method} +hashCode () : int
+	{method} +headerName () : String
+	{method} +parameterName () : String
+	{method} +toString () : String
+	{method} +token () : String
+}
+
+
+class CurrentUserCensorFactory {
+	{field} -markupService : TorgMarkupService
+	{method} +create () : Censor
+}
+
+
+class Data {
+	{field} -customId : String
+	{field} -name : String
+	{method} +components () : List
+	{method} +customId () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +name () : String
+	{method} +options () : List
+	{method} +toString () : String
+}
+
+
+class DeckDownloadController {
+	{field} -archiveAssembler : DeckArchiveAssembler
+	{field} -downloadQuery : DeckDownloadQuery
+	{method} +downloadCardsJpg ( slug : String ) : ResponseEntity
+	{method} +downloadCardsWebp ( slug : String ) : ResponseEntity
+	{method} +downloadFoundrySdf ( slug : String ) : ResponseEntity
+	{method} -respond ( slug : String , format : DeckArchiveFormat ) : ResponseEntity
+	{method} -stream ( plan : DeckArchivePlan ) : ResponseEntity
+}
+
+
+class DeckUsageObservabilityAdapter {
+	{field} {static} +DOWNLOAD_COUNTER : String
+	{field} -registry : MeterRegistry
+	{method} +downloadServed ( deckSlug : String , format : DeckArchiveFormat ) : void
+}
+
+
+class DetailHeader {
+	{field} -canonicalPath : String
+	{field} -clearanceName : String
+	{field} -clearanceSymbol : String
+	{field} -name : String
+	{method} +canonicalPath () : String
+	{method} +clearanceName () : String
+	{method} +clearanceSymbol () : String
+	{method} +cosms () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +name () : String
+	{method} +toString () : String
+}
+
+
+class DetailViewModel {
+	{field} -area : CatalogArea
+	{field} -embeddedGroups : Map
+	{method} +area () : CatalogArea
+	{method} +attributeGroups () : List
+	{method} +contentTiles () : List
+	{method} +deckGroups () : List
+	{method} +embeddedGroups () : Map
+	{method} +equals ( o : Object ) : boolean
+	{method} +gallerySections () : List
+	{method} +hashCode () : int
+	{method} +header () : DetailHeader
+	{method} +members () : TableViewModel
+	{method} +nav () : NavContextViewModel
+	{method} +proseSections () : List
+	{method} +publications () : List
+	{method} +tags () : List
+	{method} +thumbnail () : PublicationThumbnailViewModel
+	{method} +thumbnailFallbackUrl () : String
+	{method} +thumbnailUrl () : String
+	{method} +toString () : String
+	{method} +withContentTiles ( tiles : List ) : DetailViewModel
+	{method} +withDeckGroups ( groups : List ) : DetailViewModel
+	{method} +withGallerySections ( sections : List ) : DetailViewModel
+	{method} +withMembers ( table : TableViewModel ) : DetailViewModel
+	{method} +withTags ( badges : List ) : DetailViewModel
+	{method} +withThumbnail ( pubThumbnail : PublicationThumbnailViewModel ) : DetailViewModel
+}
+
+
+class DifficultyNumberDto {
+	{field} -level : String
+	{field} -text : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +level () : String
+	{method} +text () : String
+	{method} +toString () : String
+}
+
+
+class DiscordCard {
+	{method} +equals ( o : Object ) : boolean
+	{method} +front () : List
+	{method} +full () : List
+	{method} +hashCode () : int
+	{method} +kind () : Kind
+	{method}  {static} +single ( kind : Kind , embed : Embed ) : DiscordCard
+	{method} +toString () : String
+}
+
+
+class DiscordCardMapper {
+	{field} {static} -AREA_COLORS : int[]
+	{field} {static} -ELLIPSIS : String
+	{field} {static} -INLINE_FIELD_LENGTH : int
+	{field} {static} -LIST_TAIL_RESERVE : int
+	{field} {static} ~MAX_DESCRIPTION : int
+	{field} {static} ~MAX_EMBEDS : int
+	{field} {static} ~MAX_FIELDS : int
+	{field} {static} ~MAX_FIELD_NAME : int
+	{field} {static} ~MAX_FIELD_VALUE : int
+	{field} {static} ~MAX_FOOTER : int
+	{field} {static} ~MAX_MESSAGE_CHARACTERS : int
+	{field} {static} ~MAX_TITLE : int
+	{method} -attributeFields ( attributes : Attributes , entry : CatalogEntry , censor : Censor ) : List
+	{method}  {static} -chunk ( fields : List ) : List
+	{method}  {static} -color ( area : CatalogArea ) : Integer
+	{method} -entryCard ( rawDescriptor : CatalogCategoryDescriptor , entry : CatalogEntry , canonicalSlug : String , cosmLabels : Map , embeddedReferences : Map , sources : List ) : DiscordCard
+	{method} -headerLine ( area : CatalogArea , entry : CatalogEntry , cosmLabels : Map ) : String
+	{method} -link ( name : String , path : String ) : String
+	{method} -listEmbed ( heading : String , path : String , area : CatalogArea , entryArea : CatalogArea , entries : List ) : Embed
+	{method} -proseEmbed ( title : String , raw : String , censor : Censor , area : CatalogArea ) : Optional
+	{method} -referencesEmbed ( references : Map , area : CatalogArea ) : Optional
+	{method}  {static} -shrink ( embed : Embed , budget : int ) : Embed
+	{method}  {static} -sourceNames ( codexIds : Set , publications : List ) : List
+	{method} -teaserCard ( area : CatalogArea , name : String , requiredProducts : List ) : DiscordCard
+	{method} +toCard ( result : CatalogDetailResult ) : DiscordCard
+	{method} +toList ( area : CatalogArea , entries : List ) : Embed
+	{method} +toMemberList ( listArea : CatalogArea , listName : String , listSlug : String , memberArea : CatalogArea , entries : List ) : Embed
+	{method} +toUnknownList ( listArea : CatalogArea ) : Embed
+	{method}  {static} ~truncate ( text : String , max : int ) : String
+	{method}  {static} ~withinMessageLimits ( embeds : List , url : String ) : List
+}
+
+
+class DiscordCatalogService {
+	{field} {static} -AUTOCOMPLETE_CACHE_SIZE : int
+	{field} {static} -AUTOCOMPLETE_CACHE_TTL : Duration
+	{field} {static} ~MAX_CHOICES : int
+	{field} {static} -MAX_CHOICE_LENGTH : int
+	{field} -autocompleteEntries : Cache
+	{field} -browseQuery : CatalogBrowseQuery
+	{field} -readOnlyTransaction : TransactionOperations
+	{method} -asUser ( discordUserId : String , work : Supplier ) : Object
+	{method} +autocomplete ( discordUserId : String , area : CatalogArea , typed : String ) : List
+	{method}  {static} -criteria ( search : String , cosm : String ) : CatalogFilterCriteria
+	{method} +forget ( discordUserId : String ) : void
+	{method} +list ( discordUserId : String , area : CatalogArea , cosm : String , search : String ) : Embed
+	{method} +list ( discordUserId : String , area : CatalogArea , subarea : String , cosm : String , search : String ) : Embed
+	{method} -members ( area : CatalogArea , list : CatalogEntry , listSlug : String , criteria : CatalogFilterCriteria ) : Embed
+	{method}  {static} -shorten ( name : String ) : String
+	{method} +show ( discordUserId : String , area : CatalogArea , slugOrId : String ) : DiscordCard
+}
+
+
+class DiscordCommandRegistrar {
+	{field} {static} -CHAT_INPUT : int
+	{field} {static} +COMMAND : String
+	{field} {static} +OPTION_AREA : String
+	{field} {static} +OPTION_COSM : String
+	{field} {static} +OPTION_ENTRY : String
+	{field} {static} +OPTION_SEARCH : String
+	{field} {static} +OPTION_SUBAREA : String
+	{field} {static} -STRING : int
+	{field} {static} -SUB_COMMAND : int
+	{field} {static} -log : Logger
+	{method}  {static} +commands () : List
+	{method}  {static} -option ( name : String , description : String , required : boolean ) : Map
+	{method} +registerOnStartup () : void
+	{method}  {static} -subCommand ( name : String , description : String , options : List ) : Map
+}
+
+
+class DiscordConfiguration {
+	{field} {static} +EXECUTOR : String
+	{method} ~discordCardMapper ( censorFactory : CurrentUserCensorFactory , properties : DiscordProperties ) : DiscordCardMapper
+	{method} ~discordCatalogService ( browseQuery : CatalogBrowseQuery , cardMapper : DiscordCardMapper , sessions : DiscordSessionRegistry , transactionManager : PlatformTransactionManager ) : DiscordCatalogService
+	{method} ~discordCommandRegistrar ( messaging : DiscordMessagingPort ) : DiscordCommandRegistrar
+	{method} ~discordInteractionDispatcher ( properties : DiscordProperties , registration : DiscordRegistrationService , catalog : DiscordCatalogService , sessions : DiscordSessionRegistry , rateLimiter : DiscordRateLimiter , messaging : DiscordMessagingPort , executor : ThreadPoolTaskExecutor , meters : MeterRegistry ) : DiscordInteractionDispatcher
+	{method} ~discordInteractionExecutor ( properties : DiscordProperties ) : ThreadPoolTaskExecutor
+	{method} ~discordMessagingPort ( properties : DiscordProperties , restClientBuilder : Builder ) : DiscordMessagingPort
+	{method} ~discordRateLimiter ( properties : DiscordProperties ) : DiscordRateLimiter
+	{method} ~discordRegistrationService ( authenticationManager : AuthenticationManager , sessions : DiscordSessionRegistry ) : DiscordRegistrationService
+	{method} ~discordSessionRegistry ( properties : DiscordProperties ) : DiscordSessionRegistry
+	{method} ~discordSessionsGauge ( sessions : DiscordSessionRegistry ) : MeterBinder
+	{method} ~discordSignatureVerifier ( properties : DiscordProperties ) : Ed25519SignatureVerifier
+}
+
+
+class DiscordHelpResponder {
+	{field} {static} -BUNDLE : String
+	{field} {static} -HELP_COLOR : int
+	{method} +help ( ephemeral : boolean ) : Message
+	{method}  {static} ~load ( resource : String ) : Properties
+}
+
+
+class DiscordInteraction {
+	{field} {static} +APPLICATION_COMMAND : int
+	{field} {static} +APPLICATION_COMMAND_AUTOCOMPLETE : int
+	{field} {static} +MESSAGE_COMPONENT : int
+	{field} {static} +MODAL_SUBMIT : int
+	{field} {static} +PING : int
+	{field} -applicationId : String
+	{field} -guildId : String
+	{field} -id : String
+	{field} -token : String
+	{field} -type : int
+	{method} +applicationId () : String
+	{method} +data () : Data
+	{method} +equals ( o : Object ) : boolean
+	{method} +focusedOption () : Optional
+	{method} +guildId () : String
+	{method} +hashCode () : int
+	{method} +id () : String
+	{method} +inGuild () : boolean
+	{method} +invoker () : Optional
+	{method} +member () : Member
+	{method} +modalValue ( customId : String ) : Optional
+	{method} +optionValue ( name : String ) : Optional
+	{method} +subCommand () : Optional
+	{method} +toString () : String
+	{method} +token () : String
+	{method} +type () : int
+	{method} +user () : User
+}
+
+
+class DiscordInteractionController {
+	{field} {static} +PATH : String
+	{field} {static} ~SIGNATURE_HEADER : String
+	{field} {static} ~TIMESTAMP_HEADER : String
+	{field} -jsonMapper : JsonMapper
+	{field} {static} -log : Logger
+	{method} +interactions ( signature : String , timestamp : String , body : byte[] ) : ResponseEntity
+}
+
+
+class DiscordInteractionDispatcher {
+	{field} {static} +API_KEY_INPUT : String
+	{field} {static} -API_KEY_MAX_LENGTH : int
+	{field} {static} -API_KEY_MIN_LENGTH : int
+	{field} {static} ~FOLLOW_UP_METRIC : String
+	{field} {static} -LIST_AREAS : String
+	{field} {static} ~METRIC : String
+	{field} {static} +REGISTER_MODAL : String
+	{field} {static} -SUB_COMMANDS : Set
+	{field} {static} -UNREGISTERED_HINT : String
+	{field} -executor : TaskExecutor
+	{field} {static} -log : Logger
+	{field} -meters : MeterRegistry
+	{method}  {static} -area ( interaction : DiscordInteraction ) : Optional
+	{method} -autocomplete ( interaction : DiscordInteraction ) : Result
+	{method} -command ( interaction : DiscordInteraction ) : Result
+	{method} -deferred ( command : String , interaction : DiscordInteraction , ephemeral : boolean , work : Runnable ) : Result
+	{method} +dispatch ( interaction : DiscordInteraction ) : InteractionResponse
+	{method}  {static} -ephemeral ( text : String ) : InteractionResponse
+	{method}  {static} -hasCosmFacet ( area : CatalogArea ) : boolean
+	{method} -hint ( userId : String ) : String
+	{method} -list ( interaction : DiscordInteraction , userId : String ) : Result
+	{method} -logout ( userId : String ) : Result
+	{method} -memberList ( interaction : DiscordInteraction , userId : String , area : CatalogArea , filter : ListFilter ) : Result
+	{method} -modalSubmit ( interaction : DiscordInteraction ) : Result
+	{method}  {static} -registrationForm () : Modal
+	{method} -runFollowUp ( command : String , interaction : DiscordInteraction , work : Runnable ) : void
+	{method} -show ( interaction : DiscordInteraction , userId : String ) : Result
+}
+
+
+class DiscordMarkdownConverter {
+	{field} {static} -CODE_FENCE : String
+	{field} {static} -TOKEN_CLASS_PREFIX : String
+	{field} -converter : FlexmarkHtmlConverter
+	{field} -publicBaseUrl : String
+	{method} +absolute ( path : String ) : String
+	{method} +convert ( html : String ) : String
+	{method}  {static} -fenceTables ( markdown : String ) : String
+	{method}  {static} -tokenName ( token : Element ) : String
+}
+
+
+class DiscordMessages {
+	{field} {static} +EPHEMERAL : int
+}
+
+
+interface DiscordMessagingPort {
+	{method}  {abstract} +editOriginal ( interactionToken : String , message : Message ) : void
+	{method}  {abstract} +followUp ( interactionToken : String , message : Message ) : void
+	{method}  {abstract} +registerCommands ( commands : List ) : void
+}
+
+
+class DiscordProperties {
+	{field} {static} -DEFAULT_COMMANDS_PER_MINUTE : int
+	{field} {static} -DEFAULT_MAX_TIMESTAMP_AGE_MINUTES : int
+	{field} {static} -DEFAULT_SESSION_TTL_HOURS : int
+	{field} {static} -DEFAULT_WORKER_QUEUE_CAPACITY : int
+	{field} {static} -DEFAULT_WORKER_THREADS : int
+	{field} +apiBaseUrl : String
+	{field} +applicationId : String
+	{field} +botToken : String
+	{field} +commandsPerMinute : int
+	{field} +enabled : boolean
+	{field} +helpUrl : String
+	{field} +maxTimestampAge : Duration
+	{field} +publicBaseUrl : String
+	{field} +publicChannelCards : boolean
+	{field} +publicKey : String
+	{field} +registerCommands : boolean
+	{field} +sessionTtl : Duration
+	{field} +workerQueueCapacity : int
+	{field} +workerThreads : int
+}
+
+
+class DiscordRateLimiter {
+	{field} {static} -WINDOW : Duration
+	{field} -commandsPerWindow : int
+	{field} -counters : Cache
+	{method} +tryAcquire ( discordUserId : String ) : boolean
+}
+
+
+class DiscordRegistrationService {
+	{field} -authenticationManager : AuthenticationManager
+	{field} {static} -log : Logger
+	{method} +register ( discordUserId : String , apiKey : String ) : Outcome
+}
+
+
+class DiscordRestClientAdapter {
+	{field} -applicationId : String
+	{field} -botToken : String
+	{field} -restClient : RestClient
+	{method} +editOriginal ( interactionToken : String , message : Message ) : void
+	{method} +followUp ( interactionToken : String , message : Message ) : void
+	{method} +registerCommands ( commands : List ) : void
+}
+
+
+class DiscordSecurityConfig {
+	{method} ~discordSecurityFilterChain ( http : HttpSecurity ) : SecurityFilterChain
+}
+
+
+class DiscordSecurityScope {
+	{method}  {static} +callAs ( authentication : Optional , work : Supplier ) : Object
+	{method}  {static} +clearingTaskDecorator () : TaskDecorator
+}
+
+
+class DiscordSessionRegistry {
+	{field} -sessions : Cache
+	{method} +find ( discordUserId : String ) : Optional
+	{method} +register ( discordUserId : String , authentication : Authentication ) : void
+	{method} +remove ( discordUserId : String ) : boolean
+	{method} +size () : long
+}
+
+
+class Draft {
+	{field} -change : Change
+	{field} -record : UUID
+	{method} +change () : Change
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +record () : UUID
+	{method} +toString () : String
+}
+
+
+class Ed25519SignatureVerifier {
+	{field} {static} -RAW_KEY_LENGTH : int
+	{field} {static} -X509_ED25519_PREFIX : byte[]
+	{field} -clock : Clock
+	{field} -maxTimestampAge : Duration
+	{field} -publicKey : PublicKey
+	{method}  {static} -decodePublicKey ( publicKeyHex : String ) : PublicKey
+	{method} -isFresh ( timestamp : String ) : boolean
+	{method}  {static} ~securityCall ( call : SecurityCall , failure : String ) : Object
+	{method} +verify ( signatureHex : String , timestamp : String , body : byte[] ) : boolean
+}
+
+
+class EditPage {
+	{field} -area : String
+	{field} -areaLabel : String
+	{field} -id : UUID
+	{field} -name : String
+	{field} -revision : String
+	{field} -saved : boolean
+	{method} +area () : String
+	{method} +areaLabel () : String
+	{method} +chrome () : Chrome
+	{method} +creating () : boolean
+	{method} +discardPath () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +inputs () : List
+	{method} +messages () : List
+	{method} +name () : String
+	{method} +path () : String
+	{method} +preview () : Preview
+	{method} +previewActive () : boolean
+	{method} +previewPath () : String
+	{method} +previewWindowPath () : String
+	{method} +revision () : String
+	{method} +saved () : boolean
+	{method} +toString () : String
+}
+
+
+class EditorRow {
+	{field} -displayName : String
+	{field} -id : UUID
+	{field} -problem : String
+	{field} -self : boolean
+	{field} -value : String
+	{method} +displayName () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +problem () : String
+	{method} +self () : boolean
+	{method} +toString () : String
+	{method} +value () : String
+}
+
+
+class EditorialApiErrors {
+	{field} {static} -ADMIN_API : String
+	{method} ~editorial ( failure : EditorialCatalogException ) : ResponseEntity
+	{method} +getOrder () : int
+	{method} ~mismatch ( failure : MethodArgumentTypeMismatchException ) : ResponseEntity
+	{method} ~missingRevision () : ResponseEntity
+	{method}  {static} -notFound ( response : HttpServletResponse ) : void
+	{method}  {static} ~problem ( status : HttpStatus , code : String , message : String , issues : List ) : ResponseEntity
+	{method} +resolveException ( request : HttpServletRequest , response : HttpServletResponse , handler : Object , failure : Exception ) : ModelAndView
+	{method}  {static} +status ( reason : Reason ) : HttpStatus
+	{method} ~unreadable () : ResponseEntity
+	{method}  {static} -write ( response : HttpServletResponse , status : HttpStatus , code : String , message : String ) : void
+}
+
+
+interface EditorialApiMapper {
+	{field} {static} +CHANGE : String
+	{field} {static} +RECORD : String
+	{field} {static} +RELATIONSHIPS : String
+	{field} {static} +VALUES : String
+	{method} +change ( body : Map ) : Change
+	{method}  {static} -change ( body : Map , prefix : String , issues : List ) : Change
+	{method}  {static} -delta ( field : String , delta : Object , issues : List ) : RelationDelta
+	{method} +draft ( body : Map ) : Draft
+	{method}  {static} -ids ( field : String , values : Object , issues : List ) : Set
+	{method} +kind ( kind : Kind ) : String
+	{method}  {static} -strings ( map : Map ) : Map
+	{method}  {abstract} +toDto ( editor : Editor ) : Editor
+	{method}  {abstract} +toDto ( field : Field ) : Field
+	{method}  {abstract} +toDto ( issue : Issue ) : Issue
+	{method}  {abstract} +toDto ( page : Page ) : Results
+	{method}  {abstract} +toDto ( record : Record ) : Record
+	{method}  {abstract} +toDto ( summary : Summary ) : Result
+	{method}  {abstract} +toEditorDtos ( editors : List ) : List
+	{method}  {abstract} +toFieldDtos ( fields : List ) : List
+	{method}  {abstract} +toIssueDtos ( issues : List ) : List
+	{method}  {static} -unknown ( body : Map , allowed : Set , prefix : String , issues : List ) : void
+}
+
+
+class EditorialApiMapperImpl {
+	{method} #summaryListToResultList ( list : List ) : List
+	{method} +toDto ( editor : Editor ) : Editor
+	{method} +toDto ( field : Field ) : Field
+	{method} +toDto ( issue : Issue ) : Issue
+	{method} +toDto ( page : Page ) : Results
+	{method} +toDto ( record : Record ) : Record
+	{method} +toDto ( summary : Summary ) : Result
+	{method} +toEditorDtos ( editors : List ) : List
+	{method} +toFieldDtos ( fields : List ) : List
+	{method} +toIssueDtos ( issues : List ) : List
+}
+
+
+class EditorialCatalogApiController {
+	{field} {static} +MEDIA_TYPE : String
+	{field} {static} -NO_STORE : CacheControl
+	{field} {static} -STRONG_ETAG : Pattern
+	{field} -catalog : EditorialCatalog
+	{method} +choices ( area : String , purpose : String , record : UUID , field : String , query : String , offset : int , limit : int ) : ResponseEntity
+	{method} +create ( area : String , body : Map ) : ResponseEntity
+	{method} +draft ( area : String , body : Map ) : ResponseEntity
+	{method} +fields ( area : String , record : UUID ) : ResponseEntity
+	{method}  {static} -purpose ( purpose : String ) : Purpose
+	{method} +read ( area : String , id : UUID ) : ResponseEntity
+	{method} -record ( record : Record ) : ResponseEntity
+	{method} +search ( area : String , query : String , offset : int , limit : int ) : ResponseEntity
+	{method} +update ( area : String , id : UUID , ifMatch : String , body : Map ) : ResponseEntity
+}
+
+
+class EditorialCatalogConfiguration {
+	{field} {static} -RESTRICTED : Map
+	{method} ~editorialCatalog ( sources : EditorialSources , permissions : ObjectProvider , actors : ObjectProvider , writer : EditorialCatalogWritePort , references : EditorialReferenceLookup , registry : ObjectProvider , relationships : EditorialRelationships , editorialTags : EditorialTags ) : EditorialCatalogService
+	{method} ~editorialDisplayNames ( actors : ObjectProvider , permissions : ObjectProvider , identities : EditorialIdentityPort , meters : MeterRegistry ) : EditorialDisplayNames
+	{method} ~editorialOperations ( editorialCatalog : EditorialCatalogService , editorialPreview : EditorialDraftPreview , meters : MeterRegistry ) : ObservedEditorialCatalog
+	{method} ~editorialPreview ( editorialCatalog : EditorialCatalogService , markupService : TorgMarkupService ) : EditorialDraftPreview
+	{method} ~editorialRelationships ( sources : EditorialSources , lookup : EditorialRelationshipLookup , writer : EditorialCatalogWritePort ) : EditorialRelationships
+	{method} ~editorialSources ( beans : ListableBeanFactory , publicationCatalogQuery : CatalogQuery , tagCatalogQuery : CatalogQuery , permissions : ObjectProvider ) : EditorialSources
+	{method} ~editorialTags ( tagCatalogQuery : CatalogQuery , entryTags : EntryTagPort ) : EditorialTags
+	{method}  {static} -grants ( permissions : ObjectProvider ) : EditorialPermissionsPort
+	{method}  {static} -restricted () : Map
+}
+
+
+class EditorialCatalogController {
+	{field} {static} -BASE : String
+	{field} {static} -CHOICES : int
+	{field} {static} -DENIED : String
+	{field} {static} -EDIT : String
+	{field} {static} -LINKS_FRAGMENT : String
+	{field} {static} -MODEL : String
+	{field} {static} -NOT_FOUND : String
+	{field} {static} -NO_STORE : String
+	{field} {static} -OPTIONS : String
+	{field} {static} -OPTIONS_FRAGMENT : String
+	{field} {static} -PREVIEW_FRAGMENT : String
+	{field} {static} -PREVIEW_WINDOW : String
+	{field} {static} -PROBLEM_FRAGMENT : String
+	{field} {static} -PUBLICATIONS : String
+	{field} {static} -RELATIONS : String
+	{field} {static} -RESULTS : int
+	{field} {static} -REVISION : Pattern
+	{field} {static} -UNAVAILABLE : String
+	{field} -catalog : EditorialCatalog
+	{field} -chromes : EditorialChrome
+	{field} -previews : EditorialPreview
+	{method} -assignable ( area : String , record : UUID ) : List
+	{method} -authoring ( area : String , fields : List ) : Authoring
+	{method} -chrome ( title : String , request : HttpServletRequest ) : Chrome
+	{method} -chrome ( title : String , area : String , request : HttpServletRequest ) : Chrome
+	{method} +create ( area : String , form : MultiValueMap , model : Model , request : HttpServletRequest , response : HttpServletResponse ) : String
+	{method} +creation ( area : String , model : Model , request : HttpServletRequest , response : HttpServletResponse ) : String
+	{method} -creationPage ( area : String , draft : MultiValueMap , messages : List , preview : Preview , request : HttpServletRequest ) : EditPage
+	{method} +edit ( area : String , id : UUID , saved : String , model : Model , request : HttpServletRequest , response : HttpServletResponse ) : String
+	{method} -failure ( failure : EditorialCatalogException , model : Model , request : HttpServletRequest , response : HttpServletResponse ) : String
+	{method} +home () : String
+	{method}  {static} -label ( area : String ) : String
+	{method} -label ( targetArea : String , value : String ) : Optional
+	{method} +linkChoices ( area : String , query : String , model : Model , response : HttpServletResponse ) : String
+	{method} +list ( area : String , query : String , offset : int , model : Model , request : HttpServletRequest , response : HttpServletResponse ) : String
+	{method} -lost ( failure : EditorialCatalogException , model : Model , request : HttpServletRequest , response : HttpServletResponse ) : String
+	{method} -notFound ( model : Model , request : HttpServletRequest , response : HttpServletResponse ) : String
+	{method}  {static} -offset ( submitted : String ) : int
+	{method}  {static} -option ( field : Field , choice : Summary ) : Option
+	{method} +options ( area : String , field : String , record : UUID , query : String , offset : String , model : Model , response : HttpServletResponse ) : String
+	{method} -page ( record : Record , revision : String , draft : MultiValueMap , messages : List , saved : boolean , preview : Preview , request : HttpServletRequest ) : EditPage
+	{method} +preview ( area : String , id : UUID , form : MultiValueMap , htmx : String , model : Model , request : HttpServletRequest , response : HttpServletResponse ) : String
+	{method} +previewCreation ( area : String , form : MultiValueMap , htmx : String , model : Model , request : HttpServletRequest , response : HttpServletResponse ) : String
+	{method} +previewCreationWindow ( area : String , form : MultiValueMap , model : Model , request : HttpServletRequest , response : HttpServletResponse ) : String
+	{method} +previewWindow ( area : String , id : UUID , form : MultiValueMap , model : Model , request : HttpServletRequest , response : HttpServletResponse ) : String
+	{method}  {static} -problems ( failure : EditorialCatalogException ) : List
+	{method}  {static} -publication ( choice : Summary ) : String
+	{method}  {static} -reference ( field : Field ) : boolean
+	{method}  {static} -remote ( area : String , field : String , record : UUID ) : String
+	{method} -render ( area : String , id : UUID , form : MultiValueMap , response : HttpServletResponse ) : Rendered
+	{method} -retry ( area : String , id : UUID , form : MultiValueMap , failure : EditorialCatalogException , exchange : Exchange ) : String
+	{method} +save ( area : String , id : UUID , form : MultiValueMap , model : Model , request : HttpServletRequest , response : HttpServletResponse ) : String
+	{method} +search ( area : String , id : UUID , form : MultiValueMap , model : Model , request : HttpServletRequest , response : HttpServletResponse ) : String
+	{method} +searchCreation ( area : String , form : MultiValueMap , model : Model , request : HttpServletRequest , response : HttpServletResponse ) : String
+	{method} -searches ( area : String , fields : List , record : UUID , draft : MultiValueMap ) : Map
+	{method}  {static} -singular ( area : String ) : String
+	{method} -sources ( area : String , fields : List , record : UUID ) : Map
+	{method}  {static} -status ( failure : EditorialCatalogException ) : HttpStatus
+	{method}  {static} -unavailable ( failure : EditorialCatalogException , fields : List ) : Preview
+	{method} -unavailable ( model : Model , request : HttpServletRequest , response : HttpServletResponse ) : String
+	{method} -window ( area : String , id : UUID , form : MultiValueMap , exchange : Exchange ) : String
+}
+
+
+class EditorialDisplayNameApiController {
+	{field} {static} -NO_STORE : CacheControl
+	{field} -names : EditorialDisplayNames
+	{method} +editors () : ResponseEntity
+	{method} +rename ( id : UUID , change : DisplayNameChange ) : ResponseEntity
+}
+
+
+class EditorialDisplayNameController {
+	{field} {static} -FIELD : String
+	{field} {static} -MODEL : String
+	{field} {static} -PATH : String
+	{field} {static} -TITLE : String
+	{field} {static} -VIEW : String
+	{field} -chromes : EditorialChrome
+	{field} -names : EditorialDisplayNames
+	{method} -chrome ( title : String , view : String , model : Model , request : HttpServletRequest ) : String
+	{method} +editors ( saved : String , model : Model , request : HttpServletRequest , response : HttpServletResponse ) : String
+	{method} -failure ( failure : EditorialCatalogException , model : Model , request : HttpServletRequest , response : HttpServletResponse ) : String
+	{method} -page ( rejected : Rejected , message : Message , request : HttpServletRequest ) : EditorsPage
+	{method} +rename ( id : UUID , displayName : String , model : Model , request : HttpServletRequest , response : HttpServletResponse ) : String
+	{method}  {static} -row ( editor : Editor , rejected : Rejected ) : EditorRow
+}
+
+
+class EditorialViews {
+}
+
+
+class EditorsPage {
+	{method} +chrome () : Chrome
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +message () : Message
+	{method} +others () : List
+	{method} +self () : EditorRow
+	{method} +toString () : String
+}
+
+
+class Embed {
+	{field} -color : Integer
+	{field} -description : String
+	{field} -title : String
+	{field} -url : String
+	{method} +characterCount () : int
+	{method} +color () : Integer
+	{method} +description () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +fields () : List
+	{method} +footer () : Footer
+	{method} +hashCode () : int
+	{method}  {static} -length ( value : String ) : int
+	{method} +title () : String
+	{method} +toString () : String
+	{method} +url () : String
+}
+
+
+class EntryTeaserDto {
+	{field} -id : UUID
+	{field} -name : String
+	{field} -type : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +name () : String
+	{method} +requiredProducts () : List
+	{method} +toString () : String
+	{method} +type () : String
+}
+
+
+interface EntryTeaserMapper {
+	{method}  {abstract} +toDto ( teaser : Teaser ) : EntryTeaserDto
+}
+
+
+class EntryTeaserMapperImpl {
+	{method} +toDto ( teaser : Teaser ) : EntryTeaserDto
+}
+
+
+class Field {
+	{field} -inline : boolean
+	{field} -name : String
+	{field} -value : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +inline () : boolean
+	{method} +name () : String
+	{method} +toString () : String
+	{method} +value () : String
+}
+
+
+class FieldProblem {
+	{field} -input : String
+	{field} -message : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +input () : String
+	{method} +message () : String
+	{method} +toString () : String
+}
+
+
+class FilterPanelViewModel {
+	{field} -actionPath : String
+	{field} -activeFacetCount : int
+	{field} -clearPublicationUrl : String
+	{field} -cosms : List
+	{field} -hasActiveFilters : boolean
+	{field} -publicationParam : String
+	{field} -searchQuery : String
+	{field} -sortDir : String
+	{field} -sortKey : String
+	{field} -tags : List
+	{method} +actionPath () : String
+	{method} +activeFacetCount () : int
+	{method} +clearPublicationUrl () : String
+	{method} +cosms () : List
+	{method}  {static} -countSelected ( options : List ) : int
+	{method}  {static} +countSelected ( cosms : List , groupingFacets : List , tags : List ) : int
+	{method} +equals ( o : Object ) : boolean
+	{method} +groupingFacets () : List
+	{method} +hasActiveFilters () : boolean
+	{method} +hasFacets () : boolean
+	{method} +hashCode () : int
+	{method} +publicationParam () : String
+	{method} +searchQuery () : String
+	{method} +sortDir () : String
+	{method} +sortKey () : String
+	{method} +tags () : List
+	{method} +toString () : String
+}
+
+
+class Footer {
+	{field} -text : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +text () : String
+	{method} +toString () : String
+}
+
+
+class GalleryImageViewModel {
+	{field} -altText : String
+	{field} -sourceLabel : String
+	{field} -url : String
+	{method} +altText () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +sourceLabel () : String
+	{method} +toString () : String
+	{method} +url () : String
+}
+
+
+class GallerySectionViewModel {
+	{field} -title : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +images () : List
+	{method} +title () : String
+	{method} +toString () : String
+}
+
+
+class GatedResourceController {
+	{field} {static} -BASE_PATH : String
+	{field} {static} -RELATIVE_PATH_PATTERN : Pattern
+	{field} {static} -SLUG_PATTERN : Pattern
+	{field} -callerProductsPort : CallerProductsPort
+	{method} +serveGatedAsset ( slug : String , relativePath : String ) : ResponseEntity
+}
+
+
+class GroupingFacetGroup {
+	{field} -dimension : GroupingDimension
+	{field} -label : String
+	{field} -options : List
+	{field} -queryParam : String
+	{method} +dimension () : GroupingDimension
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +label () : String
+	{method} +options () : List
+	{method} +queryParam () : String
+	{method} +toString () : String
+}
+
+
+class Hit {
+	{field} -id : UUID
+	{field} -name : String
+	{field} -path : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +name () : String
+	{method} +path () : String
+	{method} +toString () : String
+}
+
+
+class HomeViewModel {
+	{field} -unlockedPercent : int
+	{method} +categories () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +missingPublications () : List
+	{method} +nav () : NavContextViewModel
+	{method} +ownedPublications () : List
+	{method} +toString () : String
+	{method} +unlockedPercent () : int
+}
+
+
+class InMemoryUserNotificationStoreAdapter {
+	{field} {static} -DESTROYED_TOMBSTONE_CAPACITY : int
+	{field} -authenticatedChannels : Cache
+	{field} -clock : Clock
+	{field} -destroyedChannels : Cache
+	{field} -eventPublisher : ApplicationEventPublisher
+	{field} -queues : Cache
+	{field} -ttl : Duration
+	{method} +acknowledge ( channelId : String , notificationIds : Set ) : void
+	{method} +authenticatedChannels () : Set
+	{method} +clear ( channelId : String ) : void
+	{method} -cutoff () : Instant
+	{method} +enqueue ( channelId : String , notification : UserNotification ) : void
+	{method} -isDestroyed ( key : String ) : boolean
+	{method}  {static} -normalize ( channelId : String ) : String
+	{method} +pending ( channelId : String , limit : int ) : List
+	{method} +registerAuthenticatedChannel ( channelId : String ) : void
+}
+
+
+class Input {
+	{field} -choices : List
+	{field} -creatable : boolean
+	{field} -id : String
+	{field} -kind : String
+	{field} -label : String
+	{field} -locked : List
+	{field} -multiple : boolean
+	{field} -name : String
+	{field} -problems : List
+	{field} -remote : String
+	{field} -value : String
+	{field} -values : List
+	{method}  {static} +builder () : InputBuilder
+	{method} +choices () : List
+	{method} +columns () : List
+	{method} +creatable () : boolean
+	{method} +describedBy ( others : String ) : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : String
+	{method} +invalid () : boolean
+	{method} +kind () : String
+	{method} +label () : String
+	{method} +links () : List
+	{method} +locked () : List
+	{method} +markers () : List
+	{method} +multiple () : boolean
+	{method} +name () : String
+	{method} +options () : List
+	{method} +problemId () : String
+	{method} +problems () : List
+	{method} +relation () : Relation
+	{method} +remote () : String
+	{method} +rows () : List
+	{method} +toBuilder () : InputBuilder
+	{method} +toString () : String
+	{method} +value () : String
+	{method} +values () : List
+}
+
+
+class InputBuilder {
+	{field} -choices : List
+	{field} -creatable : boolean
+	{field} -id : String
+	{field} -kind : String
+	{field} -label : String
+	{field} -locked : List
+	{field} -multiple : boolean
+	{field} -name : String
+	{field} -problems : List
+	{field} -remote : String
+	{field} -value : String
+	{field} -values : List
+	{method} +build () : Input
+	{method} +choices ( choices : List ) : InputBuilder
+	{method} +columns ( columns : List ) : InputBuilder
+	{method} +creatable ( creatable : boolean ) : InputBuilder
+	{method} +id ( id : String ) : InputBuilder
+	{method} +kind ( kind : String ) : InputBuilder
+	{method} +label ( label : String ) : InputBuilder
+	{method} +links ( links : List ) : InputBuilder
+	{method} +locked ( locked : List ) : InputBuilder
+	{method} +markers ( markers : List ) : InputBuilder
+	{method} +multiple ( multiple : boolean ) : InputBuilder
+	{method} +name ( name : String ) : InputBuilder
+	{method} +options ( options : List ) : InputBuilder
+	{method} +problems ( problems : List ) : InputBuilder
+	{method} +relation ( relation : Relation ) : InputBuilder
+	{method} +remote ( remote : String ) : InputBuilder
+	{method} +rows ( rows : List ) : InputBuilder
+	{method} +toString () : String
+	{method} +value ( value : String ) : InputBuilder
+	{method} +values ( values : List ) : InputBuilder
+}
+
+
+class InteractionResponse {
+	{field} {static} +AUTOCOMPLETE_RESULT : int
+	{field} {static} +DEFERRED_MESSAGE : int
+	{field} {static} +MESSAGE : int
+	{field} {static} +MODAL : int
+	{field} {static} +PONG : int
+	{field} -data : Object
+	{field} -type : int
+	{method}  {static} +autocomplete ( choices : List ) : InteractionResponse
+	{method} +data () : Object
+	{method}  {static} +deferred ( ephemeral : boolean ) : InteractionResponse
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method}  {static} +message ( message : Message ) : InteractionResponse
+	{method}  {static} +modal ( modal : Modal ) : InteractionResponse
+	{method}  {static} +pong () : InteractionResponse
+	{method} +toString () : String
+	{method} +type () : int
+}
+
+
+class InvalidKey {
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+class ItemController {
+	{field} {static} +MEDIA_TYPE : String
+	{field} -catalogQuery : RestrictedCatalogQuery
+	{method} +getById ( id : UUID ) : ResponseEntity
+	{method} +list ( cosm : String ) : List
+}
+
+
+class ItemDetailDto {
+	{field} -additionalFeatures : String
+	{field} -ammo : String
+	{field} -axiomMagic : String
+	{field} -axiomTech : String
+	{field} -bonus : String
+	{field} -clearanceLevel : ClearanceLevel
+	{field} -features : String
+	{field} -id : UUID
+	{field} -name : String
+	{field} -priceInfluence : Integer
+	{field} -priceMoney : Long
+	{field} -range : String
+	{field} -text : String
+	{field} -type : String
+	{method} +additionalFeatures () : String
+	{method} +ammo () : String
+	{method} +axiomMagic () : String
+	{method} +axiomTech () : String
+	{method} +bonus () : String
+	{method} +clearanceLevel () : ClearanceLevel
+	{method} +cosm () : CosmRefDto
+	{method} +equals ( o : Object ) : boolean
+	{method} +features () : String
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +name () : String
+	{method} +priceInfluence () : Integer
+	{method} +priceMoney () : Long
+	{method} +publications () : List
+	{method} +range () : String
+	{method} +text () : String
+	{method} +toString () : String
+	{method} +type () : String
+}
+
+
+interface ItemMapper {
+	{method}  {abstract} +toDetail ( item : Item , censor : Censor ) : ItemDetailDto
+	{method}  {abstract} +toSummary ( item : Item ) : ItemSummaryDto
+}
+
+
+class ItemMapperImpl {
+	{method} #clearanceLevelToClearanceLevel ( clearanceLevel : ClearanceLevel ) : ClearanceLevel
+	{method} #clearanceLevelToClearanceLevel1 ( clearanceLevel : ClearanceLevel , censor : Censor ) : ClearanceLevel
+	{method} +toDetail ( item : Item , censor : Censor ) : ItemDetailDto
+	{method} +toSummary ( item : Item ) : ItemSummaryDto
+}
+
+
+class ItemSummaryDto {
+	{field} -clearanceLevel : ClearanceLevel
+	{field} -id : UUID
+	{field} -name : String
+	{method} +clearanceLevel () : ClearanceLevel
+	{method} +cosm () : CosmRefDto
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +name () : String
+	{method} +publications () : List
+	{method} +toString () : String
+}
+
+
+interface Job {
+	{method}  {abstract} +execute ( arguments : ApplicationArguments ) : int
+}
+
+
+class K8sManagementSecurityConfig {
+	{method} +k8sManagementSecurityFilterChain ( http : HttpSecurity , managementPort : int ) : SecurityFilterChain
+}
+
+
+enum Kind {
+	{field} +ABSENT
+	{field} +ENTRY
+	{field} +TEASER
+}
+
+
+class LibrarySyncConfiguration {
+	{method} +librarySyncRegistry ( properties : LibrarySyncProperties , publisher : ApplicationEventPublisher ) : LibrarySyncRegistry
+	{method} +localClusterEventPublisher ( publisher : ApplicationEventPublisher ) : ClusterEventPort
+}
+
+
+class LibrarySyncRuntimeConfiguration {
+	{method} +librarySyncMetrics ( meterRegistry : ObjectProvider , properties : LibrarySyncProperties ) : LibrarySyncMetrics
+	{method} +librarySyncSupport ( clusterEvents : ClusterEventPort , registry : LibrarySyncRegistry , properties : LibrarySyncProperties , scheduler : TaskScheduler , metrics : LibrarySyncMetrics ) : LibrarySyncSupport
+	{method} +librarySyncWatchdog ( support : LibrarySyncSupport ) : LibrarySyncWatchdog
+}
+
+
+class LibrarySyncStatusListener {
+	{method} +onRunChanged ( change : LibrarySyncRunChanged ) : void
+}
+
+
+class LinkedEntryViewModel {
+	{field} -detailPath : String
+	{field} -name : String
+	{field} -targetArea : CatalogArea
+	{method} +detailPath () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +name () : String
+	{method} +targetArea () : CatalogArea
+	{method} +toString () : String
+}
+
+
+class Links {
+	{field} -more : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +more () : boolean
+	{method} +options () : List
+	{method} +toString () : String
+}
+
+
+class ListPage {
+	{field} -area : String
+	{field} -areaLabel : String
+	{field} -nextPath : String
+	{field} -query : String
+	{method} +area () : String
+	{method} +areaLabel () : String
+	{method} +chrome () : Chrome
+	{method} +createPath () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +hits () : List
+	{method} +nextPath () : String
+	{method} +query () : String
+	{method} +toString () : String
+}
+
+
+class LocalClusterEventPublisher {
+	{field} -publisher : ApplicationEventPublisher
+	{method} +publish ( event : ClusterEvent ) : void
+}
+
+
+class LogoutTimingFilter {
+	{field} {static} +PAGE_METER : String
+	{field} -meterRegistry : MeterRegistry
+	{method} #doFilterInternal ( request : HttpServletRequest , response : HttpServletResponse , filterChain : FilterChain ) : void
+	{method}  {static} -isLogoutSubmission ( request : HttpServletRequest ) : boolean
+}
+
+
+class Member {
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+	{method} +user () : User
+}
+
+
+class Message {
+	{field} -content : String
+	{field} -flags : Integer
+	{method} +allowedMentions () : AllowedMentions
+	{method} +content () : String
+	{method} +embeds () : List
+	{method}  {static} +embeds ( content : String , embeds : List , ephemeral : boolean ) : Message
+	{method} +ephemeral () : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +flags () : Integer
+	{method} +hashCode () : int
+	{method}  {static} +text ( content : String , ephemeral : boolean ) : Message
+	{method} +toString () : String
+}
+
+
+class Message {
+	{field} -details : List
+	{field} -level : String
+	{field} -text : String
+	{method} +details () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +level () : String
+	{method} +text () : String
+	{method} +toString () : String
+}
+
+
+class MicrometerLibrarySyncMetrics {
+	{field} {static} +ACTIVE : String
+	{field} {static} +ENDED : String
+	{field} {static} -REASONS : List
+	{field} {static} +RESTARTED : String
+	{field} -active : AtomicInteger
+	{field} -ended : Map
+	{field} -replicaId : String
+	{field} -restarted : Counter
+	{method} +ended ( reason : String ) : void
+	{method} +onRunChanged ( change : LibrarySyncRunChanged ) : void
+	{method} +restarted () : void
+	{method} +workerStarted () : void
+	{method} +workerStopped () : void
+}
+
+
+class MiracleController {
+	{field} -catalogQuery : RestrictedCatalogQuery
+	{method} +getById ( id : UUID ) : ResponseEntity
+	{method} +list () : List
+}
+
+
+class MiracleDetailDto {
+	{field} -axiom : String
+	{field} -castingTime : String
+	{field} -clearanceLevel : ClearanceLevel
+	{field} -duration : String
+	{field} -id : UUID
+	{field} -name : String
+	{field} -range : String
+	{field} -requiredSkills : Map
+	{field} -text : String
+	{method} +axiom () : String
+	{method} +castingTime () : String
+	{method} +clearanceLevel () : ClearanceLevel
+	{method} +dn () : DifficultyNumberDto
+	{method} +duration () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +name () : String
+	{method} +publications () : List
+	{method} +range () : String
+	{method} +requiredSkills () : Map
+	{method} +text () : String
+	{method} +toString () : String
+}
+
+
+class MiracleListController {
+	{field} -catalogQuery : RestrictedCatalogQuery
+	{method} +getById ( id : UUID ) : ResponseEntity
+	{method} +list ( cosm : String ) : List
+}
+
+
+class MiracleListDetailDto {
+	{field} -clearanceLevel : ClearanceLevel
+	{field} -disableIf : String
+	{field} -id : UUID
+	{field} -miracles : List
+	{field} -name : String
+	{field} -notes : String
+	{field} -text : String
+	{field} -unlockingPerk : String
+	{method} +clearanceLevel () : ClearanceLevel
+	{method} +cosm () : CosmRefDto
+	{method} +disableIf () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +miracles () : List
+	{method} +name () : String
+	{method} +notes () : String
+	{method} +publications () : List
+	{method} +text () : String
+	{method} +toString () : String
+	{method} +unlockingPerk () : String
+}
+
+
+interface MiracleListMapper {
+	{method}  {abstract} +toDetail ( miracleList : MiracleList , censor : Censor ) : MiracleListDetailDto
+	{method}  {abstract} +toSummary ( miracleList : MiracleList ) : MiracleListSummaryDto
+}
+
+
+class MiracleListMapperImpl {
+	{method} #clearanceLevelToClearanceLevel ( clearanceLevel : ClearanceLevel ) : ClearanceLevel
+	{method} #clearanceLevelToClearanceLevel1 ( clearanceLevel : ClearanceLevel , censor : Censor ) : ClearanceLevel
+	{method} +toDetail ( miracleList : MiracleList , censor : Censor ) : MiracleListDetailDto
+	{method} +toSummary ( miracleList : MiracleList ) : MiracleListSummaryDto
+}
+
+
+class MiracleListSummaryDto {
+	{field} -clearanceLevel : ClearanceLevel
+	{field} -id : UUID
+	{field} -name : String
+	{method} +clearanceLevel () : ClearanceLevel
+	{method} +cosm () : CosmRefDto
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +name () : String
+	{method} +publications () : List
+	{method} +toString () : String
+}
+
+
+interface MiracleMapper {
+	{method}  {abstract} +toDetail ( miracle : Miracle , censor : Censor ) : MiracleDetailDto
+	{method}  {abstract} +toSummary ( miracle : Miracle ) : MiracleSummaryDto
+}
+
+
+class MiracleMapperImpl {
+	{method} #clearanceLevelToClearanceLevel ( clearanceLevel : ClearanceLevel ) : ClearanceLevel
+	{method} #clearanceLevelToClearanceLevel1 ( clearanceLevel : ClearanceLevel , censor : Censor ) : ClearanceLevel
+	{method} +toDetail ( miracle : Miracle , censor : Censor ) : MiracleDetailDto
+	{method} +toSummary ( miracle : Miracle ) : MiracleSummaryDto
+}
+
+
+class MiracleSummaryDto {
+	{field} -clearanceLevel : ClearanceLevel
+	{field} -id : UUID
+	{field} -name : String
+	{method} +clearanceLevel () : ClearanceLevel
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +name () : String
+	{method} +publications () : List
+	{method} +toString () : String
+}
+
+
+class Modal {
+	{field} -customId : String
+	{field} -title : String
+	{method} +components () : List
+	{method} +customId () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +title () : String
+	{method} +toString () : String
+}
+
+
+class ModalRow {
+	{field} -type : int
+	{method} +components () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method}  {static} +of ( input : TextInput ) : ModalRow
+	{method} +toString () : String
+	{method} +type () : int
+}
+
+
+class NavContextViewModel {
+	{field} -activeArea : CatalogArea
+	{field} -authStatusTag : String
+	{field} -signedIn : boolean
+	{method} +activeArea () : CatalogArea
+	{method} +authStatusTag () : String
+	{method}  {static} +create ( activeArea : CatalogArea , signedIn : boolean ) : NavContextViewModel
+	{method} +csrf () : CsrfViewModel
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +isSectionActive ( section : NavigationSection ) : boolean
+	{method} +sections () : List
+	{method} +signedIn () : boolean
+	{method} +toString () : String
+	{method} +toastRegion () : ToastRegionViewModel
+	{method} +withCsrf ( resolvedCsrf : CsrfViewModel ) : NavContextViewModel
+	{method} +withToastRegion ( resolvedRegion : ToastRegionViewModel ) : NavContextViewModel
+}
+
+
+class NavSectionGroup {
+	{field} -areas : List
+	{field} -section : NavigationSection
+	{method} +areas () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +section () : NavigationSection
+	{method} +toString () : String
+}
+
+
+class NotFoundViewModel {
+	{field} -message : String
+	{field} -title : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +message () : String
+	{method} +nav () : NavContextViewModel
+	{method} +title () : String
+	{method} +toString () : String
+}
+
+
+class NotificationChannelCleared {
+	{field} -channelId : String
+	{method} +channelId () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+class NotificationChannelRegistered {
+	{field} -channelId : String
+	{method} +channelId () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+class NotificationConfiguration {
+	{field} {static} -DEFAULT_SYNC_CORE_THREADS : int
+	{field} {static} -DEFAULT_SYNC_QUEUE_CAPACITY : int
+	{method} +driveThruLibrarySynchronizer ( driveThruRPGService : DriveThruRPGService , catalogReferenceQuery : CatalogReferenceQuery , syncExecutor : TaskExecutor , eventPublisher : ApplicationEventPublisher , observationRegistry : ObjectProvider , libraryLoadCoordinator : ObjectProvider , support : LibrarySyncSupport ) : DriveThruLibrarySynchronizer
+	{method} +drivethruSyncExecutor ( coreSize : int , queueCapacity : int ) : ThreadPoolTaskExecutor
+	{method} +drivethruSyncScheduler () : ThreadPoolTaskScheduler
+	{method} +librarySyncStatusListener ( sseBroadcaster : SseNotificationBroadcaster ) : LibrarySyncStatusListener
+	{method} +notificationEventBridge ( notificationCommand : UserNotificationCommand ) : NotificationEventBridge
+	{method} +notificationSessionListener ( storePort : UserNotificationStorePort , sseBroadcaster : SseNotificationBroadcaster ) : NotificationSessionListener
+	{method} +sseNotificationBroadcaster ( notificationQuery : UserNotificationQuery , toastMapper : ToastViewModelMapper , templateEngine : TemplateEngine , sseTimeout : Duration ) : SseNotificationBroadcaster
+	{method} +userNotificationService ( storePort : UserNotificationStorePort ) : UserNotificationService
+	{method} +userNotificationStorePort ( eventPublisher : ApplicationEventPublisher , clusterEvents : ClusterEventPort , ttl : Duration , syncProperties : LibrarySyncProperties ) : ReplicatingUserNotificationStore
+	{method} +webNotificationSupport ( notificationQuery : UserNotificationQuery , storePort : UserNotificationStorePort , toastMapper : ToastViewModelMapper , sseBroadcaster : SseNotificationBroadcaster ) : WebNotificationSupport
+	{method}  {static} ~withoutSecurityContext ( propagating : TaskDecorator ) : TaskDecorator
+}
+
+
+class NotificationEnqueued {
+	{field} -channelId : String
+	{field} -notification : UserNotification
+	{method} +channelId () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +notification () : UserNotification
+	{method} +toString () : String
+}
+
+
+class NotificationEventBridge {
+	{field} -notificationCommand : UserNotificationCommand
+	{method} +onNotificationRequested ( event : UserNotificationRequested ) : void
+}
+
+
+class NotificationSessionListener {
+	{field} -storePort : UserNotificationStorePort
+	{method} +cleanupSession ( session : HttpSession ) : void
+	{method} +sessionDestroyed ( event : HttpSessionEvent ) : void
+}
+
+
+enum NotificationSurface {
+	{field} +ADMIN
+	{field} +CODEX
+}
+
+
+class NotificationsAcknowledged {
+	{field} -channelId : String
+	{field} -notificationIds : Set
+	{method} +channelId () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +notificationIds () : Set
+	{method} +toString () : String
+}
+
+
+class Option {
+	{field} -checked : boolean
+	{field} -label : String
+	{field} -value : String
+	{method} +checked () : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +label () : String
+	{method} +toString () : String
+	{method} +value () : String
+}
+
+
+class Option {
+	{field} -focused : Boolean
+	{field} -name : String
+	{field} -type : int
+	{field} -value : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +focused () : Boolean
+	{method} +hashCode () : int
+	{method} +name () : String
+	{method} +options () : List
+	{method} +toString () : String
+	{method} +type () : int
+	{method} +value () : String
+}
+
+
+class Options {
+	{field} -nextOffset : Integer
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +nextOffset () : Integer
+	{method} +options () : List
+	{method} +toString () : String
+}
+
+
+interface Outcome {
+}
+
+
+class PageLink {
+	{field} -current : boolean
+	{field} -number : int
+	{field} -url : String
+	{method} +current () : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +number () : int
+	{method} +toString () : String
+	{method} +url () : String
+}
+
+
+class PaginationViewModel {
+	{field} -actionPath : String
+	{field} -firstUrl : String
+	{field} -from : int
+	{field} -lastUrl : String
+	{field} -nextUrl : String
+	{field} -page : int
+	{field} -previousUrl : String
+	{field} -to : int
+	{field} -total : int
+	{field} -totalPages : int
+	{method} +actionPath () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +firstUrl () : String
+	{method} +from () : int
+	{method} +hashCode () : int
+	{method} +lastUrl () : String
+	{method} +nextUrl () : String
+	{method} +page () : int
+	{method} +pageLinks () : List
+	{method} +previousUrl () : String
+	{method} +sizeOptions () : List
+	{method} +stateParams () : List
+	{method} +to () : int
+	{method} +toString () : String
+	{method} +total () : int
+	{method} +totalPages () : int
+}
+
+
+class PerkController {
+	{field} -catalogQuery : RestrictedCatalogQuery
+	{method} +getById ( id : UUID ) : ResponseEntity
+	{method} +list ( cosm : String ) : List
+}
+
+
+class PerkDetailDto {
+	{field} -clearanceLevel : ClearanceLevel
+	{field} -contradiction : boolean
+	{field} -group : String
+	{field} -id : UUID
+	{field} -name : String
+	{field} -prerequisites : String
+	{field} -text : String
+	{method} +clearanceLevel () : ClearanceLevel
+	{method} +contradiction () : boolean
+	{method} +cosm () : CosmRefDto
+	{method} +equals ( o : Object ) : boolean
+	{method} +group () : String
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +name () : String
+	{method} +prerequisites () : String
+	{method} +publications () : List
+	{method} +text () : String
+	{method} +toString () : String
+}
+
+
+class PerkGroupController {
+	{field} -catalogQuery : RestrictedCatalogQuery
+	{method} +getById ( id : UUID ) : ResponseEntity
+	{method} +list () : List
+}
+
+
+class PerkGroupDetailDto {
+	{field} -clearanceLevel : ClearanceLevel
+	{field} -id : UUID
+	{field} -infos : String
+	{field} -name : String
+	{field} -text : String
+	{method} +clearanceLevel () : ClearanceLevel
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +infos () : String
+	{method} +name () : String
+	{method} +publications () : List
+	{method} +text () : String
+	{method} +toString () : String
+}
+
+
+interface PerkGroupMapper {
+	{method}  {abstract} +toDetail ( perkGroup : PerkGroup , censor : Censor ) : PerkGroupDetailDto
+	{method}  {abstract} +toSummary ( perkGroup : PerkGroup ) : PerkGroupSummaryDto
+}
+
+
+class PerkGroupMapperImpl {
+	{method} #clearanceLevelToClearanceLevel ( clearanceLevel : ClearanceLevel ) : ClearanceLevel
+	{method} #clearanceLevelToClearanceLevel1 ( clearanceLevel : ClearanceLevel , censor : Censor ) : ClearanceLevel
+	{method} +toDetail ( perkGroup : PerkGroup , censor : Censor ) : PerkGroupDetailDto
+	{method} +toSummary ( perkGroup : PerkGroup ) : PerkGroupSummaryDto
+}
+
+
+class PerkGroupSummaryDto {
+	{field} -clearanceLevel : ClearanceLevel
+	{field} -id : UUID
+	{field} -name : String
+	{method} +clearanceLevel () : ClearanceLevel
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +name () : String
+	{method} +publications () : List
+	{method} +toString () : String
+}
+
+
+interface PerkMapper {
+	{method}  {abstract} +toDetail ( perk : Perk , censor : Censor ) : PerkDetailDto
+	{method}  {abstract} +toSummary ( perk : Perk ) : PerkSummaryDto
+}
+
+
+class PerkMapperImpl {
+	{method} #clearanceLevelToClearanceLevel ( clearanceLevel : ClearanceLevel ) : ClearanceLevel
+	{method} #clearanceLevelToClearanceLevel1 ( clearanceLevel : ClearanceLevel , censor : Censor ) : ClearanceLevel
+	{method} +toDetail ( perk : Perk , censor : Censor ) : PerkDetailDto
+	{method} +toSummary ( perk : Perk ) : PerkSummaryDto
+}
+
+
+class PerkSummaryDto {
+	{field} -clearanceLevel : ClearanceLevel
+	{field} -id : UUID
+	{field} -name : String
+	{method} +clearanceLevel () : ClearanceLevel
+	{method} +cosm () : CosmRefDto
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +name () : String
+	{method} +publications () : List
+	{method} +toString () : String
+}
+
+
+class PowerController {
+	{field} -catalogQuery : RestrictedCatalogQuery
+	{method} +getById ( id : UUID ) : ResponseEntity
+	{method} +list () : List
+}
+
+
+class PowerDetailDto {
+	{field} -axiom : String
+	{field} -castingTime : String
+	{field} -clearanceLevel : ClearanceLevel
+	{field} -duration : String
+	{field} -enhancements : String
+	{field} -id : UUID
+	{field} -limitations : String
+	{field} -name : String
+	{field} -range : String
+	{field} -requiredSkills : Map
+	{field} -text : String
+	{method} +axiom () : String
+	{method} +castingTime () : String
+	{method} +clearanceLevel () : ClearanceLevel
+	{method} +dn () : DifficultyNumberDto
+	{method} +duration () : String
+	{method} +enhancements () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +limitations () : String
+	{method} +name () : String
+	{method} +publications () : List
+	{method} +range () : String
+	{method} +requiredSkills () : Map
+	{method} +text () : String
+	{method} +toString () : String
+}
+
+
+class PowerListController {
+	{field} -catalogQuery : RestrictedCatalogQuery
+	{method} +getById ( id : UUID ) : ResponseEntity
+	{method} +list ( cosm : String ) : List
+}
+
+
+class PowerListDetailDto {
+	{field} -clearanceLevel : ClearanceLevel
+	{field} -disableIf : String
+	{field} -id : UUID
+	{field} -name : String
+	{field} -notes : String
+	{field} -powers : List
+	{field} -text : String
+	{field} -unlockingPerk : String
+	{method} +clearanceLevel () : ClearanceLevel
+	{method} +cosm () : CosmRefDto
+	{method} +disableIf () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +name () : String
+	{method} +notes () : String
+	{method} +powers () : List
+	{method} +publications () : List
+	{method} +text () : String
+	{method} +toString () : String
+	{method} +unlockingPerk () : String
+}
+
+
+interface PowerListMapper {
+	{method}  {abstract} +toDetail ( powerList : PowerList , censor : Censor ) : PowerListDetailDto
+	{method}  {abstract} +toSummary ( powerList : PowerList ) : PowerListSummaryDto
+}
+
+
+class PowerListMapperImpl {
+	{method} #clearanceLevelToClearanceLevel ( clearanceLevel : ClearanceLevel ) : ClearanceLevel
+	{method} #clearanceLevelToClearanceLevel1 ( clearanceLevel : ClearanceLevel , censor : Censor ) : ClearanceLevel
+	{method} +toDetail ( powerList : PowerList , censor : Censor ) : PowerListDetailDto
+	{method} +toSummary ( powerList : PowerList ) : PowerListSummaryDto
+}
+
+
+class PowerListSummaryDto {
+	{field} -clearanceLevel : ClearanceLevel
+	{field} -id : UUID
+	{field} -name : String
+	{method} +clearanceLevel () : ClearanceLevel
+	{method} +cosm () : CosmRefDto
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +name () : String
+	{method} +publications () : List
+	{method} +toString () : String
+}
+
+
+interface PowerMapper {
+	{method}  {abstract} +toDetail ( power : Power , censor : Censor ) : PowerDetailDto
+	{method}  {abstract} +toSummary ( power : Power ) : PowerSummaryDto
+}
+
+
+class PowerMapperImpl {
+	{method} #clearanceLevelToClearanceLevel ( clearanceLevel : ClearanceLevel ) : ClearanceLevel
+	{method} #clearanceLevelToClearanceLevel1 ( clearanceLevel : ClearanceLevel , censor : Censor ) : ClearanceLevel
+	{method} +toDetail ( power : Power , censor : Censor ) : PowerDetailDto
+	{method} +toSummary ( power : Power ) : PowerSummaryDto
+}
+
+
+class PowerSummaryDto {
+	{field} -clearanceLevel : ClearanceLevel
+	{field} -id : UUID
+	{field} -name : String
+	{method} +clearanceLevel () : ClearanceLevel
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +name () : String
+	{method} +publications () : List
+	{method} +toString () : String
+}
+
+
+class Preview {
+	{field} -problems : List
+	{field} -products : List
+	{field} -visibility : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +fields () : List
+	{method} +hashCode () : int
+	{method} +ownerships () : List
+	{method} +problems () : List
+	{method} +products () : List
+	{method} +sections () : List
+	{method} +toString () : String
+	{method}  {static} +unavailable ( problems : List , fields : List ) : Preview
+	{method} +visibility () : String
+}
+
+
+class PreviewWindow {
+	{method} +chrome () : Chrome
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +preview () : Preview
+	{method} +toString () : String
+}
+
+
+class ProductOwnershipResolver {
+	{field} {static} -ROLE_PREFIX : String
+	{method} +current () : OwnedProducts
+	{method} +resolve () : Set
+}
+
+
+class PublicationCard {
+	{field} -codexId : String
+	{field} -coverUrl : String
+	{field} -detailPath : String
+	{field} -name : String
+	{field} -owned : boolean
+	{field} -publisher : String
+	{field} -storeUrl : String
+	{field} -thirdParty : boolean
+	{method} +codexId () : String
+	{method} +coverUrl () : String
+	{method} +detailPath () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +logoAlt () : String
+	{method} +logoClass () : String
+	{method} +name () : String
+	{method} +owned () : boolean
+	{method} +publisher () : String
+	{method} +storeUrl () : String
+	{method} +thirdParty () : boolean
+	{method} +thumbnail () : PublicationThumbnailViewModel
+	{method} +thumbnailFallbackUrl () : String
+	{method} +thumbnailUrl () : String
+	{method} +toString () : String
+}
+
+
+class PublicationContentTile {
+	{field} -area : CatalogArea
+	{field} -ariaLabel : String
+	{field} -count : int
+	{field} -href : String
+	{method} +area () : CatalogArea
+	{method} +ariaLabel () : String
+	{method} +count () : int
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +href () : String
+	{method} +toString () : String
+}
+
+
+class PublicationController {
+	{field} -catalogQuery : CatalogQuery
+	{method} +getById ( id : UUID ) : ResponseEntity
+	{method} +list () : List
+}
+
+
+class PublicationDeckGroupViewModel {
+	{field} -typeLabel : String
+	{method} +decks () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+	{method} +typeLabel () : String
+}
+
+
+class PublicationDeckLinkViewModel {
+	{field} -cardCount : int
+	{field} -deckName : String
+	{field} -deckSlug : String
+	{field} -detailPath : String
+	{method} +cardCount () : int
+	{method} +deckName () : String
+	{method} +deckSlug () : String
+	{method} +detailPath () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+class PublicationDetailDto {
+	{field} -codexId : String
+	{field} -coverURL : String
+	{field} -id : UUID
+	{field} -name : String
+	{field} -primaryProductId : int
+	{field} -productIds : Set
+	{field} -thirdParty : String
+	{method} +codexId () : String
+	{method} +coverURL () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +name () : String
+	{method} +primaryProductId () : int
+	{method} +productIds () : Set
+	{method} +thirdParty () : String
+	{method} +toString () : String
+}
+
+
+class PublicationFilterStatus {
+	{field} -displayName : String
+	{field} -unavailable : boolean
+	{method} +displayName () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+	{method} +unavailable () : boolean
+}
+
+
+class PublicationLinkViewModel {
+	{field} -codexId : String
+	{field} -detailPath : String
+	{field} -name : String
+	{field} -storeUrl : String
+	{method} +codexId () : String
+	{method} +detailPath () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +name () : String
+	{method} +storeUrl () : String
+	{method} +toString () : String
+}
+
+
+interface PublicationMapper {
+	{method}  {abstract} +toDetail ( publication : Publication ) : PublicationDetailDto
+	{method}  {abstract} +toSummary ( publication : Publication ) : PublicationSummaryDto
+}
+
+
+class PublicationMapperImpl {
+	{method} +toDetail ( publication : Publication ) : PublicationDetailDto
+	{method} +toSummary ( publication : Publication ) : PublicationSummaryDto
+}
+
+
+class PublicationRefDto {
+	{field} -id : UUID
+	{field} -title : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +title () : String
+	{method} +toString () : String
+}
+
+
+class PublicationSummaryDto {
+	{field} -codexId : String
+	{field} -id : UUID
+	{field} -name : String
+	{method} +codexId () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +name () : String
+	{method} +toString () : String
+}
+
+
+class PublicationThumbnailViewModel {
+	{field} -fallbackUrl : String
+	{field} -url : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +fallbackUrl () : String
+	{method} +hashCode () : int
+	{method} +toString () : String
+	{method} +url () : String
+}
+
+
+class QueryParam {
+	{field} -name : String
+	{field} -value : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +name () : String
+	{method} +toString () : String
+	{method} +value () : String
+}
+
+
+class RaceController {
+	{field} -catalogQuery : RestrictedCatalogQuery
+	{method} +getById ( id : UUID ) : ResponseEntity
+	{method} +list () : List
+}
+
+
+class RaceDetailDto {
+	{field} -abilities : String
+	{field} -attributeLimits : Map
+	{field} -clearanceLevel : ClearanceLevel
+	{field} -id : UUID
+	{field} -major : boolean
+	{field} -name : String
+	{field} -perkText : String
+	{field} -text : String
+	{method} +abilities () : String
+	{method} +attributeLimits () : Map
+	{method} +clearanceLevel () : ClearanceLevel
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +major () : boolean
+	{method} +name () : String
+	{method} +perkText () : String
+	{method} +publications () : List
+	{method} +text () : String
+	{method} +toString () : String
+}
+
+
+interface RaceMapper {
+	{method}  {abstract} +toDetail ( race : Race , censor : Censor ) : RaceDetailDto
+	{method}  {abstract} +toSummary ( race : Race ) : RaceSummaryDto
+}
+
+
+class RaceMapperImpl {
+	{method} #clearanceLevelToClearanceLevel ( clearanceLevel : ClearanceLevel ) : ClearanceLevel
+	{method} #clearanceLevelToClearanceLevel1 ( clearanceLevel : ClearanceLevel , censor : Censor ) : ClearanceLevel
+	{method} +toDetail ( race : Race , censor : Censor ) : RaceDetailDto
+	{method} +toSummary ( race : Race ) : RaceSummaryDto
+}
+
+
+class RaceSummaryDto {
+	{field} -clearanceLevel : ClearanceLevel
+	{field} -id : UUID
+	{field} -name : String
+	{method} +clearanceLevel () : ClearanceLevel
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +name () : String
+	{method} +publications () : List
+	{method} +toString () : String
+}
+
+
+class RedisSessionSource {
+	{field} {static} -ATTRIBUTE_PREFIX : String
+	{field} {static} -EXPIRES_PREFIX : String
+	{field} {static} -SCAN_BATCH : int
+	{field} {static} ~SESSION_KEY_PATTERN : String
+	{field} -clock : Clock
+	{field} -connectionFactory : RedisConnectionFactory
+	{field} -editorialField : byte[]
+	{field} {static} -log : Logger
+	{field} -readerField : byte[]
+	{field} -refreshInterval : Duration
+	{field} -refreshedAt : Instant
+	{field} -serializer : JdkSerializationRedisSerializer
+	{method} +counts () : SessionCounts <<synchronized>> 
+	{method}  {static} -field ( attribute : String ) : byte[]
+	{method} -read ( connection : RedisConnection , key : byte[] , field : byte[] ) : Object
+	{method} -scan () : SessionCounts
+}
+
+
+class Registered {
+	{field} -ownedPublications : int
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +ownedPublications () : int
+	{method} +toString () : String
+}
+
+
+class Relation {
+	{field} -fallbackPath : String
+	{field} -nextOffset : Integer
+	{field} -query : String
+	{field} -single : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +fallbackPath () : String
+	{method} +hashCode () : int
+	{method} +nextOffset () : Integer
+	{method} +query () : String
+	{method} +single () : boolean
+	{method} +toString () : String
+}
+
+
+class RenderedProseSection {
+	{field} -title : String
+	{method} +content () : SanitizedHtml
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +title () : String
+	{method} +toString () : String
+}
+
+
+class ReplicatingUserNotificationStore {
+	{field} -announced : Cache
+	{field} -clusterEvents : ClusterEventPort
+	{field} -local : UserNotificationStorePort
+	{method} +acknowledge ( channelId : String , notificationIds : Set ) : void
+	{method} +authenticatedChannels () : Set
+	{method} +clear ( channelId : String ) : void
+	{method} +enqueue ( channelId : String , notification : UserNotification ) : void
+	{method}  {static} -normalize ( channelId : String ) : String
+	{method} +onAcknowledged ( event : NotificationsAcknowledged ) : void
+	{method} +onCleared ( event : NotificationChannelCleared ) : void
+	{method} +onEnqueued ( event : NotificationEnqueued ) : void
+	{method} +onRegistered ( event : NotificationChannelRegistered ) : void
+	{method} +pending ( channelId : String , limit : int ) : List
+	{method} +registerAuthenticatedChannel ( channelId : String ) : void
+}
+
+
+enum RequestTier {
+	{field} +BACKGROUND_CONTROL
+	{field} +EXCLUDED
+	{field} +USER_REQUEST
+}
+
+
+class RequiredProductDto {
+	{field} -codexId : String
+	{method} +codexId () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +publication () : PublicationRefDto
+	{method} +toString () : String
+}
+
+
+class RetiredArticleEditorialApiController {
+	{field} {static} ~DEPRECATION : String
+	{field} {static} ~MESSAGE : String
+	{field} {static} ~SUNSET : String
+	{method} +create () : ResponseEntity
+	{method} +draft () : ResponseEntity
+	{method}  {static} -gone () : ResponseEntity
+	{method} +update () : ResponseEntity
+}
+
+
+class Row {
+	{field} -cells : List
+	{method} +cells () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+class SanitizedHtml {
+	{field} -html : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +html () : String
+	{method} +isEmpty () : boolean
+	{method} +toString () : String
+}
+
+
+class Search {
+	{field} -fallbackPath : String
+	{field} -nextOffset : Integer
+	{field} -remote : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +fallbackPath () : String
+	{method} +hashCode () : int
+	{method} +nextOffset () : Integer
+	{method} +remote () : String
+	{method} +results () : List
+	{method} +toString () : String
+}
+
+
+class Section {
+	{field} -html : String
+	{field} -label : String
+	{field} -text : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +html () : String
+	{method} +label () : String
+	{method} +text () : String
+	{method} +toString () : String
+}
+
+
+class SessionCounts {
+	{field} -apiKey : long
+	{field} -freeTier : long
+	{field} -oidc : long
+	{field} -total : long
+	{method} +apiKey () : long
+	{method} +equals ( o : Object ) : boolean
+	{method} +freeTier () : long
+	{method} +hashCode () : int
+	{method} +oidc () : long
+	{method} +plus ( kind : SessionKind ) : SessionCounts
+	{method} +toString () : String
+	{method} +total () : long
+}
+
+
+class SessionKind {
+	{field} {static} +EDITORIAL_CONTEXT_KEY : String
+	{field} {static} +READER_CONTEXT_KEY : String
+	{field} -apiKey : boolean
+	{field} -oidc : boolean
+	{method} +apiKey () : boolean
+	{method}  {static} -authentication ( context : Object ) : Authentication
+	{method} +equals ( o : Object ) : boolean
+	{method} +freeTier () : boolean
+	{method} +hashCode () : int
+	{method}  {static} +of ( readerContext : Object , editorialContext : Object ) : SessionKind
+	{method} +oidc () : boolean
+	{method} +toString () : String
+}
+
+
+class SessionMetricsConfiguration {
+	{field} {static} ~REFRESH_INTERVAL : Duration
+	{method} ~activeSessionMetrics ( source : ActiveSessionSource ) : ActiveSessionMetrics
+	{method} ~containerSessionSource () : ContainerSessionSource
+	{method} ~redisSessionSource ( connectionFactory : RedisConnectionFactory ) : RedisSessionSource
+}
+
+
+class Settings {
+	{field} -publicChannelCards : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +publicChannelCards () : boolean
+	{method} +toString () : String
+}
+
+
+class ShardController {
+	{field} -catalogQuery : RestrictedCatalogQuery
+	{method} +getById ( id : UUID ) : ResponseEntity
+	{method} +list ( cosm : String ) : List
+}
+
+
+class ShardDetailDto {
+	{field} -clearanceLevel : ClearanceLevel
+	{field} -id : UUID
+	{field} -name : String
+	{field} -possibilities : String
+	{field} -powers : String
+	{field} -purpose : String
+	{field} -restrictions : String
+	{field} -tappingDifficulty : String
+	{field} -text : String
+	{method} +clearanceLevel () : ClearanceLevel
+	{method} +cosm () : CosmRefDto
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +name () : String
+	{method} +possibilities () : String
+	{method} +powers () : String
+	{method} +publications () : List
+	{method} +purpose () : String
+	{method} +restrictions () : String
+	{method} +tappingDifficulty () : String
+	{method} +text () : String
+	{method} +toString () : String
+}
+
+
+interface ShardMapper {
+	{method}  {abstract} +toDetail ( shard : Shard , censor : Censor ) : ShardDetailDto
+	{method}  {abstract} +toSummary ( shard : Shard ) : ShardSummaryDto
+}
+
+
+class ShardMapperImpl {
+	{method} #clearanceLevelToClearanceLevel ( clearanceLevel : ClearanceLevel ) : ClearanceLevel
+	{method} #clearanceLevelToClearanceLevel1 ( clearanceLevel : ClearanceLevel , censor : Censor ) : ClearanceLevel
+	{method} +toDetail ( shard : Shard , censor : Censor ) : ShardDetailDto
+	{method} +toSummary ( shard : Shard ) : ShardSummaryDto
+}
+
+
+class ShardSummaryDto {
+	{field} -clearanceLevel : ClearanceLevel
+	{field} -id : UUID
+	{field} -name : String
+	{method} +clearanceLevel () : ClearanceLevel
+	{method} +cosm () : CosmRefDto
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +name () : String
+	{method} +publications () : List
+	{method} +toString () : String
+}
+
+
+class SizeOption {
+	{field} -label : String
+	{field} -selected : boolean
+	{field} -value : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +label () : String
+	{method} +selected () : boolean
+	{method} +toString () : String
+	{method} +value () : String
+}
+
+
+class Source {
+	{field} -remote : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +options () : List
+	{method} +remote () : String
+	{method} +toString () : String
+}
+
+
+class SpellController {
+	{field} -catalogQuery : RestrictedCatalogQuery
+	{method} +getById ( id : UUID ) : ResponseEntity
+	{method} +list () : List
+}
+
+
+class SpellDetailDto {
+	{field} -axiom : String
+	{field} -castingTime : String
+	{field} -clearanceLevel : ClearanceLevel
+	{field} -duration : String
+	{field} -id : UUID
+	{field} -name : String
+	{field} -range : String
+	{field} -requiredSkills : Map
+	{field} -text : String
+	{method} +axiom () : String
+	{method} +castingTime () : String
+	{method} +clearanceLevel () : ClearanceLevel
+	{method} +dn () : DifficultyNumberDto
+	{method} +duration () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +name () : String
+	{method} +publications () : List
+	{method} +range () : String
+	{method} +requiredSkills () : Map
+	{method} +text () : String
+	{method} +toString () : String
+}
+
+
+class SpellListController {
+	{field} -catalogQuery : RestrictedCatalogQuery
+	{method} +getById ( id : UUID ) : ResponseEntity
+	{method} +list ( cosm : String ) : List
+}
+
+
+class SpellListDetailDto {
+	{field} -clearanceLevel : ClearanceLevel
+	{field} -disableIf : String
+	{field} -id : UUID
+	{field} -name : String
+	{field} -notes : String
+	{field} -spells : List
+	{field} -text : String
+	{field} -unlockingPerk : String
+	{method} +clearanceLevel () : ClearanceLevel
+	{method} +cosm () : CosmRefDto
+	{method} +disableIf () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +name () : String
+	{method} +notes () : String
+	{method} +publications () : List
+	{method} +spells () : List
+	{method} +text () : String
+	{method} +toString () : String
+	{method} +unlockingPerk () : String
+}
+
+
+interface SpellListMapper {
+	{method}  {abstract} +toDetail ( spellList : SpellList , censor : Censor ) : SpellListDetailDto
+	{method}  {abstract} +toSummary ( spellList : SpellList ) : SpellListSummaryDto
+}
+
+
+class SpellListMapperImpl {
+	{method} #clearanceLevelToClearanceLevel ( clearanceLevel : ClearanceLevel ) : ClearanceLevel
+	{method} #clearanceLevelToClearanceLevel1 ( clearanceLevel : ClearanceLevel , censor : Censor ) : ClearanceLevel
+	{method} +toDetail ( spellList : SpellList , censor : Censor ) : SpellListDetailDto
+	{method} +toSummary ( spellList : SpellList ) : SpellListSummaryDto
+}
+
+
+class SpellListSummaryDto {
+	{field} -clearanceLevel : ClearanceLevel
+	{field} -id : UUID
+	{field} -name : String
+	{method} +clearanceLevel () : ClearanceLevel
+	{method} +cosm () : CosmRefDto
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +name () : String
+	{method} +publications () : List
+	{method} +toString () : String
+}
+
+
+interface SpellMapper {
+	{method}  {abstract} +toDetail ( spell : Spell , censor : Censor ) : SpellDetailDto
+	{method}  {abstract} +toSummary ( spell : Spell ) : SpellSummaryDto
+}
+
+
+class SpellMapperImpl {
+	{method} #clearanceLevelToClearanceLevel ( clearanceLevel : ClearanceLevel ) : ClearanceLevel
+	{method} #clearanceLevelToClearanceLevel1 ( clearanceLevel : ClearanceLevel , censor : Censor ) : ClearanceLevel
+	{method} +toDetail ( spell : Spell , censor : Censor ) : SpellDetailDto
+	{method} +toSummary ( spell : Spell ) : SpellSummaryDto
+}
+
+
+class SpellSummaryDto {
+	{field} -clearanceLevel : ClearanceLevel
+	{field} -id : UUID
+	{field} -name : String
+	{method} +clearanceLevel () : ClearanceLevel
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +name () : String
+	{method} +publications () : List
+	{method} +toString () : String
+}
+
+
+class SseNotificationBroadcaster {
+	{field} {static} +SYNC_STATUS_EVENT : String
+	{field} {static} +SYNC_STATUS_TEMPLATE : String
+	{field} -notificationQuery : UserNotificationQuery
+	{field} -registrationsByChannel : Map
+	{field} -sseTimeout : Duration
+	{field} -templateEngine : TemplateEngine
+	{method} +activeEmitterCount ( channelId : String ) : int
+	{method} +closeChannel ( channelId : String ) : void
+	{method} +onNotificationPublished ( event : UserNotificationPublished ) : void
+	{method} +pushSyncStatus ( channelId : String , indicator : SyncIndicator ) : void
+	{method} -removeRegistration ( channelId : String , registration : EmitterRegistration ) : void
+	{method} -renderToasts ( surface : NotificationSurface , toasts : List ) : String
+	{method} +subscribe ( channelId : String , surface : NotificationSurface ) : SseEmitter
+}
+
+
+class StaticResourceConfiguration {
+	{method} +addResourceHandlers ( registry : ResourceHandlerRegistry ) : void
+}
+
+
+class StreamClusterEventPublisher {
+	{field} {static} -log : Logger
+	{field} -mapper : JsonMapper
+	{field} -routingKeyPrefix : String
+	{field} -streamBridge : StreamBridge
+	{method} +publish ( event : ClusterEvent ) : void
+}
+
+
+enum SyncIndicator {
+	{field} +CANCELLING
+	{field} +FAILED
+	{field} +INTERRUPTED
+	{field} +NONE
+	{field} +REAUTH_REQUIRED
+	{field} +RUNNING
+	{field} +UPDATED
+}
+
+
+class TableCellViewModel {
+	{field} -href : String
+	{field} -kind : CellKind
+	{field} -text : String
+	{method} +cosmBadges () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +href () : String
+	{method} +kind () : CellKind
+	{method} +markupValue () : SanitizedHtml
+	{method} +text () : String
+	{method} +toString () : String
+}
+
+
+class TableRowViewModel {
+	{field} -detailPath : String
+	{method} +cells () : List
+	{method} +detailPath () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+class TableViewModel {
+	{field} -area : CatalogArea
+	{field} -basePath : String
+	{field} -matchingCount : int
+	{field} -totalAccessibleCount : int
+	{method} +area () : CatalogArea
+	{method} +basePath () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +filterPanel () : FilterPanelViewModel
+	{method} +hashCode () : int
+	{method} +headers () : List
+	{method} +matchingCount () : int
+	{method} +nav () : NavContextViewModel
+	{method} +pagination () : PaginationViewModel
+	{method} +publicationCards () : List
+	{method} +publicationFilter () : PublicationFilterStatus
+	{method} +rows () : List
+	{method} +toString () : String
+	{method} +totalAccessibleCount () : int
+}
+
+
+class TagBadgeViewModel {
+	{field} -href : String
+	{field} -label : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +href () : String
+	{method} +label () : String
+	{method} +toString () : String
+}
+
+
+class TagController {
+	{field} -catalogQuery : CatalogQuery
+	{method} +getById ( id : UUID ) : ResponseEntity
+	{method} +list () : List
+}
+
+
+class TagDetailDto {
+	{field} -clearanceLevel : ClearanceLevel
+	{field} -id : UUID
+	{field} -name : String
+	{field} -parentId : UUID
+	{method} +clearanceLevel () : ClearanceLevel
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +name () : String
+	{method} +parentId () : UUID
+	{method} +publications () : List
+	{method} +toString () : String
+}
+
+
+interface TagMapper {
+	{method}  {abstract} +toDetail ( tag : Tag ) : TagDetailDto
+	{method}  {abstract} +toSummary ( tag : Tag ) : TagSummaryDto
+}
+
+
+class TagMapperImpl {
+	{method} #clearanceLevelToClearanceLevel ( clearanceLevel : ClearanceLevel ) : ClearanceLevel
+	{method} +toDetail ( tag : Tag ) : TagDetailDto
+	{method} +toSummary ( tag : Tag ) : TagSummaryDto
+}
+
+
+class TagSummaryDto {
+	{field} -clearanceLevel : ClearanceLevel
+	{field} -id : UUID
+	{field} -name : String
+	{method} +clearanceLevel () : ClearanceLevel
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +name () : String
+	{method} +publications () : List
+	{method} +toString () : String
+}
+
+
+class TeaserViewModel {
+	{field} -area : CatalogArea
+	{field} -entryName : String
+	{method} +area () : CatalogArea
+	{method} +entryName () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +nav () : NavContextViewModel
+	{method} +requiredProducts () : List
+	{method} +toString () : String
+}
+
+
+class TextInput {
+	{field} {static} ~TEXT_INPUT_TYPE : int
+	{field} -customId : String
+	{field} -label : String
+	{field} -maxLength : int
+	{field} -minLength : int
+	{field} -placeholder : String
+	{field} -required : boolean
+	{field} -style : int
+	{field} -type : int
+	{method} +customId () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +label () : String
+	{method} +maxLength () : int
+	{method} +minLength () : int
+	{method} +placeholder () : String
+	{method} +required () : boolean
+	{method}  {static} +shortText ( customId : String , label : String , placeholder : String , minLength : int , maxLength : int ) : TextInput
+	{method} +style () : int
+	{method} +toString () : String
+	{method} +type () : int
+}
+
+
+class ThreatController {
+	{field} -catalogQuery : RestrictedCatalogQuery
+	{method} +getById ( id : UUID ) : ResponseEntity
+	{method} +list ( cosm : String ) : List
+}
+
+
+class ThreatDetailDto {
+	{field} -charisma : String
+	{field} -clearanceLevel : ClearanceLevel
+	{field} -dexterity : String
+	{field} -equipment : List
+	{field} -id : UUID
+	{field} -mind : String
+	{field} -moveFly : String
+	{field} -moveSwim : String
+	{field} -moveWalk : String
+	{field} -name : String
+	{field} -perks : List
+	{field} -possibilities : String
+	{field} -quote : String
+	{field} -shock : String
+	{field} -skills : Map
+	{field} -specialAbilities : Map
+	{field} -spirit : String
+	{field} -strength : String
+	{field} -subName : String
+	{field} -text : String
+	{field} -tough : String
+	{field} -unique : boolean
+	{field} -wounds : String
+	{method} +charisma () : String
+	{method} +clearanceLevel () : ClearanceLevel
+	{method} +cosm () : CosmRefDto
+	{method} +dexterity () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +equipment () : List
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +mind () : String
+	{method} +moveFly () : String
+	{method} +moveSwim () : String
+	{method} +moveWalk () : String
+	{method} +name () : String
+	{method} +perks () : List
+	{method} +possibilities () : String
+	{method} +publications () : List
+	{method} +quote () : String
+	{method} +shock () : String
+	{method} +skills () : Map
+	{method} +specialAbilities () : Map
+	{method} +spirit () : String
+	{method} +strength () : String
+	{method} +subName () : String
+	{method} +text () : String
+	{method} +toString () : String
+	{method} +tough () : String
+	{method} +unique () : boolean
+	{method} +wounds () : String
+}
+
+
+interface ThreatMapper {
+	{method}  {abstract} +toDetail ( threat : Threat , censor : Censor ) : ThreatDetailDto
+	{method}  {abstract} +toSummary ( threat : Threat ) : ThreatSummaryDto
+}
+
+
+class ThreatMapperImpl {
+	{method} #clearanceLevelToClearanceLevel ( clearanceLevel : ClearanceLevel ) : ClearanceLevel
+	{method} #clearanceLevelToClearanceLevel1 ( clearanceLevel : ClearanceLevel , censor : Censor ) : ClearanceLevel
+	{method} +toDetail ( threat : Threat , censor : Censor ) : ThreatDetailDto
+	{method} +toSummary ( threat : Threat ) : ThreatSummaryDto
+}
+
+
+class ThreatSummaryDto {
+	{field} -clearanceLevel : ClearanceLevel
+	{field} -id : UUID
+	{field} -name : String
+	{method} +clearanceLevel () : ClearanceLevel
+	{method} +cosm () : CosmRefDto
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +name () : String
+	{method} +publications () : List
+	{method} +toString () : String
+}
+
+
+class ToastActionView {
+	{field} -kind : String
+	{field} -label : String
+	{field} -targetPath : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +kind () : String
+	{method} +label () : String
+	{method} +targetPath () : String
+	{method} +toString () : String
+}
+
+
+class ToastContent {
+	{field} -id : String
+	{field} -message : String
+	{field} -notificationId : String
+	{field} -title : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : String
+	{method} +message () : String
+	{method} +notificationId () : String
+	{method} +title () : String
+	{method} +toString () : String
+}
+
+
+class ToastPresentation {
+	{field} -ariaLive : String
+	{field} -ariaRole : String
+	{field} -autoHide : boolean
+	{field} -delayMs : int
+	{field} -iconCss : String
+	{field} -severityKey : String
+	{method} +ariaLive () : String
+	{method} +ariaRole () : String
+	{method} +autoHide () : boolean
+	{method} +delayMs () : int
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +iconCss () : String
+	{method} +severityKey () : String
+	{method} +toString () : String
+}
+
+
+class ToastRegionViewModel {
+	{field} -ackEndpoint : String
+	{field} -streamEndpoint : String
+	{method} +ackEndpoint () : String
+	{method}  {static} +empty () : ToastRegionViewModel
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +initialToasts () : List
+	{method} +streamEndpoint () : String
+	{method} +syncIndicator () : SyncIndicator
+	{method} +toString () : String
+}
+
+
+class ToastViewModel {
+	{method} +action () : ToastActionView
+	{method} +content () : ToastContent
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +presentation () : ToastPresentation
+	{method} +toString () : String
+}
+
+
+interface ToastViewModelMapper {
+	{field} {static} +AUTO_DISMISS_DELAY_MS : int
+	{method} +toActionView ( action : NotificationAction ) : ToastActionView
+	{method} +toContent ( notification : UserNotification ) : ToastContent
+	{method} +toPresentation ( severity : NotificationSeverity ) : ToastPresentation
+	{method}  {abstract} +toViewModel ( notification : UserNotification ) : ToastViewModel
+	{method}  {abstract} +toViewModels ( notifications : List ) : List
+}
+
+
+class ToastViewModelMapperImpl {
+	{method} +toViewModel ( notification : UserNotification ) : ToastViewModel
+	{method} +toViewModels ( notifications : List ) : List
+}
+
+
+class TorgCodexApplication {
+	{method}  {static} ~launch ( args : String[] , exit : IntConsumer ) : void
+	{method}  {static} +main ( args : String[] ) : void
+}
+
+
+class TorgCodexSecurityConfig {
+	{field} {static} ~SWAGGER_PATHS : String[]
+	{field} {static} -UI_CORS_HEADERS : List
+	{field} {static} -UI_CORS_METHODS : List
+	{field} {static} -log : Logger
+	{field} -meterRegistry : ObjectProvider
+	{method} +apiKeySessionAuthentication ( authenticationManager : AuthenticationManager , csrfTokenRepository : HttpSessionCsrfTokenRepository , contextRepository : GenerationAwareSecurityContextRepository , driveThruRPGService : ObjectProvider , synchronizer : ObjectProvider , observationRegistry : ObjectProvider ) : ApiKeySessionAuthentication
+	{method} +csrfTokenRepository () : HttpSessionCsrfTokenRepository
+	{method} +generationAwareSecurityContextRepository () : GenerationAwareSecurityContextRepository
+	{method}  {static} -isNonBrowserEndpoint ( request : HttpServletRequest ) : boolean
+	{method} +torgCodexSecurityFilterChain ( http : HttpSecurity , authenticationManager : AuthenticationManager , sessionAuthentication : ApiKeySessionAuthentication , csrfTokenRepository : HttpSessionCsrfTokenRepository , contextRepository : GenerationAwareSecurityContextRepository , uiCorsConfigurationSource : CorsConfigurationSource , synchronizer : ObjectProvider , syncRegistry : ObjectProvider , syncProperties : ObjectProvider ) : SecurityFilterChain
+	{method} +uiCorsConfigurationSource ( corsProperties : WebCorsProperties ) : CorsConfigurationSource
+}
+
+
+class TorgMappingSupport {
+	{field} -catalogReferenceQuery : CatalogReferenceQuery
+	{method} +censorMap ( rawMap : Map , censor : Censor ) : Map
+	{method} +censorText ( rawText : String , censor : Censor ) : String
+	{method} +foldSlugs ( slugs : Set ) : String
+	{method} +toAreaTag ( area : EntityType ) : String
+	{method} +toCosmRef ( cosmSlugs : Set ) : CosmRefDto
+	{method} +toDifficultyNumberDto ( dn : DifficultyNumber ) : DifficultyNumberDto
+	{method} +toPublicationRefs ( products : Set ) : List
+	{method} +toRequiredProducts ( codexIds : Set ) : List
+}
+
+
+class Unavailable {
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+class User {
+	{field} -id : String
+	{field} -username : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : String
+	{method} +toString () : String
+	{method} +username () : String
+}
+
+
+class UserNotificationPublished {
+	{field} -channelId : String
+	{field} -notification : UserNotification
+	{method} +channelId () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +notification () : UserNotification
+	{method} +toString () : String
+}
+
+
+class UserRequestClassification {
+	{field} {static} -BACKGROUND_CONTROL_PATHS : Set
+	{field} {static} -LIBRARY_ROUTES : Set
+	{method}  {static} +classify ( request : HttpServletRequest ) : Classification
+	{method}  {static} -isApiDocs ( path : String ) : boolean
+	{method}  {static} -isExcluded ( path : String ) : boolean
+	{method}  {static} -isReaderPage ( path : String ) : boolean
+	{method}  {static} -normalizePath ( request : HttpServletRequest ) : String
+	{method}  {static} +resolveCompletionRoute ( request : HttpServletRequest , classification : Classification ) : String
+}
+
+
+class UserRequestLoggingFilter {
+	{field} {static} -log : Logger
+	{method}  {static} -buildCompletionEvent ( builder : LoggingEventBuilder , action : String , method : String , route : String , statusCode : int , durationMs : long ) : LoggingEventBuilder
+	{method}  {static} -completionLevel ( statusCode : int ) : Level
+	{method} #doFilterInternal ( request : HttpServletRequest , response : HttpServletResponse , filterChain : FilterChain ) : void
+	{method}  {static} -logCompletion ( request : HttpServletRequest , classification : Classification , method : String , statusCode : int , startedNanos : long ) : void
+	{method}  {static} -logStart ( classification : Classification , method : String ) : void
+	{method} -registerAsyncCompletion ( request : HttpServletRequest , response : HttpServletResponse , classification : Classification , method : String , startedNanos : long , completedOnce : AtomicBoolean ) : void
+}
+
+
+class VehicleController {
+	{field} {static} +MEDIA_TYPE : String
+	{field} -catalogQuery : RestrictedCatalogQuery
+	{method} +getById ( id : UUID ) : ResponseEntity
+	{method} +list ( cosm : String ) : List
+}
+
+
+class VehicleDetailDto {
+	{field} -axiomTech : String
+	{field} -clearanceLevel : ClearanceLevel
+	{field} -id : UUID
+	{field} -maneuverRating : String
+	{field} -name : String
+	{field} -passengers : String
+	{field} -priceInfluence : Integer
+	{field} -priceMoney : Long
+	{field} -size : String
+	{field} -speed : String
+	{field} -speedMod : String
+	{field} -speedValue : String
+	{field} -text : String
+	{field} -tough : String
+	{field} -type : String
+	{field} -unique : boolean
+	{field} -wounds : String
+	{method} +axiomTech () : String
+	{method} +clearanceLevel () : ClearanceLevel
+	{method} +cosm () : CosmRefDto
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +maneuverRating () : String
+	{method} +name () : String
+	{method} +passengers () : String
+	{method} +priceInfluence () : Integer
+	{method} +priceMoney () : Long
+	{method} +publications () : List
+	{method} +size () : String
+	{method} +speed () : String
+	{method} +speedMod () : String
+	{method} +speedValue () : String
+	{method} +text () : String
+	{method} +toString () : String
+	{method} +tough () : String
+	{method} +type () : String
+	{method} +unique () : boolean
+	{method} +weaponry () : List
+	{method} +wounds () : String
+}
+
+
+interface VehicleMapper {
+	{method}  {abstract} +toDetail ( vehicle : Vehicle , censor : Censor ) : VehicleDetailDto
+	{method}  {abstract} +toDto ( vehicleWeapon : VehicleWeapon ) : VehicleWeaponDto
+	{method}  {abstract} +toSummary ( vehicle : Vehicle ) : VehicleSummaryDto
+}
+
+
+class VehicleMapperImpl {
+	{method} #clearanceLevelToClearanceLevel ( clearanceLevel : ClearanceLevel ) : ClearanceLevel
+	{method} #clearanceLevelToClearanceLevel1 ( clearanceLevel : ClearanceLevel , censor : Censor ) : ClearanceLevel
+	{method} +toDetail ( vehicle : Vehicle , censor : Censor ) : VehicleDetailDto
+	{method} +toDto ( vehicleWeapon : VehicleWeapon ) : VehicleWeaponDto
+	{method} +toSummary ( vehicle : Vehicle ) : VehicleSummaryDto
+	{method} #vehicleWeaponListToVehicleWeaponDtoList ( list : List , censor : Censor ) : List
+}
+
+
+class VehicleSummaryDto {
+	{field} -clearanceLevel : ClearanceLevel
+	{field} -id : UUID
+	{field} -name : String
+	{method} +clearanceLevel () : ClearanceLevel
+	{method} +cosm () : CosmRefDto
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +name () : String
+	{method} +publications () : List
+	{method} +toString () : String
+}
+
+
+class VehicleWeaponDto {
+	{field} -ammo : String
+	{field} -amount : String
+	{field} -weaponId : UUID
+	{method} +ammo () : String
+	{method} +amount () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+	{method} +weaponId () : UUID
+}
+
+
+class WebCorsProperties {
+	{field} +allowedOrigins : List
+}
+
+
+class WebNotificationSupport {
+	{field} {static} +ADMIN_ACK_ENDPOINT : String
+	{field} {static} +ADMIN_STREAM_ENDPOINT : String
+	{field} {static} +CODEX_ACK_ENDPOINT : String
+	{field} {static} +CODEX_STREAM_ENDPOINT : String
+	{field} {static} -REQUEST_TOASTS_ATTR : String
+	{field} -notificationQuery : UserNotificationQuery
+	{field} -storePort : UserNotificationStorePort
+	{method} +acknowledge ( rawIds : List , request : HttpServletRequest , response : HttpServletResponse ) : ResponseEntity
+	{method} +addRequestErrorToast ( request : HttpServletRequest , title : String , message : String ) : void
+	{method} +buildAdminToastRegion ( request : HttpServletRequest ) : ToastRegionViewModel
+	{method} +buildReaderToastRegion ( request : HttpServletRequest , signedIn : boolean ) : ToastRegionViewModel
+	{method} -buildRegion ( request : HttpServletRequest , channelOpt : Optional , streamUrl : String , ackUrl : String , syncIndicator : SyncIndicator ) : ToastRegionViewModel
+	{method}  {static} -currentSyncStatus ( request : HttpServletRequest ) : SyncStatus
+	{method} +existingChannelId ( request : HttpServletRequest ) : Optional
+	{method} +getOrCreateChannelId ( request : HttpServletRequest , authenticated : boolean ) : String
+	{method} +openStream ( request : HttpServletRequest , response : HttpServletResponse , surface : NotificationSurface ) : ResponseEntity
+}
+
+
+class WebObservabilityConfiguration {
+	{field} {static} -BEFORE_SPRING_SECURITY_ORDER : int
+	{method} +userRequestLoggingFilter () : UserRequestLoggingFilter
+	{method} +userRequestLoggingFilterRegistration ( filter : UserRequestLoggingFilter ) : FilterRegistrationBean
+}
+
+
+
+
+ActionRow "1" o-- "0..*"  Component : components
+ActiveSessionMetrics *--  ActiveSessionSource : source
+AdminNotificationController *--  WebNotificationSupport : notificationSupport
+ArticleController *--  ArticleMapper : mapper
+ArticleController *--  CurrentUserCensorFactory : censorFactory
+ArticleDetailDto "1" o-- "0..*"  PublicationRefDto : publications
+ArticleMapperImpl -->  TorgMappingSupport : torgMappingSupport
+ArticleMapperImpl ..|>  ArticleMapper
+ArticleSummaryDto "1" o-- "0..*"  PublicationRefDto : publications
+ArticleViewModel *--  NavContextViewModel : nav
+ArticleViewModel *--  SanitizedHtml : content
+AttributeGroupViewModel "1" o-- "0..*"  AttributeItem : items
+AttributeItem *--  SanitizedHtml : markupValue
+AuthPageViewModel *--  CsrfViewModel : csrf
+AuthPageViewModel *--  NavContextViewModel : nav
+Authoring "1" o-- "0..*"  Option : links
+Authoring "1" o-- "0..*"  Option : markers
+Authoring *--  Authoring : NONE
+Autocomplete "1" o-- "0..*"  Choice : choices
+CatalogAccessResponses *--  EntryTeaserMapper : teaserMapper
+CatalogPageRequest *--  CatalogPageRequest : DEFAULT
+CatalogRouteRegistrar *--  CodexCategoryController : categoryController
+CatalogRouteRegistrar *--  CodexEntryDetailController : detailController
+Chrome "1" o-- "0..*"  Option : areas
+Chrome *--  CsrfViewModel : csrf
+Chrome *--  ToastRegionViewModel : toasts
+Classification *--  RequestTier : tier
+CodexArticleController *--  CodexViewMapper : viewMapper
+CodexAuthController *--  CodexViewMapper : viewMapper
+CodexAuthController -->  WebNotificationSupport : notificationSupport
+CodexCategoryController *--  CodexViewMapper : viewMapper
+CodexEntryDetailController *--  CodexViewMapper : viewMapper
+CodexExceptionAdvice *--  CodexViewMapper : viewMapper
+CodexHomeController *--  CodexViewMapper : viewMapper
+CodexNotFoundAdvice *--  CodexViewMapper : viewMapper
+CodexNotificationController *--  WebNotificationSupport : notificationSupport
+CodexViewMapper *--  CurrentUserCensorFactory : censorFactory
+CodexViewMapper -->  WebNotificationSupport : notificationSupport
+Collaborators *--  DiscordCatalogService : catalog
+Collaborators *--  DiscordHelpResponder : help
+Collaborators *--  DiscordMessagingPort : messaging
+Collaborators *--  DiscordRateLimiter : rateLimiter
+Collaborators *--  DiscordRegistrationService : registration
+Collaborators *--  DiscordSessionRegistry : sessions
+Column "1" o-- "0..*"  Option : options
+ContainerSessionSource ..|>  ActiveSessionSource
+CosmController *--  CatalogAccessResponses : responses
+CosmController *--  CosmMapper : mapper
+CosmController *--  CurrentUserCensorFactory : censorFactory
+CosmDetailDto "1" o-- "0..*"  PublicationRefDto : publications
+CosmDetailDto *--  CosmRefDto : cosm
+CosmMapperImpl -->  TorgMappingSupport : torgMappingSupport
+CosmMapperImpl ..|>  CosmMapper
+CosmSummaryDto "1" o-- "0..*"  PublicationRefDto : publications
+CosmSummaryDto *--  CosmRefDto : cosm
+CurrentUserCensorFactory *--  ProductOwnershipResolver : ownershipResolver
+Data "1" o-- "0..*"  ActionRow : components
+Data "1" o-- "0..*"  Option : options
+DetailHeader "1" o-- "0..*"  CosmBadgeViewModel : cosms
+DetailViewModel "1" o-- "0..*"  AttributeGroupViewModel : attributeGroups
+DetailViewModel "1" o-- "0..*"  GallerySectionViewModel : gallerySections
+DetailViewModel "1" o-- "0..*"  PublicationContentTile : contentTiles
+DetailViewModel "1" o-- "0..*"  PublicationDeckGroupViewModel : deckGroups
+DetailViewModel "1" o-- "0..*"  PublicationLinkViewModel : publications
+DetailViewModel "1" o-- "0..*"  RenderedProseSection : proseSections
+DetailViewModel "1" o-- "0..*"  TagBadgeViewModel : tags
+DetailViewModel *--  DetailHeader : header
+DetailViewModel *--  NavContextViewModel : nav
+DetailViewModel *--  PublicationThumbnailViewModel : thumbnail
+DetailViewModel *--  TableViewModel : members
+DiscordCard "1" o-- "0..*"  Embed : front
+DiscordCard "1" o-- "0..*"  Embed : full
+DiscordCard *--  Kind : kind
+DiscordCardMapper *--  CurrentUserCensorFactory : censorFactory
+DiscordCardMapper *--  DiscordMarkdownConverter : markdown
+DiscordCatalogService *--  DiscordCardMapper : cardMapper
+DiscordCatalogService *--  DiscordSessionRegistry : sessions
+DiscordCommandRegistrar *--  DiscordMessagingPort : messaging
+DiscordHelpResponder *--  Embed : embed
+DiscordInteraction *--  Data : data
+DiscordInteraction *--  Member : member
+DiscordInteraction *--  User : user
+DiscordInteractionController *--  DiscordInteractionDispatcher : dispatcher
+DiscordInteractionController *--  Ed25519SignatureVerifier : verifier
+DiscordInteractionDispatcher *--  DiscordCatalogService : catalog
+DiscordInteractionDispatcher *--  DiscordHelpResponder : help
+DiscordInteractionDispatcher *--  DiscordMessagingPort : messaging
+DiscordInteractionDispatcher *--  DiscordRateLimiter : rateLimiter
+DiscordInteractionDispatcher *--  DiscordRegistrationService : registration
+DiscordInteractionDispatcher *--  DiscordSessionRegistry : sessions
+DiscordInteractionDispatcher *--  Settings : settings
+DiscordRegistrationService *--  DiscordSessionRegistry : sessions
+DiscordRestClientAdapter ..|>  DiscordMessagingPort
+EditPage "1" o-- "0..*"  Input : inputs
+EditPage "1" o-- "0..*"  Message : messages
+EditPage *--  Chrome : chrome
+EditPage *--  Preview : preview
+EditorialApiErrors *--  EditorialApiMapper : mapper
+EditorialApiMapperImpl ..|>  EditorialApiMapper
+EditorialCatalogApiController *--  EditorialApiMapper : mapper
+EditorialDisplayNameApiController *--  EditorialApiMapper : mapper
+EditorsPage "1" o-- "0..*"  EditorRow : others
+EditorsPage *--  Chrome : chrome
+EditorsPage *--  EditorRow : self
+EditorsPage *--  Message : message
+Embed "1" o-- "0..*"  Field : fields
+Embed *--  Footer : footer
+EntryTeaserDto "1" o-- "0..*"  RequiredProductDto : requiredProducts
+EntryTeaserMapperImpl *--  TorgMappingSupport : torgMappingSupport
+EntryTeaserMapperImpl ..|>  EntryTeaserMapper
+FilterPanelViewModel "1" o-- "0..*"  GroupingFacetGroup : groupingFacets
+GallerySectionViewModel "1" o-- "0..*"  GalleryImageViewModel : images
+HomeViewModel "1" o-- "0..*"  CategoryCard : categories
+HomeViewModel "1" o-- "0..*"  PublicationCard : missingPublications
+HomeViewModel "1" o-- "0..*"  PublicationCard : ownedPublications
+HomeViewModel *--  NavContextViewModel : nav
+Input "1" o-- "0..*"  Column : columns
+Input "1" o-- "0..*"  Option : links
+Input "1" o-- "0..*"  Option : markers
+Input "1" o-- "0..*"  Option : options
+Input "1" o-- "0..*"  Row : rows
+Input *--  Relation : relation
+InputBuilder "1" o-- "0..*"  Column : columns
+InputBuilder "1" o-- "0..*"  Option : links
+InputBuilder "1" o-- "0..*"  Option : markers
+InputBuilder "1" o-- "0..*"  Option : options
+InputBuilder "1" o-- "0..*"  Row : rows
+InputBuilder -->  Relation : relation
+InvalidKey ..|>  Outcome
+ItemController *--  CatalogAccessResponses : responses
+ItemController *--  CurrentUserCensorFactory : censorFactory
+ItemController *--  ItemMapper : mapper
+ItemDetailDto "1" o-- "0..*"  PublicationRefDto : publications
+ItemDetailDto *--  CosmRefDto : cosm
+ItemMapperImpl -->  TorgMappingSupport : torgMappingSupport
+ItemMapperImpl ..|>  ItemMapper
+ItemSummaryDto "1" o-- "0..*"  PublicationRefDto : publications
+ItemSummaryDto *--  CosmRefDto : cosm
+LibrarySyncStatusListener *--  SseNotificationBroadcaster : sseBroadcaster
+Links "1" o-- "0..*"  Option : options
+ListPage "1" o-- "0..*"  Hit : hits
+ListPage *--  Chrome : chrome
+Member *--  User : user
+Message "1" o-- "0..*"  Embed : embeds
+Message *--  AllowedMentions : allowedMentions
+MiracleController *--  CatalogAccessResponses : responses
+MiracleController *--  CurrentUserCensorFactory : censorFactory
+MiracleController *--  MiracleMapper : mapper
+MiracleDetailDto "1" o-- "0..*"  PublicationRefDto : publications
+MiracleDetailDto *--  DifficultyNumberDto : dn
+MiracleListController *--  CatalogAccessResponses : responses
+MiracleListController *--  CurrentUserCensorFactory : censorFactory
+MiracleListController *--  MiracleListMapper : mapper
+MiracleListDetailDto "1" o-- "0..*"  PublicationRefDto : publications
+MiracleListDetailDto *--  CosmRefDto : cosm
+MiracleListMapperImpl -->  TorgMappingSupport : torgMappingSupport
+MiracleListMapperImpl ..|>  MiracleListMapper
+MiracleListSummaryDto "1" o-- "0..*"  PublicationRefDto : publications
+MiracleListSummaryDto *--  CosmRefDto : cosm
+MiracleMapperImpl -->  TorgMappingSupport : torgMappingSupport
+MiracleMapperImpl ..|>  MiracleMapper
+MiracleSummaryDto "1" o-- "0..*"  PublicationRefDto : publications
+Modal "1" o-- "0..*"  ModalRow : components
+ModalRow "1" o-- "0..*"  TextInput : components
+NavContextViewModel "1" o-- "0..*"  NavSectionGroup : sections
+NavContextViewModel *--  CsrfViewModel : csrf
+NavContextViewModel *--  ToastRegionViewModel : toastRegion
+NotFoundViewModel *--  NavContextViewModel : nav
+NotificationSessionListener *--  SseNotificationBroadcaster : sseBroadcaster
+Option "1" o-- "0..*"  Option : options
+Options "1" o-- "0..*"  Option : options
+PaginationViewModel "1" o-- "0..*"  PageLink : pageLinks
+PaginationViewModel "1" o-- "0..*"  QueryParam : stateParams
+PaginationViewModel "1" o-- "0..*"  SizeOption : sizeOptions
+PerkController *--  CatalogAccessResponses : responses
+PerkController *--  CurrentUserCensorFactory : censorFactory
+PerkController *--  PerkMapper : mapper
+PerkDetailDto "1" o-- "0..*"  PublicationRefDto : publications
+PerkDetailDto *--  CosmRefDto : cosm
+PerkGroupController *--  CatalogAccessResponses : responses
+PerkGroupController *--  CurrentUserCensorFactory : censorFactory
+PerkGroupController *--  PerkGroupMapper : mapper
+PerkGroupDetailDto "1" o-- "0..*"  PublicationRefDto : publications
+PerkGroupMapperImpl -->  TorgMappingSupport : torgMappingSupport
+PerkGroupMapperImpl ..|>  PerkGroupMapper
+PerkGroupSummaryDto "1" o-- "0..*"  PublicationRefDto : publications
+PerkMapperImpl -->  TorgMappingSupport : torgMappingSupport
+PerkMapperImpl ..|>  PerkMapper
+PerkSummaryDto "1" o-- "0..*"  PublicationRefDto : publications
+PerkSummaryDto *--  CosmRefDto : cosm
+PowerController *--  CatalogAccessResponses : responses
+PowerController *--  CurrentUserCensorFactory : censorFactory
+PowerController *--  PowerMapper : mapper
+PowerDetailDto "1" o-- "0..*"  PublicationRefDto : publications
+PowerDetailDto *--  DifficultyNumberDto : dn
+PowerListController *--  CatalogAccessResponses : responses
+PowerListController *--  CurrentUserCensorFactory : censorFactory
+PowerListController *--  PowerListMapper : mapper
+PowerListDetailDto "1" o-- "0..*"  PublicationRefDto : publications
+PowerListDetailDto *--  CosmRefDto : cosm
+PowerListMapperImpl -->  TorgMappingSupport : torgMappingSupport
+PowerListMapperImpl ..|>  PowerListMapper
+PowerListSummaryDto "1" o-- "0..*"  PublicationRefDto : publications
+PowerListSummaryDto *--  CosmRefDto : cosm
+PowerMapperImpl -->  TorgMappingSupport : torgMappingSupport
+PowerMapperImpl ..|>  PowerMapper
+PowerSummaryDto "1" o-- "0..*"  PublicationRefDto : publications
+Preview "1" o-- "0..*"  FieldProblem : fields
+Preview "1" o-- "0..*"  Option : ownerships
+Preview "1" o-- "0..*"  Section : sections
+PreviewWindow *--  Chrome : chrome
+PreviewWindow *--  Preview : preview
+PublicationCard *--  PublicationThumbnailViewModel : thumbnail
+PublicationController *--  PublicationMapper : mapper
+PublicationDeckGroupViewModel "1" o-- "0..*"  PublicationDeckLinkViewModel : decks
+PublicationMapperImpl ..|>  PublicationMapper
+RaceController *--  CatalogAccessResponses : responses
+RaceController *--  CurrentUserCensorFactory : censorFactory
+RaceController *--  RaceMapper : mapper
+RaceDetailDto "1" o-- "0..*"  PublicationRefDto : publications
+RaceMapperImpl -->  TorgMappingSupport : torgMappingSupport
+RaceMapperImpl ..|>  RaceMapper
+RaceSummaryDto "1" o-- "0..*"  PublicationRefDto : publications
+RedisSessionSource -->  SessionCounts : snapshot
+RedisSessionSource ..|>  ActiveSessionSource
+Registered ..|>  Outcome
+RenderedProseSection *--  SanitizedHtml : content
+RequiredProductDto *--  PublicationRefDto : publication
+Search "1" o-- "0..*"  Option : results
+SessionCounts *--  SessionCounts : EMPTY
+ShardController *--  CatalogAccessResponses : responses
+ShardController *--  CurrentUserCensorFactory : censorFactory
+ShardController *--  ShardMapper : mapper
+ShardDetailDto "1" o-- "0..*"  PublicationRefDto : publications
+ShardDetailDto *--  CosmRefDto : cosm
+ShardMapperImpl -->  TorgMappingSupport : torgMappingSupport
+ShardMapperImpl ..|>  ShardMapper
+ShardSummaryDto "1" o-- "0..*"  PublicationRefDto : publications
+ShardSummaryDto *--  CosmRefDto : cosm
+Source "1" o-- "0..*"  Option : options
+SpellController *--  CatalogAccessResponses : responses
+SpellController *--  CurrentUserCensorFactory : censorFactory
+SpellController *--  SpellMapper : mapper
+SpellDetailDto "1" o-- "0..*"  PublicationRefDto : publications
+SpellDetailDto *--  DifficultyNumberDto : dn
+SpellListController *--  CatalogAccessResponses : responses
+SpellListController *--  CurrentUserCensorFactory : censorFactory
+SpellListController *--  SpellListMapper : mapper
+SpellListDetailDto "1" o-- "0..*"  PublicationRefDto : publications
+SpellListDetailDto *--  CosmRefDto : cosm
+SpellListMapperImpl -->  TorgMappingSupport : torgMappingSupport
+SpellListMapperImpl ..|>  SpellListMapper
+SpellListSummaryDto "1" o-- "0..*"  PublicationRefDto : publications
+SpellListSummaryDto *--  CosmRefDto : cosm
+SpellMapperImpl -->  TorgMappingSupport : torgMappingSupport
+SpellMapperImpl ..|>  SpellMapper
+SpellSummaryDto "1" o-- "0..*"  PublicationRefDto : publications
+SseNotificationBroadcaster *--  ToastViewModelMapper : toastMapper
+TableCellViewModel "1" o-- "0..*"  CosmBadgeViewModel : cosmBadges
+TableCellViewModel *--  SanitizedHtml : markupValue
+TableRowViewModel "1" o-- "0..*"  TableCellViewModel : cells
+TableViewModel "1" o-- "0..*"  ColumnHeaderViewModel : headers
+TableViewModel "1" o-- "0..*"  PublicationCard : publicationCards
+TableViewModel "1" o-- "0..*"  TableRowViewModel : rows
+TableViewModel *--  FilterPanelViewModel : filterPanel
+TableViewModel *--  NavContextViewModel : nav
+TableViewModel *--  PaginationViewModel : pagination
+TableViewModel *--  PublicationFilterStatus : publicationFilter
+TagController *--  TagMapper : mapper
+TagDetailDto "1" o-- "0..*"  PublicationRefDto : publications
+TagMapperImpl ..|>  TagMapper
+TagSummaryDto "1" o-- "0..*"  PublicationRefDto : publications
+TeaserViewModel "1" o-- "0..*"  PublicationCard : requiredProducts
+TeaserViewModel *--  NavContextViewModel : nav
+ThreatController *--  CatalogAccessResponses : responses
+ThreatController *--  CurrentUserCensorFactory : censorFactory
+ThreatController *--  ThreatMapper : mapper
+ThreatDetailDto "1" o-- "0..*"  PublicationRefDto : publications
+ThreatDetailDto *--  CosmRefDto : cosm
+ThreatMapperImpl -->  TorgMappingSupport : torgMappingSupport
+ThreatMapperImpl ..|>  ThreatMapper
+ThreatSummaryDto "1" o-- "0..*"  PublicationRefDto : publications
+ThreatSummaryDto *--  CosmRefDto : cosm
+ToastRegionViewModel "1" o-- "0..*"  ToastViewModel : initialToasts
+ToastRegionViewModel *--  SyncIndicator : syncIndicator
+ToastViewModel *--  ToastActionView : action
+ToastViewModel *--  ToastContent : content
+ToastViewModel *--  ToastPresentation : presentation
+ToastViewModelMapperImpl ..|>  ToastViewModelMapper
+TorgCodexSecurityConfig "1" o-- "0..*"  NotificationSessionListener : notificationSessionListener
+TorgCodexSecurityConfig "1" o-- "0..*"  UserRequestLoggingFilter : userRequestLoggingFilter
+Unavailable ..|>  Outcome
+VehicleController *--  CatalogAccessResponses : responses
+VehicleController *--  CurrentUserCensorFactory : censorFactory
+VehicleController *--  VehicleMapper : mapper
+VehicleDetailDto "1" o-- "0..*"  PublicationRefDto : publications
+VehicleDetailDto "1" o-- "0..*"  VehicleWeaponDto : weaponry
+VehicleDetailDto *--  CosmRefDto : cosm
+VehicleMapperImpl -->  TorgMappingSupport : torgMappingSupport
+VehicleMapperImpl ..|>  VehicleMapper
+VehicleSummaryDto "1" o-- "0..*"  PublicationRefDto : publications
+VehicleSummaryDto *--  CosmRefDto : cosm
+WebNotificationSupport *--  SseNotificationBroadcaster : sseBroadcaster
+WebNotificationSupport *--  ToastViewModelMapper : toastMapper
+
+hide methods
+
+@enduml
