@@ -1,0 +1,37 @@
+@startuml
+title Torg Codex - Editor
+skinparam actorStyle awesome
+
+actor "Editor" as Editor
+
+package "Records" {
+  usecase "Browse and search records\nwithin the editorial scope" as UC1
+  usecase "View uncensored Markdown" as UC2
+  usecase "Create and update authorised records" as UC3
+  usecase "Maintain relationships and assign tags" as UC4
+  usecase "Create missing tags while saving" as UC5
+  UC1 -[hidden]down- UC2
+  UC2 -[hidden]down- UC3
+  UC3 -[hidden]down- UC4
+  UC4 -[hidden]down- UC5
+}
+
+package "Preview and Names" {
+  usecase "Preview a draft with\nsimulated reader ownership" as UC6
+  usecase "Change the own display name" as UC7
+  UC6 -[hidden]down- UC7
+}
+
+Editor --> UC1
+Editor --> UC2
+Editor --> UC3
+Editor --> UC4
+Editor --> UC5
+Editor --> UC6
+Editor --> UC7
+note right of UC3
+  Needs publication:read or publication:write
+  for every assigned publication and condition.
+end note
+
+@enduml

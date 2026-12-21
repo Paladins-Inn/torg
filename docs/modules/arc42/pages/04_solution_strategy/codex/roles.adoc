@@ -43,44 +43,185 @@ Reader access still follows actual product ownership.
 
 == Use Cases
 
-The following table groups the main use cases by role.
+The use cases are grouped by role.
+Each role has a use case diagram and a table that links the use cases to their feature specifications.
+The feature files are Gherkin scenarios in the attachments folder `bdd/codex`.
 An editor-in-chief can perform the editorial use cases across the catalog.
 Reader use cases remain subject to ownership checks, regardless of editorial role.
 
-.Use Cases by Role
-[cols="<.<3h,<.<9a", options="header", frame="topbot", grid="rows"]
+=== Anonymous Readers (Free Tier)
+
+Anonymous readers use the free tier `core-rulebook` without signing in.
+
+.Use Case Diagram for Anonymous Readers
+[plantuml,codex-uc-anonymous]
+----
+include::image$codex/use-cases/anonymous.puml[]
+----
+
+.Features of the Use Cases for Anonymous Readers
+[cols="<.<8h,<.<12a",frame="topbot",grid="rows"]
 |===
-| Role | Use Cases
+| Use Case | Features
 
-| Anonymous (Free Tier)
 a|
-* Browse and search accessible catalog entries.
-* Filter accessible entries by cosm or tag.
-* Read free-tier details and public articles.
-* View purchase teasers for unowned entries.
+* Browse and search accessible catalog entries
+* Filter accessible entries by cosm or tag
+|
+* xref:attachment$bdd/codex/catalog-browse.feature[Browse and Filter the Catalog]
+* xref:attachment$bdd/codex/catalog-search.feature[Search the Catalog]
 
-| DriveThruRPG
 a|
-* Sign in and sign out of the reader interface.
-* Synchronise publication ownership with the DriveThruRPG library.
-* Browse and read entries granted by owned publications.
-* Read ownership-dependent passages through the normal censoring pipeline.
+* Read free-tier details
+* View purchase teasers for unowned entries
+|
+* xref:attachment$bdd/codex/entry-view.feature[View a Catalog Entry]
 
-| Editor
 a|
-* Browse and search records within the editorial scope.
-* View uncensored Markdown for authorised records.
-* Create and update authorised catalog records.
-* Maintain permitted relationships and assign tags.
-* Create missing tags while saving an authorised entry.
-* Preview an authorised draft with simulated reader ownership in the browser editor.
+* Read public articles with ownership-based censoring
+|
+* xref:attachment$bdd/codex/article-read.feature[Read an Article]
+* xref:attachment$bdd/codex/censoring.feature[Censor Ownership-Dependent Passages]
+|===
 
-| Editor-in-Chief
+=== DriveThruRPG Readers
+
+DriveThruRPG readers use everything that anonymous readers use.
+Their ownership adds the owned publications, in the browser, in downloads, and on Discord.
+Discord and API clients are access channels, not additional roles ({adr-038}).
+
+.Use Case Diagram for DriveThruRPG Readers
+[plantuml,codex-uc-drivethru]
+----
+include::image$codex/use-cases/drivethru.puml[]
+----
+
+.Features of the Use Cases for DriveThruRPG Readers
+[cols="<.<8h,<.<12a",frame="topbot",grid="rows"]
+|===
+| Use Case | Features
+
 a|
-* Perform editorial operations across the catalog.
-* Create publications and maintain their storefront identifiers.
-* Create and maintain standalone tag definitions.
-* Maintain records that lack publication assignments.
+* Sign in and sign out of the reader interface
+|
+* xref:attachment$bdd/codex/reader-login.feature[Sign in and out as a DriveThruRPG Reader]
+
+a|
+* Synchronise publication ownership with the DriveThruRPG library
+|
+* xref:attachment$bdd/codex/library-sync.feature[Synchronise the DriveThruRPG Library]
+
+a|
+* Browse and read entries granted by owned publications
+* Read ownership-dependent passages
+|
+* xref:attachment$bdd/codex/catalog-browse.feature[Browse and Filter the Catalog]
+* xref:attachment$bdd/codex/entry-view.feature[View a Catalog Entry]
+* xref:attachment$bdd/codex/article-read.feature[Read an Article]
+* xref:attachment$bdd/codex/censoring.feature[Censor Ownership-Dependent Passages]
+
+a|
+* Download owned card decks
+* Open gated publication assets
+|
+* xref:attachment$bdd/codex/deck-download.feature[Download a Card Deck]
+* xref:attachment$bdd/codex/gated-asset.feature[Open a Gated Publication Asset]
+
+a|
+* Register the API key on Discord
+* Show an entry as a card
+* List the entries of an area
+* Forget the registration
+|
+* xref:attachment$bdd/codex/discord-register.feature[Register on Discord]
+* xref:attachment$bdd/codex/discord-show.feature[Show an Entry on Discord]
+* xref:attachment$bdd/codex/discord-list.feature[List Entries on Discord]
+* xref:attachment$bdd/codex/discord-logout.feature[Forget the Discord Registration]
+|===
+
+=== Editors
+
+Editors work inside the publication scope of their `ROLE_EDITOR_<codex-id>` and publication permissions.
+
+.Use Case Diagram for Editors
+[plantuml,codex-uc-editor]
+----
+include::image$codex/use-cases/editor.puml[]
+----
+
+.Features of the Use Cases for Editors
+[cols="<.<8h,<.<12a",frame="topbot",grid="rows"]
+|===
+| Use Case | Features
+
+a|
+* Browse and search records within the editorial scope
+|
+* xref:attachment$bdd/codex/editorial-list.feature[List and Search Records]
+
+a|
+* View uncensored Markdown for authorised records
+|
+* xref:attachment$bdd/codex/editorial-view.feature[View the Uncensored Source]
+
+a|
+* Create and update authorised catalog records
+|
+* xref:attachment$bdd/codex/editorial-create.feature[Create a Catalog Record]
+* xref:attachment$bdd/codex/editorial-edit.feature[Update a Catalog Record]
+
+a|
+* Maintain permitted relationships and assign tags
+* Create missing tags while saving an authorised entry
+|
+* xref:attachment$bdd/codex/editorial-relations.feature[Maintain Relationships and Assign Tags]
+
+a|
+* Preview an authorised draft with simulated reader ownership
+|
+* xref:attachment$bdd/codex/editorial-preview.feature[Preview a Draft with Simulated Ownership]
+
+a|
+* Change the own display name
+|
+* xref:attachment$bdd/codex/editorial-display-name.feature[Maintain Editor Display Names]
+|===
+
+=== Editors-in-Chief
+
+The editor-in-chief performs all editor use cases without publication-specific permissions.
+
+.Use Case Diagram for Editors-in-Chief
+[plantuml,codex-uc-editor-in-chief]
+----
+include::image$codex/use-cases/editor-in-chief.puml[]
+----
+
+.Features of the Use Cases for Editors-in-Chief
+[cols="<.<8h,<.<12a",frame="topbot",grid="rows"]
+|===
+| Use Case | Features
+
+a|
+* Perform editorial operations across the catalog
+* Maintain records that lack publication assignments
+|
+* xref:attachment$bdd/codex/editorial-unassigned.feature[Maintain Records without Publication Assignment]
+
+a|
+* Create publications and maintain their storefront identifiers
+|
+* xref:attachment$bdd/codex/publication-create.feature[Create a Publication and Maintain Storefront Identifiers]
+
+a|
+* Create and maintain standalone tag definitions
+|
+* xref:attachment$bdd/codex/tag-maintain.feature[Maintain Tag Definitions]
+
+a|
+* Change the display names of all editors
+|
+* xref:attachment$bdd/codex/editorial-display-name.feature[Maintain Editor Display Names]
 |===
 
 Inline tag creation is available to any editor who may save the entry.

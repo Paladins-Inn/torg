@@ -1,0 +1,51 @@
+@startuml
+title Torg Codex - DriveThruRPG Reader
+skinparam actorStyle awesome
+
+actor "DriveThruRPG reader" as Reader
+actor "Anonymous" as Anon
+Reader -|> Anon
+
+package "Session" {
+  usecase "Sign in and sign out" as UC1
+  usecase "Synchronise ownership with\nthe DriveThruRPG library" as UC2
+  UC1 -[hidden]down- UC2
+}
+
+package "Reading" {
+  usecase "Browse and read owned entries" as UC3
+  usecase "Read ownership-dependent passages" as UC4
+  usecase "Download owned card decks" as UC5
+  usecase "Open gated publication assets" as UC6
+  UC3 -[hidden]down- UC4
+  UC4 -[hidden]down- UC5
+  UC5 -[hidden]down- UC6
+}
+
+package "Discord" {
+  usecase "Register the API key on Discord" as UC7
+  usecase "Show an entry as a card" as UC8
+  usecase "List entries of an area" as UC9
+  usecase "Forget the registration" as UC10
+  UC7 -[hidden]down- UC8
+  UC8 -[hidden]down- UC9
+  UC9 -[hidden]down- UC10
+}
+
+Reader --> UC1
+Reader --> UC2
+Reader --> UC3
+Reader --> UC4
+Reader --> UC5
+Reader --> UC6
+Reader --> UC7
+Reader --> UC8
+Reader --> UC9
+Reader --> UC10
+note right of UC1
+  The API key is used once and never stored.
+  Ownership grants ROLE_<codex-id> authorities;
+  they grant no editorial access.
+end note
+
+@enduml

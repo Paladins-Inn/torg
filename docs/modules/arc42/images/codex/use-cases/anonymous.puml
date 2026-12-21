@@ -1,0 +1,31 @@
+@startuml
+title Torg Codex - Anonymous Reader (Free Tier)
+skinparam actorStyle awesome
+
+actor "Anonymous" as Anon
+
+package "Catalog" {
+  usecase "Browse and search accessible entries" as UC1
+  usecase "Filter entries by cosm or tag" as UC2
+  usecase "Read free-tier entry details" as UC3
+  usecase "View purchase teasers\nfor unowned entries" as UC4
+  UC1 -[hidden]down- UC2
+  UC2 -[hidden]down- UC3
+  UC3 -[hidden]down- UC4
+}
+
+package "Articles" {
+  usecase "Read public articles\nwith ownership-based censoring" as UC5
+}
+
+Anon --> UC1
+Anon --> UC2
+Anon --> UC3
+Anon --> UC4
+Anon --> UC5
+note right of UC4
+  Unowned product entries answer 403 with a teaser.
+  Entries without publication assignment answer 404.
+end note
+
+@enduml

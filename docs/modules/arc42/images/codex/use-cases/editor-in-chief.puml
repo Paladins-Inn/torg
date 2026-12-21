@@ -1,0 +1,38 @@
+@startuml
+title Torg Codex - Editor-in-Chief
+skinparam actorStyle awesome
+
+actor "Editor-in-chief" as Chief
+actor "Editor" as Editor
+Chief -|> Editor
+
+package "Catalog" {
+  usecase "Perform editorial operations\nacross the catalog" as UC1
+  usecase "Maintain records without\npublication assignment" as UC2
+  UC1 -[hidden]down- UC2
+}
+
+package "Publications and Tags" {
+  usecase "Create publications" as UC3
+  usecase "Maintain storefront identifiers" as UC4
+  usecase "Create and maintain tag definitions" as UC5
+  UC3 -[hidden]down- UC4
+  UC4 -[hidden]down- UC5
+}
+
+package "Editors" {
+  usecase "Change display names of all editors" as UC6
+}
+
+Chief --> UC1
+Chief --> UC2
+Chief --> UC3
+Chief --> UC4
+Chief --> UC5
+Chief --> UC6
+note right of UC1
+  No publication-specific permissions needed.
+  Reader access still follows product ownership.
+end note
+
+@enduml
