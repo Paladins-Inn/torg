@@ -18,9 +18,9 @@ Everybody can open the operative list and the detail page of an operative; no lo
 
 At the bottom of the sidebar are two select boxes.
 
-* *Faction*: switches to the operatives of another faction. All pages refer to the selected faction; the faction
-  is part of the address (`/operatives/<faction>/`), so you can bookmark it. On a detail page the switch leads to the
-  list of the other faction.
+* *Faction*: switches to the operatives of another faction. The list and the search refer to the selected faction. The
+  DCIS remembers your choice for the session; the address does not contain the faction. A bookmark of one operative
+  always opens that operative. On a detail page the switch leads to the list of the other faction.
 * *Language*: English (UK), German, French or Spanish. The choice is remembered in a cookie (`TORG_LANG`) and survives a
   reload. Without a choice your browser language is used, otherwise English. Texts that are not translated into French
   or Spanish yet appear in English.
@@ -55,7 +55,8 @@ You can either upload an image or enter the address of an image.
 
 == Retire and pseudonymize
 
-* *Retire* marks the operative as retired. It stays visible (with the filter *include retired*) with its history.
+* *Retire* marks the operative as retired. It stays visible (with the filter *include retired*) with its history. The **History** tab of an operative lists the
+  changes and events of the operative.
 * *Pseudonymize* is the DCIS version of "delete". After a confirmation the operative gets the namespace
   `torganized-play` and the name `pseudonym-<id>`, description and portrait are removed (an uploaded image is deleted),
   and the operative is retired. History and faction stay. This cannot be undone.

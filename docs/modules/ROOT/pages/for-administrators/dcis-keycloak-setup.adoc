@@ -43,10 +43,15 @@ The names in the first column are only suggestions; use your own names consisten
 | Used by the web UI for the authorization code login.
   Its client ID must differ from the API audience client.
 
-| `orga`, `admin`
+| `orga`, `admin`, `judge`
 | Groups
-| Privileged users: may change every operative, XP and Delphi Council notes (roles `ORGA`, `ADMIN`).
+| Privileged users: may change every operative, XP and Delphi Council notes (roles `ORGA`, `ADMIN`, `JUDGE`). They also
+  see the creator of history entries and deleted entries on request ({adr-007}).
   Every other signed-in user is a player.
+
+| `handler`
+| Group
+| Handlers (role `HANDLER`): may add history entries of the types `public` and `private` ({adr-053}).
 
 | `torganized-play`
 | Disabled user
@@ -160,10 +165,10 @@ Open *Clients* > `dcis` > *Client scopes* and make sure `profile` and `email` ar
 
 == Step 4: Create groups and users
 
-. Open *Groups* > *Create group* and create `orga` and `admin`.
+. Open *Groups* > *Create group* and create `orga`, `admin`, `judge`, and `handler`.
 . Open *Users* > *Add user*, enter a *Username* (this becomes `preferred_username`) and select *Create*.
 . Set a password on the *Credentials* tab or connect the realm to your existing identity provider or LDAP.
-. For privileged users open *Groups* > *Join group* and select `orga` or `admin`.
+. For privileged users open *Groups* > *Join group* and select `orga`, `admin`, `judge`, or `handler`.
 
 Players need no group: every signed-in user may create operatives and change their own.
 
@@ -293,7 +298,7 @@ A token of another client of the realm, without the audience `dcis-api`, must be
 [source,bash]
 ----
 curl -i -X DELETE -H "Authorization: Bearer <token-of-another-client>" \
-  https://dcis.example.org/operatives/api/factions/delphi-council/operatives/00000000-0000-0000-0000-000000000000
+  https://dcis.example.org/api/operative/00000000-0000-0000-0000-000000000000
 # HTTP/1.1 401
 ----
 
