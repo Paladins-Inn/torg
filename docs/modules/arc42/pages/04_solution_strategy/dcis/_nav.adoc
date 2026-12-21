@@ -1,2 +1,2 @@
 ****** xref:04_solution_strategy/dcis/roles.adoc[]
-****** xref:04_solution_strategy/dcis/data-objects-.adoc[]
+****** xref:04_solution_strategy/dcis/data-objects.adoc[]

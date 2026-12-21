@@ -15,10 +15,6 @@ include::partial$wireframes/dcis/briefing-edit.adoc[]
 | String
 | Name of the briefing
 
-| Owner | {mand}
-| User
-| Link to the user who owns the briefing
-
 | Created | {mand}
 | DateTime
 | Date and time of the creation of the briefing
@@ -31,5 +27,11 @@ include::partial$wireframes/dcis/briefing-edit.adoc[]
 | DateTime
 | Date and time of the deletion of the briefing.
 Empty as long as the briefing is not deleted.
+
+| History |
+| Set<HistoryEntry>
+| History of the briefing.
+The system adds the first entry, with the text `Created`, when it creates the briefing.
+The field is not mandatory, because the system writes the entry after the briefing itself.
 
 |===

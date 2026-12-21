@@ -6,7 +6,7 @@ include::image$wireframes/dcis/operative-details.puml[]
 
 Read-only page::
 * All fields are plain text, there are no inputs and no action buttons. Editing is on the edit page (signed in).
-* Operator ID is the UUID of the entity.
+* ID is the UUID of the entity.
 * XP is shown with the clearance in brackets, e.g. "10 (α - Alpha)".
 * Status is Active or Retired. Retired shows the retirement date, otherwise "—".
 * Hired = created, Last modified = modified, Retired = deleted timestamp.
@@ -30,3 +30,6 @@ Incidents::
 
 Open points::
 * NAME_PATTERN currently does not allow spaces in operative names, so sample names are written "Jane-Doe".
+
+History::
+* The second tab, **History**, includes the history fragment (see xref:04_solution_strategy/dcis/data-objects.adoc#_history_entry[History Entry]). The first tab, **Details**, is the page itself.

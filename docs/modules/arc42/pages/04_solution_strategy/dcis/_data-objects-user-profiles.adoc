@@ -15,9 +15,42 @@ include::partial$wireframes/dcis/user-profile-edit.adoc[]
 | String
 | Name of the user profile
 
-| Owner | {mand}
-| User
-| Link to the user who owns the user profile
+| Issuer | {mand}
+| String
+| OIDC Issuer of the user this profile belongs to.
+This is a private field that is only displayed to a user with role `ADMIN`.
+
+| Subject | {mand}
+| String
+| OIDC Subject of the user this profile belongs to.
+This is a private field that is only displayed to a user with role `ADMIN`.
+
+| Email |
+| Email
+| Email address of the user.
+
+Per default, this field is taken from the OIDC token during first registration.
+The user may edit it, but it needs to be validated by sending a confirmation email to the new address that needs to be confirmed (either by replying to the email or clicking on a link provided for the confirmation.
+
+It is only displayed to the user this profile belongs to and to a user with role `ADMIN`.
+
+| Discord ID |
+| String
+| Discord ID of the user.
+
+It needs registered via using Discord Oauth2 to log into the application.
+It can be changed but needs to be verified by sending a configuration message via discord to the user that has to be confirmed by the user by replying to the message.
+
+| Arbitrations |
+| List<Arbitration>
+| A selection of arbitrations that the user is involved in as party.
+
+| Roles | {mand}
+| List<Role>
+| Roles the user has in the application.
+Everytime the user logs in, as they are taken from the OIDC token.
+
+A user with role `ADMIN` or `JUDGE` may reload the roles from the keycloak api.
 
 | Created | {mand}
 | DateTime
@@ -31,5 +64,11 @@ include::partial$wireframes/dcis/user-profile-edit.adoc[]
 | DateTime
 | Date and time of the deletion of the user profile.
 Empty as long as the user profile is not deleted.
+
+| History |
+| Set<HistoryEntry>
+| History of the user profile: changes, notifications sent, etc.
+The system adds the first entry, with the text `Created`, when it creates the user profile.
+The field is not mandatory, because the system writes the entry after the user profile itself.
 
 |===

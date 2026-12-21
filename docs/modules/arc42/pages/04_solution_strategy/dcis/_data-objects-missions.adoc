@@ -15,10 +15,6 @@ include::partial$wireframes/dcis/mission-edit.adoc[]
 | String
 | Name of the mission
 
-| Owner | {mand}
-| User
-| Link to the user who owns the mission
-
 | Created | {mand}
 | DateTime
 | Date and time of the creation of the mission
@@ -31,5 +27,11 @@ include::partial$wireframes/dcis/mission-edit.adoc[]
 | DateTime
 | Date and time of the deletion of the mission.
 Empty as long as the mission is not deleted.
+
+| History |
+| Set<HistoryEntry>
+| History of the mission.
+The system adds the first entry, with the text `Created`, when it creates the mission.
+The field is not mandatory, because the system writes the entry after the mission itself.
 
 |===

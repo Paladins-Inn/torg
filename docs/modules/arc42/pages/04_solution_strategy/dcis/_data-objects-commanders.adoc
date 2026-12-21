@@ -15,10 +15,6 @@ include::partial$wireframes/dcis/commander-edit.adoc[]
 | String
 | Name of the commander
 
-| Owner | {mand}
-| User
-| Link to the user who owns the commander
-
 | Created | {mand}
 | DateTime
 | Date and time of the creation of the commander
@@ -31,5 +27,11 @@ include::partial$wireframes/dcis/commander-edit.adoc[]
 | DateTime
 | Date and time of the deletion of the commander.
 Empty as long as the commander is not deleted.
+
+| History |
+| Set<HistoryEntry>
+| History of the commander.
+The system adds the first entry, with the text `Created`, when it creates the commander.
+The field is not mandatory, because the system writes the entry after the commander itself.
 
 |===

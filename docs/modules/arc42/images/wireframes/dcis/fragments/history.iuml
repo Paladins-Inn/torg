@@ -1,0 +1,20 @@
+' Copyright (c) 2026 Roland T. Lichti
+' SPDX-License-Identifier: AGPL-3.0-or-later
+' Fragment: DCIS history (audit log of one entry). It has no sidebar, header, or footer.
+' Include it inside any page: the History tab of a details page, or the modal window of an edit page.
+' Data: Set<HistoryEntry> of the entry, newest first (see _data-objects-history.adoc).
+  {
+    <b><size:14><&clock> History</size></b>
+    {
+      Type | ^All types^ | . | . | [Apply]
+    }
+    {#
+      <b>Date | <b>Type | <b>Creator | <b>Data
+      2026-12-01 18:12 | public | Jane-Doe | XP changed from 10 to 12
+      2026-11-20 09:05 | public | Jane-Doe | Occupation changed from "Scout" to "Realm Runner"
+      2026-10-02 21:40 | private | John-Smith | Internal note about the last mission
+      2026-06-18 14:22 | secret | Mara-Quinn | Operative reactivated after a ruling
+      2026-01-15 10:30 | public | Jane-Doe | Operative created
+    }
+    { [<&chevron-left> Newer] | Page 1 of 2 | [Older <&chevron-right>] }
+  }

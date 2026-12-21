@@ -1,0 +1,12 @@
+.Wireframe of the history fragment in the {dcis} module.
+[plantuml, history-entries-wireframe]
+----
+include::image$wireframes/dcis/history-entries.puml[]
+----
+
+History fragment::
+* The history is the audit log of one data object. It is a fragment without sidebar, header, and footer (`fragments/history.iuml`), so any page can include it.
+* Every data object has a `Set<HistoryEntry>`. History entries are immutable.
+* Each entry shows the date, the type (`public`, `private`, or `secret`), the creator, and the data. The newest entry is first.
+* The reader sees only the entries that the type allows. The **Type** select box filters the list. **Newer** and **Older** page it.
+* The fields are described in xref:04_solution_strategy/dcis/data-objects.adoc#_history_entry[History Entry].

@@ -15,10 +15,6 @@ include::partial$wireframes/dcis/campaign-edit.adoc[]
 | String
 | Name of the campaign
 
-| Owner | {mand}
-| User
-| Link to the user who owns the campaign
-
 | Created | {mand}
 | DateTime
 | Date and time of the creation of the campaign
@@ -31,5 +27,11 @@ include::partial$wireframes/dcis/campaign-edit.adoc[]
 | DateTime
 | Date and time of the deletion of the campaign.
 Empty as long as the campaign is not deleted.
+
+| History |
+| Set<HistoryEntry>
+| History of the campaign.
+The system adds the first entry, with the text `Created`, when it creates the campaign.
+The field is not mandatory, because the system writes the entry after the campaign itself.
 
 |===

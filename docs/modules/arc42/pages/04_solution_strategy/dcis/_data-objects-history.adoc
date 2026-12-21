@@ -1,0 +1,47 @@
+= History Entry
+include::partial$config.adoc[]
+
+include::partial$wireframes/dcis/history-entries.adoc[]
+
+[cols="<.<4h,^.<1a,<.<6,<.<9a", options="header", frame="topbot", grid="rows"]
+|===
+| Field | Mand. | Type | Description
+
+| ID | {mand}
+| UUID
+| Unique identifier of the history entry
+
+| Creator | {mand}
+| User
+| Link to the user who created the history entry.
+
+| Type | {mand}
+| Enum: `public`, `private`, `secret`
+| Type of the history entry.
+
+public::
+  Everyone can see this history entry.
+private::
+  Visible to `ADMIN`, `JUDGE`, `ORGA` and the creater of this entry.
+  And to the user controlling the operative this history entry belongs to.
+secret::
+    Visible to `ADMIN`, `JUDGE` and `ORGA` only.
+
+| Data | {mand}
+| Text
+| Data of the history entry
+
+| Created | {mand}
+| DateTime
+| Date and time of the creation of the history entry
+
+| Modified | {mand}
+| DateTime
+| same as `Created` since history entries are immutable and cannot be modified after creation.
+
+| Deleted |
+| DateTime
+| Date and time of the deletion of the history entry.
+Empty as long as the entry is not deleted.
+
+|===

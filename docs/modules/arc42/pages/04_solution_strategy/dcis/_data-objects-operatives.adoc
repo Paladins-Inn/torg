@@ -7,7 +7,7 @@ include::partial$wireframes/dcis/operative-edit.adoc[]
 |===
 | Field | Mand. | Type | Description
 
-| UUID | {mand}
+| ID | {mand}
 | UUID
 | Unique identifier of the operative
 
@@ -67,16 +67,22 @@ Will be displayed as `retired date` in the UI.
 Will only be visible to users with roles `admin` or `orga`.
 
 | Missions |
-| Set<Briefings>
+| Set<OperativeHistoryEntry>
 | List of missions the operative is assigned to or took part in.
 
 | Incidents |
-| Set<Report>
+| Set<OperativeReportEntry>
 | List of incidents the operative was involved in.
 Incidents are the reports the operative was involved with.
 
 | Arbitrations |
-| Set<Arbitrations>
-| List of arbitrations the operative was part of.
+| Set<ArbitrationEntry>
+| List of arbitration the operative was part of.
+
+| History |
+| Set<HistoryEntry>
+| History of the operative.
+The system adds the first entry, with the text `Created`, when it creates the operative.
+The field is not mandatory, because the system writes the entry after the operative itself.
 
 |===

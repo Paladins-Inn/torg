@@ -1,0 +1,14 @@
+' Copyright (c) 2026 Roland T. Lichti
+' SPDX-License-Identifier: AGPL-3.0-or-later
+' Wireframe: DCIS - History (fragment)
+'
+' The history is a fragment without sidebar, header, and footer. Pages include it:
+'   - details page: second tab "History"
+'   - edit page: modal window behind the History button right of the "Edit <type>" header
+' Read-only: history entries are immutable.
+@startsalt
+title DCIS - History (fragment)
+{+
+!include fragments/history.iuml
+}
+@endsalt

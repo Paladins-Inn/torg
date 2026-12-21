@@ -15,10 +15,6 @@ include::partial$wireframes/dcis/notes-to-operatives-edit.adoc[]
 | String
 | Name of the note to operatives
 
-| Owner | {mand}
-| User
-| Link to the user who owns the note to operatives
-
 | Created | {mand}
 | DateTime
 | Date and time of the creation of the note to operatives
@@ -31,5 +27,11 @@ include::partial$wireframes/dcis/notes-to-operatives-edit.adoc[]
 | DateTime
 | Date and time of the deletion of the note to operatives.
 Empty as long as the note to operatives is not deleted.
+
+| History |
+| Set<HistoryEntry>
+| History of the note to operatives.
+The system adds the first entry, with the text `Created`, when it creates the note to operatives.
+The field is not mandatory, because the system writes the entry after the note to operatives itself.
 
 |===

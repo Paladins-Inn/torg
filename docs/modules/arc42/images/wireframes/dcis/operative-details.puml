@@ -18,6 +18,7 @@ title DCIS - Operative Details (desktop, anonymous)
     {
       <b><size:14><&person> Operative Details</size></b>
     }
+    {/ <b>Details | History }
     {
       {+
         .
@@ -26,7 +27,7 @@ title DCIS - Operative Details (desktop, anonymous)
         .
       } |
       {
-        Operator ID | UUID: 550e8400-e29b-41d4-a716-446655440000
+        ID | 550e8400-e29b-41d4-a716-446655440000
         Name | Jane-Doe
         Cosm | Core Earth
         Occupation | Realm Runner
