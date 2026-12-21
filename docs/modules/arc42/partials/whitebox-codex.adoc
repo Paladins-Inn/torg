@@ -9,7 +9,8 @@ skinparam actorStyle awesome
 
 actor "Player" <<Human>> as user
 actor "Editor" <<Human>> as editor
-actor "Services" <<Robots>> as services
+interface "Services" <<Robots>> as services
+interface "Discord" <<Robots>> as discord
 
 editor .l.|> user : is a
 
@@ -22,6 +23,7 @@ rectangle "torg-codex" <<SCS, Spring Boot>> {
   component "torg-codex\n(Frontend)" <<Spring Boot, JTE>> as frontend {
     interface "Web UI"   <<JTE, HTML>> as webui
     interface "REST API" <<JSON>>      as restapi
+    interface "Discord Bot" <<Discord>> as discordbot
   }
 
   component "codex-application" as app {
@@ -40,6 +42,7 @@ rectangle "torg-codex" <<SCS, Spring Boot>> {
 
   webui -d-> port
   restapi -d-> port
+  discordbot -d-> port
   markup --> model
   markup --> security
   security -r-> dtclient : authenticates via
@@ -48,8 +51,11 @@ rectangle "torg-codex" <<SCS, Spring Boot>> {
 
 user       -d-> webui
 services   -d-> restapi
+discord    -d-> discordbot
+
 dtclient   -d->  drivethru : REST (HTTPS)
 security   -d-> sso : OIDC\nUMA
 
 @enduml
 ----
+---------------------------------------------------------------------------
