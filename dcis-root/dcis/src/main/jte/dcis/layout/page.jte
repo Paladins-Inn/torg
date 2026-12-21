@@ -33,7 +33,9 @@
     @template.dcis.layout.sidebar(frame = frame)
     <div class="d-flex flex-column flex-grow-1" style="min-width: 0;">
         <main id="dcis-main" class="dcis-main container py-4" tabindex="-1">
-            ${content}
+            <div class="dcis-paper p-3 p-lg-4">
+                ${content}
+            </div>
         </main>
         @template.dcis.layout.footer(frame = frame)
     </div>

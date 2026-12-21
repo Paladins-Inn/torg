@@ -16,6 +16,9 @@
                 <i class="bi bi-clock me-1" aria-hidden="true"></i>${t.text("history.heading")}
             </button>
         @endif
+        @if(!view.create())
+            <span class="dcis-id"><span class="text-muted">${t.text("operative.id")}</span> <code>${view.id()}</code></span>
+        @endif
     </div>
 
     @if(!view.errors().isEmpty())
@@ -41,7 +44,6 @@
             <div class="col-12 col-lg-7">
                 @if(!view.create())
                     <dl class="row dcis-facts">
-                        <dt class="col-sm-4">${t.text("operative.id")}</dt><dd class="col-sm-8"><code>${view.id()}</code></dd>
                         <dt class="col-sm-4">${t.text("operative.player")}</dt><dd class="col-sm-8">${view.owner()}</dd>
                         <dt class="col-sm-4">${t.text("operative.status")}</dt><dd class="col-sm-8">${view.status()}</dd>
                         <dt class="col-sm-4">${t.text("operative.hired")}</dt><dd class="col-sm-8">${view.hired()}</dd>
@@ -73,6 +75,10 @@
                         <input class="form-control" id="f-xp" type="text" value="${view.xp()}" disabled>
                     @endif
                 </div>
+        <div class="mb-3">
+            <label class="form-label" for="f-description">${t.text("operative.description")}</label>
+            <textarea class="form-control" id="f-description" name="description" rows="8">${view.description()}</textarea>
+        </div>
             </div>
             <div class="col-12 col-lg-5">
                 <div class="dcis-portrait dcis-portrait-large mb-3">
@@ -96,10 +102,6 @@
             </div>
         </div>
 
-        <div class="mb-3">
-            <label class="form-label" for="f-description">${t.text("operative.description")}</label>
-            <textarea class="form-control" id="f-description" name="description" rows="5">${view.description()}</textarea>
-        </div>
         @if(view.privileged())
             <div class="mb-3">
                 <label class="form-label" for="f-notes">${t.text("operative.notes.edit")}</label>

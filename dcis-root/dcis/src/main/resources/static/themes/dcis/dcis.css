@@ -3,54 +3,242 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-/* DCIS theme (ADR-020). Own stylesheet: the DCIS does not share the Torg Codex theme. */
+/*
+ * DCIS theme (ADR-020). Own stylesheet: the DCIS does not share the Torg Codex theme, but it follows the Codex design
+ * (marble backdrop, storm-lit sidebar, parchment surfaces). The counter colour is red instead of the gold of the Codex.
+ */
 :root {
     --dcis-sidebar-width: 17rem;
-    --dcis-sidebar-bg: #1b2432;
-    --dcis-accent: #c99a3e;
-    --dcis-on-dark: #f2ead8;
+    --dcis-brand-bg: #1b2432;
+    --dcis-accent: #b3261e;
+    --dcis-accent-bright: #ff8f82;
+    --dcis-surface-subtle: #f7f8fa;
+
     --dcis-ink: #231c10;
-    --dcis-surface: #f7f8fa;
+    --dcis-ink-muted: #463c2d;
+    --dcis-heading: #1b1409;
+    --dcis-link: #8c1d18;
+    --dcis-link-hover: #5e100c;
+    --dcis-parchment: #efe7d4;
+    --dcis-paper-wash: rgba(250, 245, 232, 0.40);
+    --dcis-marble-scrim: rgba(12, 18, 26, 0.78);
+    --dcis-storm-scrim: rgba(9, 13, 20, 0.82);
+    --dcis-on-dark: #f2ead8;
+    --dcis-rule: rgba(60, 45, 25, 0.32);
+
+    /* Width of an operative tile in the list: a quarter of the former area (half the width and half the height). */
+    --dcis-tile-width: 9rem;
 }
 
+/*
+ * Focus-visible ring (WCAG 2.4.7 / 1.4.11): a white inner ring plus a near-black outer halo, so that at least one ring
+ * is visible on dark (marble, storm) and light (parchment) surfaces alike.
+ */
+.dcis-theme :focus-visible {
+    outline: 3px solid #ffffff !important;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 5px rgba(0, 0, 0, 0.85) !important;
+    border-radius: 0.2rem;
+}
+
+/* Root surface: marble backdrop behind a sticky storm-lit sidebar. */
 body.dcis-theme {
-    background-color: var(--dcis-surface);
-    color: var(--dcis-ink);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background-color: #141d24;
+    background-image: linear-gradient(var(--dcis-marble-scrim), var(--dcis-marble-scrim)),
+        url("img/marble.png");
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed;
+    background-repeat: no-repeat;
+    color: var(--dcis-on-dark);
+
+    /* Text directly on the marble needs the light palette; parchment surfaces re-assert the dark one below. */
+    --bs-body-color: var(--dcis-on-dark);
+    --bs-body-color-rgb: 242, 234, 216;
+    --bs-secondary-color: rgba(242, 234, 216, 0.75);
+    --bs-emphasis-color: #ffffff;
+    --bs-heading-color: var(--dcis-on-dark);
+    --bs-link-color: var(--dcis-accent-bright);
+    --bs-link-color-rgb: 255, 143, 130;
+    --bs-link-hover-color: #ffe1dc;
+    --bs-link-hover-color-rgb: 255, 225, 220;
+    --bs-border-color: rgba(242, 234, 216, 0.25);
+}
+
+@media (max-width: 991.98px) {
+    body.dcis-theme {
+        background-attachment: scroll;
+    }
+}
+
+/* Outline buttons sit on the textured paper: a near-opaque light pill keeps the contrast independent of the crop. */
+.dcis-theme .btn-outline-secondary {
+    --bs-btn-color: var(--dcis-ink-muted);
+    --bs-btn-bg: rgba(250, 245, 232, 0.85);
+    --bs-btn-border-color: var(--dcis-rule);
+    --bs-btn-hover-color: var(--dcis-on-dark);
+    --bs-btn-hover-bg: var(--dcis-ink-muted);
+    --bs-btn-hover-border-color: var(--dcis-ink-muted);
+    --bs-btn-active-color: var(--dcis-on-dark);
+    --bs-btn-active-bg: var(--dcis-ink-muted);
+    --bs-btn-active-border-color: var(--dcis-ink-muted);
+}
+
+.dcis-theme .btn-primary {
+    --bs-btn-bg: var(--dcis-accent);
+    --bs-btn-border-color: var(--dcis-accent);
+    --bs-btn-hover-bg: #8f1e18;
+    --bs-btn-hover-border-color: #8f1e18;
+    --bs-btn-active-bg: #761812;
+    --bs-btn-active-border-color: #761812;
+    --bs-btn-disabled-bg: var(--dcis-accent);
+    --bs-btn-disabled-border-color: var(--dcis-accent);
 }
 
 .dcis-skip-link {
     position: absolute;
+    top: -3rem;
     left: 0.5rem;
-    top: 0.5rem;
     z-index: 2000;
-    background: #fff;
     padding: 0.5rem 1rem;
+    background-color: var(--dcis-brand-bg);
+    color: var(--dcis-on-dark);
+    border-radius: 0.25rem;
+    transition: top 100ms ease-in;
 }
 
-:focus-visible {
-    outline: 3px solid #fff;
-    box-shadow: 0 0 0 6px #111;
+.dcis-skip-link:focus {
+    top: 0.5rem;
+    color: var(--dcis-on-dark);
+}
+
+.dcis-body-row {
+    flex: 1 0 auto;
+    align-items: stretch;
+}
+
+.dcis-main {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+/* Parchment surface used for the content panel, cards, list items, modals, and the footer. */
+.dcis-paper,
+.dcis-theme .card,
+.dcis-theme .list-group-item,
+.dcis-theme .modal-content,
+.dcis-theme .dcis-site-footer {
+    background-color: var(--dcis-parchment);
+    background-image: linear-gradient(var(--dcis-paper-wash), var(--dcis-paper-wash)),
+        url("img/paper.png");
+    background-size: cover;
+    background-position: center;
+    color: var(--dcis-ink);
+    --bs-card-bg: transparent;
+    --bs-list-group-bg: transparent;
+    --bs-list-group-color: var(--dcis-ink);
+
+    /* Re-assert the dark palette for plain links and muted text: the body-level variables suit the marble only. */
+    --bs-body-color: var(--dcis-ink);
+    --bs-body-color-rgb: 35, 28, 16;
+    --bs-secondary-color: var(--dcis-ink-muted);
+    --bs-emphasis-color: var(--dcis-heading);
+    --bs-heading-color: var(--dcis-heading);
+    --bs-link-color: var(--dcis-link);
+    --bs-link-color-rgb: 140, 29, 24;
+    --bs-link-hover-color: var(--dcis-link-hover);
+    --bs-link-hover-color-rgb: 94, 16, 12;
+    --bs-border-color: var(--dcis-rule);
+}
+
+.dcis-paper {
+    border: 1px solid var(--dcis-rule);
+    border-radius: 0.375rem;
+    box-shadow: 0 0.5rem 1.25rem rgba(10, 8, 4, 0.35);
+}
+
+.dcis-theme .card {
+    border-color: var(--dcis-rule);
+}
+
+.dcis-theme .dcis-site-footer {
+    border-color: var(--dcis-rule) !important;
+    color: var(--dcis-ink-muted) !important;
+}
+
+.dcis-theme .form-control,
+.dcis-theme .form-select {
+    background-color: rgba(255, 253, 246, 0.65);
+    border-color: var(--dcis-rule);
+    color: var(--dcis-ink);
+}
+
+.dcis-theme .form-control:focus,
+.dcis-theme .form-select:focus {
+    background-color: rgba(255, 253, 246, 0.85);
+    color: var(--dcis-ink);
+}
+
+.dcis-theme .table {
+    --bs-table-bg: transparent;
+    --bs-table-striped-bg: rgba(90, 65, 30, 0.07);
+    --bs-table-hover-bg: rgba(90, 65, 30, 0.12);
+    color: var(--dcis-ink);
+}
+
+.dcis-theme .table thead {
+    background-color: rgba(60, 45, 25, 0.12);
+    color: var(--dcis-heading);
+}
+
+.dcis-theme .nav-tabs {
+    --bs-nav-tabs-link-active-color: var(--dcis-heading);
+    --bs-nav-tabs-link-active-border-color: var(--dcis-rule) var(--dcis-rule) transparent;
+    --bs-nav-link-color: var(--dcis-link);
+    --bs-nav-link-hover-color: var(--dcis-link-hover);
+    --bs-nav-tabs-border-color: var(--dcis-rule);
+}
+
+.dcis-theme .nav-tabs .nav-link.active {
+    background-color: transparent;
+    border-bottom-color: var(--dcis-parchment);
+    border-top: 3px solid var(--dcis-accent);
+}
+
+.dcis-theme .btn-close-white {
+    filter: invert(1) grayscale(100%) brightness(200%);
 }
 
 .dcis-top-bar {
-    background-color: var(--dcis-sidebar-bg);
+    background-color: #0a0d12;
+    background-image: linear-gradient(var(--dcis-storm-scrim), var(--dcis-storm-scrim)),
+        url("img/thunder.png");
+    background-size: cover;
+    background-position: center;
     border-bottom: 3px solid var(--dcis-accent);
 }
 
 .dcis-brand {
-    color: var(--dcis-accent);
+    color: var(--dcis-accent-bright);
     font-size: 1.5rem;
     font-weight: 700;
     letter-spacing: 0.08em;
     text-decoration: none;
 }
 
+/* Left sidebar navigation, lit by the storm texture. */
 .dcis-sidebar {
     width: 100%;
-    background-color: var(--dcis-sidebar-bg);
+    background-color: #0a0d12;
     /* Bootstrap's .offcanvas-lg forces background-color: transparent !important from lg upwards;
        a background-image is not affected, so the dark sidebar survives on desktop. */
-    background-image: linear-gradient(var(--dcis-sidebar-bg), var(--dcis-sidebar-bg));
+    background-image: linear-gradient(var(--dcis-storm-scrim), var(--dcis-storm-scrim)),
+        url("img/thunder.png");
+    background-size: cover;
+    background-position: center;
     color: var(--dcis-on-dark);
     border-right: 3px solid var(--dcis-accent);
 }
@@ -74,7 +262,13 @@ body.dcis-theme {
 .dcis-sidebar .nav-link:hover,
 .dcis-sidebar .nav-link:focus {
     background-color: rgba(255, 255, 255, 0.08);
-    border-left-color: var(--dcis-accent);
+    border-left-color: var(--dcis-accent-bright);
+}
+
+.dcis-sidebar .nav-link.active {
+    background-color: rgba(0, 0, 0, 0.25);
+    border-left-color: var(--dcis-accent-bright);
+    font-weight: 600;
 }
 
 .dcis-portrait {
@@ -94,7 +288,7 @@ body.dcis-theme {
 
 .dcis-portrait-thumb {
     aspect-ratio: 4 / 3;
-    font-size: 3rem;
+    font-size: 1.5rem;
 }
 
 .dcis-portrait-large {
@@ -103,8 +297,25 @@ body.dcis-theme {
     border: 1px solid rgba(0, 0, 0, 0.15);
 }
 
+/* Operative tiles: fixed narrow columns, so that many operatives fit on the screen. */
+.dcis-tile-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, var(--dcis-tile-width));
+    gap: 0.75rem;
+}
+
 .dcis-tile {
     color: inherit;
+    font-size: 0.8rem;
+}
+
+.dcis-tile .card-body {
+    padding: 0.4rem 0.5rem;
+}
+
+.dcis-tile .card-title {
+    font-size: 0.85rem;
+    overflow-wrap: anywhere;
 }
 
 .dcis-tile:hover,
@@ -112,6 +323,33 @@ body.dcis-theme {
     border-color: var(--dcis-accent);
 }
 
+/* The operative ID next to the page title, aligned to the right. */
+.dcis-id {
+    margin-left: auto;
+    font-size: 0.9rem;
+}
+
 .dcis-text {
     white-space: pre-wrap;
+}
+
+/* History table: the date and type columns keep a narrow width, the data column takes the rest. */
+.dcis-history .dcis-col-date {
+    width: 5.5rem;
+}
+
+.dcis-history .dcis-col-type {
+    width: 5rem;
+}
+
+/* Filter and add form of the history in one row. */
+.dcis-history-toolbar > .dcis-history-add {
+    flex: 1 1 24rem;
+}
+
+@media (min-width: 992px) {
+    .dcis-history-toolbar > .dcis-history-add {
+        border-left: 1px solid var(--dcis-rule);
+        padding-left: 1rem;
+    }
 }

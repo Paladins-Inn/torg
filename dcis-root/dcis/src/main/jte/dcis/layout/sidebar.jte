@@ -50,7 +50,7 @@
                     </button>
                 </form>
             @else
-                <a class="btn btn-sm btn-warning w-100" href="${frame.ctx()}/oauth2/authorization/sso">
+                <a class="btn btn-sm btn-danger w-100" href="${frame.ctx()}/oauth2/authorization/sso">
                     <i class="bi bi-key-fill me-1"></i>${t.text("nav.login")}
                 </a>
             @endif

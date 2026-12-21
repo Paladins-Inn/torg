@@ -3,7 +3,7 @@
 @param de.paladinsinn.torg.dcis.web.model.Tile tile
 @param de.paladinsinn.torg.core.i18n.MessageLocalizer t
 
-<a class="dcis-tile card h-100 text-decoration-none" href="${tile.url()}">
+<a class="dcis-tile card text-decoration-none" href="${tile.url()}">
     <div class="dcis-portrait dcis-portrait-thumb">
         @if(tile.portraitSrc() != null)
             <img src="${tile.portraitSrc()}" alt="${t.text("portrait.alt", tile.name())}"

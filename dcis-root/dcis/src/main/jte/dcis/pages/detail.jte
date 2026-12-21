@@ -4,7 +4,10 @@
 
 !{var t = view.frame().t();}
 @template.dcis.layout.page(frame = view.frame(), title = view.name(), content = @`
-    <h1 class="h4 mb-4"><i class="bi bi-person me-2"></i>${t.text("detail.heading")}</h1>
+    <div class="d-flex flex-wrap align-items-baseline gap-3 mb-4">
+        <h1 class="h4 mb-0"><i class="bi bi-person me-2"></i>${t.text("detail.heading")}</h1>
+        <span class="dcis-id"><span class="text-muted">${t.text("operative.id")}</span> <code>${view.id()}</code></span>
+    </div>
 
     <ul class="nav nav-tabs mb-4" id="dcis-detail-tabs" role="tablist">
         <li class="nav-item" role="presentation">
@@ -33,7 +36,6 @@
         </div>
         <div class="col-12 col-md-8 col-lg-9">
             <dl class="row dcis-facts">
-                <dt class="col-sm-4">${t.text("operative.id")}</dt><dd class="col-sm-8"><code>${view.id()}</code></dd>
                 <dt class="col-sm-4">${t.text("operative.name")}</dt><dd class="col-sm-8">${view.name()}</dd>
                 @if(view.owner() != null)
                     <dt class="col-sm-4">${t.text("operative.player")}</dt><dd class="col-sm-8">${view.owner()}</dd>
