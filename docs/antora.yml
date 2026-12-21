@@ -8,7 +8,7 @@ nav:
   - modules/ROOT/pages/_nav.bottom.adoc
 asciidoc:
   attributes:
-    system: pass:[<code>torg utilities</code>]
-    codex: pass:[<code>torg codex</code>]
-    dcis: pass:[<code>DCIS</code>]
-    torgen: pass:[<code>torgen</code>]
+    system: <code>torg utilities</code>
+    codex: <code>torg codex</code>
+    dcis: <code>DCIS</code>
+    torgen: <code>torgen</code>
