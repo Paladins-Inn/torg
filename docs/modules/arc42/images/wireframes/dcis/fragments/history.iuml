@@ -17,4 +17,11 @@
       2026-01-15 10:30 | public | Jane-Doe | Operative created
     }
     { [<&chevron-left> Newer] | Page 1 of 2 | [Older <&chevron-right>] }
+    --
+    <b>Add history entry</b> <i>(HANDLER, ORGA, JUDGE, ADMIN)</i>
+    {
+      Type | ^public^ | . | . | .
+      Data | "                                        "
+      [Add]
+    }
   }

@@ -23,6 +23,7 @@ Buttons::
 
 History::
 * The **History** button right of the **Edit <type>** header opens the history fragment in a modal window above the form (see xref:04_solution_strategy/dcis/data-objects.adoc#_history_entry[History Entry]). **Close** keeps the unsaved changes of the form.
+* The input **History entry** is filled with the default text `<Created|Modified|Deleted> <type>`, depending on the operation. The user may overwrite it ({adr-053}).
 
 Open points::
 * NAME_PATTERN currently does not allow spaces in operative names, so sample names are written "Jane-Doe".

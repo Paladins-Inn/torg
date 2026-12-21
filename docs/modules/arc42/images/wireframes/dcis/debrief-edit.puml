@@ -12,6 +12,9 @@ title DCIS - Debriefs (edit)
     <b><size:14><&pencil> Edit Debrief</size></b> | [<&clock> History] | . | . | <i>ID: 550e8400-e29b-41d4-a716-446655440000</i>
   }
   .
+  {
+    History entry | "Modified debrief                    "
+  }
   !include fragments/footer.iuml
 }
 }

@@ -9,4 +9,7 @@ History fragment::
 * Every data object has a `Set<HistoryEntry>`. History entries are immutable.
 * Each entry shows the date, the type (`public`, `private`, or `secret`), the creator, and the data. The newest entry is first.
 * The reader sees only the entries that the type allows. The **Type** select box filters the list. **Newer** and **Older** page it.
+* The form **Add history entry** is visible to `HANDLER`, `ORGA`, `JUDGE`, and `ADMIN` only. `JUDGE` and `ADMIN` choose between `public`, `private`, and `secret`. `ORGA` chooses between `private` and `secret`. `HANDLER` chooses between `public` and `private`. The form is the same as `POST <entry url>/history` ({adr-053}).
+* The history is always a sub-resource of its entry: `GET <entry url>/history`.
+* The **Creator** column is visible to `ADMIN`, `JUDGE`, `ORGA`, the controlling user, and the creator of the entry. Everyone else sees a dash ({adr-053}).
 * The fields are described in xref:04_solution_strategy/dcis/data-objects.adoc#_history_entry[History Entry].

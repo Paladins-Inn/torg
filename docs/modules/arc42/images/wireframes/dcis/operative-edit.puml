@@ -59,6 +59,9 @@ title DCIS - Operative Edit (desktop, signed in)
       }
     }
     {
+      History entry | "Modified operative                    "
+    }
+    {
       [Save] | [Cancel] | [Retire] | [Pseudonymize]
     }
     !include fragments/footer.iuml
