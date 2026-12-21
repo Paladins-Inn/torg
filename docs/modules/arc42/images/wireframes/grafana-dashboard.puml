@@ -19,27 +19,24 @@
   <b>▾ SLA Conformance
   {#
     {<b>SLA web
-     (≤ 1.5 s)
-     (≤ 2 s)
-     (≤ 5 s)} | {<b>Response times web
-                 mean ~~~ · max ∙ ∙ ∙
-                 - - 1.5 s / 2 s / 5 s
-                 requests, SLA fulfilment} | {<b>SLA API
-                                              (≤ 1.5 s)
-                                              (≤ 2 s)
-                                              (≤ 5 s)} | {<b>Response times API
-                                                          …} | {<b>SLA Discord
-                                                                (≤ 1.5 s)
-                                                                (≤ 2 s)
-                                                                (≤ 5 s)} | {<b>Response times Discord
-                                                                            …}
+     (≤ 1.5 s) (≤ 2 s) (≤ 5 s)
+     <b>Response times web
+     mean ~~~ · max ∙ ∙ ∙
+     - - 1.5 s / 2 s / 5 s
+     requests, SLA fulfilment} | {<b>SLA API
+                                  (≤ 1.5 s) (≤ 2 s) (≤ 5 s)
+                                  <b>Response times API
+                                  …} | {<b>SLA Discord
+                                        (≤ 1.5 s) (≤ 2 s) (≤ 5 s)
+                                        <b>Response times Discord
+                                        …}
   }
   .
   <b>▾ Communication
   {#
     {<b>DB pool (Hikari)
-     (active) (idle) (pending)} | {<b>HTTP requests by status
-                                   stacked ~~~ per status} | {<b>Cluster event stream
+     (active) (idle) (pending)} | {<b>Requests: last 24 hours and one week earlier
+                                   ~~~ last 24 hours · - - one week earlier} | {<b>Cluster event stream
                                                               [All pods subscribed]} | {<b>Redis memory
                                                                                         (== 1 %)}
     {<b>Sessions by sign-in

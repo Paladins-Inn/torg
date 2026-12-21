@@ -363,16 +363,16 @@
         ]
       },
       "gridPos": {
-        "h": 9,
-        "w": 2,
+        "h": 3,
+        "w": 8,
         "x": 0,
         "y": 10
       },
       "id": 3,
       "options": {
-        "minVizHeight": 40,
+        "minVizHeight": 60,
         "minVizWidth": 40,
-        "orientation": "horizontal",
+        "orientation": "vertical",
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
@@ -393,7 +393,7 @@
           "editorMode": "code",
           "expr": "(100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri!~\"/api/.*|/discord/.*|/actuator.*|.*/notifications/stream\", le=\"1.5\"}[$__range]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri!~\"/api/.*|/discord/.*|/actuator.*|.*/notifications/stream\"}[$__range])) > 0))\n  or vector(100)",
           "instant": true,
-          "legendFormat": "≤ 1.5 s · target 95 %",
+          "legendFormat": "≤ 1.5 s · 95 %",
           "range": false,
           "refId": "A"
         },
@@ -405,7 +405,7 @@
           "editorMode": "code",
           "expr": "(100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri!~\"/api/.*|/discord/.*|/actuator.*|.*/notifications/stream\", le=\"2.0\"}[$__range]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri!~\"/api/.*|/discord/.*|/actuator.*|.*/notifications/stream\"}[$__range])) > 0))\n  or vector(100)",
           "instant": true,
-          "legendFormat": "≤ 2 s · target 90 %",
+          "legendFormat": "≤ 2 s · 90 %",
           "range": false,
           "refId": "B"
         },
@@ -417,7 +417,7 @@
           "editorMode": "code",
           "expr": "(100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri!~\"/api/.*|/discord/.*|/actuator.*|.*/notifications/stream\", le=\"5.0\"}[$__range]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri!~\"/api/.*|/discord/.*|/actuator.*|.*/notifications/stream\"}[$__range])) > 0))\n  or vector(100)",
           "instant": true,
-          "legendFormat": "≤ 5 s · target 100 %",
+          "legendFormat": "≤ 5 s · 100 %",
           "range": false,
           "refId": "C"
         }
@@ -868,10 +868,10 @@
         ]
       },
       "gridPos": {
-        "h": 9,
-        "w": 6,
-        "x": 2,
-        "y": 10
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 13
       },
       "id": 2,
       "options": {
@@ -1105,16 +1105,16 @@
         ]
       },
       "gridPos": {
-        "h": 9,
-        "w": 2,
+        "h": 3,
+        "w": 8,
         "x": 8,
         "y": 10
       },
       "id": 4,
       "options": {
-        "minVizHeight": 40,
+        "minVizHeight": 60,
         "minVizWidth": 40,
-        "orientation": "horizontal",
+        "orientation": "vertical",
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
@@ -1135,7 +1135,7 @@
           "editorMode": "code",
           "expr": "(100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri=~\"/api/.*\", le=\"1.5\"}[$__range]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri=~\"/api/.*\"}[$__range])) > 0))\n  or vector(100)",
           "instant": true,
-          "legendFormat": "≤ 1.5 s · target 95 %",
+          "legendFormat": "≤ 1.5 s · 95 %",
           "range": false,
           "refId": "A"
         },
@@ -1147,7 +1147,7 @@
           "editorMode": "code",
           "expr": "(100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri=~\"/api/.*\", le=\"2.0\"}[$__range]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri=~\"/api/.*\"}[$__range])) > 0))\n  or vector(100)",
           "instant": true,
-          "legendFormat": "≤ 2 s · target 90 %",
+          "legendFormat": "≤ 2 s · 90 %",
           "range": false,
           "refId": "B"
         },
@@ -1159,7 +1159,7 @@
           "editorMode": "code",
           "expr": "(100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri=~\"/api/.*\", le=\"5.0\"}[$__range]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri=~\"/api/.*\"}[$__range])) > 0))\n  or vector(100)",
           "instant": true,
-          "legendFormat": "≤ 5 s · target 100 %",
+          "legendFormat": "≤ 5 s · 100 %",
           "range": false,
           "refId": "C"
         }
@@ -1610,10 +1610,10 @@
         ]
       },
       "gridPos": {
-        "h": 9,
-        "w": 6,
-        "x": 10,
-        "y": 10
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 13
       },
       "id": 141,
       "options": {
@@ -1847,16 +1847,16 @@
         ]
       },
       "gridPos": {
-        "h": 9,
-        "w": 2,
+        "h": 3,
+        "w": 8,
         "x": 16,
         "y": 10
       },
       "id": 5,
       "options": {
-        "minVizHeight": 40,
+        "minVizHeight": 60,
         "minVizWidth": 40,
-        "orientation": "horizontal",
+        "orientation": "vertical",
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
@@ -1877,7 +1877,7 @@
           "editorMode": "code",
           "expr": "(100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri=~\"/discord/.*\", le=\"1.5\"}[$__range]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri=~\"/discord/.*\"}[$__range])) > 0))\n  or vector(100)",
           "instant": true,
-          "legendFormat": "≤ 1.5 s · target 95 %",
+          "legendFormat": "≤ 1.5 s · 95 %",
           "range": false,
           "refId": "A"
         },
@@ -1889,7 +1889,7 @@
           "editorMode": "code",
           "expr": "(100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri=~\"/discord/.*\", le=\"2.0\"}[$__range]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri=~\"/discord/.*\"}[$__range])) > 0))\n  or vector(100)",
           "instant": true,
-          "legendFormat": "≤ 2 s · target 90 %",
+          "legendFormat": "≤ 2 s · 90 %",
           "range": false,
           "refId": "B"
         },
@@ -1901,7 +1901,7 @@
           "editorMode": "code",
           "expr": "(100 * sum(increase(http_server_requests_seconds_bucket{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri=~\"/discord/.*\", le=\"5.0\"}[$__range]))\n  / (sum(increase(http_server_requests_seconds_count{namespace=\"torganized-play\", job=\"torg-codex-ng\", uri=~\"/discord/.*\"}[$__range])) > 0))\n  or vector(100)",
           "instant": true,
-          "legendFormat": "≤ 5 s · target 100 %",
+          "legendFormat": "≤ 5 s · 100 %",
           "range": false,
           "refId": "C"
         }
@@ -2352,10 +2352,10 @@
         ]
       },
       "gridPos": {
-        "h": 9,
-        "w": 6,
-        "x": 18,
-        "y": 10
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 13
       },
       "id": 142,
       "options": {
@@ -2481,7 +2481,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 19
+        "y": 21
       },
       "id": 47,
       "panels": [],
@@ -2579,7 +2579,7 @@
         "h": 4,
         "w": 6,
         "x": 0,
-        "y": 20
+        "y": 22
       },
       "id": 48,
       "options": {
@@ -2741,7 +2741,7 @@
         "h": 4,
         "w": 6,
         "x": 0,
-        "y": 24
+        "y": 26
       },
       "id": 49,
       "options": {
@@ -2921,7 +2921,7 @@
         "h": 8,
         "w": 12,
         "x": 6,
-        "y": 20
+        "y": 22
       },
       "id": 50,
       "interval": "1m",
@@ -3029,7 +3029,7 @@
         "h": 4,
         "w": 3,
         "x": 18,
-        "y": 20
+        "y": 22
       },
       "id": 51,
       "options": {
@@ -3100,7 +3100,7 @@
         "h": 4,
         "w": 3,
         "x": 18,
-        "y": 24
+        "y": 26
       },
       "id": 52,
       "options": {
@@ -3179,7 +3179,7 @@
         "h": 4,
         "w": 3,
         "x": 21,
-        "y": 20
+        "y": 22
       },
       "id": 53,
       "options": {
@@ -3290,7 +3290,7 @@
         "h": 4,
         "w": 3,
         "x": 21,
-        "y": 24
+        "y": 26
       },
       "id": 54,
       "options": {
@@ -3365,7 +3365,7 @@
         "h": 8,
         "w": 24,
         "x": 0,
-        "y": 28
+        "y": 30
       },
       "interval": "5m",
       "timeFrom": "24h",
