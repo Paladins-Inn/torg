@@ -93,15 +93,15 @@ class LibrarySyncMergeFilterTest {
     @Test
     void constructorRequiresEveryCollaborator() {
         assertThatThrownBy(() -> new LibrarySyncMergeFilter(null, synchronizer, contextRepository, PROPERTIES, clock))
-                .hasMessage("registry");
+                .hasMessage("registry is marked non-null but is null");
         assertThatThrownBy(() -> new LibrarySyncMergeFilter(registry, null, contextRepository, PROPERTIES, clock))
-                .hasMessage("synchronizer");
+                .hasMessage("synchronizer is marked non-null but is null");
         assertThatThrownBy(() -> new LibrarySyncMergeFilter(registry, synchronizer, null, PROPERTIES, clock))
-                .hasMessage("contextRepository");
+                .hasMessage("contextRepository is marked non-null but is null");
         assertThatThrownBy(() -> new LibrarySyncMergeFilter(registry, synchronizer, contextRepository, null, clock))
-                .hasMessage("properties");
+                .hasMessage("properties is marked non-null but is null");
         assertThatThrownBy(() -> new LibrarySyncMergeFilter(registry, synchronizer, contextRepository, PROPERTIES,
-                null)).hasMessage("clock");
+                null)).hasMessage("clock is marked non-null but is null");
     }
 
     @Test

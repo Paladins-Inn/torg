@@ -76,6 +76,7 @@ public interface EditorialCatalogWritePort {
             guards = List.copyOf(guards);
         }
 
+        // Explicit constructor: this record overload supplies no tagging as default.
         public Relations(Map<String, Membership> memberships, List<Guard> guards) {
             this(memberships, guards, null);
         }
@@ -125,6 +126,7 @@ public interface EditorialCatalogWritePort {
     final class ConflictException extends RuntimeException {
         private final String field;
 
+        // Explicit constructor: it passes a fixed message to super(...) without a stack trace, which Lombok cannot express.
         public ConflictException(String field) {
             super("Editorial uniqueness conflict", null, false, false);
             this.field = field;
@@ -137,6 +139,7 @@ public interface EditorialCatalogWritePort {
 
     /** A related record touched by the save changed after validation; nothing was written. */
     final class RelatedConflictException extends RuntimeException {
+        // Explicit constructor: it only passes a fixed message to super(...) without a stack trace; Lombok has no feature for that.
         public RelatedConflictException() {
             super("Related editorial record changed", null, false, false);
         }
@@ -144,6 +147,7 @@ public interface EditorialCatalogWritePort {
 
     /** The expected revision is no longer current. */
     final class StaleRevisionException extends RuntimeException {
+        // Explicit constructor: it only passes a fixed message to super(...) without a stack trace; Lombok has no feature for that.
         public StaleRevisionException() {
             super("Stale editorial revision", null, false, false);
         }
@@ -151,6 +155,7 @@ public interface EditorialCatalogWritePort {
 
     /** The record no longer exists. */
     final class MissingRecordException extends RuntimeException {
+        // Explicit constructor: it only passes a fixed message to super(...) without a stack trace; Lombok has no feature for that.
         public MissingRecordException() {
             super("Missing editorial record", null, false, false);
         }
@@ -158,6 +163,7 @@ public interface EditorialCatalogWritePort {
 
     /** The store rejected the values; the transaction was rolled back. */
     final class RejectedWriteException extends RuntimeException {
+        // Explicit constructor: it only passes a fixed message to super(...) without a stack trace; Lombok has no feature for that.
         public RejectedWriteException() {
             super("Rejected editorial write", null, false, false);
         }

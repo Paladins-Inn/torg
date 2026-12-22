@@ -19,11 +19,14 @@ import de.paladinsinn.torg.codex.application.port.out.EntryTagPort;
 import de.paladinsinn.torg.codex.application.service.EditorialCatalogService;
 import de.paladinsinn.torg.codex.application.service.EditorialDisplayNameService;
 import de.paladinsinn.torg.codex.application.service.EditorialDraftPreview;
+import de.paladinsinn.torg.codex.application.service.EditorialMarkupValidator;
 import de.paladinsinn.torg.codex.application.service.EditorialRelationships;
 import de.paladinsinn.torg.codex.application.service.EditorialTags;
 import de.paladinsinn.torg.codex.application.service.EditorialSources;
+import de.paladinsinn.torg.codex.domain.access.CatalogAccessPolicy;
 import de.paladinsinn.torg.codex.domain.access.EditorialScope;
 import de.paladinsinn.torg.codex.domain.catalog.CatalogArea;
+import de.paladinsinn.torg.codex.domain.markup.ConditionalBlockProcessor;
 import de.paladinsinn.torg.codex.domain.markup.TorgMarkupService;
 import de.paladinsinn.torg.codex.domain.model.Cosm;
 import de.paladinsinn.torg.codex.domain.model.Item;
@@ -108,8 +111,15 @@ public class EditorialCatalogConfiguration {
                                              ObjectProvider<EditorialPublicationRegistry> registry,
                                              EditorialRelationships relationships, EditorialTags editorialTags) {
         return new EditorialCatalogService(sources, grants(permissions), actors.getIfAvailable(() -> Optional::empty),
-                writer, references, registry.getIfAvailable(() -> EditorialPublicationRegistry.NONE), relationships)
+                writer, references, registry.getIfAvailable(() -> EditorialPublicationRegistry.NONE), relationships,
+                editorialMarkupValidator(references))
                 .withTags(editorialTags);
+    }
+
+    /** Shared markup check of editorial drafts and saves, resolving references through the reference lookup. */
+    @Bean
+    EditorialMarkupValidator editorialMarkupValidator(EditorialReferenceLookup references) {
+        return new EditorialMarkupValidator(references);
     }
 
     /** Tags of catalog entries (ADR-035): all public tags as choices and the stored assignments. */
@@ -119,8 +129,11 @@ public class EditorialCatalogConfiguration {
     }
 
     @Bean
-    EditorialDraftPreview editorialPreview(EditorialCatalogService editorialCatalog, TorgMarkupService markupService) {
-        return new EditorialDraftPreview(editorialCatalog, markupService);
+    EditorialDraftPreview editorialPreview(EditorialCatalogService editorialCatalog, TorgMarkupService markupService,
+                                           CatalogAccessPolicy catalogAccessPolicy,
+                                           ConditionalBlockProcessor conditionalBlockProcessor) {
+        return new EditorialDraftPreview(editorialCatalog, markupService, catalogAccessPolicy,
+                conditionalBlockProcessor);
     }
 
     /**

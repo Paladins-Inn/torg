@@ -6,12 +6,13 @@
 package de.paladinsinn.torg.codex.messaging;
 
 import de.paladinsinn.torg.codex.application.port.out.ClusterEvent;
+import lombok.NonNull;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.messaging.Message;
 import tools.jackson.databind.json.JsonMapper;
 
-import java.util.Objects;
 import java.util.function.Consumer;
 
 /**
@@ -23,21 +24,13 @@ import java.util.function.Consumer;
  * or broken messages are logged at WARN without payload and acknowledged, so they never block the stream.</p>
  */
 @Slf4j
+@RequiredArgsConstructor
 public class ClusterEventConsumer implements Consumer<Message<byte[]>> {
 
+    @NonNull
     private final JsonMapper mapper;
+    @NonNull
     private final ApplicationEventPublisher publisher;
-
-    /**
-     * Creates the consumer.
-     *
-     * @param mapper    the application's JSON mapper
-     * @param publisher Spring event publisher for the local delivery
-     */
-    public ClusterEventConsumer(final JsonMapper mapper, final ApplicationEventPublisher publisher) {
-        this.mapper = Objects.requireNonNull(mapper, "mapper");
-        this.publisher = Objects.requireNonNull(publisher, "publisher");
-    }
 
     @Override
     public void accept(final Message<byte[]> message) {

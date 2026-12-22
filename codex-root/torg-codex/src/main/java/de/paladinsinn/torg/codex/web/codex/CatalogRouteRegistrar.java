@@ -53,6 +53,7 @@ public class CatalogRouteRegistrar implements SmartInitializingSingleton {
      * @param categoryController handler of the category lists
      * @param detailController   handler of the entry details
      */
+    // Explicit constructor: the parameter carries a Spring @Qualifier, which Lombok does not copy.
     public CatalogRouteRegistrar(
             @Qualifier("requestMappingHandlerMapping") final RequestMappingHandlerMapping handlerMapping,
             final CodexCategoryController categoryController,

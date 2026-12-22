@@ -34,6 +34,7 @@ public interface EditorialCatalog {
      *                  slug; {@code null} for search hits
      */
     record Summary(String area, UUID id, String name, String markupKey) {
+        // Explicit constructor: this record overload supplies no markup key as default.
         public Summary(String area, UUID id, String name) {
             this(area, id, name, null);
         }

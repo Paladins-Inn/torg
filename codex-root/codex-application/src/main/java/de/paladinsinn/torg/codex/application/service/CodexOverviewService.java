@@ -32,6 +32,7 @@ public final class CodexOverviewService implements CodexOverviewQuery {
     private final Map<CatalogArea, AreaSource> sources;
     private final CallerProductsPort callerProducts;
 
+    // Explicit constructor: it indexes the area sources by area, which Lombok cannot express.
     public CodexOverviewService(
             final List<AreaSource> areaSources,
             final CallerProductsPort callerProducts) {

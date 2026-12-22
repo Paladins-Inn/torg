@@ -19,6 +19,7 @@ public class MarkdownProcessor {
     private final Parser parser;
     private final HtmlRenderer renderer;
 
+    // Explicit constructor: it builds the Flexmark parser and renderer from shared options, which Lombok cannot express.
     public MarkdownProcessor() {
         var options = new MutableDataSet().setFrom(ParserEmulationProfile.COMMONMARK);
         parser = Parser.builder(options).build();

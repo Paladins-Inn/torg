@@ -55,6 +55,7 @@ public class CatalogUsageObservabilityAdapter implements CatalogUsageObserver {
     private final Counter familyGroupingTotal;
     private final Counter familyDetailTotal;
 
+    // Explicit constructor: registers the counters of every catalog area while it is built, which Lombok cannot express.
     public CatalogUsageObservabilityAdapter(final MeterRegistry registry) {
         this.registry = registry;
         for (CatalogArea area : CatalogArea.values()) {

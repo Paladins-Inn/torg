@@ -7,6 +7,7 @@ package de.paladinsinn.torg.codex.domain.catalog;
 
 /** Reconstructs the combined "money (influence)" price display from its two numeric parts. */
 public final class PriceFormat {
+    // Explicit constructor: Checkstyle (HideUtilityClassConstructor) requires a declared private constructor in a utility class.
     private PriceFormat() {
     }
 

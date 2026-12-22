@@ -6,16 +6,17 @@
 package de.paladinsinn.torg.codex.markup.spring;
 
 import de.paladinsinn.torg.codex.application.port.in.CatalogBrowseQuery;
-import de.paladinsinn.torg.codex.application.port.in.CatalogDetailResult;
 import de.paladinsinn.torg.codex.application.port.in.CatalogDetailResult.RequiredProductRef;
+import de.paladinsinn.torg.codex.application.port.in.CatalogDetailResult;
 import de.paladinsinn.torg.codex.domain.catalog.CatalogArea;
 import de.paladinsinn.torg.codex.domain.catalog.CatalogCategoryDescriptor;
-import de.paladinsinn.torg.codex.domain.catalog.DetailSectionDescriptor;
 import de.paladinsinn.torg.codex.domain.catalog.DetailSectionDescriptor.AttributeField;
 import de.paladinsinn.torg.codex.domain.catalog.DetailSectionDescriptor.Attributes;
 import de.paladinsinn.torg.codex.domain.catalog.DetailSectionDescriptor.Prose;
+import de.paladinsinn.torg.codex.domain.catalog.DetailSectionDescriptor;
 import de.paladinsinn.torg.codex.domain.markup.BlockContentResolver;
 import de.paladinsinn.torg.codex.domain.model.CatalogEntry;
+import lombok.RequiredArgsConstructor;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -35,13 +36,10 @@ import java.util.Optional;
  * section if the descriptor declares one, otherwise its primary {@link Prose} section (the one
  * with an empty title, falling back to the first non-blank prose found).
  */
+@RequiredArgsConstructor
 public class CatalogBlockContentResolver implements BlockContentResolver {
 
     private final CatalogBrowseQuery browseQuery;
-
-    public CatalogBlockContentResolver(final CatalogBrowseQuery browseQuery) {
-        this.browseQuery = browseQuery;
-    }
 
     @Override
     @SuppressWarnings("unchecked")

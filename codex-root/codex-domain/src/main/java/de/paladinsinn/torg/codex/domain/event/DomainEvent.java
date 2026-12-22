@@ -12,6 +12,8 @@ public record DomainEvent<T>(String type, T payload, Map<String, Object> metadat
     /**
      * Creates an event without metadata.
      *
+     * <p>Explicit constructor: this record overload supplies empty metadata as default.
+     *
      * @param type the event type
      * @param payload the event payload
      */

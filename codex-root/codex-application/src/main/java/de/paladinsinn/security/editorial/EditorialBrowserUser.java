@@ -19,6 +19,7 @@ final class EditorialBrowserUser extends DefaultOidcUser {
     final String accessToken;
     final Instant deadline;
 
+    // Explicit constructor: it passes the roles and the ID token to super(...), which Lombok cannot express.
     EditorialBrowserUser(Collection<? extends GrantedAuthority> roles, OidcIdToken id, String accessToken, Instant deadline) {
         super(roles, id);
         this.accessToken = accessToken;

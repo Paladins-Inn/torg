@@ -41,6 +41,7 @@ public class ApiKeyAuthenticationToken extends AbstractAuthenticationToken {
         token.setAuthenticated(true);
         return token;
     }
+    // Explicit constructor: it passes the authorities of the principal to super(...), which Lombok cannot express.
     private ApiKeyAuthenticationToken(final Object principal, final Object credentials) {
         super(principal instanceof DriveThruUserDetails ud ? ud.getAuthorities() : null);
         this.principal   = principal;

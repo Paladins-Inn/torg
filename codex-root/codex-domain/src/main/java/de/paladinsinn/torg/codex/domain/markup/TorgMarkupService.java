@@ -5,13 +5,14 @@
 
 package de.paladinsinn.torg.codex.domain.markup;
 
-
+import lombok.RequiredArgsConstructor;
 import org.owasp.html.HtmlPolicyBuilder;
 import org.owasp.html.PolicyFactory;
 
 import java.util.Set;
 import java.util.regex.Pattern;
 
+@RequiredArgsConstructor
 public class TorgMarkupService {
     private static final PolicyFactory CATALOG_HTML = new HtmlPolicyBuilder()
             .allowElements("p", "br", "hr", "h1", "h2", "h3", "h4", "h5", "h6",
@@ -37,32 +38,6 @@ public class TorgMarkupService {
     private final EntityBlockProcessor entityBlockProcessor;
     private final GameTokenProcessor gameTokenProcessor;
     private final MarkdownProcessor markdownProcessor;
-
-    /**
-     * Creates a markup-rendering pipeline.
-     *
-     * @param conditionalProcessor the conditional-block processor
-     * @param entityProcessor the entity-reference processor
-     * @param rawHtmlProcessor the raw-HTML processor
-     * @param entityBlockProcessor the entity-info-card processor ({@code [BLOCK:area:slug]}, ADR-030)
-     * @param gameTokenProcessor the game-token processor
-     * @param markdownProcessor the Markdown processor
-     */
-    public TorgMarkupService(
-            ConditionalBlockProcessor conditionalProcessor,
-            EntityReferenceProcessor entityProcessor,
-            RawHtmlProcessor rawHtmlProcessor,
-            EntityBlockProcessor entityBlockProcessor,
-            GameTokenProcessor gameTokenProcessor,
-            MarkdownProcessor markdownProcessor
-) {
-        this.conditionalProcessor = conditionalProcessor;
-        this.entityProcessor = entityProcessor;
-        this.rawHtmlProcessor = rawHtmlProcessor;
-        this.entityBlockProcessor = entityBlockProcessor;
-        this.gameTokenProcessor = gameTokenProcessor;
-        this.markdownProcessor = markdownProcessor;
-    }
 
     /**
      * Renders markup in its required processing order.

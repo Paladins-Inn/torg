@@ -60,6 +60,8 @@ public class LibrarySyncRegistry {
     /**
      * Creates an empty registry without change listener.
      *
+     * <p>Explicit constructor: it supplies a no-op change listener, which Lombok cannot express.
+     *
      * @param ttl   time a run is kept after its last event
      * @param clock clock for receipt times and expiry
      */
@@ -69,6 +71,8 @@ public class LibrarySyncRegistry {
 
     /**
      * Creates an empty registry.
+     *
+     * <p>Explicit constructor: it builds the run cache from the time to live and the clock.
      *
      * @param ttl            time a run is kept after its last event
      * @param clock          clock for receipt times and expiry

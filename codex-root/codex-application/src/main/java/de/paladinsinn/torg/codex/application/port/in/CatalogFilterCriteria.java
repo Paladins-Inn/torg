@@ -97,6 +97,7 @@ public record CatalogFilterCriteria(
         tags = normalizeSet(tags);
     }
 
+    // Explicit constructor: this record overload supplies no tag filter as default.
     public CatalogFilterCriteria(
             final String query,
             final Set<String> cosms,
@@ -107,6 +108,7 @@ public record CatalogFilterCriteria(
         this(query, cosms, groupings, sortKey, direction, publication, Set.of());
     }
 
+    // Explicit constructor: this record overload supplies no publication filter as default.
     public CatalogFilterCriteria(
             final String query,
             final Set<String> cosms,

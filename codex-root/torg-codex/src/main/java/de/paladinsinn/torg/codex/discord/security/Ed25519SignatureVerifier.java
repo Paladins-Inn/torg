@@ -38,6 +38,7 @@ public final class Ed25519SignatureVerifier {
      * @param maxTimestampAge maximum accepted age of the signed timestamp
      * @param clock           clock used for the timestamp check
      */
+    // Explicit constructor: the public key is decoded from its hex form, which Lombok cannot express.
     public Ed25519SignatureVerifier(final String publicKeyHex, final Duration maxTimestampAge, final Clock clock) {
         this.publicKey = decodePublicKey(publicKeyHex);
         this.maxTimestampAge = maxTimestampAge;

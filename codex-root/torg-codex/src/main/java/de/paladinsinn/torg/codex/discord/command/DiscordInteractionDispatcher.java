@@ -103,6 +103,7 @@ public final class DiscordInteractionDispatcher {
      * @param settings      behaviour switches
      * @param collaborators collaborators
      */
+    // Explicit constructor: the fields are taken from the collaborators record, which Lombok cannot express.
     public DiscordInteractionDispatcher(final Settings settings, final Collaborators collaborators) {
         this.settings = settings;
         this.help = collaborators.help();

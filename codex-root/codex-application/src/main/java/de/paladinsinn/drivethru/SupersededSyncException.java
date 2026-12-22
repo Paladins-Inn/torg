@@ -14,6 +14,8 @@ public class SupersededSyncException extends RuntimeException {
     /**
      * Creates a new supersession exception with a non-sensitive diagnostic reason.
      *
+     * <p>Explicit constructor: it only passes the message to super(...); @StandardException would add unwanted constructors.
+     *
      * @param message diagnostic reason
      */
     public SupersededSyncException(final String message) {

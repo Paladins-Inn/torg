@@ -5,15 +5,18 @@
 
 package de.paladinsinn.torg.codex.application.service;
 
-import de.paladinsinn.torg.codex.application.port.in.EditorialCatalog;
 import de.paladinsinn.torg.codex.application.port.in.EditorialCatalog.Field;
 import de.paladinsinn.torg.codex.application.port.in.EditorialCatalog.Issue;
 import de.paladinsinn.torg.codex.application.port.in.EditorialCatalog.Kind;
+import de.paladinsinn.torg.codex.application.port.in.EditorialCatalog;
 import de.paladinsinn.torg.codex.application.port.out.EditorialCatalogWritePort;
 import de.paladinsinn.torg.codex.application.port.out.EntryTagPort;
 import de.paladinsinn.torg.codex.domain.catalog.CatalogArea;
 import de.paladinsinn.torg.codex.domain.catalog.TagPaths;
 import de.paladinsinn.torg.codex.domain.model.Tag;
+import lombok.AccessLevel;
+import lombok.NonNull;
+import lombok.RequiredArgsConstructor;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -22,7 +25,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
@@ -35,6 +37,7 @@ import java.util.function.Supplier;
  * {@value #MAX_NAME_LENGTH} characters; the entry's own write permission is checked by the caller. Labels are the
  * tag paths ({@link TagPaths}).
  */
+@RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 public final class EditorialTags {
     /** Field key of an entry's tags. */
     static final String FIELD = "tags";
@@ -45,22 +48,20 @@ public final class EditorialTags {
     /** No tagging, for compositions without tag assignments. */
     public static final EditorialTags NONE = new EditorialTags(List::of, EntryTagPort.NONE, false);
     private static final String INVALID = "invalid";
+    @NonNull
     private final Supplier<? extends List<Tag>> tags;
+    @NonNull
     private final EntryTagPort assignments;
     private final boolean enabled;
 
     /**
+     * Explicit constructor: it enables the tagging by default, which Lombok cannot express.
+     *
      * @param tags all tags of the catalog, read without reader telemetry
      * @param assignments the stored tag assignments
      */
     public EditorialTags(Supplier<? extends List<Tag>> tags, EntryTagPort assignments) {
         this(tags, assignments, true);
-    }
-
-    private EditorialTags(Supplier<? extends List<Tag>> tags, EntryTagPort assignments, boolean enabled) {
-        this.tags = Objects.requireNonNull(tags, "tags");
-        this.assignments = Objects.requireNonNull(assignments, "assignments");
-        this.enabled = enabled;
     }
 
     /** Whether entries of the category carry tags. */

@@ -22,6 +22,7 @@ public final class FoundryDeckDescriptor {
     private static final String SDF_VERSION = "0.6";
     private static final Pattern UNSAFE_CODE_CHARACTERS = Pattern.compile("[:#\\r\\n]");
 
+    // Explicit constructor: Checkstyle (HideUtilityClassConstructor) requires a declared private constructor in a utility class.
     private FoundryDeckDescriptor() {
     }
 

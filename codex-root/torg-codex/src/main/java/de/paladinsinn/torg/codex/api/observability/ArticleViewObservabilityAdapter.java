@@ -8,6 +8,7 @@ package de.paladinsinn.torg.codex.api.observability;
 import de.paladinsinn.torg.core.application.article.ArticleViewObserver;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
@@ -16,18 +17,12 @@ import org.springframework.stereotype.Component;
  * tag values are bounded by the article files. Never records caller identity.
  */
 @Component
+@RequiredArgsConstructor
 public class ArticleViewObservabilityAdapter implements ArticleViewObserver {
     /** Counter of the reader views of one article. */
     public static final String VIEW_COUNTER = "torg.codex.article.views";
 
     private final MeterRegistry registry;
-
-    /**
-     * @param registry registry of the application's meters
-     */
-    public ArticleViewObservabilityAdapter(final MeterRegistry registry) {
-        this.registry = registry;
-    }
 
     @Override
     public void articleViewed(final String slug) {

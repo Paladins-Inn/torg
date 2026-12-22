@@ -9,6 +9,7 @@ import de.paladinsinn.torg.codex.application.port.out.CatalogPersistencePort;
 import de.paladinsinn.torg.codex.data.mapper.PowerEntityMapper;
 import de.paladinsinn.torg.codex.data.repository.PowerRepository;
 import de.paladinsinn.torg.codex.domain.model.Power;
+import lombok.RequiredArgsConstructor;
 
 import java.util.Collection;
 import java.util.List;
@@ -19,15 +20,11 @@ import java.util.UUID;
  * Outbound persistence adapter exposing {@link Power} domain models backed by the
  * {@code Power} JPA entity via {@link PowerEntityMapper}.
  */
+@RequiredArgsConstructor
 public final class JpaPowerPersistenceAdapter implements CatalogPersistencePort<Power> {
 
     private final PowerRepository repository;
     private final PowerEntityMapper mapper;
-
-    public JpaPowerPersistenceAdapter(PowerRepository repository, PowerEntityMapper mapper) {
-        this.repository = repository;
-        this.mapper = mapper;
-    }
 
     @Override
     public List<Power> findAll() {

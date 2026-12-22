@@ -6,11 +6,12 @@
 package de.paladinsinn.security;
 
 import de.paladinsinn.torg.codex.application.port.out.ClusterEventPort;
+import lombok.NonNull;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import java.time.Clock;
 import java.time.Instant;
-import java.util.Objects;
 
 /**
  * Finds library sync runs without heartbeat (ADR-023). Every replica runs it every heartbeat
@@ -19,28 +20,17 @@ import java.util.Objects;
  * confirms ends as cancelled the same way.
  */
 @Slf4j
+@RequiredArgsConstructor
 public class LibrarySyncWatchdog {
 
+    @NonNull
     private final LibrarySyncRegistry registry;
+    @NonNull
     private final ClusterEventPort clusterEvents;
+    @NonNull
     private final LibrarySyncProperties properties;
+    @NonNull
     private final Clock clock;
-
-    /**
-     * Creates the watchdog.
-     *
-     * @param registry      this replica's copy of the runs
-     * @param clusterEvents port announcing the interruptions to every replica
-     * @param properties    stale timeout and replica id
-     * @param clock         clock for the detection time
-     */
-    public LibrarySyncWatchdog(final LibrarySyncRegistry registry, final ClusterEventPort clusterEvents,
-                               final LibrarySyncProperties properties, final Clock clock) {
-        this.registry = Objects.requireNonNull(registry, "registry");
-        this.clusterEvents = Objects.requireNonNull(clusterEvents, "clusterEvents");
-        this.properties = Objects.requireNonNull(properties, "properties");
-        this.clock = Objects.requireNonNull(clock, "clock");
-    }
 
     /**
      * Announces every silent run. Never throws, so the schedule keeps running.

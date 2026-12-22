@@ -63,6 +63,8 @@ public class ApiKeySessionAuthentication {
     /**
      * Creates a session authentication helper with default repositories.
      *
+     * <p>Explicit constructor: it supplies default repositories, which Lombok cannot express.
+     *
      * @param authenticationManager DriveThruRPG authentication manager
      */
     public ApiKeySessionAuthentication(final AuthenticationManager authenticationManager) {
@@ -75,6 +77,8 @@ public class ApiKeySessionAuthentication {
     /**
      * Creates a session authentication helper sharing the filter chain's {@link HttpSessionCsrfTokenRepository}.
      *
+     * <p>Explicit constructor: it supplies a default context repository, which Lombok cannot express.
+     *
      * @param authenticationManager DriveThruRPG authentication manager
      * @param csrfTokenRepository   shared session CSRF token repository
      */
@@ -86,6 +90,8 @@ public class ApiKeySessionAuthentication {
 
     /**
      * Creates a session authentication helper sharing both CSRF and generation-aware context repositories.
+     *
+     * <p>Explicit constructor: it builds the session strategy from the CSRF repository, which Lombok cannot express.
      *
      * @param authenticationManager DriveThruRPG authentication manager
      * @param csrfTokenRepository   shared session CSRF token repository

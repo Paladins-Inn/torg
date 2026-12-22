@@ -45,6 +45,8 @@ public class EditorialIdentity {
     /**
      * Creates the local identity of a verified OIDC principal.
      *
+     * <p>Explicit constructor: it sets only some columns; Lombok cannot generate a constructor for a subset of JPA fields.
+     *
      * @param issuer the verified token issuer
      * @param subject the verified token subject
      * @param displayName the unique name shown for this editor

@@ -73,6 +73,7 @@ public final class EditorialFields {
     private static final int MAX_IDENTIFIER_LENGTH = 128;
     private static final Map<CatalogArea, Category> CATEGORIES = categories();
 
+    // Explicit constructor: Checkstyle (HideUtilityClassConstructor) requires a declared private constructor in a utility class.
     private EditorialFields() {
     }
 
