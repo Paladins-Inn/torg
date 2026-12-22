@@ -16,7 +16,7 @@
 
   <groupId>de.paladins-inn.torg.dcis</groupId>
   <artifactId>dcis-root</artifactId>
-  <version>2.1.0</version>
+  <version>2.1.1-SNAPSHOT</version>
   <packaging>pom</packaging>
   <name>dcis-root</name>
   <description>Delphi Council Information System (DCIS) - self-contained system (ADR-033)</description>
