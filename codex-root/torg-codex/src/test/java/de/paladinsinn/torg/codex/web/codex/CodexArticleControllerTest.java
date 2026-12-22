@@ -102,6 +102,16 @@ class CodexArticleControllerTest {
     }
 
     @Test
+    void anArticleWithoutVariantInTheRequestedLanguageIsShownInEnglishWithANote() throws Exception {
+        String html = mockMvc.perform(get("/articles/changelog").param("lang", "de"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(html).contains("This article is not available in German. It is shown in English instead.",
+                "<h1 class=\"h2 mb-0\">Changelog</h1>");
+    }
+
+    @Test
     void theArticleSitsOnTheParchmentCardSoItsInkStaysReadableOverTheMarble() throws Exception {
         String html = mockMvc.perform(get("/articles/changelog")).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();

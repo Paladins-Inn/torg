@@ -92,6 +92,17 @@ public final class ArticleQueryService implements ArticleQuery {
         return article;
     }
 
+    @Override
+    public List<Locale> languagesOf(final String slug) {
+        return repository.findAll().stream()
+                .filter(article -> article.slug().equals(slug))
+                .map(Article::language)
+                .distinct()
+                .sorted(Comparator.comparing((Locale language) -> !Locale.ENGLISH.equals(language))
+                        .thenComparing(Locale::getLanguage))
+                .toList();
+    }
+
     private static String language(final Locale language) {
         return language == null ? Locale.ENGLISH.getLanguage() : language.getLanguage();
     }

@@ -6,10 +6,12 @@
 package de.paladinsinn.torg.dcis.web;
 
 import de.paladinsinn.torg.core.application.article.ArticleQuery;
+import de.paladinsinn.torg.core.content.article.ArticleLanguage;
 import de.paladinsinn.torg.core.content.article.ArticleRenderer;
 import de.paladinsinn.torg.core.domain.article.Article;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.security.OperativeCallerFactory;
+import de.paladinsinn.torg.dcis.support.TestLocalizer;
 import de.paladinsinn.torg.dcis.web.model.ArticleView;
 import de.paladinsinn.torg.dcis.web.model.ErrorView;
 import de.paladinsinn.torg.dcis.web.model.Brand;
@@ -65,8 +67,29 @@ class ArticlePagesControllerTest {
         assertThat(page).isEqualTo("dcis/pages/article");
         assertThat(response.getStatus()).isEqualTo(200);
         ArticleView view = (ArticleView) model.getAttribute("view");
+        assertThat(view.notice()).isNull();
         assertThat(view.title()).isEqualTo("Impressum");
         assertThat(view.html()).contains("<h2>Kontakt</h2>").doesNotContain("script");
+    }
+
+    @Test
+    void anArticleWithoutVariantInTheRequestedLanguageIsShownInEnglishWithANote() {
+        Frame localized = new Frame(TestLocalizer.create(), "", "tpi", new Brand("DCIS", null), List.of(), List.of(),
+                false, false, null, null, "/articles/imprint", List.of());
+        when(views.frame(eq(request), any(), eq("tpi"))).thenReturn(localized);
+        Article english = new Article(UUID.fromString("d3d1c35c-fc50-42ab-92c0-9bd97c496594"), "imprint", "Imprint",
+                "Text");
+        when(articles.viewBySlug("imprint", Locale.FRENCH)).thenReturn(Optional.of(english));
+        when(articles.languagesOf("imprint")).thenReturn(List.of(Locale.ENGLISH, Locale.GERMAN));
+
+        String page = controller.article("imprint", Locale.FRENCH, null, request, response, model);
+
+        assertThat(page).isEqualTo("dcis/pages/article");
+        ArticleView view = (ArticleView) model.getAttribute("view");
+        assertThat(view.title()).isEqualTo("Imprint");
+        assertThat(view.notice()).contains("français", "anglais");
+        assertThat(view.languages()).extracting(ArticleLanguage::tag).containsExactly("en", "de");
+        assertThat(view.languages()).extracting(ArticleLanguage::current).containsExactly(true, false);
     }
 
     @Test

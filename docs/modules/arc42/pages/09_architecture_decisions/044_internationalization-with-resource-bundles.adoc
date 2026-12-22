@@ -35,7 +35,7 @@ from databases is out of scope: the Torg Codex data stays English only.
 . **Module `torg-i18n`** with the auto-configuration `TorgI18nAutoConfiguration` (servlet apps only), properties
   `torg.i18n.*`, `MessageLocalizer` (implements the JTE `LocalizationSupport`) and `SlugLabels` (key `<type>.<slug>`,
   humanized slug as fallback). It depends on Spring Web MVC and JTE and on no `codex*` or `dcis-*` module.
-. **Locale resolution:** `?lang=<tag>` (supported tags only), then the cookie `TORG_LANG` (SameSite=Lax, one year, no
+. **Locale resolution:** `?lang=<tag>` (supported tags only; `?hl=<tag>`, the parameter of Google, is an alias, and `lang` wins if a request has both), then the cookie `TORG_LANG` (SameSite=Lax, one year, no
   session), then `Accept-Language` (matched with `Locale.lookup`), then the default en-GB. Responses carry
   `Content-Language` and `Vary: Accept-Language, Cookie`.
 . **API.** Slugs and violation codes stay language-neutral; cosm `name` fields and `ProblemDetail` texts are localized
@@ -59,6 +59,8 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-22
+| The request parameter `hl` is an alias of `lang`.
 | 2026-12-21
 | Removed statements about the state of the implementation; the ADR records the decision only.
 |===

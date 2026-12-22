@@ -69,6 +69,21 @@ drift apart, and so would the templates that show an article.
   the phase `package`.
 . **Views are observable per application.** `ArticleViewObserver` stays a port. The Torg Codex keeps its counter
   `torg.codex.article.views` ({adr-045}); the DCIS reports no views at first.
+. **Shared articles.** An article that holds for all applications lives once in `torg-content`, in its directory
+  `articles/`, and the applications find it through `classpath*:articles/*.md` like their own files. The privacy
+  policy `data-protection` and the terms of service `terms-of-service` of the Torg Platform, which name all services,
+  are such articles. They exist as the German file `<slug>.de.md`, the binding version, and the English translation
+  `<slug>.md`, which says that it is provided for convenience only. An application MUST NOT define an article with
+  the slug of a shared article; the duplicate check stops the start.
+. **Language selection.** The article page shows the flags of the available languages at the right edge of the
+  title line if the article exists in more than one language. `ArticleQuery.languagesOf(slug)` lists the languages.
+  The flags (United Kingdom for English, Germany, Spain, and France) are SVG files of `torg-content` below
+  `/torg/flags/`; a language without a flag shows its name. An entry links the page with the request parameter `lang`,
+  the switch that {adr-044} defines (parameter, then the cookie `TORG_LANG`, then `Accept-Language`). The language is
+  no part of the path. The application passes the entries (`ArticleLanguage`) and the label to the fragment. The head
+  of the page carries a `<link rel="alternate" hreflang="...">` for each language and `x-default` for English
+  (`torg/articles/alternates.jte`). If the article has no variant in the requested language, the page shows the
+  English text with a note.
 . **The changelog is an article.** The changelog of an application is its article `changelog`, and release-please
   writes it. The file `articles/changelog.md` of the application starts with the front matter and an introduction, and
   `changelog-path` in `release-please-config.json` points release-please to it ({adr-048}). Nobody edits the entries by
@@ -95,6 +110,8 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-22
+| Shared articles in `torg-content` and the flags for the language of the article page.
 | 2026-12-22
 | The changelog of an application is an article that release-please writes.
 | 2026-12-21

@@ -2,7 +2,7 @@
      SPDX-License-Identifier: AGPL-3.0-or-later --%>
 @param de.paladinsinn.torg.codex.web.codex.model.ArticleViewModel model
 
-@template.codex.layout.page(title = model.title(), nav = model.nav(), content = @`
-    @template.torg.articles.article(title = model.title(), homeLabel = "Home", homeHref = "/", articleClass = "codex-article",
+@template.codex.layout.page(title = model.title(), nav = model.nav(), head = @`@template.torg.articles.alternates(languages = model.languages())`, content = @`
+    @template.torg.articles.article(title = model.title(), homeLabel = "Home", homeHref = "/", articleClass = "codex-article", languages = model.languages(), notice = model.notice(),
         content = @`@template.codex.fragments.richText(content = model.content())`)
 `)

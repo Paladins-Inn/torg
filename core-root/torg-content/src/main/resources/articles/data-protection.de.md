@@ -1,0 +1,576 @@
+---
+title: 'Datenschutzerklärung der Torg-Plattform'
+id: e2f4b6a0-6c1d-4f0e-9a51-7d3c2b8a1f10
+---
+
+**Hinweis:** Nur diese deutsche Fassung ist rechtlich verbindlich. Die [englische Übersetzung](/articles/data-protection?lang=en) wird nur als Annehmlichkeit angeboten.
+
+Stand: 22. Dezember 2026
+
+Diese Datenschutzerklärung informiert dich darüber, welche personenbezogenen Daten verarbeitet werden, wenn du die
+Dienste der Torg-Plattform nutzt, zu welchen Zwecken das geschieht und welche Rechte du nach der
+Datenschutz-Grundverordnung (DSGVO) hast.
+
+Sie gilt für alle Dienste der Torg-Plattform:
+
+* den **Torg Codex**, ein Nachschlagewerk für das Rollenspiel *Torg Eternity*, mit seinem Web-Reader, seiner
+  Lese-Schnittstelle (API) und dem Discord-Bot „Torg Codex“ (im Folgenden „Bot“),
+* das **Delphi Council Information System (DCIS)**, die Verwaltung der gemeinsamen Kampagne mit Fraktionen,
+  Operatives, Missionen, Briefings, Debriefs, Berichten und Notes to Operatives.
+
+Weitere Dienste, zum Beispiel Torgen, nehmen wir in diese Datenschutzerklärung auf, bevor sie in Betrieb gehen.
+Für Discord gilt die Datenschutzerklärung von Discord, für DriveThruRPG die Datenschutzerklärung von DriveThruRPG.
+Die [Nutzungsbedingungen](/articles/terms-of-service) regeln die Nutzung der Plattform, das
+[Impressum](/articles/imprint) nennt den Anbieter.
+
+## Verantwortlicher
+
+Verantwortlich im Sinne von Art. 4 Nr. 7 DSGVO ist:
+
+Kaiserpfalz EDV-Service, Inhaber Roland T. Lichti\
+Darmstädter Str. 12, 64625 Bensheim, Deutschland\
+E-Mail: rlichti@kaiserpfalz-edv.de
+
+Einen Datenschutzbeauftragten haben wir nicht benannt, weil keine gesetzliche Pflicht dazu besteht (Art. 37 DSGVO,
+§ 38 BDSG).
+Bei Fragen zum Datenschutz wende dich bitte an die oben genannte Adresse.
+
+## Grundsätze
+
+Die Plattform ist so gebaut, dass sie so wenig Daten wie möglich verarbeitet:
+
+* Lesen ist ohne Anmeldung möglich.
+  Der Torg Codex zeigt ohne Anmeldung die kostenlosen Inhalte, das DCIS die öffentlichen Daten der Kampagne.
+* Dein DriveThruRPG-API-Key wird **nie gespeichert**.
+  Er wird einmal an DriveThruRPG übermittelt, um deine Bibliothek zu lesen, und danach verworfen.
+* Der Torg Codex legt für Leser **kein Konto** an.
+  Deine Anmeldung im Web-Reader und im Bot liegt nur im Arbeitsspeicher und im Sitzungsspeicher unserer Server.
+* Im DCIS ist ein Nutzerprofil nötig, weil du dort Beiträge zur gemeinsamen Kampagne schreibst.
+  Deine E-Mail-Adresse und deine Discord-ID sind darin verschlüsselt gespeichert.
+* Wir setzen keine Cookies oder Werkzeuge zur Analyse, zur Werbung oder zur Verfolgung deines Verhaltens ein.
+* API-Keys, Zugangstokens, die Kennung deiner Sitzung und die Liste deiner Publikationen erscheinen *weder in
+  Protokollen noch in Metriken*.
+
+## Hosting
+
+Alle Dienste der Plattform laufen auf Servern der Hetzner Online GmbH, Industriestr. 25, 91710 Gunzenhausen,
+Deutschland.
+Hetzner betreibt diese Server für uns als Auftragsverarbeiter nach Art. 28 DSGVO; mit Hetzner besteht ein Vertrag zur
+Auftragsverarbeitung.
+Die Server stehen in den Rechenzentren in Falkenstein (Deutschland) und in Finnland.
+Dort liegen auch die Datenbanken, die Sitzungsspeicher und die Protokolle.
+
+Den Anmeldedienst (Keycloak), über den du dich beim DCIS und bei der Redaktion des Torg Codex anmeldest, betreiben wir
+selbst auf denselben Servern.
+
+## Aufruf der Webseiten und Schnittstellen
+
+### Verbindungsdaten
+
+Wenn du eine Seite oder eine Schnittstelle der Plattform aufrufst, übermittelt dein Gerät technisch notwendige Daten,
+zum Beispiel deine IP-Adresse, die aufgerufene Adresse, Datum und Uhrzeit, die bevorzugte Sprache und die Kennung
+deines Browsers.
+
+**Zweck:** Auslieferung der angeforderten Inhalte und sicherer Betrieb.\
+**Rechtsgrundlage:** Art. 6 Abs. 1 lit. b DSGVO, soweit du einen Dienst nach den Nutzungsbedingungen nutzt, im Übrigen
+Art. 6 Abs. 1 lit. f DSGVO (sicherer und stabiler Betrieb).\
+**Speicherdauer:** Die Anwendungen der Plattform schreiben deine IP-Adresse nicht in ihre Protokolle.
+Soweit unsere vorgelagerten Netzwerkkomponenten Zugriffsprotokolle mit IP-Adressen führen, löschen wir diese nach
+90 Tagen.
+
+### Cookies und Speicher im Browser
+
+Die Plattform verwendet nur Cookies und Browserspeicher, die für den Dienst technisch erforderlich sind:
+
+* **Daten:** Sitzungs-Cookie mit einer zufälligen Sitzungskennung\
+  **Zweck:** Damit der Server deine Anmeldung und deine Auswahl (zum Beispiel die Fraktion im DCIS oder die Zahl der
+  Zeilen einer Tabelle im Torg Codex) von Seite zu Seite erkennt, und zum Schutz von Formularen gegen gefälschte
+  Anfragen.
+  Beim reinen Lesen ohne Anmeldung legt der Torg Codex keine Sitzung an.\
+  **Speicherdauer:** Bis zur Abmeldung oder bis die Sitzung nach einer Zeit ohne Aktivität endet.
+
+* **Daten:** Cookie `TORG_LANG` mit der Sprache, die du ausgewählt hast\
+  **Zweck:** Anzeige der Plattform in deiner Sprache.
+  Das Cookie entsteht nur, wenn du selbst eine Sprache auswählst.\
+  **Speicherdauer:** Ein Jahr, oder bis du die Auswahl zurücksetzt.
+
+* **Daten:** Liste der zuletzt angezeigten Benachrichtigungen des Torg Codex im Sitzungsspeicher deines Browsers
+  (`sessionStorage`), höchstens 20 Einträge\
+  **Zweck:** Damit du Hinweise, zum Beispiel zum Laden deiner Bibliothek, noch einmal nachlesen kannst.\
+  **Speicherdauer:** Bis du den Browser-Tab schließt oder dich abmeldest.
+
+**Rechtsgrundlage:** § 25 Abs. 2 Nr. 2 TDDDG für das Speichern und Auslesen im Browser, weil es für den von dir
+gewünschten Dienst unbedingt erforderlich ist; für die weitere Verarbeitung Art. 6 Abs. 1 lit. b DSGVO.
+
+### Technische Protokolle und Metriken
+
+Für den sicheren Betrieb protokollieren die Server technische Ereignisse, zum Beispiel Zeitpunkt, aufgerufene
+Schnittstelle, Antwortstatus, Bearbeitungsdauer und eine zufällige Trace-Kennung.
+Alle Protokollzeilen einer Sitzung tragen dieselbe Korrelationskennung `sessionId`.
+Sie ist eine zufällige Kennung, die nicht aus der Sitzungskennung abgeleitet ist und nicht zur Übernahme deiner
+Sitzung taugt.
+Sie verbindet aber alle Anfragen einer Sitzung und ist deshalb ein pseudonymes Datum.
+Nach der Abmeldung erhält die nächste Sitzung eine neue Korrelationskennung.
+
+* Die Protokolle des Torg Codex und des Bots enthalten keine Namen, Benutzernamen, Discord-Nutzerkennungen, API-Keys,
+  Zugangstokens und keine Liste deiner Publikationen.
+* Die Protokolle des DCIS enthalten bei Änderungen von Daten deinen Benutzernamen, die Kennungen der geänderten
+  Datenobjekte und Rollennamen, damit wir Fehler und Missbrauch nachvollziehen können.
+  Sie enthalten keine E-Mail-Adressen und keine Discord-IDs.
+
+Zusätzlich erfassen die Server zusammengefasste Betriebskennzahlen (Metriken), zum Beispiel die Anzahl der Aufrufe
+je Seite. Sie enthalten keine personenbezogenen Daten.
+
+**Rechtsgrundlage:** Art. 6 Abs. 1 lit. f DSGVO (Sicherheit, Fehleranalyse und Stabilität des Dienstes).\
+**Speicherdauer der Protokolle:** 90 Tage.
+
+## Torg Codex
+
+### Lesen ohne Anmeldung
+
+Ohne Anmeldung kannst du die kostenlosen Inhalte des Torg Codex lesen.
+Dabei entstehen nur die Verbindungsdaten und Protokolle, die oben beschrieben sind.
+
+### Anmeldung mit deinem DriveThruRPG-API-Key
+
+Im Web-Reader meldest du dich mit deinem DriveThruRPG-API-Key an.
+Programme, die die Lese-Schnittstelle nutzen, senden den Key bei jeder Anfrage mit.
+Der Torg Codex übermittelt den Key an DriveThruRPG und erhält dafür ein zeitlich begrenztes Zugangstoken.
+Mit diesem Token liest er die Liste deiner gekauften Produkte und ermittelt daraus, welche Publikationen des Torg
+Codex für dich freigeschaltet sind.
+
+Dabei entstehen folgende Daten:
+
+* **Daten:** Zugangstoken von DriveThruRPG (ohne API-Key), ein SHA-256-Fingerabdruck deines API-Keys, deine
+  DriveThruRPG-Kundennummer und die Liste deiner freigeschalteten Publikationen, gespeichert in deiner Sitzung\
+  **Zweck:** Damit der Torg Codex dir die Inhalte zeigt, die du besitzt, ohne dass du dich auf jeder Seite neu
+  anmelden musst.\
+  **Speicherdauer:** Bis zur Abmeldung oder bis die Sitzung endet.
+
+* **Daten:** Die Produkt-Nummern deiner DriveThruRPG-Bibliothek und deine Kundennummer, abgelegt unter dem
+  SHA-256-Fingerabdruck deines API-Keys im Arbeitsspeicher. Aus dem Fingerabdruck lässt sich der Key nicht
+  zurückrechnen.\
+  **Zweck:** Damit die Bibliothek nicht bei jeder Anmeldung neu von DriveThruRPG geladen werden muss. Dieser
+  Zwischenspeicher wird mit dem Bot geteilt.\
+  **Speicherdauer:** Höchstens 12 Stunden oder bis zu einem Neustart des Dienstes.
+
+* **Daten:** Hinweise zum Stand des Ladens deiner Bibliothek, die der Torg Codex dir im Browser anzeigt\
+  **Zweck:** Information über den Fortschritt und über Fehler.
+  Die Instanzen des Torg Codex tauschen diese Hinweise untereinander aus, damit sie dich erreichen, egal welche
+  Instanz deine nächste Anfrage beantwortet.\
+  **Speicherdauer:** Bis du den Hinweis gesehen hast, höchstens eine Stunde.
+
+Dein API-Key selbst wird weder in der Sitzung noch in einem Zwischenspeicher aufbewahrt, nicht auf einen Datenträger
+geschrieben, nicht protokolliert und an keine andere Stelle als DriveThruRPG übermittelt.
+
+**Rechtsgrundlage:** Art. 6 Abs. 1 lit. b DSGVO.
+
+### Konten der Redaktion
+
+Dieser Abschnitt betrifft nur Personen, die in der Redaktion des Torg Codex mitarbeiten.
+Sie melden sich über den Anmeldedienst an (siehe unten).
+
+* **Daten:** Die Anmeldekennung (Aussteller und Subject) deines Kontos beim Anmeldedienst, eine interne Kennung (UUID)
+  und ein Anzeigename, anfangs dein Benutzername beim Anmeldedienst\
+  **Zweck:** Zuordnung deiner redaktionellen Arbeit zu deinem Konto.
+  Der Anzeigename erscheint nur in den Seiten der Redaktion.\
+  **Speicherdauer:** Bis zur Löschung des Kontos, siehe unten.
+
+* **Daten:** Ein Prüfprotokoll jeder gespeicherten redaktionellen Änderung: interne Kennung des Handelnden, Art und
+  Kennung des geänderten Eintrags, Zeitpunkt, Aktion und Revision. Es enthält weder Namen noch Texte.\
+  **Zweck:** Nachvollziehbarkeit der Änderungen am Katalog.\
+  **Speicherdauer:** Zusammen mit dem Konto.
+
+Deine Rollen in der Redaktion speichert nur der Anmeldedienst.
+Wenn deine Mitarbeit endet, schließen wir dein Konto; es ist dann sofort gesperrt.
+Drei Jahre nach dem Schließen löschen wir das Konto zusammen mit seinem Prüfprotokoll.
+Die Löschung unterbleibt, solange ein Rechtsstreit läuft oder zu erwarten ist oder du der Aufbewahrung schriftlich
+zugestimmt hast.
+Die Inhalte des Katalogs, die du bearbeitet hast, bleiben erhalten, sind danach aber mit keinem Konto mehr verbunden.
+
+**Rechtsgrundlage:** Art. 6 Abs. 1 lit. b DSGVO (deine Mitarbeit in der Redaktion) und Art. 6 Abs. 1 lit. f DSGVO
+(unser Interesse an nachvollziehbaren Änderungen und an der Abwehr von Ansprüchen).
+
+## Anmeldung über den Anmeldedienst
+
+Beim DCIS und bei der Redaktion des Torg Codex meldest du dich über unseren Anmeldedienst (Keycloak) an.
+Der Anmeldedienst speichert dein Konto: deinen Benutzernamen, deinen Namen, deine E-Mail-Adresse, deine Zugangsdaten
+und die Gruppen, die deine Rollen festlegen.
+
+Bei der Anmeldung übermittelt der Anmeldedienst dem jeweiligen Dienst in einem signierten Token:
+
+* den Aussteller (die Adresse des Anmeldedienstes) und das Subject (eine dauerhafte Kennung deines Kontos),
+* deinen Benutzernamen und deinen Namen,
+* deine E-Mail-Adresse,
+* deine Gruppen und Rollen.
+
+**Zweck:** Sichere Anmeldung und Prüfung deiner Berechtigungen.\
+**Rechtsgrundlage:** Art. 6 Abs. 1 lit. b DSGVO.\
+**Speicherdauer:** Das Konto beim Anmeldedienst besteht, bis es gelöscht wird; du kannst die Löschung jederzeit bei
+uns verlangen.
+Die Token selbst speichern die Dienste nur in der Sitzung.
+
+## Delphi Council Information System (DCIS)
+
+### Dein Nutzerprofil
+
+Das DCIS legt bei deiner ersten Anmeldung im Web-Interface oder bei deiner ersten Anfrage an seine Schnittstelle ein
+Nutzerprofil an.
+Es enthält:
+
+* die Anmeldekennung (Aussteller und Subject) und eine interne Kennung (UUID),
+* deinen Benutzernamen beim Anmeldedienst,
+* deinen Namen, anfangs aus dem Anmeldedienst übernommen; du kannst ihn ändern,
+* deine E-Mail-Adresse aus dem Anmeldedienst und, falls hinterlegt, deine Discord-ID; beide speichert das DCIS
+  verschlüsselt (AES-256 im GCM-Modus),
+* die Einstellung, ob dein Profil öffentlich sichtbar ist; ein neues Profil ist nicht öffentlich sichtbar,
+* deine Rollen,
+* eine Sperrliste mit anderen Nutzerprofilen, die du selbst pflegst,
+* Zeitpunkte der Erstellung, der letzten Änderung und einer Deaktivierung sowie die Historie des Profils.
+
+Wer dein Profil sieht:
+
+* Ein aktives, öffentlich sichtbares Profil sehen alle, auch Besucher ohne Anmeldung.
+* Du selbst, Judges und Admins sehen und verwalten jedes Profil, auch die Sperrliste.
+* Deine E-Mail-Adresse und deine Discord-ID sehen nur du und Admins.
+  Aussteller und Subject sehen nur Admins.
+* Orgas haben keine Rechte an den Profilen anderer Nutzer.
+
+**Zweck:** Dein Konto im DCIS, die Zuordnung deiner Operatives und Beiträge und die Prüfung deiner Rechte.
+Die E-Mail-Adresse und die Discord-ID dienen der Kontaktaufnahme in Fragen deines Kontos.\
+**Rechtsgrundlage:** Art. 6 Abs. 1 lit. b DSGVO.\
+**Speicherdauer:** Solange dein Konto besteht; zum Schließen und Löschen siehe unten.
+
+### Rollen und Abgleich mit dem Anmeldedienst
+
+Die Rollen im DCIS sind Handler, Commander, Orga, Judge und Admin.
+Jedes Profil hat die Rolle Handler.
+Der Anmeldedienst legt die Rollen fest: Bei jeder Anmeldung übernimmt das DCIS die Rollen aus dem Token.
+Fehlt dir die Gruppe `handler`, trägt das DCIS sie bei deiner ersten Anmeldung im Web-Interface beim Anmeldedienst ein.
+Nur Admins ändern Rollen; das DCIS schreibt die Änderung zuerst in den Anmeldedienst und dann in dein Profil.
+Judges und Admins können die Rollen eines Profils neu aus dem Anmeldedienst laden.
+Jede Änderung der Rollen oder des Benutzernamens erzeugt einen Eintrag in der Historie deines Profils.
+
+**Rechtsgrundlage:** Art. 6 Abs. 1 lit. b DSGVO.
+
+### Nutzung der Schnittstelle
+
+Programme können die Schnittstelle (REST-API) des DCIS mit einem Token des Anmeldedienstes nutzen.
+Bei der ersten Anfrage legt das DCIS dein Profil an, spätere Anfragen gleichen es ab wie eine Anmeldung.
+Damit nicht jede Anfrage die Datenbank liest, merkt sich das DCIS im Arbeitsspeicher, welches Profil zu welcher
+Token-Identität gehört (Aussteller, Subject, Benutzername, Name, E-Mail-Adresse und Rollen).
+Dieser Zwischenspeicher fasst höchstens 1024 Einträge, verdrängt den am längsten nicht genutzten Eintrag zuerst und
+ist nach einem Neustart leer.
+
+**Rechtsgrundlage:** Art. 6 Abs. 1 lit. b DSGVO.
+
+### Daten der gemeinsamen Kampagne
+
+Das DCIS führt die gemeinsame Kampagne des Delphi Council.
+Jede Fraktion ist ein eigener Mandant: Ihre Daten sind von den Daten der anderen Fraktionen getrennt.
+Deine Rollen gelten dagegen für alle Fraktionen.
+
+In der Kampagne entstehen folgende Daten, die mit deinem Profil verbunden sein können:
+
+* **Operatives**, die Spielfiguren der Handler: Name, Beschreibung, Beruf, Porträt, Kosmos, Fraktion,
+  Erfahrungspunkte und interne Notizen; Eigentümer ist das Profil des Handlers.
+* **Briefings** einer Mission: Commander, Datum, Ort und Team, also die Anmeldungen der Operatives mit ihrem Status.
+* **Debriefs** eines Briefings: Ergebnis, Beschreibung und Ergebnisse der Operatives.
+* **Berichte**: Name, Commander, Datum, Bezug zu einer Note to Operatives, Ergebnis und Team.
+* **Missionen** und **Notes to Operatives**, die Orgas anlegen; sie enthalten in der Regel keine Daten über dich.
+* die **Personalakte** eines Operatives: die Liste seiner Briefings und Berichte; sie fügt keine eigenen Daten hinzu.
+* die **Historie** jedes Datenobjekts: Wer hat wann was angelegt, geändert, gelöscht oder wiederhergestellt, und welche
+  Einträge haben Nutzer von Hand hinzugefügt.
+  Ein Eintrag nennt als Ersteller dein Profil.
+* **Porträts**: Ein hochgeladenes Bild speichert die Plattform zusammen mit deinem Benutzernamen als Eigentümer.
+  Gibst du stattdessen eine externe Adresse an, lädt der Browser jedes Betrachters das Bild von diesem fremden Server;
+  dieser erfährt dabei die IP-Adresse des Betrachters.
+  Wir senden dabei keine Herkunftsadresse mit; das Hochladen ist der empfohlene Weg.
+
+Wer was sehen kann:
+
+* Die Liste der Operatives und ihre Detailseiten sind öffentlich.
+  Den Eigentümer eines Operatives sehen nur der Eigentümer selbst, Orgas und Admins; die internen Notizen sehen nur
+  Orgas und Admins.
+* Angemeldete Nutzer sehen die Briefings veröffentlichter Missionen.
+  Den Commander eines Briefings sehen nur Orgas, Judges, Admins, der Commander selbst und die Handler angemeldeter
+  Operatives.
+* Berichte und Debriefs sind nicht öffentlich.
+  Sie sehen nur Orgas, Judges, Admins, der Commander und die Handler von Operatives mit bestätigter Anmeldung.
+* Einträge der Historie sind öffentlich, privat oder geheim.
+  Öffentliche Einträge sieht jeder, der das Datenobjekt sieht.
+  Private Einträge sehen Orgas, Judges, Admins, der Ersteller und der Nutzer, dem das Datenobjekt gehört.
+  Geheime Einträge sehen nur Orgas, Judges und Admins.
+  Den Ersteller eines Eintrags sehen nur Orgas, Judges, Admins, der Nutzer, dem das Datenobjekt gehört, und der
+  Ersteller selbst.
+* Die interne Notiz einer Note to Operatives sehen nur Orgas, Judges und Admins.
+
+**Zweck:** Führung der gemeinsamen Kampagne, die Zusammenarbeit der Teilnehmenden und eine nachvollziehbare
+Geschichte der Kampagne.\
+**Rechtsgrundlage:** Art. 6 Abs. 1 lit. b DSGVO; für die Historie zusätzlich Art. 6 Abs. 1 lit. f DSGVO (unser
+Interesse und das Interesse der anderen Teilnehmenden an einer nachvollziehbaren und widerspruchsfreien Kampagne).
+
+### Löschmarkierung
+
+Wenn du im DCIS ein Briefing, einen Debrief, einen Bericht oder ein anderes Datenobjekt außer einem Operative löschst,
+wird es nicht entfernt, sondern als gelöscht markiert.
+Ein markiertes Objekt erscheint in keiner Liste, keiner Detailseite und keiner Historie mehr.
+Nur Orgas, Judges und Admins können markierte Objekte ausdrücklich anzeigen und wiederherstellen.
+Ein Commander kann seine eigenen gelöschten Briefings und Berichte sowie die gelöschten Debriefs seiner Briefings in
+einer knappen Liste ohne Team und Texte sehen und wiederherstellen.
+Ein deaktiviertes Nutzerprofil sehen nur sein Eigentümer, Judges und Admins.
+
+**Zweck:** Schutz vor versehentlichem Löschen und Erhalt einer widerspruchsfreien Kampagne.\
+**Rechtsgrundlage:** Art. 6 Abs. 1 lit. f DSGVO.\
+**Speicherdauer:** Eine Frist für die endgültige Entfernung markierter Objekte ist noch nicht festgelegt.
+Bis dahin bleiben sie mit Markierung gespeichert.
+Du kannst die Löschung von Daten über dich jederzeit verlangen (siehe „Deine Rechte“).
+
+### Pseudonymisierung von Operatives
+
+Das Löschen eines Operatives pseudonymisiert es, statt es zu entfernen:
+
+* Die Verbindung zu deinem Profil wird entfernt; das Operative gehört danach der Organisation der Kampagne.
+* Der Name wird durch ein Pseudonym der Form `pseudonym-<Kennung>` ersetzt.
+* Beschreibung und Porträt werden entfernt; ein hochgeladenes Porträt wird gelöscht.
+* Das Operative wird in den Ruhestand versetzt.
+  Seine Fraktion und seine Historie bleiben erhalten.
+* Die Einträge seiner Historie, die du geschrieben hast, verlieren ihren Ersteller und erhalten den Text
+  `Removed by pseudonymization`.
+
+Briefings und Berichte nennen ein Operative nur mit seiner Kennung.
+Nach der Pseudonymisierung erscheint dort und in der Personalakte das Pseudonym.
+Operatives im Ruhestand bleiben für alle lesbar, weil Spieler die Operatives ihrer Kampagne nachschlagen und die
+Pseudonymisierung die personenbezogenen Daten bereits entfernt hat.
+
+**Zweck:** Entfernung deiner personenbezogenen Daten bei Erhalt einer widerspruchsfreien Kampagne.\
+**Rechtsgrundlage:** Art. 6 Abs. 1 lit. f DSGVO.
+
+### Schließen und Löschen deines Kontos
+
+**Schließen:** Du kannst dein Nutzerprofil jederzeit selbst deaktivieren; das ist das Schließen deines Kontos.
+Es ist dann sofort gesperrt: Nur du, Judges und Admins sehen es noch.
+Deine Rollen und deine Beiträge bleiben dabei unverändert, und du kannst das Profil wiederherstellen.
+
+**Löschen:** Vorgesehen ist, dass das Konto und die personenbezogenen Daten des Profils drei Jahre nach dem Schließen
+gelöscht werden.
+Die Löschung unterbleibt, solange ein Rechtsstreit läuft oder zu erwarten ist oder du der Aufbewahrung schriftlich
+zugestimmt hast.
+Diese Löschung erfolgt derzeit noch nicht automatisch.
+Du kannst die Löschung deines Kontos jederzeit bei uns verlangen.
+
+Bei der Löschung deines Kontos
+
+* löschen wir deine E-Mail-Adresse, deine Discord-ID, deine Anmeldekennung, deinen Benutzernamen und deine Sperrliste,
+* ersetzen wir deinen Namen im Profil durch ein Pseudonym,
+* entfernen wir die Verbindung deiner Operatives, Briefings, Debriefs, Berichte und Historieneinträge zu deinem
+  Profil; diese Beiträge gehören danach der Organisation der Kampagne, und dein Name erscheint nicht mehr bei ihnen,
+* löschen wir die Bilder, die du hochgeladen hast; Operatives verlieren damit ihr hochgeladenes Porträt.
+
+Die übrigen Inhalte der Kampagne bleiben erhalten: die Teilnahme von Operatives an Missionen, Briefings, Debriefs,
+Berichte, Ergebnisse und Historie.
+Ohne sie würden die Geschichte der Kampagne und die Beiträge der anderen Teilnehmenden lückenhaft und widersprüchlich.
+Nach der Löschung sind diese Inhalte mit keinem Konto mehr verbunden.
+Wenn ein Freitext, den du geschrieben hast, deinen Namen oder andere Daten über dich enthält, entfernen wir diese
+Angaben auf deinen Wunsch.
+Wenn du nicht möchtest, dass deine Operatives erhalten bleiben, lösche sie vor dem Schließen deines Kontos; das Löschen
+pseudonymisiert sie, wie oben beschrieben.
+Die Nutzungsbedingungen regeln die Rechte an deinen Beiträgen.
+
+**Rechtsgrundlage:** Für das Aufbewahren der Inhalte der Kampagne Art. 6 Abs. 1 lit. f DSGVO.
+Unser berechtigtes Interesse und das der anderen Teilnehmenden liegt in einer vollständigen und widerspruchsfreien
+gemeinsamen Kampagne.
+Für das Aufbewahren wegen eines Rechtsstreits Art. 17 Abs. 3 lit. e DSGVO.
+
+## Discord-Bot „Torg Codex“
+
+Dieser Abschnitt gilt für den Bot.
+Der Bot hat **keine eigene Datenbank** für Discord-Nutzer.
+Alles, was zu deiner Anmeldung gehört, liegt nur im Arbeitsspeicher des Servers und verschwindet spätestens nach
+12 Stunden, bei `/codex logout` oder bei einem Neustart des Dienstes.
+Deine Discord-Nutzerkennung, dein API-Key und deine DriveThruRPG-Zugangstokens erscheinen *weder in Protokollen noch in
+Metriken*.
+
+### Daten, die Discord bei jedem Befehl übermittelt
+
+Wenn du einen Befehl des Bots verwendest (zum Beispiel `/codex show`), übermittelt Discord eine sogenannte
+Interaktion an unseren Server. Sie enthält:
+
+* deine Discord-Nutzerkennung (User-ID) und deinen Benutzernamen,
+* die Kennung des Servers (Guild), falls du den Bot in einem Server-Kanal benutzt,
+* den Befehl und die eingegebenen Optionen (zum Beispiel Bereich, Name des Eintrags, Suchtext),
+* ein Antwort-Token, mit dem der Bot dir antworten kann; Discord begrenzt seine Gültigkeit auf 15 Minuten.
+
+**Zweck:** Beantwortung deines Befehls.\
+**Rechtsgrundlage:** Art. 6 Abs. 1 lit. b DSGVO (Erbringung des von dir angeforderten Dienstes nach den
+[Nutzungsbedingungen](/articles/terms-of-service)).\
+**Speicherdauer:** Benutzername, Server-Kennung und Antwort-Token werden nicht gespeichert, sondern nur für die
+Beantwortung des Befehls verwendet. Zur Nutzerkennung siehe die folgenden Abschnitte.
+
+Jede Interaktion ist von Discord signiert. Der Bot prüft diese Signatur und verwirft Anfragen, die nicht von Discord
+stammen oder älter als fünf Minuten sind.
+
+### Registrierung mit deinem DriveThruRPG-API-Key
+
+Mit `/codex register` gibst du in einem privaten Formular deinen DriveThruRPG-API-Key ein.
+Der Bot übermittelt den Key einmalig an DriveThruRPG und erhält dafür ein zeitlich begrenztes Zugangstoken.
+Mit diesem Token liest er die Liste deiner gekauften Produkte und ermittelt daraus, welche Publikationen des Torg
+Codex für dich freigeschaltet sind.
+
+Dabei entstehen folgende Daten, die **ausschließlich im Arbeitsspeicher** gehalten werden:
+
+* **Daten:** Zuordnung deiner Discord-Nutzerkennung zu deinem DriveThruRPG-Zugangstoken (ohne API-Key), deiner
+  DriveThruRPG-Kundennummer und der Liste deiner freigeschalteten Publikationen\
+  **Zweck:** Damit der Bot dir die Inhalte zeigt, die du besitzt, ohne dass du dich bei jedem Befehl neu anmelden
+  musst.\
+  **Speicherdauer:** Höchstens 12 Stunden; sofort gelöscht bei `/codex logout` oder einem Neustart des Dienstes.
+
+* **Daten:** Die Produkt-Nummern deiner DriveThruRPG-Bibliothek und deine Kundennummer, abgelegt unter einem
+  SHA-256-Fingerabdruck deines API-Keys. Aus dem Fingerabdruck lässt sich der Key nicht zurückrechnen.\
+  **Zweck:** Damit die Bibliothek nicht bei jeder Anmeldung neu von DriveThruRPG geladen werden muss. Dieser
+  Zwischenspeicher wird mit dem Web-Reader des Torg Codex geteilt.\
+  **Speicherdauer:** Höchstens 12 Stunden oder bis zu einem Neustart des Dienstes.
+
+Dein API-Key selbst wird weder im Arbeitsspeicher aufbewahrt noch auf einen Datenträger geschrieben, protokolliert
+oder an andere Stellen als DriveThruRPG übermittelt.
+
+**Rechtsgrundlage:** Art. 6 Abs. 1 lit. b DSGVO.
+
+### Kurzlebige Daten zum Schutz und zur Beschleunigung des Dienstes
+
+* **Daten:** Deine Discord-Nutzerkennung mit einem Zähler deiner Befehle\
+  **Zweck:** Begrenzung auf eine bestimmte Zahl von Befehlen pro Minute, um Missbrauch und Überlastung zu
+  verhindern.\
+  **Speicherdauer:** Eine Minute.
+
+* **Daten:** Deine Discord-Nutzerkennung mit den Namen der Einträge, die du lesen darfst\
+  **Zweck:** Schnelle Namensvorschläge während der Eingabe (Autovervollständigung).\
+  **Speicherdauer:** Zwei Minuten; sofort gelöscht bei `/codex logout` oder einer neuen Registrierung.
+
+**Rechtsgrundlage:** Art. 6 Abs. 1 lit. f DSGVO.
+Unser berechtigtes Interesse liegt im sicheren, stabilen und schnellen Betrieb des Dienstes.
+
+### Protokolle und Metriken des Bots
+
+Die Protokolle des Bots enthalten **keine** Discord-Nutzerkennungen, Benutzernamen, API-Keys, Zugangstokens und keine
+Liste deiner Publikationen.
+Die Anfragen an den Bot sendet Discord von seinen eigenen Servern, deine IP-Adresse erreicht uns dabei nicht.
+Die Metriken des Bots, zum Beispiel die Anzahl der Befehle je Befehlsart, enthalten keine personenbezogenen Daten.
+Im Übrigen gilt der Abschnitt „Technische Protokolle und Metriken“; die Protokolle werden nach 90 Tagen gelöscht.
+
+### Antworten in Server-Kanälen
+
+Wenn du `/codex show` in einem Server-Kanal benutzt, veröffentlicht der Bot dort für alle Mitglieder des Kanals die
+Vorderseite der Karte (Name, Art, Kosmos, Werte) zusammen mit einer Erwähnung, wer den Eintrag abgefragt hat.
+Die vollständige Karte siehst nur du.
+Diese Nachricht wird von Discord gespeichert und ist für die Mitglieder des Kanals sichtbar, bis sie gelöscht wird.
+Für die Speicherung und Löschung solcher Nachrichten gelten die Regeln von Discord und die Einstellungen des
+jeweiligen Servers.
+Wenn du das nicht möchtest, benutze den Bot in einer Direktnachricht.
+
+## Benachrichtigungen
+
+Die Plattform kann dir künftig Benachrichtigungen per E-Mail oder als Direktnachricht in Discord senden; bevor das
+beginnt, ergänzen wir diese Datenschutzerklärung.
+
+## Empfänger
+
+Deine Daten werden an folgende Empfänger übermittelt, soweit das für den Dienst nötig ist:
+
+* **Hetzner Online GmbH** (Industriestr. 25, 91710 Gunzenhausen, Deutschland): Betrieb der Server, auf denen alle
+  Dienste der Plattform laufen, als Auftragsverarbeiter nach Art. 28 DSGVO.
+* **Discord** (Discord Inc., USA, bzw. die in der Discord-Datenschutzerklärung für deinen Wohnsitz genannte
+  Gesellschaft): Discord übermittelt die Interaktionen an den Bot und stellt dessen Antworten zu. Discord ist dafür
+  selbst verantwortlich.
+* **DriveThruRPG** (Betreiber der Plattform DriveThruRPG, USA): Empfänger deines API-Keys bei der Anmeldung im
+  Torg Codex oder im Bot und Quelle deiner Bibliotheksdaten. DriveThruRPG ist dafür selbst verantwortlich.
+* **Betreiber externer Bildserver**: Wenn ein Porträt im DCIS über eine externe Adresse eingebunden ist, erhält dieser
+  Server beim Anzeigen die IP-Adresse des Betrachters.
+
+Den Anmeldedienst betreiben wir selbst; er ist kein Empfänger außerhalb unseres Verantwortungsbereichs.
+Innerhalb der Plattform sehen andere Nutzer deine Daten nur nach den Regeln, die oben beim DCIS beschrieben sind.
+Eine Weitergabe an andere Dritte, zu Werbezwecken oder ein Verkauf deiner Daten findet nicht statt.
+
+## Übermittlung in Drittländer
+
+Die Server der Plattform stehen in Deutschland und Finnland, also in der Europäischen Union.
+Discord und DriveThruRPG haben ihren Sitz in den USA.
+Für Unternehmen, die nach dem EU-US Data Privacy Framework zertifiziert sind, besteht ein Angemessenheitsbeschluss
+der Europäischen Kommission (Art. 45 DSGVO).
+Soweit ein Empfänger nicht zertifiziert ist, erfolgt die Übermittlung, weil sie für die Erbringung des von dir
+angeforderten Dienstes erforderlich ist (Art. 49 Abs. 1 lit. b DSGVO): Ohne Übermittlung an Discord kann der Bot nicht
+antworten, ohne Übermittlung an DriveThruRPG kann der Torg Codex deine Bibliothek nicht lesen.
+
+## Speicherdauer im Überblick
+
+* Sitzung und Anmeldung im Torg Codex: bis zur Abmeldung oder bis die Sitzung endet.
+* Bibliothek im Zwischenspeicher und Anmeldung im Bot: höchstens 12 Stunden.
+* Hinweise zum Laden der Bibliothek: höchstens eine Stunde.
+* Zähler und Namensvorschläge des Bots: eine Minute und zwei Minuten.
+* Cookie `TORG_LANG`: ein Jahr.
+* Technische Protokolle: 90 Tage.
+* Konten der Redaktion: bis drei Jahre nach dem Schließen.
+* Nutzerprofil im DCIS: solange das Konto besteht; vorgesehen ist die Löschung drei Jahre nach dem Schließen.
+* Inhalte der gemeinsamen Kampagne: ohne feste Frist, solange die Kampagne auf der Plattform geführt wird; nach der
+  Löschung deines Kontos ohne Verbindung zu dir.
+
+## Pflicht zur Bereitstellung
+
+Die Nutzung der Plattform ist freiwillig.
+Ohne Anmeldung zeigt der Torg Codex nur die kostenlosen Inhalte und das DCIS nur die öffentlichen Daten.
+Wenn du deinen API-Key nicht angibst, kann der Torg Codex deine gekauften Publikationen nicht freischalten.
+Ohne Konto beim Anmeldedienst kannst du im DCIS keine Beiträge schreiben.
+
+## Keine automatisierte Entscheidung und kein Profiling
+
+Die Plattform prüft automatisch, ob du eine Publikation besitzt und welche Rollen du hast, und zeigt dir
+dementsprechend Inhalte oder einen Hinweis.
+Das ist keine Entscheidung mit rechtlicher Wirkung im Sinne von Art. 22 DSGVO.
+Ein Profiling findet nicht statt.
+
+## Deine Rechte
+
+Du hast nach der DSGVO folgende Rechte:
+
+* **Auskunft** über die zu dir verarbeiteten Daten (Art. 15 DSGVO),
+* **Berichtigung** unrichtiger Daten (Art. 16 DSGVO); deinen Namen im DCIS kannst du selbst ändern,
+* **Löschung** (Art. 17 DSGVO): Mit `/codex logout` löschst du deine Anmeldung im Bot sofort selbst, mit der Abmeldung
+  deine Sitzung im Torg Codex; zur Löschung deines Kontos im DCIS siehe oben,
+* **Einschränkung der Verarbeitung** (Art. 18 DSGVO),
+* **Datenübertragbarkeit** (Art. 20 DSGVO),
+* **Widerspruch** gegen Verarbeitungen auf Grundlage von Art. 6 Abs. 1 lit. f DSGVO aus Gründen, die sich aus deiner
+  besonderen Situation ergeben (Art. 21 DSGVO).
+
+Da der Bot und der Web-Reader Daten nur kurzzeitig halten, liegen zum Zeitpunkt deiner Anfrage oft keine Daten mehr
+zu dir vor.
+Für Anfragen schreib uns an rlichti@kaiserpfalz-edv.de.
+
+Du hast außerdem das Recht, dich bei einer Datenschutz-Aufsichtsbehörde zu beschweren (Art. 77 DSGVO), insbesondere in
+dem Mitgliedstaat deines Aufenthaltsorts, deines Arbeitsplatzes oder des mutmaßlichen Verstoßes.
+Für uns zuständig ist:
+
+Der Hessische Beauftragte für Datenschutz und Informationsfreiheit\
+Gustav-Stresemann-Ring 1, 65189 Wiesbaden\
+<https://datenschutz.hessen.de>
+
+## Datensicherheit
+
+Alle Verbindungen zur Plattform sowie zwischen der Plattform, Discord und DriveThruRPG sind per TLS verschlüsselt.
+Der Bot nimmt nur Anfragen an, die Discord signiert hat.
+Das DCIS speichert E-Mail-Adressen und Discord-IDs verschlüsselt; die Schlüssel liegen getrennt von der Datenbank.
+Die Dienste prüfen bei jedem Zugriff deine Rollen und deine Eigentümerschaft.
+Anmeldedaten für DriveThruRPG werden nicht dauerhaft gespeichert.
+Wenn du deinen API-Key versehentlich öffentlich gepostet hast, erzeuge bitte bei DriveThruRPG einen neuen Key; der
+alte ist dann ungültig.
+
+## Minderjährige
+
+Die Plattform richtet sich nicht an Kinder.
+Den Bot dürfen nur Personen nutzen, die Discord nach den Discord-Bedingungen nutzen dürfen.
+Wir verarbeiten nicht wissentlich Daten von Kindern unter 16 Jahren ohne Einwilligung der Sorgeberechtigten
+(Art. 8 DSGVO).
+
+## Änderungen dieser Datenschutzerklärung
+
+Wir passen diese Datenschutzerklärung an, wenn sich die Plattform oder die Rechtslage ändert.
+Es gilt jeweils die hier veröffentlichte Fassung; das Datum oben zeigt den Stand.

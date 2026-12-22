@@ -67,7 +67,7 @@ public class DcisSecurityConfig {
             .toArray(String[]::new);
 
     /** Static resources of the UI and the images (portraits are public, ADR-042). */
-    static final String[] PUBLIC_RESOURCES = {"/images/**", "/webjars/**", "/themes/**", "/js/**", "/error"};
+    static final String[] PUBLIC_RESOURCES = {"/images/**", "/webjars/**", "/themes/**", "/torg/flags/**", "/js/**", "/error"};
 
     /** The faction select box of the UI (ADR-043): public and without CSRF token, the only such request. */
     static final String FACTION_SELECTION = "/faction";

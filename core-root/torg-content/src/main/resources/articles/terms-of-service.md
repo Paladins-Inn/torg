@@ -1,0 +1,228 @@
+---
+title: 'Terms of Service of the Torg Platform'
+id: 9c7d3e52-4b8a-4d6f-8e21-5a0b1c4d7e33
+---
+
+**Note:** This English translation is provided for convenience only. Only the German version, the [Nutzungsbedingungen](/articles/terms-of-service?lang=de), is legally binding.
+
+As of: 22 December 2026
+
+## § 1 Provider and Scope
+
+(1) The provider of the Torg Platform (hereinafter "Platform") is:
+
+Kaiserpfalz EDV-Service, Inhaber Roland T. Lichti\
+Darmstädter Str. 12, 64625 Bensheim, Germany\
+Email: rlichti@kaiserpfalz-edv.de
+
+(2) These terms of service apply to all services of the Platform:
+
+1. the **Torg Codex** with its web reader, its read interface (API), and the Discord bot "Torg Codex"
+   (hereinafter "Bot"),
+1. the **Delphi Council Information System (DCIS)** with its web interface and its interface (REST API).
+
+We add further services, for example Torgen, to these terms of service before they go into operation.
+
+(3) Discord's terms apply to the use of Discord, and DriveThruRPG's terms apply to DriveThruRPG.
+
+(4) How the Platform handles personal data is described in the
+[Privacy Policy](/articles/data-protection).
+
+## § 2 Description of the Services
+
+(1) The Torg Codex is a reference work for the role-playing game *Torg Eternity*.
+Without signing in, it shows only the freely available content.
+After you sign in with a DriveThruRPG API key, it additionally shows the content of the publications you have
+purchased from DriveThruRPG.
+The Bot makes it possible to look up entries of the Torg Codex in Discord and to display them as a card; § 9 governs
+it in detail.
+
+(2) The DCIS manages the shared campaign of the Delphi Council: factions, operatives, missions, briefings, debriefs,
+reports, notes to operatives, and user profiles.
+Every faction has its own data.
+You can read the public data of the campaign without signing in; for every change you need an account.
+
+(3) Use is free of charge.
+There is no entitlement to use, to a particular availability, or to a particular scope of functions.
+
+## § 3 Access and Accounts
+
+(1) To unlock purchased content in the Torg Codex, you need your own DriveThruRPG account and your own API key.
+You may use only your own API key.
+Keep your API key secret.
+If the key may have become known to third parties, generate a new key at DriveThruRPG immediately.
+
+(2) For the DCIS and for the editorial team of the Torg Codex, you need an account at our sign-in service.
+At your first sign-in to the DCIS, the DCIS creates your user profile.
+An account belongs to exactly one natural person and must not be passed on to others.
+
+(3) Keep your credentials secret and give true information in your account.
+If you suspect that someone else knows your credentials, change them and inform us.
+
+(4) A username must not be chosen in a way that deceives about your identity, infringes the rights of others, or is
+offensive.
+
+## § 4 Roles
+
+(1) The DCIS has the roles handler, commander, orga, judge, and admin.
+Every account has the role handler.
+Handlers run their own operatives, commanders lead missions in briefings, orgas organise the shared campaign, judges
+settle conflicts, and admins run the system.
+
+(2) We assign roles other than handler at our own discretion; there is no entitlement to a role.
+We may withdraw a role at any time.
+
+(3) Use the powers of a role only for its task in the campaign.
+You may use data of other users that you see through your role only for this task and must not pass it on to third
+parties.
+
+## § 5 Content of the Users
+
+(1) You are responsible for the content you post on the Platform, for example names, descriptions, and portraits of
+operatives, briefings, debriefs, reports, and entries in histories (hereinafter "Contributions").
+
+(2) Your Contributions must not infringe applicable law or the rights of third parties.
+In particular, you may upload or link only images for which you hold the necessary rights, and you must not publish
+personal data of other persons without their permission.
+
+(3) We may block, mark as deleted, or remove Contributions that breach these terms of service.
+
+## § 6 Shared Campaign and Right of Use in Your Contributions
+
+(1) The DCIS runs a campaign that all participants write together.
+Your Contributions are linked to the Contributions of others: a briefing names the operatives of its team, a debrief
+records results, and the history shows how the campaign developed.
+The campaign stays understandable and consistent only if these Contributions remain.
+
+(2) You grant us and the other participants of the campaign a simple (non-exclusive), free of charge, worldwide right
+of use in your Contributions for the duration of the statutory protection (§ 31(1) and (2) UrhG (German Copyright
+Act)).
+The right of use includes the right
+
+1. to store and reproduce your Contributions on the Platform,
+1. to display them within the campaign and to make them available to the public, insofar as the rules of the
+   Platform make them visible to others,
+1. to refer to them in one's own Contributions to the campaign and to use them in gaming sessions of the campaign,
+1. to edit them insofar as this is necessary for the technical presentation, the translation of the user interface,
+   or the protection of personal data, in particular to remove names or to replace them with pseudonyms.
+
+The right of use applies only to the purposes of the shared campaign on the Platform.
+It does not include any commercial exploitation of your Contributions.
+There is no obligation to use your Contributions.
+
+(3) The right of use continues after your account is closed or deleted.
+When your account is deleted, we pseudonymise only the information that identifies you as a person, in particular
+your name, and detach your Contributions from your account.
+The other content of the campaign remains, in particular the participation of operatives in missions, briefings,
+debriefs, reports, results, and history.
+The [Privacy Policy](/articles/data-protection) describes the details.
+
+(4) You agree that your Contributions are displayed without your name after your account is deleted, because the
+pseudonymisation serves your protection.
+Otherwise, your moral rights as an author, your personality rights, and the statutory right of revocation for changed
+conviction (§ 42 UrhG) remain unaffected.
+Your rights under the General Data Protection Regulation also remain unaffected.
+
+(5) Insofar as a Contribution is not protected by copyright, you permit us and the other participants to use it to
+the extent of paragraphs 2 to 4.
+
+(6) If you do not want your operatives to remain, delete them before you close your account.
+Deleting an operative pseudonymises it.
+
+## § 7 Rights in the Game Content
+
+(1) The game content of *Torg Eternity* is protected by copyright.
+*Torg* and *Torg: Eternity* are trademarks of Ulisses Medien und Spiele Distributions GmbH.
+The Platform uses the content with the permission of Ulisses Spiele.
+
+(2) You may use the displayed content only for your own, non-commercial use within your role-playing groups.
+Reproduction, publication, or passing on beyond this purpose is not permitted, unless it is permitted by law.
+
+## § 8 Prohibited Use
+
+In particular, it is not permitted
+
+1. to query the services in an automated or mass manner or to circumvent their limits on requests,
+1. to systematically read out and collect content,
+1. to circumvent the unlocking by ownership, the roles, or the separation of the factions, or to attempt to do so,
+1. to use another person's API key, account, or credentials,
+1. to impersonate another person,
+1. to change or delete data of other users without authority,
+1. to use the services in a way that impairs their operation or other users,
+1. to use the services contrary to Discord's terms or applicable law.
+
+## § 9 Special Provisions for the Discord Bot
+
+(1) To use the Bot you need a Discord account and must comply with Discord's terms.
+The Bot can be used in direct messages as well as in server channels.
+
+(2) Enter your API key only through the private form of `/codex register` and never as a message in a chat.
+
+(3) The registration is valid for at most 12 hours and also ends with `/codex logout` or when the service restarts.
+After that you must register again.
+
+(4) In direct messages you receive the full card.
+In server channels, the Bot publishes the front side of the card (name, type, cosm, values) for all members of the
+channel, with a note on who requested the entry; only you see the full card.
+
+(5) With a command in a server channel, you yourself cause the front side of a card to be shown to the members of
+that channel.
+Use this function only in channels of your gaming group and not to make content accessible to a larger audience.
+
+(6) The Bot limits the number of commands per minute; do not circumvent this limit.
+
+(7) You can end your use of the Bot at any time: `/codex logout` deletes your registration immediately.
+Server operators can remove the Bot from their server at any time.
+
+## § 10 Availability and Changes to the Services
+
+(1) We strive for trouble-free operation but cannot promise any particular availability.
+Maintenance, disruptions at Discord, DriveThruRPG, or our sign-in service, and restarts can interrupt use.
+
+(2) We may change, restrict, or discontinue the services.
+
+## § 11 Suspension and Termination
+
+(1) You can end your use at any time.
+In the Torg Codex, you sign out.
+In the DCIS, you can deactivate your user profile yourself and thereby close your account; you can ask us at any time
+to delete your account.
+
+(2) In the event of a breach of these terms of service, we may exclude you from using the Platform or individual
+services, block your account, or withdraw roles from you.
+In doing so, we take into account the seriousness of the breach and your legitimate interests.
+
+(3) § 6 continues to apply after the end of use.
+
+## § 12 Liability
+
+(1) We are liable without limitation for intent and gross negligence, for damages from injury to life, body, or
+health, and under the German Product Liability Act (Produkthaftungsgesetz).
+
+(2) Otherwise, we are not liable for slight negligence, because the Platform is provided free of charge (cf.
+§§ 521, 599 BGB (German Civil Code)).
+
+(3) We give no warranty that the displayed game content is complete, up to date, and free of errors.
+The published rulebooks are authoritative.
+
+(4) We are not responsible for Contributions of other users as long as we have no knowledge of an infringement.
+As soon as we learn of one, we review the Contribution and block or remove it if it is unlawful.
+
+## § 13 Changes to These Terms of Service
+
+We may change these terms of service, for example when the Platform or the legal situation changes.
+The current version is published here; the date above shows the as-of date.
+We announce material changes in advance on the Platform, and for the Bot also in its help text (`/codex help`).
+If you do not agree with a change, you can end your use at any time.
+
+## § 14 Final Provisions
+
+(1) The law of the Federal Republic of Germany applies, excluding the United Nations Convention on Contracts for the
+International Sale of Goods (CISG).
+If you are a consumer with habitual residence in another Member State of the European Union, the mandatory consumer
+protection provisions of that state remain unaffected.
+
+(2) We are neither willing nor obliged to participate in dispute resolution proceedings before a consumer arbitration
+board.
+
+(3) If a provision of these terms of service is invalid, the remaining provisions remain effective.
