@@ -10,13 +10,13 @@
   <parent>
     <groupId>de.paladins-inn.torg</groupId>
     <artifactId>torg-parent</artifactId>
-    <version>1.0.2-SNAPSHOT</version>
+    <version>1.0.3-SNAPSHOT</version>
     <relativePath>../torg-parent/pom.xml</relativePath>
   </parent>
 
   <groupId>de.paladins-inn.torg.codex</groupId>
   <artifactId>codex-root</artifactId>
-  <version>1.5.2-SNAPSHOT</version>
+  <version>1.6.1-SNAPSHOT</version>
   <packaging>pom</packaging>
   <name>codex-root</name>
   <description>Torg Codex - self-contained system: hexagonal domain, application and data modules plus the Spring Boot
@@ -35,10 +35,10 @@
     <torg.deploy.skip.codex>false</torg.deploy.skip.codex>
     <maven.deploy.skip>${torg.deploy.skip.codex}</maven.deploy.skip>
     <!-- Version of core-root that this component uses; release-please updates it with each release of core-root. -->
-    <core.version>1.0.1-SNAPSHOT</core.version>
+    <core.version>1.1.1-SNAPSHOT</core.version>
     <!-- Version of codex-data-schema that the tests of codex-data use (ADR-047); release-please updates it with each
          release of codex-data-schema. -->
-    <codex-data-schema.version>1.5.2-SNAPSHOT</codex-data-schema.version>
+    <codex-data-schema.version>1.6.1-SNAPSHOT</codex-data-schema.version>
   </properties>
 
   <!-- The versions of the modules of this component and of core-root come from their BOMs (ADR-048). -->

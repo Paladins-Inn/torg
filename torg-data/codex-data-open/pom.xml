@@ -10,13 +10,13 @@
   <parent>
     <groupId>de.paladins-inn.torg</groupId>
     <artifactId>torg-parent</artifactId>
-    <version>1.0.2-SNAPSHOT</version>
+    <version>1.0.3-SNAPSHOT</version>
     <relativePath>../../torg-parent/pom.xml</relativePath>
   </parent>
 
   <groupId>de.paladins-inn.torg.codex</groupId>
   <artifactId>codex-data-open</artifactId>
-  <version>1.5.2-SNAPSHOT</version>
+  <version>1.5.3-SNAPSHOT</version>
   <name>codex-data-open</name>
   <description>Open data of the Torg Codex (data that is not protected intellectual property), its master changelog,
     its data checks, and the data image codex-data-open (ADR-047)</description>
@@ -28,8 +28,8 @@
     <maven.deploy.skip>${torg.deploy.skip.codex-data-open}</maven.deploy.skip>
     <!-- Versions of codex-data-schema and codex-root that this data uses; release-please updates them with each
          release of the component. -->
-    <codex-data-schema.version>1.5.2-SNAPSHOT</codex-data-schema.version>
-    <codex.version>1.5.2-SNAPSHOT</codex.version>
+    <codex-data-schema.version>1.6.1-SNAPSHOT</codex-data-schema.version>
+    <codex.version>1.6.1-SNAPSHOT</codex.version>
     <java.version>25</java.version>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>

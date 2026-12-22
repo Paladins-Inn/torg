@@ -10,13 +10,13 @@
   <parent>
     <groupId>de.paladins-inn.torg</groupId>
     <artifactId>torg-parent</artifactId>
-    <version>1.0.2-SNAPSHOT</version>
+    <version>1.0.3-SNAPSHOT</version>
     <relativePath>../torg-parent/pom.xml</relativePath>
   </parent>
 
   <groupId>de.paladins-inn.torg.core</groupId>
   <artifactId>core-root</artifactId>
-  <version>1.0.1-SNAPSHOT</version>
+  <version>1.1.1-SNAPSHOT</version>
   <packaging>pom</packaging>
   <name>core-root</name>
   <description>Shared Torg core modules: framework-free building blocks and generic use cases (ADR-033)</description>
