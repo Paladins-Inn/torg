@@ -13,6 +13,8 @@ import de.paladinsinn.torg.dcis.application.port.in.HistoryQuery;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidDataException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.in.UserProfileFilter;
+import de.paladinsinn.torg.dcis.application.port.in.MissionVisibility;
+import de.paladinsinn.torg.dcis.application.port.in.UserProfileRolePolicy;
 import de.paladinsinn.torg.dcis.application.port.in.UserProfileVisibility;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.UserProfile;
@@ -20,12 +22,15 @@ import de.paladinsinn.torg.dcis.domain.model.UserRole;
 import de.paladinsinn.torg.dcis.support.ViolationMessages;
 import de.paladinsinn.torg.dcis.web.model.ErrorView;
 import de.paladinsinn.torg.dcis.web.model.Frame;
+import de.paladinsinn.torg.dcis.web.model.CommanderFactionsView;
 import de.paladinsinn.torg.dcis.web.model.Option;
+import de.paladinsinn.torg.dcis.web.model.OwnRolesView;
 import de.paladinsinn.torg.dcis.web.model.UserProfileDetailView;
 import de.paladinsinn.torg.dcis.web.model.UserProfileFormInput;
 import de.paladinsinn.torg.dcis.web.model.UserProfileFormView;
 import de.paladinsinn.torg.dcis.web.model.UserProfileListView;
 import de.paladinsinn.torg.dcis.web.model.UserProfileRow;
+import de.paladinsinn.torg.dcis.web.model.Paging;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.web.util.UriComponentsBuilder;
@@ -83,13 +88,9 @@ public class UserProfileViewMapper {
         roleOptions.add(new Option("", t.text("userProfiles.filter.all"), filter.role() == null));
         Arrays.stream(UserRole.values())
                 .forEach(role -> roleOptions.add(new Option(role.getGroup(), role(role), role == filter.role())));
-        int pages = Math.max(page.totalPages(), 1);
-        int current = page.page() + 1;
         return new UserProfileListView(frame, rows, tiles, roleOptions, filter.includeDeleted(),
                 UserProfileVisibility.listsDeleted(caller), pageUrl(frame, filter, false, 1),
-                pageUrl(frame, filter, true, 1), current, pages, page.totalElements(),
-                current > 1 ? pageUrl(frame, filter, tiles, current - 1) : null,
-                current < pages ? pageUrl(frame, filter, tiles, current + 1) : null);
+                pageUrl(frame, filter, true, 1), Paging.of(page, number -> pageUrl(frame, filter, tiles, number)));
     }
 
     private static String pageUrl(final Frame frame, final UserProfileFilter filter, final boolean tiles,
@@ -115,22 +116,31 @@ public class UserProfileViewMapper {
      * @param caller      the viewer.
      * @param roleInput   the roles to show checked again after a rejected change; {@code null} for the stored ones.
      * @param roleHistory the text of the role history entry to show again; {@code null} for none.
+     * @param tab         the requested tab; an unknown or unavailable tab shows the details.
+     * @param commanderFactions the commander factions of the Commander tab; ignored if the tab is hidden.
      * @param errors      the errors of the role form.
      * @return the detail page.
      */
     public UserProfileDetailView detail(
             final Frame frame, final UserProfile profile, final List<BlacklistEntry> blacklisted,
             final OperativeCaller caller, final Set<UserRole> roleInput, final String roleHistory,
-            final List<String> errors) {
+            final String tab, final CommanderFactionsView commanderFactions, final List<String> errors) {
         String base = url(frame, profile.getId());
         boolean manages = UserProfileVisibility.manages(caller, profile);
         boolean contact = UserProfileVisibility.seesContact(caller, profile);
         boolean identity = UserProfileVisibility.seesIdentity(caller);
         Set<UserRole> checked = roleInput != null ? roleInput : profile.getRoles();
-        List<Option> roleChoices = UserProfileVisibility.changesRoles(caller)
-                ? Arrays.stream(UserRole.values())
-                .map(role -> new Option(role.name(), role(role), checked.contains(role))).toList()
-                : List.of();
+        // An admin sets every role with the role form; another owner uses the self-service of the own profile.
+        boolean selfService = UserProfileVisibility.owns(caller, profile)
+                && !UserProfileVisibility.changesRoles(caller);
+        Set<UserRole> settable = selfService ? Set.of() : UserProfileRolePolicy.settableRoles(caller, profile);
+        List<Option> roleChoices = Arrays.stream(UserRole.values()).filter(settable::contains)
+                .map(role -> new Option(role.name(), role(role), checked.contains(role))).toList();
+        // The tabs depend on the roles of the shown profile, not on those of the viewer. The briefings and reports of a
+        // commander are read by the commander and the managers only (ADR-056).
+        boolean commanderTabs = commanderTabs(profile, caller);
+        boolean handlerTab = profile.hasRole(UserRole.HANDLER);
+        String activeTab = activeTab(tab, commanderTabs, handlerTab);
         return new UserProfileDetailView(frame, profile.getId().toString(), profile.getName(), profile.getUserName(),
                 roles(profile), profile.isPubliclyVisible(), t.date(profile.getCreated()), t.date(profile.getModified()),
                 profile.isDeleted() ? t.date(profile.getDeleted()) : null,
@@ -140,7 +150,47 @@ public class UserProfileViewMapper {
                 manages, roleChoices, UserProfileVisibility.reloadsRoles(caller), profile.getVersion(),
                 roleHistory == null ? "" : roleHistory,
                 base + "/edit", base + "/delete", base + "/restore", base + "/roles", base + "/roles/reload",
-                base + "/history", errors);
+                base + "/history",
+                commanderTabs ? frame.profileBriefingsUrl(profile.getId()) : null,
+                commanderTabs ? frame.profileReportsUrl(profile.getId()) : null,
+                handlerTab ? frame.profileOperativesUrl(profile.getId()) : null, activeTab,
+                commanderTabs ? commanderFactions : null, errors,
+                selfService ? ownRoles(base, profile, caller) : null);
+    }
+
+    /** The self-service roles and the resignations of the own profile (ADR-056). */
+    private OwnRolesView ownRoles(final String base, final UserProfile profile, final OperativeCaller caller) {
+        List<Option> roles = UserProfileRolePolicy.SELF_SERVICE.stream()
+                .map(role -> new Option(role.name(), role(role), profile.hasRole(role))).toList();
+        List<OwnRolesView.Resignation> resignation = UserProfileRolePolicy.resignableRoles(caller, profile).stream()
+                .map(role -> new OwnRolesView.Resignation(role.name(), role(role),
+                        base + "/resign?role=" + role.name() + "&version=" + profile.getVersion(),
+                        "up-resign-" + role.getGroup()))
+                .toList();
+        return new OwnRolesView(base + "/own-roles", roles, resignation);
+    }
+
+    /**
+     * @param profile the shown profile.
+     * @param caller  the viewer.
+     * @return {@code true} if the profile has the role COMMANDER and the viewer may read its briefings and reports:
+     *         the commander and the managers (ADR-056).
+     */
+    public static boolean commanderTabs(final UserProfile profile, final OperativeCaller caller) {
+        return profile.hasRole(UserRole.COMMANDER) && !caller.isAnonymous()
+                && (caller.owns(profile.getId()) || MissionVisibility.canManage(caller));
+    }
+
+    private static String activeTab(final String tab, final boolean commanderTabs, final boolean handlerTab) {
+        if (commanderTabs && (UserProfileDetailView.TAB_BRIEFINGS.equals(tab)
+                || UserProfileDetailView.TAB_COMMANDER.equals(tab))) {
+            return UserProfileDetailView.TAB_BRIEFINGS;
+        }
+        if (commanderTabs && UserProfileDetailView.TAB_REPORTS.equals(tab)) {
+            return UserProfileDetailView.TAB_REPORTS;
+        }
+        return handlerTab && UserProfileDetailView.TAB_HANDLER.equals(tab)
+                ? UserProfileDetailView.TAB_HANDLER : UserProfileDetailView.TAB_DETAILS;
     }
 
     /**

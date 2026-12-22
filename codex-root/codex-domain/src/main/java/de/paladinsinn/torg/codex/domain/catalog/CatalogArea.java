@@ -134,6 +134,7 @@ public enum CatalogArea {
     private final EntityType entityType;
     private final GroupingDimension selfGrouping;
 
+    // Explicit constructor: it unpacks the path and presentation values and copies the aliases, which Lombok cannot express.
     CatalogArea(
             final AreaPath path,
             final AreaPresentation presentation,

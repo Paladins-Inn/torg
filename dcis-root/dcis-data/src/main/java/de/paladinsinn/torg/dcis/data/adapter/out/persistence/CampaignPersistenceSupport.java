@@ -22,8 +22,8 @@ import java.util.function.Supplier;
  * and the save of a new or an existing entity.
  */
 final class CampaignPersistenceSupport {
+    // Explicit constructor: Checkstyle (HideUtilityClassConstructor) does not recognise a Lombok constructor.
     private CampaignPersistenceSupport() {
-        // shared steps only
     }
 
     /**

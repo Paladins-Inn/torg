@@ -5,6 +5,10 @@
 
 package de.paladinsinn.torg.codex.domain.markup;
 
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
+
+
 import java.util.Set;
 
 /**
@@ -26,15 +30,11 @@ import java.util.Set;
  * String html = cosm.getWorldLaws(censor);
  * }</pre>
  */
+@RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 public final class Censor {
 
     private final TorgMarkupService markupService;
     private final Set<String> ownedProducts;
-
-    private Censor(TorgMarkupService markupService, Set<String> ownedProducts) {
-        this.markupService = markupService;
-        this.ownedProducts = Set.copyOf(ownedProducts);
-    }
 
     /**
      * Creates a {@code Censor} that shows content for the given owned product ids.
@@ -44,7 +44,7 @@ public final class Censor {
      * @return a censor configured for the supplied products
      */
     public static Censor of(TorgMarkupService markupService, Set<String> ownedProducts) {
-        return new Censor(markupService, ownedProducts);
+        return new Censor(markupService, Set.copyOf(ownedProducts));
     }
 
     /**

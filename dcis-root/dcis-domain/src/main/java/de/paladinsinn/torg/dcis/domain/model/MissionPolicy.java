@@ -16,7 +16,8 @@ import java.util.List;
  * and have at most {@value #TEXT_MAX_LENGTH} characters. The start is mandatory, the period is a positive ISO 8601
  * period (code {@link Violation#PERIOD}), the optional DriveThruRPG URL is an {@code https://} URL of at most
  * {@value #URL_MAX_LENGTH} characters (code {@link Violation#URL}), the mission has at least one faction, and every
- * faction is a faction slug ({@link FactionSlug}). Whether the factions exist is checked by the use case. Validated in the use case per
+ * faction is a faction slug ({@link FactionSlug}). The optional title image follows {@link ImageUrlPolicy} (code
+ * {@link Violation#IMAGE_URL}). Whether the factions exist is checked by the use case. Validated in the use case per
  * constitution §I.</p>
  *
  * @author klenkes74
@@ -76,6 +77,7 @@ public final class MissionPolicy {
         mission.getFactions().stream()
                 .filter(faction -> !FactionSlug.isValid(faction))
                 .forEach(faction -> result.add(Violation.of("factions", Violation.PATTERN, FactionSlug.PATTERN)));
+        result.addAll(ImageUrlPolicy.violationsOf("imageUrl", mission.getImageUrl(), Violation.IMAGE_URL));
         return List.copyOf(result);
     }
 

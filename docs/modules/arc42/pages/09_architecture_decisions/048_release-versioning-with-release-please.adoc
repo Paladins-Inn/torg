@@ -154,8 +154,11 @@ components have the type `chore`, so they start no release there.
   heading of release-please. `chore`, `docs`, `style`, `refactor`, `test`, `build`, and `ci` commits are not listed
   and start no release. In particular, the merge commits of the release and snapshot pull requests are `chore`
   commits; if they counted, each snapshot would start the next release. The
-  entries up to the first automated release stay as written by hand. The reader changelog of the Torg Codex
-  (`articles/changelog.md`) stays hand-written.
+  entries up to the first automated release stay as written by hand. The changelog of an application is its article
+  `articles/changelog.md`: the packages `codex-root` and `dcis-root` set `changelog-path` to
+  `torg-codex/src/main/resources/articles/changelog.md` and `dcis/src/main/resources/articles/changelog.md`, so
+  release-please writes the entries there and the application shows them to its readers ({adr-054}). The reader
+  changelog of the Torg Codex is the same file; nobody edits it by hand.
 . **Spring Boot version.** A change of the Spring Boot version in the shared parent is a commit of type `deps` that
   names the new version, so the changelog of the parent names the Spring Boot version of each release ({adr-039}).
 . **Aggregator and parents.** The root POM `torg-root` only aggregates the components and the aggregator
@@ -228,6 +231,10 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-22
+| Project owner decision: release-please owns the changelog of the Torg Codex and of the DCIS. Its output is the
+article `articles/changelog.md` of the application (`changelog-path`); the applications show it. The reader
+changelog is no longer edited by hand.
 | 2026-12-21
 | Removed statements about the state of the implementation, such as the bootstrap configuration of the first
 release; the ADR records the decision only.

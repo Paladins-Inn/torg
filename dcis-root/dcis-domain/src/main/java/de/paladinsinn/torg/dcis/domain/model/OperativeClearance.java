@@ -16,6 +16,10 @@ import de.paladinsinn.torg.core.domain.rules.ClearanceLevel;
  * @since 1.0.0
  */
 public final class OperativeClearance {
+    // Explicit constructor: Checkstyle (HideUtilityClassConstructor) does not recognise a Lombok constructor.
+    private OperativeClearance() {
+    }
+
     /** Minimum XP for clearance BETA. */
     public static final long BETA_XP = 50;
     /** Minimum XP for clearance GAMMA. */
@@ -24,10 +28,6 @@ public final class OperativeClearance {
     public static final long DELTA_XP = 500;
     /** Minimum XP for clearance OMEGA. */
     public static final long OMEGA_XP = 1000;
-
-    private OperativeClearance() {
-        // utility class
-    }
 
     /**
      * @param xp the accumulated XP.

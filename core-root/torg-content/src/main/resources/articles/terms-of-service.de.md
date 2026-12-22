@@ -1,0 +1,246 @@
+---
+title: 'Nutzungsbedingungen der Torg-Plattform'
+id: 9c7d3e52-4b8a-4d6f-8e21-5a0b1c4d7e33
+---
+
+**Hinweis:** Nur diese deutsche Fassung ist rechtlich verbindlich. Die [englische Übersetzung](/articles/terms-of-service?lang=en) wird nur als Annehmlichkeit angeboten.
+
+Stand: 22. Dezember 2026
+
+## § 1 Anbieter und Geltungsbereich
+
+(1) Anbieter der Torg-Plattform (im Folgenden „Plattform“) ist:
+
+Kaiserpfalz EDV-Service, Inhaber Roland T. Lichti\
+Darmstädter Str. 12, 64625 Bensheim, Deutschland\
+E-Mail: rlichti@kaiserpfalz-edv.de
+
+(2) Diese Nutzungsbedingungen gelten für alle Dienste der Plattform:
+
+1. den **Torg Codex** mit seinem Web-Reader, seiner Lese-Schnittstelle (API) und dem Discord-Bot „Torg Codex“
+   (im Folgenden „Bot“),
+1. das **Delphi Council Information System (DCIS)** mit seinem Web-Interface und seiner Schnittstelle (REST-API).
+
+Weitere Dienste, zum Beispiel Torgen, nehmen wir in diese Nutzungsbedingungen auf, bevor sie in Betrieb gehen.
+
+(3) Für die Nutzung von Discord gelten die Bedingungen von Discord, für DriveThruRPG die Bedingungen von
+DriveThruRPG.
+
+(4) Wie die Plattform mit personenbezogenen Daten umgeht, beschreibt die
+[Datenschutzerklärung](/articles/data-protection).
+
+## § 2 Leistungsbeschreibung
+
+(1) Der Torg Codex ist ein Nachschlagewerk für das Rollenspiel *Torg Eternity*.
+Ohne Anmeldung zeigt er nur die kostenlos verfügbaren Inhalte.
+Nach der Anmeldung mit einem DriveThruRPG-API-Key zeigt er zusätzlich die Inhalte der Publikationen, die du bei
+DriveThruRPG erworben hast.
+Der Bot ermöglicht es, Einträge des Torg Codex in Discord abzufragen und als Karte anzuzeigen; § 9 regelt ihn näher.
+
+(2) Das DCIS verwaltet die gemeinsame Kampagne des Delphi Council: Fraktionen, Operatives, Missionen, Briefings,
+Debriefs, Berichte, Notes to Operatives und Nutzerprofile.
+Jede Fraktion hat ihre eigenen Daten.
+Die öffentlichen Daten der Kampagne kannst du ohne Anmeldung lesen; für alle Änderungen brauchst du ein Konto.
+
+(3) Die Nutzung ist unentgeltlich.
+Ein Anspruch auf Nutzung, auf eine bestimmte Verfügbarkeit oder auf einen bestimmten Funktionsumfang besteht nicht.
+
+## § 3 Zugang und Konten
+
+(1) Für die Freischaltung gekaufter Inhalte im Torg Codex brauchst du ein eigenes DriveThruRPG-Konto und deinen
+eigenen API-Key.
+Du darfst nur deinen eigenen API-Key verwenden.
+Halte deinen API-Key geheim.
+Wenn der Key Dritten bekannt geworden sein könnte, erzeuge bei DriveThruRPG sofort einen neuen Key.
+
+(2) Für das DCIS und für die Redaktion des Torg Codex brauchst du ein Konto bei unserem Anmeldedienst.
+Bei deiner ersten Anmeldung im DCIS legt das DCIS dein Nutzerprofil an.
+Ein Konto gehört genau einer natürlichen Person und darf nicht an andere weitergegeben werden.
+
+(3) Halte deine Zugangsdaten geheim und mache in deinem Konto wahre Angaben.
+Wenn du vermutest, dass jemand anderes deine Zugangsdaten kennt, ändere sie und informiere uns.
+
+(4) Ein Benutzername darf nicht so gewählt sein, dass er über deine Identität täuscht, die Rechte anderer verletzt oder
+beleidigend ist.
+
+## § 4 Rollen
+
+(1) Im DCIS gibt es die Rollen Handler, Commander, Orga, Judge und Admin.
+Jedes Konto hat die Rolle Handler.
+Handler führen ihre eigenen Operatives, Commander leiten Missionen in Briefings, Orgas organisieren die gemeinsame
+Kampagne, Judges schlichten Konflikte und Admins betreiben das System.
+
+(2) Rollen außer Handler vergeben wir nach eigenem Ermessen; ein Anspruch auf eine Rolle besteht nicht.
+Wir dürfen eine Rolle jederzeit wieder entziehen.
+
+(3) Nutze die Befugnisse einer Rolle nur für ihre Aufgabe in der Kampagne.
+Daten anderer Nutzer, die du durch deine Rolle siehst, darfst du nur für diese Aufgabe verwenden und nicht an Dritte
+weitergeben.
+
+## § 5 Inhalte der Nutzer
+
+(1) Du bist für die Inhalte verantwortlich, die du auf der Plattform einstellst, zum Beispiel Namen, Beschreibungen
+und Porträts von Operatives, Briefings, Debriefs, Berichte und Einträge in Historien (im Folgenden „Beiträge“).
+
+(2) Deine Beiträge dürfen nicht gegen geltendes Recht oder die Rechte Dritter verstoßen.
+Insbesondere darfst du nur Bilder hochladen oder verlinken, an denen du die nötigen Rechte hast, und keine
+personenbezogenen Daten anderer Personen ohne deren Erlaubnis veröffentlichen.
+
+(3) Wir dürfen Beiträge, die gegen diese Nutzungsbedingungen verstoßen, sperren, als gelöscht markieren oder
+entfernen.
+
+(4) Du erklärst und sicherst zu, dass du an allen deinen Beiträgen die Rechte hast, die du für die Veröffentlichung
+auf der Plattform und für die Einräumung des Nutzungsrechts nach § 6 brauchst, und dass deine Beiträge keine Rechte
+Dritter verletzen.
+
+(5) Machen Dritte wegen eines Beitrags Ansprüche gegen uns geltend, stellst du uns von diesen Ansprüchen frei,
+soweit du den Rechtsverstoß zu vertreten hast.
+Entsteht uns durch einen solchen Verstoß ein Schaden, nehmen wir dich in Regress: Du ersetzt uns den Schaden,
+einschließlich der angemessenen Kosten der Rechtsverteidigung, soweit du den Verstoß zu vertreten hast.
+
+## § 6 Gemeinsame Kampagne und Nutzungsrecht an deinen Beiträgen
+
+(1) Das DCIS führt eine Kampagne, die alle Teilnehmenden gemeinsam schreiben.
+Deine Beiträge sind mit den Beiträgen anderer verbunden: Ein Briefing nennt die Operatives seines Teams, ein Debrief
+hält Ergebnisse fest, und die Historie zeigt, wie sich die Kampagne entwickelt hat.
+Die Kampagne bleibt nur dann verständlich und widerspruchsfrei, wenn diese Beiträge erhalten bleiben.
+
+(2) Du räumst uns und den anderen Teilnehmenden der Kampagne an deinen Beiträgen ein einfaches, unentgeltliches,
+räumlich unbeschränktes und für die Dauer des gesetzlichen Schutzes bestehendes Nutzungsrecht ein (§ 31 Abs. 1 und 2
+UrhG).
+Das Nutzungsrecht umfasst das Recht,
+
+1. deine Beiträge auf der Plattform zu speichern und zu vervielfältigen,
+1. sie im Rahmen der Kampagne anzuzeigen und öffentlich zugänglich zu machen, soweit die Regeln der Plattform sie
+   für andere sichtbar machen,
+1. in eigenen Beiträgen zur Kampagne auf sie Bezug zu nehmen und sie in Spielrunden der Kampagne zu verwenden,
+1. sie zu bearbeiten, soweit das für die technische Darstellung, die Übersetzung der Oberfläche oder den Schutz
+   personenbezogener Daten nötig ist, insbesondere um Namen zu entfernen oder durch Pseudonyme zu ersetzen.
+
+Das Nutzungsrecht gilt nur für die Zwecke der gemeinsamen Kampagne auf der Plattform.
+Eine kommerzielle Verwertung deiner Beiträge ist davon nicht umfasst.
+Eine Pflicht, deine Beiträge zu nutzen, besteht nicht.
+
+(3) Das Nutzungsrecht besteht auch nach dem Schließen oder der Löschung deines Kontos fort.
+Bei der Löschung deines Kontos pseudonymisieren wir nur die Angaben, die dich als Person kennzeichnen, insbesondere
+deinen Namen, und lösen deine Beiträge von deinem Konto.
+Die übrigen Inhalte der Kampagne bleiben erhalten, insbesondere die Teilnahme von Operatives an Missionen, Briefings,
+Debriefs, Berichte, Ergebnisse und Historie.
+Die Einzelheiten beschreibt die [Datenschutzerklärung](/articles/data-protection).
+
+(4) Du bist damit einverstanden, dass deine Beiträge nach der Löschung deines Kontos ohne Nennung deines Namens
+angezeigt werden, weil die Pseudonymisierung gerade deinem Schutz dient.
+Im Übrigen bleiben deine Urheberpersönlichkeitsrechte, deine Persönlichkeitsrechte und das gesetzliche Rückrufsrecht
+wegen gewandelter Überzeugung (§ 42 UrhG) unberührt.
+Deine Rechte nach der Datenschutz-Grundverordnung bleiben ebenfalls unberührt.
+
+(5) Soweit ein Beitrag nicht urheberrechtlich geschützt ist, gestattest du uns und den anderen Teilnehmenden seine
+Nutzung im Umfang der Absätze 2 bis 4.
+
+(6) Wenn du nicht möchtest, dass deine Operatives erhalten bleiben, lösche sie vor dem Schließen deines Kontos.
+Das Löschen eines Operatives pseudonymisiert es.
+
+## § 7 Rechte an den Spielinhalten
+
+(1) Die Spielinhalte von *Torg Eternity* sind urheberrechtlich geschützt.
+*Torg* und *Torg: Eternity* sind Marken der Ulisses Medien und Spiele Distributions GmbH.
+Die Plattform nutzt die Inhalte mit Erlaubnis von Ulisses Spiele.
+
+(2) Du darfst die angezeigten Inhalte nur für deine eigene, nicht-kommerzielle Nutzung im Rahmen deiner
+Rollenspielrunden verwenden.
+Eine Vervielfältigung, Veröffentlichung oder Weitergabe über diesen Zweck hinaus ist nicht erlaubt, soweit sie nicht
+gesetzlich zulässig ist.
+
+## § 8 Verbotene Nutzung
+
+Nicht erlaubt ist insbesondere,
+
+1. die Dienste automatisiert oder massenhaft abzufragen oder ihre Begrenzungen von Anfragen zu umgehen,
+1. Inhalte systematisch auszulesen und zu sammeln,
+1. die Freischaltung nach Besitz, die Rollen oder die Trennung der Fraktionen zu umgehen oder dies zu versuchen,
+1. den API-Key, das Konto oder die Zugangsdaten einer anderen Person zu verwenden,
+1. sich als eine andere Person auszugeben,
+1. Daten anderer Nutzer ohne Befugnis zu ändern oder zu löschen,
+1. die Dienste so zu nutzen, dass ihr Betrieb oder andere Nutzer beeinträchtigt werden,
+1. die Dienste entgegen den Bedingungen von Discord oder geltendem Recht zu nutzen.
+
+## § 9 Besondere Bestimmungen für den Discord-Bot
+
+(1) Für die Nutzung des Bots brauchst du ein Discord-Konto und musst die Bedingungen von Discord einhalten.
+Der Bot ist in Direktnachrichten ebenso wie in Server-Kanälen nutzbar.
+
+(2) Gib deinen API-Key ausschließlich über das private Formular von `/codex register` ein und niemals als Nachricht in
+einem Chat.
+
+(3) Die Registrierung gilt höchstens 12 Stunden und endet außerdem mit `/codex logout` oder einem Neustart des
+Dienstes.
+Danach musst du dich erneut registrieren.
+
+(4) In Direktnachrichten erhältst du die vollständige Karte.
+In Server-Kanälen veröffentlicht der Bot für alle Mitglieder des Kanals die Vorderseite der Karte (Name, Art, Kosmos,
+Werte) mit dem Hinweis, wer den Eintrag abgefragt hat; die vollständige Karte siehst nur du.
+
+(5) Mit einem Befehl in einem Server-Kanal veranlasst du selbst, dass die Vorderseite einer Karte den Mitgliedern
+dieses Kanals angezeigt wird.
+Nutze diese Funktion nur in Kanälen deiner Spielrunde und nicht, um Inhalte einem größeren Publikum zugänglich zu
+machen.
+
+(6) Der Bot begrenzt die Zahl der Befehle pro Minute; umgehe diese Begrenzung nicht.
+
+(7) Du kannst die Nutzung des Bots jederzeit beenden: `/codex logout` löscht deine Registrierung sofort.
+Server-Betreiber können den Bot jederzeit aus ihrem Server entfernen.
+
+## § 10 Verfügbarkeit und Änderungen der Dienste
+
+(1) Wir bemühen uns um einen störungsfreien Betrieb, können aber keine bestimmte Verfügbarkeit zusagen.
+Wartung, Störungen bei Discord, DriveThruRPG oder unserem Anmeldedienst und Neustarts können die Nutzung
+unterbrechen.
+
+(2) Wir dürfen die Dienste ändern, einschränken oder einstellen.
+
+## § 11 Sperrung und Beendigung
+
+(1) Du kannst die Nutzung jederzeit beenden.
+Im Torg Codex meldest du dich ab.
+Im DCIS kannst du dein Nutzerprofil selbst deaktivieren und damit dein Konto schließen; die Löschung deines Kontos
+kannst du jederzeit bei uns verlangen.
+
+(2) Bei einem Verstoß gegen diese Nutzungsbedingungen dürfen wir dich von der Nutzung der Plattform oder einzelner
+Dienste ausschließen, dein Konto sperren oder dir Rollen entziehen.
+Wir berücksichtigen dabei die Schwere des Verstoßes und deine berechtigten Interessen.
+
+(3) § 6 gilt nach dem Ende der Nutzung fort.
+
+## § 12 Haftung
+
+(1) Wir haften unbeschränkt für Vorsatz und grobe Fahrlässigkeit, für Schäden aus der Verletzung des Lebens, des
+Körpers oder der Gesundheit sowie nach dem Produkthaftungsgesetz.
+
+(2) Im Übrigen haften wir für leichte Fahrlässigkeit nicht, da die Plattform unentgeltlich bereitgestellt wird (vgl.
+§§ 521, 599 BGB).
+
+(3) Wir übernehmen keine Gewähr dafür, dass die angezeigten Spielinhalte vollständig, aktuell und fehlerfrei sind.
+Maßgeblich sind die veröffentlichten Regelwerke.
+
+(4) Für Beiträge anderer Nutzer sind wir nicht verantwortlich, solange wir keine Kenntnis von einem Rechtsverstoß
+haben.
+Sobald wir davon erfahren, prüfen wir den Beitrag und sperren oder entfernen ihn, wenn er rechtswidrig ist.
+
+## § 13 Änderungen dieser Nutzungsbedingungen
+
+Wir können diese Nutzungsbedingungen ändern, zum Beispiel wenn sich die Plattform oder die Rechtslage ändert.
+Die jeweils aktuelle Fassung ist hier veröffentlicht; das Datum oben zeigt den Stand.
+Wesentliche Änderungen kündigen wir vorher auf der Plattform an, für den Bot auch in seinem Hilfetext
+(`/codex help`).
+Wenn du mit einer Änderung nicht einverstanden bist, kannst du die Nutzung jederzeit beenden.
+
+## § 14 Schlussbestimmungen
+
+(1) Es gilt das Recht der Bundesrepublik Deutschland unter Ausschluss des UN-Kaufrechts.
+Bist du Verbraucher mit gewöhnlichem Aufenthalt in einem anderen Mitgliedstaat der Europäischen Union, bleiben die
+zwingenden Verbraucherschutzvorschriften dieses Staates unberührt.
+
+(2) Wir sind weder bereit noch verpflichtet, an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle
+teilzunehmen.
+
+(3) Sollte eine Bestimmung dieser Nutzungsbedingungen unwirksam sein, bleiben die übrigen Bestimmungen wirksam.

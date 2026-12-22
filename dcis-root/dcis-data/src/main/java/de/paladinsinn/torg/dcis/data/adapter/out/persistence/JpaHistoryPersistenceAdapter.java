@@ -15,11 +15,12 @@ import de.paladinsinn.torg.dcis.data.repository.HistoryEntrySpecifications;
 import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.HistoryType;
+import lombok.NonNull;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Sort;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -30,20 +31,14 @@ import java.util.UUID;
  * joins the transaction of the change it records.</p>
  */
 @Slf4j
+@RequiredArgsConstructor
 public class JpaHistoryPersistenceAdapter implements HistoryPersistencePort {
     private static final Sort NEWEST_FIRST = Sort.by(Sort.Direction.DESC, "created").and(Sort.by("id"));
 
+    @NonNull
     private final HistoryEntryRepository repository;
+    @NonNull
     private final HistoryEntryEntityMapper mapper;
-
-    /**
-     * @param repository the Spring Data repository.
-     * @param mapper     the entity mapper.
-     */
-    public JpaHistoryPersistenceAdapter(final HistoryEntryRepository repository, final HistoryEntryEntityMapper mapper) {
-        this.repository = Objects.requireNonNull(repository, "repository");
-        this.mapper = Objects.requireNonNull(mapper, "mapper");
-    }
 
     @Override
     @Transactional

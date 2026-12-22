@@ -87,11 +87,15 @@ class ArticleSummaryDto {
 
 
 class ArticleViewModel {
+	{field} -languages : List
+	{field} -notice : String
 	{field} -title : String
 	{method} +content () : SanitizedHtml
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
+	{method} +languages () : List
 	{method} +nav () : NavContextViewModel
+	{method} +notice () : String
 	{method} +title () : String
 	{method} +toString () : String
 }
@@ -220,6 +224,7 @@ class CatalogQueryConfiguration {
 	{field} -policy : CatalogAccessPolicy
 	{field} -usageObserver : CatalogUsageObserver
 	{method} -accessPorts () : AccessPorts
+	{method} ~catalogAccessPolicy () : CatalogAccessPolicy
 	{method} ~catalogReferenceQuery ( cosmRepository : CosmRepository , publicationRepository : PublicationRepository , referenceMapper : CatalogReferenceEntityMapper ) : CatalogReferenceQuery
 	{method} ~cosmCatalogQuery ( repository : CosmRepository , mapper : CosmEntityMapper ) : RestrictedCatalogQuery
 	{method} ~deckArchiveAssembler ( assets : DeckAssetPort ) : DeckArchiveAssembler
@@ -472,7 +477,7 @@ class CodexViewMapper {
 	{method} +isSignedIn ( authentication : Authentication ) : boolean
 	{method} -mapPublications ( codexIds : Set , resolvedPublications : List ) : List
 	{method}  {static} -tagBadges ( area : CatalogArea , tags : List ) : List
-	{method} +toArticleViewModel ( article : Article , authentication : Authentication ) : ArticleViewModel
+	{method} +toArticleViewModel ( article : Article , languages : List , requested : Locale , authentication : Authentication ) : ArticleViewModel
 	{method} -toCell ( col : ColumnDescriptor , entry : CatalogEntry , detailPath : String , cosmLabels : Map , censor : Censor ) : TableCellViewModel
 	{method} -toColumnHeader ( basePath : String , col : ColumnDescriptor , criteria : CatalogFilterCriteria ) : ColumnHeaderViewModel
 	{method} +toDetailViewModel ( granted : GrantedProductEntry , authentication : Authentication ) : DetailViewModel
@@ -1184,8 +1189,9 @@ class EditorialCatalogConfiguration {
 	{field} {static} -RESTRICTED : Map
 	{method} ~editorialCatalog ( sources : EditorialSources , permissions : ObjectProvider , actors : ObjectProvider , writer : EditorialCatalogWritePort , references : EditorialReferenceLookup , registry : ObjectProvider , relationships : EditorialRelationships , editorialTags : EditorialTags ) : EditorialCatalogService
 	{method} ~editorialDisplayNames ( actors : ObjectProvider , permissions : ObjectProvider , identities : EditorialIdentityPort , meters : MeterRegistry ) : EditorialDisplayNames
+	{method} ~editorialMarkupValidator ( references : EditorialReferenceLookup ) : EditorialMarkupValidator
 	{method} ~editorialOperations ( editorialCatalog : EditorialCatalogService , editorialPreview : EditorialDraftPreview , meters : MeterRegistry ) : ObservedEditorialCatalog
-	{method} ~editorialPreview ( editorialCatalog : EditorialCatalogService , markupService : TorgMarkupService ) : EditorialDraftPreview
+	{method} ~editorialPreview ( editorialCatalog : EditorialCatalogService , markupService : TorgMarkupService , catalogAccessPolicy : CatalogAccessPolicy , conditionalBlockProcessor : ConditionalBlockProcessor ) : EditorialDraftPreview
 	{method} ~editorialRelationships ( sources : EditorialSources , lookup : EditorialRelationshipLookup , writer : EditorialCatalogWritePort ) : EditorialRelationships
 	{method} ~editorialSources ( beans : ListableBeanFactory , publicationCatalogQuery : CatalogQuery , tagCatalogQuery : CatalogQuery , permissions : ObjectProvider ) : EditorialSources
 	{method} ~editorialTags ( tagCatalogQuery : CatalogQuery , entryTags : EntryTagPort ) : EditorialTags
@@ -2170,11 +2176,15 @@ class PaginationViewModel {
 	{method} +from () : int
 	{method} +hashCode () : int
 	{method} +lastUrl () : String
+	{method} +links () : Map
 	{method} +nextUrl () : String
 	{method} +page () : int
 	{method} +pageLinks () : List
 	{method} +previousUrl () : String
+	{method} +selectedSize () : String
 	{method} +sizeOptions () : List
+	{method} +sizes () : Map
+	{method} +stateEntries () : List
 	{method} +stateParams () : List
 	{method} +to () : int
 	{method} +toString () : String

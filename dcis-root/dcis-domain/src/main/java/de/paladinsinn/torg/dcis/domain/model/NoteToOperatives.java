@@ -16,6 +16,7 @@ import lombok.ToString;
 import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.time.Period;
+import java.time.temporal.ChronoUnit;
 import java.util.Set;
 import java.util.UUID;
 
@@ -63,6 +64,11 @@ public final class NoteToOperatives {
     /** The period the note is valid, starting at {@link #start}. */
     @Builder.Default
     private final Period period = DEFAULT_PERIOD;
+    /**
+     * The title image: an uploaded image of the shared image function ({@code /images/<uuid>}, ADR-042) or an external
+     * {@code https://} url; {@code null} if there is none.
+     */
+    private final String imageUrl;
 
     /**
      * Turns a draft into a new, not yet persisted note: a fresh id, no version, and the creation time.
@@ -72,12 +78,13 @@ public final class NoteToOperatives {
      */
     public NoteToOperatives asNew(final Clock clock) {
         OffsetDateTime now = OffsetDateTime.now(clock);
-        return toBuilder().id(UUID.randomUUID()).version(null).created(now).modified(now).deleted(null).build();
+        return toBuilder().id(UUID.randomUUID()).version(null).imageUrl(ImageUrlPolicy.canonical(imageUrl)).created(now)
+                .modified(now).deleted(null).build();
     }
 
     /**
-     * Takes the editable data of the changes: name, description, internal note, publish date, start, and period. Id,
-     * version, factions, and the lifecycle timestamps stay.
+     * Takes the editable data of the changes: name, description, internal note, publish date, start, period, and the
+     * title image. Id, version, factions, and the lifecycle timestamps stay.
      *
      * @param changes the changed note.
      * @param clock   the clock to read the time of the change from.
@@ -91,6 +98,7 @@ public final class NoteToOperatives {
                 .publishDate(changes.getPublishDate())
                 .start(changes.getStart())
                 .period(changes.getPeriod())
+                .imageUrl(ImageUrlPolicy.canonical(changes.getImageUrl()))
                 .modified(OffsetDateTime.now(clock))
                 .build();
     }
@@ -125,6 +133,23 @@ public final class NoteToOperatives {
      */
     public OffsetDateTime getEnd() {
         return start == null || period == null ? null : start.plus(period);
+    }
+
+    /**
+     * A note is active on a day when its validity, from {@link #getStart()} to {@link #getEnd()} (exclusive), overlaps
+     * the calendar day of the time in the offset of the time. A report answers only notes that are active on the day
+     * of the report. A note without start or period is never active.
+     *
+     * @param time a time of the day, for example the date of a report.
+     * @return {@code true} if the note is valid on that day.
+     */
+    public boolean isActiveOn(final OffsetDateTime time) {
+        OffsetDateTime end = getEnd();
+        if (end == null) {
+            return false;
+        }
+        OffsetDateTime dayStart = time.truncatedTo(ChronoUnit.DAYS);
+        return start.isBefore(dayStart.plusDays(1)) && end.isAfter(dayStart);
     }
 
     /**

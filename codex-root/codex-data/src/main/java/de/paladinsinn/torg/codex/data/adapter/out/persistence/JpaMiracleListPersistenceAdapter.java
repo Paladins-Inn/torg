@@ -9,6 +9,7 @@ import de.paladinsinn.torg.codex.application.port.out.CatalogPersistencePort;
 import de.paladinsinn.torg.codex.data.mapper.MiracleListEntityMapper;
 import de.paladinsinn.torg.codex.data.repository.MiracleListRepository;
 import de.paladinsinn.torg.codex.domain.model.MiracleList;
+import lombok.RequiredArgsConstructor;
 
 import java.util.List;
 import java.util.Optional;
@@ -18,15 +19,11 @@ import java.util.UUID;
  * Outbound persistence adapter exposing {@link MiracleList} domain models backed by the
  * {@code MiracleList} JPA entity via {@link MiracleListEntityMapper}.
  */
+@RequiredArgsConstructor
 public final class JpaMiracleListPersistenceAdapter implements CatalogPersistencePort<MiracleList> {
 
     private final MiracleListRepository repository;
     private final MiracleListEntityMapper mapper;
-
-    public JpaMiracleListPersistenceAdapter(MiracleListRepository repository, MiracleListEntityMapper mapper) {
-        this.repository = repository;
-        this.mapper = mapper;
-    }
 
     @Override
     public List<MiracleList> findAll() {

@@ -21,12 +21,13 @@ import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 
 /**
- * Renders the error pages of the user profile pages (ADR-056): an unknown profile answers 404, a profile or a change
- * the viewer may not see or make 403, a concurrent change 409, and an unavailable Keycloak 503. The pages lead back to
- * the list of the profiles.
+ * Renders the error pages of the user profile pages (ADR-056): an unknown profile and a profile the viewer may not
+ * see answer 404 ({@link HiddenProfiles}), a change the viewer may not make 403, a concurrent change 409, and an
+ * unavailable Keycloak 503. The pages lead back to the list of the profiles.
  */
 @Slf4j
-@ControllerAdvice(assignableTypes = {UserProfilePagesController.class, UserProfileHistoryPagesController.class})
+@ControllerAdvice(assignableTypes = {UserProfilePagesController.class, UserProfileHistoryPagesController.class,
+        HandlerPagesController.class})
 @RequiredArgsConstructor
 public class UserProfilePagesExceptionHandler {
     private static final String VIEW = "dcis/pages/error";

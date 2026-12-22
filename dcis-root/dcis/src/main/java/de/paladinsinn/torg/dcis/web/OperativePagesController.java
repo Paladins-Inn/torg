@@ -6,10 +6,6 @@
 package de.paladinsinn.torg.dcis.web;
 
 import de.paladinsinn.torg.core.domain.rules.ClearanceLevel;
-import de.paladinsinn.torg.core.application.image.ImageCaller;
-import de.paladinsinn.torg.core.application.image.ImageCommand;
-import de.paladinsinn.torg.core.application.image.ImageUrls;
-import de.paladinsinn.torg.core.application.image.InvalidImageException;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidOperativeException;
@@ -42,7 +38,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.View;
 
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -66,7 +61,7 @@ public class OperativePagesController {
 
     private final OperativeQuery query;
     private final OperativeCommand command;
-    private final ImageCommand images;
+    private final ImageFields imageFields;
     private final OperativeCallerFactory callers;
     private final FactionSelection selection;
     private final DcisViewMapper views;
@@ -85,19 +80,26 @@ public class OperativePagesController {
      * Stores the faction chosen with the select box of the sidebar in the session. The request is public and needs no
      * CSRF token: it changes no data, only the faction the session shows (ADR-043).
      *
-     * @param faction the chosen faction.
-     * @param request the request.
-     * @return a redirect to the list, which now shows the chosen faction.
+     * @param faction  the chosen faction.
+     * @param returnTo the page that the select box was used on; the user stays on it. Only a path of this application
+     *                 counts, otherwise the list of the operatives is shown.
+     * @param request  the request.
+     * @return a redirect to the page the user came from, which now shows the chosen faction; for the page of one object
+     *         of the old faction, a redirect to the list of its type.
      * @throws RejectedFormException if a browser sent the request on behalf of another site.
      */
     @PostMapping("/faction")
-    public String selectFaction(@RequestParam final String faction, final HttpServletRequest request) {
+    public String selectFaction(
+            @RequestParam final String faction,
+            @RequestParam(required = false) final String returnTo,
+            final HttpServletRequest request) {
         // Without CSRF token, the origin of the request protects the session against other sites.
         if (CrossSiteRequests.isCrossSite(request)) {
             throw new RejectedFormException(RejectedFormException.Reason.CROSS_SITE);
         }
         selection.select(request, faction);
-        return redirect(request, LIST);
+        // The page of one object of the old faction would answer 404 now, so it gives way to the list of its type.
+        return redirect(request, FactionSwitchTargets.targetOf(PageSupport.localPath(request, returnTo, LIST)));
     }
 
     /**
@@ -181,12 +183,12 @@ public class OperativePagesController {
      * @param faction        the faction the form was shown for.
      * @param input          the submitted fields.
      * @param file           the uploaded portrait, if any.
+     * @param remove         whether the user removes the portrait.
      * @param authentication the signed in user.
      * @param request        the request.
      * @param response       the response.
      * @param model          the model.
      * @return a redirect to the new operative, or the form with the errors.
-     * @throws IOException           if the upload can not be read.
      * @throws RejectedFormException if the form names no faction or another one than the session.
      */
     @PostMapping(NEW)
@@ -194,17 +196,18 @@ public class OperativePagesController {
             @RequestParam(required = false) final String faction,
             @ModelAttribute final OperativeFormInput input,
             @RequestParam(name = "portraitFile", required = false) final MultipartFile file,
+            @RequestParam(name = "portraitRemove", defaultValue = "false") final boolean remove,
             final Authentication authentication,
             final HttpServletRequest request,
             final HttpServletResponse response,
-            final Model model) throws IOException {
+            final Model model) {
         String tenant = selection.current(request);
         if (!tenant.equals(faction)) {
             throw new RejectedFormException(RejectedFormException.Reason.FACTION_CHANGED);
         }
         OperativeCaller caller = callers.from(authentication);
-        return submit(tenant, query.newOperative(tenant, caller.profileId()), true, input, file, caller, request,
-                response, model);
+        return submit(tenant, query.newOperative(tenant, caller.profileId()), true, input, file, remove, caller,
+                request, response, model);
     }
 
     /**
@@ -225,7 +228,7 @@ public class OperativePagesController {
         OperativeCaller caller = callers.from(authentication);
         Operative operative = require(id, faction);
         if (!OperativeVisibility.canEdit(operative, caller)) {
-            throw new OperativeAccessDeniedException(caller.name(), id);
+            throw new OperativeAccessDeniedException(caller.logId(), id);
         }
         model.addAttribute("view", views.form(views.frame(request, caller, operative.getFaction()), operative, null,
                 caller, List.of()));
@@ -237,12 +240,12 @@ public class OperativePagesController {
      * @param faction        the faction named by the request, if any; it must be the faction of the operative.
      * @param input          the submitted fields.
      * @param file           the uploaded portrait, if any.
+     * @param remove         whether the user removes the portrait.
      * @param authentication the signed in user.
      * @param request        the request.
      * @param response       the response.
      * @param model          the model.
      * @return a redirect to the operative, or the form with the errors.
-     * @throws IOException if the upload can not be read.
      */
     @PostMapping(EDIT)
     public String edit(
@@ -250,14 +253,15 @@ public class OperativePagesController {
             @RequestParam(required = false) final String faction,
             @ModelAttribute final OperativeFormInput input,
             @RequestParam(name = "portraitFile", required = false) final MultipartFile file,
+            @RequestParam(name = "portraitRemove", defaultValue = "false") final boolean remove,
             final Authentication authentication,
             final HttpServletRequest request,
             final HttpServletResponse response,
-            final Model model) throws IOException {
+            final Model model) {
         // Saving an id that exists nowhere would create an operative, so the target has to exist first.
         Operative stored = require(id, faction);
-        return submit(stored.getFaction(), stored, false, input, file, callers.from(authentication), request,
-                response, model);
+        return submit(stored.getFaction(), stored, false, input, file, remove, callers.from(authentication),
+                request, response, model);
     }
 
     /**
@@ -300,10 +304,11 @@ public class OperativePagesController {
             final boolean create,
             final OperativeFormInput input,
             final MultipartFile file,
+            final boolean remove,
             final OperativeCaller caller,
             final HttpServletRequest request,
             final HttpServletResponse response,
-            final Model model) throws IOException {
+            final Model model) {
         List<String> errors = new ArrayList<>();
         Operative.OperativeBuilder builder = base.toBuilder()
                 .name(blankToNull(input.name()))
@@ -319,16 +324,8 @@ public class OperativePagesController {
             }
         }
 
-        UUID uploaded = null;
-        builder.portraitUrl(blankToNull(input.portraitUrl()));
-        if (file != null && !file.isEmpty()) {
-            try {
-                uploaded = images.upload(file.getBytes(), new ImageCaller(caller.name(), caller.isPrivileged())).getId();
-                builder.portraitUrl(ImageUrls.urlOf(uploaded));
-            } catch (InvalidImageException invalid) {
-                errors.add(t.text("error.image-invalid"));
-            }
-        }
+        ImageFields.Image portrait = imageFields.resolve(input.portraitUrl(), file, remove, caller, errors);
+        builder.portraitUrl(portrait.url());
 
         if (errors.isEmpty()) {
             try {
@@ -339,9 +336,7 @@ public class OperativePagesController {
             }
         }
 
-        if (uploaded != null) {
-            images.delete(uploaded, new ImageCaller(caller.name(), caller.isPrivileged()));
-        }
+        imageFields.discard(portrait, caller);
         response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
         model.addAttribute("view", views.form(views.frame(request, caller, faction), create ? null : base, input,
                 caller, errors));

@@ -40,3 +40,18 @@ Feature: Creating a report
       | no faction                    |
       | more than one faction         |
       | a faction that does not exist |
+
+  Scenario: Choosing only notes to operatives that are active on the day of the report
+    Given a user is logged in
+    And the user is a commander
+    And the faction has a note to operatives that is active on the day of the report and one that is not
+    When the user enters the date of the report
+    Then the note choice offers only the notes to operatives that are active on that day
+    And a chosen note stays chosen if it is still offered
+    And without a date the note choice offers the notes to operatives that are active today
+
+  Scenario: Answering a note to operatives that is not active on the day of the report
+    Given a user is logged in
+    And the user is a commander
+    When the user hands in a report that answers a note to operatives that is not active on the day of the report
+    Then the user receives a validation error that the note is not active and no report is saved

@@ -56,3 +56,10 @@ Feature: Editing a report
     And the other participation and blocking checks pass
     When the commander reviews the faction-mismatch note and explicitly approves participation
     Then the registration becomes approved and the operative is recorded as an operator in the report
+
+  Scenario: Moving a report to a day on which its note to operatives is not active
+    Given a user is logged in
+    And the user commands the report
+    And the report answers a note to operatives
+    When the user changes the date of the report to a day on which the note is not active
+    Then the user receives a validation error that the note is not active and the report remains unchanged

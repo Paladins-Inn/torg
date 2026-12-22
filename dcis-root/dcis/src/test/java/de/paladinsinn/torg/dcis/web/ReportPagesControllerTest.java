@@ -6,12 +6,12 @@
 package de.paladinsinn.torg.dcis.web;
 
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
+import de.paladinsinn.torg.core.application.image.ImageCommand;
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
 import de.paladinsinn.torg.dcis.application.port.in.ActivityQuery;
 import de.paladinsinn.torg.dcis.application.port.in.ConcurrentChangeException;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidReportException;
-import de.paladinsinn.torg.dcis.application.port.in.NoteToOperativesFilter;
 import de.paladinsinn.torg.dcis.application.port.in.NoteToOperativesQuery;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
@@ -30,6 +30,8 @@ import de.paladinsinn.torg.dcis.domain.model.ReportSuccess;
 import de.paladinsinn.torg.dcis.domain.model.UserProfile;
 import de.paladinsinn.torg.dcis.domain.model.Violation;
 import de.paladinsinn.torg.dcis.security.OperativeCallerFactory;
+import de.paladinsinn.torg.dcis.domain.model.NoteToOperatives;
+import de.paladinsinn.torg.dcis.web.model.RelatedTileView;
 import de.paladinsinn.torg.dcis.web.model.Frame;
 import de.paladinsinn.torg.dcis.web.model.ReportDetailView;
 import de.paladinsinn.torg.dcis.web.model.ReportFormInput;
@@ -66,12 +68,15 @@ import static de.paladinsinn.torg.dcis.web.ReportsWebFixtures.report;
 import static de.paladinsinn.torg.dcis.web.ReportsWebFixtures.tile;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.groups.Tuple.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.notNull;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -103,7 +108,8 @@ class ReportPagesControllerTest {
         var mapper = new ReportViewMapper(t, ReportsWebFixtures.factions(), ReportsWebFixtures.properties(),
                 ReportsWebFixtures.history(), notes, new TileViewMapper(t));
         controller = new ReportPagesController(query, command, noteQuery, operatives, new CommanderFilter(profiles),
-                activities, callers, selection, views, mapper, ReportsWebFixtures.properties(), t);
+                activities, callers, selection, views, mapper, ReportsWebFixtures.properties(), t,
+                new ImageFields(mock(ImageCommand.class), t), notes);
         when(callers.from(authentication)).thenReturn(COMMANDER);
         when(selection.current(request)).thenReturn(HOME);
         when(views.frame(any(), any(), any())).thenReturn(frame);
@@ -111,7 +117,7 @@ class ReportPagesControllerTest {
         when(query.participants(any(), any(), anyBoolean(), any())).thenReturn(List.of());
         when(query.noteOfReport(any(), any(), anyBoolean(), any())).thenReturn(Optional.empty());
         when(operatives.findByOwner(ReportsWebFixtures.COMMANDER_ID)).thenReturn(List.of());
-        when(noteQuery.search(any(), any(), any(), any())).thenReturn(new Page<>(List.of(), 0, 100, 0));
+        when(noteQuery.selectableForReport(any(), any(), any())).thenReturn(List.of());
     }
 
     @Test
@@ -261,7 +267,8 @@ class ReportPagesControllerTest {
 
     @Test
     void theNoteOptionsAreEmptyIfTheCallerMayNotReadNotes() {
-        when(noteQuery.search(any(), any(), any(), any())).thenThrow(new OperativeAccessDeniedException("c", null));
+        // The use case offers no note to a caller who may not read the notes of the faction.
+        when(noteQuery.selectableForReport(any(), any(), any())).thenReturn(List.of());
 
         controller.newForm(authentication, request, model);
 
@@ -281,7 +288,8 @@ class ReportPagesControllerTest {
                 org.springframework.http.HttpStatus.SEE_OTHER);
         ArgumentCaptor<Report> draft = ArgumentCaptor.forClass(Report.class);
         verify(command).create(draft.capture(), eq("entry"), eq(COMMANDER));
-        assertThat(draft.getValue().getFaction()).isEqualTo("tpi");
+        // A new report belongs to the faction selected in the sidebar; a submitted faction is ignored (ADR-043).
+        assertThat(draft.getValue().getFaction()).isEqualTo(HOME);
         assertThat(draft.getValue().getNote()).isEqualTo(NOTE_ID);
         assertThat(draft.getValue().getSuccess()).isEqualTo(ReportSuccess.GOOD);
         assertThat(draft.getValue().getName()).isEqualTo("Raid");
@@ -440,7 +448,7 @@ class ReportPagesControllerTest {
         ReportRegistrationView page = (ReportRegistrationView) model.get("view");
         assertThat(page.errors()).containsExactly("Operative is required.");
         assertThat(page.commander()).isEqualTo("commander");
-        assertThat(page.commanderUrl()).isEqualTo("/ctx/commander/" + ReportsWebFixtures.COMMANDER_ID);
+        assertThat(page.commanderUrl()).isEqualTo("/ctx/user-profile/" + ReportsWebFixtures.COMMANDER_ID + "?tab=briefings");
     }
 
     @Test
@@ -462,10 +470,10 @@ class ReportPagesControllerTest {
     }
 
     @Test
-    void theNoteFilterIsAlwaysAllNotes() {
+    void theNoteOptionsAreTheNotesSelectableInTheFaction() {
         controller.newForm(authentication, request, model);
 
-        verify(noteQuery).search(eq(HOME), eq(NoteToOperativesFilter.all()), any(), eq(COMMANDER));
+        verify(noteQuery).selectableForReport(eq(HOME), isNull(), eq(COMMANDER));
     }
 
     @Test
@@ -476,5 +484,57 @@ class ReportPagesControllerTest {
 
         assertThat(response.getStatus()).isEqualTo(422);
         assertThat(((ReportFormView) model.get("view")).errors()).hasSize(1);
+    }
+
+    // ---- related note tile ----
+
+    @Test
+    void theNoteTileFollowsTheChoiceOfTheFormAndStaysEmptyWithoutANote() {
+        NoteToOperatives note = ReportsWebFixtures.note();
+        when(noteQuery.findByIdForRequest(eq(note.getId()), isNull(), anyBoolean(), any()))
+                .thenReturn(Optional.of(note));
+
+        assertThat(controller.noteTile(note.getId().toString(), authentication, request, model))
+                .isEqualTo("dcis/fragments/relatedTile");
+        RelatedTileView related = (RelatedTileView) model.get(RelatedTileView.ATTRIBUTE);
+        assertThat(related.note().name()).isEqualTo(note.getName());
+        assertThat(related.mission()).isNull();
+
+        controller.noteTile("", authentication, request, model);
+        assertThat(((RelatedTileView) model.get(RelatedTileView.ATTRIBUTE)).empty()).isTrue();
+    }
+
+    @Test
+    void aNewReportStartsWithoutANoteTile() {
+        controller.newForm(authentication, request, model);
+
+        assertThat(((RelatedTileView) model.get(RelatedTileView.ATTRIBUTE)).empty()).isTrue();
+    }
+
+    @Test
+    void theNoteOptionsFollowTheDayAndKeepTheChosenNote() {
+        UUID chosen = UUID.fromString("90000000-0000-4000-8000-0000000000e1");
+        NoteToOperatives note = NoteToOperatives.builder().id(chosen).name("SYN Note").build();
+        when(noteQuery.selectableForReport(eq("syn-other"), any(), eq(COMMANDER))).thenReturn(List.of(note));
+
+        assertThat(controller.noteOptions("2026-12-24T10:00", chosen.toString(), "syn-other", authentication, request,
+                model)).isEqualTo("dcis/fragments/selectOptions");
+        @SuppressWarnings("unchecked")
+        List<Option> options = (List<Option>) model.get("options");
+        assertThat(options).extracting(Option::value, Option::selected)
+                .containsExactly(tuple("", false), tuple(chosen.toString(), true));
+        verify(noteQuery).selectableForReport(eq("syn-other"), notNull(), eq(COMMANDER));
+    }
+
+    @Test
+    void withoutOrWithAMalformedDateTheNoteOptionsAreThoseOfTodayInTheSelectedFaction() {
+        controller.noteOptions(null, null, null, authentication, request, model);
+        controller.noteOptions("not a date", null, " ", authentication, request, model);
+        controller.noteOptions(" ", null, null, authentication, request, model);
+
+        verify(noteQuery, times(3)).selectableForReport(HOME, null, COMMANDER);
+        @SuppressWarnings("unchecked")
+        List<Option> options = (List<Option>) model.get("options");
+        assertThat(options).singleElement().satisfies(option -> assertThat(option.selected()).isTrue());
     }
 }

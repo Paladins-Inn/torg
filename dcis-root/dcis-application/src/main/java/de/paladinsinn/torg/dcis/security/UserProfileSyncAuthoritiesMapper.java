@@ -10,6 +10,8 @@ import de.paladinsinn.torg.dcis.application.port.in.SignedIn;
 import de.paladinsinn.torg.dcis.application.port.in.UserNameTakenException;
 import de.paladinsinn.torg.dcis.application.port.in.UserProfileLogin;
 import de.paladinsinn.torg.dcis.domain.model.UserRole;
+import lombok.NonNull;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -34,38 +36,29 @@ import java.util.stream.Collectors;
  * to the authorities of the session.
  *
  * <p>The identity provider leads: the profile takes the roles of the token, and the session gets the roles of the
- * token plus the base role {@code HANDLER}, which every user profile has. A profile never adds a role that the token
- * does not carry, apart from the base role. The mapper runs once per login, in the thread of the login request; it
+ * profile. Only the login that creates the profile adds the role {@code HANDLER}, which the token does not carry yet;
+ * a later login adds no role that the token does not carry. The mapper runs once per login, in the thread of the login request; it
  * starts no asynchronous work, so no security context has to be propagated.</p>
  *
  * <p>A login whose user name belongs to the profile of another identity fails with the OAuth2 error
  * {@value #USER_NAME_TAKEN}. If the profile cannot be stored for another reason, the login still succeeds with the
- * roles of the token and the base role; the next login synchronizes the profile.</p>
+ * roles of the token only; the next login synchronizes the profile.</p>
  *
  * @author klenkes74
  * @since 2.0.1
  */
 @Slf4j
+@RequiredArgsConstructor
 public final class UserProfileSyncAuthoritiesMapper implements GrantedAuthoritiesMapper {
     /** The OAuth2 error code of a login whose user name belongs to the profile of another identity. */
     public static final String USER_NAME_TAKEN = "user_name_taken";
 
+    @NonNull
     private final KeycloakGroupAuthoritiesMapper groups;
+    @NonNull
     private final UserProfileLogin login;
+    @NonNull
     private final String userNameAttribute;
-
-    /**
-     * @param groups            the mapper of the Keycloak groups.
-     * @param login             the use case of the session start.
-     * @param userNameAttribute the claim that names the user, the same as the {@code user-name-attribute} of the
-     *                          login, for example {@code preferred_username}.
-     */
-    public UserProfileSyncAuthoritiesMapper(
-            final KeycloakGroupAuthoritiesMapper groups, final UserProfileLogin login, final String userNameAttribute) {
-        this.groups = Objects.requireNonNull(groups, "groups");
-        this.login = Objects.requireNonNull(login, "login");
-        this.userNameAttribute = Objects.requireNonNull(userNameAttribute, "userNameAttribute");
-    }
 
     @Override
     public Collection<? extends GrantedAuthority> mapAuthorities(
@@ -92,7 +85,7 @@ public final class UserProfileSyncAuthoritiesMapper implements GrantedAuthoritie
             log.warn("User profile not synchronized at login; the session uses the roles of the token and owns "
                     + "nothing. reason={}",
                     failure.getMessage());
-            roles = Set.of(UserRole.BASE);
+            roles = Set.of();
         }
         roles.forEach(role -> result.add(new SimpleGrantedAuthority(KeycloakGroupAuthoritiesMapper.ROLE_PREFIX
                 + role.name())));

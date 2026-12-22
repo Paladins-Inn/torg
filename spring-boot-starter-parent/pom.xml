@@ -835,5 +835,21 @@
         </plugins>
       </build>
     </profile>
+    <!-- A build without tests needs neither the coverage gate nor Checkstyle: -DskipTests also sets jacoco.skip and
+         checkstyle.skip. A value on the command line wins, for example -DskipTests -Dcheckstyle.skip=false. As in
+         torg-parent. -->
+    <profile>
+      <id>skip-tests-skips-checks</id>
+      <activation>
+        <property>
+          <name>skipTests</name>
+          <value>true</value>
+        </property>
+      </activation>
+      <properties>
+        <jacoco.skip>true</jacoco.skip>
+        <checkstyle.skip>true</checkstyle.skip>
+      </properties>
+    </profile>
   </profiles>
 </project>

@@ -7,9 +7,9 @@ package de.paladinsinn.torg.codex.web.notification;
 
 import de.paladinsinn.security.LibrarySyncRun;
 import de.paladinsinn.security.LibrarySyncRunChanged;
+import lombok.NonNull;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.event.EventListener;
-
-import java.util.Objects;
 
 /**
  * Pushes every status change of a library sync run live to the open reader pages of the run's session as a
@@ -21,18 +21,11 @@ import java.util.Objects;
  *
  * <p>Not final: Spring Modulith observability wraps event listeners in CGLIB proxies.</p>
  */
+@RequiredArgsConstructor
 public class LibrarySyncStatusListener {
 
+    @NonNull
     private final SseNotificationBroadcaster sseBroadcaster;
-
-    /**
-     * Creates the listener.
-     *
-     * @param sseBroadcaster pushes the rendered indicator to this replica's SSE streams
-     */
-    public LibrarySyncStatusListener(final SseNotificationBroadcaster sseBroadcaster) {
-        this.sseBroadcaster = Objects.requireNonNull(sseBroadcaster, "sseBroadcaster");
-    }
 
     /**
      * Pushes the run's new indicator when its status changed and the run belongs to a session channel.

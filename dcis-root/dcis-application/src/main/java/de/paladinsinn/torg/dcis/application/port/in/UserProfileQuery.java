@@ -48,8 +48,8 @@ public interface UserProfileQuery {
      * @param id     the id of the profile.
      * @param caller the reader.
      * @return the profile.
-     * @throws UserProfileNotFoundException   if the profile does not exist.
-     * @throws OperativeAccessDeniedException if the caller may not see the profile.
+     * @throws UserProfileNotFoundException   if the profile does not exist or the caller may not see it; a hidden
+     *                                        profile answers like a missing one.
      */
     UserProfile get(UUID id, OperativeCaller caller);
 
@@ -78,8 +78,8 @@ public interface UserProfileQuery {
      * @param id     the id of the profile.
      * @param caller the reader; must manage the profile.
      * @return the blocked profiles, ordered by name; a profile the caller may not see carries its id only.
-     * @throws UserProfileNotFoundException   if the profile does not exist.
-     * @throws OperativeAccessDeniedException if the caller does not manage the profile.
+     * @throws UserProfileNotFoundException   if the profile does not exist or the caller may not see it.
+     * @throws OperativeAccessDeniedException if the caller sees but does not manage the profile.
      */
     List<BlacklistEntry> blacklisted(UUID id, OperativeCaller caller);
 
@@ -90,8 +90,8 @@ public interface UserProfileQuery {
      * @param id     the id of the edited profile.
      * @param caller the editor; must manage the profile.
      * @return the candidates, ordered by name; a blocked profile the caller may not see carries its id only.
-     * @throws UserProfileNotFoundException   if the profile does not exist.
-     * @throws OperativeAccessDeniedException if the caller does not manage the profile.
+     * @throws UserProfileNotFoundException   if the profile does not exist or the caller may not see it.
+     * @throws OperativeAccessDeniedException if the caller sees but does not manage the profile.
      */
     List<BlacklistEntry> blacklistCandidates(UUID id, OperativeCaller caller);
 }

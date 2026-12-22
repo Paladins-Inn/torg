@@ -23,7 +23,10 @@ import java.util.Set;
  * @since 2.0.1
  */
 public enum UserRole {
-    /** The base role: every user profile is a handler of operatives. It is never removed from a profile. */
+    /**
+     * The handler of operatives. A profile gets it at its creation by the first login of the web UI; the owner adds and
+     * removes it afterwards like {@link #COMMANDER} (ADR-056).
+     */
     HANDLER,
     /** The commander of missions, the game master. */
     COMMANDER,
@@ -34,7 +37,7 @@ public enum UserRole {
     /** The administrator of the system. */
     ADMIN;
 
-    /** The role every user profile has. */
+    /** The role that a profile gets at its creation by the first login of the web UI; it is no fixed role. */
     public static final UserRole BASE = HANDLER;
 
     /**
@@ -58,10 +61,20 @@ public enum UserRole {
 
     /**
      * @param names the names of roles, for example the roles of a token; unknown names are ignored.
-     * @return the roles of a user profile among the names, always with the {@link #BASE} role.
+     * @return the roles of a user profile among the names, with the {@link #BASE} role of a new profile.
      */
     public static Set<UserRole> withBase(final Collection<String> names) {
-        Set<UserRole> result = EnumSet.of(BASE);
+        Set<UserRole> result = allOf(names);
+        result.add(BASE);
+        return result;
+    }
+
+    /**
+     * @param names the names of roles, for example the roles of a token; unknown names are ignored.
+     * @return exactly the roles of a user profile among the names; empty if there is none.
+     */
+    public static Set<UserRole> allOf(final Collection<String> names) {
+        Set<UserRole> result = EnumSet.noneOf(UserRole.class);
         if (names != null) {
             names.stream().filter(Objects::nonNull).map(UserRole::of).flatMap(Optional::stream).forEach(result::add);
         }

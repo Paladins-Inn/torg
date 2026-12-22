@@ -19,6 +19,7 @@ public class UserProfileNotFoundException extends RuntimeException {
     /**
      * @param id the id of the profile; {@code null} if the own profile of the caller was asked for.
      */
+    // Explicit constructor: it computes the message and passes it to super(...), which Lombok cannot express.
     public UserProfileNotFoundException(final UUID id) {
         super("User profile not found. profile=" + id);
     }

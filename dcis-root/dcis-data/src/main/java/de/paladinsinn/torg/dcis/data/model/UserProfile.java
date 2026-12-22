@@ -92,6 +92,12 @@ public class UserProfile extends DcisEntity {
     @Column(name = "blocked_id", nullable = false)
     private Set<UUID> blacklist = new HashSet<>();
 
+    /** The slugs of the factions for which a commander runs missions and notes to operatives (ADR-056). */
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "dcis_user_profile_commander_faction", joinColumns = @JoinColumn(name = "user_profile_id"))
+    @Column(name = "faction_slug", length = 128, nullable = false)
+    private Set<String> commanderFactions = new HashSet<>();
+
     /**
      * The history (audit log) of the profile (ADR-053). Read-only and never loaded with the profile: pages read the
      * history in a query of their own, and the history service writes the entries.

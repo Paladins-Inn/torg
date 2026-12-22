@@ -21,6 +21,7 @@ public class InvalidNoteToOperativesException extends InvalidDataException {
     /**
      * @param violations the rule violations as codes.
      */
+    // Explicit constructor: it computes the message and passes it to super(...), which Lombok cannot express.
     public InvalidNoteToOperativesException(final List<Violation> violations) {
         super(violations);
     }

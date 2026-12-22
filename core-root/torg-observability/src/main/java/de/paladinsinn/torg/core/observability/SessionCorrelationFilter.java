@@ -12,6 +12,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
+import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.NonNull;
 import org.slf4j.MDC;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -26,6 +27,7 @@ import java.io.IOException;
  * the request. A request without a trace gets a new trace with the span {@value #SPAN_NAME}. The HTTP session id
  * itself never reaches the MDC: it would let anyone with access to the logs take over the session.</p>
  */
+@RequiredArgsConstructor
 public class SessionCorrelationFilter extends OncePerRequestFilter {
     /** MDC key and log field of the session correlation id. */
     public static final String MDC_KEY = "sessionId";
@@ -35,13 +37,6 @@ public class SessionCorrelationFilter extends OncePerRequestFilter {
     public static final String SPAN_NAME = "http-request";
 
     private final Tracer tracer;
-
-    /**
-     * @param tracer tracer of the application; it provides the {@code traceId} and starts missing traces
-     */
-    public SessionCorrelationFilter(final Tracer tracer) {
-        this.tracer = tracer;
-    }
 
     @Override
     protected void doFilterInternal(

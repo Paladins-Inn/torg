@@ -170,6 +170,10 @@ works as follows:
 - It never reuses an entry from a build that skipped or filtered tests, ignored test failures, or skipped the JaCoCo
   gate, Checkstyle, or the compiler. For example, an entry from `-DskipTests` does not replace a build with tests.
 
+`-DskipTests` also sets `jacoco.skip` and `checkstyle.skip` (the profile `skip-tests-skips-checks` of `torg-parent` and
+`spring-boot-starter-parent`), because a build without tests has no coverage to check. To run Checkstyle anyway, add
+`-Dcheckstyle.skip=false`; a value on the command line wins over the profile.
+
 Build with `clean` before you install modules for another repository, for example
 `./mvnw -pl :codex-data -am clean install`. Without `clean`, the JAR file of a module can contain files of deleted
 sources. Maven never removes such files from `target/classes`, and the cache restores `target/classes` over them.
@@ -222,8 +226,9 @@ version, changelog, and tags such as `codex/v1.5.0`. Between releases, the versi
 6. Release a component after the components it depends on: a release MUST NOT depend on a `-SNAPSHOT` version.
 
 Change a shared build setting (test setup, coverage gate, Checkstyle, versions of third-party libraries) in both
-`torg-parent` and `spring-boot-starter-parent`. Do not change versions or the module changelogs by hand. The reader
-changelog `codex-root/torg-codex/src/main/resources/articles/changelog.md` stays hand-written (constitution, section 7).
+`torg-parent` and `spring-boot-starter-parent`. Do not change versions or the module changelogs by hand. This includes
+the changelog articles `articles/changelog.md` of `torg-codex` and `dcis`: release-please writes the changelogs
+(constitution, section 7).
 
 ### How to contribute - the Process
 

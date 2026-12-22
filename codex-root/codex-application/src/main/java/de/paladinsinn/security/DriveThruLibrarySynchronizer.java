@@ -115,6 +115,8 @@ public class DriveThruLibrarySynchronizer {
     /**
      * Creates the synchronizer.
      *
+     * <p>Explicit constructor: it defaults the observation registry and builds the caches from the support properties.
+     *
      * @param driveThruRPGService   DriveThruRPG HTTP service
      * @param catalogReferenceQuery publication lookup
      * @param syncExecutor          bounded worker executor
@@ -603,6 +605,7 @@ public class DriveThruLibrarySynchronizer {
     private static final class RunCancelledException extends RuntimeException {
         private static final long serialVersionUID = 1L;
 
+        // Explicit constructor: it only passes a fixed message to super(...) without a stack trace; Lombok has no feature for that.
         RunCancelledException() {
             super("Library sync cancelled by the reader.", null, false, false);
         }
@@ -623,6 +626,7 @@ public class DriveThruLibrarySynchronizer {
         private final AtomicBoolean cancelRequested = new AtomicBoolean();
         private volatile String customerId;
 
+        // Explicit constructor: it derives the customer ID from the token, which Lombok cannot express.
         Run(final UUID runId, final String channelId, final ApiKeyFingerprint fingerprint,
             final DrivethruToken token, final long epoch, final String owner) {
             this.runId = runId;

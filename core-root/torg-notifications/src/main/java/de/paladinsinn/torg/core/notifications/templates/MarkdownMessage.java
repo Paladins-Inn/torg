@@ -20,6 +20,8 @@ import com.vladsch.flexmark.util.ast.Node;
 import com.vladsch.flexmark.util.data.DataHolder;
 import com.vladsch.flexmark.util.data.MutableDataSet;
 import com.vladsch.flexmark.util.sequence.BasedSequence;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -31,6 +33,7 @@ import java.util.List;
  * The first block MUST be a level-one heading; its text is the subject. Links that the policy does not allow become
  * their text; images become their alternative text, so an email never loads a remote image.
  */
+@RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 public final class MarkdownMessage {
     /** The parser options shared by all renderers. */
     public static final DataHolder OPTIONS = new MutableDataSet()
@@ -41,11 +44,6 @@ public final class MarkdownMessage {
 
     private final Document document;
     private final Heading title;
-
-    private MarkdownMessage(Document document, Heading title) {
-        this.document = document;
-        this.title = title;
-    }
 
     /**
      * @param markdown the rendered Markdown source

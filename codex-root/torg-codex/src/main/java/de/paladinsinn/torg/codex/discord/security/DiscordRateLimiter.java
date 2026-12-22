@@ -27,6 +27,7 @@ public final class DiscordRateLimiter {
      * @param commandsPerWindow allowed commands per user and minute
      * @param ticker            time source
      */
+    // Explicit constructor: the counter cache is built from the ticker parameter, which is no field.
     public DiscordRateLimiter(final int commandsPerWindow, final Ticker ticker) {
         this.commandsPerWindow = commandsPerWindow;
         this.counters = Caffeine.newBuilder()

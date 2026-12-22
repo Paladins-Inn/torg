@@ -10,10 +10,12 @@ package de.paladinsinn.drivethru.token;
  */
 public class NoValidTokenException extends Exception {
 
+    // Explicit constructor: it only passes a fixed message to super(...); Lombok has no feature for that.
     public NoValidTokenException() {
         super("No valid token for DriveThruRPG.");
     }
 
+    // Explicit constructor: it formats the message for super(...), which Lombok cannot express.
     public NoValidTokenException(final String apiKey) {
         super(String.format("No valid token for DriveThruRPG for apiKey: %s", apiKey));
     }

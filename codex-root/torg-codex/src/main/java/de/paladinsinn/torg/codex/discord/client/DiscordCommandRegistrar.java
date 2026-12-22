@@ -6,6 +6,7 @@
 package de.paladinsinn.torg.codex.discord.client;
 
 import de.paladinsinn.torg.codex.domain.catalog.CatalogArea;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
@@ -20,6 +21,7 @@ import java.util.Map;
  * Registers the {@code /codex} slash command with Discord once the application is ready (ADR-038).
  */
 @Slf4j
+@RequiredArgsConstructor
 public class DiscordCommandRegistrar {
 
     /** Name of the slash command. */
@@ -40,13 +42,6 @@ public class DiscordCommandRegistrar {
     private static final int STRING = 3;
 
     private final DiscordMessagingPort messaging;
-
-    /**
-     * @param messaging Discord REST port
-     */
-    public DiscordCommandRegistrar(final DiscordMessagingPort messaging) {
-        this.messaging = messaging;
-    }
 
     /** Registers the commands; a failure is logged and does not stop the application (RE02). */
     @EventListener(ApplicationReadyEvent.class)

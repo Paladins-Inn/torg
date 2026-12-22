@@ -16,7 +16,9 @@ import java.util.List;
  * {@code violation.period}, {@code violation.url}, {@code violation.unknown-mission},
  * {@code violation.mission-without-faction}, {@code violation.faction-not-in-mission}, {@code violation.faction-mismatch},
  * {@code violation.registration-blocked}, {@code violation.retired}, {@code violation.not-a-participant},
- * {@code violation.unknown-note}, {@code violation.faction-not-in-note}.</p>
+ * {@code violation.unknown-note}, {@code violation.faction-not-in-note}, {@code violation.image-url},
+ * {@code violation.image-foreign},
+ * {@code violation.mission-ended}, {@code violation.note-not-active}.</p>
  *
  * @param field the name of the field violating the rule.
  * @param code  the stable violation code.
@@ -37,6 +39,10 @@ public record Violation(String field, String code, List<Object> args) {
     public static final String SLUG = "violation.slug";
     /** The value is no valid portrait url. */
     public static final String PORTRAIT_URL = "violation.portrait-url";
+    /** The value is no valid url of a title image. */
+    public static final String IMAGE_URL = "violation.image-url";
+    /** The uploaded image belongs to somebody else than the caller or the owner of the data object. */
+    public static final String IMAGE_FOREIGN = "violation.image-foreign";
     /** The faction is not known. */
     public static final String UNKNOWN_FACTION = "violation.unknown-faction";
     /** The cosm is not known. */
@@ -66,6 +72,10 @@ public record Violation(String field, String code, List<Object> args) {
     public static final String UNKNOWN_NOTE = "violation.unknown-note";
     /** The faction is not one of the factions of the note to operatives (args the factions of the note). */
     public static final String FACTION_NOT_IN_NOTE = "violation.faction-not-in-note";
+    /** The mission has ended at the date of the briefing. */
+    public static final String MISSION_ENDED = "violation.mission-ended";
+    /** The note to operatives is not active on the day of the report. */
+    public static final String NOTE_NOT_ACTIVE = "violation.note-not-active";
 
     /**
      * Normalizes the arguments.
@@ -100,6 +110,8 @@ public record Violation(String field, String code, List<Object> args) {
             case RESERVED -> field + ": The string must not be the reserved word '" + args.get(0) + "'.";
             case SLUG -> field + ": The string must be a slug of lowercase letters, digits and single hyphens.";
             case PORTRAIT_URL -> field + ": The portrait must be an uploaded image (/images/<uuid>) or an https URL.";
+            case IMAGE_URL -> field + ": The image must be an uploaded image (/images/<uuid>) or an https URL.";
+            case IMAGE_FOREIGN -> field + ": The uploaded image belongs to another user.";
             case UNKNOWN_FACTION -> field + ": The faction is not known.";
             case UNKNOWN_COSM -> field + ": The cosm is not known.";
             case PERIOD -> field + ": The value must be a positive ISO 8601 period, for example P3M.";
@@ -114,6 +126,8 @@ public record Violation(String field, String code, List<Object> args) {
             case NOT_A_PARTICIPANT -> field + ": The operative takes no part.";
             case UNKNOWN_NOTE -> field + ": The note to operatives is not known.";
             case FACTION_NOT_IN_NOTE -> field + ": The faction is not assigned to the note to operatives.";
+            case MISSION_ENDED -> field + ": The mission has ended at the date of the briefing.";
+            case NOTE_NOT_ACTIVE -> field + ": The note to operatives is not active on the day of the report.";
             default -> field + ": " + code;
         };
     }

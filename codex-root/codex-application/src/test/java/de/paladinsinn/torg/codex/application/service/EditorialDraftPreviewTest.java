@@ -107,13 +107,13 @@ class EditorialDraftPreviewTest {
                 .build();
         EditorialCatalogService catalog = new EditorialCatalogService(sources, permissions, Optional::empty, writer,
                 references, registry, new EditorialRelationships(sources, mock(EditorialRelationshipLookup.class),
-                writer));
+                writer), new EditorialMarkupValidator(references));
         when(references.knownPublications(any())).thenAnswer(invocation -> {
             Set<String> known = new HashSet<>(invocation.<Set<String>>getArgument(0));
             known.retainAll(Set.of(FREE, AYSLE, THARKOLD));
             return known;
         });
-        preview = new EditorialDraftPreview(catalog, markup);
+        preview = new EditorialDraftPreview(catalog, markup, new CatalogAccessPolicy(), new ConditionalBlockProcessor());
         SecurityContextHolder.getContext().setAuthentication(reader);
     }
 

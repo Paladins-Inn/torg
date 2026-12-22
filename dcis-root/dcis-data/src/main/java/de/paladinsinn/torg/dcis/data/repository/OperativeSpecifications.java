@@ -20,8 +20,8 @@ import java.util.Locale;
  * Builds the tenant-scoped operative search.
  */
 public final class OperativeSpecifications {
+    // Explicit constructor: Checkstyle (HideUtilityClassConstructor) does not recognise a Lombok constructor.
     private OperativeSpecifications() {
-        // utility class
     }
 
     /**

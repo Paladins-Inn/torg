@@ -1,6 +1,7 @@
 <%-- Copyright (c) 2026 Roland T. Lichti
      SPDX-License-Identifier: AGPL-3.0-or-later --%>
 @param de.paladinsinn.torg.dcis.web.model.ReportFormView view
+@param de.paladinsinn.torg.dcis.web.model.RelatedTileView related = null
 
 !{var t = view.frame().t();}
 !{var csrf = view.frame().csrf();}
@@ -30,7 +31,7 @@
         </div>
     @endif
 
-    <form method="post" action="${view.action()}" novalidate>
+    <form method="post" action="${view.action()}" enctype="multipart/form-data" novalidate>
         @if(csrf != null)
             <input type="hidden" name="${csrf.parameterName()}" value="${csrf.token()}">
         @endif
@@ -41,7 +42,7 @@
             <input type="hidden" name="version" value="${view.version() == null ? "" : view.version()}">
         @endif
         <div class="row g-4 mb-3">
-            <div class="col-12 col-lg-7">
+            <div class="col-12 col-lg-8">
                 <div class="mb-3">
                     <span class="form-label d-block">${t.text("reports.commander")}</span>
                     <a href="${view.commanderUrl()}">${view.commander()}</a>
@@ -50,17 +51,18 @@
                     <label class="form-label" for="f-name">${t.text("reports.name")}</label>
                     <input class="form-control" id="f-name" name="name" type="text" value="${view.name()}" required>
                 </div>
+                <%-- A new report belongs to the faction selected in the sidebar; the faction never changes (ADR-043). --%>
                 <div class="mb-3">
-                    <label class="form-label" for="f-faction">${t.text("reports.faction")}</label>
-                    <select class="form-select" id="f-faction" name="factionSlug">
-                        @for(var option : view.factions())
-                            <option value="${option.value()}" selected="${option.selected()}">${option.label()}</option>
-                        @endfor
-                    </select>
+                    <span class="form-label d-block">${t.text("reports.faction")}</span>
+                    <span>${view.faction()}</span>
                 </div>
                 <div class="mb-3">
                     <label class="form-label" for="f-date">${t.text("reports.date")}</label>
-                    <input class="form-control" id="f-date" name="date" type="datetime-local" value="${view.date()}" required>
+                    <%-- The notes follow the date: only notes that are active on the day are offered (HTMX). --%>
+                    <input class="form-control" id="f-date" name="date" type="datetime-local" value="${view.date()}" required
+                           aria-controls="f-note"
+                           hx-get="${view.frame().url("/reports/note-options")}?faction=${view.frame().faction()}"
+                           hx-trigger="change" hx-include="#f-note" hx-target="#f-note" hx-swap="innerHTML">
                 </div>
                 <div class="mb-3">
                     <label class="form-label" for="f-success">${t.text("reports.success")}</label>
@@ -72,7 +74,12 @@
                 </div>
                 <div class="mb-3">
                     <label class="form-label" for="f-note">${t.text("reports.form.note")}</label>
-                    <select class="form-select" id="f-note" name="note" aria-describedby="f-note-help">
+                    <%-- The tile beside the fields follows the choice (HTMX): on a change of the select, and after the
+                         date reloaded the options, which may drop the chosen note. Without JavaScript it shows after
+                         saving. --%>
+                    <select class="form-select" id="f-note" name="note" aria-describedby="f-note-help"
+                            aria-controls="dcis-related-tile" hx-get="${view.frame().url("/reports/note-tile")}"
+                            hx-trigger="change, htmx:after:swap from:#f-date" hx-target="#dcis-related-tile" hx-swap="innerHTML">
                         @for(var option : view.notes())
                             <option value="${option.value()}" selected="${option.selected()}">${option.label()}</option>
                         @endfor
@@ -80,7 +87,26 @@
                     <div class="form-text" id="f-note-help">${t.text("reports.form.note.hint")}</div>
                 </div>
             </div>
+            <div class="col-12 col-lg-4">
+                <div id="dcis-related-tile" class="dcis-related-tile" aria-live="polite">
+                    @template.dcis.fragments.relatedTile(related = related)
+                </div>
+            </div>
         </div>
+
+        <fieldset class="mb-3">
+            <legend class="form-label fs-6">${t.text("image.heading")}</legend>
+            <div class="row">
+                <div class="col-12 col-lg-6">
+                    @template.dcis.fragments.imageField(id = "f-image", fileName = "imageFile", urlName = "imageUrl",
+                        removeName = "imageRemove", url = view.imageUrl(), src = view.imageSrc(),
+                        alt = t.text("image.alt", view.name()), uploadLabel = t.text("image.upload"),
+                        uploadHint = t.text("image.upload.hint"), urlLabel = t.text("image.url"),
+                        removeLabel = t.text("image.remove"),
+                        error = view.errors().contains(t.text("error.image-invalid")) ? t.text("error.image-invalid") : null)
+                </div>
+            </div>
+        </fieldset>
 
         <div class="mb-3">
             <label class="form-label" for="f-history-entry">${t.text("form.history-entry")}</label>

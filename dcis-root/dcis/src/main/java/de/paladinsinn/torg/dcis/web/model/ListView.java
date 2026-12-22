@@ -15,12 +15,9 @@ import java.util.List;
  * @param cosms          the cosm select box.
  * @param clearances     the clearance select box.
  * @param includeDeleted the "include retired" filter.
+ * @param canCreate      whether the reader may register an operative: every signed in user.
  * @param tiles          the operatives of the current page.
- * @param page           the current page, starting at 1.
- * @param pages          the number of pages.
- * @param total          the number of operatives found.
- * @param previousUrl    the previous page, {@code null} on the first.
- * @param nextUrl        the next page, {@code null} on the last.
+ * @param paging         the paging of the list.
  */
 public record ListView(
         Frame frame,
@@ -28,11 +25,8 @@ public record ListView(
         List<Option> cosms,
         List<Option> clearances,
         boolean includeDeleted,
+        boolean canCreate,
         List<Tile> tiles,
-        int page,
-        int pages,
-        long total,
-        String previousUrl,
-        String nextUrl
+        Paging paging
 ) {
 }

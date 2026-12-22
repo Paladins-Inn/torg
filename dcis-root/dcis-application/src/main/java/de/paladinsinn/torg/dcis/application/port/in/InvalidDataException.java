@@ -27,10 +27,12 @@ public abstract class InvalidDataException extends RuntimeException {
     /**
      * @param violations the rule violations as codes.
      */
+    // Explicit constructor: it computes the message and passes it to super(...), which Lombok cannot express.
     protected InvalidDataException(final List<Violation> violations) {
         this(violations.stream().map(Violation::message).toList(), violations);
     }
 
+    // Explicit constructor: it computes the message and passes it to super(...), which Lombok cannot express.
     private InvalidDataException(final List<String> messages, final List<Violation> codes) {
         super("Data is invalid. errors=" + messages);
         this.violations = List.copyOf(messages);

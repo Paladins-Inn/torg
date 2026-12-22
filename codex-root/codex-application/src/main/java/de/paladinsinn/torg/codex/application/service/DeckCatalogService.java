@@ -6,8 +6,8 @@
 package de.paladinsinn.torg.codex.application.service;
 
 import de.paladinsinn.torg.codex.application.port.in.DeckArchiveFormat;
-import de.paladinsinn.torg.codex.application.port.in.DeckArchivePlan;
 import de.paladinsinn.torg.codex.application.port.in.DeckArchivePlan.PlannedEntry;
+import de.paladinsinn.torg.codex.application.port.in.DeckArchivePlan;
 import de.paladinsinn.torg.codex.application.port.in.DeckCatalogQuery;
 import de.paladinsinn.torg.codex.application.port.in.DeckDownloadQuery;
 import de.paladinsinn.torg.codex.application.port.in.DeckDownloadResult;
@@ -26,11 +26,12 @@ import de.paladinsinn.torg.codex.domain.deck.DeckAccess;
 import de.paladinsinn.torg.codex.domain.deck.DeckAccessPolicy;
 import de.paladinsinn.torg.codex.domain.deck.DeckArchiveLayout;
 import de.paladinsinn.torg.codex.domain.deck.DeckCard;
+import lombok.NonNull;
+import lombok.RequiredArgsConstructor;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -41,15 +42,23 @@ import java.util.UUID;
  * mechanism {@code RestrictedCatalogQueryService} uses -- so the web layer never resolves
  * ownership itself.
  */
+@RequiredArgsConstructor
 public final class DeckCatalogService implements DeckCatalogQuery, DeckDownloadQuery {
 
+    @NonNull
     private final DeckPersistencePort persistence;
+    @NonNull
     private final DeckAssetPort assets;
+    @NonNull
     private final CallerProductsPort callerProducts;
+    @NonNull
     private final DeckAccessPolicy policy;
+    @NonNull
     private final CatalogUsageObserver usageObserver;
+    @NonNull
     private final DeckUsageObserver deckUsageObserver;
 
+    // Explicit constructor: it supplies a no-op deck usage observer as default, which Lombok cannot express.
     public DeckCatalogService(
             final DeckPersistencePort persistence,
             final DeckAssetPort assets,
@@ -57,21 +66,6 @@ public final class DeckCatalogService implements DeckCatalogQuery, DeckDownloadQ
             final DeckAccessPolicy policy,
             final CatalogUsageObserver usageObserver) {
         this(persistence, assets, callerProducts, policy, usageObserver, (deckSlug, format) -> { });
-    }
-
-    public DeckCatalogService(
-            final DeckPersistencePort persistence,
-            final DeckAssetPort assets,
-            final CallerProductsPort callerProducts,
-            final DeckAccessPolicy policy,
-            final CatalogUsageObserver usageObserver,
-            final DeckUsageObserver deckUsageObserver) {
-        this.persistence = Objects.requireNonNull(persistence, "persistence");
-        this.assets = Objects.requireNonNull(assets, "assets");
-        this.callerProducts = Objects.requireNonNull(callerProducts, "callerProducts");
-        this.policy = Objects.requireNonNull(policy, "policy");
-        this.usageObserver = Objects.requireNonNull(usageObserver, "usageObserver");
-        this.deckUsageObserver = Objects.requireNonNull(deckUsageObserver, "deckUsageObserver");
     }
 
     @Override

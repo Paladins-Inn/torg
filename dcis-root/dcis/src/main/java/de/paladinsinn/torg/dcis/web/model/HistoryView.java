@@ -19,10 +19,7 @@ import java.util.List;
  * @param includeDeleted    whether deleted entries are listed.
  * @param mayIncludeDeleted whether the caller may ask for deleted entries (ADMIN, JUDGE, ORGA; ADR-007).
  * @param rows              the entries of the page, newest first.
- * @param page              the page, starting at 1.
- * @param pages             the number of pages.
- * @param newerUrl          the page with newer entries; {@code null} on the first page.
- * @param olderUrl          the page with older entries; {@code null} on the last page.
+ * @param paging            the paging of the list.
  * @param addTypes          the types the caller may add; empty if the caller may add none.
  * @param data              the text shown again in the add form after an error.
  * @param errors            the localized errors of the add form.
@@ -35,10 +32,7 @@ public record HistoryView(
         boolean includeDeleted,
         boolean mayIncludeDeleted,
         List<HistoryRow> rows,
-        int page,
-        int pages,
-        String newerUrl,
-        String olderUrl,
+        Paging paging,
         List<Option> addTypes,
         String data,
         List<String> errors

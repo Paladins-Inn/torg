@@ -5,14 +5,15 @@
 
 package de.paladinsinn.torg.codex.data.adapter.out.persistence;
 
-import de.paladinsinn.torg.codex.application.port.in.CatalogReference;
 import de.paladinsinn.torg.codex.application.port.in.CatalogPublicationReference;
+import de.paladinsinn.torg.codex.application.port.in.CatalogReference;
 import de.paladinsinn.torg.codex.application.port.out.CatalogEntryReference;
 import de.paladinsinn.torg.codex.application.port.out.CatalogReferencePersistencePort;
 import de.paladinsinn.torg.codex.data.mapper.CatalogReferenceEntityMapper;
 import de.paladinsinn.torg.codex.data.model.Publication;
 import de.paladinsinn.torg.codex.data.repository.CosmRepository;
 import de.paladinsinn.torg.codex.data.repository.PublicationRepository;
+import lombok.RequiredArgsConstructor;
 
 import java.util.List;
 import java.util.Optional;
@@ -21,20 +22,12 @@ import java.util.Set;
 /**
  * Secondary adapter that resolves references through Spring Data JPA repositories.
  */
+@RequiredArgsConstructor
 public final class JpaCatalogReferenceAdapter implements CatalogReferencePersistencePort {
 
     private final CosmRepository cosmRepository;
     private final PublicationRepository publicationRepository;
     private final CatalogReferenceEntityMapper mapper;
-
-    public JpaCatalogReferenceAdapter(
-            CosmRepository cosmRepository,
-            PublicationRepository publicationRepository,
-            CatalogReferenceEntityMapper mapper) {
-        this.cosmRepository = cosmRepository;
-        this.publicationRepository = publicationRepository;
-        this.mapper = mapper;
-    }
 
     @Override
     public Optional<CatalogEntryReference> findCosmBySlug(String slug) {

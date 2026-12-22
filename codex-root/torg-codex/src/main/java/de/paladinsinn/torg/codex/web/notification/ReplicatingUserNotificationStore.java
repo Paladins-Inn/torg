@@ -49,6 +49,7 @@ public class ReplicatingUserNotificationStore implements UserNotificationStorePo
      * @param local         this replica's idempotent in-memory copy
      * @param clusterEvents publishes the changes to all replicas
      */
+    // Explicit constructor: the announce cache is derived from the parameters and the first constructor delegates with defaults.
     public ReplicatingUserNotificationStore(
             final UserNotificationStorePort local,
             final ClusterEventPort clusterEvents) {
@@ -64,6 +65,7 @@ public class ReplicatingUserNotificationStore implements UserNotificationStorePo
      *                         negative announces every registration
      * @param clock            time source of the announce interval
      */
+    // Explicit constructor: the announce cache is derived from the parameters and the first constructor delegates with defaults.
     public ReplicatingUserNotificationStore(
             final UserNotificationStorePort local,
             final ClusterEventPort clusterEvents,

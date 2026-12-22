@@ -74,6 +74,7 @@ public final class KeycloakAdminRoleAdapter implements IdentityProviderRolePort 
      * @param roleGroupParent the parent group of the role groups; {@code null} or blank for top-level groups.
      * @param clock           the clock of the token expiry.
      */
+    // Explicit constructor: it derives the token and admin URIs from the issuer and validates them.
     public KeycloakAdminRoleAdapter(
             final RestClient client, final String issuer, final String clientId, final String clientSecret,
             final String roleGroupParent, final Clock clock) {

@@ -39,8 +39,8 @@ import java.util.UUID;
  * restriction mirrors the visibility rules of the application (BriefingVisibility, ReportVisibility).
  */
 public final class CampaignSpecifications {
+    // Explicit constructor: Checkstyle (HideUtilityClassConstructor) does not recognise a Lombok constructor.
     private CampaignSpecifications() {
-        // utility class
     }
 
     /**

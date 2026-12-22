@@ -9,6 +9,7 @@ import de.paladinsinn.torg.codex.application.port.out.DeckPersistencePort;
 import de.paladinsinn.torg.codex.data.mapper.DeckEntityMapper;
 import de.paladinsinn.torg.codex.data.repository.DeckRepository;
 import de.paladinsinn.torg.codex.domain.deck.Deck;
+import lombok.RequiredArgsConstructor;
 
 import java.util.List;
 import java.util.Optional;
@@ -18,15 +19,11 @@ import java.util.UUID;
  * Outbound persistence adapter exposing {@link Deck} domain models backed by the {@code Deck} JPA
  * entity via {@link DeckEntityMapper} (ADR-032).
  */
+@RequiredArgsConstructor
 public final class JpaDeckPersistenceAdapter implements DeckPersistencePort {
 
     private final DeckRepository repository;
     private final DeckEntityMapper mapper;
-
-    public JpaDeckPersistenceAdapter(final DeckRepository repository, final DeckEntityMapper mapper) {
-        this.repository = repository;
-        this.mapper = mapper;
-    }
 
     @Override
     public List<Deck> findAll() {

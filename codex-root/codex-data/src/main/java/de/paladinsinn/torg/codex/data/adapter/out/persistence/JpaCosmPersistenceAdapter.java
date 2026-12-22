@@ -9,6 +9,7 @@ import de.paladinsinn.torg.codex.application.port.out.CatalogPersistencePort;
 import de.paladinsinn.torg.codex.data.mapper.CosmEntityMapper;
 import de.paladinsinn.torg.codex.data.repository.CosmRepository;
 import de.paladinsinn.torg.codex.domain.model.Cosm;
+import lombok.RequiredArgsConstructor;
 
 import java.util.List;
 import java.util.Optional;
@@ -18,15 +19,11 @@ import java.util.UUID;
  * Outbound persistence adapter exposing {@link Cosm} domain models backed by the
  * {@code Cosm} JPA entity via {@link CosmEntityMapper}.
  */
+@RequiredArgsConstructor
 public final class JpaCosmPersistenceAdapter implements CatalogPersistencePort<Cosm> {
 
     private final CosmRepository repository;
     private final CosmEntityMapper mapper;
-
-    public JpaCosmPersistenceAdapter(CosmRepository repository, CosmEntityMapper mapper) {
-        this.repository = repository;
-        this.mapper = mapper;
-    }
 
     @Override
     public List<Cosm> findAll() {

@@ -137,6 +137,7 @@ public final class UserRequestClassification {
                 || path.startsWith("/actuator/")
                 || path.startsWith("/webjars/")
                 || path.startsWith("/themes/")
+                || path.startsWith("/torg/flags/")
                 || path.startsWith("/js/")
                 || path.startsWith("/css/")
                 || path.startsWith("/images/")

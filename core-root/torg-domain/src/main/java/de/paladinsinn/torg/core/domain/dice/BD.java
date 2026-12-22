@@ -5,9 +5,11 @@
 
 package de.paladinsinn.torg.core.domain.dice;
 
+import lombok.NonNull;
+import lombok.RequiredArgsConstructor;
+
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.random.RandomGenerator;
 
 /**
@@ -16,21 +18,17 @@ import java.util.random.RandomGenerator;
  * @author klenkes74
  * @since 1.0.0
  */
+@RequiredArgsConstructor
 public class BD implements Die {
     private static final int SIDES = 6;
 
+    @NonNull
     private final RandomGenerator random;
 
     /** Creates the die with the default random generator. */
+    // Explicit constructor: overload that delegates with the default random generator; Lombok generates the full constructor.
     public BD() {
         this(RandomGenerator.getDefault());
-    }
-
-    /**
-     * @param random the source of randomness.
-     */
-    public BD(final RandomGenerator random) {
-        this.random = Objects.requireNonNull(random, "random");
     }
 
     @Override

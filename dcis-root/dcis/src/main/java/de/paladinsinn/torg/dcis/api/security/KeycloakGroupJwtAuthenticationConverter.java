@@ -9,6 +9,8 @@ import de.paladinsinn.torg.dcis.application.port.in.LoginIdentity;
 import de.paladinsinn.torg.dcis.security.BearerTokenProfileResolver;
 import de.paladinsinn.torg.dcis.security.KeycloakGroupAuthoritiesMapper;
 import de.paladinsinn.torg.dcis.security.UserProfileAuthority;
+import lombok.NonNull;
+import lombok.RequiredArgsConstructor;
 import org.springframework.core.convert.converter.Converter;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.core.GrantedAuthority;
@@ -36,6 +38,7 @@ import java.util.stream.Collectors;
  * come from the token only; the profile adds none, and no role is written to the identity provider. A token without
  * issuer or subject, or a profile that cannot be stored, leaves the request without a profile: it owns nothing.</p>
  */
+@RequiredArgsConstructor
 public final class KeycloakGroupJwtAuthenticationConverter implements Converter<Jwt, AbstractAuthenticationToken> {
     /** The claim holding the user name. */
     public static final String PRINCIPAL_CLAIM = "preferred_username";
@@ -45,39 +48,11 @@ public final class KeycloakGroupJwtAuthenticationConverter implements Converter<
     /** The claim holding the email address. */
     static final String EMAIL_CLAIM = "email";
 
+    /** Translates the Keycloak groups of the token into roles; strict or lenient as configured. */
+    @NonNull
     private final KeycloakGroupAuthoritiesMapper mapper;
+    /** Resolves the user profile of a token; {@code null} for requests without profile. */
     private final BearerTokenProfileResolver profiles;
-
-    /**
-     * The role groups are top-level groups ({@code /admin}).
-     *
-     * @param groupClaim the claim containing the Keycloak groups.
-     */
-    public KeycloakGroupJwtAuthenticationConverter(final String groupClaim) {
-        this(groupClaim, null);
-    }
-
-    /**
-     * A group named like a role of a user profile counts only at its exact path, as at the login of the UI (ADR-056).
-     *
-     * @param groupClaim      the claim containing the Keycloak groups.
-     * @param roleGroupParent the parent group of the role groups; {@code null} or blank for top-level groups.
-     */
-    public KeycloakGroupJwtAuthenticationConverter(final String groupClaim, final String roleGroupParent) {
-        this(groupClaim, roleGroupParent, null);
-    }
-
-    /**
-     * @param groupClaim      the claim containing the Keycloak groups.
-     * @param roleGroupParent the parent group of the role groups; {@code null} or blank for top-level groups.
-     * @param profiles        the resolver of the user profile of a token; {@code null} for requests without profile.
-     */
-    public KeycloakGroupJwtAuthenticationConverter(final String groupClaim, final String roleGroupParent,
-                                                   final BearerTokenProfileResolver profiles) {
-        this.mapper = new KeycloakGroupAuthoritiesMapper(Objects.requireNonNull(groupClaim, "groupClaim"),
-                roleGroupParent);
-        this.profiles = profiles;
-    }
 
     @Override
     public AbstractAuthenticationToken convert(final Jwt jwt) {

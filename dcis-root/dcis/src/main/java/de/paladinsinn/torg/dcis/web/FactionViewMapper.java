@@ -17,7 +17,9 @@ import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.Violation;
 import de.paladinsinn.torg.dcis.support.ViolationMessages;
 import de.paladinsinn.torg.dcis.support.Factions;
+import de.paladinsinn.torg.dcis.web.model.CommanderFactionsView;
 import de.paladinsinn.torg.dcis.web.model.CosmBadge;
+import de.paladinsinn.torg.dcis.web.model.FactionChoice;
 import de.paladinsinn.torg.dcis.web.model.ErrorView;
 import de.paladinsinn.torg.dcis.web.model.FactionDetailView;
 import de.paladinsinn.torg.dcis.web.model.FactionFormInput;
@@ -26,11 +28,13 @@ import de.paladinsinn.torg.dcis.web.model.FactionListView;
 import de.paladinsinn.torg.dcis.web.model.FactionRow;
 import de.paladinsinn.torg.dcis.web.model.Frame;
 import de.paladinsinn.torg.dcis.web.model.Option;
+import de.paladinsinn.torg.dcis.web.model.Paging;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.util.List;
+import java.util.Set;
 
 /**
  * Builds the view models of the faction pages (ADR-043). A faction is addressed by its slug in every URL of the pages;
@@ -56,6 +60,23 @@ public class FactionViewMapper {
         return key.equals(translated) ? faction.getName() : translated;
     }
 
+    /**
+     * @param all      the factions the viewer can see.
+     * @param chosen   the slugs of the factions the commander runs missions and notes to operatives for.
+     * @param editable whether the viewer may change the choice.
+     * @param url      the target of the form.
+     * @param version  the version of the profile.
+     * @return the choice of the commander factions; for a viewer who may not change it only the chosen factions.
+     */
+    public CommanderFactionsView commanderFactions(final List<Faction> all, final Set<String> chosen,
+                                                   final boolean editable, final String url, final Integer version) {
+        return new CommanderFactionsView(editable, url, version, all.stream()
+                .map(faction -> new FactionChoice(faction.getSlug(), name(faction), cosm(faction),
+                        chosen.contains(faction.getSlug())))
+                .filter(choice -> editable || choice.checked())
+                .toList());
+    }
+
     private CosmBadge cosm(final Faction faction) {
         return CosmBadge.of(faction.getCosm(), t.label("cosm", faction.getCosm()));
     }
@@ -70,11 +91,8 @@ public class FactionViewMapper {
                 .map(faction -> new FactionRow(frame.factionPageUrl(faction.getSlug()), faction.getSlug(),
                         name(faction), cosm(faction)))
                 .toList();
-        int pages = Math.max(page.totalPages(), 1);
-        int current = page.page() + 1;
-        return new FactionListView(frame, rows, current, pages, page.totalElements(),
-                current > 1 ? pageUrl(frame, current - 1) : null,
-                current < pages ? pageUrl(frame, current + 1) : null);
+        // Only ORGA and ADMIN create factions (ADR-043).
+        return new FactionListView(frame, rows, frame.privileged(), Paging.of(page, number -> pageUrl(frame, number)));
     }
 
     private static String pageUrl(final Frame frame, final int page) {

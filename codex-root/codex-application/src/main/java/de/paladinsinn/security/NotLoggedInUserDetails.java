@@ -6,6 +6,8 @@
 package de.paladinsinn.security;
 
 import de.paladinsinn.torg.codex.domain.access.OwnedProducts;
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import org.springframework.security.core.GrantedAuthority;
@@ -33,6 +35,7 @@ import java.util.List;
  * <p>Use the pre-built singleton {@link #INSTANCE} wherever this principal is needed.</p>
  */
 @NullMarked
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class NotLoggedInUserDetails implements UserDetails, DriveThruPublicationOwner {
 
     /** Display name shown for unauthenticated users. */
@@ -51,10 +54,6 @@ public final class NotLoggedInUserDetails implements UserDetails, DriveThruPubli
             List.of(new SimpleGrantedAuthority("ROLE_" + FREE_PRODUCT_ID));
 
     private static final List<String> OWNED_CODEX_IDS = List.of(FREE_PRODUCT_ID);
-
-    /** Use {@link #INSTANCE} instead. */
-    private NotLoggedInUserDetails() {
-    }
 
     // -------------------------------------------------------------------------
     // UserDetails

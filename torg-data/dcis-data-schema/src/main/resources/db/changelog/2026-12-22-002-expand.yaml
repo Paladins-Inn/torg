@@ -1,0 +1,27 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Title images (ADR-042): a mission, a report, and a note to operatives get an optional title image, like the portrait of
+# an operative. The column holds an uploaded image of the shared image function (/images/<uuid>) or an external https
+# URL of at most 500 characters; the use cases validate the form. Expand step only: three nullable columns, nothing else
+# changes (ADR-004, ADR-011).
+# Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-22-002-expand
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: dcis-data-schema-2.0.1
+      comment: Adds the optional title image to missions, reports, and notes to operatives (ADR-042).
+      changes:
+        - addColumn:
+            tableName: dcis_mission
+            columns:
+              - column: {name: image_url, type: varchar(500), remarks: "The title image: an uploaded image (/images/<uuid>) or an https URL; NULL if none."}
+        - addColumn:
+            tableName: dcis_report
+            columns:
+              - column: {name: image_url, type: varchar(500), remarks: "The title image: an uploaded image (/images/<uuid>) or an https URL; NULL if none."}
+        - addColumn:
+            tableName: dcis_note_to_operatives
+            columns:
+              - column: {name: image_url, type: varchar(500), remarks: "The title image: an uploaded image (/images/<uuid>) or an https URL; NULL if none."}

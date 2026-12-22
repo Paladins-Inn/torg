@@ -68,7 +68,35 @@ drift apart, and so would the templates that show an article.
   copies the source from the module and does not unpack the JAR, because Maven cannot unpack a reactor artifact before
   the phase `package`.
 . **Views are observable per application.** `ArticleViewObserver` stays a port. The Torg Codex keeps its counter
-  `torg.codex.article.views` ({adr-045}); the DCIS reports no views at first.
+  `torg.codex.article.views` ({adr-045}), and the DCIS counts them as `torg.dcis.article.views`; both tag the counter
+  with the slug and record no caller.
+. **Shared articles.** An article that holds for all applications lives once in `torg-content`, in its directory
+  `articles/`, and the applications find it through `classpath*:articles/*.md` like their own files. The privacy
+  policy `data-protection` and the terms of service `terms-of-service` of the Torg Platform, which name all services,
+  are such articles. They exist as the German file `<slug>.de.md`, the binding version, and the English translation
+  `<slug>.md`, which says that it is provided for convenience only. An application MUST NOT define an article with
+  the slug of a shared article; the duplicate check stops the start.
+. **Language selection.** The article page shows the flags of the available languages at the right edge of the
+  title line if the article exists in more than one language. `ArticleQuery.languagesOf(slug)` lists the languages.
+  The flags (United Kingdom for English, Germany, Spain, and France) are SVG files of `torg-content` below
+  `/torg/flags/`; a language without a flag shows its name. An entry links the page with the request parameter `lang`,
+  the switch that {adr-044} defines (parameter, then the cookie `TORG_LANG`, then `Accept-Language`). The language is
+  no part of the path. The application passes the entries (`ArticleLanguage`) and the label to the fragment. The head
+  of the page carries a `<link rel="alternate" hreflang="...">` for each language and `x-default` for English
+  (`torg/articles/alternates.jte`). If the article has no variant in the requested language, the page shows the
+  English text with a note.
+. **The changelog is an article.** The changelog of an application is its article `changelog`, and release-please
+  writes it. The file `articles/changelog.md` of the application starts with the front matter and an introduction, and
+  `changelog-path` in `release-please-config.json` points release-please to it ({adr-048}). Nobody edits the entries by
+  hand. The application shows the page at `/articles/changelog` and links it in the footer. The text is English like
+  the commit messages. A new application, such as Torgen, does the same. The build needs no copy step.
+. **One pager.** `torg-content` also ships the fragment `torg/paging/pager.jte`, with the same template source
+  and copy step as the article fragment. It has the markup of the catalog pager of the Torg Codex: a summary, the
+  Bootstrap pagination component (first, previous, a window of page numbers, next, and last, with `aria-label` and
+  `aria-current`), and an optional page-size form. The texts, the URLs, the HTMX attributes (target, swap, and push
+  URL), and the page sizes are parameters of JDK types, so every application calls it with its own view model. The
+  page-size form shows only when the caller passes page sizes. Both applications use it: the Torg Codex for its catalog
+  tables, with its page-size selector, and the DCIS for all lists and tab fragments, with a fixed page size.
 . **Dependency rules.** `torg-content` MUST NOT depend on any `codex*` or `dcis-*` module. The applications MUST NOT
   copy the shared code or the shared template source; the build step above is no copy in the repository.
 
@@ -90,6 +118,17 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-22
+| The shared pager takes the markup of the catalog pager of the Torg Codex with an optional page-size form, and the
+Torg Codex uses it as well as the DCIS.
+| 2026-12-22
+| `torg-content` ships the shared pager fragment `torg/paging/pager.jte`.
+| 2026-12-22
+| The DCIS counts the article views like the Torg Codex.
+| 2026-12-22
+| Shared articles in `torg-content` and the flags for the language of the article page.
+| 2026-12-22
+| The changelog of an application is an article that release-please writes.
 | 2026-12-21
 | Decision accepted.
 | 2026-12-21

@@ -18,6 +18,7 @@ public class IdentityProviderUnavailableException extends RuntimeException {
     /**
      * @param message the reason, without personal data.
      */
+    // Explicit constructor: it computes the message and passes it to super(...), which Lombok cannot express.
     public IdentityProviderUnavailableException(final String message) {
         super(message);
     }
@@ -26,6 +27,7 @@ public class IdentityProviderUnavailableException extends RuntimeException {
      * @param message the reason, without personal data.
      * @param cause   the failure of the call.
      */
+    // Explicit constructor: it computes the message and passes it to super(...), which Lombok cannot express.
     public IdentityProviderUnavailableException(final String message, final Throwable cause) {
         super(message, cause);
     }

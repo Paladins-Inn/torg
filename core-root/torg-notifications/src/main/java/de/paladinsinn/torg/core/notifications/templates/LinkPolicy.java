@@ -19,6 +19,7 @@ public final class LinkPolicy {
     private final Set<String> hosts;
 
     /** @param hosts the allowed hosts; empty allows every {@code https} host */
+    // Explicit constructor: the hosts are normalised to lower case and copied, which Lombok cannot express.
     public LinkPolicy(Set<String> hosts) {
         this.hosts = hosts.stream().map(host -> host.toLowerCase(Locale.ROOT)).collect(Collectors.toUnmodifiableSet());
     }

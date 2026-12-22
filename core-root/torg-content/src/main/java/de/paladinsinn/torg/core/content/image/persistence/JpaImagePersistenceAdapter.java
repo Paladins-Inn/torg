@@ -7,6 +7,7 @@ package de.paladinsinn.torg.core.content.image.persistence;
 
 import de.paladinsinn.torg.core.application.image.ImagePersistencePort;
 import de.paladinsinn.torg.core.domain.image.Image;
+import lombok.RequiredArgsConstructor;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
@@ -14,14 +15,10 @@ import java.util.UUID;
 
 /** Driven adapter storing images through JPA. */
 @Transactional
+@RequiredArgsConstructor
 public class JpaImagePersistenceAdapter implements ImagePersistencePort {
     private final ImageEntityRepository repository;
     private final ImageEntityMapper mapper;
-
-    public JpaImagePersistenceAdapter(ImageEntityRepository repository, ImageEntityMapper mapper) {
-        this.repository = repository;
-        this.mapper = mapper;
-    }
 
     @Override
     public Image save(Image image) {

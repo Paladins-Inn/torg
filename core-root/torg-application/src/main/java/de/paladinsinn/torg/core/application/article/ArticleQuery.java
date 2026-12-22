@@ -77,4 +77,13 @@ public interface ArticleQuery {
      * @return the article, or empty if none has this slug
      */
     Optional<Article> viewBySlug(String slug, Locale language);
+
+    /**
+     * Lists the languages in which an article exists: English, the default, first, then the variants sorted by
+     * language code (ADR-054).
+     *
+     * @param slug the slug, i.e. the file name without extension and language
+     * @return the languages of the article, empty if no article has this slug
+     */
+    List<Locale> languagesOf(String slug);
 }

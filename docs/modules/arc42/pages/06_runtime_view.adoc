@@ -371,9 +371,9 @@ that is too long for one embed ends with _… and N more in the web reader._
 == DCIS Login with Role Synchronisation
 
 Every login of the DCIS web UI creates the user profile of a new user or synchronises the profile of a known user
-({adr-056}). Keycloak leads the roles: the profile takes the roles of the token plus the base role `HANDLER`, and the
-session gets the authorities of the token plus `ROLE_HANDLER`. The login writes no role to Keycloak, except the
-missing group `handler`. The session carries the ID of the user profile, which decides the ownership of the data of
+({adr-056}). Keycloak leads the roles: the profile takes the roles of the token, and the session gets the authorities
+of the token plus the roles of the profile. Only the login that creates a profile adds `HANDLER` and asks Keycloak for
+the missing group `handler`; the login writes no other role to Keycloak. The session carries the ID of the user profile, which decides the ownership of the data of
 the user. Bearer tokens of the REST API take the path of the section <<runtime-dcis-api-profile>>.
 
 .Sequence of the DCIS Login with Profile Synchronisation
@@ -470,7 +470,7 @@ participant "UserProfile\nPersistencePort" as persistence
 admin -> browser : selects the roles and saves
 browser -> controller : POST /user-profile/<id>/roles (CSRF token)
 controller -> service : changeRoles(id, roles, version, history entry, caller)
-service -> service : checks ADMIN, version, base role,\nown ADMIN role
+service -> service : checks the role policy, version,\nown ADMIN role
 service -> adapter : replaceRoles(subject, roles)
 adapter -> keycloak : token request (client credentials)
 adapter -> keycloak : GET /admin/realms/<realm>/users/<id>/groups

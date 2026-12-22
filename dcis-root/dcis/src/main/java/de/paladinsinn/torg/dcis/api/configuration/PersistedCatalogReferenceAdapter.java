@@ -8,30 +8,25 @@ package de.paladinsinn.torg.dcis.api.configuration;
 import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
 import de.paladinsinn.torg.dcis.application.port.out.FactionPersistencePort;
 import de.paladinsinn.torg.dcis.domain.model.Faction;
+import lombok.NonNull;
+import lombok.RequiredArgsConstructor;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.Objects;
 
 /**
  * The reference lists of the DCIS: the factions (tenants) come from the table {@code dcis_faction} (ADR-043), the cosms
  * from the configuration ({@link CatalogProperties}). A deleted faction is no longer known.
  */
+@RequiredArgsConstructor
 public class PersistedCatalogReferenceAdapter implements CatalogReferencePort {
+    @NonNull
     private final FactionPersistencePort factions;
+    @NonNull
     private final CatalogProperties properties;
-
-    /**
-     * @param factions   the persistence of the factions.
-     * @param properties the configured cosms.
-     */
-    public PersistedCatalogReferenceAdapter(final FactionPersistencePort factions, final CatalogProperties properties) {
-        this.factions = Objects.requireNonNull(factions, "factions");
-        this.properties = Objects.requireNonNull(properties, "properties");
-    }
 
     @Override
     public List<String> factions() {

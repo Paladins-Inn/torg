@@ -18,6 +18,8 @@ import de.paladinsinn.torg.dcis.domain.model.OperativeReportDebrief;
 import de.paladinsinn.torg.dcis.domain.model.ParticipationStatus;
 import de.paladinsinn.torg.dcis.domain.model.Report;
 import de.paladinsinn.torg.dcis.domain.model.ReportSuccess;
+import de.paladinsinn.torg.dcis.web.model.RelatedTileView;
+import de.paladinsinn.torg.dcis.web.model.MissionTileView;
 import de.paladinsinn.torg.dcis.web.model.Frame;
 import de.paladinsinn.torg.dcis.web.model.Option;
 import gg.jte.ContentType;
@@ -109,7 +111,7 @@ class ReportsTemplatesTest {
                 .contains("Held &lt;b&gt;the&lt;/b&gt; line.").doesNotContain("Held <b>the</b> line.")
                 .contains("Oops &lt;b&gt;").contains("Free &lt;i&gt;one&lt;/i&gt;")
                 .contains("Rumour &lt;b&gt;").contains("dcis-participant-tile")
-                .contains("href=\"/ctx/commander/" + COMMANDER_ID + "\"");
+                .contains("href=\"/ctx/user-profile/" + COMMANDER_ID + "?tab=briefings\"");
     }
 
     @Test
@@ -185,9 +187,9 @@ class ReportsTemplatesTest {
                 List.of(operative(FOREIGN_ID, "Taken", false)), Set.of(), List.of()));
 
         assertThat(withCommander).contains("Raid &lt;b&gt;").contains("Own &lt;i&gt;").contains("Oops")
-                .contains("href=\"/ctx/commander/" + COMMANDER_ID + "\"").contains("name=\"operative\"");
+                .contains("href=\"/ctx/user-profile/" + COMMANDER_ID + "?tab=briefings\"").contains("name=\"operative\"");
         assertThat(bare).contains("/team/" + FOREIGN_ID + "/unregister").doesNotContain("name=\"operative\"")
-                .doesNotContain("/commander/" + COMMANDER_ID);
+                .doesNotContain("/user-profile/" + COMMANDER_ID);
     }
 
     @Test
@@ -240,4 +242,44 @@ class ReportsTemplatesTest {
     }
 
     private static final java.util.UUID UUID_OTHER = java.util.UUID.fromString("66666666-6666-4666-8666-666666666666");
+
+    @Test
+    void theReportFormShowsTheNoteTileAndReloadsItAfterTheDateReloadedTheNotes() {
+        StringOutput output = new StringOutput();
+        engine.render("dcis/pages/reportForm.jte", Map.<String, Object>of(
+                "view", reports.form(frame(true), null, null, List.of(note()), COMMANDER, "Cora Commander", List.of()),
+                RelatedTileView.ATTRIBUTE, new RelatedTileView(t, null, notes.tile("/ctx", note()))), output);
+        String html = output.toString();
+
+        // the date reloads the notes, the select and the reload of the options reload the tile beside the fields
+        assertThat(html).contains("hx-get=\"/ctx/reports/note-options")
+                .contains("hx-get=\"/ctx/reports/note-tile\"")
+                .contains("hx-trigger=\"change, htmx:after:swap from:#f-date\"")
+                .contains("id=\"dcis-related-tile\"")
+                .contains("dcis-note-tile")
+                .contains("enctype=\"multipart/form-data\"")
+                .contains("name=\"imageFile\"")
+                // the faction of a new report is the selected one, shown as text
+                .doesNotContain("name=\"factionSlug\"");
+        assertThat(render("dcis/pages/reportForm.jte", reports.form(frame(true), null, null, List.of(),
+                COMMANDER, "Cora Commander", List.of()))).doesNotContain("dcis-note-tile");
+    }
+
+    @Test
+    void theRelatedTileFragmentShowsTheMissionTheNoteOrNothing() {
+        MissionTileView mission = new MissionTileView("/ctx/missions/m", "SYN Mission", "/ctx/images/x", "start",
+                true, "Delphi Council", false);
+
+        assertThat(renderRelated(new RelatedTileView(t, mission, null))).contains("dcis-mission-tile")
+                .contains("href=\"/ctx/missions/m\"").contains("src=\"/ctx/images/x\"");
+        assertThat(renderRelated(new RelatedTileView(t, null, notes.tile("/ctx", note())))).contains("dcis-note-tile");
+        assertThat(renderRelated(new RelatedTileView(t, null, null)).isBlank()).isTrue();
+    }
+
+    private String renderRelated(final RelatedTileView related) {
+        StringOutput output = new StringOutput();
+        engine.render("dcis/fragments/relatedTile.jte", Map.<String, Object>of(RelatedTileView.ATTRIBUTE, related),
+                output);
+        return output.toString();
+    }
 }

@@ -25,6 +25,7 @@ import de.paladinsinn.torg.codex.domain.catalog.DetailSectionDescriptor.Prose;
 import de.paladinsinn.torg.codex.domain.catalog.DetailSectionDescriptor.ProseMap;
 import de.paladinsinn.torg.codex.domain.deck.DeckType;
 import de.paladinsinn.torg.codex.domain.markup.Censor;
+import de.paladinsinn.torg.core.content.article.ArticleLanguage;
 import de.paladinsinn.torg.core.domain.article.Article;
 import de.paladinsinn.torg.codex.domain.markup.EntityType;
 import de.paladinsinn.torg.codex.domain.model.CatalogEntry;
@@ -382,12 +383,19 @@ public class CodexViewMapper {
      * every catalog text.
      *
      * @param article        the article
+     * @param languages      the languages of the article for the language selection
+     * @param requested      the language that the reader asked for
      * @param authentication the current authentication
-     * @return the article page model
+     * @return the article page model; it carries a note if the article has no variant in the requested language
      */
-    public ArticleViewModel toArticleViewModel(final Article article, final Authentication authentication) {
+    public ArticleViewModel toArticleViewModel(final Article article, final List<ArticleLanguage> languages,
+            final Locale requested, final Authentication authentication) {
+        String notice = ArticleLanguage.differs(article.language(), requested)
+                ? "This article is not available in " + requested.getDisplayLanguage(Locale.ENGLISH)
+                        + ". It is shown in " + article.language().getDisplayLanguage(Locale.ENGLISH) + " instead."
+                : null;
         return new ArticleViewModel(toNavContext(null, authentication), article.title(),
-                new SanitizedHtml(censorFactory.create().apply(article.text())));
+                new SanitizedHtml(censorFactory.create().apply(article.text())), languages, notice);
     }
 
     public NotFoundViewModel toNotFoundViewModel(

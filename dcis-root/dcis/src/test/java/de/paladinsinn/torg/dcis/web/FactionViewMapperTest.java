@@ -120,20 +120,20 @@ class FactionViewMapperTest {
                         CosmBadge.of("tharkold", "Tharkold")),
                 new FactionRow("/ctx/factions/invented-order", "invented-order", "Invented Order",
                         CosmBadge.of("tharkold", "Tharkold")));
-        assertThat(first.page()).isEqualTo(1);
-        assertThat(first.pages()).isEqualTo(3);
-        assertThat(first.total()).isEqualTo(5);
-        assertThat(first.previousUrl()).isNull();
-        assertThat(first.nextUrl()).isEqualTo("/ctx/factions?page=2");
+        assertThat(first.paging().page()).isEqualTo(1);
+        assertThat(first.paging().pages()).isEqualTo(3);
+        assertThat(first.paging().total()).isEqualTo(5);
+        assertThat(first.paging().previousUrl()).isNull();
+        assertThat(first.paging().nextUrl()).isEqualTo("/ctx/factions?page=2");
         assertThat(first.frame()).isSameAs(frame);
 
         FactionListView last = mapper.list(frame, new Page<>(factions, 2, 2, 5));
-        assertThat(last.previousUrl()).isEqualTo("/ctx/factions?page=2");
-        assertThat(last.nextUrl()).isNull();
+        assertThat(last.paging().previousUrl()).isEqualTo("/ctx/factions?page=2");
+        assertThat(last.paging().nextUrl()).isNull();
 
         FactionListView empty = mapper.list(frame, new Page<>(List.of(), 0, 2, 0));
         assertThat(empty.rows()).isEmpty();
-        assertThat(empty.pages()).isEqualTo(1);
+        assertThat(empty.paging().pages()).isEqualTo(1);
     }
 
     @Test
@@ -261,5 +261,33 @@ class FactionViewMapperTest {
         assertThat(view.title()).isEqualTo("error.not-found.title");
         assertThat(view.text()).isEqualTo("factions.error.not-found");
         assertThat(view.backUrl()).isEqualTo("/ctx/factions");
+    }
+
+    @Test
+    void theCommanderFactionsOfAViewerWhoMayChangeThemOfferEveryFaction() {
+        var chosen = faction("syn-alpha", "Syn Alpha");
+        var other = faction("syn-beta", "Syn Beta");
+
+        var view = mapper.commanderFactions(java.util.List.of(chosen, other), java.util.Set.of("syn-alpha"), true,
+                "/ctx/user-profile/x/commander-factions", 4);
+
+        assertThat(view.editable()).isTrue();
+        assertThat(view.version()).isEqualTo(4);
+        assertThat(view.url()).isEqualTo("/ctx/user-profile/x/commander-factions");
+        assertThat(view.choices()).extracting(c -> c.slug(), c -> c.checked())
+                .containsExactly(org.assertj.core.groups.Tuple.tuple("syn-alpha", true),
+                        org.assertj.core.groups.Tuple.tuple("syn-beta", false));
+    }
+
+    @Test
+    void theCommanderFactionsOfAnyoneElseListOnlyTheChosenOnes() {
+        var view = mapper.commanderFactions(java.util.List.of(faction("syn-alpha", "Syn Alpha"),
+                faction("syn-beta", "Syn Beta")), java.util.Set.of("syn-beta"), false, "/x", 1);
+
+        assertThat(view.editable()).isFalse();
+        assertThat(view.choices()).singleElement().satisfies(choice -> {
+            assertThat(choice.slug()).isEqualTo("syn-beta");
+            assertThat(choice.cosm().label()).isNotBlank();
+        });
     }
 }

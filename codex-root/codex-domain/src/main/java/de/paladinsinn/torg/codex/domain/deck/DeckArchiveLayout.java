@@ -16,6 +16,7 @@ package de.paladinsinn.torg.codex.domain.deck;
  */
 public final class DeckArchiveLayout {
 
+    // Explicit constructor: Checkstyle (HideUtilityClassConstructor) requires a declared private constructor in a utility class.
     private DeckArchiveLayout() {
     }
 

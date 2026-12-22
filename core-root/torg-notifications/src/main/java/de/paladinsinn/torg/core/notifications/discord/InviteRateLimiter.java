@@ -5,6 +5,8 @@
 
 package de.paladinsinn.torg.core.notifications.discord;
 
+import lombok.RequiredArgsConstructor;
+
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -14,21 +16,12 @@ import java.util.HashMap;
 import java.util.Map;
 
 /** A sliding window of invitations per tenant and caller, held in memory. */
+@RequiredArgsConstructor
 public class InviteRateLimiter {
     private final int maxInvites;
     private final Duration window;
     private final Clock clock;
     private final Map<String, Deque<Instant>> history = new HashMap<>();
-
-    /**
-     * @param maxInvites the invitations a caller MAY create within the window
-     * @param window     the length of the window
-     */
-    public InviteRateLimiter(int maxInvites, Duration window, Clock clock) {
-        this.maxInvites = maxInvites;
-        this.window = window;
-        this.clock = clock;
-    }
 
     /** @throws InviteLimitExceededException if the caller reached the limit */
     public synchronized void acquire(String tenant, String callerId) {

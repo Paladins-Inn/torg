@@ -15,4 +15,10 @@ import java.util.UUID;
  * Spring Data repository of the reports; the searches use {@link CampaignSpecifications}.
  */
 public interface ReportRepository extends JpaRepository<Report, UUID>, JpaSpecificationExecutor<Report> {
+    /**
+     * @param url an image url.
+     * @return {@code true} if a stored entry, deleted or not, uses the url as its image, in any case of the letters,
+     *         so that an older spelling of an uploaded image counts as well (ADR-042).
+     */
+    boolean existsByImageUrlIgnoreCase(String url);
 }

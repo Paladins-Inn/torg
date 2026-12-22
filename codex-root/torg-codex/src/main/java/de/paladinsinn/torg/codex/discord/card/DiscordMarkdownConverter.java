@@ -33,6 +33,7 @@ public final class DiscordMarkdownConverter {
     /**
      * @param publicBaseUrl base URL of the web reader without trailing slash, used for site-relative links
      */
+    // Explicit constructor: the base URL is normalised while it is stored, which Lombok cannot express.
     public DiscordMarkdownConverter(final String publicBaseUrl) {
         this.publicBaseUrl = publicBaseUrl == null ? "" : publicBaseUrl.strip();
         MutableDataSet options = new MutableDataSet();

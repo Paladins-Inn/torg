@@ -44,7 +44,9 @@ A short name or description of the normal role of the operative in the teams he 
 | Portrait |
 | Image
 | Portrait of the operative.
-A reference of an image file.
+A reference of an image file: an uploaded image `/images/<uuid>`, stored with the UUID in lower case, or an external
+`https://` URL ({adr-042}).
+A replaced or removed upload is deleted only if no other data object uses it.
 
 | XP | {mand}
 | Positive Integer

@@ -81,24 +81,13 @@
         </div>
             </div>
             <div class="col-12 col-lg-5">
-                <div class="dcis-portrait dcis-portrait-large mb-3">
-                    @if(view.portraitSrc() != null)
-                        <img src="${view.portraitSrc()}" alt="${t.text("portrait.alt", view.name())}" referrerpolicy="no-referrer">
-                    @else
-                        <i class="bi bi-person-badge" aria-hidden="true"></i>
-                    @endif
-                </div>
-                <div class="mb-3">
-                    <label class="form-label" for="f-portrait-file"><i class="bi bi-upload me-1"></i>${t.text("portrait.upload")}</label>
-                    <input class="form-control" id="f-portrait-file" name="portraitFile" type="file"
-                           accept="image/png,image/jpeg,image/webp" aria-describedby="f-portrait-help">
-                    <div class="form-text" id="f-portrait-help">${t.text("portrait.upload.hint")}</div>
-                </div>
-                <div class="mb-3">
-                    <label class="form-label" for="f-portrait-url">${t.text("portrait.url")}</label>
-                    <input class="form-control" id="f-portrait-url" name="portraitUrl" type="text" value="${view.portraitUrl()}"
-                           placeholder="https://">
-                </div>
+                @template.dcis.fragments.imageField(id = "f-portrait", fileName = "portraitFile", urlName = "portraitUrl",
+                    removeName = "portraitRemove", url = view.portraitUrl(), src = view.portraitSrc(),
+                    alt = t.text("portrait.alt", view.name()), uploadLabel = t.text("portrait.upload"),
+                    uploadHint = t.text("portrait.upload.hint"), urlLabel = t.text("portrait.url"),
+                    removeLabel = t.text("portrait.remove"), icon = "bi-person-badge",
+                    previewClass = "dcis-portrait dcis-portrait-large",
+                    error = view.errors().contains(t.text("error.image-invalid")) ? t.text("error.image-invalid") : null)
             </div>
         </div>
 

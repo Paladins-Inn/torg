@@ -36,6 +36,7 @@ public final class ArticleRenderer {
     private final HtmlRenderer renderer;
 
     /** Creates the renderer. */
+    // Explicit constructor: the parser and renderer are built from their configuration, which Lombok cannot express.
     public ArticleRenderer() {
         var options = new MutableDataSet().setFrom(ParserEmulationProfile.COMMONMARK);
         this.parser = Parser.builder(options).build();

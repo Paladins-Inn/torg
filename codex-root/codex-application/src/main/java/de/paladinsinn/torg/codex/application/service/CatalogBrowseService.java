@@ -98,12 +98,14 @@ public final class CatalogBrowseService implements CatalogBrowseQuery {
     private final DeckCatalogQuery deckCatalogQuery;
     private final EntryTagPort entryTags;
 
+    // Explicit constructor: it supplies an empty deck query as default, which Lombok cannot express.
     public CatalogBrowseService(
             final List<AreaSource> areaSources,
             final CatalogUsageObserver usageObserver) {
         this(areaSources, usageObserver, NO_DECKS);
     }
 
+    // Explicit constructor: it supplies no entry tags as default, which Lombok cannot express.
     public CatalogBrowseService(
             final List<AreaSource> areaSources,
             final CatalogUsageObserver usageObserver,
@@ -112,6 +114,8 @@ public final class CatalogBrowseService implements CatalogBrowseQuery {
     }
 
     /**
+     * <p>Explicit constructor: it indexes the area sources by area, which Lombok cannot express.
+     *
      * @param areaSources      the readable areas
      * @param usageObserver    usage telemetry
      * @param deckCatalogQuery card decks (ADR-032)

@@ -42,6 +42,7 @@ public class RedisSessionSource implements ActiveSessionSource {
     private SessionCounts snapshot = SessionCounts.EMPTY;
     private Instant refreshedAt;
 
+    // Explicit constructor: the serializer is created from the class loader parameter, which is no field.
     public RedisSessionSource(final RedisConnectionFactory connectionFactory, final Clock clock,
                               final Duration refreshInterval, final ClassLoader classLoader) {
         this.connectionFactory = connectionFactory;

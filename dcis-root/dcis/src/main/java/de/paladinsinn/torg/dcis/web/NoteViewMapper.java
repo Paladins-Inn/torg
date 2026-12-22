@@ -24,12 +24,14 @@ import de.paladinsinn.torg.dcis.web.model.NoteFormView;
 import de.paladinsinn.torg.dcis.web.model.NoteListView;
 import de.paladinsinn.torg.dcis.web.model.NoteTile;
 import de.paladinsinn.torg.dcis.web.model.Option;
+import de.paladinsinn.torg.dcis.web.model.Paging;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.util.List;
 import java.util.function.UnaryOperator;
+import de.paladinsinn.torg.dcis.support.PortraitUrls;
 
 /**
  * Builds the view models of the pages of the notes to operatives. Every visible text is translated here or in the
@@ -58,7 +60,8 @@ public class NoteViewMapper {
                 factionNames(note),
                 t.date(note.getPublishDate()),
                 t.date(note.getStart()) + " – " + t.date(note.getEnd()),
-                note.isDeleted());
+                note.isDeleted(),
+                PortraitUrls.resolve(note.getImageUrl(), ctx));
     }
 
     /**
@@ -71,15 +74,11 @@ public class NoteViewMapper {
     public NoteListView list(final Frame frame, final NoteToOperativesFilter filter, final OperativeCaller caller,
                              final Page<NoteToOperatives> page) {
         String list = frame.ctx() + NotePagesController.LIST;
-        int pages = Math.max(page.totalPages(), 1);
-        int current = page.page() + 1;
         return new NoteListView(frame, filter.text(), filter.includeDeleted(),
                 DeletedEntries.mayInclude(caller),
                 NoteToOperativesVisibility.canManage(caller), list + "/new", list,
-                page.content().stream().map(note -> tile(frame.ctx(), note)).toList(), current, pages,
-                page.totalElements(),
-                current > 1 ? pageUrl(list, filter, current - 1) : null,
-                current < pages ? pageUrl(list, filter, current + 1) : null);
+                page.content().stream().map(note -> tile(frame.ctx(), note)).toList(),
+                Paging.of(page, number -> pageUrl(list, filter, number)));
     }
 
     private static String pageUrl(final String list, final NoteToOperativesFilter filter, final int page) {
@@ -116,7 +115,7 @@ public class NoteViewMapper {
                 String.valueOf(note.getPeriod()), t.date(note.getCreated()), t.date(note.getModified()),
                 note.isDeleted() ? t.date(note.getDeleted()) : null, manage, errors, assignable, base + "/edit",
                 base + "/delete", base + "/restore", base + "/factions", base + "/history", base + "/reports",
-                frame.ctx() + NotePagesController.LIST);
+                frame.ctx() + NotePagesController.LIST, PortraitUrls.resolve(note.getImageUrl(), frame.ctx()));
     }
 
     /**
@@ -146,7 +145,9 @@ public class NoteViewMapper {
                 create || stored.getVersion() == null ? null : stored.getVersion().toString(),
                 values.name(), options, values.description(), values.internalNote(), values.publishDate(),
                 values.start(), values.period(), historyEntry,
-                create ? null : list + "/" + stored.getId() + "/history", errors);
+                create ? null : list + "/" + stored.getId() + "/history", errors,
+                input != null ? input.imageUrl() : source.getImageUrl(),
+                create ? null : PortraitUrls.resolve(stored.getImageUrl(), frame.ctx()));
     }
 
     private NoteFormInput inputOf(final NoteToOperatives note) {

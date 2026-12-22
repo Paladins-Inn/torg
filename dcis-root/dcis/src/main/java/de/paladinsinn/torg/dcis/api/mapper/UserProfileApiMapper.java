@@ -112,7 +112,7 @@ public interface UserProfileApiMapper {
 
     /**
      * @param names the role names of a request; {@code null} for none.
-     * @return the roles; {@code null} for {@code null}, so that the use case reports the missing base role.
+     * @return the roles; {@code null} for {@code null}, so that the use case reports the missing roles.
      * @throws IllegalArgumentException if a name names no role (answered with 400).
      */
     default Set<UserRole> toRoles(final List<String> names) {

@@ -8,6 +8,7 @@ package de.paladinsinn.torg.core.i18n;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
 import org.springframework.web.servlet.LocaleResolver;
@@ -21,15 +22,12 @@ import java.util.Optional;
  * creates a session, so anonymous browsing stays session-free. {@link #setLocale} remembers the choice in a cookie
  * and makes it visible to the rest of the current request.
  */
+@RequiredArgsConstructor
 public class TorgLocaleResolver implements LocaleResolver {
     static final String REQUEST_ATTRIBUTE = TorgLocaleResolver.class.getName() + ".LOCALE";
     private static final Duration COOKIE_MAX_AGE = Duration.ofDays(365);
 
     private final TorgI18nProperties properties;
-
-    public TorgLocaleResolver(TorgI18nProperties properties) {
-        this.properties = properties;
-    }
 
     @Override
     public Locale resolveLocale(HttpServletRequest request) {

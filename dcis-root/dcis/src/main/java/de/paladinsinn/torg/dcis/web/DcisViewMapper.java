@@ -32,6 +32,8 @@ import de.paladinsinn.torg.dcis.web.model.HistoryRow;
 import de.paladinsinn.torg.dcis.web.model.HistoryView;
 import de.paladinsinn.torg.dcis.web.model.ListView;
 import de.paladinsinn.torg.dcis.web.model.Option;
+import de.paladinsinn.torg.dcis.web.model.OperativeTilesView;
+import de.paladinsinn.torg.dcis.web.model.Paging;
 import de.paladinsinn.torg.dcis.web.model.OperativeFormInput;
 import de.paladinsinn.torg.dcis.web.model.Tile;
 import jakarta.servlet.http.HttpServletRequest;
@@ -106,22 +108,32 @@ public class DcisViewMapper {
         List<Option> clearances = Arrays.stream(ClearanceLevel.values())
                 .map(level -> new Option(level.getFullName(), clearanceLabel(level), level == filter.clearance()))
                 .toList();
-        List<Tile> tiles = page.content().stream()
-                .map(operative -> new Tile(
-                        frame.operativeUrl(operative.getId()),
-                        operative.getName(),
-                        PortraitUrls.resolve(operative.getPortraitUrl(), frame.ctx()),
-                        clearanceLabel(operative.getClearance()),
-                        CosmBadge.of(operative.getCosm(), t.label("cosm", operative.getCosm())),
-                        operative.getOccupation(),
-                        operative.isRetired()))
-                .toList();
-        int pages = Math.max(page.totalPages(), 1);
-        int current = page.page() + 1;
-        return new ListView(frame, filter.text(), cosms, clearances, filter.includeDeleted(), tiles, current, pages,
-                page.totalElements(),
-                current > 1 ? pageUrl(frame, filter, current - 1) : null,
-                current < pages ? pageUrl(frame, filter, current + 1) : null);
+        List<Tile> tiles = page.content().stream().map(operative -> tile(frame, operative)).toList();
+        // Every signed in user may register an operative in the selected faction (the handler of it).
+        return new ListView(frame, filter.text(), cosms, clearances, filter.includeDeleted(), frame.signedIn(), tiles,
+                Paging.of(page, number -> pageUrl(frame, filter, number)));
+    }
+
+    /**
+     * @param frame the layout data.
+     * @param url   the URL of the fragment, target of the paging.
+     * @param page  the operatives of the handler (zero based page).
+     * @return the tiles of the Handler tab of a user profile.
+     */
+    public OperativeTilesView handlerOperatives(final Frame frame, final String url, final Page<Operative> page) {
+        return new OperativeTilesView(t, page.content().stream().map(operative -> tile(frame, operative)).toList(),
+                Paging.of(page, number -> UriComponentsBuilder.fromPath(url).queryParam("page", number).toUriString()));
+    }
+
+    private Tile tile(final Frame frame, final Operative operative) {
+        return new Tile(
+                frame.operativeUrl(operative.getId()),
+                operative.getName(),
+                PortraitUrls.resolve(operative.getPortraitUrl(), frame.ctx()),
+                clearanceLabel(operative.getClearance()),
+                CosmBadge.of(operative.getCosm(), t.label("cosm", operative.getCosm())),
+                operative.getOccupation(),
+                operative.isRetired());
     }
 
     private String pageUrl(final Frame frame, final OperativeFilter filter,
@@ -258,12 +270,9 @@ public class DcisViewMapper {
                         entry.getCreatorName() == null ? NO_CREATOR : entry.getCreatorName(), entry.getData(),
                         entry.getDeleted() != null))
                 .toList();
-        int pages = Math.max(entries.totalPages(), 1);
-        int current = entries.page() + 1;
         return new HistoryView(t, url, caller.isAnonymous() ? null : CsrfViewModel.fromRequest(request), types,
-                includeDeleted, DeletedEntries.mayInclude(caller), rows, current, pages,
-                current > 1 ? historyUrl(url, filter, includeDeleted, current - 1) : null,
-                current < pages ? historyUrl(url, filter, includeDeleted, current + 1) : null,
+                includeDeleted, DeletedEntries.mayInclude(caller), rows,
+                Paging.of(entries, number -> historyUrl(url, filter, includeDeleted, number)),
                 addTypes.stream().map(type -> new Option(type.getSlug(), typeLabel(type), false)).toList(),
                 data, errors);
     }

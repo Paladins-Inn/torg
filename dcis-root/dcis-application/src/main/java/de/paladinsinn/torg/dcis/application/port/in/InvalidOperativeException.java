@@ -23,10 +23,12 @@ public class InvalidOperativeException extends RuntimeException {
     /**
      * @param violations the rule violations.
      */
+    // Explicit constructor: it computes the message and passes it to super(...), which Lombok cannot express.
     public InvalidOperativeException(final List<String> violations) {
         this(violations, List.of());
     }
 
+    // Explicit constructor: it computes the message and passes it to super(...), which Lombok cannot express.
     private InvalidOperativeException(final List<String> violations, final List<Violation> codes) {
         super("Data is invalid. errors=" + violations);
         this.violations = List.copyOf(violations);

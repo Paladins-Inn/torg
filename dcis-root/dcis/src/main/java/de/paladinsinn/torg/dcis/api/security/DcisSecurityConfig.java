@@ -67,7 +67,7 @@ public class DcisSecurityConfig {
             .toArray(String[]::new);
 
     /** Static resources of the UI and the images (portraits are public, ADR-042). */
-    static final String[] PUBLIC_RESOURCES = {"/images/**", "/webjars/**", "/themes/**", "/js/**", "/error"};
+    static final String[] PUBLIC_RESOURCES = {"/images/**", "/webjars/**", "/themes/**", "/torg/flags/**", "/js/**", "/error"};
 
     /** The faction select box of the UI (ADR-043): public and without CSRF token, the only such request. */
     static final String FACTION_SELECTION = "/faction";
@@ -105,19 +105,15 @@ public class DcisSecurityConfig {
     }
 
     /**
-     * @param groupClaim      the claim containing the Keycloak groups.
-     * @param roleGroupParent the parent group of the role groups; empty for top-level groups (ADR-056).
-     * @param profiles        the resolver of the user profiles of bearer tokens (ADR-056), if the user profiles are
-     *                        configured.
+     * @param mapper   the mapper translating Keycloak groups into roles.
+     * @param profiles the resolver of the user profiles of bearer tokens (ADR-056), if the user profiles are
+     *                 configured.
      * @return the converter translating bearer tokens into authentications.
      */
     @Bean
     public KeycloakGroupJwtAuthenticationConverter keycloakGroupJwtAuthenticationConverter(
-            @Value("${dcis.security.group-claim:" + KeycloakGroupAuthoritiesMapper.DEFAULT_GROUP_CLAIM + "}")
-            final String groupClaim,
-            @Value("${dcis.security.role-group-parent:}") final String roleGroupParent,
-            final ObjectProvider<BearerTokenProfileResolver> profiles) {
-        return new KeycloakGroupJwtAuthenticationConverter(groupClaim, roleGroupParent, profiles.getIfAvailable());
+            final KeycloakGroupAuthoritiesMapper mapper, final ObjectProvider<BearerTokenProfileResolver> profiles) {
+        return new KeycloakGroupJwtAuthenticationConverter(mapper, profiles.getIfAvailable());
     }
 
     /**

@@ -56,6 +56,7 @@ public final class DiscordCatalogService {
      * @param readOnlyTransaction read-only transaction template
      * @param ticker              time source of the autocomplete cache
      */
+    // Explicit constructor: the autocomplete cache is built from the ticker parameter, which is no field.
     public DiscordCatalogService(final CatalogBrowseQuery browseQuery, final DiscordCardMapper cardMapper,
                                  final DiscordSessionRegistry sessions,
                                  final TransactionOperations readOnlyTransaction, final Ticker ticker) {

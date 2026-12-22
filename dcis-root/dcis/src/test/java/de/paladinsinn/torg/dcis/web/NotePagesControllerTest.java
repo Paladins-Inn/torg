@@ -6,6 +6,7 @@
 package de.paladinsinn.torg.dcis.web;
 
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
+import de.paladinsinn.torg.core.application.image.ImageCommand;
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
 import de.paladinsinn.torg.dcis.application.port.in.ConcurrentChangeException;
@@ -82,7 +83,7 @@ class NotePagesControllerTest {
         var reports = new ReportViewMapper(t, ReportsWebFixtures.factions(), ReportsWebFixtures.properties(),
                 ReportsWebFixtures.history(), notes, new TileViewMapper(t));
         controller = new NotePagesController(query, command, callers, selection, views, notes, reports,
-                ReportsWebFixtures.properties(), t);
+                ReportsWebFixtures.properties(), t, new ImageFields(mock(ImageCommand.class), t));
         when(callers.from(authentication)).thenReturn(ORGA);
         when(selection.current(request)).thenReturn(HOME);
         when(views.frame(any(), any(), any())).thenReturn(frame);

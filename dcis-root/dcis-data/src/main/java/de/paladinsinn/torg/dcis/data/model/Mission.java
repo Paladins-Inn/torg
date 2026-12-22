@@ -75,6 +75,10 @@ public class Mission extends DcisEntity {
     @Column(name = "outstanding_success_criteria", length = 5000, nullable = false)
     private String outstandingSuccessCriteria;
 
+    /** The title image: an uploaded image ({@code /images/<uuid>}) or an external {@code https://} url (ADR-042). */
+    @Column(name = "image_url", length = 500)
+    private String imageUrl;
+
     /**
      * The history (audit log) of the mission (ADR-053). Read-only and never loaded with the mission: pages read the history in a
      * query of their own, and the history service writes the entries.

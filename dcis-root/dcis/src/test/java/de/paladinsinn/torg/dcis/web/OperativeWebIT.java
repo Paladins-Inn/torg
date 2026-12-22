@@ -452,7 +452,7 @@ class OperativeWebIT {
         mvc.perform(multipart(OPERATIVE + "new").file(notAnImage).with(login(alice, "PLAYER")).with(csrf()).param("faction", HOME)
                         .param("name", name))
                 .andExpect(status().isUnprocessableContent())
-                .andExpect(content().string(containsString("not a valid PNG, JPEG or WebP image")))
+                .andExpect(content().string(containsString("not a valid PNG, JPEG, or WebP image")))
                 .andExpect(content().string(containsString("value=\"" + name + "\"")));
         // an image that is stored, but then the data is rejected, leaves no image behind
         MockMultipartFile file = new MockMultipartFile("portraitFile", "portrait.png", "image/png", PNG);

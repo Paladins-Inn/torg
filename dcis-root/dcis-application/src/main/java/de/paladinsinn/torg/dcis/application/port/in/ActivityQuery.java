@@ -63,6 +63,38 @@ public interface ActivityQuery {
                                          PageRequest request, OperativeCaller caller);
 
     /**
+     * The briefings of {@link #activitiesOfCommander(String, UUID, boolean, PageRequest, OperativeCaller)} alone: the
+     * briefings for which the user profile is the commander, the latest date first.
+     *
+     * @param faction        the faction (tenant) slug.
+     * @param commander      the id of the user profile of the commander.
+     * @param includeDeleted whether deleted briefings are listed too.
+     * @param request        the requested page.
+     * @param caller         the reader; the commander themself or a manager.
+     * @return a page of the briefings of the commander in the faction.
+     * @throws UnknownFactionException        if the faction is not known.
+     * @throws OperativeAccessDeniedException if the caller is anonymous, or neither the commander nor a manager.
+     */
+    Page<Activity> briefingsOfCommander(String faction, UUID commander, boolean includeDeleted, PageRequest request,
+                                        OperativeCaller caller);
+
+    /**
+     * The reports of {@link #activitiesOfCommander(String, UUID, boolean, PageRequest, OperativeCaller)} alone: the
+     * reports for which the user profile is the commander, the latest date first.
+     *
+     * @param faction        the faction (tenant) slug.
+     * @param commander      the id of the user profile of the commander.
+     * @param includeDeleted whether deleted reports are listed too.
+     * @param request        the requested page.
+     * @param caller         the reader; the commander themself or a manager.
+     * @return a page of the reports of the commander in the faction.
+     * @throws UnknownFactionException        if the faction is not known.
+     * @throws OperativeAccessDeniedException if the caller is anonymous, or neither the commander nor a manager.
+     */
+    Page<Activity> reportsOfCommander(String faction, UUID commander, boolean includeDeleted, PageRequest request,
+                                      OperativeCaller caller);
+
+    /**
      * The name of a commander for the heading of the page of the commander. Only the commander themself and the
      * managers read it, like the activities of the commander; the name of the user profile is shown whether the
      * profile is publicly visible or not, because these readers see the commander of every briefing and report.

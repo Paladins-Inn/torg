@@ -49,6 +49,8 @@ public record DriveThruLibrarySnapshot(
     /**
      * Creates a complete snapshot.
      *
+     * <p>Explicit constructor: this record overload marks the snapshot as complete by default.
+     *
      * @param productIds positive product IDs
      * @param customerId optional customer ID
      * @param loadedAt   completion timestamp

@@ -38,11 +38,6 @@
                             @endfor
                             @if(group.section() == NavigationSection.REFERENCE)
                                 <li class="nav-item">
-                                    <a class="nav-link py-1" href="/articles/changelog">
-                                        <i class="bi bi-clock-history me-2"></i>Changelog
-                                    </a>
-                                </li>
-                                <li class="nav-item">
                                     <a class="nav-link py-1" href="/articles/credits">
                                         <i class="bi bi-award me-2"></i>Credits
                                     </a>

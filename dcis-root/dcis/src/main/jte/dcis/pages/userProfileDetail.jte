@@ -24,9 +24,31 @@
 
     <ul class="nav nav-tabs mb-4" id="dcis-detail-tabs" role="tablist">
         <li class="nav-item" role="presentation">
-            <button class="nav-link active" id="dcis-tab-details" data-bs-toggle="tab" data-bs-target="#dcis-pane-details"
-                    type="button" role="tab" aria-controls="dcis-pane-details" aria-selected="true">${t.text("detail.tab.details")}</button>
+            <button class="nav-link${view.active("details") ? " active" : ""}" id="dcis-tab-details" data-bs-toggle="tab" data-bs-target="#dcis-pane-details"
+                    type="button" role="tab" aria-controls="dcis-pane-details" aria-selected="${view.active("details") ? "true" : "false"}">${t.text("detail.tab.details")}</button>
         </li>
+        @if(view.hasCommanderTabs())
+        <li class="nav-item" role="presentation">
+            <button class="nav-link${view.active("briefings") ? " active" : ""}" id="dcis-tab-briefings" data-bs-toggle="tab" data-bs-target="#dcis-pane-briefings"
+                    type="button" role="tab" aria-controls="dcis-pane-briefings" aria-selected="${view.active("briefings") ? "true" : "false"}"
+                    hx-get="${view.briefingsUrl()}" hx-trigger="${view.active("briefings") ? "load" : "click once"}"
+                    hx-target="#dcis-commander-briefings-slot" hx-swap="innerHTML">${t.text("detail.tab.missions")}</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link${view.active("reports") ? " active" : ""}" id="dcis-tab-reports" data-bs-toggle="tab" data-bs-target="#dcis-pane-reports"
+                    type="button" role="tab" aria-controls="dcis-pane-reports" aria-selected="${view.active("reports") ? "true" : "false"}"
+                    hx-get="${view.reportsUrl()}" hx-trigger="${view.active("reports") ? "load" : "click once"}"
+                    hx-target="#dcis-commander-reports-slot" hx-swap="innerHTML">${t.text("detail.tab.reports")}</button>
+        </li>
+        @endif
+        @if(view.hasHandlerTab())
+        <li class="nav-item" role="presentation">
+            <button class="nav-link${view.active("handler") ? " active" : ""}" id="dcis-tab-handler" data-bs-toggle="tab" data-bs-target="#dcis-pane-handler"
+                    type="button" role="tab" aria-controls="dcis-pane-handler" aria-selected="${view.active("handler") ? "true" : "false"}"
+                    hx-get="${view.operativesUrl()}" hx-trigger="${view.active("handler") ? "load" : "click once"}"
+                    hx-target="#dcis-handler-slot" hx-swap="innerHTML">${t.text("detail.tab.handler")}</button>
+        </li>
+        @endif
         <li class="nav-item" role="presentation">
             <button class="nav-link" id="dcis-tab-history" data-bs-toggle="tab" data-bs-target="#dcis-pane-history"
                     type="button" role="tab" aria-controls="dcis-pane-history" aria-selected="false"
@@ -36,7 +58,7 @@
     </ul>
 
     <div class="tab-content">
-    <div class="tab-pane fade show active" id="dcis-pane-details" role="tabpanel" aria-labelledby="dcis-tab-details" tabindex="0">
+    <div class="tab-pane fade${view.active("details") ? " show active" : ""}" id="dcis-pane-details" role="tabpanel" aria-labelledby="dcis-tab-details" tabindex="0">
         <dl class="row dcis-facts">
             <dt class="col-sm-3">${t.text("userProfiles.name")}</dt><dd class="col-sm-9">${view.name()}</dd>
             <dt class="col-sm-3">${t.text("userProfiles.userName")}</dt><dd class="col-sm-9"><code>${view.userName()}</code></dd>
@@ -55,8 +77,8 @@
                 <dd class="col-sm-9">${t.text("userProfiles.status.deactivated-on", view.deleted())}</dd>
             @endif
             @if(view.showContact())
-                <dt class="col-sm-3">${t.text("userProfiles.email")}</dt><dd class="col-sm-9">${view.email() == null ? "-" : view.email()}</dd>
-                <dt class="col-sm-3">${t.text("userProfiles.discordId")}</dt><dd class="col-sm-9">${view.discordId() == null ? "-" : view.discordId()}</dd>
+                <dt class="col-sm-3">${t.text("userProfiles.email")}</dt><dd class="col-sm-9">${view.email() == null ? t.text("operative.none") : view.email()}</dd>
+                <dt class="col-sm-3">${t.text("userProfiles.discordId")}</dt><dd class="col-sm-9">${view.discordId() == null ? t.text("operative.none") : view.discordId()}</dd>
             @endif
             @if(view.issuer() != null)
                 <dt class="col-sm-3">${t.text("userProfiles.issuer")}</dt><dd class="col-sm-9"><code>${view.issuer()}</code></dd>
@@ -97,6 +119,44 @@
             </div>
         @endif
 
+        @if(view.ownRoles() != null)
+            <%-- Self-service of the own roles (ADR-056): HANDLER and COMMANDER, and the resignation of JUDGE and ORGA. --%>
+            <section class="card mb-4" aria-labelledby="up-own-roles">
+                <div class="card-body">
+                    <h2 class="h5 card-title" id="up-own-roles">${t.text("userProfiles.ownRoles.heading")}</h2>
+                    <form method="post" action="${view.ownRoles().action()}" class="mb-3">
+                        @if(csrf != null)
+                            <input type="hidden" name="${csrf.parameterName()}" value="${csrf.token()}">
+                        @endif
+                        <input type="hidden" name="version" value="${view.version()}">
+                        <fieldset>
+                            <legend class="form-label fs-6">${t.text("userProfiles.roles")}</legend>
+                            @for(var choice : view.ownRoles().roles())
+                                <div class="form-check form-check-inline">
+                                    <input class="form-check-input" type="checkbox" id="up-own-role-${choice.value()}" name="roles"
+                                           value="${choice.value()}" checked="${choice.selected()}" aria-describedby="up-own-roles-hint">
+                                    <label class="form-check-label" for="up-own-role-${choice.value()}">${choice.label()}</label>
+                                </div>
+                            @endfor
+                            <div class="form-text" id="up-own-roles-hint">${t.text("userProfiles.ownRoles.hint")}</div>
+                        </fieldset>
+                        <button type="submit" class="btn btn-primary mt-2"><i class="bi bi-person-check me-1" aria-hidden="true"></i>${t.text("userProfiles.ownRoles.submit")}</button>
+                    </form>
+                    @for(var resignation : view.ownRoles().resignation())
+                        <button type="button" class="btn btn-outline-danger me-2" data-bs-toggle="modal"
+                                data-bs-target="#${resignation.modalId()}">
+                            <i class="bi bi-box-arrow-right me-1" aria-hidden="true"></i>${t.text("userProfiles.resign.action", resignation.label())}
+                        </button>
+                    @endfor
+                </div>
+            </section>
+            @for(var resignation : view.ownRoles().resignation())
+                @template.dcis.fragments.confirmModal(modalId = resignation.modalId(), action = resignation.action(), csrf = csrf,
+                    title = t.text("userProfiles.resign.title", resignation.label()), text = t.text("userProfiles.resign.text", resignation.label()),
+                    confirm = t.text("userProfiles.resign.confirm"), cancel = t.text("action.cancel"), danger = true)
+            @endfor
+        @endif
+
         @if(!view.roleChoices().isEmpty() || view.canReloadRoles())
             <section class="card mb-4" aria-labelledby="up-roles">
                 <div class="card-body">
@@ -111,15 +171,8 @@
                                 <legend class="form-label fs-6">${t.text("userProfiles.roles")}</legend>
                                 @for(var choice : view.roleChoices())
                                     <div class="form-check form-check-inline">
-                                        @if("HANDLER".equals(choice.value()))
-                                            <%-- The base role is never removed: the box is disabled, a hidden field sends it. --%>
-                                            <input type="hidden" name="roles" value="HANDLER">
-                                            <input class="form-check-input" type="checkbox" id="up-role-${choice.value()}" checked disabled
-                                                   aria-describedby="up-roles-hint">
-                                        @else
-                                            <input class="form-check-input" type="checkbox" id="up-role-${choice.value()}" name="roles"
-                                                   value="${choice.value()}" checked="${choice.selected()}">
-                                        @endif
+                                        <input class="form-check-input" type="checkbox" id="up-role-${choice.value()}" name="roles"
+                                               value="${choice.value()}" checked="${choice.selected()}" aria-describedby="up-roles-hint">
                                         <label class="form-check-label" for="up-role-${choice.value()}">${choice.label()}</label>
                                     </div>
                                 @endfor
@@ -146,6 +199,60 @@
             </section>
         @endif
     </div>
+    <%-- The tab buttons load their fragments lazily (click once); the tab named by ?tab= loads at once. --%>
+    @if(view.hasCommanderTabs())
+    <div class="tab-pane fade${view.active("briefings") ? " show active" : ""}" id="dcis-pane-briefings" role="tabpanel" aria-labelledby="dcis-tab-briefings" tabindex="0">
+        @if(view.commanderFactions() != null)
+        <section class="mb-4" aria-labelledby="dcis-commander-factions-heading">
+            <h2 class="h5" id="dcis-commander-factions-heading"><i class="bi bi-flag me-2" aria-hidden="true"></i>${t.text("userProfiles.commanderFactions.heading")}</h2>
+            @if(view.commanderFactions().editable())
+                <form method="post" action="${view.commanderFactions().url()}">
+                    @if(csrf != null)
+                        <input type="hidden" name="${csrf.parameterName()}" value="${csrf.token()}">
+                    @endif
+                    <input type="hidden" name="version" value="${view.commanderFactions().version()}">
+                    <fieldset class="mb-3" aria-describedby="dcis-commander-factions-hint">
+                        <legend class="visually-hidden">${t.text("userProfiles.commanderFactions.heading")}</legend>
+                        @for(var choice : view.commanderFactions().choices())
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="dcis-commander-faction-${choice.slug()}" name="factions"
+                                       value="${choice.slug()}" checked="${choice.checked()}">
+                                <label class="form-check-label" for="dcis-commander-faction-${choice.slug()}">${choice.name()}
+                                    <span class="${choice.cosm().cssClass()}">${choice.cosm().label()}</span></label>
+                            </div>
+                        @endfor
+                        <div class="form-text" id="dcis-commander-factions-hint">${t.text("userProfiles.commanderFactions.hint")}</div>
+                    </fieldset>
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>${t.text("userProfiles.commanderFactions.submit")}</button>
+                </form>
+            @elseif(view.commanderFactions().choices().isEmpty())
+                <p class="text-muted">${t.text("userProfiles.commanderFactions.none")}</p>
+            @else
+                <ul class="list-unstyled">
+                    @for(var choice : view.commanderFactions().choices())
+                        <li>${choice.name()} <span class="${choice.cosm().cssClass()}">${choice.cosm().label()}</span></li>
+                    @endfor
+                </ul>
+            @endif
+        </section>
+        @endif
+        <section class="mb-4" aria-labelledby="dcis-commander-briefings-heading">
+            <h2 class="h5" id="dcis-commander-briefings-heading"><i class="bi bi-megaphone me-2" aria-hidden="true"></i>${t.text("userProfiles.commander.briefings")}</h2>
+            <div id="dcis-commander-briefings-slot" aria-live="polite"></div>
+        </section>
+    </div>
+    <div class="tab-pane fade${view.active("reports") ? " show active" : ""}" id="dcis-pane-reports" role="tabpanel" aria-labelledby="dcis-tab-reports" tabindex="0">
+        <section class="mb-4" aria-labelledby="dcis-commander-reports-heading">
+            <h2 class="h5" id="dcis-commander-reports-heading"><i class="bi bi-file-earmark-text me-2" aria-hidden="true"></i>${t.text("userProfiles.commander.reports")}</h2>
+            <div id="dcis-commander-reports-slot" aria-live="polite"></div>
+        </section>
+    </div>
+    @endif
+    @if(view.hasHandlerTab())
+    <div class="tab-pane fade${view.active("handler") ? " show active" : ""}" id="dcis-pane-handler" role="tabpanel" aria-labelledby="dcis-tab-handler" tabindex="0">
+        <div id="dcis-handler-slot" aria-live="polite"></div>
+    </div>
+    @endif
     <div class="tab-pane fade" id="dcis-pane-history" role="tabpanel" aria-labelledby="dcis-tab-history" tabindex="0">
         <div id="dcis-history-slot" aria-live="polite"></div>
     </div>

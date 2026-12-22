@@ -6,7 +6,8 @@
 package de.paladinsinn.torg.dcis.web.model;
 
 /**
- * A briefing or a report as tile without an image.
+ * A briefing or a report as tile: {@code fragments/reportTile.jte} for a report, {@code fragments/briefingTile.jte} for
+ * a briefing ({@code fragments/activityTile.jte} chooses).
  *
  * @param type         {@code briefing} or {@code report}; decides the icon.
  * @param typeLabel    the localised type.
@@ -20,6 +21,7 @@ package de.paladinsinn.torg.dcis.web.model;
  * @param factionLabel the localised faction of the activity.
  * @param crossFaction whether the shown operative belongs to another faction than the activity.
  * @param deleted      whether the activity is deleted.
+ * @param imageSrc     the title image of a report as the browser loads it; {@code null} if there is none.
  */
 public record ActivityView(
         String type,
@@ -33,6 +35,7 @@ public record ActivityView(
         String successLabel,
         String factionLabel,
         boolean crossFaction,
-        boolean deleted
+        boolean deleted,
+        String imageSrc
 ) {
 }

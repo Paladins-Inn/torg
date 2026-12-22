@@ -17,6 +17,7 @@ public class OperativeNotFoundException extends RuntimeException {
      * @param faction     the faction (tenant).
      * @param operativeId the id of the operative.
      */
+    // Explicit constructor: it computes the message and passes it to super(...), which Lombok cannot express.
     public OperativeNotFoundException(final String faction, final UUID operativeId) {
         super("Operative not found. faction=" + faction + ", operative=" + operativeId);
     }

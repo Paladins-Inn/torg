@@ -23,12 +23,12 @@ import java.util.Set;
  * @since 2.0.1
  */
 public final class MissionVisibility {
+    // Explicit constructor: Checkstyle (HideUtilityClassConstructor) does not recognise a Lombok constructor.
+    private MissionVisibility() {
+    }
+
     /** The roles that manage missions, briefings, and debriefs and see all of them. */
     public static final Set<String> MANAGER_ROLES = Set.of("ADMIN", "JUDGE", "ORGA");
-
-    private MissionVisibility() {
-        // utility class
-    }
 
     /**
      * @param caller the caller.

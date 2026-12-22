@@ -22,7 +22,7 @@ Feature: Deleting a user profile
     Given a user is logged in
     And the user does not own the user profile and is not a judge or admin
     When the user attempts to delete the user profile
-    Then access is denied and the user profile remains unchanged
+    Then access is denied, or the request answers like one for a missing profile if the user may not see it, and the user profile remains unchanged
 
   Scenario: Deleting a user profile without logging in
     Given a user is not logged in

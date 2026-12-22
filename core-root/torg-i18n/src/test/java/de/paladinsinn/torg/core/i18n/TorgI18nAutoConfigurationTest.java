@@ -122,6 +122,17 @@ class TorgI18nAutoConfigurationTest {
     }
 
     @Test
+    void theAliasParameterHlSwitchesTheLanguageAndLangWinsIfBothAreGiven() {
+        web.run(context -> {
+            mvc(context).perform(get("/page").param("hl", "de").header("Accept-Language", "fr"))
+                    .andExpect(content().string("Einfacher Text|de"))
+                    .andExpect(header().string("Content-Language", "de"));
+            mvc(context).perform(get("/page").param("lang", "de").param("hl", "fr"))
+                    .andExpect(header().string("Content-Language", "de"));
+        });
+    }
+
+    @Test
     void unsupportedLangParametersAreIgnored() {
         web.run(context -> {
             var result = mvc(context).perform(get("/page").param("lang", "xx").cookie(new Cookie("TORG_LANG", "de")))

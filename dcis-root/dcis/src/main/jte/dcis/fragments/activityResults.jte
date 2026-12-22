@@ -5,10 +5,10 @@
 @param de.paladinsinn.torg.dcis.web.model.ActivityListView view
 
 !{var t = view.t();}
-<div id="dcis-activities">
+<div id="${view.id()}">
     @if(view.mayIncludeDeleted())
         <a class="btn btn-sm btn-outline-secondary mb-3" href="${view.url() + "?includeDeleted=" + !view.includeDeleted()}"
-           hx-get="${view.url() + "?includeDeleted=" + !view.includeDeleted()}" hx-target="#dcis-activities" hx-swap="outerHTML">
+           hx-get="${view.url() + "?includeDeleted=" + !view.includeDeleted()}" hx-target="#${view.id()}" hx-swap="outerHTML">
             ${view.includeDeleted() ? t.text("filter.hide-deleted") : t.text("filter.include-deleted")}
         </a>
     @endif
@@ -29,5 +29,5 @@
             @endfor
         </div>
     @endif
-    @template.dcis.fragments.paging(paging = view.paging(), t = t, hxTarget = "#dcis-activities")
+    @template.dcis.fragments.paging(paging = view.paging(), t = t, hxTarget = "#" + view.id())
 </div>

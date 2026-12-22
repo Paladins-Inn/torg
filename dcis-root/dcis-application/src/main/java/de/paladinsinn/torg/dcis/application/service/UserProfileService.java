@@ -16,6 +16,7 @@ import de.paladinsinn.torg.dcis.application.port.in.LoginIdentity;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.in.SignedIn;
+import de.paladinsinn.torg.dcis.application.port.in.UnknownFactionException;
 import de.paladinsinn.torg.dcis.application.port.in.UserNameTakenException;
 import de.paladinsinn.torg.dcis.application.port.in.UserProfileChanges;
 import de.paladinsinn.torg.dcis.application.port.in.UserProfileCommand;
@@ -23,7 +24,9 @@ import de.paladinsinn.torg.dcis.application.port.in.UserProfileFilter;
 import de.paladinsinn.torg.dcis.application.port.in.UserProfileLogin;
 import de.paladinsinn.torg.dcis.application.port.in.UserProfileNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.UserProfileQuery;
+import de.paladinsinn.torg.dcis.application.port.in.UserProfileRolePolicy;
 import de.paladinsinn.torg.dcis.application.port.in.UserProfileVisibility;
+import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
 import de.paladinsinn.torg.dcis.application.port.out.IdentityProviderRolePort;
 import de.paladinsinn.torg.dcis.application.port.out.UserProfilePersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.UserProfileSearch;
@@ -32,6 +35,8 @@ import de.paladinsinn.torg.dcis.domain.model.UserProfile;
 import de.paladinsinn.torg.dcis.domain.model.UserProfilePolicy;
 import de.paladinsinn.torg.dcis.domain.model.UserRole;
 import de.paladinsinn.torg.dcis.domain.model.Violation;
+import lombok.NonNull;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import java.time.Clock;
@@ -45,6 +50,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -61,6 +67,7 @@ import java.util.stream.Collectors;
  * @since 2.0.1
  */
 @Slf4j
+@RequiredArgsConstructor
 public final class UserProfileService implements UserProfileQuery, UserProfileCommand, UserProfileLogin {
     /** The default text of the history entry of a change of the roles; arguments: granted and revoked roles. */
     static final String ROLES_CHANGED = "Changed roles: granted %s; revoked %s";
@@ -68,6 +75,10 @@ public final class UserProfileService implements UserProfileQuery, UserProfileCo
     static final String ROLES_SYNCHRONIZED = "Synchronised roles with the identity provider: granted %s; revoked %s";
     /** The text of the history entry of a reload of the roles; arguments: granted and revoked roles. */
     static final String ROLES_RELOADED = "Reloaded roles from the identity provider: granted %s; revoked %s";
+    /** The default text of the history entry of a change of the commander factions; arguments: added and removed. */
+    static final String COMMANDER_FACTIONS_CHANGED = "Changed commander factions: added %s; removed %s";
+    /** The text of the history entry when the owner resigns a role; argument: the role. */
+    static final String ROLE_RESIGNED = "Resigned the role %s";
     /** The text of the history entry when the identity provider renamed the user. */
     static final String USER_NAME_CHANGED = "Took the user name of the identity provider";
 
@@ -75,40 +86,22 @@ public final class UserProfileService implements UserProfileQuery, UserProfileCo
             (UserProfile profile) -> Objects.requireNonNullElse(profile.getName(), ""), String.CASE_INSENSITIVE_ORDER)
             .thenComparing(UserProfile::getId);
 
+    @NonNull
     private final UserProfilePersistencePort persistence;
+    @NonNull
     private final IdentityProviderRolePort identityProvider;
+    @NonNull
     private final UserProfilePolicy policy;
+    @NonNull
     private final HistoryService history;
+    @NonNull
     private final Clock clock;
-
-    /**
-     * @param persistence      the persistence of the profiles.
-     * @param identityProvider the roles at the identity provider.
-     * @param policy           the rules of a profile.
-     * @param history          the history of the profiles (ADR-053).
-     * @param clock            the clock for creation, change, and deletion times.
-     */
-    public UserProfileService(
-            final UserProfilePersistencePort persistence,
-            final IdentityProviderRolePort identityProvider,
-            final UserProfilePolicy policy,
-            final HistoryService history,
-            final Clock clock) {
-        this.persistence = Objects.requireNonNull(persistence, "persistence");
-        this.identityProvider = Objects.requireNonNull(identityProvider, "identityProvider");
-        this.policy = Objects.requireNonNull(policy, "policy");
-        this.history = Objects.requireNonNull(history, "history");
-        this.clock = Objects.requireNonNull(clock, "clock");
-    }
+    @NonNull
+    private final CatalogReferencePort catalog;
 
     @Override
     public UserProfile get(final UUID id, final OperativeCaller caller) {
-        UserProfile result = require(id);
-        if (!UserProfileVisibility.sees(caller, result)) {
-            log.info("User profile denied: not visible to the caller. profile={}", id);
-            throw new OperativeAccessDeniedException(caller.name(), id);
-        }
-        return result;
+        return requireVisible(id, caller);
     }
 
     @Override
@@ -124,8 +117,8 @@ public final class UserProfileService implements UserProfileQuery, UserProfileCo
                                   final OperativeCaller caller) {
         boolean everyone = UserProfileVisibility.managesAll(caller);
         if (filter.includeDeleted() && !UserProfileVisibility.listsDeleted(caller)) {
-            log.info("User profile list denied: deactivated profiles requested. caller={}", caller.name());
-            throw new OperativeAccessDeniedException(caller.name(), null);
+            log.info("User profile list denied: deactivated profiles requested. caller={}", caller.logId());
+            throw new OperativeAccessDeniedException(caller.logId(), null);
         }
         UserProfileSearch search = new UserProfileSearch(filter.role(), everyone, caller.issuer(), caller.subject(),
                 filter.includeDeleted());
@@ -174,7 +167,7 @@ public final class UserProfileService implements UserProfileQuery, UserProfileCo
     @Override
     public UserProfile update(
             final UUID id, final UserProfileChanges changes, final String historyEntry, final OperativeCaller caller) {
-        log.debug("Changing user profile. profile={}, caller={}", id, caller.name());
+        log.debug("Changing user profile. profile={}, caller={}", id, caller.logId());
         UserProfile stored = requireManaged(id, caller);
         checkVersion(stored, changes.version());
 
@@ -194,16 +187,22 @@ public final class UserProfileService implements UserProfileQuery, UserProfileCo
 
         UserProfile result = persistence.save(toSave,
                 history.entryFor(UserProfileQuery.historyOwner(toSave), HistoryAction.MODIFIED, historyEntry, caller));
-        log.info("User profile changed. profile={}, caller={}", id, caller.name());
+        log.info("User profile changed. profile={}, caller={}", id, caller.logId());
         return result;
     }
 
     @Override
     public void delete(final UUID id, final OperativeCaller caller) {
-        log.debug("Deactivating user profile. profile={}, caller={}", id, caller.name());
+        log.debug("Deactivating user profile. profile={}, caller={}", id, caller.logId());
         Optional<UserProfile> stored = persistence.findById(id);
         if (stored.isEmpty()) {
             log.info("User profile not deactivated: it does not exist. profile={}", id);
+            return;
+        }
+        if (!UserProfileVisibility.sees(caller, stored.get())) {
+            // A hidden profile answers like a missing one: nothing happens, and the answer reveals nothing (ADR-056).
+            log.info("User profile not deactivated: not visible to the caller. profile={}, caller={}", id,
+                    caller.logId());
             return;
         }
         authorizeManage(stored.get(), caller);
@@ -212,19 +211,19 @@ public final class UserProfileService implements UserProfileQuery, UserProfileCo
         }
         persistence.save(stored.get().delete(clock), history.entryFor(UserProfileQuery.historyOwner(stored.get()),
                 HistoryAction.DELETED, null, caller));
-        log.info("User profile deactivated. profile={}, caller={}", id, caller.name());
+        log.info("User profile deactivated. profile={}, caller={}", id, caller.logId());
     }
 
     @Override
     public UserProfile restore(final UUID id, final OperativeCaller caller) {
-        log.debug("Restoring user profile. profile={}, caller={}", id, caller.name());
+        log.debug("Restoring user profile. profile={}, caller={}", id, caller.logId());
         UserProfile stored = requireManaged(id, caller);
         if (!stored.isDeleted()) {
             return stored;
         }
         UserProfile result = persistence.save(stored.restore(clock), history.entryFor(
                 UserProfileQuery.historyOwner(stored), HistoryAction.RESTORED, null, caller));
-        log.info("User profile restored. profile={}, caller={}", id, caller.name());
+        log.info("User profile restored. profile={}, caller={}", id, caller.logId());
         return result;
     }
 
@@ -232,14 +231,63 @@ public final class UserProfileService implements UserProfileQuery, UserProfileCo
     public UserProfile changeRoles(
             final UUID id, final Set<UserRole> roles, final Integer version, final String historyEntry,
             final OperativeCaller caller) {
-        log.debug("Changing roles of user profile. profile={}, roles={}, caller={}", id, roles, caller.name());
-        if (!UserProfileVisibility.changesRoles(caller)) {
-            log.info("Role change denied: the caller is no admin. profile={}, caller={}", id, caller.name());
-            throw new OperativeAccessDeniedException(caller.name(), id);
-        }
-        UserProfile stored = require(id);
+        log.debug("Changing roles of user profile. profile={}, roles={}, caller={}", id, roles, caller.logId());
+        UserProfile stored = requireVisible(id, caller);
+        authorizeRoles(stored, roles == null ? Set.of() : roles, caller);
         checkVersion(stored, version);
+        return replaceRoles(stored, roles, historyEntry, null, caller);
+    }
 
+    @Override
+    public UserProfile changeOwnRoles(
+            final UUID id, final Set<UserRole> handlerAndCommander, final Integer version,
+            final OperativeCaller caller) {
+        log.debug("Changing own roles of user profile. profile={}, roles={}, caller={}",
+                id, handlerAndCommander, caller.logId());
+        UserProfile stored = requireOwn(id, caller);
+        // The request decides the self-service roles only; every other role of the profile stays as it is.
+        Set<UserRole> roles = EnumSet.noneOf(UserRole.class);
+        roles.addAll(stored.getRoles());
+        roles.removeAll(UserProfileRolePolicy.SELF_SERVICE);
+        if (handlerAndCommander != null) {
+            handlerAndCommander.stream().filter(Objects::nonNull).forEach(roles::add);
+        }
+        authorizeRoles(stored, roles, caller);
+        checkVersion(stored, version);
+        return replaceRoles(stored, roles, null, null, caller);
+    }
+
+    @Override
+    public UserProfile resign(final UUID id, final UserRole role, final Integer version, final OperativeCaller caller) {
+        log.debug("Resigning role of user profile. profile={}, role={}, caller={}", id, role, caller.logId());
+        UserProfile stored = requireOwn(id, caller);
+        checkVersion(stored, version);
+        if (role == null || !UserProfileRolePolicy.RESIGNABLE.contains(role)) {
+            throw invalid(id, Violation.of("role", UserProfilePolicy.RESIGN_ROLE));
+        }
+        if (!stored.hasRole(role)) {
+            throw invalid(id, Violation.of("role", UserProfilePolicy.ROLE_NOT_HELD, role.name()));
+        }
+        Set<UserRole> roles = EnumSet.copyOf(stored.getRoles());
+        roles.remove(role);
+        return replaceRoles(stored, roles, null, ROLE_RESIGNED.formatted(role.name()), caller);
+    }
+
+    /**
+     * The one write path of every change of roles (ADR-056): validation, then the identity provider, then the profile
+     * with its history entry, and the compensation at the identity provider if the profile cannot be stored.
+     *
+     * @param stored       the stored profile; the caller is authorized and the version is checked.
+     * @param roles        the new roles; {@code null} counts as no role and is rejected.
+     * @param historyEntry the text of the caller; {@code null} or blank for the default text.
+     * @param defaultText  the default text; {@code null} for the text of {@link #ROLES_CHANGED}.
+     * @param caller       the caller.
+     * @return the changed profile; the stored one if the roles do not change.
+     */
+    private UserProfile replaceRoles(
+            final UserProfile stored, final Set<UserRole> roles, final String historyEntry, final String defaultText,
+            final OperativeCaller caller) {
+        UUID id = stored.getId();
         List<Violation> violations = new ArrayList<>(policy.violationsOfRoles(roles));
         if (UserProfileVisibility.owns(caller, stored) && stored.hasRole(UserRole.ADMIN)
                 && (roles == null || !roles.contains(UserRole.ADMIN))) {
@@ -258,13 +306,14 @@ public final class UserProfileService implements UserProfileQuery, UserProfileCo
         // The identity provider leads (ADR-056): change it first. If it fails, nothing has changed.
         Set<UserRole> before = identityProvider.replaceRoles(stored.getSubject(), roles);
         UserProfile toSave = stored.withRoles(roles, clock);
-        String text = historyEntry == null || historyEntry.isBlank()
-                ? ROLES_CHANGED.formatted(names(granted), names(revoked)) : historyEntry;
+        String text = historyEntry != null && !historyEntry.isBlank() ? historyEntry
+                : Objects.requireNonNullElseGet(defaultText,
+                        () -> ROLES_CHANGED.formatted(names(granted), names(revoked)));
         try {
             UserProfile result = persistence.save(toSave, history.entryFor(UserProfileQuery.historyOwner(toSave),
                     HistoryAction.MODIFIED, text, caller));
             log.info("Roles of user profile changed. profile={}, granted={}, revoked={}, caller={}",
-                    id, granted, revoked, caller.name());
+                    id, granted, revoked, caller.logId());
             return result;
         } catch (RuntimeException failure) {
             compensate(id, stored.getSubject(), before);
@@ -272,16 +321,68 @@ public final class UserProfileService implements UserProfileQuery, UserProfileCo
         }
     }
 
+    /** Every role that the change grants or removes needs the permission of {@link UserProfileRolePolicy}. */
+    private static void authorizeRoles(final UserProfile stored, final Set<UserRole> roles,
+                                       final OperativeCaller caller) {
+        boolean denied = difference(roles, stored.getRoles()).stream()
+                .anyMatch(role -> !UserProfileRolePolicy.mayGrant(caller, stored, role))
+                || difference(stored.getRoles(), roles).stream()
+                .anyMatch(role -> !UserProfileRolePolicy.mayRemove(caller, stored, role));
+        if (denied) {
+            log.info("Role change denied: the caller may not set these roles. profile={}, caller={}",
+                    stored.getId(), caller.logId());
+            throw new OperativeAccessDeniedException(caller.logId(), stored.getId());
+        }
+    }
+
+    @Override
+    public UserProfile updateCommanderFactions(
+            final UUID id, final Set<String> factionSlugs, final Integer version, final OperativeCaller caller) {
+        log.debug("Changing commander factions of user profile. profile={}, factions={}, caller={}",
+                id, factionSlugs, caller.logId());
+        UserProfile stored = require(id);
+        if (!UserProfileVisibility.changesCommanderFactions(caller, stored)) {
+            log.info("Commander factions change denied: the caller is neither owner nor admin. profile={}, caller={}",
+                    id, caller.logId());
+            throw new OperativeAccessDeniedException(caller.logId(), id);
+        }
+        checkVersion(stored, version);
+        if (!stored.hasRole(UserRole.COMMANDER)) {
+            throw invalid(id, Violation.of("commanderFactions", UserProfilePolicy.COMMANDER_ROLE_REQUIRED));
+        }
+        Set<String> wanted = factionSlugs == null ? Set.of()
+                : factionSlugs.stream().filter(Objects::nonNull).collect(Collectors.toCollection(TreeSet::new));
+        wanted.stream().filter(slug -> !catalog.isKnownFaction(slug)).findFirst().ifPresent(slug -> {
+            log.info("Commander factions not changed: unknown faction. profile={}, faction={}", id, slug);
+            throw new UnknownFactionException(slug);
+        });
+        Set<String> added = new TreeSet<>(wanted);
+        added.removeAll(stored.getCommanderFactions());
+        Set<String> removed = new TreeSet<>(stored.getCommanderFactions());
+        removed.removeAll(wanted);
+        if (added.isEmpty() && removed.isEmpty()) {
+            log.debug("Commander factions of user profile unchanged. profile={}", id);
+            return stored;
+        }
+        UserProfile toSave = stored.withCommanderFactions(wanted, clock);
+        UserProfile result = persistence.save(toSave, history.entryFor(UserProfileQuery.historyOwner(toSave),
+                HistoryAction.MODIFIED, COMMANDER_FACTIONS_CHANGED.formatted(added, removed), caller));
+        log.info("Commander factions of user profile changed. profile={}, added={}, removed={}, caller={}",
+                id, added, removed, caller.logId());
+        return result;
+    }
+
     @Override
     public UserProfile reloadRoles(final UUID id, final OperativeCaller caller) {
-        log.debug("Reloading roles of user profile. profile={}, caller={}", id, caller.name());
+        log.debug("Reloading roles of user profile. profile={}, caller={}", id, caller.logId());
         if (!UserProfileVisibility.reloadsRoles(caller)) {
             log.info("Role reload denied: the caller is neither judge nor admin. profile={}, caller={}",
-                    id, caller.name());
-            throw new OperativeAccessDeniedException(caller.name(), id);
+                    id, caller.logId());
+            throw new OperativeAccessDeniedException(caller.logId(), id);
         }
         UserProfile stored = require(id);
-        Set<UserRole> roles = withBase(identityProvider.roles(stored.getSubject()));
+        Set<UserRole> roles = EnumSet.noneOf(UserRole.class);
+        roles.addAll(identityProvider.roles(stored.getSubject()));
         Set<UserRole> granted = difference(roles, stored.getRoles());
         Set<UserRole> revoked = difference(stored.getRoles(), roles);
         if (granted.isEmpty() && revoked.isEmpty()) {
@@ -292,7 +393,7 @@ public final class UserProfileService implements UserProfileQuery, UserProfileCo
         UserProfile result = persistence.save(toSave, history.entryFor(UserProfileQuery.historyOwner(toSave),
                 HistoryAction.MODIFIED, ROLES_RELOADED.formatted(names(granted), names(revoked)), caller));
         log.info("Roles of user profile reloaded. profile={}, granted={}, revoked={}, caller={}",
-                id, granted, revoked, caller.name());
+                id, granted, revoked, caller.logId());
         return result;
     }
 
@@ -306,13 +407,20 @@ public final class UserProfileService implements UserProfileQuery, UserProfileCo
         return signIn(identity, false);
     }
 
+    /**
+     * The profile takes exactly the roles of the token (ADR-056). Only the first login of the web UI, which creates the
+     * profile, adds the role {@link UserRole#BASE} and asks the identity provider for it; a later login never adds it
+     * again, so a user who removed the role keeps it removed. The REST API never writes roles.
+     */
     private SignedIn signIn(final LoginIdentity identity, final boolean grantsBaseRole) {
-        Set<UserRole> roles = UserRole.withBase(identity.roles());
+        Set<UserRole> tokenRoles = UserRole.allOf(identity.roles());
         Optional<UserProfile> stored = persistence.findByIdentity(identity.issuer(), identity.subject());
         requireFreeUserName(identity);
 
         UUID profileId;
+        Set<UserRole> roles = tokenRoles;
         if (stored.isEmpty()) {
+            roles = grantsBaseRole ? UserRole.withBase(identity.roles()) : tokenRoles;
             UserProfile created = UserProfile.newFor(identity.issuer(), identity.subject(), identity.userName(),
                     limit(identity.name(), UserProfilePolicy.NAME_MAX_LENGTH),
                     fits(identity.email(), UserProfilePolicy.EMAIL_MAX_LENGTH), roles, clock);
@@ -326,8 +434,7 @@ public final class UserProfileService implements UserProfileQuery, UserProfileCo
             synchronize(stored.get(), identity.userName(), roles, self(identity, roles, profileId));
         }
 
-        if (grantsBaseRole && identity.roles().stream().map(UserRole::of).flatMap(Optional::stream)
-                .noneMatch(UserRole.BASE::equals)) {
+        if (grantsBaseRole && stored.isEmpty() && !tokenRoles.contains(UserRole.BASE)) {
             grantBaseRole(identity.subject());
         }
         return new SignedIn(profileId, roles);
@@ -373,8 +480,8 @@ public final class UserProfileService implements UserProfileQuery, UserProfileCo
     }
 
     /**
-     * Every profile is a handler; the identity provider learns it, so bearer tokens of the API carry it too. The login
-     * only adds the missing base role and never writes other roles (ADR-056).
+     * A new profile starts as handler; the identity provider learns it, so bearer tokens of the API carry it too. Only
+     * the login that creates the profile adds the role, and it never writes other roles (ADR-056).
      */
     private void grantBaseRole(final String subject) {
         try {
@@ -403,8 +510,29 @@ public final class UserProfileService implements UserProfileQuery, UserProfileCo
         });
     }
 
-    private UserProfile requireManaged(final UUID id, final OperativeCaller caller) {
+    /** A profile that the caller may not see answers like a missing one, so the answer never reveals it. */
+    private UserProfile requireVisible(final UUID id, final OperativeCaller caller) {
         UserProfile result = require(id);
+        if (!UserProfileVisibility.sees(caller, result)) {
+            log.info("User profile not found: not visible to the caller. profile={}, caller={}", id, caller.logId());
+            throw new UserProfileNotFoundException(id);
+        }
+        return result;
+    }
+
+    private UserProfile requireOwn(final UUID id, final OperativeCaller caller) {
+        UserProfile result = requireVisible(id, caller);
+        if (!UserProfileVisibility.owns(caller, result)) {
+            log.info("Own role change denied: the caller does not own the profile. profile={}, caller={}",
+                    id, caller.logId());
+            throw new OperativeAccessDeniedException(caller.logId(), id);
+        }
+        return result;
+    }
+
+    /** A profile that the caller may not see answers like a missing one (404); a visible one may still be denied. */
+    private UserProfile requireManaged(final UUID id, final OperativeCaller caller) {
+        UserProfile result = requireVisible(id, caller);
         authorizeManage(result, caller);
         return result;
     }
@@ -412,8 +540,8 @@ public final class UserProfileService implements UserProfileQuery, UserProfileCo
     private static void authorizeManage(final UserProfile profile, final OperativeCaller caller) {
         if (!UserProfileVisibility.manages(caller, profile)) {
             log.info("User profile change denied: the caller neither owns nor manages it. profile={}, caller={}",
-                    profile.getId(), caller.name());
-            throw new OperativeAccessDeniedException(caller.name(), profile.getId());
+                    profile.getId(), caller.logId());
+            throw new OperativeAccessDeniedException(caller.logId(), profile.getId());
         }
     }
 
@@ -428,15 +556,14 @@ public final class UserProfileService implements UserProfileQuery, UserProfileCo
 
     private static void reject(final UUID id, final List<Violation> violations) {
         if (!violations.isEmpty()) {
-            log.info("User profile not saved: data is invalid. profile={}, errors={}", id, violations);
-            throw new InvalidUserProfileException(violations);
+            throw invalid(id, violations.toArray(Violation[]::new));
         }
     }
 
-    private static Set<UserRole> withBase(final Set<UserRole> roles) {
-        Set<UserRole> result = EnumSet.of(UserRole.BASE);
-        result.addAll(roles);
-        return result;
+    /** The rejection of invalid data; the caller throws it, so the rejection is visible where it happens. */
+    private static InvalidUserProfileException invalid(final UUID id, final Violation... violations) {
+        log.info("User profile not saved: data is invalid. profile={}, errors={}", id, List.of(violations));
+        return new InvalidUserProfileException(List.of(violations));
     }
 
     /** Both sets are never {@code null}: the roles of a change are validated before, those of a profile never are. */

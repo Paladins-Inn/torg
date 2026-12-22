@@ -19,6 +19,7 @@ public class FactionNotFoundException extends RuntimeException {
     /**
      * @param id the id of the faction.
      */
+    // Explicit constructor: it computes the message and passes it to super(...), which Lombok cannot express.
     public FactionNotFoundException(final UUID id) {
         this(String.valueOf(id));
     }
@@ -26,6 +27,7 @@ public class FactionNotFoundException extends RuntimeException {
     /**
      * @param slug the slug of the faction.
      */
+    // Explicit constructor: it computes the message and passes it to super(...), which Lombok cannot express.
     public FactionNotFoundException(final String slug) {
         super("Faction not found. faction=" + slug);
         this.reference = slug;

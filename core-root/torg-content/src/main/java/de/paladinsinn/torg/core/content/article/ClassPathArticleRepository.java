@@ -52,6 +52,7 @@ public class ClassPathArticleRepository implements ArticleRepositoryPort {
     private final String directory;
 
     /** Creates the store over the application class path only. */
+    // Explicit constructor: several overloads with a resolver default, a Spring @Value parameter, and a normalised directory.
     public ClassPathArticleRepository() {
         this("");
     }
@@ -62,15 +63,18 @@ public class ClassPathArticleRepository implements ArticleRepositoryPort {
      * @param directory Spring resource location of the additional article directory, for example
      *                  {@code file:/data/articles/}; empty for the class path only
      */
+    // Explicit constructor: several overloads with a resolver default, a Spring @Value parameter, and a normalised directory.
     @Autowired
     public ClassPathArticleRepository(@Value("${" + LOCATION_PROPERTY + ":}") final String directory) {
         this(new PathMatchingResourcePatternResolver(), directory);
     }
 
+    // Explicit constructor: several overloads with a resolver default, a Spring @Value parameter, and a normalised directory.
     ClassPathArticleRepository(final ResourcePatternResolver resolver) {
         this(resolver, "");
     }
 
+    // Explicit constructor: several overloads with a resolver default, a Spring @Value parameter, and a normalised directory.
     ClassPathArticleRepository(final ResourcePatternResolver resolver, final String directory) {
         this.resolver = resolver;
         this.directory = directory == null ? "" : directory.strip();

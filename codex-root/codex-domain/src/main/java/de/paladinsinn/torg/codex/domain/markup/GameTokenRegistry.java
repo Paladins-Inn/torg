@@ -41,6 +41,7 @@ public final class GameTokenRegistry {
 
     private static final Set<String> KNOWN_TOKENS = TOKEN_CSS_CLASSES.keySet();
 
+    // Explicit constructor: Checkstyle (HideUtilityClassConstructor) requires a declared private constructor in a utility class.
     private GameTokenRegistry() {
     }
 

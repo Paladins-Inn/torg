@@ -22,6 +22,8 @@ import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.HistoryType;
 import de.paladinsinn.torg.dcis.domain.model.Violation;
+import lombok.NonNull;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import java.time.Clock;
@@ -30,7 +32,6 @@ import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -43,6 +44,7 @@ import java.util.UUID;
  * @since 2.0.1
  */
 @Slf4j
+@RequiredArgsConstructor
 public final class HistoryService implements HistoryQuery, HistoryCommand {
     /** Roles that read every entry. */
     public static final Set<String> READ_ALL_ROLES = Set.of("ADMIN", "JUDGE", "ORGA");
@@ -54,20 +56,12 @@ public final class HistoryService implements HistoryQuery, HistoryCommand {
             "ORGA", EnumSet.of(HistoryType.PRIVATE, HistoryType.SECRET),
             "HANDLER", EnumSet.of(HistoryType.PUBLIC, HistoryType.PRIVATE));
 
+    @NonNull
     private final HistoryPersistencePort persistence;
+    @NonNull
     private final HistoryTextPort texts;
+    @NonNull
     private final Clock clock;
-
-    /**
-     * @param persistence the persistence of the entries.
-     * @param texts       the English texts of the entries.
-     * @param clock       the clock for the creation times.
-     */
-    public HistoryService(final HistoryPersistencePort persistence, final HistoryTextPort texts, final Clock clock) {
-        this.persistence = Objects.requireNonNull(persistence, "persistence");
-        this.texts = Objects.requireNonNull(texts, "texts");
-        this.clock = Objects.requireNonNull(clock, "clock");
-    }
 
     @Override
     public Page<HistoryEntry> history(
@@ -132,13 +126,13 @@ public final class HistoryService implements HistoryQuery, HistoryCommand {
         Set<HistoryType> allowed = allowedTypes(caller);
         if (allowed.isEmpty() || (type != null && !allowed.contains(type))) {
             log.info("History entry denied: type not allowed for the caller. owner={}, type={}, caller={}",
-                    owner, type, caller.name());
-            throw new OperativeAccessDeniedException(caller.name(), owner.id());
+                    owner, type, caller.logId());
+            throw new OperativeAccessDeniedException(caller.logId(), owner.id());
         }
         if (caller.profileId() == null) {
             // A manual entry names its creator; a caller without a user profile cannot be named (ADR-053, ADR-056).
             log.info("History entry denied: the caller has no user profile. owner={}", owner);
-            throw new OperativeAccessDeniedException(caller.name(), owner.id());
+            throw new OperativeAccessDeniedException(caller.logId(), owner.id());
         }
 
         List<Violation> violations = new ArrayList<>();
@@ -158,7 +152,7 @@ public final class HistoryService implements HistoryQuery, HistoryCommand {
         HistoryEntry result = persistence.append(
                 HistoryEntry.of(owner.type(), owner.id(), caller.profileId(), type, data.strip(), clock));
         log.info("History entry added. owner={}, entry={}, type={}, caller={}",
-                owner, result.getId(), type, caller.name());
+                owner, result.getId(), type, caller.logId());
         return result;
     }
 

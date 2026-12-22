@@ -143,7 +143,7 @@ class EditorialCatalogServiceTest {
                 .tags(query(List.of(magic)))
                 .build();
         return new EditorialCatalogService(sources, permissions, () -> actor, writer, references, registry,
-                new EditorialRelationships(sources, relationLookup, writer));
+                new EditorialRelationships(sources, relationLookup, writer), new EditorialMarkupValidator(references));
     }
 
     private static <T> Set<T> filter(final Set<T> requested, final Set<T> known) {

@@ -20,6 +20,7 @@ import de.paladinsinn.torg.core.notifications.api.Rejected;
 import de.paladinsinn.torg.core.notifications.api.RenderedNotification;
 import de.paladinsinn.torg.core.notifications.api.RetryLater;
 import de.paladinsinn.torg.core.notifications.api.SenderProfile;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import java.time.Duration;
@@ -43,6 +44,7 @@ import java.util.stream.Collectors;
  * channel until the application restarts with a valid token.
  */
 @Slf4j
+@RequiredArgsConstructor
 public class DiscordNotificationChannel implements NotificationChannel {
     /** The name of the delivery channel. */
     public static final String NAME = "discord";
@@ -58,10 +60,6 @@ public class DiscordNotificationChannel implements NotificationChannel {
 
     private final DiscordClient client;
     private final AtomicBoolean stopped = new AtomicBoolean();
-
-    public DiscordNotificationChannel(DiscordClient client) {
-        this.client = client;
-    }
 
     @Override
     public String name() {

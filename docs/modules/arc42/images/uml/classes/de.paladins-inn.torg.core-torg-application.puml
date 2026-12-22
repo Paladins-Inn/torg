@@ -6,6 +6,7 @@ interface ArticleQuery {
 	{method}  {abstract} +findById ( id : UUID ) : Optional
 	{method}  {abstract} +findBySlug ( slug : String ) : Optional
 	{method}  {abstract} +findBySlug ( slug : String , language : Locale ) : Optional
+	{method}  {abstract} +languagesOf ( slug : String ) : List
 	{method}  {abstract} +viewBySlug ( slug : String ) : Optional
 	{method}  {abstract} +viewBySlug ( slug : String , language : Locale ) : Optional
 }
@@ -19,6 +20,7 @@ class ArticleQueryService {
 	{method} +findBySlug ( slug : String ) : Optional
 	{method} +findBySlug ( slug : String , language : Locale ) : Optional
 	{method}  {static} -language ( language : Locale ) : String
+	{method} +languagesOf ( slug : String ) : List
 	{method} +viewBySlug ( slug : String ) : Optional
 	{method} +viewBySlug ( slug : String , language : Locale ) : Optional
 }

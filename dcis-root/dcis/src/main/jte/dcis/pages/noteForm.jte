@@ -30,7 +30,7 @@
         </div>
     @endif
 
-    <form method="post" action="${view.action()}" novalidate>
+    <form method="post" action="${view.action()}" enctype="multipart/form-data" novalidate>
         @if(csrf != null)
             <input type="hidden" name="${csrf.parameterName()}" value="${csrf.token()}">
         @endif
@@ -75,6 +75,20 @@
                 <div class="form-text" id="f-period-help">${t.text("nto.period.hint")}</div>
             </div>
         </div>
+
+        <fieldset class="mb-3">
+            <legend class="form-label fs-6">${t.text("image.heading")}</legend>
+            <div class="row">
+                <div class="col-12 col-lg-6">
+                    @template.dcis.fragments.imageField(id = "f-image", fileName = "imageFile", urlName = "imageUrl",
+                        removeName = "imageRemove", url = view.imageUrl(), src = view.imageSrc(),
+                        alt = t.text("image.alt", view.name()), uploadLabel = t.text("image.upload"),
+                        uploadHint = t.text("image.upload.hint"), urlLabel = t.text("image.url"),
+                        removeLabel = t.text("image.remove"),
+                        error = view.errors().contains(t.text("error.image-invalid")) ? t.text("error.image-invalid") : null)
+                </div>
+            </div>
+        </fieldset>
 
         <div class="mb-3">
             <label class="form-label" for="f-history-entry">${t.text("form.history-entry")}</label>

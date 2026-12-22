@@ -5,12 +5,15 @@
 
 package de.paladinsinn.torg.codex.domain.markup;
 
+import lombok.RequiredArgsConstructor;
+
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+@RequiredArgsConstructor
 public enum EntityType {
     COSM("cosm", "/cosms/"),
     GROUP("group", "/groups/"),
@@ -32,11 +35,6 @@ public enum EntityType {
 
     private final String tag;
     private final String urlSegment;
-
-    EntityType(String tag, String urlSegment) {
-        this.tag = tag;
-        this.urlSegment = urlSegment;
-    }
 
     /**
      * Returns the markup tag for this entity type.

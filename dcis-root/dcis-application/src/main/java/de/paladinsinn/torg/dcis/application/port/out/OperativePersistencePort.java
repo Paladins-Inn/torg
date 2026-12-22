@@ -46,6 +46,14 @@ public interface OperativePersistencePort {
     Page<Operative> findByOwner(UUID owner, PageRequest request);
 
     /**
+     * @param faction the faction (tenant) slug.
+     * @param owner   the id of the user profile that owns the operatives.
+     * @param request the requested page.
+     * @return a page of the operatives of the owner in the faction, sorted by name; retired operatives are not listed.
+     */
+    Page<Operative> findByOwner(String faction, UUID owner, PageRequest request);
+
+    /**
      * @param request the requested page.
      * @return a page of all operatives.
      */
