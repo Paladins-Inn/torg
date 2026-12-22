@@ -313,6 +313,7 @@ public final class BriefingService implements BriefingQuery, BriefingCommand {
             violations.add(Violation.of("mission", Violation.UNKNOWN_MISSION));
         }
         mission.ifPresent(found -> violations.addAll(factionViolations(toSave, found)));
+        mission.ifPresent(found -> violations.addAll(dateViolations(toSave, found)));
         validate(toSave, violations, historyEntry);
 
         Briefing result = persistence.save(toSave,
@@ -338,8 +339,10 @@ public final class BriefingService implements BriefingQuery, BriefingCommand {
 
         Briefing toSave = withTentativeMismatches(stored, stored.withDetailsOf(changes, clock));
         List<Violation> violations = new ArrayList<>(policy.violationsOf(toSave));
-        missions.findById(toSave.getMission())
-                .ifPresent(mission -> violations.addAll(factionViolations(toSave, mission)));
+        missions.findById(toSave.getMission()).ifPresent(mission -> {
+            violations.addAll(factionViolations(toSave, mission));
+            violations.addAll(dateViolations(toSave, mission));
+        });
         validate(toSave, violations, historyEntry);
 
         Briefing result = persistence.save(toSave,
@@ -590,6 +593,17 @@ public final class BriefingService implements BriefingQuery, BriefingCommand {
         if (!mission.isAssignedTo(faction)) {
             return List.of(Violation.of("faction", Violation.FACTION_NOT_IN_MISSION,
                     String.join(", ", mission.getFactions().stream().sorted().toList())));
+        }
+        return List.of();
+    }
+
+    /**
+     * The date rule of a briefing: its mission has not ended at the date of the briefing ({@link Mission#hasEndedAt}).
+     * A briefing without a date is rejected by the policy.
+     */
+    private static List<Violation> dateViolations(final Briefing briefing, final Mission mission) {
+        if (briefing.getDate() != null && mission.hasEndedAt(briefing.getDate())) {
+            return List.of(Violation.of("mission", Violation.MISSION_ENDED));
         }
         return List.of();
     }

@@ -6,6 +6,8 @@
 package de.paladinsinn.torg.dcis.api.controller;
 
 import de.paladinsinn.torg.dcis.api.dto.UserProfileDetailDto;
+import de.paladinsinn.torg.dcis.api.dto.UserProfileOwnRolesWriteDto;
+import de.paladinsinn.torg.dcis.api.dto.UserProfileResignationDto;
 import de.paladinsinn.torg.dcis.api.dto.UserProfileWriteDto;
 import de.paladinsinn.torg.dcis.api.mapper.UserProfileApiMapperImpl;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
@@ -17,11 +19,13 @@ import de.paladinsinn.torg.dcis.security.OperativeCallerFactory;
 import org.junit.jupiter.api.Test;
 
 import java.time.OffsetDateTime;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -79,6 +83,28 @@ class UserProfileApiControllerTest {
 
         assertThat(detail.commanderFactions()).containsExactly("syn-alpha");
         assertThat(detail.version()).isEqualTo(5);
+    }
+
+    @Test
+    void theSelfServiceAndTheResignationAnswerTheChangedProfile() {
+        UUID id = UUID.randomUUID();
+        when(command.changeOwnRoles(eq(id), eq(EnumSet.of(UserRole.HANDLER, UserRole.COMMANDER)), eq(3),
+                any(OperativeCaller.class))).thenReturn(commander(id, 4, Set.of()));
+        when(command.resign(eq(id), eq(UserRole.JUDGE), eq(4), any(OperativeCaller.class)))
+                .thenReturn(commander(id, 5, Set.of()));
+
+        assertThat(controller.changeOwnRoles(id, new UserProfileOwnRolesWriteDto(3, List.of("HANDLER", "commander")),
+                null).version()).isEqualTo(4);
+        assertThat(controller.resign(id, new UserProfileResignationDto(4, "judge"), null).version()).isEqualTo(5);
+    }
+
+    @Test
+    void aResignationOfAnUnknownRoleIsMalformed() {
+        UUID id = UUID.randomUUID();
+        UserProfileResignationDto unknown = new UserProfileResignationDto(4, "nonsense");
+
+        assertThatThrownBy(() -> controller.resign(id, unknown, null)).isInstanceOf(IllegalArgumentException.class);
+        verifyNoInteractions(command);
     }
 
     @Test

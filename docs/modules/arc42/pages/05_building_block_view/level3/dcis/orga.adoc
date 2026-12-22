@@ -7,6 +7,10 @@ These features describe planned permissions and workflows, not changes to the cu
 Orga users have the same admin permissions for missions, notes to operatives, briefings, debriefs, reports, and factions.
 They can start every available arbitration type without being an operator, owner, or existing party.
 Other role permissions, tenant isolation, and participant restrictions remain unchanged.
+An orga appoints judges: it grants and removes the role `JUDGE` of the profiles of other users, but never `ORGA` or
+`ADMIN` ({adr-056}).
+Only an admin appoints an orga, and an orga resigns the role on the own
+xref:05_building_block_view/level3/dcis/user-profile.adoc[user profile].
 
 Orga users and admins manage the
 xref:05_building_block_view/level3/dcis/campaign.adoc[Campaign] through its decision points.

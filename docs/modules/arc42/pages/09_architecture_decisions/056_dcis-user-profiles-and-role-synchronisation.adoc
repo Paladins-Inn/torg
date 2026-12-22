@@ -37,7 +37,7 @@ groups to Spring Security roles ({adr-033}). The data object page of the user pr
 more:
 
 * The profile shows the roles of the user, and judges and admins may reload them from Keycloak.
-* Every profile has the role handler, and nobody can remove it.
+* A new user starts as handler, and the owner decides the roles handler and commander afterwards.
 * The owner, judges, and admins manage a profile; orgas have no rights on the profiles of other users
   (`orga-management.feature`).
 
@@ -73,7 +73,10 @@ how a change reaches the other one.
   * The login mapper of the web UI (`KeycloakGroupAuthoritiesMapper`), the converter of the bearer tokens of the
     REST API (`KeycloakGroupJwtAuthenticationConverter`), and the Keycloak adapter (see below) use the same rule and
     the same property.
-  * `HANDLER` is the base role. Every profile has it, and no change can remove it.
+  * No role is fixed. `HANDLER` is the role of a new profile (`UserRole.BASE`): the first login of the web UI gives it
+    to the profile and asks Keycloak for the group `handler` (decision 5). Afterwards the owner and an admin add and
+    remove `HANDLER` like `COMMANDER` (decision 6). A profile without `HANDLER` keeps its operatives; it only loses
+    the rights of a handler, and the Handler tab of the profile no longer shows.
 . **The login and the REST API create the profile.** The DCIS creates the profile of a new user at the login of the web
   UI or at the first request of the user to the REST API. There is no form that creates a profile.
   * A new profile takes the name from the `name` claim, or the user name if the claim is missing. It takes the email
@@ -84,7 +87,7 @@ how a change reaches the other one.
     of the token identify the profile. A later request synchronises the profile with the same rules as the login of
     the web UI (decision 5). A user name that belongs to the profile of another identity is refused with the OAuth2
     error `user_name_taken`, and the request answers `401`.
-  * The REST API never writes roles to Keycloak, not even the base role `handler`. The roles of an API request come
+  * The REST API never writes roles to Keycloak, not even the group `handler`. The roles of an API request come
     only from its token, with the exact group paths of decision 3.
   * The DCIS remembers the ID of the profile for each token identity: issuer, subject, user name, name, email address,
     and roles. The memory is a bounded in-memory cache with 1024 entries by default; it removes the least recently
@@ -92,26 +95,42 @@ how a change reaches the other one.
     with a changed identity synchronises the profile again.
   * If the DCIS cannot store the profile for an API request, the request runs without a profile and owns nothing.
 . **Keycloak leads the roles.** Keycloak is the source of the identity and of the roles.
-  * At every login, the profile takes exactly the DCIS roles of the token plus the base role `HANDLER`. The user name
+  * At every login, the profile takes exactly the DCIS roles of the token. The user name
     follows the token as well. Name, email address, visibility, and blacklist stay. A deactivated profile stays
     deactivated.
   * A difference writes a history entry: `Synchronised roles with the identity provider: granted <roles>; revoked
     <roles>`, or `Took the user name of the identity provider` if only the user name changed. A login without a
     difference writes no entry.
   * The session gets the authorities of the token unchanged, including groups that are no roles of a profile, plus
-    `ROLE_HANDLER`. A profile never adds a role that the token does not carry, apart from the base role.
-  * The login of the web UI writes no role to Keycloak, with one exception, which applies to the web login only. If the
-    token lacks the group `handler`, the DCIS asks Keycloak to add this group to the user, so that later bearer tokens
-    carry it as well. This request is best effort: if it fails, the DCIS logs a warning, and the next login tries
-    again.
+    the roles of the profile. A profile never adds a role that the token does not carry, with one exception.
+  * The exception is the first login of the web UI, which creates the profile. The new profile gets the roles of the
+    token plus `HANDLER`, and so does the session. If the token lacks the group `handler`, the DCIS asks Keycloak to
+    add this group to the user, so that later tokens carry it as well. This request is best effort: if it fails, the
+    DCIS logs a warning. A later login never adds `HANDLER` again, so a user who removed the role keeps it removed. If
+    the request failed, the next login takes the roles of the token, and the profile loses `HANDLER`; the owner adds
+    it again in the self-service.
+  * Apart from this exception, the login of the web UI writes no role to Keycloak.
   * If the DCIS cannot store the profile at the login for another reason than a taken user name, the login still
-    succeeds. The session then gets the roles of the token plus `ROLE_HANDLER`, but no ID of a profile, so it owns
-    nothing. The next login synchronises the profile.
+    succeeds. The session then gets the roles of the token only, and no ID of a profile, so it owns nothing. The next
+    login synchronises the profile.
   * A change of the groups in Keycloak reaches a running session only at the next login.
-. **Only an admin changes roles.** Only `ADMIN` changes the roles of a profile, according to the principle of least
-  privilege. `JUDGE` manages profiles but not their roles, and `ORGA` has no rights on the profiles of other users.
+. **Who changes which role.** The policy `UserProfileRolePolicy` of `dcis-application` decides who grants and removes
+  which role, according to the principle of least privilege. The use cases, the role forms, and the REST API use it.
   `JUDGE` and `ADMIN` may reload the roles of a profile from Keycloak.
-  * A change that removes `HANDLER` is rejected with the violation `violation.base-role-required`.
+  * `ADMIN` grants and removes every role of every profile.
+  * `ORGA` appoints judges: it grants and removes the role `JUDGE` of the profiles of other users. It never grants or
+    removes `ORGA` or `ADMIN`, and it never changes its own profile this way. Apart from this, `ORGA` has no rights on
+    the profiles of other users.
+  * The owner sets the roles `HANDLER` and `COMMANDER` of the own profile (self-service). Nobody gives themselves
+    `JUDGE`, `ORGA`, or `ADMIN`.
+  * Only the holder resigns the role `JUDGE` or `ORGA` of the own profile; an admin may remove it as well. The
+    resignation of a role that the profile does not hold, or of another role, is rejected with the violation
+    `violation.role-not-held` or `violation.resign-role`.
+  * `JUDGE` manages profiles but appoints nobody.
+  * A change of a role that the caller may not grant or remove answers `403`. A change of a profile that the caller may
+    not see answers `404`, so the answer never reveals the profile.
+  * A change may remove every role, `HANDLER` included. A change without roles is rejected with the violation
+    `violation.required`.
   * An admin cannot remove `ADMIN` from their own profile, so that nobody locks the system out. The change is rejected
     with the violation `violation.own-admin-role`.
   * The change goes to Keycloak first and to the profile afterwards. If Keycloak fails, nothing changes, and the user
@@ -119,9 +138,16 @@ how a change reaches the other one.
   * If the profile cannot be stored after Keycloak accepted the change, the service sets the roles in Keycloak back
     (compensation). If the compensation fails too, the service logs an error, and an admin reloads the roles of the
     profile.
+  * Every change, the self-service and the resignation included, takes this write path and checks the version of the
+    profile (decision 13).
   * Every change writes a history entry ({adr-053}). The default text is `Changed roles: granted <roles>; revoked
-    <roles>`; the admin may replace it with a text of their own. A reload writes `Reloaded roles from the identity
-    provider: granted <roles>; revoked <roles>` if the roles differ.
+    <roles>`; an admin or an orga may replace it with a text of their own. A resignation writes `Resigned the role
+    <role>`. A reload writes `Reloaded roles from the identity provider: granted <roles>; revoked <roles>` if the roles
+    differ.
+  * When a judge resigns or loses the role `JUDGE`, every arbitration of which the judge is the preceding judge loses
+    this judge. The automatic assignment of the arbitration gives it a new preceding judge by the general rules: no
+    conflict with the parties, and the eligible judge with the fewest active arbitrations. If no judge is available,
+    the arbitration has no preceding judge, and its history records an error message.
 . **Access to the Keycloak Admin REST API.** The driven port `IdentityProviderRolePort` of `dcis-application` reads and
   writes the roles of a user at the identity provider. It has three operations: `roles(subject)` reads the roles,
   `grant(subject, role)` adds one role, and `replaceRoles(subject, roles)` sets exactly the given roles and returns
@@ -177,6 +203,9 @@ how a change reaches the other one.
   * The blacklist never reveals a profile that the reader may not see. It shows the name of a blocked profile only if
     the reader may see that profile, and the ID otherwise. A change of the blacklist accepts the profiles that the
     editor may see and the profiles that are blocked already. It rejects any other ID like an unknown one.
+  * A profile that the caller may not see answers like a missing one, in the UI and in the REST API: a read, a change,
+    and each sub-resource answer `404`, and a deletion answers like the deletion of a missing profile. A change that
+    the caller may not make on a visible profile answers `403`.
 . **Deactivated profiles are blocked accounts.** Deleting a profile deactivates it (soft delete); its roles stay.
   Restoring activates it again. Deleting a profile that does not exist succeeds without a change.
   * The data protection concept blocks a closed account for everyone but judges and admins. A deactivated profile
@@ -206,7 +235,8 @@ how a change reaches the other one.
 . **Hexagonal split** ({adr-005}).
   * `dcis-domain`: `UserProfile`, `UserRole`, and `UserProfilePolicy`.
   * `dcis-application`: the driving ports `UserProfileQuery`, `UserProfileCommand`, and `UserProfileLogin`; the
-    driven ports `UserProfilePersistencePort` and `IdentityProviderRolePort`; and the service `UserProfileService`.
+    policy of the role changes `UserProfileRolePolicy`; the driven ports `UserProfilePersistencePort` and
+    `IdentityProviderRolePort`; and the service `UserProfileService`.
     The integration package `de.paladinsinn.torg.dcis.security` holds the login mapper
     `UserProfileSyncAuthoritiesMapper`, the resolver of bearer tokens `BearerTokenProfileResolver`, and the authority
     `UserProfileAuthority`, which carries the ID of the profile in the authentication.
@@ -252,9 +282,9 @@ how a change reaches the other one.
   Until then, the profile shows the old roles, unless a judge or an admin reloads them.
 * The service account of the admin client can change the group memberships of every user of the realm. Its secret is
   as sensitive as an admin account. The least-privilege client roles reduce, but do not remove, this risk.
-* Without an admin client, the DCIS cannot add the group `handler` in Keycloak. Bearer tokens of users without this
-  group then carry no `ROLE_HANDLER`, while their web sessions do. The same applies to a user who uses only the REST
-  API, because the REST API writes no roles to Keycloak.
+* Without an admin client, the DCIS cannot add the group `handler` in Keycloak at the first login. The profile then
+  loses `HANDLER` at the next login, and the user adds the role again once the admin client works. A user who uses only
+  the REST API gets no `HANDLER` either, because the REST API writes no roles to Keycloak; an admin adds the group.
 * If the compensation of a role change fails, Keycloak and the profile differ until an admin reloads the roles.
 * A user whom Keycloak renames to the user name of another profile cannot log in and cannot use the REST API until an
   admin resolves the conflict.
@@ -312,12 +342,23 @@ The following table lists the changes of this ADR ({adr-001}).
 |===
 | Date | Change
 | 2026-12-22
+| `HANDLER` is no fixed base role anymore: the owner and an admin add and remove it like `COMMANDER`, and only the first
+login of the web UI gives it to a new profile and asks Keycloak for the group `handler`.
+| 2026-12-22
+| The owner sets `HANDLER` and `COMMANDER` of the own profile, only the holder resigns `JUDGE` or `ORGA`, an orga
+appoints and removes judges of other profiles, an admin keeps every role, and the arbitrations of a resigning judge get
+a new preceding judge.
+| 2026-12-22
+| A user profile that the viewer may not see, and each sub-resource of it, answers 404, so the pages never reveal that
+the profile exists. A change that the viewer may not make on a visible profile answers 403. The REST API follows the
+same rule, and deleting a hidden profile answers like deleting a missing one.
+| 2026-12-22
 | A commander chooses the factions for which the commander runs missions and notes to operatives. The profile stores the
 slugs, only the owner and an admin change them, and only for a profile with the role `COMMANDER`. Every slug names a
 known faction, and the change writes a history entry.
 | 2026-12-22
 | The operatives, briefings, and reports of a user profile are read-only sub-resources of the profile, in the UI and in
-the REST API: `/user-profile/<id>/operatives`, `/briefings`, and `/reports`. The Commander and Handler tabs of the
+the REST API: `/user-profile/<id>/operatives`, `/briefings`, and `/reports`. The Missions, Reports, and Handler tabs of the
 profile page show them, and the separate commander page is gone.
 | 2026-12-22
 | Bearer tokens of the REST API create and synchronise the profile, with a bounded cache of token identities, and the

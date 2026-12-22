@@ -14,7 +14,6 @@ import de.paladinsinn.torg.dcis.application.port.in.BriefingVisibility;
 import de.paladinsinn.torg.dcis.application.port.in.DebriefQuery;
 import de.paladinsinn.torg.dcis.application.port.in.DeletedEntries;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidDataException;
-import de.paladinsinn.torg.dcis.application.port.in.MissionFilter;
 import de.paladinsinn.torg.dcis.application.port.in.MissionQuery;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
@@ -31,6 +30,8 @@ import de.paladinsinn.torg.dcis.support.ViolationMessages;
 import de.paladinsinn.torg.dcis.web.model.BriefingFormInput;
 import de.paladinsinn.torg.dcis.web.model.Frame;
 import de.paladinsinn.torg.dcis.web.model.Option;
+import de.paladinsinn.torg.dcis.web.model.RelatedTileView;
+import de.paladinsinn.torg.dcis.web.model.MissionTileView;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -68,9 +69,11 @@ public class BriefingPagesController {
     private static final String LIST = Frame.BRIEFINGS;
     private static final String DETAIL = LIST + "/{id:" + PageSupport.UUID_PATTERN + "}";
     private static final String VIEW_FORM = "dcis/pages/briefingForm";
+    /** The options of a select that HTMX reloads. */
+    private static final String VIEW_OPTIONS = "dcis/fragments/selectOptions";
     private static final String VIEW_DETAIL = "dcis/pages/briefingDetail";
+    private static final String VIEW_RELATED = "dcis/fragments/relatedTile";
     private static final int CALENDAR_LIMIT = 200;
-    private static final int MISSION_CHOICES = 100;
 
     private final BriefingQuery briefings;
     private final BriefingCommand command;
@@ -158,6 +161,35 @@ public class BriefingPagesController {
     }
 
     /**
+     * The options of the mission of the briefing form for the date of the briefing (HTMX, the date field): the
+     * missions that have not ended at that date ({@code MissionQuery#selectableForBriefing}). The chosen mission stays
+     * chosen if it is still among them.
+     *
+     * @param date           the date of the briefing; blank or malformed for now.
+     * @param mission        the chosen mission.
+     * @param authentication the signed in user.
+     * @param request        the request.
+     * @param model          the model.
+     * @return the fragment with the options.
+     */
+    @GetMapping(LIST + "/mission-options")
+    public String missionOptions(
+            @RequestParam(required = false) final String date,
+            @RequestParam(required = false) final String mission,
+            final Authentication authentication,
+            final HttpServletRequest request,
+            final Model model) {
+        OperativeCaller caller = requireCommander(authentication);
+        List<Option> found = missionOptions(selection.current(request), mission, dates.parse(date).orElse(null),
+                caller);
+        List<Option> options = new ArrayList<>();
+        options.add(new Option("", t.text("form.choose"), found.stream().noneMatch(Option::selected)));
+        options.addAll(found);
+        model.addAttribute("options", options);
+        return VIEW_OPTIONS;
+    }
+
+    /**
      * @param mission        the mission to preselect.
      * @param authentication the signed in user.
      * @param request        the request.
@@ -172,9 +204,32 @@ public class BriefingPagesController {
             final Model model) {
         OperativeCaller caller = requireCommander(authentication);
         String faction = selection.current(request);
-        model.addAttribute("view", mapper.briefingForm(views.frame(request, caller, faction), null, null,
-                missionOptions(faction, mission, caller), null, List.of()));
+        Frame frame = views.frame(request, caller, faction);
+        model.addAttribute("view", mapper.briefingForm(frame, null, null,
+                missionOptions(faction, mission, null, caller), null, List.of()));
+        model.addAttribute(RelatedTileView.ATTRIBUTE, related(frame, uuid(mission).orElse(null), caller));
         return VIEW_FORM;
+    }
+
+    /**
+     * The tile of the mission chosen in the briefing form; the form reloads it with HTMX when the choice changes.
+     *
+     * @param mission        the chosen mission; blank or unknown for none.
+     * @param authentication the user.
+     * @param request        the request.
+     * @param model          the model.
+     * @return the fragment with the mission tile; empty for a mission the user may not see.
+     */
+    @GetMapping(LIST + "/mission-tile")
+    public String missionTile(
+            @RequestParam(required = false) final String mission,
+            final Authentication authentication,
+            final HttpServletRequest request,
+            final Model model) {
+        OperativeCaller caller = callers.from(authentication);
+        model.addAttribute(RelatedTileView.ATTRIBUTE, related(views.frame(request, caller, selection.current(request)),
+                uuid(mission).orElse(null), caller));
+        return VIEW_RELATED;
     }
 
     /**
@@ -208,9 +263,12 @@ public class BriefingPagesController {
             }
         }
         String faction = selection.current(request);
+        Frame frame = views.frame(request, caller, faction);
         response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
-        model.addAttribute("view", mapper.briefingForm(views.frame(request, caller, faction), null, input,
-                missionOptions(faction, input.mission(), caller), null, errors));
+        model.addAttribute("view", mapper.briefingForm(frame, null, input,
+                missionOptions(faction, input.mission(), dates.parse(input.date()).orElse(null), caller), null,
+                errors));
+        model.addAttribute(RelatedTileView.ATTRIBUTE, related(frame, mission.orElse(null), caller));
         return VIEW_FORM;
     }
 
@@ -231,14 +289,18 @@ public class BriefingPagesController {
             final Model model) {
         OperativeCaller caller = callers.from(authentication);
         Briefing briefing = requireEditable(id, faction, caller);
-        model.addAttribute("view", mapper.briefingForm(views.frame(request, caller, briefing.getFaction()), briefing,
+        Frame frame = views.frame(request, caller, briefing.getFaction());
+        model.addAttribute("view", mapper.briefingForm(frame, briefing,
                 null, List.of(), missionName(briefing, caller), List.of()));
+        model.addAttribute(RelatedTileView.ATTRIBUTE, related(frame, briefing.getMission(), caller));
         return VIEW_FORM;
     }
 
     /**
+     * Saves the form. The form sends the faction of the briefing in the field {@code faction}, so the request names no
+     * other faction (ADR-043): the briefing is found by its id, and a changed faction is a change of the briefing.
+     *
      * @param id             the briefing id.
-     * @param faction        the faction named by the request, if any.
      * @param input          the submitted fields.
      * @param authentication the signed in user.
      * @param request        the request.
@@ -249,27 +311,28 @@ public class BriefingPagesController {
     @PostMapping(DETAIL + "/edit")
     public String edit(
             @PathVariable final UUID id,
-            @RequestParam(required = false) final String faction,
             @ModelAttribute final BriefingFormInput input,
             final Authentication authentication,
             final HttpServletRequest request,
             final HttpServletResponse response,
             final Model model) {
         OperativeCaller caller = callers.from(authentication);
-        Briefing stored = requireEditable(id, faction, caller);
+        Briefing stored = requireEditable(id, null, caller);
         List<String> errors = new ArrayList<>();
         Briefing.BriefingBuilder builder = details(input, errors).mission(stored.getMission());
         if (errors.isEmpty()) {
             try {
-                command.update(faction, id, builder.version(input.version()).build(), input.historyEntry(), caller);
+                command.update(null, id, builder.version(input.version()).build(), input.historyEntry(), caller);
                 return PageSupport.redirect(request, LIST + "/" + id);
             } catch (InvalidDataException invalid) {
                 errors.addAll(PageSupport.messages(invalid, t));
             }
         }
+        Frame frame = views.frame(request, caller, stored.getFaction());
         response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
-        model.addAttribute("view", mapper.briefingForm(views.frame(request, caller, stored.getFaction()), stored,
+        model.addAttribute("view", mapper.briefingForm(frame, stored,
                 input, List.of(), missionName(stored, caller), errors));
+        model.addAttribute(RelatedTileView.ATTRIBUTE, related(frame, stored.getMission(), caller));
         return VIEW_FORM;
     }
 
@@ -462,9 +525,11 @@ public class BriefingPagesController {
         List<ParticipantTile> team = briefings.participants(id, requestedFaction, briefing.isDeleted(), caller);
         var debrief = briefing.isDeleted() ? Optional.<Debrief>empty()
                 : debriefs.findByBriefing(id, requestedFaction, caller);
-        model.addAttribute("view", mapper.briefingDetail(views.frame(request, caller, briefing.getFaction()),
+        Frame frame = views.frame(request, caller, briefing.getFaction());
+        model.addAttribute("view", mapper.briefingDetail(frame,
                 briefing, missionName(briefing, caller), team, registrable(id, requestedFaction, caller), debrief,
                 caller, errors));
+        model.addAttribute(RelatedTileView.ATTRIBUTE, related(frame, briefing.getMission(), caller));
         return VIEW_DETAIL;
     }
 
@@ -507,12 +572,21 @@ public class BriefingPagesController {
                 .location(PageSupport.blankToNull(input.location()));
     }
 
-    private List<Option> missionOptions(final String faction, final String chosen, final OperativeCaller caller) {
-        return missions.search(faction, MissionFilter.all(), PageSupport.pageRequest(1, MISSION_CHOICES), caller)
-                .content().stream()
+    /** The missions a briefing at the date may choose (use case), the chosen one marked; now if there is no date. */
+    private List<Option> missionOptions(final String faction, final String chosen, final OffsetDateTime date,
+                                        final OperativeCaller caller) {
+        return missions.selectableForBriefing(faction, date, caller).stream()
                 .map(mission -> new Option(mission.getId().toString(), mission.getName(),
                         mission.getId().toString().equals(chosen)))
                 .toList();
+    }
+
+    /** The tile of the mission of a briefing; none if there is no mission or the user may not see it. */
+    private RelatedTileView related(final Frame frame, final UUID mission, final OperativeCaller caller) {
+        MissionTileView tile = mission == null ? null
+                : missions.findByIdForRequest(mission, null, DeletedEntries.mayInclude(caller), caller)
+                .map(found -> mapper.missionTile(frame, found)).orElse(null);
+        return new RelatedTileView(t, tile, null);
     }
 
     private Map<UUID, String> missionNames(final List<Briefing> found, final OperativeCaller caller) {

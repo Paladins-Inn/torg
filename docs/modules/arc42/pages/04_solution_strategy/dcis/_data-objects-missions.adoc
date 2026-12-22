@@ -41,6 +41,8 @@ Only `ORGA` and `ADMIN` create missions.
 | Period
 | Positive ISO 8601 period of the mission, e.g. `P3M` for a period of 3 months.
 The default is `P3M`.
+The mission ends at `Start` plus `Period` (exclusive).
+A briefing chooses only a mission that has not ended at the date of the briefing; without a date, today counts.
 
 | Published | {mand}
 | Boolean
@@ -53,6 +55,13 @@ Everybody sees published missions.
 | String
 | URL of the publication on DriveThruRPG.
 The URL MUST use `https` and has at most 500 characters.
+
+| TitleImage |
+| String
+| Optional title image of the mission, like the portrait of an operative ({adr-042}).
+Either an uploaded image `/images/<uuid>` of the shared image function or an external `https://` URL, at most 500
+characters.
+When a change replaces or removes an uploaded image, the system deletes it on behalf of the user who changes the mission, because a mission has no owner.
 
 | SuccessCriteria | {mand}
 | Text

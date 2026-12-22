@@ -77,7 +77,8 @@ class UserProfilePagesCommanderFactionsTest {
         String view = controller.changeCommanderFactions(ID, List.of("syn-alpha", "syn-beta"), 2, owner, request,
                 new MockHttpServletResponse(), new ConcurrentModel());
 
-        assertThat(view).isEqualTo("redirect:/user-profile/" + ID + "?tab=commander");
+        // The form sits on the Missions tab, which ?tab=briefings opens again.
+        assertThat(view).isEqualTo("redirect:/user-profile/" + ID + "?tab=briefings");
         verify(command).updateCommanderFactions(eq(ID), eq(Set.of("syn-alpha", "syn-beta")), eq(2),
                 any(OperativeCaller.class));
     }
@@ -99,7 +100,7 @@ class UserProfilePagesCommanderFactionsTest {
         when(query.get(eq(ID), any(OperativeCaller.class))).thenReturn(stored);
         UserProfileDetailView detail = mock(UserProfileDetailView.class);
         when(profiles.errors(invalid)).thenReturn(List.of("not a commander"));
-        when(profiles.detail(eq(frame), eq(stored), any(), any(), any(), any(), eq("commander"), any(),
+        when(profiles.detail(eq(frame), eq(stored), any(), any(), any(), any(), eq("briefings"), any(),
                 eq(List.of("not a commander")))).thenReturn(detail);
         MockHttpServletResponse response = new MockHttpServletResponse();
         ConcurrentModel model = new ConcurrentModel();

@@ -67,6 +67,8 @@ import java.util.UUID;
 import java.util.function.IntFunction;
 import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
+import de.paladinsinn.torg.dcis.web.model.MissionTileView;
+import de.paladinsinn.torg.dcis.support.PortraitUrls;
 
 /**
  * Builds the view models of the pages of missions, briefings, debriefs, and the activities of operatives and
@@ -155,6 +157,17 @@ public class BriefingViewMapper {
     // ---- missions ----
 
     /**
+     * @param frame   the layout data.
+     * @param mission the mission.
+     * @return the tile of the mission, with the title image if the mission has one.
+     */
+    public MissionTileView missionTile(final Frame frame, final Mission mission) {
+        return new MissionTileView(frame.missionUrl(mission.getId()), mission.getName(),
+                PortraitUrls.resolve(mission.getImageUrl(), frame.ctx()), t.date(mission.getStart()),
+                mission.isPublished(), factionNames(mission.getFactions()), mission.isDeleted());
+    }
+
+    /**
      * @param frame  the layout data.
      * @param text   the text searched in the name.
      * @param deleted whether deleted missions are listed.
@@ -164,11 +177,7 @@ public class BriefingViewMapper {
      */
     public MissionListView missionList(final Frame frame, final String text, final boolean deleted,
                                        final Page<Mission> page, final OperativeCaller caller) {
-        List<MissionListView.Row> rows = page.content().stream()
-                .map(mission -> new MissionListView.Row(frame.missionUrl(mission.getId()), mission.getName(),
-                        t.date(mission.getStart()), mission.isPublished(), factionNames(mission.getFactions()),
-                        mission.isDeleted()))
-                .toList();
+        List<MissionTileView> rows = page.content().stream().map(mission -> missionTile(frame, mission)).toList();
         Map<String, String> extra = new LinkedHashMap<>();
         extra.put("q", text);
         return new MissionListView(frame, text, deleted, DeletedEntries.mayInclude(caller),
@@ -205,7 +214,8 @@ public class BriefingViewMapper {
                 factionNames(mission.getFactions()), mission.isDeleted(),
                 MissionVisibility.canManage(caller), assign,
                 BriefingVisibility.canCreate(caller) && !mission.isDeleted() && !mission.getFactions().isEmpty(),
-                !caller.isAnonymous(), briefings, operatives, commanders, assignable, errors);
+                !caller.isAnonymous(), briefings, operatives, commanders, assignable, errors,
+                PortraitUrls.resolve(mission.getImageUrl(), frame.ctx()));
     }
 
     /**
@@ -230,7 +240,9 @@ public class BriefingViewMapper {
                 values.successCriteria(), values.goodSuccessCriteria(), values.outstandingSuccessCriteria(),
                 MissionVisibility.canAssignFactions(caller), factionOptions(chosen),
                 input != null ? input.historyEntry() : defaultHistory(HistoryOwnerType.MISSION, create),
-                create ? null : base + "/history", errors);
+                create ? null : base + "/history", errors,
+                input != null ? input.imageUrl() : mission.getImageUrl(),
+                create ? null : PortraitUrls.resolve(mission.getImageUrl(), frame.ctx()));
     }
 
     private MissionFormInput stored(final Mission mission) {

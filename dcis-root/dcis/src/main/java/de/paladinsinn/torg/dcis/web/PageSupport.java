@@ -44,6 +44,24 @@ final class PageSupport {
     }
 
     /**
+     * Accepts the page that a form asks to return to only if it is a path of this application: it starts with the
+     * context path and a slash, is no protocol-relative address ({@code //}), and has no backslash or control
+     * character. Everything else, such as an address of another site, falls back.
+     *
+     * @param request  the request.
+     * @param returnTo the requested target, may be {@code null}.
+     * @param fallback the path below the context path to use if the target is missing or not a path of this
+     *                 application.
+     * @return the path below the context path to redirect to.
+     */
+    static String localPath(final HttpServletRequest request, final String returnTo, final String fallback) {
+        String prefix = request.getContextPath() + "/";
+        boolean local = returnTo != null && returnTo.startsWith(prefix) && !returnTo.startsWith(prefix + "/")
+                && returnTo.chars().noneMatch(c -> c == '\\' || c < ' ' || c == 0x7f);
+        return local ? returnTo.substring(request.getContextPath().length()) : fallback;
+    }
+
+    /**
      * @param page the page starting at 1; smaller values are treated as 1.
      * @param size the page size.
      * @return the page request.

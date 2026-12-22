@@ -21,13 +21,19 @@ Operatives and factions use the same pattern.
 | `/debriefs` and `/briefings/<id>/debrief/new`: list, detail, create, edit, delete, and restore.
 
 | ActivityPagesController
-| The tab *Briefings* of an operative (`/operative/<id>/briefings`) and the briefings and reports of the Commander tab
-of a user profile (`/user-profile/<profile id>/briefings` and `/user-profile/<profile id>/reports`). The Commander tab
-shows both sections, each loaded into a slot of its own.
+| The tab *Briefings* of an operative (`/operative/<id>/briefings`) and the tabs *Missions* and *Reports* of a user
+profile (`/user-profile/<profile id>/briefings` and `/user-profile/<profile id>/reports`). Each tab loads its fragment
+when the user clicks it for the first time.
 
 | HandlerPagesController
 | The operatives of the Handler tab of a user profile (`/user-profile/<profile id>/operatives`), in the selected
 faction.
+
+| UserProfilePagesController
+| The tabs of a user profile: *Details*, *Missions*, *Reports*, *Handler*, and *History*. `?tab=briefings`,
+`?tab=reports`, and `?tab=handler` open a tab directly, and `?tab=commander` is an alias of *Missions*. A profile that
+the viewer may not see, and each sub-resource of it, answers 404 with the not-found page; a change that the viewer may
+not make on a visible profile answers 403.
 
 | DataObjectHistoryPagesController
 | The History fragments of missions, briefings, and debriefs (ADR-053).
@@ -38,5 +44,68 @@ faction.
 
 Controllers only map HTTP to the driving ports (`MissionQuery`, `BriefingCommand`, and the others); the use cases
 decide visibility and permissions. The mapper `BriefingViewMapper` builds the view records, the `TileViewMapper` builds
-the tiles that other pages share: `participantTile` (with portrait), `activityTile` and `briefingTile` (without an
-image). The commander page shows the name of the user profile of the commander and has no History tab.
+the tiles that other pages share. The commander page shows the name of the user profile of the commander and has no
+History tab.
+
+== Fragments
+
+All fragments below are JTE templates in `dcis-root/dcis/src/main/jte/dcis/fragments/`.
+
+.Shared fragments of the DCIS web UI
+[cols="<.<4m,<.<6a" frame="topbot", grid="rows"]
+|===
+| Fragment | Responsibility
+
+| missionTile, briefingTile, debriefTile, reportTile, noteTile, operativeTile, participantTile, userProfileTile,
+factionTile
+| One tile for each object: card, badge with icon and type, linked title, a small line of facts, and a title image at
+the top for missions, reports, and notes when set. Operatives show their portrait, and `participantTile` adds the
+participation status. The tile looks the same wherever it appears.
+
+| activityTile
+| Picks `reportTile` or `briefingTile` for an activity.
+
+| paging
+| Holds no markup. It passes the DCIS `Paging` record and the localised labels to the shared pager.
+
+| imageField
+| The image field of the forms of operatives, missions, reports, and notes: preview, upload to the shared image function,
+external `https://` URL, a check box to remove the image, hint, and field error.
+|===
+
+=== Pager
+
+All lists and tab fragments use one pager, the fragment `torg/paging/pager.jte` of `torg-content` ({adr-054}). It is
+the Bootstrap pagination component with the look of the catalog pager of the Torg Codex: first, previous, a window of
+two page numbers on each side, next, last, the summary "Page x of y", `aria-label`, `aria-current="page"`, and optional
+HTMX attributes (target, swap, push URL). Its parameters are JDK types only. The month navigation of the briefing
+calendar is no pager.
+
+=== Create Buttons
+
+Every list page shows a create button (icon and text, right-aligned in the page header) if the signed-in user may
+create the object: operatives (every signed-in user), missions, notes to operatives, and factions (`ORGA`, `ADMIN`),
+and briefings and reports (commanders). The debrief list has none, because a debrief belongs to its briefing, and the
+user profile list has none, because the first login creates the profile.
+
+=== Related Tiles
+
+The briefing form and the briefing detail page show the chosen mission as a tile, right-aligned beside the fields
+(`col-lg-8` fields and `col-lg-4` tile, below the fields on narrow screens). The report form and the report detail page
+show the note to operatives in the same way. When the select of the mission or the note changes, HTMX reloads the tile
+from `/briefings/mission-tile?mission=<id>` or `/reports/note-tile?note=<id>`. The forms offer only the missions that
+have not ended and the notes that are active on the day of the report.
+
+=== Title Images
+
+Missions, reports, and notes to operatives have a title image, like the portrait of an operative. The web helper
+`ImageFields` uploads the file to the shared image function ({adr-042}), validates it (PNG, JPEG, or WebP, up to
+1{nbsp}MiB, the limit of the image function and of `spring.servlet.multipart.max-file-size`), and deletes the upload
+again when the form is rejected.
+
+=== Faction Selection
+
+The UI uses the faction selected in the sidebar. A new report belongs to the selected faction. The report form shows the
+faction as text and offers no faction select, because the faction of a report never changes. The briefing form keeps its
+faction select, because the faction is domain data of the briefing. The one-object guard parameter `faction` of
+{adr-043} stays.

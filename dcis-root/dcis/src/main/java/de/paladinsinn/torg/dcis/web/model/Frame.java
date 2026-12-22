@@ -144,10 +144,10 @@ public record Frame(
 
     /**
      * @param commander the id of the user profile of the commander.
-     * @return the page of the commander: the Commander tab of the user profile.
+     * @return the page of the commander: the Missions tab of the user profile.
      */
     public String commanderUrl(final UUID commander) {
-        return ctx + USER_PROFILES + "/" + commander + "?tab=commander";
+        return ctx + USER_PROFILES + "/" + commander + "?tab=briefings";
     }
 
     /**
@@ -160,7 +160,7 @@ public record Frame(
 
     /**
      * @param profile the id of the user profile of the commander.
-     * @return the fragment with the briefings of the commander, loaded into the Commander tab.
+     * @return the fragment with the briefings of the commander, loaded into the Missions tab.
      */
     public String profileBriefingsUrl(final UUID profile) {
         return ctx + USER_PROFILES + "/" + profile + "/briefings";
@@ -168,7 +168,7 @@ public record Frame(
 
     /**
      * @param profile the id of the user profile of the commander.
-     * @return the fragment with the reports of the commander, loaded into the Commander tab.
+     * @return the fragment with the reports of the commander, loaded into the Reports tab.
      */
     public String profileReportsUrl(final UUID profile) {
         return ctx + USER_PROFILES + "/" + profile + "/reports";

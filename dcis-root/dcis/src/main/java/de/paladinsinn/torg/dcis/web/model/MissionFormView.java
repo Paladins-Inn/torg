@@ -30,6 +30,8 @@ import java.util.List;
  * @param historyEntry       the text of the history entry.
  * @param historyUrl         the history fragment; {@code null} when creating.
  * @param errors             the localised errors.
+ * @param imageUrl           the URL of the title image for the URL input; {@code null} for none.
+ * @param imageSrc           the preview of the stored title image as the browser loads it; {@code null} for none.
  */
 public record MissionFormView(
         Frame frame,
@@ -51,6 +53,8 @@ public record MissionFormView(
         List<Option> factions,
         String historyEntry,
         String historyUrl,
-        List<String> errors
+        List<String> errors,
+        String imageUrl,
+        String imageSrc
 ) {
 }

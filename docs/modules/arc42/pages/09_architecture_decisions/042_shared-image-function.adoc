@@ -48,6 +48,12 @@ as a service or a shared table.
   application's security configuration. Deleting is allowed for the owner and for privileged roles
   (`torg.images.privileged-roles`, default `ORGA, ADMIN`).
 . **Integration.** DCIS uploads at `/api/images`, the Torg Codex at `/admin/images` (OIDC admin chain).
+. **Images of the DCIS.** In the DCIS, the portrait of an operative and the title image of a mission, a report, and a
+  note to operatives use the function. Each is an optional URL of at most 500 characters: an uploaded image
+  `/images/<uuid>` or an external `https://` URL. When a change replaces or removes such an image, the DCIS deletes the
+  uploaded image on behalf of the owner of the data object: the owner of the operative, the commander of the report, or
+  the user who changes a mission or a note, because these have no owner. The image function refuses to delete the image
+  of another user, so a foreign image stays.
 
 == Consequences
 
@@ -64,6 +70,9 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-22
+| Missions, reports, and notes to operatives of the DCIS get a title image like the portrait of an operative, and a
+replaced uploaded image is deleted on behalf of the owner of the data object.
 | 2026-12-21
 | Removed statements about the state of the implementation; the ADR records the decision only.
 | 2026-12-21

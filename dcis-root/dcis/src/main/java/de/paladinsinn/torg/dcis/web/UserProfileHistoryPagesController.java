@@ -70,7 +70,7 @@ public class UserProfileHistoryPagesController {
             final HttpServletRequest request,
             final Model model) {
         OperativeCaller caller = callers.from(authentication);
-        render(request, model, profiles.get(id, caller), caller, OperativeHistoryPagesController.type(type),
+        render(request, model, HiddenProfiles.visible(profiles, id, caller), caller, OperativeHistoryPagesController.type(type),
                 includeDeleted, page, null, List.of());
         return VIEW;
     }
@@ -99,7 +99,7 @@ public class UserProfileHistoryPagesController {
             final HttpServletResponse response,
             final Model model) {
         OperativeCaller caller = callers.from(authentication);
-        UserProfile profile = profiles.get(id, caller);
+        UserProfile profile = HiddenProfiles.visible(profiles, id, caller);
         try {
             command.add(UserProfileQuery.historyOwner(profile, caller), OperativeHistoryPagesController.type(type),
                     data, caller);

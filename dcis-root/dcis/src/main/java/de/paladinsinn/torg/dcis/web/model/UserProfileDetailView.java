@@ -27,7 +27,8 @@ import java.util.List;
  * @param subject         the OpenID Connect subject; {@code null} if not visible (ADMIN only).
  * @param blacklist       the names of the blocked profiles; {@code null} if not visible.
  * @param canManage       whether the viewer may edit, deactivate, and restore the profile.
- * @param roleChoices     the role check boxes of the admin; empty if the viewer may not change roles.
+ * @param roleChoices     the role check boxes of the roles that the viewer may set on the profile of another user
+ *                        (all for an admin, {@code JUDGE} for an orga); empty if the viewer sets none.
  * @param canReloadRoles  whether the viewer may reload the roles from the identity provider.
  * @param version         the version of the profile, sent back by the role form.
  * @param roleHistory     the History entry input of the role form; empty for the default text.
@@ -37,12 +38,16 @@ import java.util.List;
  * @param rolesUrl        the target of the role form.
  * @param reloadUrl       the target of the role reload.
  * @param historyUrl      the history fragment of the History tab (ADR-053).
- * @param briefingsUrl    the fragment with the briefings of the Commander tab; {@code null} if the tab is hidden.
- * @param reportsUrl      the fragment with the reports of the Commander tab; {@code null} if the tab is hidden.
+ * @param briefingsUrl    the fragment with the briefings of the Missions tab; {@code null} if the tab is hidden.
+ * @param reportsUrl      the fragment with the reports of the Reports tab; {@code null} if the tab is hidden.
  * @param operativesUrl   the fragment with the operatives of the Handler tab; {@code null} if the tab is hidden.
- * @param activeTab       the tab shown first: {@code details}, {@code commander}, or {@code handler}.
- * @param commanderFactions the commander factions of the Commander tab; {@code null} if the tab is hidden.
+ * @param activeTab       the tab shown first: {@code details}, {@code briefings}, {@code reports}, or
+ *                        {@code handler}.
+ * @param commanderFactions the commander factions above the list of the Missions tab; {@code null} if the tab is
+ *                        hidden.
  * @param errors          the errors of the role form.
+ * @param ownRoles        the self-service of the roles and the resignations of the own profile; {@code null} on the
+ *                        profile of another user and for an admin, who uses the role form.
  */
 public record UserProfileDetailView(
         Frame frame,
@@ -76,19 +81,24 @@ public record UserProfileDetailView(
         String operativesUrl,
         String activeTab,
         CommanderFactionsView commanderFactions,
-        List<String> errors
+        List<String> errors,
+        OwnRolesView ownRoles
 ) {
     /** The tab with the facts of the profile. */
     public static final String TAB_DETAILS = "details";
-    /** The tab with the briefings and reports of a commander. */
+    /** The Missions tab with the briefings of a commander. */
+    public static final String TAB_BRIEFINGS = "briefings";
+    /** The Reports tab with the reports of a commander. */
+    public static final String TAB_REPORTS = "reports";
+    /** The former name of the commander tab; it opens the Missions tab, so old links keep working. */
     public static final String TAB_COMMANDER = "commander";
     /** The tab with the operatives of a handler. */
     public static final String TAB_HANDLER = "handler";
 
     /**
-     * @return {@code true} if the Commander tab is shown.
+     * @return {@code true} if the Missions and the Reports tab of a commander are shown.
      */
-    public boolean hasCommanderTab() {
+    public boolean hasCommanderTabs() {
         return briefingsUrl != null;
     }
 

@@ -6,7 +6,8 @@
 package de.paladinsinn.torg.dcis.web.model;
 
 /**
- * A briefing as tile without an image.
+ * A briefing as tile without an image ({@code fragments/briefingTile.jte}): the list of the briefings, the Briefings tab
+ * of a mission, the Missions tab of a commander, and the Briefings tab of an operative.
  *
  * @param url          the page of the briefing.
  * @param name         the name of the mission.
@@ -27,4 +28,12 @@ public record BriefingTileView(
         String factionLabel,
         boolean deleted
 ) {
+    /**
+     * @param activity a briefing as activity of an operative or a commander.
+     * @return the briefing tile of the activity; the commander is not part of an activity.
+     */
+    public static BriefingTileView of(final ActivityView activity) {
+        return new BriefingTileView(activity.url(), activity.name(), activity.date(), activity.location(), null, null,
+                activity.factionLabel(), activity.deleted());
+    }
 }

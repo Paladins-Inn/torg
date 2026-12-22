@@ -36,13 +36,13 @@ import java.util.stream.Collectors;
  * to the authorities of the session.
  *
  * <p>The identity provider leads: the profile takes the roles of the token, and the session gets the roles of the
- * token plus the base role {@code HANDLER}, which every user profile has. A profile never adds a role that the token
- * does not carry, apart from the base role. The mapper runs once per login, in the thread of the login request; it
+ * profile. Only the login that creates the profile adds the role {@code HANDLER}, which the token does not carry yet;
+ * a later login adds no role that the token does not carry. The mapper runs once per login, in the thread of the login request; it
  * starts no asynchronous work, so no security context has to be propagated.</p>
  *
  * <p>A login whose user name belongs to the profile of another identity fails with the OAuth2 error
  * {@value #USER_NAME_TAKEN}. If the profile cannot be stored for another reason, the login still succeeds with the
- * roles of the token and the base role; the next login synchronizes the profile.</p>
+ * roles of the token only; the next login synchronizes the profile.</p>
  *
  * @author klenkes74
  * @since 2.0.1
@@ -85,7 +85,7 @@ public final class UserProfileSyncAuthoritiesMapper implements GrantedAuthoritie
             log.warn("User profile not synchronized at login; the session uses the roles of the token and owns "
                     + "nothing. reason={}",
                     failure.getMessage());
-            roles = Set.of(UserRole.BASE);
+            roles = Set.of();
         }
         roles.forEach(role -> result.add(new SimpleGrantedAuthority(KeycloakGroupAuthoritiesMapper.ROLE_PREFIX
                 + role.name())));

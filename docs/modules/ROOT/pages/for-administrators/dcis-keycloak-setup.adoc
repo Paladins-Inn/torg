@@ -50,7 +50,7 @@ The names of the five groups are fixed.
 
 | `handler`
 | Group
-| Handlers (role `HANDLER`), the base role of every user: manage their own operatives and add history entries of the
+| Handlers (role `HANDLER`), the role of every new user: manage their own operatives and add history entries of the
   types `public` and `private` ({adr-053}).
 
 | `commander`
@@ -239,11 +239,12 @@ password.
 . Set a password on the *Credentials* tab or connect the realm to your existing identity provider or LDAP.
 . For users with more roles open *Groups* > *Join group* and select `commander`, `orga`, `judge`, or `admin`.
 
-Every signed-in user is a handler.
+Every new user starts as a handler.
 At the first login the DCIS creates the user profile and adds the user to the group `handler` in Keycloak, if the
 admin client of <<admin-client>> is configured.
-Without the admin client, add new users to `handler` yourself, so that their bearer tokens for the REST API carry the
-role as well.
+Only this first login adds the group; a later login never adds it again.
+The user may leave the group `handler` on the own profile, and the DCIS then removes the membership in Keycloak.
+Without the admin client, add new users to `handler` yourself; otherwise they lose the role at their second login.
 
 The first request of a user to the REST API also creates the user profile.
 The REST API takes the roles only from the token and never writes a role to Keycloak, not even the group `handler`.

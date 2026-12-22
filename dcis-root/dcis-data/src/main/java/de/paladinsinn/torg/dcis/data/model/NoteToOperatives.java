@@ -66,6 +66,10 @@ public class NoteToOperatives extends DcisEntity {
     @Column(name = "period", length = 32, nullable = false)
     private String period;
 
+    /** The title image: an uploaded image ({@code /images/<uuid>}) or an external {@code https://} url (ADR-042). */
+    @Column(name = "image_url", length = 500)
+    private String imageUrl;
+
     /**
      * The history (audit log) of the note (ADR-053). Read-only and never loaded with the note: pages read the history in a
      * query of their own, and the history service writes the entries.

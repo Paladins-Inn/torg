@@ -57,10 +57,10 @@ class UserProfileViewMapperTest {
         UserProfileListView view = mapper.list(frame, new UserProfileFilter(UserRole.COMMANDER, true), true,
                 new Page<>(List.of(), 1, 20, 45), new OperativeCaller("syn-judge", Set.of("JUDGE")));
 
-        assertThat(view.page()).isEqualTo(2);
-        assertThat(view.pages()).isEqualTo(3);
-        assertThat(view.previousUrl()).isEqualTo("/ctx/user-profile?role=commander&includeDeleted=true&view=tiles&page=1");
-        assertThat(view.nextUrl()).isEqualTo("/ctx/user-profile?role=commander&includeDeleted=true&view=tiles&page=3");
+        assertThat(view.paging().page()).isEqualTo(2);
+        assertThat(view.paging().pages()).isEqualTo(3);
+        assertThat(view.paging().previousUrl()).isEqualTo("/ctx/user-profile?role=commander&includeDeleted=true&view=tiles&page=1");
+        assertThat(view.paging().nextUrl()).isEqualTo("/ctx/user-profile?role=commander&includeDeleted=true&view=tiles&page=3");
         assertThat(view.listUrl()).isEqualTo("/ctx/user-profile?role=commander&includeDeleted=true&page=1");
         assertThat(view.mayIncludeDeleted()).isTrue();
     }
@@ -84,7 +84,8 @@ class UserProfileViewMapperTest {
 
     private UserProfile commanderProfile() {
         return UserProfile.newFor("https://sso.example.invalid/realms/syn", "sub", "syn-commander",
-                "SYN Commander", null, Set.of(UserRole.COMMANDER), Clock.systemUTC()).toBuilder().version(1)
+                "SYN Commander", null, Set.of(UserRole.HANDLER, UserRole.COMMANDER), Clock.systemUTC()).toBuilder()
+                .version(1)
                 .id(UUID.fromString("90000000-0000-4000-8000-0000000000c1")).build();
     }
 
@@ -96,21 +97,65 @@ class UserProfileViewMapperTest {
         OperativeCaller other = new OperativeCaller("syn-other", Set.of("HANDLER"));
 
         var asOwner = mapper.detail(frame, profile, List.of(), own, null, null, "commander", null, List.of());
-        assertThat(asOwner.hasCommanderTab()).isTrue();
+        assertThat(asOwner.hasCommanderTabs()).isTrue();
         assertThat(asOwner.briefingsUrl()).isEqualTo("/ctx/user-profile/" + profile.getId() + "/briefings");
         assertThat(asOwner.reportsUrl()).isEqualTo("/ctx/user-profile/" + profile.getId() + "/reports");
-        assertThat(asOwner.activeTab()).isEqualTo("commander");
-        assertThat(asOwner.active("commander")).isTrue();
+        // The former tab name commander opens the Missions tab, so old links keep working.
+        assertThat(asOwner.activeTab()).isEqualTo("briefings");
+        assertThat(asOwner.active("briefings")).isTrue();
         assertThat(asOwner.active("details")).isFalse();
 
-        assertThat(mapper.detail(frame, profile, List.of(), judge, null, null, null, null, List.of()).hasCommanderTab())
+        assertThat(mapper.detail(frame, profile, List.of(), judge, null, null, null, null, List.of()).hasCommanderTabs())
                 .isTrue();
         var asOther = mapper.detail(frame, profile, List.of(), other, null, null, "commander", null, List.of());
-        assertThat(asOther.hasCommanderTab()).isFalse();
+        assertThat(asOther.hasCommanderTabs()).isFalse();
         assertThat(asOther.briefingsUrl()).isNull();
         assertThat(asOther.activeTab()).isEqualTo("details");
         assertThat(mapper.detail(frame, profile, List.of(), OperativeCaller.anonymous(), null, null, null, null, List.of())
-                .hasCommanderTab()).isFalse();
+                .hasCommanderTabs()).isFalse();
+    }
+
+    @Test
+    void theMissionsAndTheReportsTabOpenDirectly() {
+        UserProfile profile = commanderProfile();
+        OperativeCaller own = new OperativeCaller("syn-commander", Set.of("COMMANDER"), profile.getId());
+
+        assertThat(mapper.detail(frame, profile, List.of(), own, null, null, "briefings", null, List.of())
+                .activeTab()).isEqualTo("briefings");
+        assertThat(mapper.detail(frame, profile, List.of(), own, null, null, "reports", null, List.of())
+                .activeTab()).isEqualTo("reports");
+        // A viewer without the commander tabs gets the details for both.
+        OperativeCaller other = new OperativeCaller("syn-other", Set.of("HANDLER"));
+        assertThat(mapper.detail(frame, profile, List.of(), other, null, null, "reports", null, List.of())
+                .activeTab()).isEqualTo("details");
+    }
+
+    @Test
+    void theTabsFollowTheRolesOfTheProfileNotThoseOfTheViewer() {
+        UserProfile handlerOnly = UserProfile.newFor("https://sso.example.invalid/realms/syn", "sub3", "syn-handler",
+                "SYN Handler", null, Set.of(UserRole.HANDLER), Clock.systemUTC()).toBuilder().version(1)
+                .id(UUID.fromString("90000000-0000-4000-8000-0000000000c3")).build();
+        OperativeCaller commanderViewer = new OperativeCaller("syn-viewer", Set.of("COMMANDER", "ORGA"),
+                UUID.fromString("90000000-0000-4000-8000-0000000000c4"));
+
+        var detail = mapper.detail(frame, handlerOnly, List.of(), commanderViewer, null, null, null, null, List.of());
+
+        assertThat(detail.hasCommanderTabs()).isFalse();
+        assertThat(detail.hasHandlerTab()).isTrue();
+        assertThat(UserProfileViewMapper.commanderTabs(commanderProfile(), commanderViewer)).isTrue();
+    }
+
+    @Test
+    void aProfileWithoutTheRoleHandlerHasNoHandlerTab() {
+        UserProfile profile = UserProfile.newFor("https://sso.example.invalid/realms/syn", "sub5", "syn-former",
+                "SYN Former", null, Set.of(UserRole.COMMANDER), Clock.systemUTC()).toBuilder().version(1)
+                .id(UUID.fromString("90000000-0000-4000-8000-0000000000c5")).build();
+
+        var detail = mapper.detail(frame, profile, List.of(), OperativeCaller.anonymous(), null, null, "handler",
+                null, List.of());
+
+        assertThat(detail.hasHandlerTab()).isFalse();
+        assertThat(detail.activeTab()).isEqualTo("details");
     }
 
     @Test
@@ -122,7 +167,7 @@ class UserProfileViewMapperTest {
         var detail = mapper.detail(frame, profile, List.of(), new OperativeCaller("x", Set.of("ADMIN"),
                 profile.getId()), null, null, "commander", null, List.of());
 
-        assertThat(detail.hasCommanderTab()).isFalse();
+        assertThat(detail.hasCommanderTabs()).isFalse();
         assertThat(detail.activeTab()).isEqualTo("details");
     }
 

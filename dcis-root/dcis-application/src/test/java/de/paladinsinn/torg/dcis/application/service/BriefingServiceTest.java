@@ -698,6 +698,28 @@ class BriefingServiceTest {
     }
 
     @Test
+    void aBriefingChoosesOnlyAMissionThatHasNotEndedAtTheDateOfTheBriefing() {
+        // The mission starts ten days ago and lasts three months: it ends long after LATER.
+        Briefing atTheEnd = briefing(published).toBuilder().date(published.getEnd()).build();
+        Briefing beforeTheEnd = briefing(published).toBuilder().date(published.getEnd().minusMinutes(1)).build();
+
+        assertThat(violations(() -> service.create(atTheEnd, null, COMMANDER)))
+                .containsExactly(tuple("mission", Violation.MISSION_ENDED));
+        assertThat(service.create(beforeTheEnd, null, COMMANDER).getDate()).isEqualTo(beforeTheEnd.getDate());
+    }
+
+    @Test
+    void aChangedDateAfterTheEndOfTheMissionIsRejected() {
+        Briefing stored = stored(briefing(published));
+        Briefing changes = Briefing.builder().faction(ALPHA).date(published.getEnd().plusDays(1))
+                .location("SYN location").build();
+
+        assertThat(violations(() -> service.update(ALPHA, stored.getId(), changes, null, COMMANDER)))
+                .containsExactly(tuple("mission", Violation.MISSION_ENDED));
+        verify(persistence, never()).save(any(), any());
+    }
+
+    @Test
     void createChecksTheFactionAgainstTheMission() {
         Mission withoutFaction = mission(true);
         Mission alphaAndDelta = mission(true, "syn-delta", ALPHA);

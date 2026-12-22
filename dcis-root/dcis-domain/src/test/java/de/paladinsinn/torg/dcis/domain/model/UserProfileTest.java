@@ -29,7 +29,7 @@ class UserProfileTest {
     }
 
     @Test
-    void aNewProfileHasTheIdentityTheBaseRoleAndIsPrivate() {
+    void aNewProfileHasTheIdentityExactlyTheGivenRolesAndIsPrivate() {
         UserProfile profile = profile();
 
         assertThat(profile.getId()).isNotNull();
@@ -41,7 +41,7 @@ class UserProfileTest {
         assertThat(profile.getEmail()).isEqualTo("syn@example.invalid");
         assertThat(profile.getDiscordId()).isNull();
         assertThat(profile.isPubliclyVisible()).isFalse();
-        assertThat(profile.getRoles()).containsExactlyInAnyOrder(UserRole.HANDLER, UserRole.COMMANDER);
+        assertThat(profile.getRoles()).containsExactly(UserRole.COMMANDER);
         assertThat(profile.getBlacklist()).isEmpty();
         assertThat(profile.getCreated()).isEqualTo(NOW);
         assertThat(profile.getModified()).isEqualTo(NOW);
@@ -57,16 +57,16 @@ class UserProfileTest {
 
         assertThat(unnamed.getName()).isEqualTo("syn-user");
         assertThat(unnamed.getEmail()).isNull();
-        assertThat(unnamed.getRoles()).containsExactly(UserRole.HANDLER);
+        assertThat(unnamed.getRoles()).isEmpty();
         assertThat(blank.getName()).isEqualTo("syn-user");
         assertThat(blank.getEmail()).isNull();
     }
 
     @Test
-    void theBaseRoleAndAnEmptyBlacklistHoldEvenForABuiltProfile() {
+    void emptyRolesAndAnEmptyBlacklistHoldEvenForABuiltProfile() {
         UserProfile built = UserProfile.builder().id(UUID.randomUUID()).build();
 
-        assertThat(built.getRoles()).containsExactly(UserRole.HANDLER);
+        assertThat(built.getRoles()).isEmpty();
         assertThat(built.getBlacklist()).isEmpty();
         assertThatThrownBy(() -> built.getRoles().add(UserRole.ADMIN))
                 .isInstanceOf(UnsupportedOperationException.class);
@@ -95,12 +95,14 @@ class UserProfileTest {
     }
 
     @Test
-    void rolesKeepTheBaseRole() {
+    void rolesChangeToExactlyTheGivenOnesAndHandlerIsNoFixedRole() {
         UserProfile changed = profile().withRoles(Set.of(UserRole.ADMIN), LATER);
 
-        assertThat(changed.getRoles()).containsExactlyInAnyOrder(UserRole.HANDLER, UserRole.ADMIN);
+        assertThat(changed.getRoles()).containsExactly(UserRole.ADMIN);
         assertThat(changed.getModified()).isEqualTo(OffsetDateTime.now(LATER));
-        assertThat(profile().withRoles(null, LATER).getRoles()).containsExactly(UserRole.HANDLER);
+        assertThat(profile().withRoles(null, LATER).getRoles()).isEmpty();
+        assertThat(profile().withRoles(new java.util.HashSet<>(java.util.Arrays.asList(UserRole.JUDGE, null)), LATER)
+                .getRoles()).containsExactly(UserRole.JUDGE);
     }
 
     @Test

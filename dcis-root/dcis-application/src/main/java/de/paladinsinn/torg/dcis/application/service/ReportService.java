@@ -31,6 +31,7 @@ import de.paladinsinn.torg.dcis.application.port.in.UnknownFactionException;
 import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
 import de.paladinsinn.torg.dcis.application.port.out.NoteToOperativesPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePersistencePort;
+import de.paladinsinn.torg.dcis.application.port.out.OperativePortraitPort;
 import de.paladinsinn.torg.dcis.application.port.out.ReportPersistencePort;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.NoteToOperatives;
@@ -81,6 +82,9 @@ public final class ReportService implements ReportQuery, ReportCommand {
     private final HistoryService history;
     @NonNull
     private final Clock clock;
+    /** The stored images: a replaced uploaded title image is deleted (ADR-042). */
+    @NonNull
+    private final OperativePortraitPort images;
 
     // ---- reading ----
 
@@ -263,6 +267,8 @@ public final class ReportService implements ReportQuery, ReportCommand {
         validate(toSave, historyEntry, caller);
         Report result = persistence.save(toSave,
                 history.entryFor(HistoryOwner.of(toSave), HistoryAction.MODIFIED, historyEntry, caller));
+        // The commander owns the report and its uploaded image, like the owner of an operative its portrait.
+        TitleImages.dropReplaced(images, stored.getImageUrl(), toSave.getImageUrl(), stored.getCommander());
         log.info("Report changed. report={}, caller={}", id, caller.logId());
         return result;
     }
@@ -518,9 +524,15 @@ public final class ReportService implements ReportQuery, ReportCommand {
                     .flatMap(found -> NoteToOperativesService.visible(found, caller, operatives, clock));
             if (note.isEmpty()) {
                 violations.add(Violation.of("note", Violation.UNKNOWN_NOTE));
-            } else if (faction != null && !faction.isBlank() && !note.get().isAssignedTo(faction)) {
-                violations.add(Violation.of("faction", Violation.FACTION_NOT_IN_NOTE,
-                        String.join(", ", note.get().getFactions().stream().sorted().toList())));
+            } else {
+                if (faction != null && !faction.isBlank() && !note.get().isAssignedTo(faction)) {
+                    violations.add(Violation.of("faction", Violation.FACTION_NOT_IN_NOTE,
+                            String.join(", ", note.get().getFactions().stream().sorted().toList())));
+                }
+                // The report answers only a note that is active on the day of the report (NoteToOperatives#isActiveOn).
+                if (report.getDate() != null && !note.get().isActiveOn(report.getDate())) {
+                    violations.add(Violation.of("note", Violation.NOTE_NOT_ACTIVE));
+                }
             }
         }
         violations.addAll(history.violationsOf("historyEntry", historyEntry));

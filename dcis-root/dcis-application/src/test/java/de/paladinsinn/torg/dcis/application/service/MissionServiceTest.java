@@ -16,6 +16,7 @@ import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.in.UnknownFactionException;
 import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.MissionPersistencePort;
+import de.paladinsinn.torg.dcis.application.port.out.OperativePortraitPort;
 import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.HistoryType;
@@ -72,6 +73,8 @@ class MissionServiceTest {
     private MissionPersistencePort persistence;
     @Mock
     private HistoryPersistencePort historyPersistence;
+    @Mock
+    private OperativePortraitPort images;
 
     private HistoryService history;
     private MissionService service;
@@ -79,7 +82,7 @@ class MissionServiceTest {
     @BeforeEach
     void setUp() {
         history = ServiceFixtures.history(historyPersistence);
-        service = new MissionService(persistence, CATALOG, new MissionPolicy(), history, CLOCK);
+        service = new MissionService(persistence, CATALOG, new MissionPolicy(), history, CLOCK, images);
         when(persistence.save(any(), any())).thenAnswer(invocation -> invocation.getArgument(0));
     }
 
@@ -87,11 +90,18 @@ class MissionServiceTest {
     void requiresAllCollaborators() {
         MissionPolicy policy = new MissionPolicy();
 
-        assertThatNullPointerException().isThrownBy(() -> new MissionService(null, CATALOG, policy, history, CLOCK));
-        assertThatNullPointerException().isThrownBy(() -> new MissionService(persistence, null, policy, history, CLOCK));
-        assertThatNullPointerException().isThrownBy(() -> new MissionService(persistence, CATALOG, null, history, CLOCK));
-        assertThatNullPointerException().isThrownBy(() -> new MissionService(persistence, CATALOG, policy, null, CLOCK));
-        assertThatNullPointerException().isThrownBy(() -> new MissionService(persistence, CATALOG, policy, history, null));
+        assertThatNullPointerException().isThrownBy(() -> new MissionService(
+                null, CATALOG, policy, history, CLOCK, images));
+        assertThatNullPointerException().isThrownBy(() -> new MissionService(
+                persistence, null, policy, history, CLOCK, images));
+        assertThatNullPointerException().isThrownBy(() -> new MissionService(
+                persistence, CATALOG, null, history, CLOCK, images));
+        assertThatNullPointerException().isThrownBy(() -> new MissionService(
+                persistence, CATALOG, policy, null, CLOCK, images));
+        assertThatNullPointerException().isThrownBy(() -> new MissionService(
+                persistence, CATALOG, policy, history, null, images));
+        assertThatNullPointerException().isThrownBy(() -> new MissionService(
+                persistence, CATALOG, policy, history, CLOCK, null));
     }
 
     // ---- reading ----
@@ -455,6 +465,56 @@ class MissionServiceTest {
     }
 
     // ---- helpers ----
+
+    // ---- selectable missions and title image ----
+
+    @Test
+    void aBriefingChoosesTheMissionsThatHaveNotEndedAtItsDateFromAllPages() {
+        // The default period is three months: a mission that starts four months before the date has ended.
+        Mission running = stored(true, ALPHA);
+        Mission ended = stored(true, ALPHA).toBuilder().start(NOW.minusMonths(4)).build();
+        List<Mission> firstPage = java.util.Collections.nCopies(SelectableEntries.PAGE_SIZE, ended);
+        when(persistence.search(eq(ALPHA), eq(MissionFilter.all()), eq(true), eq(new PageRequest(0, 100))))
+                .thenReturn(new Page<>(firstPage, 0, 100, 101));
+        when(persistence.search(eq(ALPHA), eq(MissionFilter.all()), eq(true), eq(new PageRequest(1, 100))))
+                .thenReturn(new Page<>(List.of(running), 1, 100, 101));
+
+        assertThat(service.selectableForBriefing(ALPHA, null, COMMANDER)).containsExactly(running);
+        assertThat(service.selectableForBriefing(ALPHA, NOW.minusMonths(2), COMMANDER)).hasSize(101);
+    }
+
+    @Test
+    void theSelectableMissionsNeedAKnownFaction() {
+        assertThatThrownBy(() -> service.selectableForBriefing(UNKNOWN, NOW, COMMANDER))
+                .isInstanceOf(UnknownFactionException.class);
+    }
+
+    @Test
+    void aReplacedTitleImageDeletesTheOldUploadOnBehalfOfTheEditor() {
+        String upload = "/images/00000000-0000-4000-8000-0000000000c2";
+        Mission stored = stored(true, ALPHA).toBuilder().imageUrl(upload).build();
+        known(stored);
+
+        Mission updated = service.update(ALPHA, stored.getId(), valid().toBuilder().faction(ALPHA).build(), null,
+                ORGA);
+
+        assertThat(updated.getImageUrl()).isNull();
+        verify(images).delete(upload, ORGA.profileId());
+    }
+
+    @Test
+    void anUnchangedTitleImageDeletesNothingAndAnInvalidOneIsRejected() {
+        String upload = "/images/00000000-0000-4000-8000-0000000000c2";
+        Mission stored = stored(true, ALPHA).toBuilder().imageUrl(upload).build();
+        known(stored);
+
+        service.update(ALPHA, stored.getId(), valid().toBuilder().faction(ALPHA).imageUrl(upload).build(), null, ORGA);
+        assertThatThrownBy(() -> service.update(ALPHA, stored.getId(), valid().toBuilder().faction(ALPHA)
+                .imageUrl("ftp://images.example.invalid/a.png").build(), null, ORGA))
+                .isInstanceOf(InvalidMissionException.class);
+
+        verify(images, never()).delete(any(), any());
+    }
 
     private void known(final Mission... missions) {
         for (Mission mission : missions) {

@@ -14,6 +14,7 @@ import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.MissionPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.NoteToOperativesPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePersistencePort;
+import de.paladinsinn.torg.dcis.application.port.out.OperativePortraitPort;
 import de.paladinsinn.torg.dcis.application.port.out.ReportPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.UserProfilePersistencePort;
 import de.paladinsinn.torg.dcis.application.service.ActivityService;
@@ -136,6 +137,7 @@ public class CampaignConfiguration {
      * @param catalog     the known factions.
      * @param history     the history use cases.
      * @param dcisClock   the clock.
+     * @param images      the stored images, for the title images (ADR-042).
      * @return the mission use cases ({@code MissionQuery}, {@code MissionCommand}).
      */
     @Bean
@@ -143,8 +145,9 @@ public class CampaignConfiguration {
             final MissionPersistencePort persistence,
             final CatalogReferencePort catalog,
             final HistoryService history,
-            final Clock dcisClock) {
-        return new MissionService(persistence, catalog, new MissionPolicy(), history, dcisClock);
+            final Clock dcisClock,
+            final OperativePortraitPort images) {
+        return new MissionService(persistence, catalog, new MissionPolicy(), history, dcisClock, images);
     }
 
     /**
@@ -198,6 +201,7 @@ public class CampaignConfiguration {
      * @param catalog     the known factions.
      * @param history     the history use cases.
      * @param dcisClock   the clock.
+     * @param images      the stored images, for the title images (ADR-042).
      * @return the report use cases ({@code ReportQuery}, {@code ReportCommand}).
      */
     @Bean
@@ -207,8 +211,10 @@ public class CampaignConfiguration {
             final OperativePersistencePort operatives,
             final CatalogReferencePort catalog,
             final HistoryService history,
-            final Clock dcisClock) {
-        return new ReportService(persistence, notes, operatives, catalog, new ReportPolicy(), history, dcisClock);
+            final Clock dcisClock,
+            final OperativePortraitPort images) {
+        return new ReportService(persistence, notes, operatives, catalog, new ReportPolicy(), history, dcisClock,
+                images);
     }
 
     /**
@@ -218,6 +224,7 @@ public class CampaignConfiguration {
      * @param catalog     the known factions.
      * @param history     the history use cases.
      * @param dcisClock   the clock.
+     * @param images      the stored images, for the title images (ADR-042).
      * @return the use cases of the notes to operatives ({@code NoteToOperativesQuery},
      *         {@code NoteToOperativesCommand}).
      */
@@ -228,9 +235,10 @@ public class CampaignConfiguration {
             final OperativePersistencePort operatives,
             final CatalogReferencePort catalog,
             final HistoryService history,
-            final Clock dcisClock) {
+            final Clock dcisClock,
+            final OperativePortraitPort images) {
         return new NoteToOperativesService(persistence, reports, operatives, catalog, new NoteToOperativesPolicy(),
-                history, dcisClock);
+                history, dcisClock, images);
     }
 
     /**

@@ -90,6 +90,11 @@ drift apart, and so would the templates that show an article.
   `changelog-path` in `release-please-config.json` points release-please to it ({adr-048}). Nobody edits the entries by
   hand. The application shows the page at `/articles/changelog` and links it in the footer. The text is English like
   the commit messages. A new application, such as Torgen, does the same. The build needs no copy step.
+. **One pager.** `torg-content` also ships the fragment `torg/paging/pager.jte`, with the same template source
+  and copy step as the article fragment. It is the Bootstrap pagination component: first, previous, a window of page
+  numbers on each side of the current page, next, last, the summary "Page x of y", `aria-label`, `aria-current`, and
+  optional HTMX attributes (target, swap, push URL). Its parameters use JDK types only, so every application can call
+  it. The DCIS uses it for all lists and tab fragments. The Torg Codex MAY adopt it in place of its own pager.
 . **Dependency rules.** `torg-content` MUST NOT depend on any `codex*` or `dcis-*` module. The applications MUST NOT
   copy the shared code or the shared template source; the build step above is no copy in the repository.
 
@@ -111,6 +116,8 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-22
+| `torg-content` ships the shared pager fragment `torg/paging/pager.jte`.
 | 2026-12-22
 | The DCIS counts the article views like the Torg Codex.
 | 2026-12-22

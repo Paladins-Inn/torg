@@ -35,6 +35,15 @@ The commander is stored as the ID of a user profile ({adr-056}).
 | `dcis_briefing` and `dcis_briefing_participant`.
 |===
 
+== Choosing the Mission by Date
+
+A briefing chooses only a mission of its faction that has not ended at the date of the briefing: the mission ends at
+its start plus its period (exclusive). The query `MissionQuery.selectableForBriefing` lists these missions for the UI
+and the REST API; without a date, it takes the current time. `BriefingService` rejects a briefing whose mission has
+ended at its date with the violation `violation.mission-ended`, also when a change moves the date of the briefing.
+The form of a new briefing reloads the mission choice when the date changes (HTMX,
+`GET /briefings/mission-options?date=<date>&mission=<id>`); a chosen mission stays chosen while it is offered.
+
 == Features
 
 === Viewing the briefing calendar
@@ -134,6 +143,20 @@ include::attachment$bdd/dcis/briefing-create.feature[lines=34..46,indent=0]
 [source,gherkin]
 ----
 include::attachment$bdd/dcis/briefing-create.feature[lines=49..63,indent=0]
+----
+
+==== Choosing only missions that have not ended at the date of the briefing
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/briefing-create.feature[lines=66..72,indent=0]
+----
+
+==== Creating a briefing of a mission that has ended at its date
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/briefing-create.feature[lines=75..78,indent=0]
 ----
 
 === Deleting a briefing
@@ -359,6 +382,13 @@ include::attachment$bdd/dcis/briefing-edit.feature[lines=218..231,indent=0]
 [source,gherkin]
 ----
 include::attachment$bdd/dcis/briefing-edit.feature[lines=234..238,indent=0]
+----
+
+==== Moving a briefing after the end of its mission
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/briefing-edit.feature[lines=241..244,indent=0]
 ----
 
 === Listing briefings

@@ -354,6 +354,7 @@ class Mission {
 	{field} +driveThruUrl : String
 	{field} +factions : Set
 	{field} +goodSuccessCriteria : String
+	{field} +imageUrl : String
 	{field} +name : String
 	{field} +outstandingSuccessCriteria : String
 	{field} +period : String
@@ -388,6 +389,7 @@ interface MissionRepository {
 class NoteToOperatives {
 	{field} +description : String
 	{field} +factions : Set
+	{field} +imageUrl : String
 	{field} +internalNote : String
 	{field} +name : String
 	{field} +period : String
@@ -489,6 +491,7 @@ class Report {
 	{field} -commanderName : String
 	{field} +date : OffsetDateTime
 	{field} +faction : String
+	{field} +imageUrl : String
 	{field} +name : String
 	{field} +note : UUID
 	{field} +success : ReportSuccess

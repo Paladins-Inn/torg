@@ -271,6 +271,14 @@ enum HistoryType {
 }
 
 
+class ImageUrlPolicy {
+	{field} {static} -HTTPS : String
+	{field} {static} +MAX_LENGTH : int
+	{field} {static} -UPLOADED_IMAGE : Pattern
+	{method}  {static} +violationsOf ( field : String , url : String , code : String ) : List
+}
+
+
 class Mission {
 	{field} {static} +DEFAULT_PERIOD : Period
 	{field} -created : OffsetDateTime
@@ -280,6 +288,7 @@ class Mission {
 	{field} -factions : Set
 	{field} -goodSuccessCriteria : String
 	{field} -id : UUID
+	{field} -imageUrl : String
 	{field} -modified : OffsetDateTime
 	{field} -name : String
 	{field} -outstandingSuccessCriteria : String
@@ -294,6 +303,7 @@ class Mission {
 	{method} +delete ( clock : Clock ) : Mission
 	{method} +equals ( o : Object ) : boolean
 	{method} +getEnd () : OffsetDateTime
+	{method} +hasEndedAt ( time : OffsetDateTime ) : boolean
 	{method} +hashCode () : int
 	{method} +isAssignedTo ( faction : String ) : boolean
 	{method} +restore ( clock : Clock ) : Mission
@@ -312,6 +322,7 @@ class MissionBuilder {
 	{field} -factions : ArrayList
 	{field} -goodSuccessCriteria : String
 	{field} -id : UUID
+	{field} -imageUrl : String
 	{field} -modified : OffsetDateTime
 	{field} -name : String
 	{field} -outstandingSuccessCriteria : String
@@ -331,6 +342,7 @@ class MissionBuilder {
 	{method} +factions ( factions : Collection ) : MissionBuilder
 	{method} +goodSuccessCriteria ( goodSuccessCriteria : String ) : MissionBuilder
 	{method} +id ( id : UUID ) : MissionBuilder
+	{method} +imageUrl ( imageUrl : String ) : MissionBuilder
 	{method} +modified ( modified : OffsetDateTime ) : MissionBuilder
 	{method} +name ( name : String ) : MissionBuilder
 	{method} +outstandingSuccessCriteria ( outstandingSuccessCriteria : String ) : MissionBuilder
@@ -361,6 +373,7 @@ class NoteToOperatives {
 	{field} -description : String
 	{field} -factions : Set
 	{field} -id : UUID
+	{field} -imageUrl : String
 	{field} -internalNote : String
 	{field} -modified : OffsetDateTime
 	{field} -name : String
@@ -375,6 +388,7 @@ class NoteToOperatives {
 	{method} +equals ( o : Object ) : boolean
 	{method} +getEnd () : OffsetDateTime
 	{method} +hashCode () : int
+	{method} +isActiveOn ( time : OffsetDateTime ) : boolean
 	{method} +isAssignedTo ( faction : String ) : boolean
 	{method} +isPublished ( clock : Clock ) : boolean
 	{method} +restore ( clock : Clock ) : NoteToOperatives
@@ -391,6 +405,7 @@ class NoteToOperativesBuilder {
 	{field} -description : String
 	{field} -factions : ArrayList
 	{field} -id : UUID
+	{field} -imageUrl : String
 	{field} -internalNote : String
 	{field} -modified : OffsetDateTime
 	{field} -name : String
@@ -407,6 +422,7 @@ class NoteToOperativesBuilder {
 	{method} +faction ( faction : String ) : NoteToOperativesBuilder
 	{method} +factions ( factions : Collection ) : NoteToOperativesBuilder
 	{method} +id ( id : UUID ) : NoteToOperativesBuilder
+	{method} +imageUrl ( imageUrl : String ) : NoteToOperativesBuilder
 	{method} +internalNote ( internalNote : String ) : NoteToOperativesBuilder
 	{method} +modified ( modified : OffsetDateTime ) : NoteToOperativesBuilder
 	{method} +name ( name : String ) : NoteToOperativesBuilder
@@ -565,13 +581,11 @@ class OperativeParticipantBuilder {
 
 
 class OperativeProfilePolicy {
-	{field} {static} -HTTPS : String
 	{field} {static} +OCCUPATION_MAX_LENGTH : int
 	{field} {static} +PORTRAIT_MAX_LENGTH : int
 	{field} {static} -SLUG : Pattern
 	{field} {static} +SLUG_MAX_LENGTH : int
 	{field} {static} +SLUG_PATTERN : String
-	{field} {static} -UPLOADED_IMAGE : Pattern
 	{method}  {static} -checkPortrait ( url : String , result : List ) : void
 	{method}  {static} -checkSlug ( field : String , value : String , result : List ) : void
 	{method} +violationsOf ( operative : Operative ) : List
@@ -621,6 +635,7 @@ class Report {
 	{field} -deleted : OffsetDateTime
 	{field} -faction : String
 	{field} -id : UUID
+	{field} -imageUrl : String
 	{field} -modified : OffsetDateTime
 	{field} -name : String
 	{field} -note : UUID
@@ -649,6 +664,7 @@ class ReportBuilder {
 	{field} -deleted : OffsetDateTime
 	{field} -faction : String
 	{field} -id : UUID
+	{field} -imageUrl : String
 	{field} -modified : OffsetDateTime
 	{field} -name : String
 	{field} -note : UUID
@@ -662,6 +678,7 @@ class ReportBuilder {
 	{method} +deleted ( deleted : OffsetDateTime ) : ReportBuilder
 	{method} +faction ( faction : String ) : ReportBuilder
 	{method} +id ( id : UUID ) : ReportBuilder
+	{method} +imageUrl ( imageUrl : String ) : ReportBuilder
 	{method} +member ( member : OperativeReportDebrief ) : ReportBuilder
 	{method} +modified ( modified : OffsetDateTime ) : ReportBuilder
 	{method} +name ( name : String ) : ReportBuilder
@@ -704,6 +721,7 @@ class UserProfile {
 	{field} -userName : String
 	{field} -version : Integer
 	{method}  {static} +builder () : UserProfileBuilder
+	{method}  {static} -copyOf ( roles : Set ) : Set
 	{method} +delete ( clock : Clock ) : UserProfile
 	{method} +equals ( o : Object ) : boolean
 	{method} +hasRole ( role : UserRole ) : boolean
@@ -712,7 +730,6 @@ class UserProfile {
 	{method} +restore ( clock : Clock ) : UserProfile
 	{method} +toBuilder () : UserProfileBuilder
 	{method} +toString () : String
-	{method}  {static} -withBase ( roles : Set ) : Set
 	{method} +withCommanderFactions ( factionSlugs : Set , clock : Clock ) : UserProfile
 	{method} +withDetails ( name : String , publiclyVisible : boolean , blacklist : Set , clock : Clock ) : UserProfile
 	{method} +withRoles ( newRoles : Set , clock : Clock ) : UserProfile
@@ -756,13 +773,14 @@ class UserProfileBuilder {
 
 
 class UserProfilePolicy {
-	{field} {static} +BASE_ROLE_REQUIRED : String
 	{field} {static} +BLACKLIST_SELF : String
 	{field} {static} +COMMANDER_ROLE_REQUIRED : String
 	{field} {static} +DISCORD_ID_MAX_LENGTH : int
 	{field} {static} +EMAIL_MAX_LENGTH : int
 	{field} {static} +NAME_MAX_LENGTH : int
 	{field} {static} +OWN_ADMIN_ROLE : String
+	{field} {static} +RESIGN_ROLE : String
+	{field} {static} +ROLE_NOT_HELD : String
 	{field} {static} +UNKNOWN_USER : String
 	{method} +violationsOf ( profile : UserProfile ) : List
 	{method} +violationsOfRoles ( requested : Set ) : List
@@ -782,8 +800,11 @@ class Violation {
 	{field} {static} +FACTION_MISMATCH : String
 	{field} {static} +FACTION_NOT_IN_MISSION : String
 	{field} {static} +FACTION_NOT_IN_NOTE : String
+	{field} {static} +IMAGE_URL : String
 	{field} {static} +LENGTH : String
+	{field} {static} +MISSION_ENDED : String
 	{field} {static} +MISSION_WITHOUT_FACTION : String
+	{field} {static} +NOTE_NOT_ACTIVE : String
 	{field} {static} +NOT_A_PARTICIPANT : String
 	{field} {static} +PATTERN : String
 	{field} {static} +PERIOD : String

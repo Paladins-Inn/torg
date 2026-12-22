@@ -58,8 +58,8 @@ class NoteViewMapperTest {
         var view = mapper.list(frame, new NoteToOperativesFilter("a b", true), ORGA,
                 new Page<>(List.of(note()), 1, 12, 30));
 
-        assertThat(view.previousUrl()).isEqualTo("/ctx/notes-to-operatives?q=a%20b&includeDeleted=true&page=1");
-        assertThat(view.nextUrl()).contains("page=3");
+        assertThat(view.paging().previousUrl()).isEqualTo("/ctx/notes-to-operatives?q=a%20b&includeDeleted=true&page=1");
+        assertThat(view.paging().nextUrl()).contains("page=3");
         assertThat(view.canCreate()).isTrue();
         assertThat(view.mayIncludeDeleted()).isTrue();
     }
@@ -68,8 +68,8 @@ class NoteViewMapperTest {
     void anUnfilteredSinglePageHasNoNeighboursAndAHandlerCanNotCreate() {
         var view = mapper.list(frame, NoteToOperativesFilter.all(), HANDLER, new Page<>(List.of(), 0, 12, 0));
 
-        assertThat(view.previousUrl()).isNull();
-        assertThat(view.nextUrl()).isNull();
+        assertThat(view.paging().previousUrl()).isNull();
+        assertThat(view.paging().nextUrl()).isNull();
         assertThat(view.canCreate()).isFalse();
         assertThat(view.mayIncludeDeleted()).isFalse();
     }
@@ -141,5 +141,12 @@ class NoteViewMapperTest {
         assertThat(view.factions()).filteredOn(Option::selected).extracting(Option::value).containsExactly(OTHER);
         assertThat(view.errors()).containsExactly("Oops");
         assertThat(noFactions.factions()).noneMatch(Option::selected);
+    }
+
+    @Test
+    void theNoteTileShowsTheTitleImageOnlyWhenSet() {
+        assertThat(mapper.tile("/ctx", note().toBuilder().imageUrl("/images/x").build()).imageSrc())
+                .isEqualTo("/ctx/images/x");
+        assertThat(mapper.tile("/ctx", note()).imageSrc()).isNull();
     }
 }

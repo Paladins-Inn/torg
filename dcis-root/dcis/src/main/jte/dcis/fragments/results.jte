@@ -3,7 +3,7 @@
 @param de.paladinsinn.torg.dcis.web.model.ListView view
 
 !{var t = view.frame().t();}
-<div id="dcis-results" data-announce="${t.text("list.found", view.total())}">
+<div id="dcis-results" data-announce="${t.text("list.found", view.paging().total())}">
     <h2 class="h5 mb-3"><i class="bi bi-people me-2"></i>${t.text("list.operatives")}</h2>
     @if(view.tiles().isEmpty())
         <p class="text-muted">${t.text("list.empty")}</p>
@@ -14,23 +14,5 @@
             @endfor
         </div>
     @endif
-    <nav class="d-flex align-items-center justify-content-center gap-3 mt-4" aria-label="${t.text("list.paging")}">
-        @if(view.previousUrl() != null)
-            <a class="btn btn-outline-secondary btn-sm" href="${view.previousUrl()}"
-               hx-get="${view.previousUrl()}" hx-target="#dcis-results" hx-swap="outerHTML" hx-push-url="true">
-                <i class="bi bi-chevron-left"></i> ${t.text("list.previous")}
-            </a>
-        @else
-            <span class="btn btn-outline-secondary btn-sm disabled" aria-disabled="true"><i class="bi bi-chevron-left"></i> ${t.text("list.previous")}</span>
-        @endif
-        <span>${t.text("list.page-of", view.page(), view.pages())}</span>
-        @if(view.nextUrl() != null)
-            <a class="btn btn-outline-secondary btn-sm" href="${view.nextUrl()}"
-               hx-get="${view.nextUrl()}" hx-target="#dcis-results" hx-swap="outerHTML" hx-push-url="true">
-                ${t.text("list.next")} <i class="bi bi-chevron-right"></i>
-            </a>
-        @else
-            <span class="btn btn-outline-secondary btn-sm disabled" aria-disabled="true">${t.text("list.next")} <i class="bi bi-chevron-right"></i></span>
-        @endif
-    </nav>
+    @template.dcis.fragments.paging(paging = view.paging(), t = t, hxTarget = "#dcis-results", hxPushUrl = true)
 </div>

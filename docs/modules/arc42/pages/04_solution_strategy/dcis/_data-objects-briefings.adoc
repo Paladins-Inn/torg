@@ -21,6 +21,7 @@ A change that carries an outdated version fails with a conflict (`ConcurrentChan
 | Mission | {mand}
 | UUID
 | Reference to the mission that the briefing belongs to.
+The mission MUST NOT have ended at the date of the briefing (see the data object mission).
 
 | Faction | {mand}
 | faction-slug

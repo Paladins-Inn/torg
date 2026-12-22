@@ -27,12 +27,9 @@ public final class OperativeProfilePolicy {
     /** Maximum length of the occupation. */
     public static final int OCCUPATION_MAX_LENGTH = 100;
     /** Maximum length of the portrait url. */
-    public static final int PORTRAIT_MAX_LENGTH = 500;
+    public static final int PORTRAIT_MAX_LENGTH = ImageUrlPolicy.MAX_LENGTH;
 
     private static final Pattern SLUG = Pattern.compile(SLUG_PATTERN);
-    private static final Pattern UPLOADED_IMAGE = Pattern.compile(
-            "^/images/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$");
-    private static final String HTTPS = "https://";
 
     /**
      * @param operative the operative to check.
@@ -65,16 +62,8 @@ public final class OperativeProfilePolicy {
         }
     }
 
+    /** The portrait follows the rule of every image url of the DCIS ({@link ImageUrlPolicy}). */
     private static void checkPortrait(final String url, final List<Violation> result) {
-        if (url == null) {
-            return;
-        }
-        if (url.length() > PORTRAIT_MAX_LENGTH) {
-            result.add(Violation.of("portraitUrl", Violation.LENGTH, 0, PORTRAIT_MAX_LENGTH));
-        }
-        boolean external = url.startsWith(HTTPS) && url.length() > HTTPS.length() && url.indexOf(' ') < 0;
-        if (!external && !UPLOADED_IMAGE.matcher(url).matches()) {
-            result.add(Violation.of("portraitUrl", Violation.PORTRAIT_URL));
-        }
+        result.addAll(ImageUrlPolicy.violationsOf("portraitUrl", url, Violation.PORTRAIT_URL));
     }
 }

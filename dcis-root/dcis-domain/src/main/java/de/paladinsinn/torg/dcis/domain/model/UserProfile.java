@@ -29,7 +29,8 @@ import java.util.UUID;
  * <p>The pair of {@code issuer} and {@code subject} of the OpenID Connect login identifies the profile; the DCIS
  * creates the profile at the first login of the user. The {@code userName} is the {@code preferred_username} of the
  * login: the unique name of the user in the DCIS. The roles mirror the roles
- * that the identity provider gives the user; every profile has the role {@link UserRole#BASE}.</p>
+ * that the identity provider gives the user. No role is fixed: the owner adds and removes {@code HANDLER} and
+ * {@code COMMANDER} (ADR-056).</p>
  *
  * <p>Immutable; state changes return modified copies. Deleting deactivates the profile (soft delete); restoring
  * activates it again.</p>
@@ -65,7 +66,7 @@ public final class UserProfile {
     private final String discordId;
     /** Whether anonymous users and other users may see the profile. */
     private final boolean publiclyVisible;
-    /** The roles; always with {@link UserRole#BASE}. */
+    /** The roles; may be empty. */
     private final Set<UserRole> roles;
     /** The ids of the profiles that the user does not want to share a gaming session with. */
     private final Set<UUID> blacklist;
@@ -83,7 +84,7 @@ public final class UserProfile {
      * @param userName the {@code preferred_username} of the login.
      * @param name     the name of the profile; the user name if {@code null} or blank.
      * @param email    the email address of the login, may be {@code null}.
-     * @param roles    the roles of the login; the base role is added.
+     * @param roles    the roles of the new profile, exactly as given; {@code null} for none.
      * @param clock    the clock to read the creation time from.
      * @return a new, not yet persisted profile with a fresh id; not publicly visible.
      */
@@ -104,7 +105,7 @@ public final class UserProfile {
                 .name(name == null || name.isBlank() ? userName : name.strip())
                 .email(email == null || email.isBlank() ? null : email.strip())
                 .publiclyVisible(false)
-                .roles(withBase(roles))
+                .roles(copyOf(roles))
                 .blacklist(Set.of())
                 .commanderFactions(Set.of())
                 .created(now)
@@ -113,10 +114,10 @@ public final class UserProfile {
     }
 
     /**
-     * @return the roles, always with {@link UserRole#BASE}; never {@code null}.
+     * @return the roles; never {@code null}, maybe empty.
      */
     public Set<UserRole> getRoles() {
-        return Collections.unmodifiableSet(withBase(roles));
+        return Collections.unmodifiableSet(copyOf(roles));
     }
 
     /**
@@ -176,7 +177,7 @@ public final class UserProfile {
     }
 
     /**
-     * Changes the roles; the base role stays.
+     * Changes the roles to exactly the given ones.
      *
      * @param newRoles the new roles.
      * @param clock    the clock to read the time of the change from.
@@ -184,7 +185,7 @@ public final class UserProfile {
      */
     public UserProfile withRoles(final Set<UserRole> newRoles, final Clock clock) {
         return toBuilder()
-                .roles(withBase(newRoles))
+                .roles(copyOf(newRoles))
                 .modified(OffsetDateTime.now(clock))
                 .build();
     }
@@ -231,10 +232,10 @@ public final class UserProfile {
         return toBuilder().deleted(null).modified(OffsetDateTime.now(clock)).build();
     }
 
-    private static Set<UserRole> withBase(final Set<UserRole> roles) {
-        Set<UserRole> result = EnumSet.of(UserRole.BASE);
+    private static Set<UserRole> copyOf(final Set<UserRole> roles) {
+        Set<UserRole> result = EnumSet.noneOf(UserRole.class);
         if (roles != null) {
-            result.addAll(roles);
+            roles.stream().filter(java.util.Objects::nonNull).forEach(result::add);
         }
         return result;
     }

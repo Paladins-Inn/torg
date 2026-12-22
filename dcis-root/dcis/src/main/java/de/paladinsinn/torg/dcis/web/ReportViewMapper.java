@@ -36,6 +36,7 @@ import de.paladinsinn.torg.dcis.web.model.ReportListView;
 import de.paladinsinn.torg.dcis.web.model.ReportRegistrationView;
 import de.paladinsinn.torg.dcis.web.model.ActivityView;
 import de.paladinsinn.torg.dcis.web.model.TeamMemberView;
+import de.paladinsinn.torg.dcis.web.model.Paging;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.web.util.UriComponentsBuilder;
@@ -47,8 +48,8 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
+import de.paladinsinn.torg.dcis.support.PortraitUrls;
 
 /**
  * Builds the view models of the pages of the reports. Every visible text is translated here or in the templates;
@@ -80,13 +81,13 @@ public class ReportViewMapper {
     /**
      * @param frame  the layout data.
      * @param report the report.
-     * @return the tile of the report: without image, marked as report.
+     * @return the tile of the report, marked as report, with the title image if the report has one.
      */
     public ActivityView tile(final Frame frame, final Report report) {
         return new ActivityView("report", t.text("activity.type.report"),
                 frame.url(Frame.REPORTS + "/" + report.getId()), report.getName(), t.date(report.getDate()), null,
                 null, null, successLabel(report.getSuccess()), factionLabel(report.getFaction()), false,
-                report.isDeleted());
+                report.isDeleted(), PortraitUrls.resolve(report.getImageUrl(), frame.ctx()));
     }
 
     /**
@@ -100,18 +101,14 @@ public class ReportViewMapper {
     public ReportListView list(final Frame frame, final ReportFilter filter, final List<Option> commanders,
                                final OperativeCaller caller, final Page<Report> page) {
         String list = frame.ctx() + ReportPagesController.LIST;
-        int pages = Math.max(page.totalPages(), 1);
-        int current = page.page() + 1;
         return new ReportListView(frame, commanders,
                 FormDates.dayOf(filter.from(), properties.getTimeZone()),
                 FormDates.dayOf(filter.to(), properties.getTimeZone()), filter.includeDeleted(),
                 MissionVisibility.canManage(caller), BriefingVisibility.canCreate(caller),
                 BriefingVisibility.canCreate(caller), list + "/new", list,
                 page.content().stream().map(report -> new ReportEntry(tile(frame, report),
-                        report.isDeleted() && ReportVisibility.canEdit(report, caller))).toList(), current, pages,
-                page.totalElements(),
-                current > 1 ? pageUrl(list, filter, current - 1) : null,
-                current < pages ? pageUrl(list, filter, current + 1) : null);
+                        report.isDeleted() && ReportVisibility.canEdit(report, caller))).toList(),
+                Paging.of(page, number -> pageUrl(list, filter, number)));
     }
 
     private String pageUrl(final String list, final ReportFilter filter, final int page) {
@@ -141,14 +138,11 @@ public class ReportViewMapper {
      */
     public NoteReportsView noteReports(final Frame frame, final String url, final boolean includeDeleted,
                                        final OperativeCaller caller, final Page<Report> page) {
-        int pages = Math.max(page.totalPages(), 1);
-        int current = page.page() + 1;
         String suffix = includeDeleted ? "&includeDeleted=true" : "";
         return new NoteReportsView(t, url, frame.csrf(), includeDeleted, BriefingVisibility.canCreate(caller),
                 page.content().stream().map(report -> new ReportEntry(tile(frame, report),
-                        report.isDeleted() && ReportVisibility.canEdit(report, caller))).toList(), current, pages,
-                current > 1 ? url + "?page=" + (current - 1) + suffix : null,
-                current < pages ? url + "?page=" + (current + 1) + suffix : null);
+                        report.isDeleted() && ReportVisibility.canEdit(report, caller))).toList(),
+                Paging.of(page, number -> url + "?page=" + number + suffix));
     }
 
     /**
@@ -186,7 +180,8 @@ public class ReportViewMapper {
                 report.isDeleted() ? t.date(report.getDeleted()) : null,
                 note.map(found -> notes.tile(frame.ctx(), found)).orElse(null), team, registerable, edit,
                 activeTab, errors, base + "/edit", base + "/delete", base + "/restore", base + "/team",
-                base + "/history", frame.ctx() + ReportPagesController.LIST);
+                base + "/history", frame.ctx() + ReportPagesController.LIST,
+                PortraitUrls.resolve(report.getImageUrl(), frame.ctx()));
     }
 
     @SuppressWarnings("java:S107") // the data of one tile; a parameter object would only hide it
@@ -257,9 +252,9 @@ public class ReportViewMapper {
         ReportFormInput values = input != null ? input : (create ? defaults(frame.faction()) : inputOf(stored));
         String historyEntry = input != null ? input.historyEntry() : history.defaultText(HistoryOwnerType.REPORT,
                 create ? HistoryAction.CREATED : HistoryAction.MODIFIED);
-        UnaryOperator<String> label = factions.labels(t);
-        List<Option> factionOptions = factions.all().stream()
-                .map(slug -> new Option(slug, label.apply(slug), slug.equals(values.factionSlug()))).toList();
+        // A new report belongs to the selected faction, a stored one keeps its faction (ADR-043).
+        String faction = factionLabel(create ? frame.faction() : stored.getFaction());
+        String imageUrl = input != null ? input.imageUrl() : (create ? null : stored.getImageUrl());
         List<Option> noteOptions = new ArrayList<>();
         noteOptions.add(new Option("", t.text("reports.form.note.none"), values.note() == null
                 || values.note().isBlank()));
@@ -274,9 +269,10 @@ public class ReportViewMapper {
                 create ? list : list + "/" + stored.getId(),
                 create ? null : stored.getId().toString(),
                 create || stored.getVersion() == null ? null : stored.getVersion().toString(),
-                commander, commanderUrl(frame, commanderId), values.name(), factionOptions, noteOptions,
+                commander, commanderUrl(frame, commanderId), values.name(), faction, noteOptions,
                 values.date(), successOptions(successOf(values.success())), historyEntry,
-                create ? null : list + "/" + stored.getId() + "/history", errors);
+                create ? null : list + "/" + stored.getId() + "/history", errors,
+                imageUrl, create ? null : PortraitUrls.resolve(stored.getImageUrl(), frame.ctx()));
     }
 
     /**

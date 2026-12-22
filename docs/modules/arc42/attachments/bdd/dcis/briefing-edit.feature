@@ -236,3 +236,9 @@ Feature: Editing a briefing
     And all other scheduling and blocking checks pass
     When the user schedules the operative as a participant
     Then the user receives an approval-required error and the schedule remains unchanged
+
+  Scenario: Moving a briefing after the end of its mission
+    Given a user is logged in
+    And the user commands the briefing
+    When the user changes the date of the briefing to a date at which its mission has ended
+    Then the user receives a validation error that the mission has ended and the briefing remains unchanged

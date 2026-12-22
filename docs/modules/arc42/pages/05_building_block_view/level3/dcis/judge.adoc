@@ -9,3 +9,17 @@ Its features cover creating, viewing, editing, deactivating, and restoring the u
 Every judge may manage user-pair blocks through an
 xref:05_building_block_view/level3/dcis/arbitration.adoc[arbitration].
 This does not grant rights to edit another judge's arbitration.
+
+== Appointment and Resignation
+
+Nobody gives themselves the role `JUDGE` ({adr-056}).
+An admin or an orga appoints a judge, and an admin or an orga removes the role again.
+A judge resigns the role on the own
+xref:05_building_block_view/level3/dcis/user-profile.adoc[user profile]; the resignation needs a confirmation and
+writes a history entry.
+A judge appoints nobody.
+
+When a judge resigns or loses the role, every arbitration that the judge presides over loses the judge.
+The automatic assignment of the
+xref:05_building_block_view/level3/dcis/arbitration.adoc[arbitration] gives it a new preceding judge.
+If no judge is available, the arbitration has no preceding judge, and its history records an error message.

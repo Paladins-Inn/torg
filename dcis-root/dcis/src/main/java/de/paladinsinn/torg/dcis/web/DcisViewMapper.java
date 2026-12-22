@@ -109,12 +109,9 @@ public class DcisViewMapper {
                 .map(level -> new Option(level.getFullName(), clearanceLabel(level), level == filter.clearance()))
                 .toList();
         List<Tile> tiles = page.content().stream().map(operative -> tile(frame, operative)).toList();
-        int pages = Math.max(page.totalPages(), 1);
-        int current = page.page() + 1;
-        return new ListView(frame, filter.text(), cosms, clearances, filter.includeDeleted(), tiles, current, pages,
-                page.totalElements(),
-                current > 1 ? pageUrl(frame, filter, current - 1) : null,
-                current < pages ? pageUrl(frame, filter, current + 1) : null);
+        // Every signed in user may register an operative in the selected faction (the handler of it).
+        return new ListView(frame, filter.text(), cosms, clearances, filter.includeDeleted(), frame.signedIn(), tiles,
+                Paging.of(page, number -> pageUrl(frame, filter, number)));
     }
 
     /**
@@ -273,12 +270,9 @@ public class DcisViewMapper {
                         entry.getCreatorName() == null ? NO_CREATOR : entry.getCreatorName(), entry.getData(),
                         entry.getDeleted() != null))
                 .toList();
-        int pages = Math.max(entries.totalPages(), 1);
-        int current = entries.page() + 1;
         return new HistoryView(t, url, caller.isAnonymous() ? null : CsrfViewModel.fromRequest(request), types,
-                includeDeleted, DeletedEntries.mayInclude(caller), rows, current, pages,
-                current > 1 ? historyUrl(url, filter, includeDeleted, current - 1) : null,
-                current < pages ? historyUrl(url, filter, includeDeleted, current + 1) : null,
+                includeDeleted, DeletedEntries.mayInclude(caller), rows,
+                Paging.of(entries, number -> historyUrl(url, filter, includeDeleted, number)),
                 addTypes.stream().map(type -> new Option(type.getSlug(), typeLabel(type), false)).toList(),
                 data, errors);
     }

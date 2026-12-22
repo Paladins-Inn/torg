@@ -18,7 +18,7 @@ import java.util.List;
  * @param includeDeleted    whether deleted activities are listed.
  * @param mayIncludeDeleted whether the reader may list and restore deleted activities.
  * @param csrf              the CSRF token of the reader for the restore actions; {@code null} for anonymous readers.
- * @param paging            the paging.
+ * @param paging            the paging of the list.
  */
 public record ActivityListView(
         String url,

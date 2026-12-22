@@ -23,8 +23,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 import java.util.UUID;
 
 /**
- * The briefings and reports of an operative (the Briefings tab of the operative page) and of a commander (the Commander
- * tab of the user profile), both as tiles sorted by date. The use cases decide what the reader sees; both need a login.
+ * The briefings and reports of an operative (the Briefings tab of the operative page) and of a commander (the Missions
+ * and the Reports tab of the user profile), as tiles sorted by date. The use cases decide what the reader sees; all
+ * need a login. The briefings and reports of a commander that the reader may not read answer 404.
  */
 @Controller
 @RequiredArgsConstructor
@@ -77,8 +78,9 @@ public class ActivityPagesController {
      * @param authentication the user.
      * @param request        the request.
      * @param model          the model.
-     * @return the fragment with the briefings, loaded into the Commander tab of the user profile.
-     * @throws UserProfileNotFoundException if there is no user profile of the id.
+     * @return the fragment with the briefings, loaded into the Missions tab of the user profile.
+     * @throws UserProfileNotFoundException if there is no user profile of the id, or the viewer may not read its
+     *                                      briefings.
      */
     @GetMapping(COMMANDER_BRIEFINGS)
     public String ofCommanderBriefings(
@@ -90,10 +92,12 @@ public class ActivityPagesController {
             final Model model) {
         OperativeCaller caller = callers.from(authentication);
         String faction = selection.current(request);
-        var found = activities.briefingsOfCommander(faction, id, includeDeleted,
-                PageSupport.pageRequest(page, BriefingViewMapper.PAGE_SIZE), caller);
+        // A commander the viewer may not read looks like an unknown profile (404), not like a forbidden one.
+        var found = HiddenProfiles.visible(id, caller, () -> activities.briefingsOfCommander(faction, id,
+                includeDeleted, PageSupport.pageRequest(page, BriefingViewMapper.PAGE_SIZE), caller));
         Frame frame = views.frame(request, caller, faction);
-        activities.commanderName(id, caller).orElseThrow(() -> new UserProfileNotFoundException(id));
+        HiddenProfiles.visible(id, caller, () -> activities.commanderName(id, caller))
+                .orElseThrow(() -> new UserProfileNotFoundException(id));
         model.addAttribute("view", mapper.activities(frame, frame.profileBriefingsUrl(id), "dcis-commander-briefings",
                 found, includeDeleted, true));
         return FRAGMENT;
@@ -106,8 +110,9 @@ public class ActivityPagesController {
      * @param authentication the user.
      * @param request        the request.
      * @param model          the model.
-     * @return the fragment with the reports, loaded into the Commander tab of the user profile.
-     * @throws UserProfileNotFoundException if there is no user profile of the id.
+     * @return the fragment with the reports, loaded into the Reports tab of the user profile.
+     * @throws UserProfileNotFoundException if there is no user profile of the id, or the viewer may not read its
+     *                                      reports.
      */
     @GetMapping(COMMANDER_REPORTS)
     public String ofCommanderReports(
@@ -119,10 +124,11 @@ public class ActivityPagesController {
             final Model model) {
         OperativeCaller caller = callers.from(authentication);
         String faction = selection.current(request);
-        var found = activities.reportsOfCommander(faction, id, includeDeleted,
-                PageSupport.pageRequest(page, BriefingViewMapper.PAGE_SIZE), caller);
+        var found = HiddenProfiles.visible(id, caller, () -> activities.reportsOfCommander(faction, id,
+                includeDeleted, PageSupport.pageRequest(page, BriefingViewMapper.PAGE_SIZE), caller));
         Frame frame = views.frame(request, caller, faction);
-        activities.commanderName(id, caller).orElseThrow(() -> new UserProfileNotFoundException(id));
+        HiddenProfiles.visible(id, caller, () -> activities.commanderName(id, caller))
+                .orElseThrow(() -> new UserProfileNotFoundException(id));
         model.addAttribute("view", mapper.activities(frame, frame.profileReportsUrl(id), "dcis-commander-reports",
                 found, includeDeleted, true));
         return FRAGMENT;

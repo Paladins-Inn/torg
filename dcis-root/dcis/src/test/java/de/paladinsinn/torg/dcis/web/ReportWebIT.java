@@ -166,7 +166,7 @@ class ReportWebIT {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString(name)))
                 .andExpect(content().string(containsString("Good success")))
-                .andExpect(content().string(containsString("href=\"/commander/" + profileOf(commander) + "\"")))
+                .andExpect(content().string(containsString("href=\"/user-profile/" + profileOf(commander) + "?tab=briefings\"")))
                 .andExpect(content().string(containsString("/reports/" + id + "/edit")));
 
         mvc.perform(get(LIST + "/" + id + "/edit").with(login(commander, "COMMANDER")))
@@ -233,7 +233,7 @@ class ReportWebIT {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Register for a Report")))
                 .andExpect(content().string(containsString(own.getName())))
-                .andExpect(content().string(not(containsString("href=\"/commander/" + profileOf(commander) + "\""))));
+                .andExpect(content().string(not(containsString("href=\"/user-profile/" + profileOf(commander) + "?tab=briefings\""))));
 
         mvc.perform(post(LIST + "/" + id + "/team").with(login(handler, "PLAYER")).with(csrf())
                         .param("operative", own.getId().toString()))
@@ -395,46 +395,56 @@ class ReportWebIT {
     }
 
     @Test
-    void thePageOfACommanderIsNamedByTheProfileAndOnlyForTheCommanderAndTheManagers() throws Exception {
+    void theReportsOfACommanderAreATabOfTheProfileAndOnlyForTheCommanderAndTheManagers() throws Exception {
         String name = "Report-" + UUID.randomUUID().toString().substring(0, 8);
         handIn(name, "");
-        String page = "/commander/" + profileOf(commander);
+        String profile = "/user-profile/" + profileOf(commander);
+        String page = profile + "?tab=reports";
+        String reports = profile + "/reports";
 
-        mvc.perform(get("/commander").with(login(commander, "COMMANDER")))
+        mvc.perform(get("/user-profile/me").with(login(commander, "COMMANDER")))
                 .andExpect(status().isSeeOther())
-                .andExpect(redirectedUrl(page));
+                .andExpect(redirectedUrl(profile));
         mvc.perform(get(page).with(login(commander, "COMMANDER")))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString(commander)))
-                .andExpect(content().string(containsString(name)))
-                .andExpect(content().string(containsString("Briefings and Reports")))
+                .andExpect(content().string(containsString("id=\"dcis-tab-reports\"")))
+                .andExpect(content().string(containsString("hx-get=\"" + reports + "\"")))
                 // the page links the icon of the brand or an empty one: the browser asks for no /favicon.ico
-                .andExpect(content().string(containsString("rel=\"icon\"")))
-                // the paging has both buttons, the unavailable one disabled
-                .andExpect(content().string(containsString("btn btn-outline-secondary btn-sm disabled")));
-        mvc.perform(get(page).with(login(orga, "ORGA")))
+                .andExpect(content().string(containsString("rel=\"icon\"")));
+        mvc.perform(get(reports).with(login(commander, "COMMANDER")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(name)))
+                // the shared pager shows the summary; one page needs no navigation
+                .andExpect(content().string(containsString("torg-pager")))
+                .andExpect(content().string(containsString("Page 1 of 1")));
+        mvc.perform(get(reports).with(login(orga, "ORGA")))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString(name)));
-        // Another commander, no manager, may not read the page; the user name in the token changes nothing.
+        // Another commander, no manager, may not read the reports; they answer like an unknown profile, and the user
+        // name in the token changes nothing.
         String other = "other" + commander;
-        mvc.perform(get(page).with(login(other, "COMMANDER")))
-                .andExpect(status().isForbidden())
+        mvc.perform(get(reports).with(login(other, "COMMANDER")))
+                .andExpect(status().isNotFound())
                 .andExpect(content().string(not(containsString(name))));
-        mvc.perform(get(page).with(oidcLogin().idToken(token -> token.subject("sub-impostor")
+        mvc.perform(get(page).with(login(other, "COMMANDER")))
+                .andExpect(content().string(not(containsString("dcis-tab-reports"))));
+        mvc.perform(get(reports).with(oidcLogin().idToken(token -> token.subject("sub-impostor")
                         .claim("preferred_username", commander))
                         .authorities(new org.springframework.security.core.authority.SimpleGrantedAuthority(
                                 "ROLE_COMMANDER"))))
-                .andExpect(status().isForbidden());
-        // A login without user profile has no page of its own.
-        mvc.perform(get("/commander").with(oidcLogin().idToken(token -> token.subject("sub-" + other)
+                .andExpect(status().isNotFound())
+                .andExpect(content().string(not(containsString(name))));
+        // A login without user profile has no profile of its own.
+        mvc.perform(get("/user-profile/me").with(oidcLogin().idToken(token -> token.subject("sub-" + other)
                         .claim("preferred_username", other))
                         .authorities(new org.springframework.security.core.authority.SimpleGrantedAuthority(
                                 "ROLE_COMMANDER"))))
-                .andExpect(status().isForbidden());
-        // An unknown profile has no page.
-        mvc.perform(get("/commander/" + UUID.randomUUID()).with(login(orga, "ORGA")))
                 .andExpect(status().isNotFound());
-        mvc.perform(get("/commander/" + commander).with(login(orga, "ORGA")))
+        // An unknown profile has no reports.
+        mvc.perform(get("/user-profile/" + UUID.randomUUID() + "/reports").with(login(orga, "ORGA")))
+                .andExpect(status().isNotFound());
+        mvc.perform(get("/user-profile/" + commander + "/reports").with(login(orga, "ORGA")))
                 .andExpect(status().isNotFound());
     }
 }

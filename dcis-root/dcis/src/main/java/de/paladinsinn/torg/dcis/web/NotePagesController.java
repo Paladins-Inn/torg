@@ -76,6 +76,7 @@ public class NotePagesController {
     private final ReportViewMapper reports;
     private final TorgI18nProperties properties;
     private final MessageLocalizer t;
+    private final ImageFields imageFields;
 
     /**
      * @param q              the text searched in the name.
@@ -332,6 +333,9 @@ public class NotePagesController {
                 .period(period(input.period(), errors))
                 .version(version(input.version()))
                 .clearFactions().factions(input.factions() == null ? Set.of() : new LinkedHashSet<>(input.factions()));
+        ImageFields.Image image = imageFields.resolve(input.imageUrl(), input.imageFile(), input.removesImage(),
+                caller, errors);
+        builder.imageUrl(image.url());
         if (errors.isEmpty()) {
             try {
                 NoteToOperatives saved = save.apply(builder.build(), input.historyEntry());
@@ -343,6 +347,7 @@ public class NotePagesController {
                 response.setStatus(HttpStatus.CONFLICT.value());
             }
         }
+        imageFields.discard(image, caller);
         if (response.getStatus() < HttpStatus.BAD_REQUEST.value()) {
             response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
         }

@@ -120,20 +120,20 @@ class FactionViewMapperTest {
                         CosmBadge.of("tharkold", "Tharkold")),
                 new FactionRow("/ctx/factions/invented-order", "invented-order", "Invented Order",
                         CosmBadge.of("tharkold", "Tharkold")));
-        assertThat(first.page()).isEqualTo(1);
-        assertThat(first.pages()).isEqualTo(3);
-        assertThat(first.total()).isEqualTo(5);
-        assertThat(first.previousUrl()).isNull();
-        assertThat(first.nextUrl()).isEqualTo("/ctx/factions?page=2");
+        assertThat(first.paging().page()).isEqualTo(1);
+        assertThat(first.paging().pages()).isEqualTo(3);
+        assertThat(first.paging().total()).isEqualTo(5);
+        assertThat(first.paging().previousUrl()).isNull();
+        assertThat(first.paging().nextUrl()).isEqualTo("/ctx/factions?page=2");
         assertThat(first.frame()).isSameAs(frame);
 
         FactionListView last = mapper.list(frame, new Page<>(factions, 2, 2, 5));
-        assertThat(last.previousUrl()).isEqualTo("/ctx/factions?page=2");
-        assertThat(last.nextUrl()).isNull();
+        assertThat(last.paging().previousUrl()).isEqualTo("/ctx/factions?page=2");
+        assertThat(last.paging().nextUrl()).isNull();
 
         FactionListView empty = mapper.list(frame, new Page<>(List.of(), 0, 2, 0));
         assertThat(empty.rows()).isEmpty();
-        assertThat(empty.pages()).isEqualTo(1);
+        assertThat(empty.paging().pages()).isEqualTo(1);
     }
 
     @Test

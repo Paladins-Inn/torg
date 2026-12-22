@@ -24,6 +24,7 @@ import de.paladinsinn.torg.dcis.application.port.in.UnknownFactionException;
 import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
 import de.paladinsinn.torg.dcis.application.port.out.NoteToOperativesPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePersistencePort;
+import de.paladinsinn.torg.dcis.application.port.out.OperativePortraitPort;
 import de.paladinsinn.torg.dcis.application.port.out.ReportPersistencePort;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.NoteToOperatives;
@@ -70,6 +71,9 @@ public final class NoteToOperativesService implements NoteToOperativesQuery, Not
     private final HistoryService history;
     @NonNull
     private final Clock clock;
+    /** The stored images: a replaced uploaded title image is deleted (ADR-042). */
+    @NonNull
+    private final OperativePortraitPort images;
 
     // ---- reading ----
 
@@ -110,6 +114,22 @@ public final class NoteToOperativesService implements NoteToOperativesQuery, Not
         log.debug("Searched notes. faction={}, publishedBefore={}, page={}/{}, total={}",
                 faction, publishedBefore, page.page(), page.totalPages(), page.totalElements());
         return page.map(note -> withVisibleInternalNote(note, caller));
+    }
+
+    @Override
+    public List<NoteToOperatives> selectableForReport(
+            final String faction, final OffsetDateTime date, final OperativeCaller caller) {
+        OffsetDateTime at = date == null ? OffsetDateTime.now(clock) : date;
+        List<NoteToOperatives> result;
+        try {
+            result = SelectableEntries.of(request -> search(faction, NoteToOperativesFilter.all(), request, caller),
+                    note -> note.isActiveOn(at));
+        } catch (OperativeAccessDeniedException notAReader) {
+            log.debug("No selectable notes: the caller may not read the notes of the faction. faction={}", faction);
+            return List.of();
+        }
+        log.debug("Listed selectable notes. faction={}, date={}, found={}", faction, at, result.size());
+        return result;
     }
 
     @Override
@@ -171,6 +191,8 @@ public final class NoteToOperativesService implements NoteToOperativesQuery, Not
         validate(toSave, historyEntry);
         NoteToOperatives result = persistence.save(toSave,
                 history.entryFor(HistoryOwner.of(toSave), HistoryAction.MODIFIED, historyEntry, caller));
+        // A note has no owner: the image is deleted on behalf of the caller, so only an own upload goes.
+        TitleImages.dropReplaced(images, stored.getImageUrl(), toSave.getImageUrl(), caller.profileId());
         log.info("Note changed. note={}, caller={}", id, caller.logId());
         return result;
     }

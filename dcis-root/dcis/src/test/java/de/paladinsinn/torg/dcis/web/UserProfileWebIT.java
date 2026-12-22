@@ -151,13 +151,18 @@ class UserProfileWebIT {
         mvc.perform(get(LIST + "/" + shown.getId() + "/history"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("id=\"dcis-history\"")));
-        mvc.perform(get(LIST + "/" + hidden.getId())).andExpect(status().isForbidden())
-                .andExpect(content().string(containsString("href=\"/user-profile\"")));
+        // A profile the viewer may not see answers like an unknown one, and so does every part of it.
+        mvc.perform(get(LIST + "/" + hidden.getId())).andExpect(status().isNotFound())
+                .andExpect(content().string(containsString("href=\"/user-profile\"")))
+                .andExpect(content().string(not(containsString(hidden.getName()))));
+        mvc.perform(get(LIST + "/" + hidden.getId() + "/history")).andExpect(status().isNotFound());
+        mvc.perform(get(LIST + "/" + hidden.getId() + "/operatives").with(as(name("stranger"))))
+                .andExpect(status().isNotFound());
         mvc.perform(get(LIST + "/" + UUID.randomUUID())).andExpect(status().isNotFound());
     }
 
     @Test
-    void theOwnerSeesContactDataAndBlacklistButNoIdentityAndNoRoleForm() throws Exception {
+    void theOwnerSeesContactDataAndBlacklistButNoIdentityAndNoAdminRoleForm() throws Exception {
         String owner = name("owner");
         UserProfile profile = profile(owner);
 
@@ -170,7 +175,11 @@ class UserProfileWebIT {
                 .andExpect(content().string(containsString("Nobody is on the blacklist.")))
                 .andExpect(content().string(containsString("href=\"/user-profile/" + profile.getId() + "/edit\"")))
                 .andExpect(content().string(not(containsString(ISSUER))))
-                .andExpect(content().string(not(containsString("name=\"roles\""))))
+                // The owner gets the self-service of the own roles, not the role form of the admins (ADR-056).
+                .andExpect(content().string(not(containsString(
+                        "action=\"/user-profile/" + profile.getId() + "/roles\""))))
+                .andExpect(content().string(containsString(
+                        "action=\"/user-profile/" + profile.getId() + "/own-roles\"")))
                 .andExpect(content().string(not(containsString("/roles/reload"))));
         mvc.perform(get(LIST + "/me").with(as(name("nobody")))).andExpect(status().isNotFound());
         mvc.perform(get(LIST + "/me")).andExpect(status().is3xxRedirection());
@@ -194,8 +203,9 @@ class UserProfileWebIT {
                 .andExpect(content().string(not(containsString("name=\"roles\""))))
                 .andExpect(content().string(containsString("/roles/reload")))
                 .andExpect(content().string(containsString("/edit")));
+        // ORGA does not manage profiles: a private profile is hidden from it like an unknown one.
         mvc.perform(get(LIST + "/" + profile.getId()).with(as(name("orga"), "ORGA")))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isNotFound());
     }
 
     @Test
@@ -260,7 +270,7 @@ class UserProfileWebIT {
 
         mvc.perform(post(url + "/delete").with(as(owner)).with(csrf()))
                 .andExpect(status().isSeeOther()).andExpect(redirectedUrl(url));
-        mvc.perform(get(url)).andExpect(status().isForbidden());
+        mvc.perform(get(url)).andExpect(status().isNotFound());
         mvc.perform(get(url).with(as(owner)))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString(url + "/restore")));
@@ -296,14 +306,41 @@ class UserProfileWebIT {
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(content().string(containsString("value=\"Step down\"")))
                 .andExpect(content().string(containsString("alert-danger")));
+        // No role checked removes every role, HANDLER included; that needs Keycloak, which the test lacks.
         mvc.perform(post(LIST + "/" + target.getId() + "/roles").with(as(admin, "ADMIN")).with(csrf()))
-                .andExpect(status().isUnprocessableContent());
+                .andExpect(status().isServiceUnavailable());
         mvc.perform(post(LIST + "/" + target.getId() + "/roles/reload").with(as(name("judge"), "JUDGE")).with(csrf()))
                 .andExpect(status().isServiceUnavailable());
+        // ORGA may not see the private target, so the reload answers like an unknown profile.
         mvc.perform(post(LIST + "/" + target.getId() + "/roles/reload").with(as(name("orga"), "ORGA")).with(csrf()))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isNotFound());
         assertThat(query.findOwn(caller(target.getUserName())).orElseThrow().getRoles())
                 .containsExactly(UserRole.HANDLER);
+    }
+
+    @Test
+    void anOrgaAppointsJudgesButNoOrgasOrAdminsAndAJudgeAppointsNobody() throws Exception {
+        String targetName = name("appointed");
+        UserProfile target = visible(profile(targetName), targetName);
+        String url = LIST + "/" + target.getId() + "/roles";
+
+        // An orga may appoint a judge; the change reaches Keycloak, which the test configuration lacks (503).
+        mvc.perform(post(url).with(as(name("orga"), "ORGA")).with(csrf()).param("roles", "JUDGE"))
+                .andExpect(status().isServiceUnavailable());
+        for (String role : List.of("ORGA", "ADMIN", "COMMANDER")) {
+            mvc.perform(post(url).with(as(name("orga"), "ORGA")).with(csrf()).param("roles", "HANDLER", role))
+                    .andExpect(status().isForbidden());
+        }
+        mvc.perform(post(url).with(as(name("judge"), "JUDGE")).with(csrf()).param("roles", "HANDLER", "JUDGE"))
+                .andExpect(status().isForbidden());
+        mvc.perform(post(url).with(as(name("handler"))).with(csrf()).param("roles", "HANDLER", "JUDGE"))
+                .andExpect(status().isForbidden());
+        // The role form of an orga shows only the box of the role judge.
+        mvc.perform(get(LIST + "/" + target.getId()).with(as(name("orga"), "ORGA")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("id=\"up-role-JUDGE\"")))
+                .andExpect(content().string(not(containsString("id=\"up-role-ORGA\""))));
+        assertThat(query.findOwn(caller(targetName)).orElseThrow().getRoles()).containsExactly(UserRole.HANDLER);
     }
 
     @Test

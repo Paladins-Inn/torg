@@ -29,11 +29,27 @@ The commander is stored as the ID of a user profile ({adr-056}).
 | `dcis_report` and `dcis_report_participant`.
 
 | Web UI
-| `ReportPagesController` (list, detail, create, edit, delete, restore, and the team actions register, confirm, decline, unregister, and debrief), `ReportsHistoryPagesController` (history fragment, {adr-053}), `ReportsPagesExceptionHandler`, the view mapper `ReportViewMapper`, and the templates `reportList`, `reportDetail`, `reportForm`, and `reportRegistration` with the fragments `reportResults`, `activityTile`, and `participantTile`.
+| `ReportPagesController` (list, detail, create, edit, delete, restore, and the team actions register, confirm, decline, unregister, and debrief), `ReportsHistoryPagesController` (history fragment, {adr-053}), `ReportsPagesExceptionHandler`, the view mapper `ReportViewMapper`, and the templates `reportList`, `reportDetail`, `reportForm`, and `reportRegistration` with the fragments `reportResults`, `reportTile`, `activityTile`, and `participantTile`. The report has a title image. The form shows the selected faction as text and the note to operatives as a tile; see xref:05_building_block_view/level3/dcis/web-briefings.adoc#_fragments[Fragments].
 A caller who may not read a report but may register an operative gets the narrow page `reportRegistration` (`ReportQuery.findForRegistration`); every other caller gets the same 404 as for a missing report.
 Only managers read deleted reports.
 The list shows a commander the own deleted reports in a narrow view (`DeletedEntries.requireOwnOrManager`, an exception to {adr-007}) and offers the commander and managers the restore action.
 |===
+
+== Choosing the Note to Operatives by Date
+
+A report answers only a note to operatives of its faction that is active on the day of the report: the validity of the
+note, from its start to its start plus its period (exclusive), touches that calendar day. The query
+`NoteToOperativesQuery.selectableForReport` lists these notes for the UI and the REST API; without a date, it takes
+today. `ReportService` rejects a report that answers a note that is not active on its day with the violation
+`violation.note-not-active`, also when a change moves the date of the report. The report form reloads the note choice
+when the date changes (HTMX, `GET /reports/note-options?date=<date>&note=<id>&faction=<slug>`); a chosen note stays
+chosen while it is offered.
+
+== Title Image
+
+A report has an optional title image `imageUrl`, like the portrait of an operative ({adr-042}): an uploaded image
+`/images/<uuid>` or an external `https://` URL of at most 500 characters (violation `violation.image-url`). When a
+change replaces or removes an uploaded image, `ReportService` deletes it on behalf of the commander of the report.
 
 == Features
 
@@ -81,6 +97,20 @@ include::attachment$bdd/dcis/report-create.feature[lines=28..31,indent=0]
 [source,gherkin]
 ----
 include::attachment$bdd/dcis/report-create.feature[lines=34..42,indent=0]
+----
+
+==== Choosing only notes to operatives that are active on the day of the report
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-create.feature[lines=45..51,indent=0]
+----
+
+==== Answering a note to operatives that is not active on the day of the report
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-create.feature[lines=54..57,indent=0]
 ----
 
 === Deleting a report
@@ -180,6 +210,13 @@ include::attachment$bdd/dcis/report-edit.feature[lines=46..51,indent=0]
 [source,gherkin]
 ----
 include::attachment$bdd/dcis/report-edit.feature[lines=54..58,indent=0]
+----
+
+==== Moving a report to a day on which its note to operatives is not active
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-edit.feature[lines=61..65,indent=0]
 ----
 
 === Listing reports

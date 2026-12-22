@@ -35,10 +35,18 @@ class UserRoleTest {
     }
 
     @Test
-    void theBaseRoleIsAlwaysAddedAndUnknownNamesAreIgnored() {
+    void theRoleOfANewProfileIsAddedAndUnknownNamesAreIgnored() {
         assertThat(UserRole.withBase(Arrays.asList("ORGA", "PLAYER", null, "judge")))
                 .containsExactlyInAnyOrder(UserRole.HANDLER, UserRole.ORGA, UserRole.JUDGE);
         assertThat(UserRole.withBase(List.of())).containsExactly(UserRole.HANDLER);
         assertThat(UserRole.withBase(null)).containsExactly(UserRole.HANDLER);
+    }
+
+    @Test
+    void allOfTakesExactlyTheKnownRoles() {
+        assertThat(UserRole.allOf(Arrays.asList("ORGA", "PLAYER", null, "judge")))
+                .containsExactlyInAnyOrder(UserRole.ORGA, UserRole.JUDGE);
+        assertThat(UserRole.allOf(List.of())).isEmpty();
+        assertThat(UserRole.allOf(null)).isEmpty();
     }
 }

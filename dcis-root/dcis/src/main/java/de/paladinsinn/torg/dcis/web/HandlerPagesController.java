@@ -55,7 +55,7 @@ public class HandlerPagesController {
             final HttpServletRequest request,
             final Model model) {
         OperativeCaller caller = callers.from(authentication);
-        profiles.get(id, caller);
+        HiddenProfiles.visible(profiles, id, caller);
         String faction = selection.current(request);
         var found = operatives.findByOwner(faction, id, PageSupport.pageRequest(page, DcisViewMapper.PAGE_SIZE));
         Frame frame = views.frame(request, caller, faction);

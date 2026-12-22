@@ -120,16 +120,17 @@ class ActivityPagesControllerTest {
     }
 
     @Test
-    void theBriefingsAndReportsOfAnotherCommanderAreDeniedLikeTheUseCaseDecides() {
+    void theBriefingsAndReportsOfAnotherCommanderAreHiddenLikeAnUnknownProfile() {
         when(activities.briefingsOfCommander("f", BOB, false, new PageRequest(0, BriefingViewMapper.PAGE_SIZE), caller))
                 .thenThrow(new OperativeAccessDeniedException("alice", null));
         when(activities.reportsOfCommander("f", BOB, false, new PageRequest(0, BriefingViewMapper.PAGE_SIZE), caller))
                 .thenThrow(new OperativeAccessDeniedException("alice", null));
 
+        // The use case denies the read; the pages answer 404, so they do not reveal the commander.
         assertThatThrownBy(() -> controller.ofCommanderBriefings(BOB, false, 1, auth, request, model))
-                .isInstanceOf(OperativeAccessDeniedException.class);
+                .isInstanceOf(UserProfileNotFoundException.class);
         assertThatThrownBy(() -> controller.ofCommanderReports(BOB, false, 1, auth, request, model))
-                .isInstanceOf(OperativeAccessDeniedException.class);
+                .isInstanceOf(UserProfileNotFoundException.class);
         assertThat(model.getAttribute("view")).isNull();
     }
 }

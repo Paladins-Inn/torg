@@ -33,6 +33,7 @@ import java.util.List;
  * @param historyUrl   the history fragment.
  * @param reportsUrl   the fragment of the Reports tab.
  * @param listUrl      the list page.
+ * @param imageSrc     the title image as the browser loads it; {@code null} if there is none.
  */
 public record NoteDetailView(
         Frame frame,
@@ -57,6 +58,7 @@ public record NoteDetailView(
         String assignUrl,
         String historyUrl,
         String reportsUrl,
-        String listUrl
+        String listUrl,
+        String imageSrc
 ) {
 }

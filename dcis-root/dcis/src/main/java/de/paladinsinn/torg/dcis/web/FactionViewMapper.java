@@ -28,6 +28,7 @@ import de.paladinsinn.torg.dcis.web.model.FactionListView;
 import de.paladinsinn.torg.dcis.web.model.FactionRow;
 import de.paladinsinn.torg.dcis.web.model.Frame;
 import de.paladinsinn.torg.dcis.web.model.Option;
+import de.paladinsinn.torg.dcis.web.model.Paging;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.web.util.UriComponentsBuilder;
@@ -90,11 +91,8 @@ public class FactionViewMapper {
                 .map(faction -> new FactionRow(frame.factionPageUrl(faction.getSlug()), faction.getSlug(),
                         name(faction), cosm(faction)))
                 .toList();
-        int pages = Math.max(page.totalPages(), 1);
-        int current = page.page() + 1;
-        return new FactionListView(frame, rows, current, pages, page.totalElements(),
-                current > 1 ? pageUrl(frame, current - 1) : null,
-                current < pages ? pageUrl(frame, current + 1) : null);
+        // Only ORGA and ADMIN create factions (ADR-043).
+        return new FactionListView(frame, rows, frame.privileged(), Paging.of(page, number -> pageUrl(frame, number)));
     }
 
     private static String pageUrl(final Frame frame, final int page) {

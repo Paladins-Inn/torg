@@ -68,6 +68,11 @@ public final class Mission {
     private final String goodSuccessCriteria;
     /** The criteria of an outstanding success. */
     private final String outstandingSuccessCriteria;
+    /**
+     * The title image: an uploaded image of the shared image function ({@code /images/<uuid>}, ADR-042) or an external
+     * {@code https://} url; {@code null} if there is none.
+     */
+    private final String imageUrl;
 
     /**
      * Turns a draft into a new, not yet persisted mission: a fresh id, no version, and the creation time.
@@ -87,8 +92,8 @@ public final class Mission {
     }
 
     /**
-     * Takes the editable data of the changes: name, description, start, period, publication, DriveThruRPG URL, and
-     * the success criteria. Id, version, factions, and the lifecycle timestamps stay.
+     * Takes the editable data of the changes: name, description, start, period, publication, DriveThruRPG URL, the
+     * success criteria, and the title image. Id, version, factions, and the lifecycle timestamps stay.
      *
      * @param changes the changed mission.
      * @param clock   the clock to read the time of the change from.
@@ -105,6 +110,7 @@ public final class Mission {
                 .successCriteria(changes.getSuccessCriteria())
                 .goodSuccessCriteria(changes.getGoodSuccessCriteria())
                 .outstandingSuccessCriteria(changes.getOutstandingSuccessCriteria())
+                .imageUrl(changes.getImageUrl())
                 .modified(OffsetDateTime.now(clock))
                 .build();
     }
@@ -135,6 +141,18 @@ public final class Mission {
      */
     public OffsetDateTime getEnd() {
         return start == null || period == null ? null : start.plus(period);
+    }
+
+    /**
+     * A mission has ended at a time when the end of its period (exclusive) has been reached. A briefing chooses only
+     * missions that have not ended at the date of the briefing. A mission without start or period never ends.
+     *
+     * @param time the time, for example the date of a briefing.
+     * @return {@code true} if the period of the mission is over at the time.
+     */
+    public boolean hasEndedAt(final OffsetDateTime time) {
+        OffsetDateTime end = getEnd();
+        return end != null && !time.isBefore(end);
     }
 
     /**

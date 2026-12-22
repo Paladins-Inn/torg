@@ -9,7 +9,7 @@ Technical background: {adr-041}, {adr-043}.
 
 Everybody can open the operative list and the detail page of an operative; no login is needed.
 
-* The list shows portrait tiles. You can filter by name, cosm, clearance and whether retired operatives are included.
+* The list shows portrait tiles with the button **New operative** for every signed-in user. You can filter by name, cosm, clearance and whether retired operatives are included.
   The cosm appears as a badge with the logo and the colour of the cosm; the name of the cosm always stays visible as text.
 * The detail page shows portrait, name, cosm, occupation, XP and clearance, status, the dates *Hired*, *Last modified*
   and *Retired*, and the description.
@@ -74,7 +74,8 @@ An *Edit* button appears on the detail page only if you may edit that operative.
 
 == Portrait
 
-You can either upload an image or enter the address of an image.
+The portrait uses the same image field as the title images of missions, reports, and notes to operatives; see
+xref:for-gamers/dcis-missions-briefings.adoc#title-images[Title Images]. You can either upload an image or enter the address of an image.
 
 * *Upload*: PNG, JPEG or WebP, at most 1 MiB. SVG and other formats are rejected.
 * *Address*: an `https://` address. Please prefer an upload: with an external address the host of the image learns the

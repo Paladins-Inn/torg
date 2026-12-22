@@ -23,6 +23,7 @@ import de.paladinsinn.torg.dcis.application.port.in.UnknownFactionException;
 import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.NoteToOperativesPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePersistencePort;
+import de.paladinsinn.torg.dcis.application.port.out.OperativePortraitPort;
 import de.paladinsinn.torg.dcis.application.port.out.ReportPersistencePort;
 import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
@@ -104,6 +105,8 @@ class ReportServiceTest {
     private OperativePersistencePort operatives;
     @Mock
     private HistoryPersistencePort historyPersistence;
+    @Mock
+    private OperativePortraitPort images;
 
     private final Map<UUID, Report> reportStore = new HashMap<>();
     private final Map<UUID, NoteToOperatives> noteStore = new HashMap<>();
@@ -124,7 +127,8 @@ class ReportServiceTest {
     @SuppressWarnings("unchecked")
     void setUp() {
         history = ServiceFixtures.history(historyPersistence);
-        service = new ReportService(persistence, notes, operatives, CATALOG, new ReportPolicy(), history, CLOCK);
+        service = new ReportService(persistence, notes, operatives, CATALOG, new ReportPolicy(), history, CLOCK,
+                images);
         when(persistence.findById(any())).thenAnswer(call -> Optional.ofNullable(reportStore.get(call.getArgument(0))));
         when(persistence.save(any(), any())).thenAnswer(call -> call.getArgument(0));
         when(notes.findById(any())).thenAnswer(call -> Optional.ofNullable(noteStore.get(call.getArgument(0))));
@@ -146,19 +150,21 @@ class ReportServiceTest {
         ReportPolicy policy = new ReportPolicy();
 
         assertThatNullPointerException().isThrownBy(() -> new ReportService(
-                null, notes, operatives, CATALOG, policy, history, CLOCK));
+                null, notes, operatives, CATALOG, policy, history, CLOCK, images));
         assertThatNullPointerException().isThrownBy(() -> new ReportService(
-                persistence, null, operatives, CATALOG, policy, history, CLOCK));
+                persistence, null, operatives, CATALOG, policy, history, CLOCK, images));
         assertThatNullPointerException().isThrownBy(() -> new ReportService(
-                persistence, notes, null, CATALOG, policy, history, CLOCK));
+                persistence, notes, null, CATALOG, policy, history, CLOCK, images));
         assertThatNullPointerException().isThrownBy(() -> new ReportService(
-                persistence, notes, operatives, null, policy, history, CLOCK));
+                persistence, notes, operatives, null, policy, history, CLOCK, images));
         assertThatNullPointerException().isThrownBy(() -> new ReportService(
-                persistence, notes, operatives, CATALOG, null, history, CLOCK));
+                persistence, notes, operatives, CATALOG, null, history, CLOCK, images));
         assertThatNullPointerException().isThrownBy(() -> new ReportService(
-                persistence, notes, operatives, CATALOG, policy, null, CLOCK));
+                persistence, notes, operatives, CATALOG, policy, null, CLOCK, images));
         assertThatNullPointerException().isThrownBy(() -> new ReportService(
-                persistence, notes, operatives, CATALOG, policy, history, null));
+                persistence, notes, operatives, CATALOG, policy, history, null, images));
+        assertThatNullPointerException().isThrownBy(() -> new ReportService(
+                persistence, notes, operatives, CATALOG, policy, history, CLOCK, null));
     }
 
     // ---- reading ----
@@ -539,6 +545,60 @@ class ReportServiceTest {
                 ServiceFixtures.tooLongEntry(), COMMANDER)))
                 .containsExactly(tuple("name", Violation.REQUIRED), tuple("historyEntry", Violation.LENGTH));
         verify(persistence, never()).save(any(), any());
+    }
+
+    @Test
+    void aReportAnswersOnlyANoteThatIsActiveOnTheDayOfTheReport() {
+        // The validity of a note is one month from its start; the report is dated LATER (ten days from now).
+        NoteToOperatives expired = stored(note(NOW.minusMonths(2), ALPHA));
+        NoteToOperatives laterThatDay = stored(note(EARLIER, ALPHA).toBuilder()
+                .start(LATER.withHour(23)).build());
+        NoteToOperatives endedThatMorning = stored(note(EARLIER, ALPHA).toBuilder()
+                .start(LATER.withHour(1).minusDays(1)).period(java.time.Period.ofDays(1)).build());
+
+        assertThat(violations(() -> service.create(report().toBuilder().note(expired.getId()).build(), null,
+                COMMANDER))).containsExactly(tuple("note", Violation.NOTE_NOT_ACTIVE));
+        assertThat(service.create(report().toBuilder().note(laterThatDay.getId()).build(), null, COMMANDER)
+                .getNote()).isEqualTo(laterThatDay.getId());
+        assertThat(service.create(report().toBuilder().note(endedThatMorning.getId()).build(), null, COMMANDER)
+                .getNote()).isEqualTo(endedThatMorning.getId());
+    }
+
+    @Test
+    void aReportWithoutDateIsRejectedByThePolicyOnly() {
+        assertThat(violations(() -> service.create(report().toBuilder().date(null).note(note.getId()).build(), null,
+                COMMANDER))).containsExactly(tuple("date", Violation.REQUIRED));
+    }
+
+    @Test
+    void aReplacedTitleImageDeletesTheOldUploadOnBehalfOfTheCommander() {
+        String upload = "/images/00000000-0000-4000-8000-0000000000c1";
+        Report stored = stored(report().toBuilder().imageUrl(upload).build());
+        Report changes = report().toBuilder().version(null).imageUrl("https://images.example.invalid/new.png").build();
+
+        Report updated = service.update(ALPHA, stored.getId(), changes, null, COMMANDER);
+
+        assertThat(updated.getImageUrl()).isEqualTo("https://images.example.invalid/new.png");
+        verify(images).delete(upload, COMMANDER_ID);
+    }
+
+    @Test
+    void anUnchangedOrMissingTitleImageDeletesNothing() {
+        String upload = "/images/00000000-0000-4000-8000-0000000000c1";
+        Report withImage = stored(report().toBuilder().imageUrl(upload).build());
+        Report withoutImage = stored(report());
+
+        service.update(ALPHA, withImage.getId(), report().toBuilder().version(null).imageUrl(upload).build(), null,
+                COMMANDER);
+        service.update(ALPHA, withoutImage.getId(), report().toBuilder().version(null).build(), null, COMMANDER);
+
+        verify(images, never()).delete(any(), any());
+    }
+
+    @Test
+    void anInvalidTitleImageIsRejected() {
+        assertThat(violations(() -> service.create(report().toBuilder().imageUrl("http://insecure.invalid/a.png")
+                .build(), null, COMMANDER))).containsExactly(tuple("imageUrl", Violation.IMAGE_URL));
     }
 
     // ---- update ----

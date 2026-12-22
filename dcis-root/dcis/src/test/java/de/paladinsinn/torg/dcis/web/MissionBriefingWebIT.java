@@ -74,6 +74,8 @@ class MissionBriefingWebIT {
     void setUp() {
         mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
         users = new TestUserProfiles.Users(profileLogin);
+        // The Missions tab of a profile needs the role COMMANDER on the profile itself, not only in the token.
+        users.withRoles("it-commander", "COMMANDER");
     }
 
     /** The user with a stored user profile (ADR-056). */
@@ -85,9 +87,14 @@ class MissionBriefingWebIT {
         return user(name).login(roles);
     }
 
-    /** The page of the commander, named by the id of the user profile (ADR-056). */
+    /** The page of the commander: the Missions tab of the user profile (ADR-056). */
     private String commanderPage(final String name) {
-        return "/commander/" + user(name).profileId();
+        return "/user-profile/" + user(name).profileId() + "?tab=briefings";
+    }
+
+    /** The briefings of the commander: the fragment that the Missions tab of the user profile loads. */
+    private String commanderBriefings(final String name) {
+        return "/user-profile/" + user(name).profileId() + "/briefings";
     }
 
     private static String idOf(final MvcResult result) {
@@ -126,8 +133,8 @@ class MissionBriefingWebIT {
     @Test
     void everythingButTheMissionsNeedsALogin() throws Exception {
         for (String path : new String[] {"/briefings", "/briefings/calendar", "/briefings/" + BRIEFING_ID,
-                "/debriefs", "/commander", "/commander/" + TestUserProfiles.COMMANDER,
-                "/missions/new"}) {
+                "/debriefs", "/user-profile/" + TestUserProfiles.COMMANDER + "/briefings",
+                "/user-profile/" + TestUserProfiles.COMMANDER + "/reports", "/user-profile/me", "/missions/new"}) {
             mvc.perform(get(path)).andExpect(status().is3xxRedirection());
         }
         mvc.perform(post("/missions/" + MISSION_ID + "/delete").with(csrf())).andExpect(status().is3xxRedirection());
@@ -206,9 +213,10 @@ class MissionBriefingWebIT {
 
     @Test
     void theCommanderRunsABriefingFromRegistrationToDebrief() throws Exception {
+        // The synthetic mission runs from 2026-01-01 for three months; a briefing must lie before its end.
         MvcResult created = mvc.perform(post("/briefings/new").with(login("it-commander", "COMMANDER")).with(csrf())
                         .param("mission", MISSION_ID).param("faction", "delphi-council")
-                        .param("date", "2027-02-01T19:00").param("location", "Invented table 9"))
+                        .param("date", "2026-02-01T19:00").param("location", "Invented table 9"))
                 .andExpect(status().isSeeOther())
                 .andReturn();
         String id = idOf(created);
@@ -234,7 +242,7 @@ class MissionBriefingWebIT {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Changing the faction")));
         mvc.perform(post(briefing + "/edit").with(login("it-commander", "COMMANDER")).with(csrf())
-                        .param("version", "0").param("faction", "delphi-council").param("date", "2027-02-01T19:30")
+                        .param("version", "0").param("faction", "delphi-council").param("date", "2026-02-01T19:30")
                         .param("location", "Invented table 10"))
                 .andExpect(status().isSeeOther());
 
@@ -317,20 +325,26 @@ class MissionBriefingWebIT {
         mvc.perform(get("/briefings").with(login("it-commander", "COMMANDER")).queryParam("mine", "true"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString(briefing)));
-        mvc.perform(get("/briefings/calendar").with(login("it-commander", "COMMANDER")).queryParam("month", "2027-02"))
+        mvc.perform(get("/briefings/calendar").with(login("it-commander", "COMMANDER")).queryParam("month", "2026-02"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString(briefing)));
+        // The Missions tab of the profile opens directly and loads the briefings of the commander as a fragment.
         mvc.perform(get(commanderPage("it-commander")).with(login("it-commander", "COMMANDER")))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString(briefing)));
-        mvc.perform(get(commanderPage("it-commander")).with(login("it-commander", "COMMANDER")).header("HX-Request", "true"))
+                .andExpect(content().string(containsString("id=\"dcis-tab-briefings\"")))
+                .andExpect(content().string(containsString("hx-get=\"" + commanderBriefings("it-commander") + "\"")));
+        mvc.perform(get(commanderBriefings("it-commander")).with(login("it-commander", "COMMANDER")))
                 .andExpect(status().isOk())
+                .andExpect(content().string(containsString(briefing)))
                 .andExpect(content().string(not(containsString("<html"))));
-        mvc.perform(get("/commander").with(login("it-commander", "COMMANDER")))
+        mvc.perform(get("/user-profile/me").with(login("it-commander", "COMMANDER")))
                 .andExpect(status().isSeeOther())
-                .andExpect(redirectedUrl(commanderPage("it-commander")));
+                .andExpect(redirectedUrl("/user-profile/" + user("it-commander").profileId()));
+        // Another user sees neither the tabs nor the briefings; the fragment answers like an unknown profile.
         mvc.perform(get(commanderPage("it-commander")).with(login("test-player-a", "PLAYER")))
-                .andExpect(status().isForbidden());
+                .andExpect(content().string(not(containsString("dcis-tab-briefings"))));
+        mvc.perform(get(commanderBriefings("it-commander")).with(login("test-player-a", "PLAYER")))
+                .andExpect(status().isNotFound());
 
         mvc.perform(post(briefing + "/delete").with(login("it-commander", "COMMANDER")).with(csrf()))
                 .andExpect(status().isSeeOther());
@@ -419,7 +433,7 @@ class MissionBriefingWebIT {
     void aCommanderRestoresTheOwnDeletedBriefingFromTheList() throws Exception {
         MvcResult created = mvc.perform(post("/briefings/new").with(login("it-commander", "COMMANDER")).with(csrf())
                         .param("mission", MISSION_ID).param("faction", "delphi-council")
-                        .param("date", "2027-05-01T19:00").param("location", "Invented table 3"))
+                        .param("date", "2026-03-01T19:00").param("location", "Invented table 3"))
                 .andExpect(status().isSeeOther())
                 .andReturn();
         String briefing = "/briefings/" + idOf(created);
@@ -431,7 +445,7 @@ class MissionBriefingWebIT {
         mvc.perform(get("/briefings").with(login("it-commander", "COMMANDER")).queryParam("includeDeleted", "true"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString(briefing + "/restore")));
-        mvc.perform(get(commanderPage("it-commander")).with(login("it-commander", "COMMANDER"))
+        mvc.perform(get(commanderBriefings("it-commander")).with(login("it-commander", "COMMANDER"))
                         .queryParam("includeDeleted", "true"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString(briefing + "/restore")));

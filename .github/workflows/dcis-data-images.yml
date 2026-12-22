@@ -209,9 +209,9 @@ jobs:
         run_updater
         FIRST=$(applied)
         echo "changesets applied by the first run: ${FIRST}"
-        # schema: baseline, torg-images, 2026-12-21-001 to -007, 2026-12-21-010 to -013, 2026-12-22-001, version tag of dcis-data-schema (15);
+        # schema: baseline, torg-images, 2026-12-21-001 to -007, 2026-12-21-010 to -013, 2026-12-22-001 and -002, version tag of dcis-data-schema (16);
         # open data: 2026-12-21-001-migrate, 2026-12-21-002-migrate, version tag of dcis-data-open (3) (ADR-047)
-        test "${FIRST}" = "18"
+        test "${FIRST}" = "19"
         test "$(psql -At -c "SELECT to_regclass('dcis.dcis_operative') IS NOT NULL")" = "t"
         test "$(psql -At -c "SELECT to_regclass('dcis.dcis_mission') IS NOT NULL")" = "t"
         test "$(psql -At -c "SELECT to_regclass('dcis.torg_image') IS NOT NULL")" = "t"

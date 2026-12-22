@@ -81,6 +81,7 @@ public class MissionPagesController {
     private final TileViewMapper tiles;
     private final FormDates dates;
     private final MessageLocalizer t;
+    private final ImageFields imageFields;
 
     /**
      * @param q              text searched in the name.
@@ -299,6 +300,9 @@ public class MissionPagesController {
         builder.period(period(input.period(), errors));
         // Everyone who reaches the form may choose the factions: ORGA and ADMIN create, ORGA, JUDGE, and ADMIN change.
         builder.factions(input.factions() == null ? Set.of() : new LinkedHashSet<>(input.factions()));
+        ImageFields.Image image = imageFields.resolve(input.imageUrl(), input.imageFile(), input.removesImage(),
+                caller, errors);
+        builder.imageUrl(image.url());
 
         if (errors.isEmpty()) {
             try {
@@ -312,6 +316,7 @@ public class MissionPagesController {
             }
         }
 
+        imageFields.discard(image, caller);
         response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
         model.addAttribute("view", mapper.missionForm(views.frame(request, caller, selection.current(request)),
                 stored != null ? stored : missions.newMission(null), stored == null, input, caller, errors));

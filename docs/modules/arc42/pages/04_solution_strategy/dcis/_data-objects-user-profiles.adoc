@@ -72,7 +72,7 @@ It is only displayed to the user this profile belongs to and to users with the r
 | Set<String>
 | The slugs of the factions for which a commander wants to run missions and notes to operatives ({adr-056}).
 The field is empty by default and only used for a user profile with the role `COMMANDER`.
-The owner and `ADMIN` change it on the tab *Commander* of the user profile.
+The owner and `ADMIN` change it on the tab *Missions* of the user profile.
 Each slug names a known faction ({adr-043}).
 
 | Arbitrations |
@@ -83,10 +83,15 @@ Each slug names a known faction ({adr-043}).
 | Set<Role>
 | Roles the user has in the application: `HANDLER`, `COMMANDER`, `ORGA`, `JUDGE`, or `ADMIN`.
 Keycloak leads the roles: at every login, the system takes them from the OIDC token.
-The roles always contain the base role `HANDLER`, which nobody can remove.
+A new profile starts with the role `HANDLER`; no role is fixed afterwards.
 
-Only a user with the role `ADMIN` changes the roles; the system changes them in Keycloak first and in the profile
-afterwards.
+The user adds and removes the roles `HANDLER` and `COMMANDER` of the own profile.
+A profile without `HANDLER` keeps its operatives, but the Handler tab no longer shows.
+A user with the role `ADMIN` sets every role of every profile.
+A user with the role `ORGA` grants and removes the role `JUDGE` of the profiles of other users, but no other role.
+Nobody gives themselves the role `JUDGE`, `ORGA`, or `ADMIN`; only the holder resigns `JUDGE` or `ORGA` of the own
+profile.
+The system changes the roles in Keycloak first and in the profile afterwards, and every change writes a history entry.
 A user with the role `ADMIN` or `JUDGE` may reload the roles from Keycloak.
 
 | Created | {mand}

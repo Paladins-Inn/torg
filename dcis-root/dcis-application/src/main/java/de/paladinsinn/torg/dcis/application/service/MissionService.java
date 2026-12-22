@@ -22,6 +22,7 @@ import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.in.UnknownFactionException;
 import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
 import de.paladinsinn.torg.dcis.application.port.out.MissionPersistencePort;
+import de.paladinsinn.torg.dcis.application.port.out.OperativePortraitPort;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.Mission;
 import de.paladinsinn.torg.dcis.domain.model.MissionPolicy;
@@ -60,6 +61,9 @@ public final class MissionService implements MissionQuery, MissionCommand {
     private final HistoryService history;
     @NonNull
     private final Clock clock;
+    /** The stored images: a replaced uploaded title image is deleted (ADR-042). */
+    @NonNull
+    private final OperativePortraitPort images;
 
     @Override
     public Optional<Mission> findByIdForRequest(
@@ -83,6 +87,16 @@ public final class MissionService implements MissionQuery, MissionCommand {
         Page<Mission> result = persistence.search(faction, filter, publishedOnly, request);
         log.debug("Searched missions. faction={}, publishedOnly={}, page={}/{}, total={}",
                 faction, publishedOnly, result.page(), result.totalPages(), result.totalElements());
+        return result;
+    }
+
+    @Override
+    public List<Mission> selectableForBriefing(
+            final String faction, final OffsetDateTime date, final OperativeCaller caller) {
+        OffsetDateTime at = date == null ? OffsetDateTime.now(clock) : date;
+        List<Mission> result = SelectableEntries.of(
+                request -> search(faction, MissionFilter.all(), request, caller), mission -> !mission.hasEndedAt(at));
+        log.debug("Listed selectable missions. faction={}, date={}, found={}", faction, at, result.size());
         return result;
     }
 
@@ -133,6 +147,8 @@ public final class MissionService implements MissionQuery, MissionCommand {
         validate(toSave, historyEntry);
         Mission result = persistence.save(toSave,
                 history.entryFor(HistoryOwner.of(toSave), HistoryAction.MODIFIED, historyEntry, caller));
+        // A mission has no owner: the image is deleted on behalf of the caller, so only an own upload goes.
+        TitleImages.dropReplaced(images, stored.getImageUrl(), toSave.getImageUrl(), caller.profileId());
         log.info("Mission changed. mission={}, caller={}", id, caller.logId());
         return result;
     }

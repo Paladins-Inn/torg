@@ -57,11 +57,11 @@ class UserProfilePolicyTest {
     }
 
     @Test
-    void theBaseRoleIsNeverRemoved() {
+    void anyRoleMayBeRemovedButTheRolesMustBeNamed() {
         assertThat(policy.violationsOfRoles(Set.of(UserRole.HANDLER, UserRole.ADMIN))).isEmpty();
-        assertThat(policy.violationsOfRoles(Set.of(UserRole.ADMIN)))
-                .containsExactly(Violation.of("roles", UserProfilePolicy.BASE_ROLE_REQUIRED));
+        assertThat(policy.violationsOfRoles(Set.of(UserRole.ADMIN))).isEmpty();
+        assertThat(policy.violationsOfRoles(Set.of())).isEmpty();
         assertThat(policy.violationsOfRoles(null))
-                .containsExactly(Violation.of("roles", UserProfilePolicy.BASE_ROLE_REQUIRED));
+                .containsExactly(Violation.of("roles", Violation.REQUIRED));
     }
 }

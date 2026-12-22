@@ -25,17 +25,51 @@ The sidebar has the section **User Profiles** with two entries:
 * **My Profile** opens your own profile at `https://<dcis-host>/user-profile/me`.
 * **List User Profiles** opens the list at `https://<dcis-host>/user-profile`.
 
-The details page of a profile has up to four tabs: **Details**, **Commander**, **Handler**, and **History**.
-The **Handler** tab lists the operatives that the profile owns in the selected faction, as tiles like the operative
-list. The **Commander** tab shows the briefings and the reports of a commander in two sections. The owner of the
-profile and the managers see it, and only if the profile has the role `COMMANDER`.
-The **History** tab lists the changes of the profile. The DCIS writes its own entries in English, whatever the
-language of the UI.
+The details page of a profile has up to five tabs: **Details**, **Missions**, **Reports**, **Handler**, and
+**History**.
+
+* **Missions** lists the briefings of the commander in the selected faction as tiles, with the form **Factions for
+  missions and notes to operatives** above the list.
+* **Reports** lists the reports of the commander as tiles.
+* **Handler** lists the operatives that the profile owns in the selected faction, as tiles like the operative list.
+* **History** lists the changes of the profile. The DCIS writes its own entries in English, whatever the language of
+  the UI.
+
+**Missions** and **Reports** show only if the profile has the role `COMMANDER` and you are the owner of the profile
+or a manager (`ORGA`, `JUDGE`, or `ADMIN`). **Handler** shows only if the profile has the role `HANDLER`. Each tab
+loads its list when you click it for the first time. To open a tab directly, add `?tab=briefings`, `?tab=reports`,
+or `?tab=handler` to the address of the profile. The lists have the same pager as all other lists; see
+xref:for-gamers/dcis-missions-briefings.adoc#lists[Lists, Tiles, and Create Buttons].
+
+A profile that you may not see answers with the page **Not found**, as do its tabs and its change forms, so the page
+never reveals that the profile exists. If you see a profile but may not change it, the DCIS answers with
+**Forbidden**.
+
+The list of the user profiles has no create button: the DCIS creates a profile at the first login.
 
 == Your Roles
 
 Your roles decide what you may do in the DCIS: `HANDLER`, `COMMANDER`, `ORGA`, `JUDGE`, or `ADMIN`.
-Every user is a handler; this role cannot be removed.
+A new user starts as a handler.
+
+You decide yourself whether you are a handler and a commander:
+
+. Open your profile.
+. In the section **My roles**, check or clear **Handler** and **Commander**.
+. Click **Save my roles**.
+
+If you clear **Handler**, your operatives stay, but you lose the rights of a handler, such as adding history entries
+as a handler, and the tab **Handler** of your profile disappears. A later login does not give the role back; check **Handler** again to get it.
+
+Nobody gives themselves the role judge, orga, or admin. An admin appoints orgas and judges, and an orga appoints
+judges. If you are a judge or an orga, you may resign the role:
+
+. Open your profile.
+. In the section **My roles**, click **Resign as Judge** or **Resign as Orga**.
+. Confirm the resignation in the dialogue.
+
+You lose the role at once; only a new appointment gives it back. When a judge resigns, each arbitration of the judge
+gets another judge. Every change of your roles appears in the history of your profile.
 
 The single sign-on assigns your roles. At every login the DCIS copies them into your profile. If an admin changes your
 roles, the change takes effect at your next login. Log out and log in again to use a new role at once.
@@ -45,9 +79,9 @@ your profile as well. The REST API never changes your roles at the single sign-o
 
 == Factions for Missions and Notes to Operatives
 
-If you have the role `COMMANDER`, the tab **Commander** of your profile starts with the box **Factions for missions and
+If you have the role `COMMANDER`, the tab **Missions** of your profile starts with the box **Factions for missions and
 notes to operatives**. Check the factions for which you want to run missions and notes to operatives, and click
-**Save factions**. Other users see the chosen factions as a list. Only you and the admins change the choice. The change
+**Save factions**. The check boxes never change the faction that you selected in the sidebar. Other users see the chosen factions as a list. Only you and the admins change the choice. The change
 appears in the history of your profile.
 
 == Editing Your Profile
@@ -92,15 +126,16 @@ Judges and admins see and manage every profile, deactivated ones included.
 
 === Changing Roles
 
-Only an admin changes the roles of a user. The DCIS changes the roles at the single sign-on first and stores them in
-the profile afterwards.
+An admin changes every role of every user. An orga appoints judges: it sets and clears only the role judge of other
+users, and the section **Roles** of an orga shows only the box **Judge**. A judge appoints nobody. The DCIS changes the
+roles at the single sign-on first and stores them in the profile afterwards.
 
 . Open the profile of the user.
-. In the section **Roles**, check the new roles. The box of the role handler cannot be cleared.
+. In the section **Roles**, check the new roles.
 . Optionally, enter the text of the history entry in **History entry**. Empty selects the default text.
 . Click **Change roles**.
 
-The DCIS rejects a change that removes `HANDLER`. An admin also cannot remove `ADMIN` from their own profile. If the
+An admin cannot remove `ADMIN` from their own profile. If the
 single sign-on is unavailable, the DCIS shows an error, and the roles stay unchanged.
 
 === Reloading Roles

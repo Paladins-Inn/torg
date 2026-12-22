@@ -1,6 +1,7 @@
 <%-- Copyright (c) 2026 Roland T. Lichti
      SPDX-License-Identifier: AGPL-3.0-or-later --%>
 @param de.paladinsinn.torg.dcis.web.model.BriefingDetailView view
+@param de.paladinsinn.torg.dcis.web.model.RelatedTileView related = null
 
 !{var t = view.frame().t();}
 !{var csrf = view.frame().csrf();}
@@ -33,17 +34,28 @@
 
     <div class="tab-content">
     <div class="tab-pane fade show active" id="dcis-pane-details" role="tabpanel" aria-labelledby="dcis-tab-details" tabindex="0">
-        <dl class="row dcis-facts">
-            <dt class="col-sm-3">${t.text("briefing.mission")}</dt>
-            <dd class="col-sm-9">@if(view.missionUrl() != null)<a href="${view.missionUrl()}">${view.missionName()}</a>@else${view.missionName()}@endif</dd>
-            <dt class="col-sm-3">${t.text("briefing.date")}</dt><dd class="col-sm-9">${view.date()}</dd>
-            <dt class="col-sm-3">${t.text("briefing.location")}</dt><dd class="col-sm-9">${view.location()}</dd>
-            <dt class="col-sm-3">${t.text("field.faction")}</dt><dd class="col-sm-9">${view.faction()}</dd>
-            @if(view.commander() != null)
-                <dt class="col-sm-3">${t.text("briefing.commander")}</dt>
-                <dd class="col-sm-9"><a href="${view.commanderUrl()}">${view.commander()}</a></dd>
+        <div class="row g-4 mb-4">
+            <div class="col-12 col-lg-8">
+            <dl class="row dcis-facts">
+                <dt class="col-sm-3">${t.text("briefing.mission")}</dt>
+                <dd class="col-sm-9">@if(view.missionUrl() != null)<a href="${view.missionUrl()}">${view.missionName()}</a>@else${view.missionName()}@endif</dd>
+                <dt class="col-sm-3">${t.text("briefing.date")}</dt><dd class="col-sm-9">${view.date()}</dd>
+                <dt class="col-sm-3">${t.text("briefing.location")}</dt><dd class="col-sm-9">${view.location()}</dd>
+                <dt class="col-sm-3">${t.text("field.faction")}</dt><dd class="col-sm-9">${view.faction()}</dd>
+                @if(view.commander() != null)
+                    <dt class="col-sm-3">${t.text("briefing.commander")}</dt>
+                    <dd class="col-sm-9"><a href="${view.commanderUrl()}">${view.commander()}</a></dd>
+                @endif
+            </dl>
+            </div>
+            @if(related != null && !related.empty())
+                <aside class="col-12 col-lg-4" aria-label="${t.text("related.mission")}">
+                    <div class="dcis-related-tile">
+                        @template.dcis.fragments.relatedTile(related = related)
+                    </div>
+                </aside>
             @endif
-        </dl>
+        </div>
 
         @if(!view.limited())
         <section class="mb-4" aria-labelledby="briefing-debrief">

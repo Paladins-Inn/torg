@@ -22,11 +22,7 @@ import java.util.List;
  * @param newUrl            the page to hand in a report.
  * @param listUrl           the list page.
  * @param tiles             the reports of the page, each with its restore right.
- * @param page              the current page, starting at 1.
- * @param pages             the number of pages.
- * @param total             the number of reports found.
- * @param previousUrl       the previous page; {@code null} on the first.
- * @param nextUrl           the next page; {@code null} on the last.
+ * @param paging            the paging of the list.
  */
 public record ReportListView(
         Frame frame,
@@ -40,10 +36,6 @@ public record ReportListView(
         String newUrl,
         String listUrl,
         List<ReportEntry> tiles,
-        int page,
-        int pages,
-        long total,
-        String previousUrl,
-        String nextUrl
+        Paging paging
 ) {
 }
