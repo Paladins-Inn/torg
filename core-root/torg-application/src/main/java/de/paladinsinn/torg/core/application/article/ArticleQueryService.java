@@ -6,6 +6,7 @@
 package de.paladinsinn.torg.core.application.article;
 
 import de.paladinsinn.torg.core.domain.article.Article;
+import lombok.RequiredArgsConstructor;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -20,6 +21,7 @@ import java.util.UUID;
  * Framework-independent implementation of {@link ArticleQuery} on top of the read-only {@link ArticleRepositoryPort}
  * (ADR-045). Lookups run over the (cached) full list; there are only a handful of articles.
  */
+@RequiredArgsConstructor
 public final class ArticleQueryService implements ArticleQuery {
     private static final Comparator<Article> BY_TITLE = Comparator.comparing(Article::title, String.CASE_INSENSITIVE_ORDER)
             .thenComparing(Article::slug);
@@ -32,19 +34,9 @@ public final class ArticleQueryService implements ArticleQuery {
      *
      * @param repository the read-only article store
      */
+    // Explicit constructor: overload that delegates with the no-op observer; Lombok generates the full constructor.
     public ArticleQueryService(final ArticleRepositoryPort repository) {
         this(repository, ArticleViewObserver.NO_OP);
-    }
-
-    /**
-     * Creates the service.
-     *
-     * @param repository   the read-only article store
-     * @param viewObserver receives every reader view of an existing article
-     */
-    public ArticleQueryService(final ArticleRepositoryPort repository, final ArticleViewObserver viewObserver) {
-        this.repository = repository;
-        this.viewObserver = viewObserver;
     }
 
     @Override

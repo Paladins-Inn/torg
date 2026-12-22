@@ -5,7 +5,10 @@
 
 package de.paladinsinn.torg.core.domain.dice;
 
-import java.util.Objects;
+import lombok.AccessLevel;
+import lombok.NonNull;
+import lombok.RequiredArgsConstructor;
+
 import java.util.Optional;
 import java.util.random.RandomGenerator;
 
@@ -15,17 +18,12 @@ import java.util.random.RandomGenerator;
  * @author klenkes74
  * @since 1.0.0
  */
+@RequiredArgsConstructor(access = AccessLevel.PROTECTED)
 public abstract class TorgD20Base implements Die {
     private static final int SIDES = 20;
 
+    @NonNull
     private final RandomGenerator random;
-
-    /**
-     * @param random the source of randomness.
-     */
-    protected TorgD20Base(final RandomGenerator random) {
-        this.random = Objects.requireNonNull(random, "random");
-    }
 
     /**
      * @return a single d20 roll between 1 and 20 (inclusive).

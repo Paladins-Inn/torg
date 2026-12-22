@@ -26,10 +26,12 @@ public class NotificationTaskDecorator implements TaskDecorator {
     private final ContextRegistry registry;
     private final ContextSnapshotFactory snapshots;
 
+    // Explicit constructor: the snapshot factory is built from the registry, and one overload uses the default registry.
     public NotificationTaskDecorator() {
         this(ContextRegistry.getInstance());
     }
 
+    // Explicit constructor: the snapshot factory is built from the registry, and one overload uses the default registry.
     public NotificationTaskDecorator(ContextRegistry registry) {
         this.registry = registry;
         this.snapshots = ContextSnapshotFactory.builder()

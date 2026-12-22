@@ -7,6 +7,7 @@ package de.paladinsinn.torg.core.i18n;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.servlet.HandlerInterceptor;
 import org.springframework.web.servlet.support.RequestContextUtils;
 
@@ -15,12 +16,9 @@ import org.springframework.web.servlet.support.RequestContextUtils;
  * parameter {@code lang} wins if a request has both. Tags that are not supported (or
  * malformed) are ignored.
  */
+@RequiredArgsConstructor
 public class LanguageParamInterceptor implements HandlerInterceptor {
     private final TorgI18nProperties properties;
-
-    public LanguageParamInterceptor(TorgI18nProperties properties) {
-        this.properties = properties;
-    }
 
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {

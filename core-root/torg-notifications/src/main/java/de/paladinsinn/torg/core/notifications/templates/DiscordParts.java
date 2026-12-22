@@ -25,6 +25,7 @@ public final class DiscordParts {
     static final int MIN_LIMIT = 16;
     private static final String FENCE = "```";
 
+    // Explicit constructor: utility class; private constructor prevents instances.
     private DiscordParts() {
     }
 
@@ -54,6 +55,7 @@ public final class DiscordParts {
         /** The length of the part before the opening fence, if that fence is its last line; else {@code -1}. */
         private int beforeOpening = -1;
 
+        // Explicit constructor: nested helper with computed state.
         private Packer(int limit) {
             this.limit = limit;
         }

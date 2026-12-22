@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.core.notifications.discord;
 
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpMethod;
@@ -23,6 +24,7 @@ import java.util.Map;
  * library and without a gateway connection. The {@code RestClient} carries the base URL and the {@code Authorization}
  * header with the bot token; this class never logs a token, a body, or an id.
  */
+@RequiredArgsConstructor
 public class DiscordClient {
     private static final int MILLIS_PER_SECOND = 1000;
     /** The wait of a {@code 429} answer without {@code retry_after} and {@code Retry-After}. */
@@ -32,11 +34,6 @@ public class DiscordClient {
     static final String USER_AGENT = "DiscordBot (https://github.com/Paladins-Inn/torg, 1)";
 
     private final RestClient rest;
-
-    /** @param rest the client with the base URL (for example {@code https://discord.com/api/v10}) and the token */
-    public DiscordClient(RestClient rest) {
-        this.rest = rest;
-    }
 
     /**
      * @param builder the {@code RestClient.Builder} of the application (observations) or a new one

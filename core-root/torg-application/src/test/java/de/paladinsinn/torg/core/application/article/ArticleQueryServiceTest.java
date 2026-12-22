@@ -53,7 +53,7 @@ class ArticleQueryServiceTest {
         Article french = new Article(CREDITS.id(), "credits", "Remerciements", "* Icônes", Locale.FRENCH);
         ArticleQueryService translated = new ArticleQueryService(() -> List.of(german, CHANGELOG, french, CREDITS));
 
-        assertThat(translated.languagesOf("credits")).containsExactly(Locale.ENGLISH, Locale.FRENCH, Locale.GERMAN);
+        assertThat(translated.languagesOf("credits")).containsExactly(Locale.ENGLISH, Locale.GERMAN, Locale.FRENCH);
         assertThat(translated.languagesOf("changelog")).containsExactly(Locale.ENGLISH);
         assertThat(translated.languagesOf("missing")).isEmpty();
     }

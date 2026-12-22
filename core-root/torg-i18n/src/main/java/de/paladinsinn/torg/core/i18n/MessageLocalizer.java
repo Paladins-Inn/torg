@@ -6,6 +6,8 @@
 package de.paladinsinn.torg.core.i18n;
 
 import gg.jte.support.LocalizationSupport;
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
 import org.springframework.context.MessageSource;
 import org.springframework.context.i18n.LocaleContextHolder;
 
@@ -25,6 +27,7 @@ import java.util.regex.Matcher;
  * {@link #forLocale(Locale)} gives a localizer with an explicit locale for work without a request, such as a
  * notification that a worker thread renders in the language of its recipient (ADR-044, ADR-055).
  */
+@AllArgsConstructor(access = AccessLevel.PRIVATE)
 public class MessageLocalizer implements LocalizationSupport {
     /** Marks a missing message without depending on {@code useCodeAsDefaultMessage}. */
     private static final String MISSING = "\u0000missing\u0000";
@@ -34,14 +37,9 @@ public class MessageLocalizer implements LocalizationSupport {
     /** The explicit locale; {@code null} means the locale of the current request. */
     private final Locale explicitLocale;
 
+    // Explicit constructor: public overload that delegates without an explicit locale; Lombok generates the private constructor.
     public MessageLocalizer(MessageSource messages, TorgI18nProperties properties) {
         this(messages, properties, null);
-    }
-
-    private MessageLocalizer(MessageSource messages, TorgI18nProperties properties, Locale explicitLocale) {
-        this.messages = messages;
-        this.properties = properties;
-        this.explicitLocale = explicitLocale;
     }
 
     /**
