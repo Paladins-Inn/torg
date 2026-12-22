@@ -29,7 +29,7 @@
     <!-- Versions of codex-data-schema and codex-root that this data uses; release-please updates them with each
          release of the component. -->
     <codex-data-schema.version>1.5.2-SNAPSHOT</codex-data-schema.version>
-    <codex.version>1.5.2-SNAPSHOT</codex.version>
+    <codex.version>1.6.0</codex.version>
     <java.version>25</java.version>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
