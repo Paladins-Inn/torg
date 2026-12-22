@@ -38,6 +38,7 @@ public class StreamClusterEventPublisher implements ClusterEventPort {
      * @param mapper       the application's JSON mapper
      * @param properties   broker names, provide the routing key prefix
      */
+    // Explicit constructor: the routing key prefix is derived from the properties, and the tests pin the null checks.
     public StreamClusterEventPublisher(final StreamBridge streamBridge, final JsonMapper mapper,
                                        final ClusterEventMessagingProperties properties) {
         this.streamBridge = Objects.requireNonNull(streamBridge, "streamBridge");

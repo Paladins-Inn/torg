@@ -10,6 +10,8 @@ import de.paladinsinn.torg.dcis.application.port.PageRequest;
 import de.paladinsinn.torg.dcis.domain.model.NoteToOperatives;
 import de.paladinsinn.torg.dcis.domain.model.Report;
 
+import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -50,6 +52,20 @@ public interface NoteToOperativesQuery {
      */
     Page<NoteToOperatives> search(String faction, NoteToOperativesFilter filter, PageRequest request,
                                   OperativeCaller caller);
+
+    /**
+     * Lists the notes that a report of the faction may answer on the day of the report: the active notes of the faction
+     * that the caller may see and that are active on that day ({@link NoteToOperatives#isActiveOn}), the latest
+     * publish date first. The UI and the REST API offer exactly these notes, and the report use cases accept only
+     * them. A caller who may not read the notes of the faction gets none.
+     *
+     * @param faction the faction (tenant) slug.
+     * @param date    the date of the report; {@code null} for now.
+     * @param caller  the reader.
+     * @return the selectable notes.
+     * @throws UnknownFactionException if the faction is not known.
+     */
+    List<NoteToOperatives> selectableForReport(String faction, OffsetDateTime date, OperativeCaller caller);
 
     /**
      * Pages the reports that answer a note and that the caller may see, the latest date first: the tab of the reports

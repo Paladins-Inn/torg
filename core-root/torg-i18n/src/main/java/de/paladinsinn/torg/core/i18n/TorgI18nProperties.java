@@ -34,6 +34,9 @@ public class TorgI18nProperties {
     /** Name of the request parameter that switches the language. */
     private String paramName = "lang";
 
+    /** Further names of the request parameter, as other sites use them: {@code hl} is the one of Google. */
+    private List<String> aliasParamNames = List.of("hl");
+
     /** Paths where neither the language switch nor the language headers apply (immutable assets). */
     private List<String> excludedPaths = List.of("/images/**", "/webjars/**", "/actuator/**");
 }

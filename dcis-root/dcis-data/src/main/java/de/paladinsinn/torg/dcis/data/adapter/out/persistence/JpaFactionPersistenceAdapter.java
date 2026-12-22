@@ -14,12 +14,13 @@ import de.paladinsinn.torg.dcis.data.repository.FactionRepository;
 import de.paladinsinn.torg.dcis.data.repository.OperativeRepository;
 import de.paladinsinn.torg.dcis.domain.model.Faction;
 import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
+import lombok.NonNull;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Sort;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -29,30 +30,18 @@ import java.util.UUID;
  * <p>Not final: it has to be proxied for {@link Transactional}, so it must be registered as Spring bean.</p>
  */
 @Slf4j
+@RequiredArgsConstructor
 public class JpaFactionPersistenceAdapter implements FactionPersistencePort {
     private static final Sort BY_SLUG = Sort.by("slug");
 
+    @NonNull
     private final FactionRepository repository;
+    @NonNull
     private final FactionEntityMapper mapper;
+    @NonNull
     private final OperativeRepository operatives;
+    @NonNull
     private final HistoryPersistencePort history;
-
-    /**
-     * @param repository the Spring Data repository of the factions.
-     * @param mapper     the entity mapper.
-     * @param operatives the Spring Data repository of the operatives, to count the operatives of a faction.
-     * @param history    the persistence of the history entries; joins the transaction of the change.
-     */
-    public JpaFactionPersistenceAdapter(
-            final FactionRepository repository,
-            final FactionEntityMapper mapper,
-            final OperativeRepository operatives,
-            final HistoryPersistencePort history) {
-        this.repository = Objects.requireNonNull(repository, "repository");
-        this.mapper = Objects.requireNonNull(mapper, "mapper");
-        this.operatives = Objects.requireNonNull(operatives, "operatives");
-        this.history = Objects.requireNonNull(history, "history");
-    }
 
     @Override
     public Optional<Faction> findById(final UUID id) {

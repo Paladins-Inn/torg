@@ -20,6 +20,7 @@ public class FactionInUseException extends RuntimeException {
      * @param slug       the slug of the faction.
      * @param operatives the number of active operatives of the faction.
      */
+    // Explicit constructor: it computes the message and passes it to super(...), which Lombok cannot express.
     public FactionInUseException(final String slug, final long operatives) {
         super("The faction has active operatives. faction=" + slug + ", operatives=" + operatives);
         this.slug = slug;

@@ -15,12 +15,16 @@ import de.paladinsinn.torg.dcis.application.port.in.UserProfileCommand;
 import de.paladinsinn.torg.dcis.application.port.in.UserProfileFilter;
 import de.paladinsinn.torg.dcis.application.port.in.UserProfileNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.UserProfileQuery;
+import de.paladinsinn.torg.dcis.application.port.in.UserProfileRolePolicy;
 import de.paladinsinn.torg.dcis.application.port.in.UserProfileVisibility;
 import de.paladinsinn.torg.dcis.domain.model.UserProfile;
 import de.paladinsinn.torg.dcis.domain.model.UserRole;
 import de.paladinsinn.torg.dcis.security.OperativeCallerFactory;
 import de.paladinsinn.torg.dcis.web.model.Frame;
 import de.paladinsinn.torg.dcis.web.model.UserProfileFormInput;
+import de.paladinsinn.torg.dcis.application.port.in.FactionQuery;
+import de.paladinsinn.torg.dcis.web.model.CommanderFactionsView;
+import de.paladinsinn.torg.dcis.web.model.UserProfileDetailView;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -60,6 +64,8 @@ public class UserProfilePagesController {
     private static final String VIEW_RESULTS = "dcis/fragments/userProfileResults";
     private static final String VIEW_DETAIL = "dcis/pages/userProfileDetail";
     private static final String VIEW_FORM = "dcis/pages/userProfileForm";
+    /** The most factions the choice of the commander factions offers. */
+    private static final int FACTION_CHOICES = 100;
 
     private final UserProfileQuery query;
     private final UserProfileCommand command;
@@ -67,6 +73,8 @@ public class UserProfilePagesController {
     private final FactionSelection selection;
     private final DcisViewMapper views;
     private final UserProfileViewMapper profiles;
+    private final FactionQuery factionQuery;
+    private final FactionViewMapper factionViews;
 
     /**
      * @param role           only profiles with this role, for example {@code commander}; all roles if missing.
@@ -116,6 +124,9 @@ public class UserProfilePagesController {
 
     /**
      * @param id             the id of the profile.
+     * @param tab            the tab to show first ({@code briefings}, {@code reports}, or {@code handler};
+     *                       {@code commander} is an alias of {@code briefings}); the details if missing, unknown, or
+     *                       not available.
      * @param authentication the user, if any.
      * @param request        the request.
      * @param model          the model.
@@ -124,11 +135,13 @@ public class UserProfilePagesController {
     @GetMapping(BY_ID)
     public String detail(
             @PathVariable final UUID id,
+            @RequestParam(required = false) final String tab,
             final Authentication authentication,
             final HttpServletRequest request,
             final Model model) {
         OperativeCaller caller = callers.from(authentication);
-        model.addAttribute("view", detailView(query.get(id, caller), caller, request, null, null, List.of()));
+        model.addAttribute("view", detailView(visible(id, caller), caller, request, null, null, tab,
+                List.of()));
         return VIEW_DETAIL;
     }
 
@@ -172,13 +185,14 @@ public class UserProfilePagesController {
             final HttpServletResponse response,
             final Model model) {
         OperativeCaller caller = callers.from(authentication);
+        visible(id, caller);
         try {
             command.update(id, new UserProfileChanges(input.version(), input.name(), input.visible(),
                     Set.copyOf(input.blocked())), input.historyEntry(), caller);
             return redirect(request, LIST + "/" + id);
         } catch (InvalidUserProfileException invalid) {
             response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
-            model.addAttribute("view", profiles.form(frame(request, caller), query.get(id, caller),
+            model.addAttribute("view", profiles.form(frame(request, caller), visible(id, caller),
                     query.blacklistCandidates(id, caller), input, profiles.errors(invalid)));
             return VIEW_FORM;
         }
@@ -197,7 +211,9 @@ public class UserProfilePagesController {
             @PathVariable final UUID id,
             final Authentication authentication,
             final HttpServletRequest request) {
-        command.delete(id, callers.from(authentication));
+        OperativeCaller caller = callers.from(authentication);
+        visible(id, caller);
+        command.delete(id, caller);
         return redirect(request, LIST + "/" + id);
     }
 
@@ -214,12 +230,16 @@ public class UserProfilePagesController {
             @PathVariable final UUID id,
             final Authentication authentication,
             final HttpServletRequest request) {
-        command.restore(id, callers.from(authentication));
+        OperativeCaller caller = callers.from(authentication);
+        visible(id, caller);
+        command.restore(id, caller);
         return redirect(request, LIST + "/" + id);
     }
 
     /**
-     * Changes the roles at Keycloak and in the profile (ADMIN only).
+     * Changes the roles at Keycloak and in the profile. The form shows only the roles that the viewer may set
+     * ({@link UserProfileRolePolicy#settableRoles}): an admin sees all, an orga only {@code JUDGE}. The roles without
+     * a box stay as they are. A sent role that the viewer may not set goes to the use case, which refuses it.
      *
      * @param id             the id of the profile.
      * @param roles          the checked roles.
@@ -242,7 +262,11 @@ public class UserProfilePagesController {
             final HttpServletResponse response,
             final Model model) {
         OperativeCaller caller = callers.from(authentication);
+        UserProfile profile = visible(id, caller);
+        Set<UserRole> settable = UserProfileRolePolicy.settableRoles(caller, profile);
         Set<UserRole> requested = EnumSet.noneOf(UserRole.class);
+        profile.getRoles().stream().filter(role -> !settable.contains(role)).forEach(requested::add);
+        // A sent role that the viewer may not set is kept, so that the use case refuses it (strict, 403).
         Optional.ofNullable(roles).orElse(List.of()).stream().map(UserRole::of).flatMap(Optional::stream)
                 .forEach(requested::add);
         try {
@@ -250,7 +274,78 @@ public class UserProfilePagesController {
             return redirect(request, LIST + "/" + id);
         } catch (InvalidUserProfileException invalid) {
             response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
-            model.addAttribute("view", detailView(query.get(id, caller), caller, request, requested, historyEntry,
+            model.addAttribute("view", detailView(visible(id, caller), caller, request, requested, historyEntry,
+                    null, profiles.errors(invalid)));
+            return VIEW_DETAIL;
+        }
+    }
+
+    /**
+     * The self-service of the roles: the owner sets {@code HANDLER} and {@code COMMANDER} of the own profile.
+     *
+     * @param id             the id of the own profile.
+     * @param roles          the checked self-service roles.
+     * @param version        the version the owner opened.
+     * @param authentication the signed in user.
+     * @param request        the request.
+     * @param response       the response.
+     * @param model          the model.
+     * @return a redirect to the profile, or the detail page with the errors.
+     */
+    @PostMapping(BY_ID + "/own-roles")
+    public String changeOwnRoles(
+            @PathVariable final UUID id,
+            @RequestParam(required = false) final List<String> roles,
+            @RequestParam(required = false) final Integer version,
+            final Authentication authentication,
+            final HttpServletRequest request,
+            final HttpServletResponse response,
+            final Model model) {
+        OperativeCaller caller = callers.from(authentication);
+        Set<UserRole> requested = EnumSet.noneOf(UserRole.class);
+        Optional.ofNullable(roles).orElse(List.of()).stream().map(UserRole::of).flatMap(Optional::stream)
+                .forEach(requested::add);
+        visible(id, caller);
+        try {
+            command.changeOwnRoles(id, requested, version, caller);
+            return redirect(request, LIST + "/" + id);
+        } catch (InvalidUserProfileException invalid) {
+            response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
+            model.addAttribute("view", detailView(visible(id, caller), caller, request, null, null, null,
+                    profiles.errors(invalid)));
+            return VIEW_DETAIL;
+        }
+    }
+
+    /**
+     * The holder resigns the role {@code JUDGE} or {@code ORGA} of the own profile.
+     *
+     * @param id             the id of the own profile.
+     * @param role           the role to resign.
+     * @param version        the version the owner opened.
+     * @param authentication the signed in user.
+     * @param request        the request.
+     * @param response       the response.
+     * @param model          the model.
+     * @return a redirect to the profile, or the detail page with the errors.
+     */
+    @PostMapping(BY_ID + "/resign")
+    public String resign(
+            @PathVariable final UUID id,
+            @RequestParam(required = false) final String role,
+            @RequestParam(required = false) final Integer version,
+            final Authentication authentication,
+            final HttpServletRequest request,
+            final HttpServletResponse response,
+            final Model model) {
+        OperativeCaller caller = callers.from(authentication);
+        visible(id, caller);
+        try {
+            command.resign(id, UserRole.of(role).orElse(null), version, caller);
+            return redirect(request, LIST + "/" + id);
+        } catch (InvalidUserProfileException invalid) {
+            response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
+            model.addAttribute("view", detailView(visible(id, caller), caller, request, null, null, null,
                     profiles.errors(invalid)));
             return VIEW_DETAIL;
         }
@@ -269,23 +364,78 @@ public class UserProfilePagesController {
             @PathVariable final UUID id,
             final Authentication authentication,
             final HttpServletRequest request) {
-        command.reloadRoles(id, callers.from(authentication));
+        OperativeCaller caller = callers.from(authentication);
+        visible(id, caller);
+        command.reloadRoles(id, caller);
         return redirect(request, LIST + "/" + id);
+    }
+
+    /**
+     * Changes the factions for which the commander runs missions and notes to operatives (owner and admins).
+     *
+     * @param id             the id of the profile.
+     * @param factions       the checked factions; none clears the choice.
+     * @param version        the version the user opened.
+     * @param authentication the signed in user.
+     * @param request        the request.
+     * @param response       the response.
+     * @param model          the model.
+     * @return a redirect to the Missions tab, or the detail page with the errors.
+     */
+    @PostMapping(BY_ID + "/commander-factions")
+    public String changeCommanderFactions(
+            @PathVariable final UUID id,
+            @RequestParam(required = false) final List<String> factions,
+            @RequestParam(required = false) final Integer version,
+            final Authentication authentication,
+            final HttpServletRequest request,
+            final HttpServletResponse response,
+            final Model model) {
+        OperativeCaller caller = callers.from(authentication);
+        visible(id, caller);
+        try {
+            command.updateCommanderFactions(id, Set.copyOf(Optional.ofNullable(factions).orElse(List.of())), version,
+                    caller);
+            return redirect(request, LIST + "/" + id + "?tab=" + UserProfileDetailView.TAB_BRIEFINGS);
+        } catch (InvalidUserProfileException invalid) {
+            response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
+            model.addAttribute("view", detailView(visible(id, caller), caller, request, null, null,
+                    UserProfileDetailView.TAB_BRIEFINGS, profiles.errors(invalid)));
+            return VIEW_DETAIL;
+        }
     }
 
     private Object detailView(
             final UserProfile profile, final OperativeCaller caller, final HttpServletRequest request,
-            final Set<UserRole> roleInput, final String roleHistory, final List<String> errors) {
+            final Set<UserRole> roleInput, final String roleHistory, final String tab, final List<String> errors) {
         List<BlacklistEntry> blacklisted = UserProfileVisibility.manages(caller, profile)
                 ? query.blacklisted(profile.getId(), caller) : List.of();
-        return profiles.detail(frame(request, caller), profile, blacklisted, caller, roleInput, roleHistory, errors);
+        Frame frame = frame(request, caller);
+        CommanderFactionsView commanderFactions = null;
+        // The mapper drops the choice again if the viewer may not see the commander tabs.
+        if (!caller.isAnonymous() && profile.hasRole(UserRole.COMMANDER)) {
+            commanderFactions = factionViews.commanderFactions(
+                    factionQuery.list(new PageRequest(0, FACTION_CHOICES)).content(), profile.getCommanderFactions(),
+                    UserProfileVisibility.changesCommanderFactions(caller, profile),
+                    frame.ctx() + LIST + "/" + profile.getId() + "/commander-factions", profile.getVersion());
+        }
+        return profiles.detail(frame, profile, blacklisted, caller, roleInput, roleHistory, tab,
+                commanderFactions, errors);
+    }
+
+    /**
+     * A profile the viewer may not see answers 404 like an unknown one; a change the viewer may not make answers 403
+     * (the use case decides).
+     */
+    private UserProfile visible(final UUID id, final OperativeCaller caller) {
+        return HiddenProfiles.visible(query, id, caller);
     }
 
     /** The form is shown to the managers of the profile only; the use case checks it again when the form is sent. */
     private UserProfile managed(final UUID id, final OperativeCaller caller) {
-        UserProfile profile = query.get(id, caller);
+        UserProfile profile = visible(id, caller);
         if (!UserProfileVisibility.manages(caller, profile)) {
-            throw new OperativeAccessDeniedException(caller.name(), id);
+            throw new OperativeAccessDeniedException(caller.logId(), id);
         }
         return profile;
     }

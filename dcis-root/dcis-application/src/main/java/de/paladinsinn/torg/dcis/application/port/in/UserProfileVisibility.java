@@ -20,21 +20,22 @@ import java.util.Set;
  *     users ({@code orga-management.feature}).</li>
  *     <li>The email address and the Discord ID are visible to the owner and {@code ADMIN} only; issuer and subject to
  *     {@code ADMIN} only.</li>
- *     <li>Only {@code ADMIN} changes roles; {@code JUDGE} and {@code ADMIN} reload them from the identity provider.</li>
+ *     <li>{@link UserProfileRolePolicy} decides who grants and removes which role; {@code JUDGE} and {@code ADMIN} reload
+ *     the roles from the identity provider.</li>
  * </ul>
  *
  * @author klenkes74
  * @since 2.0.1
  */
 public final class UserProfileVisibility {
+    // Explicit constructor: Checkstyle (HideUtilityClassConstructor) does not recognise a Lombok constructor.
+    private UserProfileVisibility() {
+    }
+
     /** The roles that manage every user profile. */
     public static final Set<String> MANAGERS = Set.of("JUDGE", "ADMIN");
     /** The role that sees the identity and the contact data of every profile, and changes roles. */
     public static final String ADMIN = "ADMIN";
-
-    private UserProfileVisibility() {
-        // utility class
-    }
 
     /**
      * @param caller  the caller.
@@ -91,7 +92,8 @@ public final class UserProfileVisibility {
 
     /**
      * @param caller the caller.
-     * @return {@code true} if the caller may change the roles of every profile.
+     * @return {@code true} if the caller may change every role of every profile; {@link UserProfileRolePolicy} decides
+     *         the single roles.
      */
     public static boolean changesRoles(final OperativeCaller caller) {
         return isAdmin(caller);
@@ -114,6 +116,15 @@ public final class UserProfileVisibility {
      */
     public static boolean listsDeleted(final OperativeCaller caller) {
         return managesAll(caller);
+    }
+
+    /**
+     * @param caller  the caller.
+     * @param profile the profile.
+     * @return {@code true} if the caller may change the commander factions of the profile: the owner and {@code ADMIN}.
+     */
+    public static boolean changesCommanderFactions(final OperativeCaller caller, final UserProfile profile) {
+        return owns(caller, profile) || isAdmin(caller);
     }
 
     private static boolean isAdmin(final OperativeCaller caller) {

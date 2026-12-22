@@ -44,6 +44,7 @@ public final class CatalogCategoryRegistry {
         DESCRIPTORS = Collections.unmodifiableMap(map);
     }
 
+    // Explicit constructor: Checkstyle (HideUtilityClassConstructor) requires a declared private constructor in a utility class.
     private CatalogCategoryRegistry() {
     }
 

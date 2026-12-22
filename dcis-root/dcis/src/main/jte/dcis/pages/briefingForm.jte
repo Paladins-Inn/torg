@@ -1,6 +1,7 @@
 <%-- Copyright (c) 2026 Roland T. Lichti
      SPDX-License-Identifier: AGPL-3.0-or-later --%>
 @param de.paladinsinn.torg.dcis.web.model.BriefingFormView view
+@param de.paladinsinn.torg.dcis.web.model.RelatedTileView related = null
 
 !{var t = view.frame().t();}
 !{var csrf = view.frame().csrf();}
@@ -20,10 +21,16 @@
     <form method="post" action="${view.action()}" novalidate>
         @if(csrf != null)<input type="hidden" name="${csrf.parameterName()}" value="${csrf.token()}">@endif
         @if(view.version() != null)<input type="hidden" name="version" value="${view.version()}">@endif
+        <div class="row g-4 mb-3">
+        <div class="col-12 col-lg-8">
         @if(view.create())
             <div class="mb-3">
                 <label class="form-label" for="f-mission">${t.text("briefing.mission")}</label>
-                <select class="form-select" id="f-mission" name="mission" required>
+                <%-- The tile beside the fields follows the choice (HTMX): on a change of the select, and after the date
+                     reloaded the options, which may drop the chosen mission. Without JavaScript it shows after saving. --%>
+                <select class="form-select" id="f-mission" name="mission" required aria-controls="dcis-related-tile"
+                        hx-get="${view.frame().url("/briefings/mission-tile")}" hx-trigger="change, htmx:after:swap from:#f-date"
+                        hx-target="#dcis-related-tile" hx-swap="innerHTML">
                     <option value="">${t.text("form.choose")}</option>
                     @for(var option : view.missions())
                         <option value="${option.value()}" selected="${option.selected()}">${option.label()}</option>
@@ -46,11 +53,25 @@
         </div>
         <div class="mb-3">
             <label class="form-label" for="f-date">${t.text("briefing.date")}</label>
-            <input class="form-control" id="f-date" name="date" type="datetime-local" value="${view.date()}" required>
+            @if(view.create())
+                <%-- The missions follow the date: only missions that have not ended at the date are offered (HTMX). --%>
+                <input class="form-control" id="f-date" name="date" type="datetime-local" value="${view.date()}" required
+                       aria-controls="f-mission" hx-get="${view.frame().url("/briefings/mission-options")}"
+                       hx-trigger="change" hx-include="#f-mission" hx-target="#f-mission" hx-swap="innerHTML">
+            @else
+                <input class="form-control" id="f-date" name="date" type="datetime-local" value="${view.date()}" required>
+            @endif
         </div>
         <div class="mb-3">
             <label class="form-label" for="f-location">${t.text("briefing.location")}</label>
             <input class="form-control" id="f-location" name="location" type="text" maxlength="200" value="${view.location()}" required>
+        </div>
+        </div>
+        <div class="col-12 col-lg-4">
+            <div id="dcis-related-tile" class="dcis-related-tile" aria-live="polite">
+                @template.dcis.fragments.relatedTile(related = related)
+            </div>
+        </div>
         </div>
         <div class="mb-3">
             <label class="form-label" for="f-history-entry">${t.text("form.history-entry")}</label>

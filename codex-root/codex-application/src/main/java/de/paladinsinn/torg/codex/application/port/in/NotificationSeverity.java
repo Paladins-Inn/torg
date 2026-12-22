@@ -5,9 +5,12 @@
 
 package de.paladinsinn.torg.codex.application.port.in;
 
+import lombok.RequiredArgsConstructor;
+
 /**
  * Domain-agnostic severity tier for user notifications across reader and administrative surfaces (FR-005).
  */
+@RequiredArgsConstructor
 public enum NotificationSeverity {
     INFO(true),
     SUCCESS(true),
@@ -15,10 +18,6 @@ public enum NotificationSeverity {
     ERROR(false);
 
     private final boolean autoDismiss;
-
-    NotificationSeverity(final boolean autoDismiss) {
-        this.autoDismiss = autoDismiss;
-    }
 
     /**
      * Indicates whether UI surfaces should automatically dismiss this notification after a brief delay.

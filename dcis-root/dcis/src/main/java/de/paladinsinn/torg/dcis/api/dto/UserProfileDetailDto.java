@@ -30,6 +30,8 @@ import java.util.UUID;
  * @param subject         the OpenID Connect subject; only present for {@code ADMIN}.
  * @param blacklist       the blocked profiles, ordered by name; only present for the owner, {@code JUDGE}, and
  *                        {@code ADMIN}.
+ * @param commanderFactions the slugs of the factions for which a commander runs missions and notes to operatives,
+ *                        sorted; empty for a profile without the role {@code COMMANDER}.
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record UserProfileDetailDto(
@@ -47,6 +49,7 @@ public record UserProfileDetailDto(
         String discordId,
         String issuer,
         String subject,
-        List<BlacklistedProfileDto> blacklist
+        List<BlacklistedProfileDto> blacklist,
+        List<String> commanderFactions
 ) {
 }

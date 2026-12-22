@@ -38,6 +38,7 @@ public class ClusterEventStreamOffsetCustomizer implements ListenerContainerCust
      * @param clock      clock for the start time
      * @param messaging  broker names, provide the stream queue (the binding group)
      */
+    // Explicit constructor: the queue is derived from the messaging properties, and the tests pin the null checks.
     public ClusterEventStreamOffsetCustomizer(final LibrarySyncProperties properties, final Clock clock,
                                               final ClusterEventMessagingProperties messaging) {
         this.properties = Objects.requireNonNull(properties, "properties");

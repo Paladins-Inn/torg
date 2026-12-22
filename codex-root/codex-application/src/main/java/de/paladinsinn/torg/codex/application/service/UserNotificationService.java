@@ -39,6 +39,8 @@ public class UserNotificationService implements UserNotificationCommand, UserNot
     /**
      * Creates a service backed by the system UTC clock.
      *
+     * <p>Explicit constructor: it supplies the UTC system clock as default, which Lombok cannot express.
+     *
      * @param store notification store port
      */
     public UserNotificationService(final UserNotificationStorePort store) {

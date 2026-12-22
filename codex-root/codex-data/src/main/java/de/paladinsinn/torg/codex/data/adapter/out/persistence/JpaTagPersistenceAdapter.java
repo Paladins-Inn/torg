@@ -9,6 +9,7 @@ import de.paladinsinn.torg.codex.application.port.out.CatalogPersistencePort;
 import de.paladinsinn.torg.codex.data.mapper.TagEntityMapper;
 import de.paladinsinn.torg.codex.data.repository.TagRepository;
 import de.paladinsinn.torg.codex.domain.model.Tag;
+import lombok.RequiredArgsConstructor;
 
 import java.util.List;
 import java.util.Optional;
@@ -18,15 +19,11 @@ import java.util.UUID;
  * Outbound persistence adapter exposing {@link Tag} domain models backed by the
  * {@code Tag} JPA entity via {@link TagEntityMapper}.
  */
+@RequiredArgsConstructor
 public final class JpaTagPersistenceAdapter implements CatalogPersistencePort<Tag> {
 
     private final TagRepository repository;
     private final TagEntityMapper mapper;
-
-    public JpaTagPersistenceAdapter(TagRepository repository, TagEntityMapper mapper) {
-        this.repository = repository;
-        this.mapper = mapper;
-    }
 
     @Override
     public List<Tag> findAll() {

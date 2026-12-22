@@ -5,6 +5,7 @@
 @param de.paladinsinn.torg.codex.web.notification.CsrfViewModel csrf = null
 @param de.paladinsinn.torg.codex.web.notification.ToastRegionViewModel toastRegion = null
 @param gg.jte.Content content
+@param gg.jte.Content head = null
 
 !{var effectiveCsrf = csrf != null ? csrf : (nav != null ? nav.csrf() : null);}
 !{var effectiveRegion = toastRegion != null ? toastRegion : (nav != null && nav.toastRegion() != null ? nav.toastRegion() : de.paladinsinn.torg.codex.web.notification.ToastRegionViewModel.empty());}
@@ -23,6 +24,7 @@
     <link rel="stylesheet" href="/webjars/bootstrap/dist/css/bootstrap.min.css">
     <link rel="stylesheet" href="/webjars/bootstrap-icons/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="/themes/codex/codex.css">
+    @if(head != null)${head}@endif
 </head>
 <body class="codex-reader-theme">
 <a class="codex-skip-link visually-hidden-focusable" href="#codex-main">Skip to main content</a>

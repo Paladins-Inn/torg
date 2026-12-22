@@ -33,6 +33,7 @@ import java.util.List;
  * @param commanders         the commanders of the mission.
  * @param assignableFactions the factions that are not assigned yet.
  * @param errors             the localised errors of the last action.
+ * @param imageSrc           the title image as the browser loads it; {@code null} if there is none.
  */
 public record MissionDetailView(
         Frame frame,
@@ -57,7 +58,8 @@ public record MissionDetailView(
         List<ParticipantView> operatives,
         List<Link> commanders,
         List<Option> assignableFactions,
-        List<String> errors
+        List<String> errors,
+        String imageSrc
 ) {
     /**
      * @return the base URL of the mission, the target of its actions.

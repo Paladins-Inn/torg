@@ -4,28 +4,13 @@
 @param de.paladinsinn.torg.dcis.web.model.UserProfileListView view
 
 !{var t = view.frame().t();}
-<div id="dcis-user-profiles" data-announce="${t.text("userProfiles.list.found", view.total())}">
+<div id="dcis-user-profiles" data-announce="${t.text("userProfiles.list.found", view.paging().total())}">
     @if(view.rows().isEmpty())
         <p class="text-muted">${t.text("userProfiles.list.empty")}</p>
     @elseif(view.tiles())
-        <div class="dcis-tile-grid">
+        <div class="dcis-tile-grid dcis-tile-grid-wide">
             @for(var row : view.rows())
-                <article class="card h-100">
-                    <div class="card-body">
-                        <h2 class="h6 card-title"><a href="${row.url()}">${row.name()}</a></h2>
-                        <p class="card-text mb-2">
-                            @for(var role : row.roles())
-                                <span class="badge text-bg-secondary me-1">${role}</span>
-                            @endfor
-                        </p>
-                        @if(row.deleted())
-                            <p class="small text-muted mb-2">${t.text("userProfiles.status.deactivated")}</p>
-                        @endif
-                        @if(row.canManage())
-                            <a class="btn btn-sm btn-outline-primary" href="${row.editUrl()}"><i class="bi bi-pencil me-1" aria-hidden="true"></i>${t.text("action.edit")}</a>
-                        @endif
-                    </div>
-                </article>
+                @template.dcis.fragments.userProfileTile(tile = row, t = t)
             @endfor
         </div>
     @else
@@ -61,23 +46,5 @@
             </table>
         </div>
     @endif
-    <nav class="d-flex align-items-center justify-content-center gap-3 mt-4" aria-label="${t.text("list.paging")}">
-        @if(view.previousUrl() != null)
-            <a class="btn btn-outline-secondary btn-sm" href="${view.previousUrl()}"
-               hx-get="${view.previousUrl()}" hx-target="#dcis-user-profiles" hx-swap="outerHTML" hx-push-url="true">
-                <i class="bi bi-chevron-left" aria-hidden="true"></i> ${t.text("list.previous")}
-            </a>
-        @else
-            <span class="btn btn-outline-secondary btn-sm disabled" aria-disabled="true"><i class="bi bi-chevron-left" aria-hidden="true"></i> ${t.text("list.previous")}</span>
-        @endif
-        <span>${t.text("list.page-of", view.page(), view.pages())}</span>
-        @if(view.nextUrl() != null)
-            <a class="btn btn-outline-secondary btn-sm" href="${view.nextUrl()}"
-               hx-get="${view.nextUrl()}" hx-target="#dcis-user-profiles" hx-swap="outerHTML" hx-push-url="true">
-                ${t.text("list.next")} <i class="bi bi-chevron-right" aria-hidden="true"></i>
-            </a>
-        @else
-            <span class="btn btn-outline-secondary btn-sm disabled" aria-disabled="true">${t.text("list.next")} <i class="bi bi-chevron-right" aria-hidden="true"></i></span>
-        @endif
-    </nav>
+    @template.dcis.fragments.paging(paging = view.paging(), t = t, hxTarget = "#dcis-user-profiles", hxPushUrl = true)
 </div>

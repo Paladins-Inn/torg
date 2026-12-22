@@ -56,8 +56,8 @@ public record Frame(
     public static final String REPORTS = "/reports";
     /** The path of the pages of the notes to operatives. */
     public static final String NOTES_TO_OPERATIVES = "/notes-to-operatives";
-    /** The path of the commander pages; a commander is a user profile, named by its id (ADR-056). */
-    public static final String COMMANDER = "/commander";
+    /** The path of the user profile pages; a commander and a handler are user profiles, named by id (ADR-056). */
+    public static final String USER_PROFILES = "/user-profile";
 
     /**
      * @return the list page; it shows the faction selected in the session.
@@ -144,9 +144,33 @@ public record Frame(
 
     /**
      * @param commander the id of the user profile of the commander.
-     * @return the page of the commander.
+     * @return the page of the commander: the Missions tab of the user profile.
      */
     public String commanderUrl(final UUID commander) {
-        return ctx + COMMANDER + "/" + commander;
+        return ctx + USER_PROFILES + "/" + commander + "?tab=briefings";
+    }
+
+    /**
+     * @param profile the id of the user profile.
+     * @return the fragment with the operatives of the profile, loaded into the Handler tab.
+     */
+    public String profileOperativesUrl(final UUID profile) {
+        return ctx + USER_PROFILES + "/" + profile + "/operatives";
+    }
+
+    /**
+     * @param profile the id of the user profile of the commander.
+     * @return the fragment with the briefings of the commander, loaded into the Missions tab.
+     */
+    public String profileBriefingsUrl(final UUID profile) {
+        return ctx + USER_PROFILES + "/" + profile + "/briefings";
+    }
+
+    /**
+     * @param profile the id of the user profile of the commander.
+     * @return the fragment with the reports of the commander, loaded into the Reports tab.
+     */
+    public String profileReportsUrl(final UUID profile) {
+        return ctx + USER_PROFILES + "/" + profile + "/reports";
     }
 }

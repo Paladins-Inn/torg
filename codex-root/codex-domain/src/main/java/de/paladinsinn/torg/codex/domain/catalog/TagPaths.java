@@ -27,6 +27,7 @@ public final class TagPaths {
     /** Maximum number of names in a path. */
     public static final int MAX_DEPTH = 8;
 
+    // Explicit constructor: Checkstyle (HideUtilityClassConstructor) requires a declared private constructor in a utility class.
     private TagPaths() {
     }
 

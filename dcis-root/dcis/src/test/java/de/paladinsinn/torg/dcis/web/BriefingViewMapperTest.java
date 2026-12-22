@@ -35,7 +35,6 @@ import de.paladinsinn.torg.dcis.web.model.BriefingFormView;
 import de.paladinsinn.torg.dcis.web.model.BriefingListView;
 import de.paladinsinn.torg.dcis.web.model.BriefingTileView;
 import de.paladinsinn.torg.dcis.web.model.CalendarView;
-import de.paladinsinn.torg.dcis.web.model.CommanderView;
 import de.paladinsinn.torg.dcis.web.model.DebriefDetailView;
 import de.paladinsinn.torg.dcis.web.model.DebriefFormInput;
 import de.paladinsinn.torg.dcis.web.model.DebriefFormView;
@@ -46,6 +45,7 @@ import de.paladinsinn.torg.dcis.web.model.MissionDetailView;
 import de.paladinsinn.torg.dcis.web.model.MissionFormInput;
 import de.paladinsinn.torg.dcis.web.model.MissionFormView;
 import de.paladinsinn.torg.dcis.web.model.MissionListView;
+import de.paladinsinn.torg.dcis.web.model.MissionTileView;
 import de.paladinsinn.torg.dcis.web.model.Option;
 import de.paladinsinn.torg.dcis.web.model.Paging;
 import org.junit.jupiter.api.AfterEach;
@@ -163,16 +163,19 @@ class BriefingViewMapperTest {
     @Test
     void thePagingLinksPreviousAndNextPages() {
         Paging first = mapper.paging(page(List.of(), 0, 30), number -> "p" + number);
-        assertThat(first).isEqualTo(new Paging(1, 3, 30, null, "p2"));
+        assertThat(first).isEqualTo(new Paging(1, 3, 30, null, null, "p2", "p3",
+                Map.of(1, "p1", 2, "p2", 3, "p3")));
 
         Paging middle = mapper.paging(page(List.of(), 1, 30), number -> "p" + number);
-        assertThat(middle).isEqualTo(new Paging(2, 3, 30, "p1", "p3"));
+        assertThat(middle).isEqualTo(new Paging(2, 3, 30, "p1", "p1", "p3", "p3",
+                Map.of(1, "p1", 2, "p2", 3, "p3")));
 
         Paging last = mapper.paging(page(List.of(), 2, 30), number -> "p" + number);
-        assertThat(last).isEqualTo(new Paging(3, 3, 30, "p2", null));
+        assertThat(last).isEqualTo(new Paging(3, 3, 30, "p1", "p2", null, null,
+                Map.of(1, "p1", 2, "p2", 3, "p3")));
 
         Paging empty = mapper.paging(page(List.of(), 0, 0), number -> "p" + number);
-        assertThat(empty).isEqualTo(new Paging(1, 1, 0, null, null));
+        assertThat(empty).isEqualTo(new Paging(1, 1, 0, null, null, null, null, Map.of(1, "p1")));
     }
 
     @Test
@@ -203,9 +206,9 @@ class BriefingViewMapperTest {
         assertThat(view.mayIncludeDeleted()).isTrue();
         assertThat(view.canCreate()).isTrue();
         assertThat(view.rows()).containsExactly(
-                new MissionListView.Row("/ctx/missions/" + MISSION_ID, "Invented Mission", t.date(START), true,
+                new MissionTileView("/ctx/missions/" + MISSION_ID, "Invented Mission", null, t.date(START), true,
                         t.label("faction", "delphi-council"), false),
-                new MissionListView.Row("/ctx/missions/" + deleted.getId(), "Invented Mission", t.date(START), false,
+                new MissionTileView("/ctx/missions/" + deleted.getId(), "Invented Mission", null, t.date(START), false,
                         t.label("faction", "delphi-council"), true));
         assertThat(view.paging().nextUrl()).isEqualTo("/ctx/missions?q=inv&includeDeleted=true&page=2");
         assertThat(view.paging().previousUrl()).isNull();
@@ -420,7 +423,7 @@ class BriefingViewMapperTest {
         assertThat(view.date()).isEqualTo(t.date(START));
         assertThat(view.location()).isEqualTo("Invented Place");
         assertThat(view.commander()).isEqualTo("cmd");
-        assertThat(view.commanderUrl()).isEqualTo("/ctx/commander/" + CMD);
+        assertThat(view.commanderUrl()).isEqualTo("/ctx/user-profile/" + CMD + "?tab=briefings");
         assertThat(view.deleted()).isFalse();
         assertThat(view.canEdit()).isTrue();
         assertThat(view.url()).isEqualTo("/ctx/briefings/" + BRIEFING_ID);
@@ -497,7 +500,7 @@ class BriefingViewMapperTest {
         BriefingDetailView unnamed = mapper.briefingDetail(frame, briefing().commanderName(null).build(), "M",
                 List.of(), List.of(), Optional.empty(), ANONYMOUS, List.of());
         assertThat(unnamed.commander()).isEqualTo(t.text("operative.none"));
-        assertThat(unnamed.commanderUrl()).isEqualTo("/ctx/commander/" + CMD);
+        assertThat(unnamed.commanderUrl()).isEqualTo("/ctx/user-profile/" + CMD + "?tab=briefings");
     }
 
     @Test
@@ -831,21 +834,11 @@ class BriefingViewMapperTest {
     }
 
     @Test
-    void theCommanderPageKnowsWhetherItIsTheOwnOne() {
-        ActivityListView activities = mapper.activities(frame, "/ctx/commander/" + CMD, page(List.of(), 0, 0),
-                false, true);
-
-        CommanderView own = mapper.commander(frame, CMD, "cmd", COMMANDER, activities);
-        assertThat(own.frame()).isSameAs(frame);
-        assertThat(own.name()).isEqualTo("cmd");
-        assertThat(own.own()).isTrue();
-        assertThat(own.activities()).isSameAs(activities);
-
-        assertThat(mapper.commander(frame, CMD, "cmd", PLAYER, activities).own()).isFalse();
-        assertThat(mapper.commander(frame, CMD, "cmd", ANONYMOUS, activities).own()).isFalse();
-        // The user name decides nothing: a caller named like the commander without its profile is not the commander.
-        assertThat(mapper.commander(frame, CMD, "cmd", new OperativeCaller("cmd", Set.of("COMMANDER")), activities)
-                .own()).isFalse();
+    void aListOfActivitiesCarriesItsOwnId() {
+        assertThat(mapper.activities(frame, "/ctx/x", page(List.of(), 0, 0), false, true).id())
+                .isEqualTo("dcis-activities");
+        assertThat(mapper.activities(frame, "/ctx/x", "dcis-commander-reports", page(List.of(), 0, 0), false, true)
+                .id()).isEqualTo("dcis-commander-reports");
     }
 
     @Test
@@ -860,7 +853,7 @@ class BriefingViewMapperTest {
         assertThat(view.missionName()).isEqualTo("Invented Mission");
         assertThat(view.missionUrl()).isNull();
         assertThat(view.commander()).isEqualTo("cmd");
-        assertThat(view.commanderUrl()).isEqualTo("/ctx/commander/" + CMD);
+        assertThat(view.commanderUrl()).isEqualTo("/ctx/user-profile/" + CMD + "?tab=briefings");
         assertThat(view.team()).isEmpty();
         assertThat(view.debrief()).isNull();
         assertThat(view.canEdit()).isFalse();
@@ -882,7 +875,7 @@ class BriefingViewMapperTest {
         assertThat(mapper.briefingRegistration(frame, empty, List.of(), List.of()).commander())
                 .isEqualTo(t.text("operative.none"));
         assertThat(mapper.briefingRegistration(frame, empty, List.of(), List.of()).commanderUrl())
-                .isEqualTo("/ctx/commander/" + CMD);
+                .isEqualTo("/ctx/user-profile/" + CMD + "?tab=briefings");
     }
 
     @Test
@@ -931,5 +924,19 @@ class BriefingViewMapperTest {
         // The user name decides nothing: a caller named like the commander without the profile restores nothing.
         assertThat(mapper.briefingList(frame, false, true, new OperativeCaller("cmd", Set.of("COMMANDER")), page,
                 Map.of()).restorable()).isEmpty();
+    }
+
+    @Test
+    void theMissionTileAndTheDetailPageShowTheTitleImageOnlyWhenSet() {
+        Mission withImage = mission().imageUrl("/images/00000000-0000-4000-8000-0000000000a1").build();
+
+        assertThat(mapper.missionTile(frame, withImage).imageSrc())
+                .isEqualTo("/ctx/images/00000000-0000-4000-8000-0000000000a1");
+        assertThat(mapper.missionTile(frame, mission().build()).imageSrc()).isNull();
+        assertThat(mapper.missionForm(frame, withImage, false, null, ORGA, List.of()).imageUrl())
+                .isEqualTo("/images/00000000-0000-4000-8000-0000000000a1");
+        assertThat(mapper.missionForm(frame, withImage, false, null, ORGA, List.of()).imageSrc())
+                .isEqualTo("/ctx/images/00000000-0000-4000-8000-0000000000a1");
+        assertThat(mapper.missionForm(frame, mission().build(), true, null, ORGA, List.of()).imageSrc()).isNull();
     }
 }

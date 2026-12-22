@@ -7,6 +7,7 @@ package de.paladinsinn.torg.core.application.image;
 
 import de.paladinsinn.torg.core.domain.image.Image;
 import de.paladinsinn.torg.core.domain.image.ImagePolicy;
+import lombok.RequiredArgsConstructor;
 
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -17,16 +18,11 @@ import java.util.Optional;
 import java.util.UUID;
 
 /** Use cases for images (ADR-042). Content type and checksum are computed here, never taken from the client. */
+@RequiredArgsConstructor
 public class ImageService implements ImageCommand, ImageQuery {
     private final ImagePersistencePort persistence;
     private final ImagePolicy policy;
     private final Clock clock;
-
-    public ImageService(ImagePersistencePort persistence, ImagePolicy policy, Clock clock) {
-        this.persistence = persistence;
-        this.policy = policy;
-        this.clock = clock;
-    }
 
     @Override
     public Image upload(byte[] data, ImageCaller caller) {

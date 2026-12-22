@@ -47,6 +47,7 @@ public class ImageController {
     private final ImageQuery query;
     private final Set<String> privilegedAuthorities;
 
+    // Explicit constructor: the privileged authorities are derived from the properties, which Lombok cannot express.
     public ImageController(ImageCommand command, ImageQuery query, TorgImagesProperties properties) {
         this.command = command;
         this.query = query;

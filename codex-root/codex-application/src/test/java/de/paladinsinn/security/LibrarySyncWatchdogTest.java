@@ -54,13 +54,13 @@ class LibrarySyncWatchdogTest {
     @Test
     void constructorRequiresEveryCollaborator() {
         assertThatThrownBy(() -> new LibrarySyncWatchdog(null, clusterEvents, PROPERTIES, clock))
-                .hasMessage("registry");
+                .hasMessage("registry is marked non-null but is null");
         assertThatThrownBy(() -> new LibrarySyncWatchdog(registry, null, PROPERTIES, clock))
-                .hasMessage("clusterEvents");
+                .hasMessage("clusterEvents is marked non-null but is null");
         assertThatThrownBy(() -> new LibrarySyncWatchdog(registry, clusterEvents, null, clock))
-                .hasMessage("properties");
+                .hasMessage("properties is marked non-null but is null");
         assertThatThrownBy(() -> new LibrarySyncWatchdog(registry, clusterEvents, PROPERTIES, null))
-                .hasMessage("clock");
+                .hasMessage("clock is marked non-null but is null");
     }
 
     @Test

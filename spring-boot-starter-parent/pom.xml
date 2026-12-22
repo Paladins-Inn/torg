@@ -18,7 +18,7 @@
   <artifactId>spring-boot-starter-parent</artifactId>
   <!-- SemVer of its own, independent of the Spring Boot version (ADR-039). The changelog names the Spring Boot version
        of each release. -->
-  <version>5.0.1-SNAPSHOT</version>
+  <version>5.0.2-SNAPSHOT</version>
   <packaging>pom</packaging>
 
   <name>spring-boot-starter-parent</name>
@@ -834,6 +834,22 @@
           </plugin>
         </plugins>
       </build>
+    </profile>
+    <!-- A build without tests needs neither the coverage gate nor Checkstyle: -DskipTests also sets jacoco.skip and
+         checkstyle.skip. A value on the command line wins, for example -DskipTests -Dcheckstyle.skip=false. As in
+         torg-parent. -->
+    <profile>
+      <id>skip-tests-skips-checks</id>
+      <activation>
+        <property>
+          <name>skipTests</name>
+          <value>true</value>
+        </property>
+      </activation>
+      <properties>
+        <jacoco.skip>true</jacoco.skip>
+        <checkstyle.skip>true</checkstyle.skip>
+      </properties>
     </profile>
   </profiles>
 </project>

@@ -3,6 +3,7 @@
 @param de.paladinsinn.torg.dcis.web.model.Frame frame
 @param String title
 @param gg.jte.Content content
+@param gg.jte.Content head = null
 
 !{var t = frame.t();}
 <!DOCTYPE html>
@@ -24,8 +25,9 @@
     <link rel="stylesheet" href="${frame.ctx()}/webjars/bootstrap/dist/css/bootstrap.min.css">
     <link rel="stylesheet" href="${frame.ctx()}/webjars/bootstrap-icons/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="${frame.ctx()}/themes/dcis/dcis.css">
+    @if(head != null)${head}@endif
 </head>
-<body class="dcis-theme">
+<body class="${frame.brand().themeClass()}">
 <a class="dcis-skip-link visually-hidden-focusable" href="#dcis-main">${t.text("nav.skip")}</a>
 <div class="dcis-top-bar d-flex d-lg-none align-items-center justify-content-between px-3 py-2">
     @template.dcis.fragments.brand(brand = frame.brand(), cssClass = "dcis-brand", url = frame.listUrl())

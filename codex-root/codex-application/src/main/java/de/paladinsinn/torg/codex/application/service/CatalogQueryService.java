@@ -12,10 +12,11 @@ import de.paladinsinn.torg.codex.domain.catalog.CatalogArea;
 import de.paladinsinn.torg.codex.domain.catalog.CatalogSlugs;
 import de.paladinsinn.torg.codex.domain.catalog.DetailAccessOutcome;
 import de.paladinsinn.torg.codex.domain.model.CatalogEntry;
+import lombok.NonNull;
+import lombok.RequiredArgsConstructor;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -25,24 +26,19 @@ import java.util.UUID;
  *
  * @param <T> the entry type
  */
+@RequiredArgsConstructor
 public final class CatalogQueryService<T> implements CatalogQuery<T> {
 
-    /** Field name {@code persistence} is inspected by {@code CatalogDrmArchitectureTest} (A6). */
-    private final CatalogPersistencePort<T> persistence;
     private final CatalogArea area;
+    /** Field name {@code persistence} is inspected by {@code CatalogDrmArchitectureTest} (A6). */
+    @NonNull
+    private final CatalogPersistencePort<T> persistence;
+    @NonNull
     private final CatalogUsageObserver usageObserver;
 
+    // Explicit constructor: it supplies no area and a no-op usage observer as defaults, which Lombok cannot express.
     public CatalogQueryService(final CatalogPersistencePort<T> persistence) {
         this(null, persistence, CatalogUsageObserver.NO_OP);
-    }
-
-    public CatalogQueryService(
-            final CatalogArea area,
-            final CatalogPersistencePort<T> persistence,
-            final CatalogUsageObserver usageObserver) {
-        this.area = area;
-        this.persistence = Objects.requireNonNull(persistence, "persistence must not be null");
-        this.usageObserver = Objects.requireNonNull(usageObserver, "usageObserver must not be null");
     }
 
     @Override

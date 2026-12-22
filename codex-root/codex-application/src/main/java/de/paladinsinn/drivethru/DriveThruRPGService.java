@@ -82,6 +82,7 @@ public class DriveThruRPGService {
 
         private static final long serialVersionUID = 1L;
 
+        // Explicit constructor: it only passes a fixed message to super(...); Lombok has no feature for that.
         LibraryPageUnavailableException() {
             super("DriveThruRPG library service unavailable.");
         }
@@ -95,6 +96,8 @@ public class DriveThruRPGService {
     /**
      * Creates a service that loads library pages sequentially without a publisher filter.
      *
+     * <p>Explicit constructor: it supplies sequential loading defaults, which Lombok cannot express.
+     *
      * @param client DriveThruRPG REST client
      */
     public DriveThruRPGService(final DriveThruRPGClient client) {
@@ -103,6 +106,8 @@ public class DriveThruRPGService {
 
     /**
      * Creates the application service with the configured parallel page loading and publisher filter.
+     *
+     * <p>Explicit constructor: Spring injects it with a {@code @Qualifier} parameter and reads the load properties.
      *
      * @param client       DriveThruRPG REST client
      * @param properties   library loading properties ({@code drivethru.library.load})
@@ -116,6 +121,7 @@ public class DriveThruRPGService {
         this(client, properties.getParallelRequests(), properties.getPublisherIds(), pageExecutor);
     }
 
+    // Explicit constructor: it bounds the parallel requests and copies the publisher IDs, which Lombok cannot express.
     DriveThruRPGService(
             final DriveThruRPGClient client,
             final int parallelRequests,

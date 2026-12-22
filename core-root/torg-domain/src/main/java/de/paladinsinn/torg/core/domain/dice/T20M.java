@@ -17,6 +17,7 @@ import java.util.random.RandomGenerator;
  */
 public class T20M extends TorgD20Base {
     /** Creates the die with the default random generator. */
+    // Explicit constructor: overload that delegates with the default random generator, and the other passes the argument to the super class.
     public T20M() {
         this(RandomGenerator.getDefault());
     }
@@ -24,6 +25,7 @@ public class T20M extends TorgD20Base {
     /**
      * @param random the source of randomness.
      */
+    // Explicit constructor: overload that delegates with the default random generator, and the other passes the argument to the super class.
     public T20M(final RandomGenerator random) {
         super(random);
     }

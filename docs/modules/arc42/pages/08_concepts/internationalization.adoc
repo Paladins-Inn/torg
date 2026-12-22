@@ -1,7 +1,8 @@
 = Internationalization (i18n)
 include::partial$config.adoc[]
 
-This concept describes how texts are translated in the DCIS and how the Torg Codex can adopt the same approach.
+This concept describes how texts are translated in the DCIS and how the Torg Codex chooses the language of its
+articles.
 The decision is recorded in {adr-044}.
 
 == Scope
@@ -64,6 +65,8 @@ Slugs and violation codes stay language-neutral. Cosm `name` fields and the `tit
 | `torg.i18n.time-zone` | `Europe/Berlin`
 | `torg.i18n.cookie-name` | `TORG_LANG`
 | `torg.i18n.param-name` | `lang`
+| `torg.i18n.alias-param-names` | `hl`
+| `torg.i18n.excluded-paths` | `/images/**, /webjars/**, /actuator/**`
 |===
 
 == Build-Time Checks
@@ -73,11 +76,16 @@ Slugs and violation codes stay language-neutral. Cosm `name` fields and the `tit
 * DCIS tests: every configured cosm and faction slug, every `ClearanceLevel` and every violation code has an en and a
   de label; every key used in the JTE templates (`localize("...")`) exists in the base bundle.
 
-== Transfer to the Torg Codex
+== Torg Codex
 
-Documented here only; not implemented yet.
+The Torg Codex depends on `torg-i18n` for the language switch of its file-based articles ({adr-054}). The flags in the
+title line of an article link `?lang=<tag>`; the locale resolution above chooses the variant `<slug>.<lang>.md`. The
+Torg Codex UI stays English, and the default locale stays en-GB. The Torg Codex sets `torg.i18n.excluded-paths` to its
+static assets, the REST API (`/api/**`), the Discord interactions (`/discord/**`), Swagger UI, and the actuator: these
+responses get neither a language cookie nor the language headers.
 
-. Add the module `torg-i18n`.
+A later translation of the Torg Codex UI would follow these steps:
+
 . Move hard-coded texts of the `codex/*.jte` templates to `messages`.
 . Use `SlugLabels` for area names (`CatalogArea.displayName()` stays the English fallback).
 . Catalog content from the database (names, rules text) stays *English only* and is not translated.

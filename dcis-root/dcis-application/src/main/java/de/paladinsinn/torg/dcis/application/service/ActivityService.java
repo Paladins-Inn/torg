@@ -21,6 +21,8 @@ import de.paladinsinn.torg.dcis.application.port.out.UserProfilePersistencePort;
 import de.paladinsinn.torg.dcis.domain.model.Briefing;
 import de.paladinsinn.torg.dcis.domain.model.Mission;
 import de.paladinsinn.torg.dcis.domain.model.UserProfile;
+import lombok.NonNull;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import java.time.OffsetDateTime;
@@ -28,7 +30,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
@@ -45,6 +46,7 @@ import java.util.stream.Collectors;
  * @since 2.0.1
  */
 @Slf4j
+@RequiredArgsConstructor
 public final class ActivityService implements ActivityQuery {
     /** The page size for reading the complete lists. */
     static final int CHUNK = 100;
@@ -54,24 +56,14 @@ public final class ActivityService implements ActivityQuery {
             .comparing(Activity::date, Comparator.nullsFirst(Comparator.<OffsetDateTime>naturalOrder())).reversed()
             .thenComparing(Activity::id);
 
+    @NonNull
     private final BriefingQuery briefings;
+    @NonNull
     private final ReportQuery reports;
+    @NonNull
     private final MissionPersistencePort missions;
+    @NonNull
     private final UserProfilePersistencePort profiles;
-
-    /**
-     * @param briefings the briefing use cases.
-     * @param reports   the report use cases.
-     * @param missions  the persistence of the missions, for the names of the missions of the briefings.
-     * @param profiles  the persistence of the user profiles, for the name of a commander.
-     */
-    public ActivityService(final BriefingQuery briefings, final ReportQuery reports,
-                           final MissionPersistencePort missions, final UserProfilePersistencePort profiles) {
-        this.briefings = Objects.requireNonNull(briefings, "briefings");
-        this.reports = Objects.requireNonNull(reports, "reports");
-        this.missions = Objects.requireNonNull(missions, "missions");
-        this.profiles = Objects.requireNonNull(profiles, "profiles");
-    }
 
     @Override
     public Page<Activity> activitiesOfOperative(
@@ -104,37 +96,69 @@ public final class ActivityService implements ActivityQuery {
     public Page<Activity> activitiesOfCommander(
             final String faction, final UUID commander, final boolean includeDeleted, final PageRequest request,
             final OperativeCaller caller) {
-        if (caller.isAnonymous()) {
-            log.info("Activities not listed: the caller is anonymous.");
-            throw new OperativeAccessDeniedException(caller.name(), null);
-        }
+        List<Activity> all = new ArrayList<>(commandedBriefings(faction, commander, includeDeleted, caller));
+        all.addAll(commandedReports(faction, commander, includeDeleted, caller));
+        log.debug("Loaded activities of a commander. faction={}, total={}", faction, all.size());
+        return page(all, request);
+    }
+
+    @Override
+    public Page<Activity> briefingsOfCommander(
+            final String faction, final UUID commander, final boolean includeDeleted, final PageRequest request,
+            final OperativeCaller caller) {
+        List<Activity> all = commandedBriefings(faction, commander, includeDeleted, caller);
+        log.debug("Loaded briefings of a commander. faction={}, total={}", faction, all.size());
+        return page(all, request);
+    }
+
+    @Override
+    public Page<Activity> reportsOfCommander(
+            final String faction, final UUID commander, final boolean includeDeleted, final PageRequest request,
+            final OperativeCaller caller) {
+        List<Activity> all = commandedReports(faction, commander, includeDeleted, caller);
+        log.debug("Loaded reports of a commander. faction={}, total={}", faction, all.size());
+        return page(all, request);
+    }
+
+    private List<Activity> commandedBriefings(
+            final String faction, final UUID commander, final boolean includeDeleted, final OperativeCaller caller) {
+        requireSignedIn(caller);
         List<Briefing> commanded = readAll(page -> briefings.search(faction,
                 new BriefingFilter(null, commander, null, null, includeDeleted), new PageRequest(page, CHUNK), caller));
         Map<UUID, Mission> missionsById = missions.findByIds(
                         commanded.stream().map(Briefing::getMission).distinct().toList()).stream()
                 .collect(Collectors.toMap(Mission::getId, Function.identity()));
-
-        List<Activity> all = new ArrayList<>();
-        commanded.forEach(briefing -> {
+        return commanded.stream().map(briefing -> {
             Mission mission = missionsById.get(briefing.getMission());
-            all.add(new Activity(ActivityType.BRIEFING, briefing.getId(), mission != null ? mission.getName() : null,
+            return new Activity(ActivityType.BRIEFING, briefing.getId(), mission != null ? mission.getName() : null,
                     briefing.getFaction(), briefing.getDate(), briefing.getLocation(), null, false, null,
-                    briefing.getDeleted()));
-        });
-        readAll(page -> reports.search(faction, new ReportFilter(commander, null, null, includeDeleted),
-                new PageRequest(page, CHUNK), caller)).forEach(report -> all.add(new Activity(ActivityType.REPORT, report.getId(), report.getName(),
-                report.getFaction(), report.getDate(), null, null, false,
-                report.getSuccess() != null ? report.getSuccess().name() : null,
-                report.getDeleted())));
-        log.debug("Loaded activities of a commander. faction={}, total={}", faction, all.size());
-        return page(all, request);
+                    briefing.getDeleted());
+        }).toList();
+    }
+
+    private List<Activity> commandedReports(
+            final String faction, final UUID commander, final boolean includeDeleted, final OperativeCaller caller) {
+        requireSignedIn(caller);
+        return readAll(page -> reports.search(faction, new ReportFilter(commander, null, null, includeDeleted),
+                new PageRequest(page, CHUNK), caller)).stream()
+                .map(report -> new Activity(ActivityType.REPORT, report.getId(), report.getName(),
+                        report.getFaction(), report.getDate(), null, null, false,
+                        report.getSuccess() != null ? report.getSuccess().name() : null, report.getDeleted()))
+                .toList();
+    }
+
+    private static void requireSignedIn(final OperativeCaller caller) {
+        if (caller.isAnonymous()) {
+            log.info("Activities not listed: the caller is anonymous.");
+            throw new OperativeAccessDeniedException(caller.logId(), null);
+        }
     }
 
     @Override
     public Optional<String> commanderName(final UUID commander, final OperativeCaller caller) {
         if (caller.isAnonymous()) {
             log.info("Commander not named: the caller is anonymous.");
-            throw new OperativeAccessDeniedException(caller.name(), null);
+            throw new OperativeAccessDeniedException(caller.logId(), null);
         }
         BriefingService.requireOwnCommander(commander, caller);
         return profiles.findById(commander).map(UserProfile::getName);

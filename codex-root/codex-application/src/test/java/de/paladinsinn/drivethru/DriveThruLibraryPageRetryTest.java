@@ -41,8 +41,8 @@ class DriveThruLibraryPageRetryTest {
     private static final String SCENARIO = "page 2";
     private static final String SECOND_ATTEMPT = "second attempt";
     private static final String THIRD_ATTEMPT = "third attempt";
-    private static final int READ_TIMEOUT_MILLIS = 300;
-    private static final int SLOWER_THAN_THE_READ_TIMEOUT_MILLIS = 900;
+    private static final int READ_TIMEOUT_MILLIS = 1000;
+    private static final int SLOWER_THAN_THE_READ_TIMEOUT_MILLIS = 2500;
     /** Lower than the fixture mappings (default priority 5), so pages 1 and 2 keep their fixtures. */
     private static final int BEHIND_THE_END_PRIORITY = 9;
 

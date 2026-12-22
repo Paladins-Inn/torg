@@ -13,8 +13,8 @@ import de.paladinsinn.torg.codex.application.port.out.CatalogUsageObserver;
 import de.paladinsinn.torg.codex.application.port.out.EditorialPermissionsPort;
 import de.paladinsinn.torg.codex.domain.access.AccessDecision;
 import de.paladinsinn.torg.codex.domain.access.CatalogAccessPolicy;
-import de.paladinsinn.torg.codex.domain.access.EntryAccess;
 import de.paladinsinn.torg.codex.domain.access.EditorialScope;
+import de.paladinsinn.torg.codex.domain.access.EntryAccess;
 import de.paladinsinn.torg.codex.domain.access.OwnedProducts;
 import de.paladinsinn.torg.codex.domain.catalog.CatalogArea;
 import de.paladinsinn.torg.codex.domain.catalog.CatalogSlugs;
@@ -72,6 +72,7 @@ public final class RestrictedCatalogQueryService<T extends ProductBoundEntry> im
         }
     }
 
+    // Explicit constructor: it supplies a no-op usage observer as default, which Lombok cannot express.
     public RestrictedCatalogQueryService(
             final EntityType area,
             final CatalogPersistencePort<T> persistence,
@@ -81,6 +82,7 @@ public final class RestrictedCatalogQueryService<T extends ProductBoundEntry> im
         this(area, persistence, callerProducts, observer, policy, CatalogUsageObserver.NO_OP);
     }
 
+    // Explicit constructor: it supplies no editorial access as default, which Lombok cannot express.
     public RestrictedCatalogQueryService(
             final EntityType area,
             final CatalogPersistencePort<T> persistence,
@@ -91,6 +93,7 @@ public final class RestrictedCatalogQueryService<T extends ProductBoundEntry> im
         this(area, persistence, callerProducts, observer, policy, usageObserver, NO_EDITORIAL_ACCESS);
     }
 
+    // Explicit constructor: it supplies an unfiltered reference filter as default, which Lombok cannot express.
     public RestrictedCatalogQueryService(
             EntityType area, CatalogPersistencePort<T> persistence, CallerProductsPort callerProducts,
             CatalogAccessObserver observer, CatalogAccessPolicy policy, CatalogUsageObserver usageObserver,
@@ -117,8 +120,9 @@ public final class RestrictedCatalogQueryService<T extends ProductBoundEntry> im
             final CatalogAccessPolicy policy,
             final ReferencedEntryResolver<L> resolver,
             final CatalogUsageObserver usageObserver) {
-        return withReferences(area, persistence, new AccessPorts(callerProducts, NO_EDITORIAL_ACCESS),
-                observer, policy, resolver, usageObserver);
+        return new RestrictedCatalogQueryService<>(
+                area, persistence, Objects.requireNonNull(callerProducts), observer, policy, resolver::filter,
+                Objects.requireNonNull(usageObserver), NO_EDITORIAL_ACCESS);
     }
 
     public static <L extends ProductBoundEntry & ReferencesEntries<L>> RestrictedCatalogQueryService<L> withReferences(

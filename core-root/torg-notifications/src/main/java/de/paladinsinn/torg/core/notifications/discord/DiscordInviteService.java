@@ -6,6 +6,7 @@
 package de.paladinsinn.torg.core.notifications.discord;
 
 import de.paladinsinn.torg.core.notifications.api.SenderProfiles;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import java.time.Clock;
@@ -20,6 +21,7 @@ import org.springframework.http.HttpStatus;
  * profile. Logs and events never contain the invitation code.
  */
 @Slf4j
+@RequiredArgsConstructor
 public class DiscordInviteService implements DiscordInviteCommand {
     /** The base of the invitation links. */
     static final String INVITE_URL = "https://discord.gg/";
@@ -29,15 +31,6 @@ public class DiscordInviteService implements DiscordInviteCommand {
     private final InviteRateLimiter limiter;
     private final InviteAuditListener audit;
     private final Clock clock;
-
-    public DiscordInviteService(DiscordClient client, SenderProfiles profiles, InviteRateLimiter limiter,
-                                InviteAuditListener audit, Clock clock) {
-        this.client = client;
-        this.profiles = profiles;
-        this.limiter = limiter;
-        this.audit = audit;
-        this.clock = clock;
-    }
 
     @Override
     public DiscordInvite create(InviteRequest request) {

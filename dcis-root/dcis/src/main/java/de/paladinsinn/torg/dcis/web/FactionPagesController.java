@@ -326,7 +326,7 @@ public class FactionPagesController {
     private OperativeCaller privileged(final Authentication authentication, final UUID faction) {
         OperativeCaller caller = callers.from(authentication);
         if (!caller.isPrivileged()) {
-            throw new OperativeAccessDeniedException(caller.name(), faction);
+            throw new OperativeAccessDeniedException(caller.logId(), faction);
         }
         return caller;
     }

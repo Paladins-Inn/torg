@@ -39,6 +39,7 @@ class TorgI18nAutoConfiguration {
 
 
 class TorgI18nProperties {
+	{field} +aliasParamNames : List
 	{field} +cookieName : String
 	{field} +defaultLocale : Locale
 	{field} +excludedPaths : List

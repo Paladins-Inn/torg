@@ -114,8 +114,8 @@ class BearerTokenUserProfileIT extends BearerTokenApiTestSupport {
         });
         Object id = created.getFirst().get("id");
         assertThat((String) JsonPath.read(first, "$.id")).isEqualTo(id.toString());
-        // The roles of the profile are the roles of the token plus the base role (ADR-056).
-        assertThat(rolesOf(id)).containsExactly("COMMANDER", "HANDLER");
+        // The roles of the profile are exactly the roles of the token: the REST API adds no role (ADR-056).
+        assertThat(rolesOf(id)).containsExactly("COMMANDER");
 
         String second = mvc.perform(token(get("/api/user-profile/me"), user, "commander", REALM).accept(MEDIA_TYPE))
                 .andReturn().getResponse().getContentAsString();
@@ -126,7 +126,7 @@ class BearerTokenUserProfileIT extends BearerTokenApiTestSupport {
         assertThat(profilesOf(ISSUER, "sub-" + user)).hasSize(1);
         assertThat(profilesNamed(user)).isEqualTo(1);
         assertThat(rolesOf(id)).containsExactly("HANDLER");
-        // The REST API neither writes nor reads roles at Keycloak, not even the base role.
+        // The REST API neither writes nor reads roles at Keycloak, not even the group handler.
         WireMock.verify(0, anyRequestedFor(anyUrl()));
     }
 

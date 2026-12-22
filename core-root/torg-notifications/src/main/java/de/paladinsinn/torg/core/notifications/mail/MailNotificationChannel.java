@@ -32,6 +32,7 @@ import jakarta.mail.internet.MimeMessage;
 import jakarta.mail.internet.MimeMultipart;
 import jakarta.mail.internet.MimeUtility;
 import jakarta.mail.util.ByteArrayDataSource;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.eclipse.angus.mail.smtp.SMTPAddressFailedException;
 import org.eclipse.angus.mail.smtp.SMTPSendFailedException;
@@ -55,6 +56,7 @@ import java.util.Optional;
  * retried; SMTP {@code 5xx} replies and invalid addresses are rejected. Logs contain no addresses and no content.
  */
 @Slf4j
+@RequiredArgsConstructor
 public class MailNotificationChannel implements NotificationChannel {
     private static final int SMTP_PERMANENT_FAILURE = 500;
     private static final int SMTP_TRANSIENT_FAILURE = 400;
@@ -66,10 +68,6 @@ public class MailNotificationChannel implements NotificationChannel {
     static final int NAME_LENGTH = 100;
 
     private final JavaMailSender sender;
-
-    public MailNotificationChannel(JavaMailSender sender) {
-        this.sender = sender;
-    }
 
     @Override
     public String name() {

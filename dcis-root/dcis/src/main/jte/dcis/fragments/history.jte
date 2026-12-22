@@ -92,15 +92,6 @@
         </div>
     @endif
 
-    <nav class="d-flex align-items-center gap-2 mb-3" aria-label="${t.text("history.heading")}">
-        @if(view.newerUrl() != null)
-            <button type="button" class="btn btn-sm btn-outline-secondary" hx-get="${view.newerUrl()}"
-                    hx-target="#dcis-history" hx-swap="outerHTML"><i class="bi bi-chevron-left me-1" aria-hidden="true"></i>${t.text("history.newer")}</button>
-        @endif
-        <span class="small">${t.text("list.page-of", view.page(), view.pages())}</span>
-        @if(view.olderUrl() != null)
-            <button type="button" class="btn btn-sm btn-outline-secondary" hx-get="${view.olderUrl()}"
-                    hx-target="#dcis-history" hx-swap="outerHTML">${t.text("history.older")}<i class="bi bi-chevron-right ms-1" aria-hidden="true"></i></button>
-        @endif
-    </nav>
+    @template.dcis.fragments.paging(paging = view.paging(), t = t, hxTarget = "#dcis-history",
+        label = t.text("history.heading"), previousLabel = t.text("history.newer"), nextLabel = t.text("history.older"))
 </section>

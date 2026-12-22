@@ -27,8 +27,8 @@ import java.util.Collection;
  * @since 2.0.1
  */
 public final class NoteToOperativesVisibility {
+    // Explicit constructor: Checkstyle (HideUtilityClassConstructor) does not recognise a Lombok constructor.
     private NoteToOperativesVisibility() {
-        // utility class
     }
 
     /**

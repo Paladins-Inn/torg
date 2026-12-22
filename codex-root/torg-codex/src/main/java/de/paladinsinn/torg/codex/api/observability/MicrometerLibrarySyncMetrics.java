@@ -49,6 +49,7 @@ public class MicrometerLibrarySyncMetrics implements LibrarySyncMetrics {
      * @param registry  meter registry
      * @param replicaId id of this replica, to count only the stale runs its own watchdog announced
      */
+    // Explicit constructor: registers the meters while it is built and checks the arguments, which Lombok cannot express.
     public MicrometerLibrarySyncMetrics(final MeterRegistry registry, final String replicaId) {
         Objects.requireNonNull(registry, "registry");
         this.replicaId = Objects.requireNonNull(replicaId, "replicaId");

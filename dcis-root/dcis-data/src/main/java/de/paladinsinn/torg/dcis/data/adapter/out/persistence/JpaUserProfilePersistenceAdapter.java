@@ -15,13 +15,14 @@ import de.paladinsinn.torg.dcis.data.repository.UserProfileRepository;
 import de.paladinsinn.torg.dcis.data.repository.UserProfileSpecifications;
 import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.UserProfile;
+import lombok.NonNull;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Sort;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collection;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -31,26 +32,16 @@ import java.util.UUID;
  * <p>Not final: it has to be proxied for {@link Transactional}, so it must be registered as Spring bean.</p>
  */
 @Slf4j
+@RequiredArgsConstructor
 public class JpaUserProfilePersistenceAdapter implements UserProfilePersistencePort {
     private static final Sort BY_NAME = Sort.by(Sort.Order.asc("name").ignoreCase(), Sort.Order.asc("id"));
 
+    @NonNull
     private final UserProfileRepository repository;
+    @NonNull
     private final UserProfileEntityMapper mapper;
+    @NonNull
     private final HistoryPersistencePort history;
-
-    /**
-     * @param repository the Spring Data repository of the profiles.
-     * @param mapper     the entity mapper.
-     * @param history    the persistence of the history entries; joins the transaction of the change.
-     */
-    public JpaUserProfilePersistenceAdapter(
-            final UserProfileRepository repository,
-            final UserProfileEntityMapper mapper,
-            final HistoryPersistencePort history) {
-        this.repository = Objects.requireNonNull(repository, "repository");
-        this.mapper = Objects.requireNonNull(mapper, "mapper");
-        this.history = Objects.requireNonNull(history, "history");
-    }
 
     @Override
     public Optional<UserProfile> findById(final UUID id) {

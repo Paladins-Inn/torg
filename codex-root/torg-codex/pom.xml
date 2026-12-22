@@ -10,7 +10,7 @@
   <parent>
     <groupId>de.paladins-inn.torg.core</groupId>
     <artifactId>spring-boot-starter-parent</artifactId>
-    <version>5.0.1-SNAPSHOT</version>
+    <version>5.0.2-SNAPSHOT</version>
     <relativePath>../../spring-boot-starter-parent/pom.xml</relativePath>
   </parent>
 
@@ -25,7 +25,7 @@
     <!-- Classes of this module in its class diagram (profile class-diagrams of the parent, ADR-048). -->
     <torg.class-diagram.classes>de\.paladinsinn\.torg\.codex\.(?!(domain|application|markup|data)\.).*</torg.class-diagram.classes>
     <!-- Version of core-root that this application uses; release-please updates it with each release of core-root. -->
-    <core.version>1.0.1-SNAPSHOT</core.version>
+    <core.version>1.1.1-SNAPSHOT</core.version>
     <!-- Version of codex-data-schema (and of codex-data-test, which follows it) that the tests use; release-please
          updates it with each release of codex-data-schema (ADR-047, ADR-048). -->
     <codex-data-schema.version>1.6.0</codex-data-schema.version>
@@ -72,6 +72,12 @@
     <dependency>
       <groupId>de.paladins-inn.torg.core</groupId>
       <artifactId>torg-content</artifactId>
+    </dependency>
+
+    <!-- Language switch of the articles: ?lang, the cookie TORG_LANG, and Accept-Language (ADR-044, ADR-054) -->
+    <dependency>
+      <groupId>de.paladins-inn.torg.core</groupId>
+      <artifactId>torg-i18n</artifactId>
     </dependency>
 
     <!-- Log field sessionId: session correlation id or traceId (ADR-022) -->

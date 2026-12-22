@@ -9,6 +9,7 @@ import de.paladinsinn.torg.codex.application.port.out.CatalogPersistencePort;
 import de.paladinsinn.torg.codex.data.mapper.SpellListEntityMapper;
 import de.paladinsinn.torg.codex.data.repository.SpellListRepository;
 import de.paladinsinn.torg.codex.domain.model.SpellList;
+import lombok.RequiredArgsConstructor;
 
 import java.util.List;
 import java.util.Optional;
@@ -18,15 +19,11 @@ import java.util.UUID;
  * Outbound persistence adapter exposing {@link SpellList} domain models backed by the
  * {@code SpellList} JPA entity via {@link SpellListEntityMapper}.
  */
+@RequiredArgsConstructor
 public final class JpaSpellListPersistenceAdapter implements CatalogPersistencePort<SpellList> {
 
     private final SpellListRepository repository;
     private final SpellListEntityMapper mapper;
-
-    public JpaSpellListPersistenceAdapter(SpellListRepository repository, SpellListEntityMapper mapper) {
-        this.repository = repository;
-        this.mapper = mapper;
-    }
 
     @Override
     public List<SpellList> findAll() {

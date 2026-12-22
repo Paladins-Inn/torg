@@ -12,19 +12,13 @@ import java.util.List;
  *
  * @param frame       the layout data.
  * @param rows        the factions of the current page.
- * @param page        the current page, starting at 1.
- * @param pages       the number of pages.
- * @param total       the number of factions.
- * @param previousUrl the previous page, {@code null} on the first.
- * @param nextUrl     the next page, {@code null} on the last.
+ * @param canCreate   whether the reader may create a faction (ORGA, ADMIN).
+ * @param paging      the paging of the list.
  */
 public record FactionListView(
         Frame frame,
         List<FactionRow> rows,
-        int page,
-        int pages,
-        long total,
-        String previousUrl,
-        String nextUrl
+        boolean canCreate,
+        Paging paging
 ) {
 }

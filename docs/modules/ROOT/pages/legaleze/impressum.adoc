@@ -78,6 +78,5 @@ The software of the Torg Codex is licensed under the GNU Affero General Public L
 
 == Privacy
 
-How the Discord bot processes personal data is described in the
-xref:legaleze/data-protection.adoc[Datenschutzerklärung] (German, legally binding) and its
-xref:legaleze/data-protection.en.adoc[English translation].
+How the Discord bot processes personal data is described in the Datenschutzerklärung (German, legally binding)
+and its English translation. Both are articles of the Torg Codex and the DCIS at `/articles/data-protection`.

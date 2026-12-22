@@ -48,7 +48,7 @@ Feature: Viewing a user profile
     And the user does not own the user profile and is not a judge or admin
     And the user profile is not marked as publicly visible
     When the user opens the user profile detail page
-    Then access is denied and no user profile data is shown
+    Then the user profile is reported as not found, like a missing one, and no user profile data is shown
 
   Scenario: Viewing a user profile that does not exist
     When a user opens a user profile that does not exist

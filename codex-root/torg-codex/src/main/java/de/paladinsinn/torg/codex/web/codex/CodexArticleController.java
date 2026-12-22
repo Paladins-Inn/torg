@@ -6,6 +6,7 @@
 package de.paladinsinn.torg.codex.web.codex;
 
 import de.paladinsinn.torg.core.application.article.ArticleQuery;
+import de.paladinsinn.torg.core.content.article.ArticleLanguage;
 import de.paladinsinn.torg.codex.web.codex.mapper.CodexViewMapper;
 import io.micrometer.core.annotation.Timed;
 import jakarta.servlet.http.HttpServletResponse;
@@ -41,7 +42,8 @@ public class CodexArticleController {
         return articles.viewBySlug(slug, locale)
                 .map(article -> {
                     response.setHeader(HttpHeaders.CACHE_CONTROL, "private, no-store");
-                    model.addAttribute("model", viewMapper.toArticleViewModel(article, authentication));
+                    model.addAttribute("model", viewMapper.toArticleViewModel(article,
+                            ArticleLanguage.of(articles.languagesOf(slug), article.language()), locale, authentication));
                     return "codex/pages/article";
                 })
                 .orElseGet(() -> CatalogPages.renderNotFound(viewMapper, null, authentication, response, model,

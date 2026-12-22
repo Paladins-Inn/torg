@@ -31,6 +31,8 @@ import de.paladinsinn.torg.dcis.application.port.in.UnknownFactionException;
 import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
 import de.paladinsinn.torg.dcis.application.port.out.NoteToOperativesPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePersistencePort;
+import de.paladinsinn.torg.dcis.application.port.out.ImageReferencePort;
+import de.paladinsinn.torg.dcis.application.port.out.OperativePortraitPort;
 import de.paladinsinn.torg.dcis.application.port.out.ReportPersistencePort;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.NoteToOperatives;
@@ -41,6 +43,8 @@ import de.paladinsinn.torg.dcis.domain.model.Report;
 import de.paladinsinn.torg.dcis.domain.model.ReportPolicy;
 import de.paladinsinn.torg.dcis.domain.model.ReportSuccess;
 import de.paladinsinn.torg.dcis.domain.model.Violation;
+import lombok.NonNull;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import java.time.Clock;
@@ -63,41 +67,28 @@ import java.util.stream.Collectors;
  * @since 2.0.1
  */
 @Slf4j
+@RequiredArgsConstructor
 public final class ReportService implements ReportQuery, ReportCommand {
+    @NonNull
     private final ReportPersistencePort persistence;
+    @NonNull
     private final NoteToOperativesPersistencePort notes;
+    @NonNull
     private final OperativePersistencePort operatives;
+    @NonNull
     private final CatalogReferencePort catalog;
+    @NonNull
     private final ReportPolicy policy;
+    @NonNull
     private final HistoryService history;
+    @NonNull
     private final Clock clock;
-
-    /**
-     * @param persistence the persistence of the reports.
-     * @param notes       the persistence of the notes to operatives that reports answer.
-     * @param operatives  the persistence of the operatives.
-     * @param catalog     the known factions.
-     * @param policy      the rules for the data of a report.
-     * @param history     the history of the reports (ADR-053).
-     * @param clock       the clock for creation, change, and deletion times.
-     */
-    @SuppressWarnings("java:S107") // the collaborators of the use cases; a parameter object would only hide them
-    public ReportService(
-            final ReportPersistencePort persistence,
-            final NoteToOperativesPersistencePort notes,
-            final OperativePersistencePort operatives,
-            final CatalogReferencePort catalog,
-            final ReportPolicy policy,
-            final HistoryService history,
-            final Clock clock) {
-        this.persistence = Objects.requireNonNull(persistence, "persistence");
-        this.notes = Objects.requireNonNull(notes, "notes");
-        this.operatives = Objects.requireNonNull(operatives, "operatives");
-        this.catalog = Objects.requireNonNull(catalog, "catalog");
-        this.policy = Objects.requireNonNull(policy, "policy");
-        this.history = Objects.requireNonNull(history, "history");
-        this.clock = Objects.requireNonNull(clock, "clock");
-    }
+    /** The stored images: a replaced uploaded title image is deleted (ADR-042). */
+    @NonNull
+    private final OperativePortraitPort images;
+    /** The data objects that use an image: a used image is never deleted (ADR-042). */
+    @NonNull
+    private final ImageReferencePort references;
 
     // ---- reading ----
 
@@ -119,7 +110,7 @@ public final class ReportService implements ReportQuery, ReportCommand {
             final String faction, final ReportFilter filter, final PageRequest request, final OperativeCaller caller) {
         if (caller.isAnonymous()) {
             log.info("Reports not searched: the caller is anonymous.");
-            throw new OperativeAccessDeniedException(caller.name(), null);
+            throw new OperativeAccessDeniedException(caller.logId(), null);
         }
         if (!catalog.isKnownFaction(faction)) {
             log.info("Reports not searched: unknown faction. faction={}", faction);
@@ -241,24 +232,24 @@ public final class ReportService implements ReportQuery, ReportCommand {
 
     @Override
     public Report create(final Report report, final String historyEntry, final OperativeCaller caller) {
-        log.debug("Creating report. faction={}, caller={}", report.getFaction(), caller.name());
+        log.debug("Creating report. faction={}, caller={}", report.getFaction(), caller.logId());
         if (!BriefingVisibility.canCreate(caller)) {
-            log.info("Report not created: the caller is no commander. caller={}", caller.name());
-            throw new OperativeAccessDeniedException(caller.name(), report.getId());
+            log.info("Report not created: the caller is no commander. caller={}", caller.logId());
+            throw new OperativeAccessDeniedException(caller.logId(), report.getId());
         }
 
         if (caller.profileId() == null) {
             // The commander of a report is a user profile (ADR-056); a caller without one cannot hand in a report.
             log.info("Report not created: the caller has no user profile.");
-            throw new OperativeAccessDeniedException(caller.name(), report.getId());
+            throw new OperativeAccessDeniedException(caller.logId(), report.getId());
         }
 
         Report toSave = report.asNew(caller.profileId(), clock);
-        validate(toSave, historyEntry, caller);
+        validate(toSave, historyEntry, caller, null);
         Report result = persistence.save(toSave,
                 history.entryFor(HistoryOwner.of(toSave), HistoryAction.CREATED, historyEntry, caller));
         log.info("Report created. report={}, faction={}, caller={}", result.getId(), result.getFaction(),
-                caller.name());
+                caller.logId());
         return result;
     }
 
@@ -266,7 +257,7 @@ public final class ReportService implements ReportQuery, ReportCommand {
     public Report update(
             final String requestedFaction, final UUID id, final Report changes, final String historyEntry,
             final OperativeCaller caller) {
-        log.debug("Changing report. report={}, caller={}", id, caller.name());
+        log.debug("Changing report. report={}, caller={}", id, caller.logId());
         Report stored = requireActive(requestedFaction, id);
         authorizeEdit(stored, caller);
         if (changes.getVersion() != null && !changes.getVersion().equals(stored.getVersion())) {
@@ -277,16 +268,20 @@ public final class ReportService implements ReportQuery, ReportCommand {
         }
 
         Report toSave = withTentativeMismatches(stored, stored.withDetailsOf(changes, clock));
-        validate(toSave, historyEntry, caller);
+        validate(toSave, historyEntry, caller, stored.getImageUrl());
         Report result = persistence.save(toSave,
                 history.entryFor(HistoryOwner.of(toSave), HistoryAction.MODIFIED, historyEntry, caller));
-        log.info("Report changed. report={}, caller={}", id, caller.name());
+        // The image belongs to the commander or to the caller (checked when it was attached); it goes only if no data
+        // object uses it anymore, so the portrait or another title image of the commander is never deleted here.
+        TitleImages.dropReplaced(images, references, stored.getImageUrl(), toSave.getImageUrl(), stored.getCommander(),
+                caller.profileId());
+        log.info("Report changed. report={}, caller={}", id, caller.logId());
         return result;
     }
 
     @Override
     public void delete(final String requestedFaction, final UUID id, final OperativeCaller caller) {
-        log.debug("Deleting report. report={}, caller={}", id, caller.name());
+        log.debug("Deleting report. report={}, caller={}", id, caller.logId());
         Optional<Report> stored = stored(requestedFaction, id);
         if (stored.isEmpty()) {
             log.info("Report not deleted: not found. report={}", id);
@@ -299,12 +294,12 @@ public final class ReportService implements ReportQuery, ReportCommand {
 
         persistence.save(stored.get().delete(clock),
                 history.entryFor(HistoryOwner.of(stored.get()), HistoryAction.DELETED, null, caller));
-        log.info("Report deleted. report={}, caller={}", id, caller.name());
+        log.info("Report deleted. report={}, caller={}", id, caller.logId());
     }
 
     @Override
     public Report restore(final String requestedFaction, final UUID id, final OperativeCaller caller) {
-        log.debug("Restoring report. report={}, caller={}", id, caller.name());
+        log.debug("Restoring report. report={}, caller={}", id, caller.logId());
         Report stored = stored(requestedFaction, id).orElseThrow(() -> notFound(requestedFaction, id));
         authorizeEdit(stored, caller);
         if (!stored.isDeleted()) {
@@ -313,7 +308,7 @@ public final class ReportService implements ReportQuery, ReportCommand {
 
         Report result = persistence.save(stored.restore(clock),
                 history.entryFor(HistoryOwner.of(stored), HistoryAction.RESTORED, null, caller));
-        log.info("Report restored. report={}, caller={}", id, caller.name());
+        log.info("Report restored. report={}, caller={}", id, caller.logId());
         return result;
     }
 
@@ -321,14 +316,14 @@ public final class ReportService implements ReportQuery, ReportCommand {
     public Report register(
             final String requestedFaction, final UUID report, final UUID operative, final OperativeCaller caller) {
         log.debug("Registering operative for a report. report={}, operative={}, caller={}",
-                report, operative, caller.name());
+                report, operative, caller.logId());
         Report stored = requireActive(requestedFaction, report);
         Operative registrant = requireOperative(operative);
         boolean editor = ReportVisibility.canEdit(stored, caller);
         if (!ReportVisibility.canRegister(stored, registrant, caller)) {
             log.info("Registration denied: not the handler of the operative. caller={}, operative={}",
-                    caller.name(), operative);
-            throw new OperativeAccessDeniedException(caller.name(), operative);
+                    caller.logId(), operative);
+            throw new OperativeAccessDeniedException(caller.logId(), operative);
         }
         if (registrant.isRetired()) {
             throw invalid(stored, Violation.of("operative", Violation.RETIRED));
@@ -352,15 +347,15 @@ public final class ReportService implements ReportQuery, ReportCommand {
             final String requestedFaction, final UUID report, final UUID operative,
             final boolean factionMismatchAcknowledged, final OperativeCaller caller) {
         log.debug("Confirming report registration. report={}, operative={}, caller={}",
-                report, operative, caller.name());
+                report, operative, caller.logId());
         Report stored = requireActive(requestedFaction, report);
         OperativeReportDebrief member = requireMember(stored, operative);
         Operative registrant = requireOperative(operative);
         boolean crossFaction = !registrant.getFaction().equals(stored.getFaction());
         if (!ReportVisibility.canConfirm(stored, crossFaction, caller)) {
             log.info("Confirmation denied. caller={}, report={}, operative={}, crossFaction={}",
-                    caller.name(), report, operative, crossFaction);
-            throw new OperativeAccessDeniedException(caller.name(), report);
+                    caller.logId(), report, operative, crossFaction);
+            throw new OperativeAccessDeniedException(caller.logId(), report);
         }
         if (crossFaction && !factionMismatchAcknowledged) {
             throw invalid(stored, Violation.of("operative", Violation.FACTION_MISMATCH,
@@ -377,7 +372,7 @@ public final class ReportService implements ReportQuery, ReportCommand {
     public Report decline(
             final String requestedFaction, final UUID report, final UUID operative, final OperativeCaller caller) {
         log.debug("Declining report registration. report={}, operative={}, caller={}",
-                report, operative, caller.name());
+                report, operative, caller.logId());
         Report stored = requireActive(requestedFaction, report);
         OperativeReportDebrief member = requireMember(stored, operative);
         authorizeEdit(stored, caller);
@@ -394,14 +389,14 @@ public final class ReportService implements ReportQuery, ReportCommand {
     public Report unregister(
             final String requestedFaction, final UUID report, final UUID operative, final OperativeCaller caller) {
         log.debug("Removing report registration. report={}, operative={}, caller={}",
-                report, operative, caller.name());
+                report, operative, caller.logId());
         Report stored = requireActive(requestedFaction, report);
         OperativeReportDebrief member = requireMember(stored, operative);
         Operative registrant = requireOperative(operative);
         if (!ReportVisibility.canRegister(stored, registrant, caller)) {
             log.info("Removal denied: not the handler of the operative. caller={}, operative={}",
-                    caller.name(), operative);
-            throw new OperativeAccessDeniedException(caller.name(), operative);
+                    caller.logId(), operative);
+            throw new OperativeAccessDeniedException(caller.logId(), operative);
         }
         if (member.getStatus() == ParticipationStatus.DECLINED && !ReportVisibility.canEdit(stored, caller)) {
             throw invalid(stored, Violation.of("operative", Violation.REGISTRATION_BLOCKED));
@@ -409,7 +404,7 @@ public final class ReportService implements ReportQuery, ReportCommand {
 
         Report result = persistence.save(stored.withoutMember(operative, clock),
                 history.participationEntryFor(HistoryOwner.of(stored), HistoryAction.UNREGISTERED, operative, caller));
-        log.info("Report registration removed. report={}, operative={}, caller={}", report, operative, caller.name());
+        log.info("Report registration removed. report={}, operative={}, caller={}", report, operative, caller.logId());
         return forCaller(result, operative, caller);
     }
 
@@ -418,7 +413,7 @@ public final class ReportService implements ReportQuery, ReportCommand {
             final String requestedFaction, final UUID report, final UUID operative, final String description,
             final ReportSuccess success, final OperativeCaller caller) {
         log.debug("Debriefing operative of a report. report={}, operative={}, caller={}",
-                report, operative, caller.name());
+                report, operative, caller.logId());
         Report stored = requireActive(requestedFaction, report);
         authorizeEdit(stored, caller);
         OperativeReportDebrief member = requireMember(stored, operative);
@@ -446,7 +441,7 @@ public final class ReportService implements ReportQuery, ReportCommand {
         Report result = persistence.save(toSave,
                 history.participationEntryFor(HistoryOwner.of(stored), HistoryAction.DEBRIEFED, operative, caller));
         log.info("Operative of a report debriefed. report={}, operative={}, caller={}",
-                report, operative, caller.name());
+                report, operative, caller.logId());
         return result;
     }
 
@@ -471,7 +466,7 @@ public final class ReportService implements ReportQuery, ReportCommand {
         Report result = persistence.save(stored.withMember(member, clock),
                 history.participationEntryFor(HistoryOwner.of(stored), action, member.getOperative(), caller));
         log.info("Report registration changed. report={}, operative={}, status={}, caller={}",
-                stored.getId(), member.getOperative(), member.getStatus(), caller.name());
+                stored.getId(), member.getOperative(), member.getStatus(), caller.logId());
         return result;
     }
 
@@ -522,8 +517,12 @@ public final class ReportService implements ReportQuery, ReportCommand {
         return operatives.findByIds(ids).stream().collect(Collectors.toMap(Operative::getId, Function.identity()));
     }
 
-    private void validate(final Report report, final String historyEntry, final OperativeCaller caller) {
+    private void validate(final Report report, final String historyEntry, final OperativeCaller caller,
+                          final String imageBefore) {
         List<Violation> violations = new ArrayList<>(policy.violationsOf(report));
+        // A newly attached upload belongs to the caller or to the commander of the report (ADR-042).
+        violations.addAll(TitleImages.violationsOfAttached(images, imageBefore, report.getImageUrl(),
+                caller.profileId(), report.getCommander()));
         String faction = report.getFaction();
         if (faction != null && !faction.isBlank() && !catalog.isKnownFaction(faction)) {
             violations.add(Violation.of("faction", Violation.UNKNOWN_FACTION, faction));
@@ -535,9 +534,15 @@ public final class ReportService implements ReportQuery, ReportCommand {
                     .flatMap(found -> NoteToOperativesService.visible(found, caller, operatives, clock));
             if (note.isEmpty()) {
                 violations.add(Violation.of("note", Violation.UNKNOWN_NOTE));
-            } else if (faction != null && !faction.isBlank() && !note.get().isAssignedTo(faction)) {
-                violations.add(Violation.of("faction", Violation.FACTION_NOT_IN_NOTE,
-                        String.join(", ", note.get().getFactions().stream().sorted().toList())));
+            } else {
+                if (faction != null && !faction.isBlank() && !note.get().isAssignedTo(faction)) {
+                    violations.add(Violation.of("faction", Violation.FACTION_NOT_IN_NOTE,
+                            String.join(", ", note.get().getFactions().stream().sorted().toList())));
+                }
+                // The report answers only a note that is active on the day of the report (NoteToOperatives#isActiveOn).
+                if (report.getDate() != null && !note.get().isActiveOn(report.getDate())) {
+                    violations.add(Violation.of("note", Violation.NOTE_NOT_ACTIVE));
+                }
             }
         }
         violations.addAll(history.violationsOf("historyEntry", historyEntry));
@@ -583,8 +588,8 @@ public final class ReportService implements ReportQuery, ReportCommand {
     private static void authorizeEdit(final Report report, final OperativeCaller caller) {
         if (!ReportVisibility.canEdit(report, caller)) {
             log.info("Report change denied: neither commander nor manager. caller={}, report={}",
-                    caller.name(), report.getId());
-            throw new OperativeAccessDeniedException(caller.name(), report.getId());
+                    caller.logId(), report.getId());
+            throw new OperativeAccessDeniedException(caller.logId(), report.getId());
         }
     }
 }

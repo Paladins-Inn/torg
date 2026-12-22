@@ -33,15 +33,6 @@
             @endfor
         </div>
     @endif
-    <nav class="d-flex align-items-center gap-2 mt-3" aria-label="${t.text("nto.reports.heading")}">
-        @if(view.previousUrl() != null)
-            <button type="button" class="btn btn-sm btn-outline-secondary" hx-get="${view.previousUrl()}"
-                    hx-target="#dcis-note-reports" hx-swap="outerHTML"><i class="bi bi-chevron-left me-1" aria-hidden="true"></i>${t.text("list.previous")}</button>
-        @endif
-        <span class="small">${t.text("list.page-of", view.page(), view.pages())}</span>
-        @if(view.nextUrl() != null)
-            <button type="button" class="btn btn-sm btn-outline-secondary" hx-get="${view.nextUrl()}"
-                    hx-target="#dcis-note-reports" hx-swap="outerHTML">${t.text("list.next")}<i class="bi bi-chevron-right ms-1" aria-hidden="true"></i></button>
-        @endif
-    </nav>
+    @template.dcis.fragments.paging(paging = view.paging(), t = t, hxTarget = "#dcis-note-reports",
+        label = t.text("nto.reports.heading"))
 </section>

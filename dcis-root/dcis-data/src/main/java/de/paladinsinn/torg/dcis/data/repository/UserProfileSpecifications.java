@@ -17,8 +17,8 @@ import java.util.List;
  * The search for user profiles as JPA criteria (ADR-056).
  */
 public final class UserProfileSpecifications {
+    // Explicit constructor: Checkstyle (HideUtilityClassConstructor) does not recognise a Lombok constructor.
     private UserProfileSpecifications() {
-        // utility class
     }
 
     /**

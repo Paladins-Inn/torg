@@ -24,11 +24,16 @@ The following table lists its building blocks.
 
 | `UserProfile`, `UserRole`, `UserProfilePolicy`
 | `dcis-domain`
-| The immutable user profile, its five roles with the base role `HANDLER`, and its rules.
+| The immutable user profile, its five roles (`HANDLER` is the role of a new profile, not a fixed one), and its rules.
 
 | `UserProfileQuery`, `UserProfileCommand`
 | `dcis-application`
-| Driving ports: read, list, edit, deactivate, and restore profiles, and change and reload roles.
+| Driving ports: read, list, edit, deactivate, and restore profiles; change, set (self-service), resign, and reload
+roles.
+
+| `UserProfileRolePolicy`
+| `dcis-application`
+| The one place that decides who grants and removes which role; the use cases and the forms use it.
 
 | `UserProfileLogin`
 | `dcis-application`
@@ -69,7 +74,8 @@ of the profile into the session.
 
 | `UserProfilePagesController`
 | `dcis`
-| Pages of the web UI below `/user-profile`.
+| Pages of the web UI below `/user-profile`, with the tabs *Details*, *Missions*, *Reports*, *Handler*, and *History*. A
+profile that the viewer may not see answers 404, as do its sub-resources.
 
 | `UserProfileApiController`
 | `dcis`
@@ -81,12 +87,20 @@ of the profile into the session.
 Keycloak leads the roles of a user profile ({adr-056}).
 
 * Every login of the web UI creates the profile of a new user or synchronises the profile of a known user. The profile
-  takes the roles of the token plus the base role `HANDLER`. A login whose user name belongs to another identity is
-  refused.
-* If the token lacks the group `handler`, the login asks Keycloak to add it. The login writes no other role to
-  Keycloak.
-* Only an admin changes the roles of a profile. The change goes to Keycloak first and to the profile afterwards. If
-  storing the profile fails, the service sets the roles in Keycloak back.
+  takes the roles of the token. A login whose user name belongs to another identity is refused.
+* Only the login that creates the profile adds the role `HANDLER`. If the token lacks the group `handler`, this login
+  asks Keycloak to add it. A later login never adds it again, so a user who removed the role keeps it removed. The
+  login writes no other role to Keycloak.
+* `UserProfileRolePolicy` decides who grants and removes which role. An admin sets every role of every profile. An orga
+  appoints judges: it grants and removes the role `JUDGE` of other profiles that it may see, never `ORGA` or `ADMIN`.
+  The owner sets `HANDLER` and `COMMANDER` of the own profile (self-service) and resigns `JUDGE` or `ORGA`. A judge
+  appoints nobody. A change of another role answers `403`, and a profile that the caller may not see answers `404`.
+* Every change of roles takes one write path: Keycloak first and the profile afterwards. If storing the profile fails,
+  the service sets the roles in Keycloak back. The change checks the version of the profile and writes a history
+  entry: `Changed roles: granted <roles>; revoked <roles>`, or `Resigned the role <role>` for a resignation.
+* When a judge resigns, every arbitration that the judge presides over gets a new preceding judge by the automatic
+  assignment of the xref:05_building_block_view/level3/dcis/arbitration.adoc[arbitration]. If no judge is available,
+  the arbitration has no judge, and its history records an error.
 * Judges and admins may reload the roles of a profile from Keycloak.
 * The first request of a user to the REST API creates the profile as well, and a request with a changed token
   synchronises it. The roles of an API request come only from its token, and the REST API writes no role to Keycloak.
@@ -124,14 +138,14 @@ include::attachment$bdd/dcis/user-profile-create.feature[lines=7..13,indent=0]
 include::attachment$bdd/dcis/user-profile-create.feature[lines=16..28,indent=0]
 ----
 
-==== Adding the missing base role at the login
+==== Adding the missing handler role at the first login
 
 [source,gherkin]
 ----
 include::attachment$bdd/dcis/user-profile-create.feature[lines=31..36,indent=0]
 ----
 
-==== Adding the base role when the identity provider is unavailable
+==== Adding the handler role when the identity provider is unavailable
 
 [source,gherkin]
 ----
@@ -314,11 +328,141 @@ include::attachment$bdd/dcis/user-profile-edit.feature[lines=87..92,indent=0]
 include::attachment$bdd/dcis/user-profile-edit.feature[lines=95..98,indent=0]
 ----
 
-==== The handler role can not be removed from a user profile
+==== The handler role can be removed from a user profile
 
 [source,gherkin]
 ----
 include::attachment$bdd/dcis/user-profile-edit.feature[lines=101..104,indent=0]
+----
+
+=== Setting, appointing, and resigning roles
+
+[quote]
+____
+As a user of the system
+I want to decide my own handler and commander roles, appoint judges and orgas, and resign my judge or orga role
+So that every role has a clear owner and nobody gives themselves a role of trust
+____
+
+xref:attachment$bdd/dcis/profile-roles.feature[Feature File]
+
+==== Becoming a commander on the own profile
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/profile-roles.feature[lines=7..12,indent=0]
+----
+
+==== Giving up the commander role on the own profile
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/profile-roles.feature[lines=15..19,indent=0]
+----
+
+==== Giving up the handler role on the own profile
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/profile-roles.feature[lines=22..25,indent=0]
+----
+
+==== Giving oneself a role of trust
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/profile-roles.feature[lines=28..31,indent=0]
+----
+
+==== Resigning as a judge
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/profile-roles.feature[lines=34..39,indent=0]
+----
+
+==== Resigning as an orga
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/profile-roles.feature[lines=42..46,indent=0]
+----
+
+==== Resigning a role the profile does not have
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/profile-roles.feature[lines=49..52,indent=0]
+----
+
+==== Resigning the role of another user
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/profile-roles.feature[lines=55..57,indent=0]
+----
+
+==== An admin appoints an orga and a judge
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/profile-roles.feature[lines=60..65,indent=0]
+----
+
+==== An admin removes any role
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/profile-roles.feature[lines=68..71,indent=0]
+----
+
+==== An orga appoints a judge
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/profile-roles.feature[lines=74..79,indent=0]
+----
+
+==== An orga removes a judge
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/profile-roles.feature[lines=82..86,indent=0]
+----
+
+==== An orga cannot appoint an orga or an admin
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/profile-roles.feature[lines=89..92,indent=0]
+----
+
+==== A judge cannot appoint anyone
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/profile-roles.feature[lines=95..99,indent=0]
+----
+
+==== Changing the roles of a hidden user profile
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/profile-roles.feature[lines=102..105,indent=0]
+----
+
+==== Changing roles when the identity provider fails
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/profile-roles.feature[lines=108..111,indent=0]
+----
+
+==== A later login does not give the handler role back
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/profile-roles.feature[lines=114..117,indent=0]
 ----
 
 === Listing user profiles

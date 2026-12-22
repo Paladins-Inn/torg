@@ -68,6 +68,13 @@ The default is `false`.
 | The users that the user does not want to share a gaming session with.
 It is only displayed to the user this profile belongs to and to users with the role `JUDGE` or `ADMIN`.
 
+| Commander factions |
+| Set<String>
+| The slugs of the factions for which a commander wants to run missions and notes to operatives ({adr-056}).
+The field is empty by default and only used for a user profile with the role `COMMANDER`.
+The owner and `ADMIN` change it on the tab *Missions* of the user profile.
+Each slug names a known faction ({adr-043}).
+
 | Arbitrations |
 | List<Arbitration>
 | A selection of arbitrations that the user is involved in as party.
@@ -76,10 +83,15 @@ It is only displayed to the user this profile belongs to and to users with the r
 | Set<Role>
 | Roles the user has in the application: `HANDLER`, `COMMANDER`, `ORGA`, `JUDGE`, or `ADMIN`.
 Keycloak leads the roles: at every login, the system takes them from the OIDC token.
-The roles always contain the base role `HANDLER`, which nobody can remove.
+A new profile starts with the role `HANDLER`; no role is fixed afterwards.
 
-Only a user with the role `ADMIN` changes the roles; the system changes them in Keycloak first and in the profile
-afterwards.
+The user adds and removes the roles `HANDLER` and `COMMANDER` of the own profile.
+A profile without `HANDLER` keeps its operatives, but the Handler tab no longer shows.
+A user with the role `ADMIN` sets every role of every profile.
+A user with the role `ORGA` grants and removes the role `JUDGE` of the profiles of other users, but no other role.
+Nobody gives themselves the role `JUDGE`, `ORGA`, or `ADMIN`; only the holder resigns `JUDGE` or `ORGA` of the own
+profile.
+The system changes the roles in Keycloak first and in the profile afterwards, and every change writes a history entry.
 A user with the role `ADMIN` or `JUDGE` may reload the roles from Keycloak.
 
 | Created | {mand}
@@ -116,5 +128,8 @@ The field is not mandatory, because the system writes the entry after the user p
   every user profile, deactivated ones included. `ORGA` has no rights on the user profiles of other users.
 * Only `JUDGE` and `ADMIN` may list deactivated user profiles. This is an exception to {adr-007}, which {adr-056}
   explains.
-* The database tables are `dcis_user_profile`, `dcis_user_profile_role`, and `dcis_user_profile_blacklist`.
+* The database tables are `dcis_user_profile`, `dcis_user_profile_role`, `dcis_user_profile_blacklist`, and
+  `dcis_user_profile_commander_faction`.
+* The operatives, briefings, and reports of a user profile are read-only sub-resources of the profile in the UI and in
+  the REST API ({adr-056}).
 * The history of the user profile follows {adr-053}.

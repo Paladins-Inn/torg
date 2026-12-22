@@ -207,7 +207,7 @@ project owner, and each package leaves `./mvnw clean verify` green.
 | 5, 6
 | 8
 | Documentation: deployment view (images, pod with image volume, diagram), a quality requirement for the transfer
-  volume of a release, technical risks for the image volume and for leaks, and `codex-root/CHANGELOG.md`.
+  volume of a release, technical risks for the image volume and for leaks, and the changelog article of `torg-codex`.
 | 7
 |===
 

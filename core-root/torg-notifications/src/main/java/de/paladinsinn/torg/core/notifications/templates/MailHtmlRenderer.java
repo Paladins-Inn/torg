@@ -10,6 +10,7 @@ import com.vladsch.flexmark.util.data.MutableDataSet;
 import de.paladinsinn.torg.core.notifications.api.SenderProfile;
 import gg.jte.TemplateEngine;
 import gg.jte.output.StringOutput;
+import lombok.RequiredArgsConstructor;
 import org.owasp.html.HtmlPolicyBuilder;
 import org.owasp.html.PolicyFactory;
 
@@ -19,6 +20,7 @@ import java.util.Locale;
  * Renders the HTML part of an email (step 4 of the template pipeline, ADR-055): the flexmark HTML renderer, the OWASP
  * sanitizer with the mail policy, and the JTE HTML frame. Raw HTML of a template is escaped, not rendered.
  */
+@RequiredArgsConstructor
 public final class MailHtmlRenderer {
     /** The name of the HTML frame of the emails. */
     public static final String FRAME = "torg/notifications/mail-frame.jte";
@@ -43,11 +45,6 @@ public final class MailHtmlRenderer {
             .set(HtmlRenderer.PERCENT_ENCODE_URLS, true)).build();
 
     private final TemplateEngine frames;
-
-    /** @param frames the JTE engine with the precompiled HTML frame ({@code ContentType.Html}) */
-    public MailHtmlRenderer(TemplateEngine frames) {
-        this.frames = frames;
-    }
 
     /** @return the sanitised message in the HTML frame */
     public String render(MarkdownMessage message, Locale locale, String subject, SenderProfile sender) {

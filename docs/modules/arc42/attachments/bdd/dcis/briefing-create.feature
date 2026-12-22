@@ -61,3 +61,18 @@ Feature: Creating a briefing
       | more than one faction               |
       | a faction that does not exist       |
       | an existing faction not in the list |
+
+  Scenario: Choosing only missions that have not ended at the date of the briefing
+    Given a user is logged in
+    And the user is a commander
+    And the faction has a mission that ends before the date of the briefing and one that ends after it
+    When the user enters the date of the briefing
+    Then the mission choice offers only the missions that have not ended at that date
+    And a chosen mission stays chosen if it is still offered
+    And without a date the mission choice offers the missions that have not ended today
+
+  Scenario: Creating a briefing of a mission that has ended at its date
+    Given a user is logged in
+    And the user is a commander
+    When the user creates a briefing of a mission that has ended at the date of the briefing
+    Then the user receives a validation error that the mission has ended and no briefing is created

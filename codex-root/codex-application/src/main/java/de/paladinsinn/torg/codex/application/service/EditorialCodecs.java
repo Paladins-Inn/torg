@@ -36,6 +36,7 @@ final class EditorialCodecs {
     /** Marker of an unparsable value; the saved value is kept and an issue was reported. */
     static final Object INVALID = new Object();
 
+    // Explicit constructor: Checkstyle (HideUtilityClassConstructor) requires a declared private constructor in a utility class.
     private EditorialCodecs() {
     }
 

@@ -23,7 +23,8 @@ public interface IdentityProviderRolePort {
     Set<UserRole> roles(String subject);
 
     /**
-     * Adds one role to the user; the other groups of the user stay. The login uses it for the missing base role only.
+     * Adds one role to the user; the other groups of the user stay. The login that creates a profile uses it for the
+     * missing role {@code HANDLER} only.
      *
      * @param subject the OpenID Connect subject, the user id at the identity provider.
      * @param role    the role to add.

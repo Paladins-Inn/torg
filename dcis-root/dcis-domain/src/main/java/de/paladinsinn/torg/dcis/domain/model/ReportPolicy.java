@@ -15,8 +15,9 @@ import java.util.List;
  * is optional: a report without commander belongs to the organisation; the use case makes the caller the commander of
  * a new report. The description of an operative has at most {@value #TEXT_MAX_LENGTH} characters; the debrief of an
  * operative is written after its registration, so description and success of an entry are optional here, and the use
- * case that writes the debrief requires both. Whether the faction exists is checked by the use case. Validated in the use case
- * per constitution §I.</p>
+ * case that writes the debrief requires both. The optional title image follows {@link ImageUrlPolicy} (code
+ * {@link Violation#IMAGE_URL}). Whether the faction exists is checked by the use case. Validated in the use case per
+ * constitution §I.</p>
  *
  * @author klenkes74
  * @since 2.0.1
@@ -55,6 +56,7 @@ public final class ReportPolicy {
                         TEXT_MAX_LENGTH));
             }
         }
+        result.addAll(ImageUrlPolicy.violationsOf("imageUrl", report.getImageUrl(), Violation.IMAGE_URL));
         return List.copyOf(result);
     }
 }

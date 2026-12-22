@@ -3,6 +3,30 @@
 All notable changes of the shared Torg core modules. release-please writes the entries of each release
 from the Conventional Commits (ADR-048). The entries up to the first automated release were written by hand.
 
+## [1.1.0](https://github.com/Paladins-Inn/torg/compare/core/v1.0.0...core/v1.1.0) (2026-12-22)
+
+
+### Features
+
+* **core:** share file-based articles in torg-content with language variants ([01e8eae](https://github.com/Paladins-Inn/torg/commit/01e8eae135bc3ef805832e8a7e00bf13eef627da))
+* **core:** share the legal texts of the Torg Platform and offer articles in several languages ([fc330c1](https://github.com/Paladins-Inn/torg/commit/fc330c190349735b746d142ec1141dff047ec288))
+* **core:** show the note of an article in the accent colour of the theme ([a5a7ccd](https://github.com/Paladins-Inn/torg/commit/a5a7ccda93751c20cba6feee43f5500d7344e3b3))
+* **dcis:** add lists with create buttons, the shared pager and tiles, role self-service, selectable missions by date, and title images ([f0c59de](https://github.com/Paladins-Inn/torg/commit/f0c59de6893668becac2e1e0efa96b5c473801b8))
+* **dcis:** add missions, briefings, reports, user profiles, and cosm factions ([734a2d9](https://github.com/Paladins-Inn/torg/commit/734a2d915cbb0a9df0db9c0d8936a6172151d616))
+* **dcis:** keep title images safe, send the faction switch to the list, and share the Codex pager ([bca425a](https://github.com/Paladins-Inn/torg/commit/bca425a7555b38501f68c868ded216a8cc43da26))
+* **dcis:** log the profile ID instead of the user name and settle the deletion rules in the legal texts ([74a4b03](https://github.com/Paladins-Inn/torg/commit/74a4b03b0b3b81ee64c7d5bf60b65808173db51c))
+* **dcis:** show the changelog written by release-please in the Torg Codex and the DCIS ([2867a59](https://github.com/Paladins-Inn/torg/commit/2867a5921c7d0a05d3cba66dca302720ad3ae6ea))
+
+
+### Bugfixes
+
+* **core:** write the aria-current attribute of the language link as a JTE attribute value ([cd9385d](https://github.com/Paladins-Inn/torg/commit/cd9385de400e1ffc678ea4e96f91967480dbcbd3))
+
+
+### Dependencies
+
+* bump the maven-minor-and-patch group with 15 updates ([#13](https://github.com/Paladins-Inn/torg/issues/13)) ([18eec88](https://github.com/Paladins-Inn/torg/commit/18eec88af8bbc9a88f0d23233057cb006c4162bc))
+
 ## [1.0.0](https://github.com/Paladins-Inn/torg/compare/core/v1.0.0-SNAPSHOT...core/v1.0.0) (2026-12-17)
 
 
@@ -60,8 +84,8 @@ from the Conventional Commits (ADR-048). The entries up to the first automated r
   `spring-cloud-contract-maven-plugin` as a build extension, which brought its own Apache HttpClient into the class
   realms of Maven. The parent now binds the goals `generateTests`, `convert`, and `generateStubs` through an
   execution. The goals keep their phases, and the generated stubs do not change. This fault blocked the container
-  workflows of `torg-codex` and `dcis` together with their version step (see `codex-root/CHANGELOG.md` and
-  `dcis-root/CHANGELOG.md`).
+  workflows of `torg-codex` and `dcis` together with their version step (see the changelogs of `torg-codex` and
+  `dcis` in their `articles/changelog.md`).
 * `./mvnw clean install` now writes every module to `~/.m2/repository`, also a module that the build cache restores
   (ADR-036). Before, a restored module skipped `install:install` like all its other plugins. `~/.m2/repository`
   then kept an older JAR file or POM, and a build outside the reactor, such as the private repository `torg-data-closed`,

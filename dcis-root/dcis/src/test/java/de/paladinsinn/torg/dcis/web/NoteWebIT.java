@@ -197,7 +197,8 @@ class NoteWebIT {
         String name = "Report-" + UUID.randomUUID().toString().substring(0, 8);
         String reportId = idOf(mvc.perform(post("/reports/new").with(login(commander, "COMMANDER")).with(csrf())
                         .param("shownFor", HOME).param("name", name).param("factionSlug", HOME)
-                        .param("note", SEED_NOTE).param("date", "2026-12-01T10:30").param("success", "GOOD"))
+                        // The seed note is active in January 2026 only; a report answers a note on an active day.
+                        .param("note", SEED_NOTE).param("date", "2026-01-15T10:30").param("success", "GOOD"))
                 .andExpect(status().isSeeOther()).andReturn().getResponse());
         mvc.perform(post("/reports/" + reportId + "/delete").with(login(commander, "COMMANDER")).with(csrf()))
                 .andExpect(status().isSeeOther());

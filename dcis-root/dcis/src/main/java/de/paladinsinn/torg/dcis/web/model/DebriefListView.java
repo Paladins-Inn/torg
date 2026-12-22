@@ -14,7 +14,7 @@ import java.util.List;
  * @param includeDeleted    whether deleted debriefs are listed.
  * @param mayIncludeDeleted whether the reader may list deleted debriefs.
  * @param rows              the debriefs of the page.
- * @param paging            the paging.
+ * @param paging            the paging of the list.
  */
 public record DebriefListView(
         Frame frame,

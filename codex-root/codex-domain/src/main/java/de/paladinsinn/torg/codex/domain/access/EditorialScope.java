@@ -32,6 +32,7 @@ import java.util.Set;
 
 /** Editorial access to uncensored catalog records (ADR-025), independent of reader ownership. */
 public final class EditorialScope {
+    // Explicit constructor: Checkstyle (HideUtilityClassConstructor) requires a declared private constructor in a utility class.
     private EditorialScope() {
     }
 

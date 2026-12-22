@@ -17,6 +17,7 @@ import de.paladinsinn.torg.core.notifications.api.TemplateModel;
 import de.paladinsinn.torg.core.notifications.api.TemplateRenderer;
 import gg.jte.TemplateEngine;
 import gg.jte.TemplateException;
+import lombok.RequiredArgsConstructor;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -32,6 +33,7 @@ import java.util.regex.Pattern;
  * recipient. It writes Markdown that starts with a level-one heading, the subject. The pipeline renders the source
  * with {@link MarkdownEscapingOutput}, parses it once, and renders each output format from the same syntax tree.
  */
+@RequiredArgsConstructor
 public final class JteTemplateRenderer implements TemplateRenderer {
     /** The longest subject. */
     public static final int SUBJECT_LENGTH = 200;
@@ -41,20 +43,6 @@ public final class JteTemplateRenderer implements TemplateRenderer {
     private final MessageLocalizer localizer;
     private final LinkPolicy links;
     private final MailHtmlRenderer mail;
-
-    /**
-     * @param markdown  the JTE engine of the message templates ({@code ContentType.Plain})
-     * @param localizer the localizer of the resource bundles
-     * @param links     the link policy
-     * @param mail      the renderer of the HTML part
-     */
-    public JteTemplateRenderer(TemplateEngine markdown, MessageLocalizer localizer, LinkPolicy links,
-                               MailHtmlRenderer mail) {
-        this.markdown = markdown;
-        this.localizer = localizer;
-        this.links = links;
-        this.mail = mail;
-    }
 
     @Override
     public RenderedNotification render(String templateId, Locale locale, TemplateModel model, OutputFormat format,

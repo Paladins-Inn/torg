@@ -19,13 +19,15 @@ import java.util.List;
  * @param commander    the commander; the signed in user when creating.
  * @param commanderUrl the page of the commander.
  * @param name         the name.
- * @param factions     the factions to select, with the current one selected.
+ * @param faction      the localised faction of the report: the selected one when creating; it never changes.
  * @param notes        the notes to select, with the first option for none.
  * @param date         the date for the input.
  * @param successes    the success states to select.
  * @param historyEntry the text of the history entry.
  * @param historyUrl   the history fragment; {@code null} when creating.
  * @param errors       the translated errors.
+ * @param imageUrl     the URL of the title image for the URL input; {@code null} for none.
+ * @param imageSrc     the preview of the title image as the browser loads it; {@code null} for none.
  */
 public record ReportFormView(
         Frame frame,
@@ -37,12 +39,14 @@ public record ReportFormView(
         String commander,
         String commanderUrl,
         String name,
-        List<Option> factions,
+        String faction,
         List<Option> notes,
         String date,
         List<Option> successes,
         String historyEntry,
         String historyUrl,
-        List<String> errors
+        List<String> errors,
+        String imageUrl,
+        String imageSrc
 ) {
 }

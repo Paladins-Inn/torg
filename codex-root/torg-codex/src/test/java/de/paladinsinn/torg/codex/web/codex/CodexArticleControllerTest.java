@@ -8,6 +8,7 @@ package de.paladinsinn.torg.codex.web.codex;
 import de.paladinsinn.torg.codex.api.observability.ArticleViewObservabilityAdapter;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -79,9 +80,10 @@ class CodexArticleControllerTest {
         String german = mockMvc.perform(get("/articles/credits").locale(java.util.Locale.GERMAN))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
 
-        assertThat(german).contains("<article");
-        assertThat(german.substring(german.indexOf("<article"), german.indexOf("</article>")))
-                .isEqualTo(english.substring(english.indexOf("<article"), english.indexOf("</article>")));
+        // The German page shows the English text, and a note above it says so.
+        assertThat(german).contains("<article", "This article is not available in German.");
+        assertThat(german.substring(german.indexOf("<div class=\"codex-prose\">"), german.indexOf("</article>")))
+                .isEqualTo(english.substring(english.indexOf("<div class=\"codex-prose\">"), english.indexOf("</article>")));
     }
 
     private double articleViews(final String slug) {
@@ -97,8 +99,18 @@ class CodexArticleControllerTest {
                 .andReturn().getResponse().getContentAsString();
 
         assertThat(html).contains("<title>Changelog - Torg Codex</title>", "<h1 class=\"h2 mb-0\">Changelog</h1>",
-                        "Version 1.3.1 (2026-12-15)")
+                        "1.3.1 (2026-12-15)")
                 .doesNotContain("title: \"Changelog\"", "id: " + CHANGELOG, "<hr");
+    }
+
+    @Test
+    void anArticleWithoutVariantInTheRequestedLanguageIsShownInEnglishWithANote() throws Exception {
+        String html = mockMvc.perform(get("/articles/changelog").locale(java.util.Locale.GERMAN))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(html).contains("This article is not available in German. It is shown in English instead.",
+                "<h1 class=\"h2 mb-0\">Changelog</h1>");
     }
 
     @Test
@@ -111,7 +123,7 @@ class CodexArticleControllerTest {
         // inherits the light-on-marble body colors, so the rendered prose would be dark on dark blue.
         assertThat(article).startsWith("<article class=\"codex-article card ")
                 .contains("<div class=\"card-body", "<h1 class=\"h2 mb-0\">Changelog</h1>",
-                        "<div class=\"codex-prose\">", "Version 1.3.1 (2026-12-15)");
+                        "<div class=\"codex-prose\">", "1.3.1 (2026-12-15)");
     }
 
     @Test
@@ -145,22 +157,23 @@ class CodexArticleControllerTest {
     }
 
     @Test
-    void theFooterLinksOnlyTheImprint() throws Exception {
+    void theFooterLinksTheLegalPagesAndTheChangelogButNoCatalogPages() throws Exception {
         String html = mockMvc.perform(get("/articles/changelog")).andReturn().getResponse().getContentAsString();
         String footer = html.substring(html.indexOf("<footer"), html.indexOf("</footer>"));
 
-        assertThat(footer).contains("href=\"/articles/imprint\"")
-                .doesNotContain("href=\"/articles/credits\"", "href=\"/articles/changelog\"",
+        assertThat(footer).contains("href=\"/articles/imprint\"", "href=\"/articles/data-protection\"",
+                        "href=\"/articles/terms-of-service\"", "href=\"/articles/changelog\"")
+                .doesNotContain("href=\"/articles/credits\"",
                         "href=\"/publications\"", "href=\"/articles\"", "href=\"/tags\"");
     }
 
     @Test
-    void theReferenceSectionOfTheSidebarLinksChangelogAndCredits() throws Exception {
+    void theReferenceSectionOfTheSidebarLinksTheCreditsButNotTheChangelog() throws Exception {
         String html = mockMvc.perform(get("/articles/changelog")).andReturn().getResponse().getContentAsString();
         String reference = html.substring(html.indexOf("id=\"nav-section-reference\""));
         reference = reference.substring(0, reference.indexOf("</ul>"));
 
-        assertThat(reference).contains("href=\"/articles/changelog\"", "href=\"/articles/credits\"");
+        assertThat(reference).contains("href=\"/articles/credits\"").doesNotContain("href=\"/articles/changelog\"");
     }
 
     @Test
@@ -169,6 +182,61 @@ class CodexArticleControllerTest {
                 .andReturn().getResponse().getContentAsString();
 
         assertThat(html).contains("§ 5 DDG", "§ 18 Abs. 2 MStV", "mailto:");
+    }
+
+    @Test
+    void theLanguageParameterSwitchesTheImprintToGermanAndRemembersTheChoice() throws Exception {
+        String english = mockMvc.perform(get("/articles/imprint")).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        var german = mockMvc.perform(get("/articles/imprint").param("lang", "de"))
+                .andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.CONTENT_LANGUAGE, "de"))
+                .andReturn().getResponse();
+
+        assertThat(english).contains("<h1 class=\"h2 mb-0\">Imprint</h1>", "Information conforming § 5 DDG")
+                .doesNotContain("Angaben gemäß § 5 DDG");
+        assertThat(german.getContentAsString()).contains("<h1 class=\"h2 mb-0\">Impressum</h1>",
+                "Angaben gemäß § 5 DDG").doesNotContain("This article is not available in");
+        assertThat(german.getHeaders(HttpHeaders.SET_COOKIE)).anyMatch(cookie -> cookie.startsWith("TORG_LANG=de;"));
+        assertThat(german.getHeaders(HttpHeaders.VARY)).contains(HttpHeaders.ACCEPT_LANGUAGE, HttpHeaders.COOKIE);
+    }
+
+    @Test
+    void theRememberedLanguageCookieShowsTheGermanImprintWithoutParameter() throws Exception {
+        String html = mockMvc.perform(get("/articles/imprint").cookie(new Cookie("TORG_LANG", "de")))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+
+        assertThat(html).contains("Angaben gemäß § 5 DDG");
+    }
+
+    @Test
+    void theAliasParameterHlSwitchesTheLanguageLikeLang() throws Exception {
+        var response = mockMvc.perform(get("/articles/imprint").param("hl", "de")).andExpect(status().isOk())
+                .andReturn().getResponse();
+
+        assertThat(response.getContentAsString()).contains("Angaben gemäß § 5 DDG");
+        assertThat(response.getHeaders(HttpHeaders.SET_COOKIE)).anyMatch(cookie -> cookie.startsWith("TORG_LANG=de;"));
+    }
+
+    @Test
+    void theNoteNamesTheLanguageChosenByTheParameterNotTheBrowserLanguage() throws Exception {
+        String html = mockMvc.perform(get("/articles/changelog").param("lang", "es").locale(java.util.Locale.GERMAN))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+
+        assertThat(html).contains("This article is not available in Spanish. It is shown in English instead.")
+                .doesNotContain("not available in German");
+    }
+
+    @Test
+    void theApiAndTheDiscordPathsIgnoreTheLanguageSwitch() throws Exception {
+        for (String path : List.of("/api/articles", "/discord/interactions")) {
+            var response = mockMvc.perform(get(path).param("lang", "de")).andReturn().getResponse();
+
+            assertThat(response.getHeaders(HttpHeaders.SET_COOKIE)).as(path).noneMatch(c -> c.startsWith("TORG_LANG="));
+            // The switch is ignored: a rendered page keeps the default language, and no response varies by cookie.
+            assertThat(response.getHeader(HttpHeaders.CONTENT_LANGUAGE)).as(path).isNotEqualTo("de");
+            assertThat(response.getHeaders(HttpHeaders.VARY)).as(path).doesNotContain(HttpHeaders.COOKIE);
+        }
     }
 
     @Test
@@ -182,7 +250,7 @@ class CodexArticleControllerTest {
                 .perform(get("/api/articles/" + CHANGELOG)).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString());
         assertThat(changelog).containsEntry("name", "Changelog").containsEntry("publications", List.of());
-        assertThat(String.valueOf(changelog.get("text"))).contains("<h2>Version 1.3.1 (2026-12-15)</h2>")
+        assertThat(String.valueOf(changelog.get("text"))).contains("<h2>1.3.1 (2026-12-15)</h2>")
                 .doesNotContain("title:");
         mockMvc.perform(get("/api/articles/" + UUID.randomUUID())).andExpect(status().isNotFound());
     }

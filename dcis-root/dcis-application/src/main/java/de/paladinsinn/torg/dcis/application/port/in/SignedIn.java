@@ -15,7 +15,8 @@ import java.util.UUID;
  * The result of a sign-in (ADR-056): the user profile of the user and the roles of the profile.
  *
  * @param profileId the id of the user profile; it decides the ownership of the data of the user.
- * @param roles     the roles of the profile: the roles of the login known to the DCIS, plus the base role.
+ * @param roles     the roles of the profile: the roles of the login known to the DCIS, plus {@code HANDLER} for a
+ *                  profile that the web login creates.
  */
 public record SignedIn(UUID profileId, Set<UserRole> roles) {
     /**

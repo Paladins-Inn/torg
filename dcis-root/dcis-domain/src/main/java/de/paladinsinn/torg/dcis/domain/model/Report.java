@@ -65,6 +65,11 @@ public final class Report {
     private final OffsetDateTime date;
     /** The success level of the reported mission. */
     private final ReportSuccess success;
+    /**
+     * The title image: an uploaded image of the shared image function ({@code /images/<uuid>}, ADR-042) or an external
+     * {@code https://} url; {@code null} if there is none.
+     */
+    private final String imageUrl;
     /** The operatives of the report with their registrations and debriefs, at most one entry per operative. */
     @Singular("member")
     private final Set<OperativeReportDebrief> team;
@@ -84,6 +89,7 @@ public final class Report {
                 .version(null)
                 .commander(commander)
                 .commanderName(null)
+                .imageUrl(ImageUrlPolicy.canonical(imageUrl))
                 .clearTeam()
                 .created(now)
                 .modified(now)
@@ -92,8 +98,8 @@ public final class Report {
     }
 
     /**
-     * Takes the editable data of the changes: name, faction, note, date, and success. Id, version, commander, team, and
-     * the lifecycle timestamps stay.
+     * Takes the editable data of the changes: name, faction, note, date, success, and the title image. Id, version,
+     * commander, team, and the lifecycle timestamps stay.
      *
      * @param changes the changed report.
      * @param clock   the clock to read the time of the change from.
@@ -106,6 +112,7 @@ public final class Report {
                 .note(changes.getNote())
                 .date(changes.getDate())
                 .success(changes.getSuccess())
+                .imageUrl(ImageUrlPolicy.canonical(changes.getImageUrl()))
                 .modified(OffsetDateTime.now(clock))
                 .build();
     }

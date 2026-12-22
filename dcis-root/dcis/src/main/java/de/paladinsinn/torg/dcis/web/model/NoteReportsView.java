@@ -18,10 +18,7 @@ import java.util.List;
  * @param includeDeleted    whether deleted reports are listed.
  * @param mayIncludeDeleted whether the reader may list deleted reports: managers and commanders.
  * @param tiles             the reports of the page, each with its restore right.
- * @param page              the current page, starting at 1.
- * @param pages             the number of pages.
- * @param previousUrl       the previous page; {@code null} on the first.
- * @param nextUrl           the next page; {@code null} on the last.
+ * @param paging            the paging of the list.
  */
 public record NoteReportsView(
         MessageLocalizer t,
@@ -30,9 +27,6 @@ public record NoteReportsView(
         boolean includeDeleted,
         boolean mayIncludeDeleted,
         List<ReportEntry> tiles,
-        int page,
-        int pages,
-        String previousUrl,
-        String nextUrl
+        Paging paging
 ) {
 }

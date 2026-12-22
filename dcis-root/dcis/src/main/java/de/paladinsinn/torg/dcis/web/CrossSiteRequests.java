@@ -20,12 +20,12 @@ import java.util.Locale;
  * forwarded header filter of the application (strategy {@code framework}) already applied them.
  */
 public final class CrossSiteRequests {
+    // Explicit constructor: Checkstyle (HideUtilityClassConstructor) does not recognise a Lombok constructor.
+    private CrossSiteRequests() {
+    }
+
     /** The fetch metadata header of the browser. */
     static final String SEC_FETCH_SITE = "Sec-Fetch-Site";
-
-    private CrossSiteRequests() {
-        // utility class
-    }
 
     /**
      * @param request the request.

@@ -15,8 +15,9 @@ import java.util.List;
  * <p>The name has 1 to {@value #NAME_MAX_LENGTH} characters, the description is mandatory and has at most
  * {@value #TEXT_MAX_LENGTH} characters, and the optional internal note has at most {@value #TEXT_MAX_LENGTH}
  * characters. Publish date and start are mandatory, the period is a positive ISO 8601 period (code
- * {@link Violation#PERIOD}), and every faction is a faction slug ({@link FactionSlug}). Whether the factions exist is
- * checked by the use case. Validated in the use case per constitution §I.</p>
+ * {@link Violation#PERIOD}), every faction is a faction slug ({@link FactionSlug}), and the optional title image follows
+ * {@link ImageUrlPolicy} (code {@link Violation#IMAGE_URL}). Whether the factions exist is checked by the use case.
+ * Validated in the use case per constitution §I.</p>
  *
  * @author klenkes74
  * @since 2.0.1
@@ -63,6 +64,7 @@ public final class NoteToOperativesPolicy {
         note.getFactions().stream()
                 .filter(faction -> !FactionSlug.isValid(faction))
                 .forEach(faction -> result.add(Violation.of("factions", Violation.PATTERN, FactionSlug.PATTERN)));
+        result.addAll(ImageUrlPolicy.violationsOf("imageUrl", note.getImageUrl(), Violation.IMAGE_URL));
         return List.copyOf(result);
     }
 }

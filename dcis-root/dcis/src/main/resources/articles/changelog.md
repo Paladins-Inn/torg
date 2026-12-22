@@ -1,7 +1,10 @@
-# Changelog: Delphi Council Information System (`dcis-root`)
+---
+title: "Changelog"
+id: 29b91164-0abb-4551-b007-539e84b80b56
+---
 
-All notable changes of the DCIS modules. release-please writes the entries of each release from the Conventional
-Commits (ADR-048). The entries up to the first automated release were written by hand.
+All notable changes of the Delphi Council Information System. release-please writes the entries of each release from
+the Conventional Commits (ADR-048). The entries up to the first automated release were written by hand.
 
 ## [2.0.0](https://github.com/Paladins-Inn/torg/compare/dcis/v2.0.0-SNAPSHOT...dcis/v2.0.0) (2026-12-17)
 

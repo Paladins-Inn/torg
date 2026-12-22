@@ -5,6 +5,9 @@
 
 package de.paladinsinn.torg.codex.domain.markup;
 
+import lombok.RequiredArgsConstructor;
+
+
 import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Matcher;
@@ -28,6 +31,7 @@ import java.util.regex.Pattern;
  * visible "Unknown area: slug" marker rather than silently vanishing, so authoring mistakes stay
  * discoverable (the same philosophy {@link GameTokenProcessor} already applies to unknown tokens).
  */
+@RequiredArgsConstructor
 public class EntityBlockProcessor {
 
     private static final Pattern BLOCK_TOKEN = Pattern.compile(
@@ -39,32 +43,6 @@ public class EntityBlockProcessor {
     private final RawHtmlProcessor rawHtmlProcessor;
     private final GameTokenProcessor gameTokenProcessor;
     private final MarkdownProcessor markdownProcessor;
-
-    /**
-     * Creates a processor that resolves tokens via {@code resolver} and renders any markup field
-     * through its own isolated sub-pipeline built from the given processors.
-     *
-     * @param resolver              resolves a token to its content, applying the entry's DRM rule
-     * @param conditionalProcessor  sub-pipeline stage for {@code <IF:>} blocks
-     * @param entityProcessor       sub-pipeline stage for {@code <type:id>} references
-     * @param rawHtmlProcessor      sub-pipeline stage for {@code [HTML:]} blocks
-     * @param gameTokenProcessor    sub-pipeline stage for {@code [token]} badges
-     * @param markdownProcessor     sub-pipeline stage for standard Markdown
-     */
-    public EntityBlockProcessor(
-            BlockContentResolver resolver,
-            ConditionalBlockProcessor conditionalProcessor,
-            EntityReferenceProcessor entityProcessor,
-            RawHtmlProcessor rawHtmlProcessor,
-            GameTokenProcessor gameTokenProcessor,
-            MarkdownProcessor markdownProcessor) {
-        this.resolver = resolver;
-        this.conditionalProcessor = conditionalProcessor;
-        this.entityProcessor = entityProcessor;
-        this.rawHtmlProcessor = rawHtmlProcessor;
-        this.gameTokenProcessor = gameTokenProcessor;
-        this.markdownProcessor = markdownProcessor;
-    }
 
     /**
      * Replaces every {@code [BLOCK:area:slug]} token with a rendered entity info card.

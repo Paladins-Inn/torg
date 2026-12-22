@@ -20,6 +20,7 @@ public class BriefingNotFoundException extends RuntimeException {
      * @param faction the faction (tenant) named by the request; {@code null} if it names none.
      * @param id      the id of the briefing.
      */
+    // Explicit constructor: it computes the message and passes it to super(...), which Lombok cannot express.
     public BriefingNotFoundException(final String faction, final UUID id) {
         super("Briefing not found. faction=" + faction + ", briefing=" + id);
     }

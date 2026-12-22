@@ -25,6 +25,8 @@ include::attachment$bpmn/dcis/arbitration-workflow.bpmn[]
 xref:attachment$bpmn/dcis/arbitration-workflow.bpmn[BPMN Model]
 
 An eligible judge is assigned automatically; manual assignment remains Admin-only.
+When the preceding judge resigns the role `JUDGE`, the arbitration loses this judge and gets a new one by the same
+automatic assignment; if no judge is available, it has no judge, and its history records an error message.
 The preceding Judge concludes a case, while Admin deletion marks it as deleted.
 A challenge to a judge or blocklist entry creates another case without concluding the original arbitration.
 Non-interrupting events on both case-handling tasks show this separation.
@@ -90,6 +92,72 @@ include::attachment$bdd/dcis/arbitration-create.feature[lines=49..51,indent=0]
 [source,gherkin]
 ----
 include::attachment$bdd/dcis/arbitration-create.feature[lines=54..59,indent=0]
+----
+
+=== Assigning a preceding judge
+
+[quote]
+____
+As a party in the arbitration
+I want to have a judge assigned to the arbitration
+So the arbitration can move on.
+____
+
+xref:attachment$bdd/dcis/arbitration-assignement.feature[Feature File]
+
+A judge who resigns the role `JUDGE`, or loses it, presides over no arbitration anymore ({adr-056}).
+The automatic assignment gives each of these arbitrations a new preceding judge by the general rules: conflicting
+judges are left out, and the judge with the fewest active arbitrations wins.
+If no judge is available, the arbitration has no preceding judge, and its history records an error message.
+An admin then assigns a judge by hand.
+
+==== Assigning a preceding judge successfully
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/arbitration-assignement.feature[lines=7..14,indent=0]
+----
+
+==== Assigning a preceding judge with conflicts
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/arbitration-assignement.feature[lines=17..22,indent=0]
+----
+
+==== Assigning a preceding judge without permission
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/arbitration-assignement.feature[lines=25..28,indent=0]
+----
+
+==== Assigning a preceding judge when the system fails
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/arbitration-assignement.feature[lines=31..34,indent=0]
+----
+
+==== Automatic assignement of a judge when the arbitration is created
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/arbitration-assignement.feature[lines=37..40,indent=0]
+----
+
+==== Reassigning the arbitrations of a judge who resigns
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/arbitration-assignement.feature[lines=43..48,indent=0]
+----
+
+==== Reassigning the arbitrations of a resigning judge when no judge is available
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/arbitration-assignement.feature[lines=51..55,indent=0]
 ----
 
 === Deleting an arbitration

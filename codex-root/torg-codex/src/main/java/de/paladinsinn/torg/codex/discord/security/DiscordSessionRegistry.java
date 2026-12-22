@@ -27,6 +27,7 @@ public final class DiscordSessionRegistry {
      * @param timeToLive lifetime of a registration
      * @param ticker     time source of the cache
      */
+    // Explicit constructor: the session cache is built from the parameters, which are no fields.
     public DiscordSessionRegistry(final Duration timeToLive, final Ticker ticker) {
         this.sessions = Caffeine.newBuilder()
                 .expireAfterWrite(timeToLive)

@@ -12,8 +12,8 @@ import java.util.Set;
 /**
  * DCIS rules of a user profile (ADR-056): the name has 1 to {@value #NAME_MAX_LENGTH} characters, the optional email
  * address at most {@value #EMAIL_MAX_LENGTH}, the optional Discord ID at most {@value #DISCORD_ID_MAX_LENGTH}, a
- * profile never blocks itself, and a change of the roles never removes the base role {@link UserRole#BASE}. Validated
- * in the use case per constitution §I.
+ * profile never blocks itself, and a change of the roles names the new roles. No role is fixed: a change may remove
+ * every role, {@code HANDLER} included (ADR-056). Validated in the use case per constitution §I.
  *
  * @author klenkes74
  * @since 2.0.1
@@ -29,10 +29,14 @@ public final class UserProfilePolicy {
     public static final String BLACKLIST_SELF = "violation.blacklist-self";
     /** The blacklist names a profile that does not exist. */
     public static final String UNKNOWN_USER = "violation.unknown-user";
-    /** The change of the roles removes the base role. */
-    public static final String BASE_ROLE_REQUIRED = "violation.base-role-required";
     /** An admin removes the role {@code ADMIN} from their own profile and would lock the system out. */
     public static final String OWN_ADMIN_ROLE = "violation.own-admin-role";
+    /** The commander factions of a profile without the role {@code COMMANDER}. */
+    public static final String COMMANDER_ROLE_REQUIRED = "violation.commander-role-required";
+    /** The resignation names a role that nobody resigns: only {@code JUDGE} and {@code ORGA} are resigned. */
+    public static final String RESIGN_ROLE = "violation.resign-role";
+    /** The resignation names a role that the profile does not hold (args the role). */
+    public static final String ROLE_NOT_HELD = "violation.role-not-held";
 
     /**
      * @param profile the profile to check.
@@ -60,12 +64,12 @@ public final class UserProfilePolicy {
     }
 
     /**
-     * @param requested the roles a change asks for; {@code null} counts as no role.
-     * @return the violation if the base role is missing; empty otherwise.
+     * @param requested the roles a change asks for; an empty set removes every role.
+     * @return the violation {@link Violation#REQUIRED} if the change names no set of roles; empty otherwise.
      */
     public List<Violation> violationsOfRoles(final Set<UserRole> requested) {
-        if (requested == null || !requested.contains(UserRole.BASE)) {
-            return List.of(Violation.of("roles", BASE_ROLE_REQUIRED));
+        if (requested == null) {
+            return List.of(Violation.of("roles", Violation.REQUIRED));
         }
         return List.of();
     }

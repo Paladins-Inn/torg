@@ -49,7 +49,7 @@ class MetricsExportConfigurationTest {
                     assertThat(context.getEnvironment().getProperty(
                             "management.otlp.metrics.export.enabled", Boolean.class)).isFalse();
                     assertThat(context.getEnvironment().getProperty(
-                            "management.tracing.export.otlp.enabled", Boolean.class)).isFalse();
+                            "management.tracing.export.enabled", Boolean.class)).isFalse();
                     assertThat(context.getEnvironment().getProperty(
                             "management.logging.export.otlp.enabled", Boolean.class)).isFalse();
                 });

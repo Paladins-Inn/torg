@@ -4,12 +4,14 @@
 
 !{var t = view.frame().t();}
 @template.dcis.layout.page(frame = view.frame(), title = t.text("briefing.list.title"), content = @`
-    <div class="d-flex flex-wrap align-items-center gap-3 mb-4">
+    <div class="dcis-page-header d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
         <h1 class="h4 mb-0"><i class="bi bi-megaphone me-2" aria-hidden="true"></i>${t.text("briefing.list.heading")}</h1>
-        @if(view.canCreate())
-            <a class="btn btn-primary btn-sm" href="${view.frame().url("/briefings/new")}"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>${t.text("briefing.action.new")}</a>
-        @endif
-        <a class="btn btn-outline-secondary btn-sm" href="${view.frame().url("/briefings/calendar")}"><i class="bi bi-calendar3 me-1" aria-hidden="true"></i>${t.text("nav.briefings.calendar")}</a>
+        <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-outline-secondary" href="${view.frame().url("/briefings/calendar")}"><i class="bi bi-calendar3 me-1" aria-hidden="true"></i>${t.text("nav.briefings.calendar")}</a>
+            @if(view.canCreate())
+                <a class="btn btn-primary" href="${view.frame().url("/briefings/new")}"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>${t.text("briefing.action.new")}</a>
+            @endif
+        </div>
     </div>
 
     <form method="get" action="${view.frame().url("/briefings")}" class="d-flex flex-wrap gap-3 align-items-end mb-4">

@@ -382,8 +382,8 @@ include::image$bpmn/release-workflow/development-push.bpmn[]
 The developer works in the following steps:
 
 . Pull `main`.
-. Change the code, the tests, and the documentation. A change of `torg-codex` or `codex-data` also gets an entry in
-  the reader changelog `articles/changelog.md`.
+. Change the code, the tests, and the documentation. Write no changelog entry: release-please writes the changelogs
+  from the commit messages.
 . Build and test the affected aggregator locally, for example `codex-root` or `torg-data`. The full reactor build
   is not needed for every push.
 . Commit with a Conventional Commit message and a sign-off, and push to `main`.

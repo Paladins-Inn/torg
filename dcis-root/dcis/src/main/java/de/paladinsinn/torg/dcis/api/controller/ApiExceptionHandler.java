@@ -42,7 +42,8 @@ import java.util.Map;
 @RestControllerAdvice(assignableTypes = {OperativeApiController.class, OperativeHistoryApiController.class,
         CatalogReferenceApiController.class, FactionApiController.class,
         // The user profile resource (ADR-056).
-        UserProfileApiController.class, UserProfileHistoryApiController.class})
+        UserProfileApiController.class, UserProfileHistoryApiController.class,
+        UserProfileActivitiesApiController.class})
 @RequiredArgsConstructor
 public class ApiExceptionHandler {
     private final MessageLocalizer t;

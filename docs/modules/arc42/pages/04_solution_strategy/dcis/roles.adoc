@@ -103,6 +103,7 @@ a|
 * xref:attachment$bdd/dcis/user-profile-create.feature[Create User Profile]
 * xref:attachment$bdd/dcis/user-profile-view.feature[View User Profile]
 * xref:attachment$bdd/dcis/user-profile-edit.feature[Edit User Profile and Blacklist]
+* xref:attachment$bdd/dcis/profile-roles.feature[Set, Appoint, and Resign Roles]
 * xref:attachment$bdd/dcis/user-profile-delete.feature[Deactivate User Profile]
 * xref:attachment$bdd/dcis/user-profile-undelete.feature[Restore User Profile]
 
@@ -239,6 +240,7 @@ a|
 * xref:attachment$bdd/dcis/user-profile-create.feature[Create User Profile]
 * xref:attachment$bdd/dcis/user-profile-view.feature[View User Profile]
 * xref:attachment$bdd/dcis/user-profile-edit.feature[Edit User Profile and Blacklist]
+* xref:attachment$bdd/dcis/profile-roles.feature[Set, Appoint, and Resign Roles]
 * xref:attachment$bdd/dcis/user-profile-delete.feature[Deactivate User Profile]
 * xref:attachment$bdd/dcis/user-profile-undelete.feature[Restore User Profile]
 
@@ -528,6 +530,7 @@ a|
 * xref:attachment$bdd/dcis/user-profile-create.feature[Create User Profile]
 * xref:attachment$bdd/dcis/user-profile-view.feature[View User Profile]
 * xref:attachment$bdd/dcis/user-profile-edit.feature[Edit User Profile and Blacklist]
+* xref:attachment$bdd/dcis/profile-roles.feature[Set, Appoint, and Resign Roles]
 * xref:attachment$bdd/dcis/user-profile-delete.feature[Deactivate User Profile]
 * xref:attachment$bdd/dcis/user-profile-undelete.feature[Restore User Profile]
 * xref:attachment$bdd/dcis/user-profile-list.feature[List User Profiles and View Tiles]
@@ -558,6 +561,7 @@ a|
 * xref:attachment$bdd/dcis/user-profile-create.feature[Create User Profile]
 * xref:attachment$bdd/dcis/user-profile-view.feature[View User Profile]
 * xref:attachment$bdd/dcis/user-profile-edit.feature[Edit User Profile and Blacklist]
+* xref:attachment$bdd/dcis/profile-roles.feature[Set, Appoint, and Resign Roles]
 * xref:attachment$bdd/dcis/user-profile-delete.feature[Deactivate User Profile]
 * xref:attachment$bdd/dcis/user-profile-undelete.feature[Restore User Profile]
 * xref:attachment$bdd/dcis/user-profile-list.feature[List User Profiles and View Tiles]

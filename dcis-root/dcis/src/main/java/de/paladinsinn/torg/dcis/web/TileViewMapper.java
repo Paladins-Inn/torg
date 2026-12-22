@@ -74,7 +74,8 @@ public class TileViewMapper {
                 activity.success() == null ? null : t.label("success", activity.success().toLowerCase(Locale.ROOT)),
                 t.label("faction", activity.faction()),
                 activity.crossFaction(),
-                activity.deleted() != null);
+                activity.deleted() != null,
+                null);
     }
 
     /**

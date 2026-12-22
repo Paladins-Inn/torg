@@ -49,6 +49,7 @@ class UserRequestClassificationTest {
             "/notifications/stream,          BACKGROUND_CONTROL, notification",
             "/actuator/health,               EXCLUDED,           excluded",
             "/webjars/bootstrap.css,         EXCLUDED,           excluded",
+            "/torg/flags/de.svg,             EXCLUDED,           excluded",
             "/static/icons/move_fly.svg,     EXCLUDED,           excluded"
     })
     void classifiesEveryRouteCategory(final String path, final RequestTier tier, final String category) {

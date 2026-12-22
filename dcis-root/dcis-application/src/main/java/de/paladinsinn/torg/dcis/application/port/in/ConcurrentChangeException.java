@@ -30,6 +30,7 @@ public class ConcurrentChangeException extends RuntimeException {
      * @param expected the version the user opened.
      * @param actual   the version that is stored.
      */
+    // Explicit constructor: it computes the message and passes it to super(...), which Lombok cannot express.
     public ConcurrentChangeException(
             final HistoryOwnerType type, final UUID id, final Integer expected, final Integer actual) {
         super("The data object has been changed by another user. type=" + type + ", id=" + id

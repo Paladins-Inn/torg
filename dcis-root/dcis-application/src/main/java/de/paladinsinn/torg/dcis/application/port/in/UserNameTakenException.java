@@ -19,6 +19,7 @@ public class UserNameTakenException extends RuntimeException {
     /**
      * The message names no user: it ends up in logs (data protection concept).
      */
+    // Explicit constructor: it computes the message and passes it to super(...), which Lombok cannot express.
     public UserNameTakenException() {
         super("The user name of the login belongs to the profile of another identity.");
     }

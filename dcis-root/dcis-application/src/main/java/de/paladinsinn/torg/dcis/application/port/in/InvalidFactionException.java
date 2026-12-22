@@ -20,10 +20,12 @@ public class InvalidFactionException extends RuntimeException {
     /** The rule violations as translatable codes. */
     private final transient List<Violation> violationCodes;
 
+    // Explicit constructor: it computes the message and passes it to super(...), which Lombok cannot express.
     private InvalidFactionException(final List<Violation> codes) {
         this(codes.stream().map(Violation::message).toList(), codes);
     }
 
+    // Explicit constructor: it computes the message and passes it to super(...), which Lombok cannot express.
     private InvalidFactionException(final List<String> violations, final List<Violation> codes) {
         super("Data is invalid. errors=" + violations);
         this.violations = List.copyOf(violations);

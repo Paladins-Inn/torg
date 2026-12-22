@@ -27,6 +27,8 @@ import com.vladsch.flexmark.ext.tables.TableBlock;
 import com.vladsch.flexmark.ext.tables.TableRow;
 import com.vladsch.flexmark.ext.tables.TableSeparator;
 import com.vladsch.flexmark.util.ast.Node;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -38,6 +40,7 @@ import java.util.Locale;
  * supports, escapes every ASCII punctuation character of the text, so no text forms a mention, a link, or formatting,
  * and turns tables into code blocks.
  */
+@RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 public final class TextRenderer {
     private static final int MAX_HASH_HEADING_LEVEL = 3;
     private static final int CAPACITY_MARGIN = 16;
@@ -47,10 +50,6 @@ public final class TextRenderer {
     public static final TextRenderer DISCORD = new TextRenderer(true);
 
     private final boolean discord;
-
-    private TextRenderer(boolean discord) {
-        this.discord = discord;
-    }
 
     /** @return the rendered blocks in their order; empty blocks are left out */
     public List<String> blocks(List<Node> nodes) {
