@@ -38,7 +38,7 @@
     <core.version>1.0.1-SNAPSHOT</core.version>
     <!-- Version of codex-data-schema that the tests of codex-data use (ADR-047); release-please updates it with each
          release of codex-data-schema. -->
-    <codex-data-schema.version>1.5.2-SNAPSHOT</codex-data-schema.version>
+    <codex-data-schema.version>1.6.0</codex-data-schema.version>
   </properties>
 
   <!-- The versions of the modules of this component and of core-root come from their BOMs (ADR-048). -->
