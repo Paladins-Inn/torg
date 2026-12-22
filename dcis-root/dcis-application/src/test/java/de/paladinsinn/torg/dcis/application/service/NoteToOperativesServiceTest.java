@@ -15,6 +15,7 @@ import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedExcepti
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.in.UnknownFactionException;
 import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
+import de.paladinsinn.torg.dcis.application.port.out.ImageReferencePort;
 import de.paladinsinn.torg.dcis.application.port.out.NoteToOperativesPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePortraitPort;
@@ -100,6 +101,8 @@ class NoteToOperativesServiceTest {
     private HistoryPersistencePort historyPersistence;
     @Mock
     private OperativePortraitPort images;
+    @Mock
+    private ImageReferencePort references;
 
     private final Map<UUID, NoteToOperatives> noteStore = new HashMap<>();
     private final Map<UUID, Operative> operativeStore = new HashMap<>();
@@ -111,7 +114,7 @@ class NoteToOperativesServiceTest {
     void setUp() {
         history = ServiceFixtures.history(historyPersistence);
         service = new NoteToOperativesService(persistence, reports, operatives, CATALOG, new NoteToOperativesPolicy(),
-                history, CLOCK, images);
+                history, CLOCK, images, references);
         when(persistence.findById(any())).thenAnswer(call -> Optional.ofNullable(noteStore.get(call.getArgument(0))));
         when(persistence.save(any(), any())).thenAnswer(call -> call.getArgument(0));
         when(operatives.findByOwner(any(UUID.class))).thenAnswer(call -> operativeStore.values().stream()
@@ -127,21 +130,23 @@ class NoteToOperativesServiceTest {
         NoteToOperativesPolicy policy = new NoteToOperativesPolicy();
 
         assertThatNullPointerException().isThrownBy(() -> new NoteToOperativesService(
-                null, reports, operatives, CATALOG, policy, history, CLOCK, images));
+                null, reports, operatives, CATALOG, policy, history, CLOCK, images, references));
         assertThatNullPointerException().isThrownBy(() -> new NoteToOperativesService(
-                persistence, null, operatives, CATALOG, policy, history, CLOCK, images));
+                persistence, null, operatives, CATALOG, policy, history, CLOCK, images, references));
         assertThatNullPointerException().isThrownBy(() -> new NoteToOperativesService(
-                persistence, reports, null, CATALOG, policy, history, CLOCK, images));
+                persistence, reports, null, CATALOG, policy, history, CLOCK, images, references));
         assertThatNullPointerException().isThrownBy(() -> new NoteToOperativesService(
-                persistence, reports, operatives, null, policy, history, CLOCK, images));
+                persistence, reports, operatives, null, policy, history, CLOCK, images, references));
         assertThatNullPointerException().isThrownBy(() -> new NoteToOperativesService(
-                persistence, reports, operatives, CATALOG, null, history, CLOCK, images));
+                persistence, reports, operatives, CATALOG, null, history, CLOCK, images, references));
         assertThatNullPointerException().isThrownBy(() -> new NoteToOperativesService(
-                persistence, reports, operatives, CATALOG, policy, null, CLOCK, images));
+                persistence, reports, operatives, CATALOG, policy, null, CLOCK, images, references));
         assertThatNullPointerException().isThrownBy(() -> new NoteToOperativesService(
-                persistence, reports, operatives, CATALOG, policy, history, null, images));
+                persistence, reports, operatives, CATALOG, policy, history, null, images, references));
         assertThatNullPointerException().isThrownBy(() -> new NoteToOperativesService(
-                persistence, reports, operatives, CATALOG, policy, history, CLOCK, null));
+                persistence, reports, operatives, CATALOG, policy, history, CLOCK, null, references));
+        assertThatNullPointerException().isThrownBy(() -> new NoteToOperativesService(
+                persistence, reports, operatives, CATALOG, policy, history, CLOCK, images, null));
     }
 
     // ---- reading ----
@@ -482,6 +487,26 @@ class NoteToOperativesServiceTest {
         service.update(ALPHA, stored.getId(), note(EARLIER, ALPHA).toBuilder().version(null).imageUrl(upload).build(),
                 null, ORGA);
 
+        verify(images, never()).delete(any(), any());
+    }
+
+    @Test
+    void aNoteAttachesOnlyAnUploadOfTheCallerAndKeepsAnImageThatAnotherObjectUses() {
+        String own = "/images/00000000-0000-4000-8000-0000000000cc";
+        String foreign = "/images/00000000-0000-4000-8000-0000000000cd";
+        when(images.isUploadedBy(own, ORGA_ID)).thenReturn(true);
+        when(references.isReferenced(own)).thenReturn(true);
+        NoteToOperatives stored = stored(note(EARLIER, ALPHA));
+
+        assertThatThrownBy(() -> service.update(ALPHA, stored.getId(), note(EARLIER, ALPHA).toBuilder().version(null)
+                .imageUrl(foreign).build(), null, ORGA)).isInstanceOf(InvalidNoteToOperativesException.class);
+        assertThatThrownBy(() -> service.create(note(EARLIER, ALPHA).toBuilder().imageUrl(foreign).build(), null,
+                ORGA)).isInstanceOf(InvalidNoteToOperativesException.class);
+        NoteToOperatives attached = stored(service.update(ALPHA, stored.getId(), note(EARLIER, ALPHA).toBuilder()
+                .version(null).imageUrl(own).build(), null, ORGA));
+        service.update(ALPHA, attached.getId(), note(EARLIER, ALPHA).toBuilder().version(null).build(), null, ORGA);
+
+        assertThat(attached.getImageUrl()).isEqualTo(own);
         verify(images, never()).delete(any(), any());
     }
 

@@ -8,6 +8,7 @@ package de.paladinsinn.torg.dcis.api.configuration;
 import de.paladinsinn.torg.core.application.image.ImageAccessDeniedException;
 import de.paladinsinn.torg.core.application.image.ImageCaller;
 import de.paladinsinn.torg.core.application.image.ImageCommand;
+import de.paladinsinn.torg.core.application.image.ImageQuery;
 import de.paladinsinn.torg.core.application.image.ImageUrls;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePortraitPort;
 import de.paladinsinn.torg.dcis.application.port.out.UserProfilePersistencePort;
@@ -37,6 +38,16 @@ public class ImageBackedPortraitAdapter implements OperativePortraitPort {
     private final ImageCommand images;
     @NonNull
     private final UserProfilePersistencePort profiles;
+    @NonNull
+    private final ImageQuery query;
+
+    @Override
+    public boolean isUploadedBy(final String url, final UUID owner) {
+        Optional<String> userName = Optional.ofNullable(owner).flatMap(profiles::findById)
+                .map(UserProfile::getUserName);
+        return userName.isPresent() && ImageUrls.idOf(url).flatMap(query::findById)
+                .filter(image -> userName.get().equals(image.getOwner())).isPresent();
+    }
 
     @Override
     public void delete(final String url, final UUID owner) {

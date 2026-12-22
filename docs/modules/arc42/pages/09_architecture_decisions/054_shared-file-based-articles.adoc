@@ -91,10 +91,12 @@ drift apart, and so would the templates that show an article.
   hand. The application shows the page at `/articles/changelog` and links it in the footer. The text is English like
   the commit messages. A new application, such as Torgen, does the same. The build needs no copy step.
 . **One pager.** `torg-content` also ships the fragment `torg/paging/pager.jte`, with the same template source
-  and copy step as the article fragment. It is the Bootstrap pagination component: first, previous, a window of page
-  numbers on each side of the current page, next, last, the summary "Page x of y", `aria-label`, `aria-current`, and
-  optional HTMX attributes (target, swap, push URL). Its parameters use JDK types only, so every application can call
-  it. The DCIS uses it for all lists and tab fragments. The Torg Codex MAY adopt it in place of its own pager.
+  and copy step as the article fragment. It has the markup of the catalog pager of the Torg Codex: a summary, the
+  Bootstrap pagination component (first, previous, a window of page numbers, next, and last, with `aria-label` and
+  `aria-current`), and an optional page-size form. The texts, the URLs, the HTMX attributes (target, swap, and push
+  URL), and the page sizes are parameters of JDK types, so every application calls it with its own view model. The
+  page-size form shows only when the caller passes page sizes. Both applications use it: the Torg Codex for its catalog
+  tables, with its page-size selector, and the DCIS for all lists and tab fragments, with a fixed page size.
 . **Dependency rules.** `torg-content` MUST NOT depend on any `codex*` or `dcis-*` module. The applications MUST NOT
   copy the shared code or the shared template source; the build step above is no copy in the repository.
 
@@ -116,6 +118,9 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-22
+| The shared pager takes the markup of the catalog pager of the Torg Codex with an optional page-size form, and the
+Torg Codex uses it as well as the DCIS.
 | 2026-12-22
 | `torg-content` ships the shared pager fragment `torg/paging/pager.jte`.
 | 2026-12-22

@@ -15,6 +15,7 @@ import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedExcepti
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.in.UnknownFactionException;
 import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
+import de.paladinsinn.torg.dcis.application.port.out.ImageReferencePort;
 import de.paladinsinn.torg.dcis.application.port.out.MissionPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePortraitPort;
 import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
@@ -75,6 +76,8 @@ class MissionServiceTest {
     private HistoryPersistencePort historyPersistence;
     @Mock
     private OperativePortraitPort images;
+    @Mock
+    private ImageReferencePort references;
 
     private HistoryService history;
     private MissionService service;
@@ -82,7 +85,7 @@ class MissionServiceTest {
     @BeforeEach
     void setUp() {
         history = ServiceFixtures.history(historyPersistence);
-        service = new MissionService(persistence, CATALOG, new MissionPolicy(), history, CLOCK, images);
+        service = new MissionService(persistence, CATALOG, new MissionPolicy(), history, CLOCK, images, references);
         when(persistence.save(any(), any())).thenAnswer(invocation -> invocation.getArgument(0));
     }
 
@@ -91,17 +94,19 @@ class MissionServiceTest {
         MissionPolicy policy = new MissionPolicy();
 
         assertThatNullPointerException().isThrownBy(() -> new MissionService(
-                null, CATALOG, policy, history, CLOCK, images));
+                null, CATALOG, policy, history, CLOCK, images, references));
         assertThatNullPointerException().isThrownBy(() -> new MissionService(
-                persistence, null, policy, history, CLOCK, images));
+                persistence, null, policy, history, CLOCK, images, references));
         assertThatNullPointerException().isThrownBy(() -> new MissionService(
-                persistence, CATALOG, null, history, CLOCK, images));
+                persistence, CATALOG, null, history, CLOCK, images, references));
         assertThatNullPointerException().isThrownBy(() -> new MissionService(
-                persistence, CATALOG, policy, null, CLOCK, images));
+                persistence, CATALOG, policy, null, CLOCK, images, references));
         assertThatNullPointerException().isThrownBy(() -> new MissionService(
-                persistence, CATALOG, policy, history, null, images));
+                persistence, CATALOG, policy, history, null, images, references));
         assertThatNullPointerException().isThrownBy(() -> new MissionService(
-                persistence, CATALOG, policy, history, CLOCK, null));
+                persistence, CATALOG, policy, history, CLOCK, null, references));
+        assertThatNullPointerException().isThrownBy(() -> new MissionService(
+                persistence, CATALOG, policy, history, CLOCK, images, null));
     }
 
     // ---- reading ----
@@ -513,6 +518,30 @@ class MissionServiceTest {
                 .imageUrl("ftp://images.example.invalid/a.png").build(), null, ORGA))
                 .isInstanceOf(InvalidMissionException.class);
 
+        verify(images, never()).delete(any(), any());
+    }
+
+    @Test
+    void aMissionAttachesOnlyAnUploadOfTheCallerAndKeepsAnImageThatAnotherObjectUses() {
+        String own = "/images/00000000-0000-4000-8000-0000000000ca";
+        String foreign = "/images/00000000-0000-4000-8000-0000000000cb";
+        when(images.isUploadedBy(own, ORGA.profileId())).thenReturn(true);
+        when(references.isReferenced(own)).thenReturn(true);
+        Mission stored = stored(true, ALPHA);
+        known(stored);
+
+        assertThatThrownBy(() -> service.update(ALPHA, stored.getId(), valid().toBuilder().faction(ALPHA)
+                .imageUrl(foreign).build(), null, ORGA)).isInstanceOfSatisfying(InvalidMissionException.class,
+                invalid -> assertThat(invalid.violationCodes()).extracting(Violation::code)
+                        .containsExactly(Violation.IMAGE_FOREIGN));
+        assertThatThrownBy(() -> service.create(valid().toBuilder().faction(ALPHA).imageUrl(foreign).build(), null,
+                ORGA)).isInstanceOf(InvalidMissionException.class);
+        Mission attached = service.update(ALPHA, stored.getId(), valid().toBuilder().faction(ALPHA).imageUrl(own)
+                .build(), null, ORGA);
+        known(attached);
+        service.update(ALPHA, attached.getId(), valid().toBuilder().faction(ALPHA).build(), null, ORGA);
+
+        assertThat(attached.getImageUrl()).isEqualTo(own);
         verify(images, never()).delete(any(), any());
     }
 

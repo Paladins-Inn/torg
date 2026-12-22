@@ -15,4 +15,10 @@ import java.util.UUID;
  * Spring Data repository of the notes to operatives; the searches use {@link CampaignSpecifications}.
  */
 public interface NoteToOperativesRepository extends JpaRepository<NoteToOperatives, UUID>, JpaSpecificationExecutor<NoteToOperatives> {
+
+    /**
+     * @param url an image url.
+     * @return {@code true} if a stored entry, deleted or not, uses the url as its image (ADR-042).
+     */
+    boolean existsByImageUrl(String url);
 }

@@ -50,7 +50,9 @@ The note is visible to the handlers of the assigned factions, to commanders, and
 
 A note to operatives has an optional title image `imageUrl`, like the portrait of an operative ({adr-042}): an uploaded image
 `/images/<uuid>` or an external `https://` URL of at most 500 characters (violation `violation.image-url`). When a
-change replaces or removes an uploaded image, `NoteToOperativesService` deletes it on behalf of the user who makes the change, because a
+change attaches a new upload, it MUST be an image of the caller (violation `violation.image-foreign`). When a
+change replaces or removes an uploaded image, `NoteToOperativesService` deletes it only if no data object uses it anymore, and on
+behalf of the user who makes the change, because a
 note has no owner. The image function deletes only an image of that user, so a foreign image stays. A deletion
 keeps the image, because a deleted note can be restored.
 

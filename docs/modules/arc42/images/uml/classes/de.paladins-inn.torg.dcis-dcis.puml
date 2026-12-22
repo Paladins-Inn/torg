@@ -450,12 +450,13 @@ class CampaignConfiguration {
 	{method} +briefingService ( persistence : BriefingPersistencePort , missions : MissionPersistencePort , operatives : OperativePersistencePort , debriefs : DebriefPersistencePort , catalog : CatalogReferencePort , history : HistoryService , dcisClock : Clock ) : BriefingService
 	{method} +debriefPersistenceAdapter ( repository : DebriefRepository , mapper : DebriefEntityMapper , history : HistoryPersistencePort ) : JpaDebriefPersistenceAdapter
 	{method} +debriefService ( persistence : DebriefPersistencePort , briefings : BriefingPersistencePort , operatives : OperativePersistencePort , catalog : CatalogReferencePort , history : HistoryService , dcisClock : Clock ) : DebriefService
+	{method} +imageReferencePort ( operatives : OperativeRepository , missions : MissionRepository , reports : ReportRepository , notes : NoteToOperativesRepository ) : ImageReferencePort
 	{method} +missionPersistenceAdapter ( repository : MissionRepository , mapper : MissionEntityMapper , history : HistoryPersistencePort ) : JpaMissionPersistenceAdapter
-	{method} +missionService ( persistence : MissionPersistencePort , catalog : CatalogReferencePort , history : HistoryService , dcisClock : Clock , images : OperativePortraitPort ) : MissionService
+	{method} +missionService ( persistence : MissionPersistencePort , catalog : CatalogReferencePort , history : HistoryService , dcisClock : Clock , images : OperativePortraitPort , references : ImageReferencePort ) : MissionService
 	{method} +noteToOperativesPersistenceAdapter ( repository : NoteToOperativesRepository , mapper : NoteToOperativesEntityMapper , history : HistoryPersistencePort ) : JpaNoteToOperativesPersistenceAdapter
-	{method} +noteToOperativesService ( persistence : NoteToOperativesPersistencePort , reports : ReportPersistencePort , operatives : OperativePersistencePort , catalog : CatalogReferencePort , history : HistoryService , dcisClock : Clock , images : OperativePortraitPort ) : NoteToOperativesService
+	{method} +noteToOperativesService ( persistence : NoteToOperativesPersistencePort , reports : ReportPersistencePort , operatives : OperativePersistencePort , catalog : CatalogReferencePort , history : HistoryService , dcisClock : Clock , images : OperativePortraitPort , references : ImageReferencePort ) : NoteToOperativesService
 	{method} +reportPersistenceAdapter ( repository : ReportRepository , mapper : ReportEntityMapper , history : HistoryPersistencePort ) : JpaReportPersistenceAdapter
-	{method} +reportService ( persistence : ReportPersistencePort , notes : NoteToOperativesPersistencePort , operatives : OperativePersistencePort , catalog : CatalogReferencePort , history : HistoryService , dcisClock : Clock , images : OperativePortraitPort ) : ReportService
+	{method} +reportService ( persistence : ReportPersistencePort , notes : NoteToOperativesPersistencePort , operatives : OperativePersistencePort , catalog : CatalogReferencePort , history : HistoryService , dcisClock : Clock , images : OperativePortraitPort , references : ImageReferencePort ) : ReportService
 }
 
 
@@ -1470,7 +1471,9 @@ class ImageBackedPortraitAdapter {
 	{field} -images : ImageCommand
 	{field} {static} -log : Logger
 	{field} -profiles : UserProfilePersistencePort
+	{field} -query : ImageQuery
 	{method} +delete ( url : String , owner : UUID ) : void
+	{method} +isUploadedBy ( url : String , owner : UUID ) : boolean
 }
 
 
@@ -2073,7 +2076,7 @@ class OperativeConfiguration {
 	{method} +historyPersistenceAdapter ( repository : HistoryEntryRepository , mapper : HistoryEntryEntityMapper ) : JpaHistoryPersistenceAdapter
 	{method} +historyService ( history : HistoryPersistencePort , dcisClock : Clock ) : HistoryService
 	{method} +operativePersistenceAdapter ( repository : OperativeRepository , mapper : OperativeEntityMapper , history : HistoryPersistencePort ) : JpaOperativePersistenceAdapter
-	{method} +operativePortraitPort ( images : ImageCommand , profiles : UserProfilePersistencePort ) : OperativePortraitPort
+	{method} +operativePortraitPort ( images : ImageCommand , profiles : UserProfilePersistencePort , query : ImageQuery ) : OperativePortraitPort
 	{method} +operativeService ( persistence : OperativePersistencePort , catalog : CatalogReferencePort , portraits : OperativePortraitPort , history : HistoryService , dcisClock : Clock ) : OperativeService
 }
 

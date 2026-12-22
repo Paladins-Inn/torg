@@ -31,6 +31,7 @@ import de.paladinsinn.torg.dcis.application.port.in.UnknownFactionException;
 import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
 import de.paladinsinn.torg.dcis.application.port.out.NoteToOperativesPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePersistencePort;
+import de.paladinsinn.torg.dcis.application.port.out.ImageReferencePort;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePortraitPort;
 import de.paladinsinn.torg.dcis.application.port.out.ReportPersistencePort;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
@@ -85,6 +86,9 @@ public final class ReportService implements ReportQuery, ReportCommand {
     /** The stored images: a replaced uploaded title image is deleted (ADR-042). */
     @NonNull
     private final OperativePortraitPort images;
+    /** The data objects that use an image: a used image is never deleted (ADR-042). */
+    @NonNull
+    private final ImageReferencePort references;
 
     // ---- reading ----
 
@@ -241,7 +245,7 @@ public final class ReportService implements ReportQuery, ReportCommand {
         }
 
         Report toSave = report.asNew(caller.profileId(), clock);
-        validate(toSave, historyEntry, caller);
+        validate(toSave, historyEntry, caller, null);
         Report result = persistence.save(toSave,
                 history.entryFor(HistoryOwner.of(toSave), HistoryAction.CREATED, historyEntry, caller));
         log.info("Report created. report={}, faction={}, caller={}", result.getId(), result.getFaction(),
@@ -264,11 +268,13 @@ public final class ReportService implements ReportQuery, ReportCommand {
         }
 
         Report toSave = withTentativeMismatches(stored, stored.withDetailsOf(changes, clock));
-        validate(toSave, historyEntry, caller);
+        validate(toSave, historyEntry, caller, stored.getImageUrl());
         Report result = persistence.save(toSave,
                 history.entryFor(HistoryOwner.of(toSave), HistoryAction.MODIFIED, historyEntry, caller));
-        // The commander owns the report and its uploaded image, like the owner of an operative its portrait.
-        TitleImages.dropReplaced(images, stored.getImageUrl(), toSave.getImageUrl(), stored.getCommander());
+        // The image belongs to the commander or to the caller (checked when it was attached); it goes only if no data
+        // object uses it anymore, so the portrait or another title image of the commander is never deleted here.
+        TitleImages.dropReplaced(images, references, stored.getImageUrl(), toSave.getImageUrl(), stored.getCommander(),
+                caller.profileId());
         log.info("Report changed. report={}, caller={}", id, caller.logId());
         return result;
     }
@@ -511,8 +517,12 @@ public final class ReportService implements ReportQuery, ReportCommand {
         return operatives.findByIds(ids).stream().collect(Collectors.toMap(Operative::getId, Function.identity()));
     }
 
-    private void validate(final Report report, final String historyEntry, final OperativeCaller caller) {
+    private void validate(final Report report, final String historyEntry, final OperativeCaller caller,
+                          final String imageBefore) {
         List<Violation> violations = new ArrayList<>(policy.violationsOf(report));
+        // A newly attached upload belongs to the caller or to the commander of the report (ADR-042).
+        violations.addAll(TitleImages.violationsOfAttached(images, imageBefore, report.getImageUrl(),
+                caller.profileId(), report.getCommander()));
         String faction = report.getFaction();
         if (faction != null && !faction.isBlank() && !catalog.isKnownFaction(faction)) {
             violations.add(Violation.of("faction", Violation.UNKNOWN_FACTION, faction));

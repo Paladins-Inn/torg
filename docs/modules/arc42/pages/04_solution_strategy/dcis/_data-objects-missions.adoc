@@ -61,7 +61,9 @@ The URL MUST use `https` and has at most 500 characters.
 | Optional title image of the mission, like the portrait of an operative ({adr-042}).
 Either an uploaded image `/images/<uuid>` of the shared image function or an external `https://` URL, at most 500
 characters.
-When a change replaces or removes an uploaded image, the system deletes it on behalf of the user who changes the mission, because a mission has no owner.
+A change attaches only an uploaded image of the caller.
+When a change replaces or removes an uploaded image, the system deletes it on behalf of the user who changes the
+mission, because a mission has no owner, and only if no data object uses the image anymore.
 
 | SuccessCriteria | {mand}
 | Text

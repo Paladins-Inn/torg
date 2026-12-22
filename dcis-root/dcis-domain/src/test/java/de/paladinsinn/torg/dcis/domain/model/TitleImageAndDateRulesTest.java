@@ -44,6 +44,7 @@ class TitleImageAndDateRulesTest {
                 Violation.of("imageUrl", Violation.LENGTH, 0, ImageUrlPolicy.MAX_LENGTH),
                 Violation.of("imageUrl", Violation.IMAGE_URL));
         assertThat(Violation.of("imageUrl", Violation.IMAGE_URL).message()).contains("uploaded image");
+        assertThat(Violation.of("imageUrl", Violation.IMAGE_FOREIGN).message()).contains("another user");
     }
 
     @Test

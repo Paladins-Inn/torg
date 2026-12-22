@@ -21,7 +21,10 @@ At the bottom of the sidebar are two select boxes.
 
 * *Faction*: switches to the operatives of another faction. The list and the search refer to the selected faction. The
   DCIS remembers your choice for the session; the address does not contain the faction. A bookmark of one operative
-  always opens that operative. On a detail page the switch leads to the list of the other faction.
+  always opens that operative. The switch keeps you on the page you are on: a list, the calendar, a user profile, an
+  article, or a faction page. On the page of one operative, mission, briefing, debrief, report, or note to operatives,
+  and on the pages below it (for example *Edit*), the object belongs to the old faction. There the switch leads to the
+  list of that type in the new faction.
 * *Language*: English (UK), German, French or Spanish. The choice is remembered in a cookie (`TORG_LANG`) and survives a
   reload. Without a choice your browser language is used, otherwise English. Texts that are not translated into French
   or Spanish yet appear in English.

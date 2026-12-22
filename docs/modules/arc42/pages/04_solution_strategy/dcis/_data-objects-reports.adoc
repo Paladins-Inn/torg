@@ -53,7 +53,9 @@ The note MUST be visible to the commander.
 | Optional title image of the report, like the portrait of an operative ({adr-042}).
 Either an uploaded image `/images/<uuid>` of the shared image function or an external `https://` URL, at most 500
 characters.
-When a change replaces or removes an uploaded image, the system deletes it on behalf of its commander.
+A change attaches only an uploaded image of the caller or of the commander.
+When a change replaces or removes an uploaded image, the system deletes it on behalf of the commander and of the
+caller, and only if no data object uses the image anymore.
 
 | Team |
 | Set<OperativeReportDebrief>

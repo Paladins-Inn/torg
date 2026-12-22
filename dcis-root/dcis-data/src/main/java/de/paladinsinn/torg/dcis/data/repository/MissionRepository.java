@@ -15,4 +15,10 @@ import java.util.UUID;
  * Spring Data repository of the missions; the searches use {@link CampaignSpecifications}.
  */
 public interface MissionRepository extends JpaRepository<Mission, UUID>, JpaSpecificationExecutor<Mission> {
+
+    /**
+     * @param url an image url.
+     * @return {@code true} if a stored entry, deleted or not, uses the url as its image (ADR-042).
+     */
+    boolean existsByImageUrl(String url);
 }

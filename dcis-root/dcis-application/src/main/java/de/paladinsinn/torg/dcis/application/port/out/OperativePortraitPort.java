@@ -23,4 +23,15 @@ public interface OperativePortraitPort {
      *              object of the organisation, whose uploaded image belongs to nobody and is never deleted.
      */
     void delete(String url, UUID owner);
+
+    /**
+     * Tells whether an uploaded image belongs to a user profile, so that a data object attaches only an image of the
+     * caller or of the owner of the object (ADR-042).
+     *
+     * @param url   the image url.
+     * @param owner the id of a user profile; {@code null} owns nothing.
+     * @return {@code true} if the url is an uploaded image ({@code /images/<uuid>}) that exists and that the user of
+     *         the profile uploaded; {@code false} otherwise, also for an external url.
+     */
+    boolean isUploadedBy(String url, UUID owner);
 }

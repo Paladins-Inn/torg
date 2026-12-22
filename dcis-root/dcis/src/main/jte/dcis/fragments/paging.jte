@@ -13,10 +13,13 @@
 @template.torg.paging.pager(page = paging.page(), pages = paging.pages(), links = paging.links(),
     firstUrl = paging.firstUrl(), previousUrl = paging.previousUrl(), nextUrl = paging.nextUrl(),
     lastUrl = paging.lastUrl(),
+    summary = @`${t.text("list.page-of", paging.page(), paging.pages())}`,
+    navigation = paging.pages() > 1,
     label = label != null ? label : t.text("list.paging"),
     firstLabel = t.text("list.first"),
     previousLabel = previousLabel != null ? previousLabel : t.text("list.previous"),
     nextLabel = nextLabel != null ? nextLabel : t.text("list.next"),
     lastLabel = t.text("list.last"),
-    summary = t.text("list.page-of", paging.page(), paging.pages()),
-    hxTarget = hxTarget, hxPushUrl = hxPushUrl)
+    pageLabel = t.text("list.page-of", "{0}", "{1}"),
+    hxTarget = hxTarget, hxSwap = hxTarget != null ? "outerHTML" : null, hxPushUrl = hxPushUrl,
+    cssClass = "torg-pager d-flex flex-wrap justify-content-between align-items-center gap-2 mt-4")

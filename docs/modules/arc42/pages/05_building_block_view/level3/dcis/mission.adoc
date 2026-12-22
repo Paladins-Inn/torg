@@ -60,7 +60,9 @@ The following blocks implement the mission ({adr-043}, {adr-053}). Briefings are
 
 A mission has an optional title image `imageUrl`, like the portrait of an operative ({adr-042}): an uploaded image
 `/images/<uuid>` or an external `https://` URL of at most 500 characters (violation `violation.image-url`). When a
-change replaces or removes an uploaded image, `MissionService` deletes it on behalf of the user who makes the change, because a
+change attaches a new upload, it MUST be an image of the caller (violation `violation.image-foreign`). When a
+change replaces or removes an uploaded image, `MissionService` deletes it only if no data object uses it anymore, and on
+behalf of the user who makes the change, because a
 mission has no owner. The image function deletes only an image of that user, so a foreign image stays. A deletion
 keeps the image, because a deleted mission can be restored.
 

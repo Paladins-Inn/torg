@@ -84,7 +84,8 @@ public class OperativePagesController {
      * @param returnTo the page that the select box was used on; the user stays on it. Only a path of this application
      *                 counts, otherwise the list of the operatives is shown.
      * @param request  the request.
-     * @return a redirect to the page the user came from, which now shows the chosen faction.
+     * @return a redirect to the page the user came from, which now shows the chosen faction; for the page of one object
+     *         of the old faction, a redirect to the list of its type.
      * @throws RejectedFormException if a browser sent the request on behalf of another site.
      */
     @PostMapping("/faction")
@@ -97,7 +98,8 @@ public class OperativePagesController {
             throw new RejectedFormException(RejectedFormException.Reason.CROSS_SITE);
         }
         selection.select(request, faction);
-        return redirect(request, PageSupport.localPath(request, returnTo, LIST));
+        // The page of one object of the old faction would answer 404 now, so it gives way to the list of its type.
+        return redirect(request, FactionSwitchTargets.targetOf(PageSupport.localPath(request, returnTo, LIST)));
     }
 
     /**

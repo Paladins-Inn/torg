@@ -24,6 +24,7 @@ import de.paladinsinn.torg.dcis.application.port.in.UnknownFactionException;
 import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
 import de.paladinsinn.torg.dcis.application.port.out.NoteToOperativesPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePersistencePort;
+import de.paladinsinn.torg.dcis.application.port.out.ImageReferencePort;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePortraitPort;
 import de.paladinsinn.torg.dcis.application.port.out.ReportPersistencePort;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
@@ -74,6 +75,9 @@ public final class NoteToOperativesService implements NoteToOperativesQuery, Not
     /** The stored images: a replaced uploaded title image is deleted (ADR-042). */
     @NonNull
     private final OperativePortraitPort images;
+    /** The data objects that use an image: a used image is never deleted (ADR-042). */
+    @NonNull
+    private final ImageReferencePort references;
 
     // ---- reading ----
 
@@ -166,7 +170,8 @@ public final class NoteToOperativesService implements NoteToOperativesQuery, Not
         log.debug("Creating note. caller={}", caller.logId());
         authorize(note.getId(), caller);
         NoteToOperatives toSave = note.asNew(clock);
-        validate(toSave, historyEntry);
+        validate(toSave, historyEntry, TitleImages.violationsOfAttached(images, null, toSave.getImageUrl(),
+                caller.profileId()));
         NoteToOperatives result = persistence.save(toSave,
                 history.entryFor(HistoryOwner.of(toSave), HistoryAction.CREATED, historyEntry, caller));
         log.info("Note created. note={}, caller={}", result.getId(), caller.logId());
@@ -188,11 +193,12 @@ public final class NoteToOperativesService implements NoteToOperativesQuery, Not
         }
 
         NoteToOperatives toSave = stored.withDetailsOf(changes, clock).withFactions(changes.getFactions(), clock);
-        validate(toSave, historyEntry);
+        validate(toSave, historyEntry, TitleImages.violationsOfAttached(images, stored.getImageUrl(),
+                toSave.getImageUrl(), caller.profileId()));
         NoteToOperatives result = persistence.save(toSave,
                 history.entryFor(HistoryOwner.of(toSave), HistoryAction.MODIFIED, historyEntry, caller));
         // A note has no owner: the image is deleted on behalf of the caller, so only an own upload goes.
-        TitleImages.dropReplaced(images, stored.getImageUrl(), toSave.getImageUrl(), caller.profileId());
+        TitleImages.dropReplaced(images, references, stored.getImageUrl(), toSave.getImageUrl(), caller.profileId());
         log.info("Note changed. note={}, caller={}", id, caller.logId());
         return result;
     }
@@ -206,7 +212,7 @@ public final class NoteToOperativesService implements NoteToOperativesQuery, Not
         Set<String> assigned = new LinkedHashSet<>(stored.getFactions());
         assigned.addAll(factions);
         NoteToOperatives toSave = stored.withFactions(assigned, clock);
-        validate(toSave, null);
+        validate(toSave, null, List.of());
         NoteToOperatives result = persistence.save(toSave,
                 history.entryFor(HistoryOwner.of(toSave), HistoryAction.MODIFIED, null, caller));
         log.info("Note assigned to factions. note={}, factions={}, caller={}", id, result.getFactions(),
@@ -287,8 +293,10 @@ public final class NoteToOperativesService implements NoteToOperativesQuery, Not
         return new NoteToOperativesNotFoundException(requestedFaction, id);
     }
 
-    private void validate(final NoteToOperatives note, final String historyEntry) {
+    private void validate(final NoteToOperatives note, final String historyEntry,
+                          final List<Violation> imageViolations) {
         List<Violation> violations = new ArrayList<>(policy.violationsOf(note));
+        violations.addAll(imageViolations);
         note.getFactions().stream()
                 .filter(faction -> !catalog.isKnownFaction(faction))
                 .sorted()

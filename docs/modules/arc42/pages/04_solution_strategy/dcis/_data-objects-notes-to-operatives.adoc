@@ -62,7 +62,9 @@ A report answers only a note that is active on the day of the report; without a 
 | Optional title image of the note to operatives, like the portrait of an operative ({adr-042}).
 Either an uploaded image `/images/<uuid>` of the shared image function or an external `https://` URL, at most 500
 characters.
-When a change replaces or removes an uploaded image, the system deletes it on behalf of the user who changes the note, because a note has no owner.
+A change attaches only an uploaded image of the caller.
+When a change replaces or removes an uploaded image, the system deletes it on behalf of the user who changes the note,
+because a note has no owner, and only if no data object uses the image anymore.
 
 | Reports |
 | Set<Report>

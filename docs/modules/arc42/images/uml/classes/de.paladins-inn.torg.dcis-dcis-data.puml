@@ -283,6 +283,11 @@ class JpaHistoryPersistenceAdapter {
 }
 
 
+class JpaImageReferenceAdapter {
+	{method} +isReferenced ( url : String ) : boolean
+}
+
+
 class JpaMissionPersistenceAdapter {
 	{field} {static} -LATEST_START : Sort
 	{field} -history : HistoryPersistencePort
@@ -383,6 +388,7 @@ class MissionEntityMapperImpl {
 
 
 interface MissionRepository {
+	{method}  {abstract} +existsByImageUrl ( url : String ) : boolean
 }
 
 
@@ -417,6 +423,7 @@ class NoteToOperativesEntityMapperImpl {
 
 
 interface NoteToOperativesRepository {
+	{method}  {abstract} +existsByImageUrl ( url : String ) : boolean
 }
 
 
@@ -466,6 +473,7 @@ class OperativeEntityMapperImpl {
 
 interface OperativeRepository {
 	{method}  {abstract} +countByFactionSlugAndDeletedIsNull ( factionSlug : String ) : long
+	{method}  {abstract} +existsByPortraitUrl ( url : String ) : boolean
 	{method}  {abstract} +findByFactionSlugAndOwnerAndDeletedIsNull ( factionSlug : String , owner : UUID , pageable : Pageable ) : Page
 	{method}  {abstract} +findByOwner ( owner : UUID ) : List
 	{method}  {abstract} +findByOwner ( owner : UUID , pageable : Pageable ) : Page
@@ -535,6 +543,7 @@ class ReportParticipant {
 
 
 interface ReportRepository {
+	{method}  {abstract} +existsByImageUrl ( url : String ) : boolean
 }
 
 
@@ -605,6 +614,10 @@ JpaFactionPersistenceAdapter *--  FactionRepository : repository
 JpaFactionPersistenceAdapter *--  OperativeRepository : operatives
 JpaHistoryPersistenceAdapter *--  HistoryEntryEntityMapper : mapper
 JpaHistoryPersistenceAdapter *--  HistoryEntryRepository : repository
+JpaImageReferenceAdapter *--  MissionRepository : missions
+JpaImageReferenceAdapter *--  NoteToOperativesRepository : notes
+JpaImageReferenceAdapter *--  OperativeRepository : operatives
+JpaImageReferenceAdapter *--  ReportRepository : reports
 JpaMissionPersistenceAdapter *--  MissionEntityMapper : mapper
 JpaMissionPersistenceAdapter *--  MissionRepository : repository
 JpaNoteToOperativesPersistenceAdapter *--  NoteToOperativesEntityMapper : mapper

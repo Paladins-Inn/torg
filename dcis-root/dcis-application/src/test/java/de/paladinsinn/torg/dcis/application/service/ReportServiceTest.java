@@ -21,6 +21,7 @@ import de.paladinsinn.torg.dcis.application.port.in.ReportFilter;
 import de.paladinsinn.torg.dcis.application.port.in.ReportNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.UnknownFactionException;
 import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
+import de.paladinsinn.torg.dcis.application.port.out.ImageReferencePort;
 import de.paladinsinn.torg.dcis.application.port.out.NoteToOperativesPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePortraitPort;
@@ -107,6 +108,8 @@ class ReportServiceTest {
     private HistoryPersistencePort historyPersistence;
     @Mock
     private OperativePortraitPort images;
+    @Mock
+    private ImageReferencePort references;
 
     private final Map<UUID, Report> reportStore = new HashMap<>();
     private final Map<UUID, NoteToOperatives> noteStore = new HashMap<>();
@@ -128,7 +131,7 @@ class ReportServiceTest {
     void setUp() {
         history = ServiceFixtures.history(historyPersistence);
         service = new ReportService(persistence, notes, operatives, CATALOG, new ReportPolicy(), history, CLOCK,
-                images);
+                images, references);
         when(persistence.findById(any())).thenAnswer(call -> Optional.ofNullable(reportStore.get(call.getArgument(0))));
         when(persistence.save(any(), any())).thenAnswer(call -> call.getArgument(0));
         when(notes.findById(any())).thenAnswer(call -> Optional.ofNullable(noteStore.get(call.getArgument(0))));
@@ -150,21 +153,23 @@ class ReportServiceTest {
         ReportPolicy policy = new ReportPolicy();
 
         assertThatNullPointerException().isThrownBy(() -> new ReportService(
-                null, notes, operatives, CATALOG, policy, history, CLOCK, images));
+                null, notes, operatives, CATALOG, policy, history, CLOCK, images, references));
         assertThatNullPointerException().isThrownBy(() -> new ReportService(
-                persistence, null, operatives, CATALOG, policy, history, CLOCK, images));
+                persistence, null, operatives, CATALOG, policy, history, CLOCK, images, references));
         assertThatNullPointerException().isThrownBy(() -> new ReportService(
-                persistence, notes, null, CATALOG, policy, history, CLOCK, images));
+                persistence, notes, null, CATALOG, policy, history, CLOCK, images, references));
         assertThatNullPointerException().isThrownBy(() -> new ReportService(
-                persistence, notes, operatives, null, policy, history, CLOCK, images));
+                persistence, notes, operatives, null, policy, history, CLOCK, images, references));
         assertThatNullPointerException().isThrownBy(() -> new ReportService(
-                persistence, notes, operatives, CATALOG, null, history, CLOCK, images));
+                persistence, notes, operatives, CATALOG, null, history, CLOCK, images, references));
         assertThatNullPointerException().isThrownBy(() -> new ReportService(
-                persistence, notes, operatives, CATALOG, policy, null, CLOCK, images));
+                persistence, notes, operatives, CATALOG, policy, null, CLOCK, images, references));
         assertThatNullPointerException().isThrownBy(() -> new ReportService(
-                persistence, notes, operatives, CATALOG, policy, history, null, images));
+                persistence, notes, operatives, CATALOG, policy, history, null, images, references));
         assertThatNullPointerException().isThrownBy(() -> new ReportService(
-                persistence, notes, operatives, CATALOG, policy, history, CLOCK, null));
+                persistence, notes, operatives, CATALOG, policy, history, CLOCK, null, references));
+        assertThatNullPointerException().isThrownBy(() -> new ReportService(
+                persistence, notes, operatives, CATALOG, policy, history, CLOCK, images, null));
     }
 
     // ---- reading ----
@@ -593,6 +598,52 @@ class ReportServiceTest {
         service.update(ALPHA, withoutImage.getId(), report().toBuilder().version(null).build(), null, COMMANDER);
 
         verify(images, never()).delete(any(), any());
+    }
+
+    @Test
+    void anOrgaAttachesThePortraitOfTheCommanderButReplacingItNeverDeletesThePortrait() {
+        // The attack of the review: the orga attaches another image of the commander, for example a portrait, and
+        // replaces it again. The image belongs to the commander, but an operative still uses it, so it stays.
+        String portrait = "/images/00000000-0000-4000-8000-0000000000c7";
+        when(images.isUploadedBy(portrait, COMMANDER_ID)).thenReturn(true);
+        when(references.isReferenced(portrait)).thenReturn(true);
+        Report stored = stored(report());
+
+        Report attached = service.update(ALPHA, stored.getId(), report().toBuilder().version(null).imageUrl(portrait)
+                .build(), null, ORGA);
+        stored(attached);
+        service.update(ALPHA, attached.getId(), report().toBuilder().version(null)
+                .imageUrl("https://images.example.invalid/new.png").build(), null, ORGA);
+
+        assertThat(attached.getImageUrl()).isEqualTo(portrait);
+        verify(images, never()).delete(any(), any());
+    }
+
+    @Test
+    void anUploadOfAThirdUserIsNeverAttachedToAReport() {
+        String foreign = "/images/00000000-0000-4000-8000-0000000000c8";
+        Report stored = stored(report());
+
+        assertThat(violations(() -> service.update(ALPHA, stored.getId(), report().toBuilder().version(null)
+                .imageUrl(foreign).build(), null, ORGA))).containsExactly(tuple("imageUrl", Violation.IMAGE_FOREIGN));
+        assertThat(violations(() -> service.create(report().toBuilder().imageUrl(foreign).build(), null,
+                COMMANDER))).containsExactly(tuple("imageUrl", Violation.IMAGE_FOREIGN));
+        verify(persistence, never()).save(any(), any());
+    }
+
+    @Test
+    void anUnusedUploadOfTheCallerOrTheCommanderIsDeletedOnBehalfOfBoth() {
+        String upload = "/images/00000000-0000-4000-8000-0000000000c9";
+        when(images.isUploadedBy(upload, ORGA.profileId())).thenReturn(true);
+        Report stored = stored(report());
+
+        Report attached = service.update(ALPHA, stored.getId(), report().toBuilder().version(null).imageUrl(upload)
+                .build(), null, ORGA);
+        stored(attached);
+        service.update(ALPHA, attached.getId(), report().toBuilder().version(null).build(), null, ORGA);
+
+        verify(images).delete(upload, COMMANDER_ID);
+        verify(images).delete(upload, ORGA.profileId());
     }
 
     @Test

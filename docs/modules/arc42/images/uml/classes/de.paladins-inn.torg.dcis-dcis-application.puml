@@ -468,6 +468,11 @@ class IdentityProviderUnavailableException {
 }
 
 
+interface ImageReferencePort {
+	{method}  {abstract} +isReferenced ( url : String ) : boolean
+}
+
+
 class InvalidBriefingException {
 	{field} {static} -serialVersionUID : long
 }
@@ -620,7 +625,7 @@ class MissionService {
 	{method} +selectableForBriefing ( faction : String , date : OffsetDateTime , caller : OperativeCaller ) : List
 	{method} -stored ( requestedFaction : String , id : UUID ) : Optional
 	{method} +update ( requestedFaction : String , id : UUID , changes : Mission , historyEntry : String , caller : OperativeCaller ) : Mission
-	{method} -validate ( mission : Mission , historyEntry : String ) : void
+	{method} -validate ( mission : Mission , historyEntry : String , imageViolations : List ) : void
 }
 
 
@@ -694,7 +699,7 @@ class NoteToOperativesService {
 	{method} +selectableForReport ( faction : String , date : OffsetDateTime , caller : OperativeCaller ) : List
 	{method} -stored ( requestedFaction : String , id : UUID ) : Optional
 	{method} +update ( requestedFaction : String , id : UUID , changes : NoteToOperatives , historyEntry : String , caller : OperativeCaller ) : NoteToOperatives
-	{method} -validate ( note : NoteToOperatives , historyEntry : String ) : void
+	{method} -validate ( note : NoteToOperatives , historyEntry : String , imageViolations : List ) : void
 	{method}  {static} ~visible ( note : NoteToOperatives , caller : OperativeCaller , operatives : OperativePersistencePort , clock : Clock ) : Optional
 	{method}  {static} -withVisibleInternalNote ( note : NoteToOperatives , caller : OperativeCaller ) : NoteToOperatives
 }
@@ -819,6 +824,7 @@ interface OperativePersistencePort {
 
 interface OperativePortraitPort {
 	{method}  {abstract} +delete ( url : String , owner : UUID ) : void
+	{method}  {abstract} +isUploadedBy ( url : String , owner : UUID ) : boolean
 }
 
 
@@ -1092,7 +1098,7 @@ class ReportService {
 	{method} -stored ( requestedFaction : String , id : UUID ) : Optional
 	{method} +unregister ( requestedFaction : String , report : UUID , operative : UUID , caller : OperativeCaller ) : Report
 	{method} +update ( requestedFaction : String , id : UUID , changes : Report , historyEntry : String , caller : OperativeCaller ) : Report
-	{method} -validate ( report : Report , historyEntry : String , caller : OperativeCaller ) : void
+	{method} -validate ( report : Report , historyEntry : String , caller : OperativeCaller , imageBefore : String ) : void
 	{method} -withTentativeMismatches ( stored : Report , changed : Report ) : Report
 }
 
@@ -1358,12 +1364,14 @@ InvalidReportException --|>  InvalidDataException
 InvalidUserProfileException --|>  InvalidDataException
 MissionService *--  CatalogReferencePort : catalog
 MissionService *--  HistoryService : history
+MissionService *--  ImageReferencePort : references
 MissionService *--  MissionPersistencePort : persistence
 MissionService *--  OperativePortraitPort : images
 MissionService ..|>  MissionCommand
 MissionService ..|>  MissionQuery
 NoteToOperativesService *--  CatalogReferencePort : catalog
 NoteToOperativesService *--  HistoryService : history
+NoteToOperativesService *--  ImageReferencePort : references
 NoteToOperativesService *--  NoteToOperativesPersistencePort : persistence
 NoteToOperativesService *--  OperativePersistencePort : operatives
 NoteToOperativesService *--  OperativePortraitPort : images
@@ -1381,6 +1389,7 @@ RegistrationView *--  ActivityType : type
 RegistrationView *--  ProfileName : commander
 ReportService *--  CatalogReferencePort : catalog
 ReportService *--  HistoryService : history
+ReportService *--  ImageReferencePort : references
 ReportService *--  NoteToOperativesPersistencePort : notes
 ReportService *--  OperativePersistencePort : operatives
 ReportService *--  OperativePortraitPort : images

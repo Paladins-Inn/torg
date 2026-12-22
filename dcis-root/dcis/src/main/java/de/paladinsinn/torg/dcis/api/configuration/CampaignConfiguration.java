@@ -11,6 +11,7 @@ import de.paladinsinn.torg.dcis.application.port.out.BriefingPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
 import de.paladinsinn.torg.dcis.application.port.out.DebriefPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
+import de.paladinsinn.torg.dcis.application.port.out.ImageReferencePort;
 import de.paladinsinn.torg.dcis.application.port.out.MissionPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.NoteToOperativesPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePersistencePort;
@@ -26,6 +27,7 @@ import de.paladinsinn.torg.dcis.application.service.NoteToOperativesService;
 import de.paladinsinn.torg.dcis.application.service.ReportService;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaBriefingPersistenceAdapter;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaDebriefPersistenceAdapter;
+import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaImageReferenceAdapter;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaMissionPersistenceAdapter;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaNoteToOperativesPersistenceAdapter;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaReportPersistenceAdapter;
@@ -38,6 +40,7 @@ import de.paladinsinn.torg.dcis.data.repository.BriefingRepository;
 import de.paladinsinn.torg.dcis.data.repository.DebriefRepository;
 import de.paladinsinn.torg.dcis.data.repository.MissionRepository;
 import de.paladinsinn.torg.dcis.data.repository.NoteToOperativesRepository;
+import de.paladinsinn.torg.dcis.data.repository.OperativeRepository;
 import de.paladinsinn.torg.dcis.data.repository.ReportRepository;
 import de.paladinsinn.torg.dcis.domain.model.BriefingPolicy;
 import de.paladinsinn.torg.dcis.domain.model.DebriefPolicy;
@@ -133,11 +136,28 @@ public class CampaignConfiguration {
     }
 
     /**
+     * @param operatives the repository of the operatives.
+     * @param missions   the repository of the missions.
+     * @param reports    the repository of the reports.
+     * @param notes      the repository of the notes to operatives.
+     * @return the adapter that tells which data objects use an image (ADR-042).
+     */
+    @Bean
+    public ImageReferencePort imageReferencePort(
+            final OperativeRepository operatives,
+            final MissionRepository missions,
+            final ReportRepository reports,
+            final NoteToOperativesRepository notes) {
+        return new JpaImageReferenceAdapter(operatives, missions, reports, notes);
+    }
+
+    /**
      * @param persistence the persistence of the missions.
      * @param catalog     the known factions.
      * @param history     the history use cases.
      * @param dcisClock   the clock.
      * @param images      the stored images, for the title images (ADR-042).
+     * @param references  the data objects that use an image, so that a used image is never deleted (ADR-042).
      * @return the mission use cases ({@code MissionQuery}, {@code MissionCommand}).
      */
     @Bean
@@ -146,8 +166,9 @@ public class CampaignConfiguration {
             final CatalogReferencePort catalog,
             final HistoryService history,
             final Clock dcisClock,
-            final OperativePortraitPort images) {
-        return new MissionService(persistence, catalog, new MissionPolicy(), history, dcisClock, images);
+            final OperativePortraitPort images,
+            final ImageReferencePort references) {
+        return new MissionService(persistence, catalog, new MissionPolicy(), history, dcisClock, images, references);
     }
 
     /**
@@ -202,6 +223,7 @@ public class CampaignConfiguration {
      * @param history     the history use cases.
      * @param dcisClock   the clock.
      * @param images      the stored images, for the title images (ADR-042).
+     * @param references  the data objects that use an image, so that a used image is never deleted (ADR-042).
      * @return the report use cases ({@code ReportQuery}, {@code ReportCommand}).
      */
     @Bean
@@ -212,9 +234,10 @@ public class CampaignConfiguration {
             final CatalogReferencePort catalog,
             final HistoryService history,
             final Clock dcisClock,
-            final OperativePortraitPort images) {
+            final OperativePortraitPort images,
+            final ImageReferencePort references) {
         return new ReportService(persistence, notes, operatives, catalog, new ReportPolicy(), history, dcisClock,
-                images);
+                images, references);
     }
 
     /**
@@ -225,6 +248,7 @@ public class CampaignConfiguration {
      * @param history     the history use cases.
      * @param dcisClock   the clock.
      * @param images      the stored images, for the title images (ADR-042).
+     * @param references  the data objects that use an image, so that a used image is never deleted (ADR-042).
      * @return the use cases of the notes to operatives ({@code NoteToOperativesQuery},
      *         {@code NoteToOperativesCommand}).
      */
@@ -236,9 +260,10 @@ public class CampaignConfiguration {
             final CatalogReferencePort catalog,
             final HistoryService history,
             final Clock dcisClock,
-            final OperativePortraitPort images) {
+            final OperativePortraitPort images,
+            final ImageReferencePort references) {
         return new NoteToOperativesService(persistence, reports, operatives, catalog, new NoteToOperativesPolicy(),
-                history, dcisClock, images);
+                history, dcisClock, images, references);
     }
 
     /**

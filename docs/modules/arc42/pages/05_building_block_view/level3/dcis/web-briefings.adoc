@@ -78,8 +78,17 @@ external `https://` URL, a check box to remove the image, hint, and field error.
 All lists and tab fragments use one pager, the fragment `torg/paging/pager.jte` of `torg-content` ({adr-054}). It is
 the Bootstrap pagination component with the look of the catalog pager of the Torg Codex: first, previous, a window of
 two page numbers on each side, next, last, the summary "Page x of y", `aria-label`, `aria-current="page"`, and optional
-HTMX attributes (target, swap, push URL). Its parameters are JDK types only. The month navigation of the briefing
-calendar is no pager.
+HTMX attributes (target, swap, push URL). Its parameters are JDK types only. The Torg Codex uses the same fragment for
+its catalog tables, with a page-size form; the DCIS lists have a fixed page size and pass no page sizes. The month
+navigation of the briefing calendar is no pager.
+
+=== Faction Switch
+
+The faction select of the sidebar sends the current page as `returnTo`. `FactionSwitchTargets` keeps that page, unless it
+shows one object of a faction or a page below it (`/operative/<id>`, `/missions/<id>`, `/briefings/<id>`,
+`/debriefs/<id>`, `/reports/<id>`, `/notes-to-operatives/<id>`, each with its sub pages). Such an object belongs to the
+old faction, so the switch leads to the list of its type instead. Lists, the calendar, the create forms, user profiles,
+articles, and faction pages stay.
 
 === Create Buttons
 

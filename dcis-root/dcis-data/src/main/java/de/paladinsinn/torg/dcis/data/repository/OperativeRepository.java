@@ -44,4 +44,10 @@ public interface OperativeRepository extends JpaRepository<Operative, UUID>, Jpa
      * @return the number of operatives of the faction that are not retired.
      */
     long countByFactionSlugAndDeletedIsNull(String factionSlug);
+
+    /**
+     * @param url an image url.
+     * @return {@code true} if a stored entry, deleted or not, uses the url as its image (ADR-042).
+     */
+    boolean existsByPortraitUrl(String url);
 }

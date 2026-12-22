@@ -49,7 +49,10 @@ chosen while it is offered.
 
 A report has an optional title image `imageUrl`, like the portrait of an operative ({adr-042}): an uploaded image
 `/images/<uuid>` or an external `https://` URL of at most 500 characters (violation `violation.image-url`). When a
-change replaces or removes an uploaded image, `ReportService` deletes it on behalf of the commander of the report.
+change attaches a new upload, it MUST be an image of the caller or of the commander (violation
+`violation.image-foreign`). When a change replaces or removes an uploaded image, `ReportService` deletes it on behalf of
+the commander and of the caller, but only if no data object uses it anymore (`ImageReferencePort`), so a portrait or the
+title image of another object stays.
 
 == Features
 

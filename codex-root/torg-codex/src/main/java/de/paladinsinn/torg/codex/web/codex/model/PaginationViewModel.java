@@ -5,7 +5,9 @@
 
 package de.paladinsinn.torg.codex.web.codex.model;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Pagination bar below a catalog table with more than {@link CatalogPageRequest#THRESHOLD} matching entries
@@ -39,6 +41,39 @@ public record PaginationViewModel(
         String actionPath,
         List<QueryParam> stateParams,
         List<SizeOption> sizeOptions) {
+
+    /**
+     * @return the page numbers and their URLs in ascending order, as the shared pager {@code torg/paging/pager.jte}
+     *         takes them (ADR-054).
+     */
+    public Map<Integer, String> links() {
+        Map<Integer, String> result = new LinkedHashMap<>();
+        pageLinks.forEach(link -> result.put(link.number(), link.url()));
+        return result;
+    }
+
+    /**
+     * @return the query parameters of the table state as name and value, for the hidden fields of the page-size form.
+     */
+    public List<Map.Entry<String, String>> stateEntries() {
+        return stateParams.stream().map(param -> Map.entry(param.name(), param.value())).toList();
+    }
+
+    /**
+     * @return the page sizes as value and label, in the order of the selector.
+     */
+    public Map<String, String> sizes() {
+        Map<String, String> result = new LinkedHashMap<>();
+        sizeOptions.forEach(option -> result.put(option.value(), option.label()));
+        return result;
+    }
+
+    /**
+     * @return the value of the active page size; {@code null} if none is marked.
+     */
+    public String selectedSize() {
+        return sizeOptions.stream().filter(SizeOption::selected).map(SizeOption::value).findFirst().orElse(null);
+    }
 
     /**
      * One page number of the bar.

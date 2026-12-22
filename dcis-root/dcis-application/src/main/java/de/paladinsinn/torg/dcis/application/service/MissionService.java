@@ -22,6 +22,7 @@ import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.in.UnknownFactionException;
 import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
 import de.paladinsinn.torg.dcis.application.port.out.MissionPersistencePort;
+import de.paladinsinn.torg.dcis.application.port.out.ImageReferencePort;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePortraitPort;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.Mission;
@@ -64,6 +65,9 @@ public final class MissionService implements MissionQuery, MissionCommand {
     /** The stored images: a replaced uploaded title image is deleted (ADR-042). */
     @NonNull
     private final OperativePortraitPort images;
+    /** The data objects that use an image: a used image is never deleted (ADR-042). */
+    @NonNull
+    private final ImageReferencePort references;
 
     @Override
     public Optional<Mission> findByIdForRequest(
@@ -118,7 +122,8 @@ public final class MissionService implements MissionQuery, MissionCommand {
         }
 
         Mission toSave = mission.asNew(clock);
-        validate(toSave, historyEntry);
+        validate(toSave, historyEntry, TitleImages.violationsOfAttached(images, null, toSave.getImageUrl(),
+                caller.profileId()));
         Mission result = persistence.save(toSave,
                 history.entryFor(HistoryOwner.of(toSave), HistoryAction.CREATED, historyEntry, caller));
         log.info("Mission created. mission={}, caller={}", result.getId(), caller.logId());
@@ -144,11 +149,12 @@ public final class MissionService implements MissionQuery, MissionCommand {
             // Every manager assigns factions (MissionVisibility); the policy keeps at least one.
             toSave = toSave.withFactions(changes.getFactions(), clock);
         }
-        validate(toSave, historyEntry);
+        validate(toSave, historyEntry, TitleImages.violationsOfAttached(images, stored.getImageUrl(),
+                toSave.getImageUrl(), caller.profileId()));
         Mission result = persistence.save(toSave,
                 history.entryFor(HistoryOwner.of(toSave), HistoryAction.MODIFIED, historyEntry, caller));
         // A mission has no owner: the image is deleted on behalf of the caller, so only an own upload goes.
-        TitleImages.dropReplaced(images, stored.getImageUrl(), toSave.getImageUrl(), caller.profileId());
+        TitleImages.dropReplaced(images, references, stored.getImageUrl(), toSave.getImageUrl(), caller.profileId());
         log.info("Mission changed. mission={}, caller={}", id, caller.logId());
         return result;
     }
@@ -163,7 +169,7 @@ public final class MissionService implements MissionQuery, MissionCommand {
         Set<String> assigned = new LinkedHashSet<>(stored.getFactions());
         assigned.addAll(factions);
         Mission toSave = stored.withFactions(assigned, clock);
-        validate(toSave, null);
+        validate(toSave, null, List.of());
         Mission result = persistence.save(toSave,
                 history.entryFor(HistoryOwner.of(toSave), HistoryAction.MODIFIED, null, caller));
         log.info("Mission assigned to factions. mission={}, factions={}, caller={}",
@@ -228,8 +234,9 @@ public final class MissionService implements MissionQuery, MissionCommand {
         }
     }
 
-    private void validate(final Mission mission, final String historyEntry) {
+    private void validate(final Mission mission, final String historyEntry, final List<Violation> imageViolations) {
         List<Violation> violations = new ArrayList<>(policy.violationsOf(mission));
+        violations.addAll(imageViolations);
         mission.getFactions().stream()
                 .filter(faction -> !catalog.isKnownFaction(faction))
                 .sorted()

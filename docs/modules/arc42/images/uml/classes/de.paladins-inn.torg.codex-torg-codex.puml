@@ -2176,11 +2176,15 @@ class PaginationViewModel {
 	{method} +from () : int
 	{method} +hashCode () : int
 	{method} +lastUrl () : String
+	{method} +links () : Map
 	{method} +nextUrl () : String
 	{method} +page () : int
 	{method} +pageLinks () : List
 	{method} +previousUrl () : String
+	{method} +selectedSize () : String
 	{method} +sizeOptions () : List
+	{method} +sizes () : Map
+	{method} +stateEntries () : List
 	{method} +stateParams () : List
 	{method} +to () : int
 	{method} +toString () : String

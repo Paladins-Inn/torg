@@ -800,6 +800,7 @@ class Violation {
 	{field} {static} +FACTION_MISMATCH : String
 	{field} {static} +FACTION_NOT_IN_MISSION : String
 	{field} {static} +FACTION_NOT_IN_NOTE : String
+	{field} {static} +IMAGE_FOREIGN : String
 	{field} {static} +IMAGE_URL : String
 	{field} {static} +LENGTH : String
 	{field} {static} +MISSION_ENDED : String

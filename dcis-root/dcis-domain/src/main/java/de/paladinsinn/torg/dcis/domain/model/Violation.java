@@ -17,6 +17,7 @@ import java.util.List;
  * {@code violation.mission-without-faction}, {@code violation.faction-not-in-mission}, {@code violation.faction-mismatch},
  * {@code violation.registration-blocked}, {@code violation.retired}, {@code violation.not-a-participant},
  * {@code violation.unknown-note}, {@code violation.faction-not-in-note}, {@code violation.image-url},
+ * {@code violation.image-foreign},
  * {@code violation.mission-ended}, {@code violation.note-not-active}.</p>
  *
  * @param field the name of the field violating the rule.
@@ -40,6 +41,8 @@ public record Violation(String field, String code, List<Object> args) {
     public static final String PORTRAIT_URL = "violation.portrait-url";
     /** The value is no valid url of a title image. */
     public static final String IMAGE_URL = "violation.image-url";
+    /** The uploaded image belongs to somebody else than the caller or the owner of the data object. */
+    public static final String IMAGE_FOREIGN = "violation.image-foreign";
     /** The faction is not known. */
     public static final String UNKNOWN_FACTION = "violation.unknown-faction";
     /** The cosm is not known. */
@@ -108,6 +111,7 @@ public record Violation(String field, String code, List<Object> args) {
             case SLUG -> field + ": The string must be a slug of lowercase letters, digits and single hyphens.";
             case PORTRAIT_URL -> field + ": The portrait must be an uploaded image (/images/<uuid>) or an https URL.";
             case IMAGE_URL -> field + ": The image must be an uploaded image (/images/<uuid>) or an https URL.";
+            case IMAGE_FOREIGN -> field + ": The uploaded image belongs to another user.";
             case UNKNOWN_FACTION -> field + ": The faction is not known.";
             case UNKNOWN_COSM -> field + ": The cosm is not known.";
             case PERIOD -> field + ": The value must be a positive ISO 8601 period, for example P3M.";
