@@ -6,6 +6,41 @@ id: b3a08d46-d21c-48f4-a733-db747f9051f3
 All notable changes of the Torg Codex. release-please writes the entries of each release from the Conventional
 Commits (ADR-048). The entries up to the first automated release were written by hand.
 
+## [1.6.0](https://github.com/Paladins-Inn/torg/compare/codex/v1.5.1...codex/v1.6.0) (2026-12-22)
+
+
+### Features
+
+* **codex:** added link to statuspage to the footer. ([13c1de7](https://github.com/Paladins-Inn/torg/commit/13c1de7224d2bf7e7f2e9bfa1d8fcb65817fcb11))
+* **codex:** document the DriveThruRPG API key as optional in Swagger UI ([dca522a](https://github.com/Paladins-Inn/torg/commit/dca522a3390bcfc902d86a0dd44909731c225aba))
+* **codex:** switch the language of the articles in the Torg Codex and add a German imprint ([64168c6](https://github.com/Paladins-Inn/torg/commit/64168c69379eba6b8b88182c6e4f8b075127e54b))
+* **core:** share file-based articles in torg-content with language variants ([01e8eae](https://github.com/Paladins-Inn/torg/commit/01e8eae135bc3ef805832e8a7e00bf13eef627da))
+* **core:** share the legal texts of the Torg Platform and offer articles in several languages ([fc330c1](https://github.com/Paladins-Inn/torg/commit/fc330c190349735b746d142ec1141dff047ec288))
+* **core:** show the note of an article in the accent colour of the theme ([a5a7ccd](https://github.com/Paladins-Inn/torg/commit/a5a7ccda93751c20cba6feee43f5500d7344e3b3))
+* **dcis:** add missions, briefings, reports, user profiles, and cosm factions ([734a2d9](https://github.com/Paladins-Inn/torg/commit/734a2d915cbb0a9df0db9c0d8936a6172151d616))
+* **dcis:** add the observability of the Torg Codex to the DCIS and drop the OTLP tracing key ([e4e22bc](https://github.com/Paladins-Inn/torg/commit/e4e22bcc1e059886b30093eb01d33e692a76190f))
+* **dcis:** colour the theme with the cosm of the selected faction ([4a71298](https://github.com/Paladins-Inn/torg/commit/4a712981b6cb832f8d15c57df8768132bb2025cc))
+* **dcis:** keep title images safe, send the faction switch to the list, and share the Codex pager ([bca425a](https://github.com/Paladins-Inn/torg/commit/bca425a7555b38501f68c868ded216a8cc43da26))
+* **dcis:** link the changelog in the footer of the DCIS and the Torg Codex ([911da02](https://github.com/Paladins-Inn/torg/commit/911da02fde6dd0d89dac928c90cda798aa9bafb4))
+* **dcis:** publish the privacy policy and the terms of service as articles of the DCIS and the Torg Codex ([48fa466](https://github.com/Paladins-Inn/torg/commit/48fa466c91f0e88522aa2fbe3a7b34fb5a50062f))
+* **dcis:** share the cosm badge colours between the Torg Codex and the DCIS and hide slugs in the faction list ([2ef33ab](https://github.com/Paladins-Inn/torg/commit/2ef33ab32ba641a5e0be66ade7788a4d50445d12))
+* **dcis:** show the changelog written by release-please in the Torg Codex and the DCIS ([2867a59](https://github.com/Paladins-Inn/torg/commit/2867a5921c7d0a05d3cba66dca302720ad3ae6ea))
+
+
+### Bugfixes
+
+* make the full build pass: utility class constructors, line length, and tests that pin old text ([d54b082](https://github.com/Paladins-Inn/torg/commit/d54b0829af0287b9f3b3a02f02ec7ba728bbfbb5))
+
+
+### Performance
+
+* **codex:** lazy database connections through spring.datasource.connection-fetch ([b870c06](https://github.com/Paladins-Inn/torg/commit/b870c06c2c19be527a214d8cdff3830df1af960d))
+
+
+### Dependencies
+
+* bump the maven-minor-and-patch group with 15 updates ([#13](https://github.com/Paladins-Inn/torg/issues/13)) ([18eec88](https://github.com/Paladins-Inn/torg/commit/18eec88af8bbc9a88f0d23233057cb006c4162bc))
+
 ## [1.5.1](https://github.com/Paladins-Inn/torg/compare/codex/v1.5.0...codex/v1.5.1) (2026-12-17)
 
 
