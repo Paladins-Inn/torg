@@ -16,8 +16,8 @@ Feature: Creating a user profile at the login or at the first use of the API
     Given a user logs in to the web UI
     And the token of the login carries the <role> role
     When the login starts the session
-    Then the user profile has the <role> role and the base role handler
-    And the session has the roles of the token and the base role handler
+    Then the new user profile has the <role> role and the role handler of a new profile
+    And the session has the roles of the token and the role handler
 
     Examples:
       | role      |
@@ -27,28 +27,28 @@ Feature: Creating a user profile at the login or at the first use of the API
       | judge     |
       | admin     |
 
-  Scenario: Adding the missing base role at the login
-    Given a user logs in to the web UI
+  Scenario: Adding the missing handler role at the first login
+    Given a user logs in to the web UI for the first time
     And the token of the login does not carry the handler role
-    When the login starts the session
-    Then the user profile and the session have the base role handler
+    When the login creates the user profile and starts the session
+    Then the user profile and the session have the role handler
     And the system adds the user to the group handler at the identity provider
     And the login writes no other role to the identity provider
 
-  Scenario: Adding the base role when the identity provider is unavailable
-    Given a user logs in to the web UI
+  Scenario: Adding the handler role when the identity provider is unavailable
+    Given a user logs in to the web UI for the first time
     And the token of the login does not carry the handler role
     And the identity provider does not accept the group handler
-    When the login starts the session
-    Then the login succeeds, and the user profile and the session have the base role handler
-    And the next login tries again to add the group handler at the identity provider
+    When the login creates the user profile and starts the session
+    Then the login succeeds, and the user profile and the session have the role handler
+    And the next login takes the roles of the token and does not ask the identity provider again
 
   Scenario: Synchronising a known user profile at the login
     Given a user logs in to the web UI
     And a user profile belongs to the issuer and subject of the login
     And the roles or the user name of the login differ from the user profile
     When the login starts the session
-    Then the user profile takes the roles of the login, the base role handler, and the user name of the login
+    Then the user profile takes exactly the roles of the login and the user name of the login
     And the name, the email address, the visibility, the blacklist, and the state of the user profile remain unchanged
     And the history of the user profile records the granted and revoked roles or the new user name
 
@@ -76,7 +76,7 @@ Feature: Creating a user profile at the login or at the first use of the API
     Given a user logs in to the web UI
     And the system cannot store the user profile
     When the login starts the session
-    Then the login succeeds with the roles of the token and the base role handler
+    Then the login succeeds with the roles of the token only
     And the next login creates or synchronises the user profile
 
   Scenario: Creating the user profile at the first use of the API
@@ -85,7 +85,7 @@ Feature: Creating a user profile at the login or at the first use of the API
     When the system checks the bearer token
     Then the system creates one active user profile for the issuer and subject
     And the user profile takes the user name, the name, and the email address of the token
-    And the user profile has the roles of the token and the base role handler
+    And the user profile has exactly the roles of the token
     And the request has only the roles of the token
     And the system writes no role to the identity provider
 

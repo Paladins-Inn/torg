@@ -46,6 +46,7 @@ public record CatalogBrowseResult(
         availableTags = availableTags == null ? List.of() : List.copyOf(availableTags);
     }
 
+    // Explicit constructor: this record overload supplies no tags as default.
     public CatalogBrowseResult(
             final CatalogArea area,
             final CatalogCategoryDescriptor<? extends CatalogEntry> descriptor,
@@ -59,6 +60,7 @@ public record CatalogBrowseResult(
                 appliedCriteria, publicationSelection, List.of());
     }
 
+    // Explicit constructor: this record overload supplies no publication selection as default.
     public CatalogBrowseResult(
             final CatalogArea area,
             final CatalogCategoryDescriptor<? extends CatalogEntry> descriptor,

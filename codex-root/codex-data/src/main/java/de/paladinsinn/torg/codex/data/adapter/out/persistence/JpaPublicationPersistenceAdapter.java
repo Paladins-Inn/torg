@@ -9,6 +9,7 @@ import de.paladinsinn.torg.codex.application.port.out.CatalogPersistencePort;
 import de.paladinsinn.torg.codex.data.mapper.PublicationEntityMapper;
 import de.paladinsinn.torg.codex.data.repository.PublicationRepository;
 import de.paladinsinn.torg.codex.domain.model.Publication;
+import lombok.RequiredArgsConstructor;
 
 import java.util.List;
 import java.util.Optional;
@@ -18,15 +19,11 @@ import java.util.UUID;
  * Outbound persistence adapter exposing {@link Publication} domain models backed by the
  * {@code Publication} JPA entity via {@link PublicationEntityMapper}.
  */
+@RequiredArgsConstructor
 public final class JpaPublicationPersistenceAdapter implements CatalogPersistencePort<Publication> {
 
     private final PublicationRepository repository;
     private final PublicationEntityMapper mapper;
-
-    public JpaPublicationPersistenceAdapter(PublicationRepository repository, PublicationEntityMapper mapper) {
-        this.repository = repository;
-        this.mapper = mapper;
-    }
 
     @Override
     public List<Publication> findAll() {

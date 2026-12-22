@@ -35,6 +35,7 @@ public class EditorialPublicationResource {
     @Column(name = "resource_id", unique = true, nullable = false)
     private String resourceId;
 
+    // Explicit constructor: it sets only some columns; Lombok cannot generate a constructor for a subset of JPA fields.
     public EditorialPublicationResource(Publication publication, String resourceId) {
         this.publication = publication;
         this.resourceId = resourceId;

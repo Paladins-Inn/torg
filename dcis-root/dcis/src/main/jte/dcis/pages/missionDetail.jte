@@ -33,6 +33,7 @@
 
     <div class="tab-content">
     <div class="tab-pane fade show active" id="dcis-pane-details" role="tabpanel" aria-labelledby="dcis-tab-details" tabindex="0">
+        @template.dcis.fragments.titleImage(src = view.imageSrc())
         <dl class="row dcis-facts">
             <dt class="col-sm-3">${t.text("mission.start")}</dt><dd class="col-sm-9">${view.start()}</dd>
             <dt class="col-sm-3">${t.text("mission.end")}</dt><dd class="col-sm-9">${view.end()} (${view.period()})</dd>

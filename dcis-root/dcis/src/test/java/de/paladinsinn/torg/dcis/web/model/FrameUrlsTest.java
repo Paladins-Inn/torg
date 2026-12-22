@@ -38,6 +38,13 @@ class FrameUrlsTest {
     @Test
     void theCommanderIsAddressedByTheIdOfTheUserProfile() {
         // A commander is a user profile, named by its id, never by a user name (ADR-056).
-        assertThat(frame.commanderUrl(ID)).isEqualTo("/ctx/commander/" + ID);
+        assertThat(frame.commanderUrl(ID)).isEqualTo("/ctx/user-profile/" + ID + "?tab=briefings");
+    }
+
+    @Test
+    void theTabsOfAUserProfileAreSubResourcesOfTheProfile() {
+        assertThat(frame.profileOperativesUrl(ID)).isEqualTo("/ctx/user-profile/" + ID + "/operatives");
+        assertThat(frame.profileBriefingsUrl(ID)).isEqualTo("/ctx/user-profile/" + ID + "/briefings");
+        assertThat(frame.profileReportsUrl(ID)).isEqualTo("/ctx/user-profile/" + ID + "/reports");
     }
 }

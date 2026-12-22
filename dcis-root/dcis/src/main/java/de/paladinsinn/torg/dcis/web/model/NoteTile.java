@@ -8,7 +8,8 @@ package de.paladinsinn.torg.dcis.web.model;
 import java.util.List;
 
 /**
- * A note to operatives as tile: the list of the notes and the tile at the right edge of a report.
+ * A note to operatives as tile ({@code fragments/noteTile.jte}): the list of the notes and the tile beside the
+ * facts of a report and the report form.
  *
  * @param url       the detail page.
  * @param name      the name of the note.
@@ -16,6 +17,7 @@ import java.util.List;
  * @param published the formatted publish date.
  * @param validity  the formatted start and end of the validity.
  * @param deleted   whether the note is deleted.
+ * @param imageSrc  the title image as the browser loads it; {@code null} if the note has none.
  */
 public record NoteTile(
         String url,
@@ -23,6 +25,7 @@ public record NoteTile(
         List<String> factions,
         String published,
         String validity,
-        boolean deleted
+        boolean deleted,
+        String imageSrc
 ) {
 }

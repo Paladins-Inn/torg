@@ -9,6 +9,7 @@ import de.paladinsinn.torg.codex.discord.command.DiscordInteractionDispatcher;
 import de.paladinsinn.torg.codex.discord.interaction.DiscordInteraction;
 import de.paladinsinn.torg.codex.discord.interaction.DiscordMessages.InteractionResponse;
 import de.paladinsinn.torg.codex.discord.security.Ed25519SignatureVerifier;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpStatus;
@@ -28,6 +29,7 @@ import tools.jackson.databind.json.JsonMapper;
 @Slf4j
 @RestController
 @ConditionalOnProperty(prefix = "torg.codex.discord", name = "enabled", havingValue = "true")
+@RequiredArgsConstructor
 public class DiscordInteractionController {
 
     /** Path of the interactions endpoint, configured as interactions endpoint URL in the Discord application. */
@@ -38,19 +40,6 @@ public class DiscordInteractionController {
     private final Ed25519SignatureVerifier verifier;
     private final DiscordInteractionDispatcher dispatcher;
     private final JsonMapper jsonMapper;
-
-    /**
-     * @param verifier   signature verifier
-     * @param dispatcher interaction dispatcher
-     * @param jsonMapper JSON mapper
-     */
-    public DiscordInteractionController(final Ed25519SignatureVerifier verifier,
-                                        final DiscordInteractionDispatcher dispatcher,
-                                        final JsonMapper jsonMapper) {
-        this.verifier = verifier;
-        this.dispatcher = dispatcher;
-        this.jsonMapper = jsonMapper;
-    }
 
     /**
      * Verifies and answers an interaction.

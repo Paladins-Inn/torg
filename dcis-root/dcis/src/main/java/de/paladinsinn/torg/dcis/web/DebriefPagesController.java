@@ -317,7 +317,7 @@ public class DebriefPagesController {
 
     private static void requireEditable(final Briefing briefing, final OperativeCaller caller, final UUID id) {
         if (!BriefingVisibility.canEdit(briefing, caller)) {
-            throw new OperativeAccessDeniedException(caller.name(), id);
+            throw new OperativeAccessDeniedException(caller.logId(), id);
         }
     }
 

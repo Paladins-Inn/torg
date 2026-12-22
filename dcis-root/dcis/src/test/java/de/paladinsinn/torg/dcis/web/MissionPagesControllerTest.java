@@ -6,6 +6,7 @@
 package de.paladinsinn.torg.dcis.web;
 
 import de.paladinsinn.torg.dcis.application.port.Page;
+import de.paladinsinn.torg.core.application.image.ImageCommand;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
 import de.paladinsinn.torg.dcis.application.port.in.BriefingFilter;
 import de.paladinsinn.torg.dcis.application.port.in.BriefingQuery;
@@ -81,7 +82,8 @@ class MissionPagesControllerTest {
     private final TileViewMapper tiles = mock(TileViewMapper.class);
     private final FormDates dates = mock(FormDates.class);
     private final MissionPagesController controller = new MissionPagesController(missions, command, briefings,
-            callers, selection, views, mapper, tiles, dates, TestLocalizer.create());
+            callers, selection, views, mapper, tiles, dates, TestLocalizer.create(),
+            new ImageFields(mock(ImageCommand.class), TestLocalizer.create()));
     private final Authentication auth = mock(Authentication.class);
     private final MockHttpServletRequest request = new MockHttpServletRequest();
     private final MockHttpServletResponse response = new MockHttpServletResponse();
@@ -212,8 +214,8 @@ class MissionPagesControllerTest {
 
         verify(mapper).missionDetail(frame, mission, caller, List.of(lateTile, earlyTile),
                 List.of(ownView, sharedView, otherView),
-                List.of(new Link("/ctx/commander/" + amy, "amy"), new Link("/ctx/commander/" + bob, "Bob"),
-                        new Link("/ctx/commander/" + zed, "zed"), new Link("/ctx/commander/" + unnamed, "—")),
+                List.of(new Link("/ctx/user-profile/" + amy + "?tab=briefings", "amy"), new Link("/ctx/user-profile/" + bob + "?tab=briefings", "Bob"),
+                        new Link("/ctx/user-profile/" + zed + "?tab=briefings", "zed"), new Link("/ctx/user-profile/" + unnamed + "?tab=briefings", "—")),
                 List.of());
     }
 

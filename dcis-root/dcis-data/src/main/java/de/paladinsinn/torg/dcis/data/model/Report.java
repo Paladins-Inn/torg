@@ -73,6 +73,10 @@ public class Report extends DcisEntity {
     @Column(name = "success", length = 16, nullable = false)
     private de.paladinsinn.torg.dcis.domain.model.ReportSuccess success;
 
+    /** The title image: an uploaded image ({@code /images/<uuid>}) or an external {@code https://} url (ADR-042). */
+    @Column(name = "image_url", length = 500)
+    private String imageUrl;
+
     /** The operatives with their registrations and debriefs. */
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "dcis_report_participant", joinColumns = @JoinColumn(name = "report_id"))

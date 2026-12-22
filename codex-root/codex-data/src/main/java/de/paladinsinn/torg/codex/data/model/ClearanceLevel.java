@@ -6,6 +6,7 @@
 package de.paladinsinn.torg.codex.data.model;
 
 import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Access clearance levels for product-gated content in the Torg Eternity Codex.
@@ -17,6 +18,7 @@ import lombok.Getter;
  * <p>Levels in ascending order: ALPHA &lt; BETA &lt; GAMMA &lt; DELTA &lt; OMEGA.</p>
  */
 @Getter
+@RequiredArgsConstructor
 public enum ClearanceLevel {
 
     /** α – lowest clearance, generally available to all Storm Knights. */
@@ -45,11 +47,6 @@ public enum ClearanceLevel {
      * <p>This is also the value stored in the database column.</p>
      */
     private final String symbol;
-
-    ClearanceLevel(String fullName, String symbol) {
-        this.fullName = fullName;
-        this.symbol   = symbol;
-    }
 
     /**
      * Resolves a database value (symbol or upper-case name) to the corresponding

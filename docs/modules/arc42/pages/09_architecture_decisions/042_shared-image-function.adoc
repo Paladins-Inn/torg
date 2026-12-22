@@ -48,6 +48,22 @@ as a service or a shared table.
   application's security configuration. Deleting is allowed for the owner and for privileged roles
   (`torg.images.privileged-roles`, default `ORGA, ADMIN`).
 . **Integration.** DCIS uploads at `/api/images`, the Torg Codex at `/admin/images` (OIDC admin chain).
+. **Images of the DCIS.** In the DCIS, the portrait of an operative and the title image of a mission, a report, and a
+  note to operatives use the function. Each is an optional URL of at most 500 characters: an uploaded image
+  `/images/<uuid>` or an external `https://` URL.
+  * An uploaded image has one canonical form: `/images/` and the UUID in lower case. The DCIS stores every uploaded
+    image in this form and compares image URLs only in this form, so two spellings of the same image never count as
+    two images. Any other variant, such as a trailing slash, a query, or a `//` prefix, is no uploaded image and is
+    rejected with the violation `violation.image-url`.
+  * A mission, a report, or a note attaches a new uploaded image only if the caller uploaded it, or, for a report, its
+    commander. Any other upload is rejected with the violation `violation.image-foreign`.
+  * When a change replaces or removes an uploaded image, or an operative is pseudonymised, the DCIS deletes the image
+    only if no operative, mission, report, or note uses the URL anymore, deleted ones included, in any case of the
+    letters. So a change of one data object never deletes the portrait of an operative or the title image of another
+    object.
+  * The deletion runs on behalf of the users who may own the image: the owner of the operative; the commander of the
+    report and the caller; or the caller for a mission or a note, because these have no owner. The image function
+    refuses to delete the image of another user, so a foreign image stays.
 
 == Consequences
 
@@ -64,6 +80,11 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-22
+| Missions, reports, and notes to operatives of the DCIS get a title image like the portrait of an operative. A data
+object attaches only an upload of the caller or of its owner, and a replaced upload is deleted only when no data object
+uses it anymore. Uploaded images are stored and compared in one canonical form, and the portrait of an operative
+follows the same deletion rule.
 | 2026-12-21
 | Removed statements about the state of the implementation; the ADR records the decision only.
 | 2026-12-21

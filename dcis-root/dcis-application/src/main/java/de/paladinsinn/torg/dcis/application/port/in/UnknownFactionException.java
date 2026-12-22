@@ -14,6 +14,7 @@ public class UnknownFactionException extends RuntimeException {
     /**
      * @param faction the unknown faction slug.
      */
+    // Explicit constructor: it computes the message and passes it to super(...), which Lombok cannot express.
     public UnknownFactionException(final String faction) {
         super("Unknown faction. faction=" + faction);
     }

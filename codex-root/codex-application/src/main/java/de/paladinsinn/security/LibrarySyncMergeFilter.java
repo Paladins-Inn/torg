@@ -12,6 +12,8 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
+import lombok.NonNull;
+import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -20,7 +22,6 @@ import java.io.IOException;
 import java.time.Clock;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -33,33 +34,19 @@ import java.util.Optional;
  * or one this replica does not know although it listened for the stale timeout, is restarted here with the session's
  * token. Requests without such a session pass unchanged.</p>
  */
+@RequiredArgsConstructor
 public class LibrarySyncMergeFilter extends OncePerRequestFilter {
 
+    @NonNull
     private final LibrarySyncRegistry registry;
+    @NonNull
     private final DriveThruLibrarySynchronizer synchronizer;
+    @NonNull
     private final GenerationAwareSecurityContextRepository contextRepository;
+    @NonNull
     private final LibrarySyncProperties properties;
+    @NonNull
     private final Clock clock;
-
-    /**
-     * Creates the filter.
-     *
-     * @param registry          this replica's copy of the runs
-     * @param synchronizer      restarts silent runs and hands over renewed tokens
-     * @param contextRepository saves the merged security context with the session's sync state
-     * @param properties        stale timeout
-     * @param clock             clock for the restart decision
-     */
-    public LibrarySyncMergeFilter(final LibrarySyncRegistry registry,
-                                  final DriveThruLibrarySynchronizer synchronizer,
-                                  final GenerationAwareSecurityContextRepository contextRepository,
-                                  final LibrarySyncProperties properties, final Clock clock) {
-        this.registry = Objects.requireNonNull(registry, "registry");
-        this.synchronizer = Objects.requireNonNull(synchronizer, "synchronizer");
-        this.contextRepository = Objects.requireNonNull(contextRepository, "contextRepository");
-        this.properties = Objects.requireNonNull(properties, "properties");
-        this.clock = Objects.requireNonNull(clock, "clock");
-    }
 
     @Override
     protected void doFilterInternal(final HttpServletRequest request, final HttpServletResponse response,

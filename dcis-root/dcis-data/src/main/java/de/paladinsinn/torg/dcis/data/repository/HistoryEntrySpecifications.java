@@ -21,8 +21,8 @@ import java.util.UUID;
  * the specification only translates that decision into SQL.
  */
 public final class HistoryEntrySpecifications {
+    // Explicit constructor: Checkstyle (HideUtilityClassConstructor) does not recognise a Lombok constructor.
     private HistoryEntrySpecifications() {
-        // utility class
     }
 
     /**

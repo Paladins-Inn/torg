@@ -65,14 +65,15 @@ class DcisMigrationIT {
                             "2026-12-21-003-expand", "2026-12-21-004-expand", "2026-12-21-005-expand",
                             "2026-12-21-006-expand", "2026-12-21-007-contract", "2026-12-21-010-expand",
                             "2026-12-21-011-expand", "2026-12-21-012-migrate", "2026-12-21-013-contract",
-                            "dcis-data-version");
+                            "2026-12-22-001-expand", "2026-12-22-002-expand", "dcis-data-version");
             assertThat(strings(connection, "SELECT table_name FROM information_schema.tables"
                     + " WHERE table_schema = 'dcis' AND table_name LIKE 'dcis_%' ORDER BY table_name"))
                     .containsExactly("dcis_briefing", "dcis_briefing_participant", "dcis_debrief", "dcis_faction",
                             "dcis_mission", "dcis_mission_faction", "dcis_note_to_operatives",
                             "dcis_note_to_operatives_faction", "dcis_operative", "dcis_operative_debrief",
                             "dcis_report", "dcis_report_participant", "dcis_user_profile",
-                            "dcis_user_profile_blacklist", "dcis_user_profile_role");
+                            "dcis_user_profile_blacklist", "dcis_user_profile_commander_faction",
+                            "dcis_user_profile_role");
             assertThat(count(connection, "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public'"))
                     .isZero();
             assertThat(columns(connection, "dcis_operative")).containsExactly(
@@ -147,7 +148,7 @@ class DcisMigrationIT {
             assertThat(columns(connection, "dcis_mission")).containsExactly(
                     "id", "version", "created", "modified", "deleted", "name", "description", "start_date", "period",
                     "published", "drivethru_url", "success_criteria", "good_success_criteria",
-                    "outstanding_success_criteria");
+                    "outstanding_success_criteria", "image_url");
             assertThat(columns(connection, "dcis_briefing")).containsExactly(
                     "id", "version", "created", "modified", "deleted", "mission_id", "faction_slug",
                     "session_date", "location", "commander_profile_id");
@@ -159,10 +160,10 @@ class DcisMigrationIT {
                     .containsExactly("debrief_id", "operative_id", "description", "success");
             assertThat(columns(connection, "dcis_note_to_operatives")).containsExactly(
                     "id", "version", "created", "modified", "deleted", "name", "description", "internal_note",
-                    "publish_date", "start_date", "period");
+                    "publish_date", "start_date", "period", "image_url");
             assertThat(columns(connection, "dcis_report")).containsExactly(
                     "id", "version", "created", "modified", "deleted", "name", "faction_slug", "note_id",
-                    "report_date", "success", "commander_profile_id");
+                    "report_date", "success", "commander_profile_id", "image_url");
             assertThat(columns(connection, "dcis_report_participant"))
                     .containsExactly("report_id", "operative_id", "status", "description", "success");
             insertProfile(connection, PLAYER, "synthetic-player");

@@ -22,7 +22,8 @@ include::partial$config.adoc[]
 
 == Context
 
-The DCIS UI and API must be usable in several languages. The Torg Codex UI can use the same mechanism. Content translated
+The DCIS UI and API must be usable in several languages. The Torg Codex UI stays English, but its file-based articles
+have language variants ({adr-054}), so readers must be able to choose their language there too. Content translated
 from databases is out of scope: the Torg Codex data stays English only.
 
 == Decision
@@ -35,9 +36,13 @@ from databases is out of scope: the Torg Codex data stays English only.
 . **Module `torg-i18n`** with the auto-configuration `TorgI18nAutoConfiguration` (servlet apps only), properties
   `torg.i18n.*`, `MessageLocalizer` (implements the JTE `LocalizationSupport`) and `SlugLabels` (key `<type>.<slug>`,
   humanized slug as fallback). It depends on Spring Web MVC and JTE and on no `codex*` or `dcis-*` module.
-. **Locale resolution:** `?lang=<tag>` (supported tags only), then the cookie `TORG_LANG` (SameSite=Lax, one year, no
+. **Locale resolution:** `?lang=<tag>` (supported tags only; `?hl=<tag>`, the parameter of Google, is an alias, and `lang` wins if a request has both), then the cookie `TORG_LANG` (SameSite=Lax, one year, no
   session), then `Accept-Language` (matched with `Locale.lookup`), then the default en-GB. Responses carry
-  `Content-Language` and `Vary: Accept-Language, Cookie`.
+  `Content-Language` and `Vary: Accept-Language, Cookie`. The property `torg.i18n.excluded-paths` lists the paths
+  where neither the switch nor these headers apply, for example static assets, the actuator, and webhooks.
+. **Torg Codex.** The Torg Codex uses `torg-i18n` for the language switch of its articles ({adr-054}). Its UI texts
+  stay English and are not moved to bundles. Its REST API, the Discord interactions, and its static assets are
+  excluded paths.
 . **API.** Slugs and violation codes stay language-neutral; cosm `name` fields and `ProblemDetail` texts are localized
   from `Accept-Language`.
 . **Build-time checks** (`torg-test-support`, `ResourceBundleCompleteness`): en/de must have exactly the base keys,
@@ -48,8 +53,8 @@ from databases is out of scope: the Torg Codex data stays English only.
 
 * A new slug never breaks the UI (humanized fallback), but should get a label in en and de (checked by tests).
 * Anonymous browsing stays session-free; the language is kept in a cookie.
-* The Torg Codex can adopt the module; its database content is not translated (see the internationalization
-  concept).
+* The Torg Codex resolves the language of its articles like the DCIS; its UI and its database content are not
+  translated (see the internationalization concept).
 
 == Changelog
 
@@ -59,6 +64,10 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-22
+| The Torg Codex uses the language switch of `torg-i18n` for its articles, without its REST API, Discord, and assets.
+| 2026-12-22
+| The request parameter `hl` is an alias of `lang`.
 | 2026-12-21
 | Removed statements about the state of the implementation; the ADR records the decision only.
 |===

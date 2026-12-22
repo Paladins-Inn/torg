@@ -21,6 +21,10 @@ import de.paladinsinn.torg.codex.domain.model.CatalogEntry;
 import de.paladinsinn.torg.codex.domain.model.Cosm;
 import de.paladinsinn.torg.codex.domain.model.ProductBoundEntry;
 import de.paladinsinn.torg.codex.domain.model.Publication;
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.With;
+
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -55,6 +59,7 @@ import java.util.function.Function;
  * browser preview, {@link #simulation} names the publications whose ownership may be simulated for an authorized
  * draft: those it assigns or names in a condition, within the caller's grants.
  */
+@AllArgsConstructor(access = AccessLevel.PRIVATE)
 public final class EditorialCatalogService implements EditorialCatalog {
     private static final Set<CatalogArea> CHIEF_ONLY = EnumSet.of(CatalogArea.PUBLICATION, CatalogArea.TAG);
     private static final Set<CatalogArea> BY_ID = EnumSet.of(CatalogArea.ITEM, CatalogArea.TAG);
@@ -66,37 +71,22 @@ public final class EditorialCatalogService implements EditorialCatalog {
     private final EditorialReferenceLookup references;
     private final EditorialPublicationRegistry registry;
     private final EditorialRelationships relationships;
+    private final EditorialMarkupValidator markupValidator;
+    /** The tags of catalog entries (ADR-035); {@code withTags} returns these use cases with other tags. */
+    @With
     private final EditorialTags tags;
 
-    /** Editorial use cases without tag assignments; see {@link #withTags}. */
+    /**
+     * Editorial use cases without tag assignments; see {@code withTags}.
+     *
+     * <p>Explicit constructor: it sets the default {@link EditorialTags#NONE}, which Lombok cannot express.
+     */
     public EditorialCatalogService(EditorialSources sources, EditorialPermissionsPort permissions,
                                    EditorialActorPort actors, EditorialCatalogWritePort writer,
                                    EditorialReferenceLookup references, EditorialPublicationRegistry registry,
-                                   EditorialRelationships relationships) {
-        this.sources = sources;
-        this.permissions = permissions;
-        this.actors = actors;
-        this.writer = writer;
-        this.references = references;
-        this.registry = registry;
-        this.relationships = relationships;
-        this.tags = EditorialTags.NONE;
-    }
-
-    private EditorialCatalogService(EditorialCatalogService base, EditorialTags tags) {
-        this.sources = base.sources;
-        this.permissions = base.permissions;
-        this.actors = base.actors;
-        this.writer = base.writer;
-        this.references = base.references;
-        this.registry = base.registry;
-        this.relationships = base.relationships;
-        this.tags = tags;
-    }
-
-    /** These use cases with the tags of catalog entries (ADR-035). */
-    public EditorialCatalogService withTags(EditorialTags entryTags) {
-        return new EditorialCatalogService(this, entryTags);
+                                   EditorialRelationships relationships, EditorialMarkupValidator markupValidator) {
+        this(sources, permissions, actors, writer, references, registry, relationships, markupValidator,
+                EditorialTags.NONE);
     }
 
     /**
@@ -264,7 +254,7 @@ public final class EditorialCatalogService implements EditorialCatalog {
         }
         references(category, merge.added(), issues);
         List<Issue> foreign = new ArrayList<>();
-        for (Issue issue : new EditorialMarkupValidator(references).validate(EditorialFields.texts(saved),
+        for (Issue issue : markupValidator.validate(EditorialFields.texts(saved),
                 EditorialFields.texts(merge.proposed()), grants, key -> EditorialFields.location(category, key))) {
             (EditorialMarkupValidator.OUT_OF_SCOPE.equals(issue.code()) ? foreign : issues).add(issue);
         }

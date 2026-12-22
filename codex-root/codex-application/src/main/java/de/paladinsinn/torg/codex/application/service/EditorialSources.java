@@ -6,14 +6,16 @@
 package de.paladinsinn.torg.codex.application.service;
 
 import de.paladinsinn.torg.codex.application.port.in.CatalogQuery;
-import de.paladinsinn.torg.codex.application.port.in.RestrictedCatalogQuery;
 import de.paladinsinn.torg.codex.application.port.in.RestrictedCatalogQuery.EditorialPage;
 import de.paladinsinn.torg.codex.application.port.in.RestrictedCatalogQuery.EditorialSummary;
+import de.paladinsinn.torg.codex.application.port.in.RestrictedCatalogQuery;
 import de.paladinsinn.torg.codex.application.port.out.EditorialPermissionsPort;
 import de.paladinsinn.torg.codex.domain.catalog.CatalogArea;
 import de.paladinsinn.torg.codex.domain.model.CatalogEntry;
 import de.paladinsinn.torg.codex.domain.model.Publication;
 import de.paladinsinn.torg.codex.domain.model.Tag;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 
 import java.util.Comparator;
 import java.util.EnumMap;
@@ -29,14 +31,10 @@ import java.util.function.Supplier;
  * editorial capability (ADR-019, ADR-025); the public reference areas (publications, tags) are
  * filtered with the same editorial grants: chiefs see everything, scoped editors only their own publications.
  */
+@RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 public final class EditorialSources {
     private final Map<CatalogArea, Source> sources;
     private final Supplier<List<Publication>> publications;
-
-    private EditorialSources(Map<CatalogArea, Source> sources, Supplier<List<Publication>> publications) {
-        this.sources = Map.copyOf(sources);
-        this.publications = publications;
-    }
 
     /** Editorial access to one area. */
     interface Source {
@@ -69,15 +67,11 @@ public final class EditorialSources {
     }
 
     /** Composition of the editorial sources. */
+    @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
     public static final class Builder {
         private final Map<CatalogArea, Source> sources = new EnumMap<>(CatalogArea.class);
         private final Supplier<List<Publication>> publications;
         private final EditorialPermissionsPort permissions;
-
-        private Builder(Supplier<List<Publication>> publications, EditorialPermissionsPort permissions) {
-            this.publications = publications;
-            this.permissions = permissions;
-        }
 
         /** Adds a product-bound area read through its restricted query. */
         public Builder restricted(CatalogArea area, RestrictedCatalogQuery<?> query) {
@@ -128,7 +122,7 @@ public final class EditorialSources {
         }
 
         public EditorialSources build() {
-            return new EditorialSources(sources, publications);
+            return new EditorialSources(Map.copyOf(sources), publications);
         }
     }
 }

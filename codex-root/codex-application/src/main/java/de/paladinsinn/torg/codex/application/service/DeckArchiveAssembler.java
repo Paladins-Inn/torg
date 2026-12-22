@@ -5,15 +5,16 @@
 
 package de.paladinsinn.torg.codex.application.service;
 
-import de.paladinsinn.torg.codex.application.port.in.DeckArchivePlan;
 import de.paladinsinn.torg.codex.application.port.in.DeckArchivePlan.PlannedEntry;
+import de.paladinsinn.torg.codex.application.port.in.DeckArchivePlan;
 import de.paladinsinn.torg.codex.application.port.out.DeckAssetPort;
+import lombok.NonNull;
+import lombok.RequiredArgsConstructor;
 
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.attribute.FileTime;
-import java.util.Objects;
 import java.util.zip.CRC32;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
@@ -33,15 +34,13 @@ import java.util.zip.ZipOutputStream;
  * <p>Assets are read lazily, one at a time, directly into the stream -- peak heap is one card's
  * bytes, not the whole archive.
  */
+@RequiredArgsConstructor
 public final class DeckArchiveAssembler {
 
     private static final FileTime EPOCH = FileTime.fromMillis(0);
 
+    @NonNull
     private final DeckAssetPort assets;
-
-    public DeckArchiveAssembler(final DeckAssetPort assets) {
-        this.assets = Objects.requireNonNull(assets, "assets");
-    }
 
     /**
      * Writes the plan's entries, then its manifest, to {@code out}. The caller owns {@code out}

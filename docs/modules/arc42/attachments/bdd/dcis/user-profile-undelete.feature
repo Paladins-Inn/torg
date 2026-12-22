@@ -26,7 +26,7 @@ Feature: Undeleting a user profile
     Given a user is logged in
     And the user does not own the user profile and is not a judge or admin
     When the user attempts to undelete the user profile
-    Then access is denied and the user profile remains unchanged
+    Then access is denied, or the user profile is reported as not found if the user may not see it, and it remains unchanged
 
   Scenario: Undeleting a user profile that does not exist
     Given a user is logged in

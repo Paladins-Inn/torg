@@ -18,11 +18,7 @@ import java.util.List;
  * @param mayIncludeDeleted whether the viewer may list deactivated profiles (JUDGE, ADMIN).
  * @param listUrl           the same filter as a table.
  * @param tilesUrl          the same filter as tiles.
- * @param page              the current page, starting at 1.
- * @param pages             the number of pages.
- * @param total             the number of profiles.
- * @param previousUrl       the previous page, {@code null} on the first.
- * @param nextUrl           the next page, {@code null} on the last.
+ * @param paging            the paging of the list.
  */
 public record UserProfileListView(
         Frame frame,
@@ -33,10 +29,6 @@ public record UserProfileListView(
         boolean mayIncludeDeleted,
         String listUrl,
         String tilesUrl,
-        int page,
-        int pages,
-        long total,
-        String previousUrl,
-        String nextUrl
+        Paging paging
 ) {
 }

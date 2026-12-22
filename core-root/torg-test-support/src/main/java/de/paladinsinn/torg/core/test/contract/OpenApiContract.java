@@ -60,6 +60,7 @@ public final class OpenApiContract {
     private final Map<String, Schema> schemas = new ConcurrentHashMap<>();
     private final Map<String, String> aliases = new LinkedHashMap<>();
 
+    // Explicit constructor: the schema registry is built from the document, and the module has no Lombok.
     private OpenApiContract(final JsonNode document, final OpenAPI openApi) {
         this.document = document;
         this.openApi = openApi;
@@ -554,6 +555,7 @@ public final class OpenApiContract {
             private String contentType;
             private String body;
 
+            // Explicit constructor: nested helper with computed state; the module has no Lombok.
             private Builder(final String method, final String path) {
                 this.method = method;
                 this.path = path;
@@ -615,6 +617,7 @@ public final class OpenApiContract {
             private String contentType;
             private String body;
 
+            // Explicit constructor: nested helper with computed state; the module has no Lombok.
             private Builder(final int status) {
                 this.status = status;
             }

@@ -21,6 +21,7 @@ public class NoteToOperativesNotFoundException extends RuntimeException {
      * @param faction the faction (tenant) named by the request; {@code null} if it names none.
      * @param id      the id of the note.
      */
+    // Explicit constructor: it computes the message and passes it to super(...), which Lombok cannot express.
     public NoteToOperativesNotFoundException(final String faction, final UUID id) {
         super("Note to operatives not found. faction=" + faction + ", note=" + id);
     }

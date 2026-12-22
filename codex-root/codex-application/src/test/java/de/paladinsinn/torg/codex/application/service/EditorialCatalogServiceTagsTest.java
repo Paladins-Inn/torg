@@ -72,9 +72,11 @@ class EditorialCatalogServiceTagsTest {
                 .restricted(CatalogArea.SPELL, restricted(EntityType.SPELL, List.of(fireball), permissions))
                 .tags(query(List.of(magic)))
                 .build();
+        EditorialReferenceLookup references = mock(EditorialReferenceLookup.class);
         catalog = new EditorialCatalogService(sources, permissions, () -> Optional.of(ACTOR), writer,
-                mock(EditorialReferenceLookup.class), mock(EditorialPublicationRegistry.class),
-                new EditorialRelationships(sources, mock(EditorialRelationshipLookup.class), writer))
+                references, mock(EditorialPublicationRegistry.class),
+                new EditorialRelationships(sources, mock(EditorialRelationshipLookup.class), writer),
+                new EditorialMarkupValidator(references))
                 .withTags(new EditorialTags(() -> List.of(magic), assignments));
         when(writer.revision(eq(CatalogArea.SPELL), any())).thenReturn(OptionalLong.of(3));
         when(writer.create(eq(CatalogArea.SPELL), any(), any(), eq(ACTOR))).thenReturn(CREATED);

@@ -5,6 +5,8 @@
 
 package de.paladinsinn.torg.core.domain.image;
 
+import lombok.RequiredArgsConstructor;
+
 import java.util.List;
 import java.util.Optional;
 
@@ -12,6 +14,7 @@ import java.util.Optional;
  * Rules for uploaded images (ADR-042): only PNG, JPEG and WebP, recognised by their magic bytes (never by the
  * client supplied type), and a maximum size. SVG and everything else is rejected.
  */
+@RequiredArgsConstructor
 public final class ImagePolicy {
     /** Default maximum image size: 1 MiB. */
     public static final long DEFAULT_MAX_SIZE = 1_048_576L;
@@ -25,12 +28,9 @@ public final class ImagePolicy {
 
     private final long maxSize;
 
+    // Explicit constructor: overload that delegates with the default maximum size; Lombok generates the full constructor.
     public ImagePolicy() {
         this(DEFAULT_MAX_SIZE);
-    }
-
-    public ImagePolicy(long maxSize) {
-        this.maxSize = maxSize;
     }
 
     /**

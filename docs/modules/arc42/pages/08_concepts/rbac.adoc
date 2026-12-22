@@ -75,7 +75,7 @@ The following roles are defined:
 
 | Handler
 | Every user with a user profile
-| This is the base role of every signed-in user (role `HANDLER`).
+| This is the role of every new user profile (role `HANDLER`); the owner may remove it and add it again.
 A handler owns operatives and registers them for briefings and reports.
 Access is granted to all public data.
 A handler sees briefings, debriefs, and reports in which an operative of the handler is registered, including the commander.
@@ -125,10 +125,12 @@ each role as a group with the name in lower case: `handler`, `commander`, `orga`
 
 Keycloak assigns the roles of the DCIS; the DCIS stores a copy of them in the user profile ({adr-056}).
 
-* Keycloak leads. At every login of the web UI, the user profile takes the roles of the token plus the base role
-  `HANDLER`. The profile never adds another role that the token does not carry.
-* Only `ADMIN` changes the roles of a user in the DCIS. The DCIS changes the group memberships in Keycloak first,
-  through the Keycloak Admin REST API, and stores the roles in the profile afterwards.
+* Keycloak leads. At every login of the web UI, the user profile takes the roles of the token. Only the login that
+  creates the profile adds `HANDLER`. The profile never adds another role that the token does not carry.
+* `UserProfileRolePolicy` decides who changes which role: `ADMIN` every role, `ORGA` the role `JUDGE` of other users,
+  and the owner `HANDLER` and `COMMANDER` of the own profile and the resignation of `JUDGE` and `ORGA`. The DCIS
+  changes the group memberships in Keycloak first, through the Keycloak Admin REST API, and stores the roles in the
+  profile afterwards.
 * `JUDGE` and `ADMIN` may reload the roles of a profile from Keycloak.
 * A changed role takes effect in the session of the user at the next login.
 

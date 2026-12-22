@@ -10,7 +10,7 @@ Technical background: {adr-020}, {adr-021}, {adr-043}, {adr-053}.
 == Reports
 
 Open **Reports** in the sidebar.
-The list shows the reports of the selected faction as tiles without image, each marked as a report.
+The list shows the reports of the selected faction as tiles, each marked as a report. A report with a title image shows it at the top of the tile.
 Filter by first and last day; managers (**ORGA**, **JUDGE**, **ADMIN**) also filter by commander.
 The commander filter takes the ID of the user profile of the commander. It accepts only profiles that you may see;
 any other ID is rejected.
@@ -19,10 +19,16 @@ Commanders see their own reports and the reports their operatives took part in.
 
 === Handing in a Report
 
-1. Click **Hand in a report**; only commanders and managers see the button.
-2. Enter the name, the faction, the date, and the success state: **Failed**, **Success**, **Good success**, or **Outstanding success**.
-3. Optionally select the note to operatives that the report answers.
-4. Click **Save**.
+1. Click the create button of the list; only commanders see it.
+2. Enter the name, the date, and the success state: **Failed**, **Success**, **Good success**, or **Outstanding success**.
+3. Optionally select the note to operatives that the report answers. The form offers the notes that are active on the day
+   of the report, or today without a date, and the choice follows the date when you change it. It shows the chosen note
+   as a tile at the right of the fields. A note is active on every day from its start until its period ends.
+4. Optionally add a title image. See xref:for-gamers/dcis-missions-briefings.adoc#title-images[Title Images].
+5. Click **Save**.
+
+The report belongs to the faction that you selected in the sidebar. The form shows the faction as text; the faction of a
+report never changes.
 
 The commander is you.
 Click **History** to see the history of the report.
@@ -48,7 +54,7 @@ Every other caller gets the same page as for a missing report.
 
 === Note to Operatives of a Report
 
-If the report answers a note and you may see the note, a tile of the note appears at the right edge of the **Details** tab.
+If the report answers a note and you may see the note, a tile of the note appears at the right edge of the **Details** tab, as in the form.
 
 Commander names link to the page of the commander.
 
@@ -61,6 +67,7 @@ The **Details** tab shows factions, publish date, start, end, and period.
 Managers also see the internal note.
 The **Reports** tab lists all reports that answer the note.
 
-**ORGA** and **ADMIN** create, edit, delete, and restore notes.
+**ORGA** and **ADMIN** create (create button of the list), edit, delete, and restore notes.
+A note can have a title image; see xref:for-gamers/dcis-missions-briefings.adoc#title-images[Title Images].
 The period is an ISO 8601 period, for example `P1M` for one month.
 On the detail page, **Assign** adds further factions without removing the existing ones.

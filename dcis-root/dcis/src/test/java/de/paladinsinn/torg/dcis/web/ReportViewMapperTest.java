@@ -80,13 +80,13 @@ class ReportViewMapperTest {
 
         var view = mapper.list(frame, filter, commanders, ORGA, page);
 
-        assertThat(view.page()).isEqualTo(2);
-        assertThat(view.pages()).isEqualTo(3);
+        assertThat(view.paging().page()).isEqualTo(2);
+        assertThat(view.paging().pages()).isEqualTo(3);
         // The commander filter is the id of the user profile (ADR-056).
-        assertThat(view.previousUrl()).isEqualTo("/ctx/reports?commander=" + COMMANDER_ID
+        assertThat(view.paging().previousUrl()).isEqualTo("/ctx/reports?commander=" + COMMANDER_ID
                 + "&from=2026-12-01&to=2026-12-02&includeDeleted=true&page=1");
         assertThat(view.commanders()).isSameAs(commanders);
-        assertThat(view.nextUrl()).contains("page=3");
+        assertThat(view.paging().nextUrl()).contains("page=3");
         assertThat(view.mayFilterCommander()).isTrue();
         assertThat(view.mayIncludeDeleted()).isTrue();
         assertThat(view.canCreate()).isTrue();
@@ -97,9 +97,9 @@ class ReportViewMapperTest {
     void anUnfilteredSinglePageHasNoNeighboursAndAHandlerSeesNoManagerControls() {
         var view = mapper.list(frame, ReportFilter.all(), List.of(), HANDLER, new Page<>(List.of(), 0, 12, 0));
 
-        assertThat(view.pages()).isEqualTo(1);
-        assertThat(view.previousUrl()).isNull();
-        assertThat(view.nextUrl()).isNull();
+        assertThat(view.paging().pages()).isEqualTo(1);
+        assertThat(view.paging().previousUrl()).isNull();
+        assertThat(view.paging().nextUrl()).isNull();
         assertThat(view.mayFilterCommander()).isFalse();
         assertThat(view.mayIncludeDeleted()).isFalse();
         assertThat(view.canCreate()).isFalse();
@@ -111,17 +111,17 @@ class ReportViewMapperTest {
         var view = mapper.noteReports(frame, "/ctx/notes-to-operatives/x/reports", false, ORGA,
                 new Page<>(List.of(report()), 1, 12, 30));
 
-        assertThat(view.previousUrl()).isEqualTo("/ctx/notes-to-operatives/x/reports?page=1");
-        assertThat(view.nextUrl()).isEqualTo("/ctx/notes-to-operatives/x/reports?page=3");
+        assertThat(view.paging().previousUrl()).isEqualTo("/ctx/notes-to-operatives/x/reports?page=1");
+        assertThat(view.paging().nextUrl()).isEqualTo("/ctx/notes-to-operatives/x/reports?page=3");
         assertThat(view.tiles()).hasSize(1);
         assertThat(view.mayIncludeDeleted()).isTrue();
-        assertThat(mapper.noteReports(frame, "/u", false, HANDLER, new Page<>(List.of(), 0, 12, 0)).previousUrl())
-                .isNull();
+        assertThat(mapper.noteReports(frame, "/u", false, HANDLER, new Page<>(List.of(), 0, 12, 0)).paging()
+                .previousUrl()).isNull();
         var deleted = report().delete(java.time.Clock.fixed(NOW.toInstant(), java.time.ZoneOffset.UTC));
         var withDeleted = mapper.noteReports(frame, "/u", true, COMMANDER,
                 new Page<>(List.of(deleted, deleted.toBuilder().commander(ORGA_ID).build(), report()), 1, 12, 30));
         assertThat(withDeleted.includeDeleted()).isTrue();
-        assertThat(withDeleted.nextUrl()).isEqualTo("/u?page=3&includeDeleted=true");
+        assertThat(withDeleted.paging().nextUrl()).isEqualTo("/u?page=3&includeDeleted=true");
         assertThat(withDeleted.tiles()).extracting(entry -> entry.canRestore()).containsExactly(true, false, false);
     }
 
@@ -228,9 +228,10 @@ class ReportViewMapperTest {
         assertThat(view.create()).isTrue();
         assertThat(view.action()).isEqualTo("/ctx/reports/new");
         assertThat(view.commander()).isEqualTo("Cora Commander");
-        assertThat(view.commanderUrl()).isEqualTo("/ctx/commander/" + COMMANDER_ID);
+        assertThat(view.commanderUrl()).isEqualTo("/ctx/user-profile/" + COMMANDER_ID + "?tab=briefings");
         assertThat(view.version()).isNull();
-        assertThat(view.factions()).filteredOn(Option::selected).extracting(Option::value).containsExactly(HOME);
+        // A new report belongs to the faction of the session; the form shows it as text (ADR-043).
+        assertThat(view.faction()).isEqualTo(ReportsWebFixtures.factions().labels(t).apply(HOME));
         assertThat(view.notes()).extracting(Option::value).containsExactly("", NOTE_ID.toString());
         assertThat(view.notes().get(0).selected()).isTrue();
         assertThat(view.successes()).filteredOn(Option::selected).extracting(Option::value).containsExactly("SUCCESS");
@@ -251,7 +252,7 @@ class ReportViewMapperTest {
         assertThat(fresh.historyEntry()).isEqualTo("Modified entry");
         assertThat(fresh.historyUrl()).isEqualTo("/ctx/reports/" + REPORT_ID + "/history");
         assertThat(fresh.commander()).isEqualTo("commander");
-        assertThat(fresh.commanderUrl()).isEqualTo("/ctx/commander/" + COMMANDER_ID);
+        assertThat(fresh.commanderUrl()).isEqualTo("/ctx/user-profile/" + COMMANDER_ID + "?tab=briefings");
         // A stored report of the organisation has no commander; one whose profile has no name shows a dash.
         var organisation = mapper.form(frame, stored.toBuilder().commander(null).commanderName(null).build(), null,
                 List.of(note), ORGA, null, List.of());
@@ -266,7 +267,8 @@ class ReportViewMapperTest {
         assertThat(again.version()).isNull();
         assertThat(again.name()).isEqualTo("Typed");
         assertThat(again.historyEntry()).isEqualTo("My entry");
-        assertThat(again.factions()).filteredOn(Option::selected).extracting(Option::value).containsExactly(OTHER);
+        // The faction of a stored report never changes, so a submitted faction is not shown again.
+        assertThat(again.faction()).isEqualTo(ReportsWebFixtures.factions().labels(t).apply(HOME));
         assertThat(again.notes().get(0).selected()).isTrue();
         assertThat(again.errors()).containsExactly("Oops");
 
@@ -293,7 +295,7 @@ class ReportViewMapperTest {
         assertThat(view.commander()).isNull();
         assertThat(view.commanderUrl()).isNull();
         assertThat(ReportViewMapper.commanderUrl(frame, null)).isNull();
-        assertThat(ReportViewMapper.commanderUrl(frame, COMMANDER_ID)).isEqualTo("/ctx/commander/" + COMMANDER_ID);
+        assertThat(ReportViewMapper.commanderUrl(frame, COMMANDER_ID)).isEqualTo("/ctx/user-profile/" + COMMANDER_ID + "?tab=briefings");
     }
 
     @Test
@@ -327,9 +329,9 @@ class ReportViewMapperTest {
         var dash = mapper.registration(frame, unnamed, List.of(), java.util.Set.of(), List.of());
 
         assertThat(view.commander()).isEqualTo("Test Commander");
-        assertThat(view.commanderUrl()).isEqualTo("/ctx/commander/" + COMMANDER_ID);
+        assertThat(view.commanderUrl()).isEqualTo("/ctx/user-profile/" + COMMANDER_ID + "?tab=briefings");
         assertThat(dash.commander()).isEqualTo(t.text("operative.none"));
-        assertThat(dash.commanderUrl()).isEqualTo("/ctx/commander/" + COMMANDER_ID);
+        assertThat(dash.commanderUrl()).isEqualTo("/ctx/user-profile/" + COMMANDER_ID + "?tab=briefings");
     }
 
     @Test
@@ -351,10 +353,10 @@ class ReportViewMapperTest {
         var notes = new NoteViewMapper(t, ReportsWebFixtures.factions(), ReportsWebFixtures.properties(),
                 ReportsWebFixtures.history());
 
-        assertThat(view.previousUrl()).isEqualTo("/ctx/reports?page=1");
-        assertThat(view.nextUrl()).isEqualTo("/ctx/reports?page=3");
+        assertThat(view.paging().previousUrl()).isEqualTo("/ctx/reports?page=1");
+        assertThat(view.paging().nextUrl()).isEqualTo("/ctx/reports?page=3");
         assertThat(notes.list(frame, de.paladinsinn.torg.dcis.application.port.in.NoteToOperativesFilter.all(), ORGA,
-                new Page<>(List.of(), 1, 12, 30)).previousUrl()).isEqualTo("/ctx/notes-to-operatives?page=1");
+                new Page<>(List.of(), 1, 12, 30)).paging().previousUrl()).isEqualTo("/ctx/notes-to-operatives?page=1");
     }
 
     @Test
@@ -366,5 +368,17 @@ class ReportViewMapperTest {
                 .team().get(0).canConfirm()).isTrue();
         assertThat(mapper.detail(frame, report, tiles, Optional.empty(), List.of(), ORGA, "team", List.of())
                 .team().get(0).canConfirm()).isFalse();
+    }
+
+    @Test
+    void theReportTileAndTheFormsShowTheTitleImage() {
+        var withImage = report().toBuilder().imageUrl("https://example.org/r.png").build();
+
+        assertThat(mapper.tile(frame, withImage).imageSrc()).isEqualTo("https://example.org/r.png");
+        assertThat(mapper.tile(frame, report()).imageSrc()).isNull();
+        var form = mapper.form(frame, withImage, null, List.of(), ORGA, null, List.of());
+        assertThat(form.imageUrl()).isEqualTo("https://example.org/r.png");
+        assertThat(form.imageSrc()).isEqualTo("https://example.org/r.png");
+        assertThat(mapper.form(frame, null, null, List.of(), COMMANDER, "Cora", List.of()).imageSrc()).isNull();
     }
 }

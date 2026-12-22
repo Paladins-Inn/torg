@@ -6,6 +6,7 @@
 package de.paladinsinn.torg.codex.discord.client;
 
 import de.paladinsinn.torg.codex.discord.interaction.DiscordMessages.Message;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.web.client.RestClient;
@@ -19,22 +20,12 @@ import java.util.Map;
  * <p>Interaction follow-ups use the webhook endpoints, which are authorized by the interaction token in the path;
  * command registration uses the bot token. Neither the token nor the URL is ever logged.</p>
  */
+@RequiredArgsConstructor
 public final class DiscordRestClientAdapter implements DiscordMessagingPort {
 
     private final RestClient restClient;
     private final String applicationId;
     private final String botToken;
-
-    /**
-     * @param restClient    client with the Discord API base URL
-     * @param applicationId Discord application id
-     * @param botToken      bot token for command registration
-     */
-    public DiscordRestClientAdapter(final RestClient restClient, final String applicationId, final String botToken) {
-        this.restClient = restClient;
-        this.applicationId = applicationId;
-        this.botToken = botToken;
-    }
 
     @Override
     public void editOriginal(final String interactionToken, final Message message) {

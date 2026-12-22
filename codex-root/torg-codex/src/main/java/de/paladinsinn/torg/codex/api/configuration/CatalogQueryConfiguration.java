@@ -109,6 +109,12 @@ public class CatalogQueryConfiguration {
     private final ObjectProvider<EditorialPermissionsPort> editorialProvider;
     private final CatalogAccessPolicy policy = new CatalogAccessPolicy();
 
+    /** The reader access policy shared by all catalog queries and the editorial draft preview (ADR-019). */
+    @Bean
+    CatalogAccessPolicy catalogAccessPolicy() {
+        return policy;
+    }
+
     @Bean
     RestrictedCatalogQuery<de.paladinsinn.torg.codex.domain.model.Cosm> cosmCatalogQuery(
             CosmRepository repository, CosmEntityMapper mapper) {

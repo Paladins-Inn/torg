@@ -1,0 +1,28 @@
+<%-- Copyright (c) 2026 Roland T. Lichti
+     SPDX-License-Identifier: AGPL-3.0-or-later --%>
+<%-- A report as tile: the list of the reports, the Reports tab of a commander and of a note, and the Briefings tab of an
+     operative. The title image is shown only when the report has one; the type is named by a badge with icon and text. --%>
+@param de.paladinsinn.torg.dcis.web.model.ActivityView tile
+@param de.paladinsinn.torg.core.i18n.MessageLocalizer t
+
+<div class="dcis-tile dcis-activity-tile dcis-activity-report card position-relative">
+    @template.dcis.fragments.tileImage(src = tile.imageSrc())
+    <div class="card-body">
+        <div class="mb-1">
+            <span class="badge dcis-badge-report"><i class="bi bi-file-earmark-text me-1" aria-hidden="true"></i>${tile.typeLabel()}</span>
+            @if(tile.deleted())<span class="badge text-bg-secondary ms-1">${t.text("activity.deleted")}</span>@endif
+        </div>
+        <h3 class="h6 card-title mb-1"><a class="stretched-link text-decoration-none" href="${tile.url()}">${tile.name()}</a></h3>
+        <div class="small">${tile.date()}</div>
+        <div class="small text-muted">${tile.factionLabel()}</div>
+        @if(tile.statusLabel() != null)
+            <div class="small mt-1"><span class="${tile.statusCss()}"><span class="visually-hidden">${t.text("participation.label")}: </span>${tile.statusLabel()}</span></div>
+        @endif
+        @if(tile.successLabel() != null)
+            <div class="small mt-1"><i class="bi bi-trophy me-1" aria-hidden="true"></i>${t.text("activity.success", tile.successLabel())}</div>
+        @endif
+        @if(tile.crossFaction())
+            <div class="small text-warning-emphasis"><i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>${t.text("activity.cross-faction", tile.factionLabel())}</div>
+        @endif
+    </div>
+</div>

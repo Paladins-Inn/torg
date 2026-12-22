@@ -50,6 +50,7 @@ public record OperativeCaller(String name, Set<String> roles, String issuer, Str
      * @param name  the principal name.
      * @param roles the roles of the caller.
      */
+    // Explicit constructor: it is a record overload that fills the omitted components with null.
     public OperativeCaller(final String name, final Set<String> roles) {
         this(name, roles, null, null, null);
     }
@@ -62,6 +63,7 @@ public record OperativeCaller(String name, Set<String> roles, String issuer, Str
      * @param roles     the roles of the caller.
      * @param profileId the id of the user profile of the caller.
      */
+    // Explicit constructor: it is a record overload that fills the omitted components with null.
     public OperativeCaller(final String name, final Set<String> roles, final UUID profileId) {
         this(name, roles, null, null, profileId);
     }
@@ -107,6 +109,15 @@ public record OperativeCaller(String name, Set<String> roles, String issuer, Str
      */
     public boolean owns(final UUID profile) {
         return !isAnonymous() && profileId != null && profileId.equals(profile);
+    }
+
+    /**
+     * The identifier of the caller for the logs: the ID of the user profile, never the user name (ADR-022, ADR-056).
+     *
+     * @return the ID of the user profile as text; {@code anonymous} if the caller is not logged in or has no profile.
+     */
+    public String logId() {
+        return isAnonymous() || profileId == null ? "anonymous" : profileId.toString();
     }
 
     /**

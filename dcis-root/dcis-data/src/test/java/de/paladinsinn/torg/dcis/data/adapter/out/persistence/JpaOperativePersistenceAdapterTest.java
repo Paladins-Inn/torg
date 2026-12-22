@@ -275,4 +275,18 @@ class JpaOperativePersistenceAdapterTest {
         entity.setCreated(NOW);
         return entity;
     }
+
+    @Test
+    void pagesTheOperativesOfAnOwnerInAFactionSortedByName() {
+        Pageable pageable = org.springframework.data.domain.PageRequest.of(
+                1, 2, org.springframework.data.domain.Sort.by("name").and(org.springframework.data.domain.Sort.by("id")));
+        when(repository.findByFactionSlugAndOwnerAndDeletedIsNull("delphi-council", OWNER, pageable))
+                .thenReturn(new PageImpl<>(List.of(entity(UUID.randomUUID())), pageable, 3));
+
+        Page<Operative> page = adapter.findByOwner("delphi-council", OWNER, new PageRequest(1, 2));
+
+        assertThat(page.content()).hasSize(1);
+        assertThat(page.page()).isEqualTo(1);
+        assertThat(page.totalElements()).isEqualTo(3);
+    }
 }

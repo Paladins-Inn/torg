@@ -18,6 +18,7 @@ public class InvalidFilterException extends RuntimeException {
     /**
      * @param parameter the name of the rejected filter parameter.
      */
+    // Explicit constructor: it computes the message and passes it to super(...), which Lombok cannot express.
     public InvalidFilterException(final String parameter) {
         super("Filter rejected. parameter=" + parameter);
         this.parameter = parameter;

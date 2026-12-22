@@ -1,0 +1,35 @@
+/*
+ * Copyright (c) 2026 Roland T. Lichti
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+package de.paladinsinn.torg.dcis.api.observability;
+
+import de.paladinsinn.torg.core.application.article.ArticleViewObserver;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+
+/**
+ * Driven Micrometer adapter counting the reader views of the file-based articles (ADR-054) as
+ * {@value #VIEW_COUNTER}, tagged with the article's {@code slug}. The use case reports only existing articles, so the
+ * tag values are bounded by the article files. Never records caller identity.
+ */
+@Component
+@RequiredArgsConstructor
+public class ArticleViewObservabilityAdapter implements ArticleViewObserver {
+    /** Counter of the reader views of one article. */
+    public static final String VIEW_COUNTER = "torg.dcis.article.views";
+
+    private final MeterRegistry registry;
+
+    @Override
+    public void articleViewed(final String slug) {
+        Counter.builder(VIEW_COUNTER)
+                .description("Reader views of a file-based article")
+                .tag("slug", slug)
+                .register(registry)
+                .increment();
+    }
+}

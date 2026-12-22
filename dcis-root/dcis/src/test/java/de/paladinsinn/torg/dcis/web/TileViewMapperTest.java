@@ -152,14 +152,14 @@ class TileViewMapperTest {
         assertThat(with.date()).isEqualTo(t.date(DATE));
         assertThat(with.location()).isEqualTo("Invented Place");
         assertThat(with.commander()).isEqualTo("cmd user");
-        assertThat(with.commanderUrl()).isEqualTo("/ctx/commander/" + COMMANDER);
+        assertThat(with.commanderUrl()).isEqualTo("/ctx/user-profile/" + COMMANDER + "?tab=briefings");
         assertThat(with.factionLabel()).isEqualTo(t.label("faction", "delphi-council"));
         assertThat(with.deleted()).isFalse();
 
         // A commander whose profile name is unknown shows a dash (ADR-056).
         BriefingTileView unnamed = mapper.briefing(frame, briefing(COMMANDER, null, true), "Invented Mission");
         assertThat(unnamed.commander()).isEqualTo(t.text("operative.none"));
-        assertThat(unnamed.commanderUrl()).isEqualTo("/ctx/commander/" + COMMANDER);
+        assertThat(unnamed.commanderUrl()).isEqualTo("/ctx/user-profile/" + COMMANDER + "?tab=briefings");
         assertThat(unnamed.deleted()).isTrue();
 
         BriefingTileView none = mapper.briefing(frame, briefing(null, null, false), null);

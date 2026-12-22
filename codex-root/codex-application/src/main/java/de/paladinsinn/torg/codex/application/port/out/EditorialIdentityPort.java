@@ -62,6 +62,7 @@ public interface EditorialIdentityPort {
 
     /** The display name is already used by another editor; nothing was changed. */
     final class DuplicateDisplayNameException extends RuntimeException {
+        // Explicit constructor: it only passes a fixed message to super(...) without a stack trace; Lombok has no feature for that.
         public DuplicateDisplayNameException() {
             super("Display name already in use", null, false, false);
         }

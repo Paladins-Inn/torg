@@ -102,6 +102,28 @@ torg:
     # the articles of the class path. The shared property of torg-content (ADR-054); torg.codex.articles.location
     # and TORG_CODEX_ARTICLES_LOCATION stay as aliases.
     location: ${torg.codex.articles.location:${TORG_CODEX_ARTICLES_LOCATION:}}
+  i18n:
+    # The language switch of torg-i18n (ADR-044): ?lang (alias hl), the cookie TORG_LANG, then Accept-Language. The
+    # Torg Codex UI stays English; only the articles have language variants (ADR-054). Static assets, the REST API,
+    # the Discord interactions, Swagger UI, and the actuator get neither a language cookie nor the language headers.
+    # The list replaces the default of torg-i18n as a whole.
+    excluded-paths:
+    - /actuator/**
+    - /api/**
+    - /discord/**
+    - /v3/api-docs/**
+    - /swagger-ui/**
+    - /webjars/**
+    - /static/**
+    - /themes/**
+    - /torg/flags/**
+    - /icons/**
+    - /img/**
+    - /images/**
+    - /covers/**
+    - /favicon/**
+    - /js/**
+    - /robots.txt
   codex:
     notifications:
       sse-timeout: ${TORG_CODEX_NOTIFICATION_SSE_TIMEOUT:30m}
@@ -164,8 +186,6 @@ management:
         enabled: false
   tracing:
     export:
-      otlp:
-        enabled: false
       enabled: false
   endpoint:
     health:

@@ -31,6 +31,7 @@ public interface EditorialPermissionsPort {
      * report the outage without retrying under weaker permissions.
      */
     final class UnavailableException extends RuntimeException {
+        // Explicit constructor: it only passes a fixed message to super(...) without a stack trace; Lombok has no feature for that.
         public UnavailableException() {
             super("Editorial authorization service unavailable", null, false, false);
         }

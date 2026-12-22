@@ -32,12 +32,12 @@ import de.paladinsinn.torg.dcis.domain.model.Operative;
  * @since 2.0.1
  */
 public final class BriefingVisibility {
+    // Explicit constructor: Checkstyle (HideUtilityClassConstructor) does not recognise a Lombok constructor.
+    private BriefingVisibility() {
+    }
+
     /** The role of the commanders (game masters), who create briefings. */
     public static final String COMMANDER_ROLE = "COMMANDER";
-
-    private BriefingVisibility() {
-        // utility class
-    }
 
     /**
      * @param caller the caller.

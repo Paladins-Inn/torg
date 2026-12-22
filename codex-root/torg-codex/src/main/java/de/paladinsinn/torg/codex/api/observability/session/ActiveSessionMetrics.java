@@ -8,6 +8,7 @@ package de.paladinsinn.torg.codex.api.observability.session;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.binder.MeterBinder;
+import lombok.RequiredArgsConstructor;
 
 import java.util.function.ToDoubleFunction;
 
@@ -15,16 +16,13 @@ import java.util.function.ToDoubleFunction;
  * Registers the session gauges. No session id, customer id or other personal data is used as tag; the tag
  * {@code auth} is bounded to {@code free-tier}, {@code api-key} and {@code oidc}.
  */
+@RequiredArgsConstructor
 public class ActiveSessionMetrics implements MeterBinder {
 
     public static final String ACTIVE = "torg.codex.sessions.active";
     public static final String ACTIVE_AUTH = "torg.codex.sessions.active.auth";
 
     private final ActiveSessionSource source;
-
-    public ActiveSessionMetrics(final ActiveSessionSource source) {
-        this.source = source;
-    }
 
     @Override
     public void bindTo(final MeterRegistry registry) {

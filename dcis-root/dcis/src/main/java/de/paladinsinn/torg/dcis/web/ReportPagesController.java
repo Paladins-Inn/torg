@@ -14,7 +14,6 @@ import de.paladinsinn.torg.dcis.application.port.in.ConcurrentChangeException;
 import de.paladinsinn.torg.dcis.application.port.in.DeletedEntries;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidReportException;
 import de.paladinsinn.torg.dcis.application.port.in.MissionVisibility;
-import de.paladinsinn.torg.dcis.application.port.in.NoteToOperativesFilter;
 import de.paladinsinn.torg.dcis.application.port.in.NoteToOperativesQuery;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
@@ -36,6 +35,8 @@ import de.paladinsinn.torg.dcis.support.ViolationMessages;
 import de.paladinsinn.torg.dcis.web.model.Frame;
 import de.paladinsinn.torg.dcis.web.model.Option;
 import de.paladinsinn.torg.dcis.web.model.ReportFormInput;
+import de.paladinsinn.torg.dcis.web.model.RelatedTileView;
+import de.paladinsinn.torg.dcis.web.model.NoteTile;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -80,9 +81,11 @@ public class ReportPagesController {
     private static final String TEAM = DETAIL + "/team";
     private static final String MEMBER = TEAM + "/{operative:" + UUID_PATTERN + "}";
     private static final String VIEW_DETAIL = "dcis/pages/reportDetail";
+    /** The options of a select that HTMX reloads. */
+    private static final String VIEW_OPTIONS = "dcis/fragments/selectOptions";
     private static final String VIEW_FORM = "dcis/pages/reportForm";
     private static final String VIEW_REGISTRATION = "dcis/pages/reportRegistration";
-    private static final int NOTE_OPTIONS = 100;
+    private static final String VIEW_RELATED = "dcis/fragments/relatedTile";
 
     private final ReportQuery query;
     private final ReportCommand command;
@@ -96,6 +99,8 @@ public class ReportPagesController {
     private final ReportViewMapper reports;
     private final TorgI18nProperties properties;
     private final MessageLocalizer t;
+    private final ImageFields imageFields;
+    private final NoteViewMapper notes;
 
     /**
      * @param commander      the commander filter, the id of a user profile; only managers may filter, it is ignored
@@ -181,12 +186,75 @@ public class ReportPagesController {
             final Model model) {
         OperativeCaller caller = callers.from(authentication);
         if (!BriefingVisibility.canCreate(caller)) {
-            throw new OperativeAccessDeniedException(caller.name(), null);
+            throw new OperativeAccessDeniedException(caller.logId(), null);
         }
         String faction = selection.current(request);
-        model.addAttribute("view", reports.form(views.frame(request, caller, faction), null, null,
-                notesOf(faction, caller), caller, commanderNameOf(caller), List.of()));
+        Frame frame = views.frame(request, caller, faction);
+        model.addAttribute("view", reports.form(frame, null, null,
+                notesOf(faction, null, caller), caller, commanderNameOf(caller), List.of()));
+        model.addAttribute(RelatedTileView.ATTRIBUTE, related(frame, null, caller));
         return VIEW_FORM;
+    }
+
+    /**
+     * The tile of the note to operatives chosen in the report form; the form reloads it with HTMX when the choice
+     * changes.
+     *
+     * @param note           the chosen note; blank or unknown for none.
+     * @param authentication the user.
+     * @param request        the request.
+     * @param model          the model.
+     * @return the fragment with the note tile; empty for a note the user may not see.
+     */
+    @GetMapping(LIST + "/note-tile")
+    public String noteTile(
+            @RequestParam(required = false) final String note,
+            final Authentication authentication,
+            final HttpServletRequest request,
+            final Model model) {
+        OperativeCaller caller = callers.from(authentication);
+        model.addAttribute(RelatedTileView.ATTRIBUTE, related(views.frame(request, caller, selection.current(request)),
+                noteOf(note, new ArrayList<>()), caller));
+        return VIEW_RELATED;
+    }
+
+    /**
+     * The options of the note of the report form for the day of the report (HTMX, the date field): the notes that are
+     * active on that day ({@code NoteToOperativesQuery#selectableForReport}). The chosen note stays chosen if it is
+     * still among them.
+     *
+     * @param date           the date of the report; blank or malformed for today.
+     * @param note           the chosen note.
+     * @param faction        the faction of the report; blank for the faction selected in the sidebar.
+     * @param authentication the signed in user.
+     * @param request        the request.
+     * @param model          the model.
+     * @return the fragment with the options.
+     */
+    @GetMapping(LIST + "/note-options")
+    public String noteOptions(
+            @RequestParam(required = false) final String date,
+            @RequestParam(required = false) final String note,
+            @RequestParam(required = false) final String faction,
+            final Authentication authentication,
+            final HttpServletRequest request,
+            final Model model) {
+        OperativeCaller caller = callers.from(authentication);
+        String scope = faction == null || faction.isBlank() ? selection.current(request) : faction;
+        OffsetDateTime day;
+        try {
+            day = date == null || date.isBlank() ? null : FormDates.parse(date, properties.getTimeZone());
+        } catch (DateTimeParseException invalid) {
+            day = null;
+        }
+        List<Option> options = new ArrayList<>();
+        List<NoteToOperatives> found = notesOf(scope, day, caller);
+        boolean kept = found.stream().anyMatch(candidate -> candidate.getId().toString().equals(note));
+        options.add(new Option("", t.text("reports.form.note.none"), !kept));
+        found.forEach(candidate -> options.add(new Option(candidate.getId().toString(), candidate.getName(),
+                candidate.getId().toString().equals(note))));
+        model.addAttribute("options", options);
+        return VIEW_OPTIONS;
     }
 
     /**
@@ -237,10 +305,12 @@ public class ReportPagesController {
         OperativeCaller caller = callers.from(authentication);
         Report report = require(id, faction, caller);
         if (!ReportVisibility.canEdit(report, caller)) {
-            throw new OperativeAccessDeniedException(caller.name(), id);
+            throw new OperativeAccessDeniedException(caller.logId(), id);
         }
-        model.addAttribute("view", reports.form(views.frame(request, caller, report.getFaction()), report, null,
-                notesOf(report.getFaction(), caller), caller, null, List.of()));
+        Frame frame = views.frame(request, caller, report.getFaction());
+        model.addAttribute("view", reports.form(frame, report, null,
+                notesOf(report.getFaction(), report.getDate(), caller), caller, null, List.of()));
+        model.addAttribute(RelatedTileView.ATTRIBUTE, related(frame, report.getNote(), caller));
         return VIEW_FORM;
     }
 
@@ -522,8 +592,11 @@ public class ReportPagesController {
         }
         ReportSuccess success = ReportViewMapper.successOf(input.success());
         Report base = stored != null ? stored : Report.builder().build();
-        Report draft = base.toBuilder().name(blankToNull(input.name())).faction(blankToNull(input.factionSlug()))
-                .note(noteOf(input.note(), errors)).date(date).success(success)
+        ImageFields.Image image = imageFields.resolve(input.imageUrl(), input.imageFile(), input.removesImage(),
+                caller, errors);
+        // A new report belongs to the faction selected in the sidebar, a stored one keeps its faction (ADR-043).
+        Report draft = base.toBuilder().name(blankToNull(input.name())).faction(faction)
+                .note(noteOf(input.note(), errors)).date(date).success(success).imageUrl(image.url())
                 .version(versionOf(input.version())).build();
         if (errors.isEmpty()) {
             try {
@@ -536,11 +609,14 @@ public class ReportPagesController {
                 response.setStatus(HttpStatus.CONFLICT.value());
             }
         }
+        imageFields.discard(image, caller);
         if (response.getStatus() < HttpStatus.BAD_REQUEST.value()) {
             response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
         }
-        model.addAttribute("view", reports.form(views.frame(request, caller, faction), stored, input,
-                notesOf(faction, caller), caller, stored == null ? commanderNameOf(caller) : null, errors));
+        Frame frame = views.frame(request, caller, faction);
+        model.addAttribute("view", reports.form(frame, stored, input,
+                notesOf(faction, date, caller), caller, stored == null ? commanderNameOf(caller) : null, errors));
+        model.addAttribute(RelatedTileView.ATTRIBUTE, related(frame, draft.getNote(), caller));
         return VIEW_FORM;
     }
 
@@ -566,14 +642,18 @@ public class ReportPagesController {
         return invalid.violationCodes().stream().map(violation -> ViolationMessages.message(violation, t)).toList();
     }
 
-    /** The notes the reader may answer in the faction; none if the reader may not read notes. */
-    private List<NoteToOperatives> notesOf(final String faction, final OperativeCaller caller) {
-        try {
-            return noteQuery.search(faction, NoteToOperativesFilter.all(), new PageRequest(0, NOTE_OPTIONS), caller)
-                    .content();
-        } catch (OperativeAccessDeniedException none) {
-            return List.of();
-        }
+    /** The notes a report of the faction may answer on the day (use case); today if there is no date. */
+    private List<NoteToOperatives> notesOf(final String faction, final OffsetDateTime date,
+                                           final OperativeCaller caller) {
+        return noteQuery.selectableForReport(faction, date, caller);
+    }
+
+    /** The tile of the note a report answers; none if there is no note or the user may not see it. */
+    private RelatedTileView related(final Frame frame, final UUID note, final OperativeCaller caller) {
+        NoteTile tile = note == null ? null
+                : noteQuery.findByIdForRequest(note, null, DeletedEntries.mayInclude(caller), caller)
+                .map(found -> notes.tile(frame.ctx(), found)).orElse(null);
+        return new RelatedTileView(t, null, tile);
     }
 
     private Optional<Report> read(final UUID id, final String faction, final OperativeCaller caller) {

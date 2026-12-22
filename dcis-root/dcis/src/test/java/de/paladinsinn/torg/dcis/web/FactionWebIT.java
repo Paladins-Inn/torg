@@ -121,7 +121,9 @@ class FactionWebIT {
                 .andExpect(content().string(containsString("href=\"/factions/delphi-council\"")))
                 .andExpect(content().string(containsString("Delphi Council")))
                 .andExpect(content().string(containsString("Other Faction")))
-                .andExpect(content().string(containsString("List Factions")))
+                // Without the right to create factions, the sidebar shows one link to the list, without the create link.
+                .andExpect(content().string(containsString(
+                        "href=\"/factions\"><i class=\"bi bi-flag me-2\" aria-hidden=\"true\"></i>Factions</a>")))
                 .andExpect(content().string(not(containsString("New Faction"))))
                 .andReturn();
         assertThat(result.getRequest().getSession(false)).isNull();
@@ -361,7 +363,9 @@ class FactionWebIT {
 
         mvc.perform(get(LIST).with(login("player", "PLAYER")))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("List Factions")))
+                // Without the right to create factions, the sidebar shows one link to the list, without the create link.
+                .andExpect(content().string(containsString(
+                        "href=\"/factions\"><i class=\"bi bi-flag me-2\" aria-hidden=\"true\"></i>Factions</a>")))
                 .andExpect(content().string(not(containsString("New Faction"))));
         mvc.perform(get(bySlug).with(login("player", "PLAYER")))
                 .andExpect(status().isOk())

@@ -30,6 +30,7 @@
 
     <div class="tab-content">
     <div class="tab-pane fade ${teamTab ? "" : "show active"}" id="dcis-pane-details" role="tabpanel" aria-labelledby="dcis-tab-details" tabindex="0">
+        @template.dcis.fragments.titleImage(src = view.imageSrc())
         <div class="row g-4 mb-4">
             <div class="col-12 col-lg-8">
                 <dl class="row dcis-facts">
@@ -70,8 +71,10 @@
             </div>
             @if(view.note() != null)
                 <aside class="col-12 col-lg-4 dcis-note-aside" aria-labelledby="dcis-note-heading">
-                    <h2 class="h6" id="dcis-note-heading">${t.text("reports.note.heading")}</h2>
-                    @template.dcis.fragments.noteTile(tile = view.note(), t = t)
+                    <div class="dcis-related-tile">
+                        <h2 class="h6" id="dcis-note-heading">${t.text("reports.note.heading")}</h2>
+                        @template.dcis.fragments.noteTile(tile = view.note(), t = t)
+                    </div>
                 </aside>
             @endif
         </div>

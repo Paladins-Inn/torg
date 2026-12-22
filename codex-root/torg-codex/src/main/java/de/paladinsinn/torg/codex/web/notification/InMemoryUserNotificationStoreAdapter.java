@@ -61,6 +61,7 @@ public class InMemoryUserNotificationStoreAdapter implements UserNotificationSto
      * @param ttl            time to live of notifications (after creation), idle channels and registrations; positive
      * @param clock          clock for expiry
      */
+    // Explicit constructor: the time to live is validated and the caches are built from the parameters, which Lombok cannot express.
     public InMemoryUserNotificationStoreAdapter(
             final ApplicationEventPublisher eventPublisher,
             final Duration ttl,

@@ -14,8 +14,9 @@ info:
     they belong to no faction, so no endpoint takes the parameter faction. The pair of issuer and subject of the token
     decides who owns a profile, never the user name. An active, publicly visible profile is visible to everyone,
     anonymous callers included. The owner, JUDGE, and ADMIN see and manage every profile, deactivated ones included;
-    ORGA has no rights on the profiles of other users. Only ADMIN changes roles; JUDGE and ADMIN reload them from the
-    identity provider. Reading is public; every other request needs a bearer token of the realm (JWT, stateless).
+    ORGA has no rights on the profiles of other users, apart from appointing judges. ADMIN sets every role of every
+    profile, ORGA grants and removes the role JUDGE of other profiles, and the owner sets HANDLER and COMMANDER and
+    resigns JUDGE and ORGA of the own profile; JUDGE and ADMIN reload the roles from the identity provider. Reading is public; every other request needs a bearer token of the realm (JWT, stateless).
     Bodies use the versioned media type application/vnd.1.3.6.1.4.1.33132.1.v1+json (IANA PEN 33132), and errors are
     RFC 9457 problem details (application/problem+json). Error texts are translated according to the Accept-Language
     header; role names and violation codes are language neutral.
@@ -89,7 +90,6 @@ paths:
             application/vnd.1.3.6.1.4.1.33132.1.v1+json:
               schema: {$ref: '#/components/schemas/UserProfileDetail'}
         '400': {$ref: '#/components/responses/BadRequest'}
-        '403': {$ref: '#/components/responses/NotVisible'}
         '404': {$ref: '#/components/responses/NotFound'}
     put:
       operationId: updateUserProfile
@@ -121,8 +121,8 @@ paths:
       operationId: deactivateUserProfile
       tags: [user-profiles]
       summary: >-
-        Deactivates a profile (soft delete); its data, roles, and blacklist stay. A profile that does not exist or is
-        deactivated already answers 204 as well, without a change. Needs a bearer token of the owner, a JUDGE, or an
+        Deactivates a profile (soft delete); its data, roles, and blacklist stay. A profile that does not exist, that
+        the caller may not see, or that is deactivated already answers 204 as well, without a change. Needs a bearer token of the owner, a JUDGE, or an
         ADMIN.
       parameters:
         - $ref: '#/components/parameters/Id'
@@ -160,7 +160,10 @@ paths:
       summary: >-
         Sets the roles of a profile. The identity provider changes first and the profile afterwards. If the identity
         provider fails, nothing changes, and the request answers 503. A request without a change of the roles answers
-        200 and does not call the identity provider. Needs a bearer token of an ADMIN.
+        200 and does not call the identity provider. Strict: every role that the request grants or removes needs the
+        permission of the caller. An ADMIN sets every role, an ORGA only the role JUDGE of other profiles, and the
+        owner HANDLER and COMMANDER and the removal of JUDGE and ORGA of the own profile. Any other change answers 403,
+        and 404 for a profile that the caller may not see.
       parameters:
         - $ref: '#/components/parameters/Id'
         - $ref: '#/components/parameters/AcceptLanguage'
@@ -182,13 +185,72 @@ paths:
         '409': {$ref: '#/components/responses/ConcurrentChange'}
         '422': {$ref: '#/components/responses/Unprocessable'}
         '503': {$ref: '#/components/responses/IdentityProviderUnavailable'}
+  /api/user-profile/{id}/own-roles:
+    put:
+      operationId: changeOwnUserProfileRoles
+      tags: [user-profiles]
+      summary: >-
+        Self-service of the roles: the owner decides the roles HANDLER and COMMANDER of the own profile. The other
+        roles of the profile stay. The write path is the one of the role change, with the default history text Changed
+        roles: granted <roles>; revoked <roles>. A role other than HANDLER and COMMANDER that the profile does not hold
+        answers 403. Needs a bearer token of the owner.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+            schema: {$ref: '#/components/schemas/UserProfileOwnRolesWrite'}
+      responses:
+        '200':
+          description: The profile with its new roles.
+          content:
+            application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+              schema: {$ref: '#/components/schemas/UserProfileDetail'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/ConcurrentChange'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+        '503': {$ref: '#/components/responses/IdentityProviderUnavailable'}
+  /api/user-profile/{id}/resign:
+    post:
+      operationId: resignUserProfileRole
+      tags: [user-profiles]
+      summary: >-
+        The holder resigns the role JUDGE or ORGA of the own profile. The write path is the one of the role change,
+        with the history text Resigned the role <role>. Another role answers 422 with violation.resign-role, and a role
+        that the profile does not hold answers 422 with violation.role-not-held. Needs a bearer token of the owner.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+            schema: {$ref: '#/components/schemas/UserProfileResignation'}
+      responses:
+        '200':
+          description: The profile without the resigned role.
+          content:
+            application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+              schema: {$ref: '#/components/schemas/UserProfileDetail'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/ConcurrentChange'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+        '503': {$ref: '#/components/responses/IdentityProviderUnavailable'}
   /api/user-profile/{id}/roles/reload:
     post:
       operationId: reloadUserProfileRoles
       tags: [user-profiles]
       summary: >-
-        Reads the roles of the user from the identity provider and stores them in the profile, always with the base
-        role HANDLER. Needs a bearer token of a JUDGE or an ADMIN.
+        Reads the roles of the user from the identity provider and stores exactly these roles in the profile. Needs a
+        bearer token of a JUDGE or an ADMIN.
       parameters:
         - $ref: '#/components/parameters/Id'
         - $ref: '#/components/parameters/AcceptLanguage'
@@ -231,7 +293,7 @@ paths:
             application/vnd.1.3.6.1.4.1.33132.1.v1+json:
               schema: {$ref: '#/components/schemas/HistoryPage'}
         '400': {$ref: '#/components/responses/BadRequest'}
-        '403': {$ref: '#/components/responses/NotVisible'}
+        '403': {$ref: '#/components/responses/DeletedEntriesForbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
     post:
       operationId: addUserProfileHistoryEntry
@@ -259,8 +321,90 @@ paths:
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
         '422': {$ref: '#/components/responses/Unprocessable'}
+  /api/user-profile/{id}/operatives:
+    get:
+      operationId: listOperativesOfUserProfile
+      tags: [user-profiles]
+      summary: >-
+        Lists the operatives that the user profile owns in the faction, ordered by name. Public, like the list of operatives; retired operatives are not listed. Operatives of other factions are never listed.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/AcceptLanguage'
+        - $ref: '#/components/parameters/Faction'
+        - {name: page, in: query, required: false, description: Zero based page., schema: {type: integer, minimum: 0, default: 0}}
+        - {name: size, in: query, required: false, description: 'Page size, at most 100.', schema: {type: integer, minimum: 1, default: 20}}
+      responses:
+        '200':
+          description: One page.
+          content:
+            application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+              schema: {$ref: '#/components/schemas/OperativePage'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /api/user-profile/{id}/briefings:
+    get:
+      operationId: listBriefingsOfUserProfile
+      tags: [user-profiles]
+      summary: >-
+        Lists the briefings for which the user profile is the commander in the faction, latest date first. Needs a bearer token of the commander, a JUDGE, an ORGA, or an ADMIN.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/AcceptLanguage'
+        - $ref: '#/components/parameters/Faction'
+        - name: includeDeleted
+          in: query
+          required: false
+          description: >-
+            Also lists deleted entries. A commander lists the own deleted entries, JUDGE, ORGA, and ADMIN list all of
+            them; every other caller gets 403 (ADR-007).
+          schema: {type: boolean, default: false}
+        - {name: page, in: query, required: false, description: Zero based page., schema: {type: integer, minimum: 0, default: 0}}
+        - {name: size, in: query, required: false, description: 'Page size, at most 100.', schema: {type: integer, minimum: 1, default: 20}}
+      responses:
+        '200':
+          description: One page.
+          content:
+            application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+              schema: {$ref: '#/components/schemas/BriefingPage'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /api/user-profile/{id}/reports:
+    get:
+      operationId: listReportsOfUserProfile
+      tags: [user-profiles]
+      summary: >-
+        Lists the reports for which the user profile is the commander in the faction, latest date first. Needs a bearer token of the commander, a JUDGE, an ORGA, or an ADMIN.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/AcceptLanguage'
+        - $ref: '#/components/parameters/Faction'
+        - name: includeDeleted
+          in: query
+          required: false
+          description: >-
+            Also lists deleted entries. A commander lists the own deleted entries, JUDGE, ORGA, and ADMIN list all of
+            them; every other caller gets 403 (ADR-007).
+          schema: {type: boolean, default: false}
+        - {name: page, in: query, required: false, description: Zero based page., schema: {type: integer, minimum: 0, default: 0}}
+        - {name: size, in: query, required: false, description: 'Page size, at most 100.', schema: {type: integer, minimum: 1, default: 20}}
+      responses:
+        '200':
+          description: One page.
+          content:
+            application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+              schema: {$ref: '#/components/schemas/ReportPage'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
 components:
   parameters:
+    Faction:
+      name: faction
+      in: query
+      required: false
+      description: The faction (tenant) slug. The default faction if absent. An unknown faction answers 404.
+      schema: {type: string}
     AcceptLanguage:
       name: Accept-Language
       in: header
@@ -290,17 +434,17 @@ components:
       description: No valid bearer token. No body.
     Forbidden:
       description: >-
-        The caller may not do this with the profile: the caller is neither its owner nor a JUDGE or an ADMIN, only an
-        ADMIN changes roles, only a JUDGE or an ADMIN reloads them, or the caller may not add a history entry of this
-        type.
+        The caller may not do this with the profile: the caller is neither its owner nor a JUDGE or an ADMIN, the
+        caller may not grant or remove one of the changed roles, only the owner uses the self-service and resigns, only
+        a JUDGE or an ADMIN reloads the roles, the caller may not add a history entry of this type, or the caller may not
+        read the briefings and reports of the commander or their deleted entries. A profile that the caller may not
+        see answers 404 instead.
       content:
         application/problem+json:
           schema: {$ref: '#/components/schemas/Problem'}
-    NotVisible:
+    DeletedEntriesForbidden:
       description: >-
-        The caller may not see the profile: it is not publicly visible or deactivated, and the caller is neither its
-        owner nor a JUDGE or an ADMIN. A request for deleted history entries of a caller who is not ADMIN, JUDGE, or
-        ORGA answers 403 as well.
+        The request asks for deleted history entries, and the caller is neither ADMIN, JUDGE, nor ORGA.
       content:
         application/problem+json:
           schema: {$ref: '#/components/schemas/Problem'}
@@ -310,7 +454,9 @@ components:
         application/problem+json:
           schema: {$ref: '#/components/schemas/Problem'}
     NotFound:
-      description: The profile does not exist.
+      description: >-
+        The profile does not exist, or the caller may not see it: it is not publicly visible or deactivated, and the
+        caller is neither its owner nor a JUDGE or an ADMIN. A hidden profile answers exactly like a missing one.
       content:
         application/problem+json:
           schema: {$ref: '#/components/schemas/Problem'}
@@ -323,10 +469,12 @@ components:
           schema: {$ref: '#/components/schemas/Problem'}
     Unprocessable:
       description: >-
-        The data violates the rules of the profile. Codes: violation.required and violation.length (name or history
-        entry), violation.blacklist-self (the profile blocks itself), violation.unknown-user (the blacklist names a
-        profile that does not exist or that the caller may not see), violation.base-role-required (the roles lack HANDLER), and
-        violation.own-admin-role (an ADMIN removes ADMIN from their own profile).
+        The data violates the rules of the profile. Codes: violation.required (name, or the roles of a role change) and
+        violation.length (name or history entry), violation.blacklist-self (the profile blocks itself),
+        violation.unknown-user (the blacklist names a profile that does not exist or that the caller may not see),
+        violation.own-admin-role (an ADMIN removes ADMIN from their own profile), violation.commander-role-required
+        (commander factions of a profile without the role COMMANDER), violation.resign-role (the resignation names
+        another role than JUDGE or ORGA), and violation.role-not-held (the profile does not hold the resigned role).
       content:
         application/problem+json:
           schema: {$ref: '#/components/schemas/Problem'}
@@ -338,6 +486,94 @@ components:
         application/problem+json:
           schema: {$ref: '#/components/schemas/Problem'}
   schemas:
+    Cosm:
+      type: object
+      additionalProperties: false
+      required: [slug, name]
+      properties:
+        slug: {type: string}
+        name: {type: string}
+    ClearanceLevel:
+      type: string
+      enum: [alpha, beta, gamma, delta, omega]
+    Clearance:
+      type: object
+      additionalProperties: false
+      required: [level, symbol]
+      properties:
+        level: {$ref: '#/components/schemas/ClearanceLevel'}
+        symbol: {type: string}
+    OperativeSummary:
+      type: object
+      additionalProperties: false
+      required: [id, name, cosm, clearance, xp, retired]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        cosm: {$ref: '#/components/schemas/Cosm'}
+        occupation: {type: string}
+        clearance: {$ref: '#/components/schemas/Clearance'}
+        xp: {type: integer, format: int64}
+        portraitUrl: {type: string}
+        retired: {type: boolean}
+    OperativePage:
+      type: object
+      additionalProperties: false
+      required: [content, page, size, totalElements, totalPages]
+      properties:
+        content:
+          type: array
+          items: {$ref: '#/components/schemas/OperativeSummary'}
+        page: {type: integer}
+        size: {type: integer}
+        totalElements: {type: integer, format: int64}
+        totalPages: {type: integer}
+    BriefingSummary:
+      type: object
+      additionalProperties: false
+      required: [id, faction]
+      properties:
+        id: {type: string, format: uuid}
+        missionName: {type: string, description: The name of the mission of the briefing.}
+        faction: {type: string, description: The faction (tenant) slug.}
+        date: {type: string, format: date-time}
+        location: {type: string, description: The location of the gaming table.}
+        deletedAt: {type: string, format: date-time, description: When the briefing was deleted. Only present for deleted briefings.}
+    BriefingPage:
+      type: object
+      additionalProperties: false
+      required: [content, page, size, totalElements, totalPages]
+      properties:
+        content:
+          type: array
+          items: {$ref: '#/components/schemas/BriefingSummary'}
+        page: {type: integer}
+        size: {type: integer}
+        totalElements: {type: integer, format: int64}
+        totalPages: {type: integer}
+    ReportSummary:
+      type: object
+      additionalProperties: false
+      required: [id, faction]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        faction: {type: string, description: The faction (tenant) slug.}
+        date: {type: string, format: date-time}
+        success: {type: string, description: The success level of the report, if there is one.}
+        deletedAt: {type: string, format: date-time, description: When the report was deleted. Only present for deleted reports.}
+    ReportPage:
+      type: object
+      additionalProperties: false
+      required: [content, page, size, totalElements, totalPages]
+      properties:
+        content:
+          type: array
+          items: {$ref: '#/components/schemas/ReportSummary'}
+        page: {type: integer}
+        size: {type: integer}
+        totalElements: {type: integer, format: int64}
+        totalPages: {type: integer}
     UserRole:
       type: string
       enum: [HANDLER, COMMANDER, ORGA, JUDGE, ADMIN]
@@ -350,7 +586,8 @@ components:
         name: {type: string}
         roles:
           type: array
-          description: The roles in the order HANDLER, COMMANDER, ORGA, JUDGE, ADMIN; always with HANDLER.
+          description: >-
+            The roles in the order HANDLER, COMMANDER, ORGA, JUDGE, ADMIN; may be empty, because no role is fixed.
           items: {$ref: '#/components/schemas/UserRole'}
         publiclyVisible: {type: boolean}
         deleted: {type: boolean, description: Whether the profile is deactivated.}
@@ -380,7 +617,8 @@ components:
         publiclyVisible: {type: boolean}
         roles:
           type: array
-          description: The roles in the order HANDLER, COMMANDER, ORGA, JUDGE, ADMIN; always with HANDLER.
+          description: >-
+            The roles in the order HANDLER, COMMANDER, ORGA, JUDGE, ADMIN; may be empty, because no role is fixed.
           items: {$ref: '#/components/schemas/UserRole'}
         created: {type: string, format: date-time}
         modified: {type: string, format: date-time}
@@ -396,6 +634,12 @@ components:
             The profiles that the user does not want to share a gaming session with: first the profiles that the caller
             may see, ordered by name, then the others without name. Only present for the owner, JUDGE, and ADMIN.
           items: {$ref: '#/components/schemas/BlacklistedProfile'}
+        commanderFactions:
+          type: array
+          description: >-
+            The slugs of the factions for which a commander wants to run missions and notes to operatives, sorted. Empty
+            for a profile without the role COMMANDER.
+          items: {type: string}
     UserProfilePage:
       type: object
       additionalProperties: false
@@ -427,6 +671,14 @@ components:
             stored blacklist; absent or empty clears it. An id of a profile that the caller may not see counts as
             unknown (violation.unknown-user), unless the profile is on the stored blacklist already.
           items: {type: string, format: uuid}
+        commanderFactions:
+          type: array
+          description: >-
+            The slugs of the factions for which a commander wants to run missions and notes to operatives. Absent keeps
+            the stored ones; an empty list clears them. Only the owner and ADMIN may send it, and only for a profile with
+            the role COMMANDER. A slug of an unknown faction answers 404, a profile without the role COMMANDER 422 with
+            violation.commander-role-required.
+          items: {type: string}
         historyEntry:
           type: string
           maxLength: 5000
@@ -445,7 +697,9 @@ components:
             the check.
         roles:
           type: array
-          description: The new roles. They MUST contain HANDLER. An unknown role answers 400.
+          description: >-
+            The new roles; an empty list removes every role. Absent roles answer 422 with violation.required. An unknown
+            role answers 400.
           items: {$ref: '#/components/schemas/UserRole'}
         historyEntry:
           type: string
@@ -453,6 +707,34 @@ components:
           description: >-
             Text of the history entry of the change (ADR-053). Absent or blank selects the default text Changed roles:
             granted <roles>; revoked <roles>.
+    UserProfileOwnRolesWrite:
+      type: object
+      additionalProperties: false
+      required: [roles]
+      properties:
+        version:
+          type: integer
+          description: >-
+            The version that the caller read. If it is not the stored version, the request answers 409. Absent skips
+            the check.
+        roles:
+          type: array
+          description: >-
+            The wanted self-service roles HANDLER and COMMANDER; both are optional, and an empty list removes both. An
+            unknown role answers 400.
+          items: {$ref: '#/components/schemas/UserRole'}
+    UserProfileResignation:
+      type: object
+      additionalProperties: false
+      required: [role]
+      properties:
+        version:
+          type: integer
+          description: >-
+            The version that the caller read. If it is not the stored version, the request answers 409. Absent skips
+            the check.
+        role:
+          $ref: '#/components/schemas/UserRole'
     HistoryType:
       type: string
       enum: [public, private, secret]

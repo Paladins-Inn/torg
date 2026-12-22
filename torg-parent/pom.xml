@@ -10,7 +10,7 @@
 
   <groupId>de.paladins-inn.torg</groupId>
   <artifactId>torg-parent</artifactId>
-  <version>1.0.2-SNAPSHOT</version>
+  <version>1.0.3-SNAPSHOT</version>
   <name>torg-parent</name>
   <description>Build parent of the components core-root, codex-root, and dcis-root and of the private repository
     torg-data-closed (ADR-048): versions of third-party libraries, test setup, coverage gate, and Checkstyle. It knows
@@ -377,6 +377,22 @@
           </plugin>
         </plugins>
       </build>
+    </profile>
+    <!-- A build without tests needs neither the coverage gate nor Checkstyle: -DskipTests also sets jacoco.skip and
+         checkstyle.skip. A value on the command line wins, for example -DskipTests -Dcheckstyle.skip=false. As in
+         spring-boot-starter-parent. -->
+    <profile>
+      <id>skip-tests-skips-checks</id>
+      <activation>
+        <property>
+          <name>skipTests</name>
+          <value>true</value>
+        </property>
+      </activation>
+      <properties>
+        <jacoco.skip>true</jacoco.skip>
+        <checkstyle.skip>true</checkstyle.skip>
+      </properties>
     </profile>
   </profiles>
 </project>

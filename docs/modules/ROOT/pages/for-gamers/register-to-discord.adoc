@@ -122,10 +122,9 @@ Answers to users who are not registered carry a hint to use `/codex register` an
   It is neither written to logs nor to metrics.
   Details: xref:arc42:08_concepts/data-protection.adoc[Data Protection].
 
-The legally binding rules are the xref:legaleze/terms-of-service.adoc[Nutzungsbedingungen] and the
-xref:legaleze/data-protection.adoc[Datenschutzerklärung] (German).
-English translations: xref:legaleze/terms-of-service.en.adoc[Terms of Service] and
-xref:legaleze/data-protection.en.adoc[Privacy Policy].
+The legally binding rules are the Nutzungsbedingungen and the Datenschutzerklärung (German). Both are articles of
+the Torg Codex and the DCIS: `/articles/terms-of-service` and `/articles/data-protection`. English translations
+are available as a convenience on the same pages.
 
 == Rate limit
 

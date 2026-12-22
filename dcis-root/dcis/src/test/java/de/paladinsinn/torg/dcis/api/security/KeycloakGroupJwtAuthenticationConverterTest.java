@@ -11,6 +11,7 @@ import de.paladinsinn.torg.dcis.application.port.in.UserNameTakenException;
 import de.paladinsinn.torg.dcis.application.port.in.UserProfileLogin;
 import de.paladinsinn.torg.dcis.domain.model.UserRole;
 import de.paladinsinn.torg.dcis.security.BearerTokenProfileResolver;
+import de.paladinsinn.torg.dcis.security.KeycloakGroupAuthoritiesMapper;
 import de.paladinsinn.torg.dcis.security.UserProfileAuthority;
 import de.paladinsinn.torg.dcis.security.UserProfileSyncAuthoritiesMapper;
 import org.junit.jupiter.api.Test;
@@ -35,7 +36,13 @@ import static org.mockito.Mockito.when;
 
 class KeycloakGroupJwtAuthenticationConverterTest {
     private final KeycloakGroupJwtAuthenticationConverter converter =
-            new KeycloakGroupJwtAuthenticationConverter("groups");
+            converter("groups", null, null);
+
+    private static KeycloakGroupJwtAuthenticationConverter converter(
+            final String groupClaim, final String roleGroupParent, final BearerTokenProfileResolver profiles) {
+        return new KeycloakGroupJwtAuthenticationConverter(
+                new KeycloakGroupAuthoritiesMapper(groupClaim, roleGroupParent), profiles);
+    }
 
     private static Jwt.Builder jwt() {
         return Jwt.withTokenValue("token").header("alg", "none").subject("subject-id");
@@ -64,7 +71,7 @@ class KeycloakGroupJwtAuthenticationConverterTest {
 
     @Test
     void aConfiguredParentIsTheOnlyPlaceOfTheRoleGroups() {
-        KeycloakGroupJwtAuthenticationConverter nested = new KeycloakGroupJwtAuthenticationConverter("groups", "dcis");
+        KeycloakGroupJwtAuthenticationConverter nested = converter("groups", "dcis", null);
 
         assertThat(nested.convert(jwt().claim("groups", List.of("/dcis/orga", "/admin", "/other/judge")).build())
                 .getAuthorities()).extracting(GrantedAuthority::getAuthority).containsExactly("ROLE_ORGA");
@@ -80,18 +87,18 @@ class KeycloakGroupJwtAuthenticationConverterTest {
 
     @Test
     void theGroupClaimIsConfigurable() {
-        AbstractAuthenticationToken token = new KeycloakGroupJwtAuthenticationConverter("dcis-groups")
+        AbstractAuthenticationToken token = converter("dcis-groups", null, null)
                 .convert(jwt().claim("dcis-groups", "/admin").claim("groups", List.of("player")).build());
 
         assertThat(token.getAuthorities()).extracting(GrantedAuthority::getAuthority).containsExactly("ROLE_ADMIN");
-        assertThat(new KeycloakGroupJwtAuthenticationConverter("dcis-groups")
+        assertThat(converter("dcis-groups", null, null)
                 .convert(jwt().claim("dcis-groups", "admin").build()).getAuthorities())
                 .as("a role group without path grants no role").isEmpty();
     }
 
     @Test
     void theGroupClaimIsRequired() {
-        assertThatThrownBy(() -> new KeycloakGroupJwtAuthenticationConverter(null))
+        assertThatThrownBy(() -> converter(null, null, null))
                 .isInstanceOf(NullPointerException.class);
     }
 
@@ -101,7 +108,7 @@ class KeycloakGroupJwtAuthenticationConverterTest {
     private static final UUID PROFILE = UUID.fromString("90000000-0000-4000-8000-000000000001");
 
     private final UserProfileLogin login = mock(UserProfileLogin.class);
-    private final KeycloakGroupJwtAuthenticationConverter withProfiles = new KeycloakGroupJwtAuthenticationConverter(
+    private final KeycloakGroupJwtAuthenticationConverter withProfiles = converter(
             "groups", null, new BearerTokenProfileResolver(login));
 
     @Test

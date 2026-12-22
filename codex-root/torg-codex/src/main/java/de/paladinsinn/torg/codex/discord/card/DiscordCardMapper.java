@@ -25,6 +25,7 @@ import de.paladinsinn.torg.codex.domain.markup.EntityType;
 import de.paladinsinn.torg.codex.domain.model.CatalogEntry;
 import de.paladinsinn.torg.core.domain.rules.ClearanceLevel;
 import de.paladinsinn.torg.codex.domain.model.Publication;
+import lombok.RequiredArgsConstructor;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -37,6 +38,7 @@ import java.util.stream.Collectors;
  * embedded references. All markup passes the {@link Censor} of the current user, so this mapper must run inside the
  * security scope of the requester.</p>
  */
+@RequiredArgsConstructor
 public final class DiscordCardMapper {
 
     /** Discord limits for embeds and messages. */
@@ -58,15 +60,6 @@ public final class DiscordCardMapper {
 
     private final CurrentUserCensorFactory censorFactory;
     private final DiscordMarkdownConverter markdown;
-
-    /**
-     * @param censorFactory censor of the current security context
-     * @param markdown      HTML to Discord Markdown converter
-     */
-    public DiscordCardMapper(final CurrentUserCensorFactory censorFactory, final DiscordMarkdownConverter markdown) {
-        this.censorFactory = censorFactory;
-        this.markdown = markdown;
-    }
 
     /**
      * Maps a detail lookup result to a card.

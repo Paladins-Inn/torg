@@ -38,9 +38,9 @@ The adapter fails closed.
 . On *Bot* create the bot and copy the *Bot Token* (shown once; reset it if you lost it).
   No privileged gateway intent is needed.
 . On *General Information* enter the public URLs of the legal pages as *Terms of Service URL* and *Privacy Policy
-  URL*: xref:legaleze/terms-of-service.adoc[] and xref:legaleze/data-protection.adoc[] (German, legally binding;
-  English translations: xref:legaleze/terms-of-service.en.adoc[] and xref:legaleze/data-protection.en.adoc[]).
-  Fill in the placeholders of these pages (hosting provider, log retention) before you publish them.
+  URL*: the pages `/articles/terms-of-service` and `/articles/data-protection` of the Torg Codex (German, legally
+  binding; the English translations are on the same pages). Fill in the placeholders of these pages (hosting
+  provider, log retention) in the article files before you release them.
 . Keep the *Interactions Endpoint URL* field on *General Information* for later.
   Discord validates the URL with a signed `PING` immediately when you save it, so the application must already run with the profile `discord` (see below).
 

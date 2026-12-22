@@ -78,11 +78,14 @@ public class DrivethruToken extends DriveThruResource {
 
     /**
      * Creates a new token instance with a fresh local fallback subject identifier.
+     *
+     * <p>Explicit constructor: Jackson needs it, and it creates a random subject, which Lombok cannot express.
      */
     public DrivethruToken() {
         this(UUID.randomUUID().toString());
     }
 
+    // Explicit constructor: it sets only the final subject; Lombok cannot generate a constructor for a subset of fields.
     private DrivethruToken(final String subject) {
         this.subject = Objects.requireNonNull(subject, "subject");
     }

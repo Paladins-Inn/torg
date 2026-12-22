@@ -19,6 +19,7 @@ public class DebriefExistsException extends RuntimeException {
     /**
      * @param briefing the id of the briefing.
      */
+    // Explicit constructor: it computes the message and passes it to super(...), which Lombok cannot express.
     public DebriefExistsException(final UUID briefing) {
         super("The briefing has a debrief already. briefing=" + briefing);
     }

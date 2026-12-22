@@ -9,8 +9,37 @@ xref:for-gamers/dcis-operatives.adoc[Operatives in the DCIS].
 
 == Navigation
 
-The sidebar has an entry for each area: *Missions*, *Briefings*, *Debriefs*, *Reports*, *Notes to Operatives*, and
-*Commanders*. Everybody sees the missions. The other areas need a login. *Commanders* leads to your own commander page.
+The sidebar has an entry for each area: *Missions*, *Briefings*, *Debriefs*, *Reports*, and *Notes to Operatives*. An
+area with only one page links directly to it. Everybody sees the missions. The other areas need a login. Your
+briefings and reports as a commander are on the tabs *Missions* and *Reports* of your user profile.
+
+[#lists]
+== Lists, Tiles, and Create Buttons
+
+All lists of the DCIS show tiles: operatives, missions, briefings, debriefs, reports, notes to operatives, factions,
+and user profiles. A tile is a card with a badge (icon and type), the linked title, and a small line of facts. Missions,
+reports, and notes to operatives also show their title image at the top when they have one; operatives show their
+portrait. A tile looks the same wherever it appears, for example in a list, in a tab, or beside a form.
+
+Every list has a create button at the right of the page header when you may create that object:
+
+[cols="<.<3,<.<5" frame="topbot", grid="rows"]
+|===
+| List | Who sees the button
+
+| Operatives | Every signed-in user (**New operative**)
+| Missions | ORGA and ADMIN
+| Briefings | Commanders
+| Reports | Commanders
+| Notes to operatives | ORGA and ADMIN
+| Factions | ORGA and ADMIN
+| Debriefs | ./. (the commander writes a debrief on its briefing)
+| User profiles | ./. (the DCIS creates a profile at the first login)
+|===
+
+Long lists and the lists in tabs have one pager below the list. It has the buttons for the first, previous, next, and
+last page, two page numbers on each side of the current page, and the summary **Page x of y**. The pager of a tab
+reloads only the list of the tab. The month buttons of the briefing calendar are no pager.
 
 == Missions
 
@@ -24,6 +53,7 @@ The sidebar has an entry for each area: *Missions*, *Briefings*, *Debriefs*, *Re
   delete and restore them, and assign factions, either in the form or with *Assign to factions* on the detail page. The
   assignment only adds factions.
 * A briefing needs a mission with at least one faction.
+* A mission has an optional title image. See <<title-images>>.
 
 == Briefings
 
@@ -31,7 +61,11 @@ The sidebar has an entry for each area: *Missions*, *Briefings*, *Debriefs*, *Re
 * *Briefing Calendar* (`/briefings/calendar`) shows one month. Use the buttons to change the month. Each entry links to
   the briefing.
 * Commanders, ORGA, JUDGE, and ADMIN create briefings: choose the mission, exactly one faction of the mission, the date,
-  and the location. The creator becomes the commander. The commander and the managers edit, delete, and restore the
+  and the location. The creator becomes the commander. The form offers only the missions that have not ended at the date of the briefing, or today without a date; the
+  choice follows the date when you change it. A chosen mission stays chosen while it is offered. If you move the date
+  of a briefing after the end of its mission, the DCIS rejects the change.
+  The chosen mission appears as a tile at the right of the fields (below them on a narrow screen), and the tile
+  changes when you choose another mission. The detail page of the briefing shows the same tile. The commander and the managers edit, delete, and restore the
   briefing.
 * The tab *Operatives* of the detail page shows the registered operatives with portrait and the status *Tentative*,
   *Confirmed*, or *Declined*. The status is always written out; the colour only supports it.
@@ -64,9 +98,24 @@ deleted entry is open to managers only.
 
 * The operative page has the tab *Personnel file*. It lists the briefings and the reports of the operative as tiles without
   an image, newest first. A badge names the type, *Briefing* or *Report*.
-* The commander page (`/commander/<profile id>`) lists the briefings and reports of a commander in the same way and
-  shows the name of the user profile of the commander. `/commander` opens your own page. You see your own page;
-  managers see every page. *Include deleted* lists your deleted entries with a *Restore* button.
+* The tabs *Missions* and *Reports* of a user profile list the briefings and the reports of the commander in the
+  selected faction as tiles, newest first. Open your own profile with *My Profile*. You see the tabs on
+  your own profile; managers see them on every profile with the role `COMMANDER`. *Include deleted* lists your deleted
+  entries with a *Restore* button.
+
+[#title-images]
+== Title Images
+
+Missions, reports, and notes to operatives can have a title image, like the portrait of an operative. The forms of all
+four objects have the same field **Image**: it shows a preview and offers three choices.
+
+* Upload a file: PNG, JPEG, or WebP, at most 1 MiB. Other formats and larger files are rejected with a message at the
+  field.
+* Enter the address of an image (`https://`). Prefer an upload: the host of an external image learns the IP address of
+  everybody who views it.
+* Check **Remove image** to delete the image.
+
+If the DCIS rejects the form for another reason, it deletes the file that you uploaded, so no orphan stays behind.
 
 == History
 

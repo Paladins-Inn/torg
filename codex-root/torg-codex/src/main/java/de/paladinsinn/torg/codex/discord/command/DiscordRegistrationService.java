@@ -8,6 +8,7 @@ package de.paladinsinn.torg.codex.discord.command;
 import de.paladinsinn.security.ApiKeyAuthenticationToken;
 import de.paladinsinn.security.DriveThruPublicationOwner;
 import de.paladinsinn.torg.codex.discord.security.DiscordSessionRegistry;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -21,20 +22,11 @@ import org.springframework.security.core.Authentication;
  * logged.</p>
  */
 @Slf4j
+@RequiredArgsConstructor
 public final class DiscordRegistrationService {
 
     private final AuthenticationManager authenticationManager;
     private final DiscordSessionRegistry sessions;
-
-    /**
-     * @param authenticationManager DriveThruRPG authentication manager
-     * @param sessions              registrations of Discord users
-     */
-    public DiscordRegistrationService(final AuthenticationManager authenticationManager,
-                                      final DiscordSessionRegistry sessions) {
-        this.authenticationManager = authenticationManager;
-        this.sessions = sessions;
-    }
 
     /**
      * Validates the key, loads the library and stores the registration.

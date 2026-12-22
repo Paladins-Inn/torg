@@ -4,7 +4,12 @@
 
 !{var t = view.frame().t();}
 @template.dcis.layout.page(frame = view.frame(), title = t.text("list.title"), content = @`
-    <h1 class="h4 mb-4"><i class="bi bi-list me-2"></i>${t.text("list.heading")}</h1>
+    <div class="dcis-page-header d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+        <h1 class="h4 mb-0"><i class="bi bi-list me-2" aria-hidden="true"></i>${t.text("list.heading")}</h1>
+        @if(view.canCreate())
+            <a class="btn btn-primary" href="${view.frame().newUrl()}"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>${t.text("nav.operators.new")}</a>
+        @endif
+    </div>
 
     <form method="get" action="${view.frame().listUrl()}" class="dcis-filter row g-2 align-items-end mb-4"
           hx-get="${view.frame().listUrl()}" hx-target="#dcis-results" hx-swap="outerHTML" hx-push-url="true">

@@ -283,6 +283,11 @@ class JpaHistoryPersistenceAdapter {
 }
 
 
+class JpaImageReferenceAdapter {
+	{method} +isReferenced ( url : String ) : boolean
+}
+
+
 class JpaMissionPersistenceAdapter {
 	{field} {static} -LATEST_START : Sort
 	{field} -history : HistoryPersistencePort
@@ -313,6 +318,7 @@ class JpaOperativePersistenceAdapter {
 	{method} +findByIds ( ids : Collection ) : List
 	{method} +findByOwner ( owner : UUID ) : List
 	{method} +findByOwner ( owner : UUID , request : PageRequest ) : Page
+	{method} +findByOwner ( faction : String , owner : UUID , request : PageRequest ) : Page
 	{method} +pseudonymize ( operative : Operative , entry : HistoryEntry , pseudonymization : HistoryPseudonymization ) : Operative
 	{method} +save ( operative : Operative ) : Operative
 	{method} +save ( operative : Operative , entry : HistoryEntry ) : Operative
@@ -353,6 +359,7 @@ class Mission {
 	{field} +driveThruUrl : String
 	{field} +factions : Set
 	{field} +goodSuccessCriteria : String
+	{field} +imageUrl : String
 	{field} +name : String
 	{field} +outstandingSuccessCriteria : String
 	{field} +period : String
@@ -381,12 +388,14 @@ class MissionEntityMapperImpl {
 
 
 interface MissionRepository {
+	{method}  {abstract} +existsByImageUrlIgnoreCase ( url : String ) : boolean
 }
 
 
 class NoteToOperatives {
 	{field} +description : String
 	{field} +factions : Set
+	{field} +imageUrl : String
 	{field} +internalNote : String
 	{field} +name : String
 	{field} +period : String
@@ -414,6 +423,7 @@ class NoteToOperativesEntityMapperImpl {
 
 
 interface NoteToOperativesRepository {
+	{method}  {abstract} +existsByImageUrlIgnoreCase ( url : String ) : boolean
 }
 
 
@@ -463,6 +473,8 @@ class OperativeEntityMapperImpl {
 
 interface OperativeRepository {
 	{method}  {abstract} +countByFactionSlugAndDeletedIsNull ( factionSlug : String ) : long
+	{method}  {abstract} +existsByPortraitUrlIgnoreCase ( url : String ) : boolean
+	{method}  {abstract} +findByFactionSlugAndOwnerAndDeletedIsNull ( factionSlug : String , owner : UUID , pageable : Pageable ) : Page
 	{method}  {abstract} +findByOwner ( owner : UUID ) : List
 	{method}  {abstract} +findByOwner ( owner : UUID , pageable : Pageable ) : Page
 }
@@ -487,6 +499,7 @@ class Report {
 	{field} -commanderName : String
 	{field} +date : OffsetDateTime
 	{field} +faction : String
+	{field} +imageUrl : String
 	{field} +name : String
 	{field} +note : UUID
 	{field} +success : ReportSuccess
@@ -530,11 +543,13 @@ class ReportParticipant {
 
 
 interface ReportRepository {
+	{method}  {abstract} +existsByImageUrlIgnoreCase ( url : String ) : boolean
 }
 
 
 class UserProfile {
 	{field} +blacklist : Set
+	{field} +commanderFactions : Set
 	{field} +discordId : String
 	{field} +email : String
 	{field} +issuer : String
@@ -599,6 +614,10 @@ JpaFactionPersistenceAdapter *--  FactionRepository : repository
 JpaFactionPersistenceAdapter *--  OperativeRepository : operatives
 JpaHistoryPersistenceAdapter *--  HistoryEntryEntityMapper : mapper
 JpaHistoryPersistenceAdapter *--  HistoryEntryRepository : repository
+JpaImageReferenceAdapter *--  MissionRepository : missions
+JpaImageReferenceAdapter *--  NoteToOperativesRepository : notes
+JpaImageReferenceAdapter *--  OperativeRepository : operatives
+JpaImageReferenceAdapter *--  ReportRepository : reports
 JpaMissionPersistenceAdapter *--  MissionEntityMapper : mapper
 JpaMissionPersistenceAdapter *--  MissionRepository : repository
 JpaNoteToOperativesPersistenceAdapter *--  NoteToOperativesEntityMapper : mapper

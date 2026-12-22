@@ -11,7 +11,11 @@
     --dcis-sidebar-width: 17rem;
     --dcis-brand-bg: #1b2432;
     --dcis-accent: #b3261e;
+    --dcis-accent-rgb: 179, 38, 30;
     --dcis-accent-bright: #ff8f82;
+    --dcis-accent-bright-rgb: 255, 143, 130;
+    --dcis-accent-bright-hover: #ffe1dc;
+    --dcis-accent-bright-hover-rgb: 255, 225, 220;
     --dcis-surface-subtle: #f7f8fa;
 
     --dcis-ink: #231c10;
@@ -19,6 +23,8 @@
     --dcis-heading: #1b1409;
     --dcis-link: #8c1d18;
     --dcis-link-hover: #5e100c;
+    --dcis-link-rgb: 140, 29, 24;
+    --dcis-link-hover-rgb: 94, 16, 12;
     --dcis-parchment: #efe7d4;
     --dcis-paper-wash: rgba(250, 245, 232, 0.40);
     --dcis-marble-scrim: rgba(12, 18, 26, 0.78);
@@ -64,14 +70,129 @@ body.dcis-theme {
     --bs-emphasis-color: #ffffff;
     --bs-heading-color: var(--dcis-on-dark);
     --bs-link-color: var(--dcis-accent-bright);
-    --bs-link-color-rgb: 255, 143, 130;
-    --bs-link-hover-color: #ffe1dc;
-    --bs-link-hover-color-rgb: 255, 225, 220;
+    --bs-link-color-rgb: var(--dcis-accent-bright-rgb);
+    --bs-link-hover-color: var(--dcis-accent-bright-hover);
+    --bs-link-hover-color-rgb: var(--dcis-accent-bright-hover-rgb);
     --bs-border-color: rgba(242, 234, 216, 0.25);
 
     /* Bootstrap's primary colour is the counter colour of the DCIS, so that no blue shows up on a red theme. */
     --bs-primary: var(--dcis-accent);
-    --bs-primary-rgb: 179, 38, 30;
+    --bs-primary-rgb: var(--dcis-accent-rgb);
+
+    /* The hover and pressed shades of the accent: darker mixes on the body, so that they follow the cosm class. */
+    --dcis-accent-hover: color-mix(in srgb, var(--dcis-accent) 80%, #000000);
+    --dcis-accent-active: color-mix(in srgb, var(--dcis-accent) 68%, #000000);
+}
+
+/*
+ * Accent colours per cosm: the cosm of the selected faction sets the counter colour of the theme (the layout puts the
+ * class dcis-cosm-<slug> on the body). Each cosm has an accent (buttons, borders; white text on it), a bright accent
+ * (links and marks on the marble), and the darker link colours for the parchment (also as RGB values, which Bootstrap
+ * needs for the colour of links). The colours are chosen from the cosm badge colours and checked for the contrast of
+ * WCAG AA (4.5:1). Without a faction the red above stays.
+ */
+body.dcis-theme.dcis-cosm-aysle {
+    --dcis-accent: #c0392b;
+    --dcis-accent-rgb: 192, 57, 43;
+    --dcis-accent-bright: #ff9a8d;
+    --dcis-accent-bright-rgb: 255, 154, 141;
+    --dcis-accent-bright-hover: #ffd7d1;
+    --dcis-accent-bright-hover-rgb: 255, 215, 209;
+    --dcis-link: #7d251c;
+    --dcis-link-hover: #491610;
+    --dcis-link-rgb: 125, 37, 28;
+    --dcis-link-hover-rgb: 73, 22, 16;
+}
+
+body.dcis-theme.dcis-cosm-core-earth {
+    --dcis-accent: #5f6b78;
+    --dcis-accent-rgb: 95, 107, 120;
+    --dcis-accent-bright: #bcc6d2;
+    --dcis-accent-bright-rgb: 188, 198, 210;
+    --dcis-accent-bright-hover: #e4e8ed;
+    --dcis-accent-bright-hover-rgb: 228, 232, 237;
+    --dcis-link: #3e464e;
+    --dcis-link-hover: #24292e;
+    --dcis-link-rgb: 62, 70, 78;
+    --dcis-link-hover-rgb: 36, 41, 46;
+}
+
+body.dcis-theme.dcis-cosm-cyberpapacy {
+    --dcis-accent: #7b3bb5;
+    --dcis-accent-rgb: 123, 59, 181;
+    --dcis-accent-bright: #d4aaff;
+    --dcis-accent-bright-rgb: 212, 170, 255;
+    --dcis-accent-bright-hover: #eeddff;
+    --dcis-accent-bright-hover-rgb: 238, 221, 255;
+    --dcis-link: #502676;
+    --dcis-link-hover: #2f1645;
+    --dcis-link-rgb: 80, 38, 118;
+    --dcis-link-hover-rgb: 47, 22, 69;
+}
+
+body.dcis-theme.dcis-cosm-living-land {
+    --dcis-accent: #4f772d;
+    --dcis-accent-rgb: 79, 119, 45;
+    --dcis-accent-bright: #a9d77b;
+    --dcis-accent-bright-rgb: 169, 215, 123;
+    --dcis-accent-bright-hover: #ddefca;
+    --dcis-accent-bright-hover-rgb: 221, 239, 202;
+    --dcis-link: #334d1d;
+    --dcis-link-hover: #1e2d11;
+    --dcis-link-rgb: 51, 77, 29;
+    --dcis-link-hover-rgb: 30, 45, 17;
+}
+
+body.dcis-theme.dcis-cosm-nile-empire {
+    --dcis-accent: #8a6508;
+    --dcis-accent-rgb: 138, 101, 8;
+    --dcis-accent-bright: #f0c75e;
+    --dcis-accent-bright-rgb: 240, 199, 94;
+    --dcis-accent-bright-hover: #f9e9bf;
+    --dcis-accent-bright-hover-rgb: 249, 233, 191;
+    --dcis-link: #5a4205;
+    --dcis-link-hover: #342603;
+    --dcis-link-rgb: 90, 66, 5;
+    --dcis-link-hover-rgb: 52, 38, 3;
+}
+
+body.dcis-theme.dcis-cosm-orrorsh {
+    --dcis-accent: #555a66;
+    --dcis-accent-rgb: 85, 90, 102;
+    --dcis-accent-bright: #d0d3da;
+    --dcis-accent-bright-rgb: 208, 211, 218;
+    --dcis-accent-bright-hover: #ecedf0;
+    --dcis-accent-bright-hover-rgb: 236, 237, 240;
+    --dcis-link: #373a42;
+    --dcis-link-hover: #202227;
+    --dcis-link-rgb: 55, 58, 66;
+    --dcis-link-hover-rgb: 32, 34, 39;
+}
+
+body.dcis-theme.dcis-cosm-pan-pacifica {
+    --dcis-accent: #0d7377;
+    --dcis-accent-rgb: 13, 115, 119;
+    --dcis-accent-bright: #5fd0d4;
+    --dcis-accent-bright-rgb: 95, 208, 212;
+    --dcis-accent-bright-hover: #bfecee;
+    --dcis-accent-bright-hover-rgb: 191, 236, 238;
+    --dcis-link: #084b4d;
+    --dcis-link-hover: #052c2d;
+    --dcis-link-rgb: 8, 75, 77;
+    --dcis-link-hover-rgb: 5, 44, 45;
+}
+
+body.dcis-theme.dcis-cosm-tharkold {
+    --dcis-accent: #7d2222;
+    --dcis-accent-rgb: 125, 34, 34;
+    --dcis-accent-bright: #e88f8f;
+    --dcis-accent-bright-rgb: 232, 143, 143;
+    --dcis-accent-bright-hover: #f6d2d2;
+    --dcis-accent-bright-hover-rgb: 246, 210, 210;
+    --dcis-link: #511616;
+    --dcis-link-hover: #300d0d;
+    --dcis-link-rgb: 81, 22, 22;
+    --dcis-link-hover-rgb: 48, 13, 13;
 }
 
 @media (max-width: 991.98px) {
@@ -101,19 +222,46 @@ body.dcis-theme {
     --bs-btn-hover-bg: var(--dcis-accent);
     --bs-btn-hover-border-color: var(--dcis-accent);
     --bs-btn-active-color: var(--dcis-on-dark);
-    --bs-btn-active-bg: #8f1e18;
-    --bs-btn-active-border-color: #8f1e18;
+    --bs-btn-active-bg: var(--dcis-accent-hover);
+    --bs-btn-active-border-color: var(--dcis-accent-hover);
     --bs-btn-disabled-color: var(--dcis-link);
     --bs-btn-disabled-border-color: var(--dcis-accent);
+}
+
+/* Bootstrap's yellow outline text is unreadable on the parchment (about 1.5:1): a dark amber pill instead. */
+.dcis-theme .btn-outline-warning {
+    --bs-btn-color: var(--dcis-report);
+    --bs-btn-bg: rgba(250, 245, 232, 0.85);
+    --bs-btn-border-color: var(--dcis-report);
+    --bs-btn-hover-color: #ffffff;
+    --bs-btn-hover-bg: var(--dcis-report);
+    --bs-btn-hover-border-color: var(--dcis-report);
+    --bs-btn-active-color: #ffffff;
+    --bs-btn-active-bg: var(--dcis-report);
+    --bs-btn-active-border-color: var(--dcis-report);
+}
+
+/* Bootstrap's red outline text reaches only about 3.6:1 on the parchment: a dark red pill instead (about 6.7:1, white
+   on dark red about 8.2:1 on hover). The colour is fixed, because the link colour follows the cosm. */
+.dcis-theme .btn-outline-danger {
+    --bs-btn-color: #9a1b1b;
+    --bs-btn-bg: rgba(250, 245, 232, 0.85);
+    --bs-btn-border-color: #9a1b1b;
+    --bs-btn-hover-color: #ffffff;
+    --bs-btn-hover-bg: #9a1b1b;
+    --bs-btn-hover-border-color: #9a1b1b;
+    --bs-btn-active-color: #ffffff;
+    --bs-btn-active-bg: #9a1b1b;
+    --bs-btn-active-border-color: #9a1b1b;
 }
 
 .dcis-theme .btn-primary {
     --bs-btn-bg: var(--dcis-accent);
     --bs-btn-border-color: var(--dcis-accent);
-    --bs-btn-hover-bg: #8f1e18;
-    --bs-btn-hover-border-color: #8f1e18;
-    --bs-btn-active-bg: #761812;
-    --bs-btn-active-border-color: #761812;
+    --bs-btn-hover-bg: var(--dcis-accent-hover);
+    --bs-btn-hover-border-color: var(--dcis-accent-hover);
+    --bs-btn-active-bg: var(--dcis-accent-active);
+    --bs-btn-active-border-color: var(--dcis-accent-active);
     --bs-btn-disabled-bg: var(--dcis-accent);
     --bs-btn-disabled-border-color: var(--dcis-accent);
 }
@@ -168,10 +316,12 @@ body.dcis-theme {
     --bs-emphasis-color: var(--dcis-heading);
     --bs-heading-color: var(--dcis-heading);
     --bs-link-color: var(--dcis-link);
-    --bs-link-color-rgb: 140, 29, 24;
+    --bs-link-color-rgb: var(--dcis-link-rgb);
     --bs-link-hover-color: var(--dcis-link-hover);
-    --bs-link-hover-color-rgb: 94, 16, 12;
+    --bs-link-hover-color-rgb: var(--dcis-link-hover-rgb);
     --bs-border-color: var(--dcis-rule);
+    /* Bootstrap's pink for code (IDs, user names) reaches only about 3.6:1 on the parchment. */
+    --bs-code-color: var(--dcis-link);
 }
 
 .dcis-paper {
@@ -489,14 +639,14 @@ body.dcis-theme {
     background-position: 8px center, 5px center;
     background-size: 18px 18px, 24px 24px;
 }
-.badge-cosm-aysle { background-color: #2b5b84; color: #ffffff; --dcis-cosm-logo: url("icons/cosm_aysle.webp"); }
-.badge-cosm-core-earth { background-color: #2e6f40; color: #ffffff; --dcis-cosm-logo: url("icons/cosm_core_earth.webp"); }
+.badge-cosm-aysle { background-color: #c0392b; color: #ffffff; --dcis-cosm-logo: url("icons/cosm_aysle.webp"); }
+.badge-cosm-core-earth { background-color: #868e96; color: #111111; --dcis-cosm-logo: url("icons/cosm_core_earth.webp"); }
 .badge-cosm-cyberpapacy { background-color: #6f2da8; color: #ffffff; --dcis-cosm-logo: url("icons/cosm_cyberpapacy.webp"); }
 .badge-cosm-living-land { background-color: #4f772d; color: #ffffff; --dcis-cosm-logo: url("icons/cosm_living_land.webp"); }
 .badge-cosm-nile-empire { background-color: #b5830e; color: #111111; --dcis-cosm-logo: url("icons/cosm_nile_empire.webp"); }
-.badge-cosm-orrorsh { background-color: #6b1d1d; color: #ffffff; --dcis-cosm-logo: url("icons/cosm_orrorsh.webp"); }
+.badge-cosm-orrorsh { background-color: #111111; color: #ffffff; --dcis-cosm-logo: url("icons/cosm_orrorsh.webp"); }
 .badge-cosm-pan-pacifica { background-color: #0d7377; color: #ffffff; --dcis-cosm-logo: url("icons/cosm_pan_pacifica.webp"); }
-.badge-cosm-tharkold { background-color: #3d3d3d; color: #f5b700; --dcis-cosm-logo: url("icons/cosm_tharkold.webp"); }
+.badge-cosm-tharkold { background-color: #6b1d1d; color: #ffffff; --dcis-cosm-logo: url("icons/cosm_tharkold.webp"); }
 /* Cosms without a logo: neutral badge. */
 .badge-cosm-unknown { background-color: #6c757d; color: #ffffff; padding-left: 0.65em; background-image: none; }
 
@@ -552,6 +702,27 @@ body.dcis-theme {
     display: block;
 }
 
+/*
+ * The pager of the lists (shared with the Torg Codex, ADR-054): light pills on the parchment like the Codex; the active
+ * page has the accent of the cosm with white text.
+ */
+.dcis-theme .pagination {
+    --bs-pagination-color: var(--dcis-link);
+    --bs-pagination-bg: rgba(250, 245, 232, 0.85);
+    --bs-pagination-border-color: var(--dcis-rule);
+    --bs-pagination-hover-color: var(--dcis-on-dark);
+    --bs-pagination-hover-bg: var(--dcis-link);
+    --bs-pagination-hover-border-color: var(--dcis-link);
+    --bs-pagination-focus-color: var(--dcis-link);
+    --bs-pagination-focus-bg: rgba(250, 245, 232, 0.85);
+    --bs-pagination-active-color: #ffffff;
+    --bs-pagination-active-bg: var(--dcis-accent);
+    --bs-pagination-active-border-color: var(--dcis-accent);
+    --bs-pagination-disabled-color: var(--dcis-ink-muted);
+    --bs-pagination-disabled-bg: rgba(250, 245, 232, 0.6);
+    --bs-pagination-disabled-border-color: var(--dcis-rule);
+}
+
 /* Checkboxes, radio buttons, and switches: Bootstrap fixes its blue, so the counter colour is set here. */
 .dcis-theme .form-check-input:checked,
 .dcis-theme .form-check-input[type="checkbox"]:indeterminate {
@@ -561,9 +732,56 @@ body.dcis-theme {
 
 .dcis-theme .form-check-input:focus {
     border-color: var(--dcis-accent);
-    box-shadow: 0 0 0 0.25rem rgba(179, 38, 30, 0.35);
+    box-shadow: 0 0 0 0.25rem rgba(var(--dcis-accent-rgb), 0.35);
 }
 
 .dcis-theme .form-switch .form-check-input:focus:not(:checked) {
     border-color: var(--dcis-accent);
+}
+
+/* Notes of the article page (the article is not available in the requested language): the accent colour of the cosm
+ * with white text. Every accent above has a contrast of at least 5:1 against white (WCAG AA). */
+.dcis-theme .torg-article-notice {
+    background-color: var(--dcis-accent);
+    color: #ffffff;
+}
+
+/* The title image at the top of the tile of a mission, a report, or a note to operatives; only shown when set. */
+.dcis-tile-image {
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    background-color: #dfe3ea;
+}
+
+.dcis-tile-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* The tile of the related mission or note beside a form or the facts of a detail page (col-lg-4). */
+.dcis-related-tile {
+    max-width: 20rem;
+}
+
+@media (min-width: 992px) {
+    .dcis-related-tile {
+        margin-left: auto;
+    }
+}
+
+/* The preview of the title image in the image field of a form. */
+.dcis-image-preview {
+    aspect-ratio: 16 / 9;
+    font-size: 3rem;
+    max-width: 20rem;
+    border: 1px solid rgba(0, 0, 0, 0.15);
+}
+
+/* The title image at the top of the detail page of a mission, a report, or a note to operatives. */
+.dcis-title-image img {
+    width: 100%;
+    max-height: 16rem;
+    object-fit: cover;
+    border: 1px solid rgba(0, 0, 0, 0.15);
 }

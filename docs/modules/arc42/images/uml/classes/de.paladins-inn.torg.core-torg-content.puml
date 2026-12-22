@@ -10,6 +10,24 @@ class ArticleFileParser {
 }
 
 
+class ArticleLanguage {
+	{field} -current : boolean
+	{field} -label : String
+	{field} -tag : String
+	{method} +current () : boolean
+	{method}  {static} +differs ( shown : Locale , requested : Locale ) : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +flag () : String
+	{method} +hashCode () : int
+	{method} +href () : String
+	{method} +label () : String
+	{method}  {static} -name ( language : Locale ) : String
+	{method}  {static} +of ( available : List , current : Locale ) : List
+	{method} +tag () : String
+	{method} +toString () : String
+}
+
+
 class ArticleRenderer {
 	{field} {static} -BULLET_POINT : Pattern
 	{field} {static} -POLICY : PolicyFactory

@@ -19,17 +19,20 @@ import de.paladinsinn.torg.dcis.application.port.in.OperativeQuery;
 import de.paladinsinn.torg.dcis.application.port.in.UnknownFactionException;
 import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePersistencePort;
+import de.paladinsinn.torg.dcis.application.port.out.ImageReferencePort;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePortraitPort;
+import de.paladinsinn.torg.dcis.domain.model.ImageUrlPolicy;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
 import de.paladinsinn.torg.dcis.domain.model.OperativeNamingPolicy;
 import de.paladinsinn.torg.dcis.domain.model.OperativeProfilePolicy;
 import de.paladinsinn.torg.dcis.domain.model.Violation;
+import lombok.NonNull;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -41,41 +44,25 @@ import java.util.UUID;
  * @since 1.0.0
  */
 @Slf4j
+@RequiredArgsConstructor
 public final class OperativeService implements OperativeQuery, OperativeCommand {
+    @NonNull
     private final OperativePersistencePort persistence;
+    @NonNull
     private final CatalogReferencePort catalog;
+    @NonNull
     private final OperativePortraitPort portraits;
+    @NonNull
     private final OperativeNamingPolicy namingPolicy;
+    @NonNull
     private final OperativeProfilePolicy profilePolicy;
+    @NonNull
     private final HistoryService history;
+    @NonNull
     private final Clock clock;
-
-    /**
-     * @param persistence   the persistence of the operatives.
-     * @param catalog       the known factions and cosms.
-     * @param portraits     the stored portrait images.
-     * @param namingPolicy  the naming rules for operatives.
-     * @param profilePolicy the profile rules for operatives.
-     * @param history       the history of the operatives (ADR-053).
-     * @param clock         the clock for creation and retirement times.
-     */
-    public OperativeService(
-            final OperativePersistencePort persistence,
-            final CatalogReferencePort catalog,
-            final OperativePortraitPort portraits,
-            final OperativeNamingPolicy namingPolicy,
-            final OperativeProfilePolicy profilePolicy,
-            final HistoryService history,
-            final Clock clock
-    ) {
-        this.persistence = Objects.requireNonNull(persistence, "persistence");
-        this.catalog = Objects.requireNonNull(catalog, "catalog");
-        this.portraits = Objects.requireNonNull(portraits, "portraits");
-        this.namingPolicy = Objects.requireNonNull(namingPolicy, "namingPolicy");
-        this.profilePolicy = Objects.requireNonNull(profilePolicy, "profilePolicy");
-        this.history = Objects.requireNonNull(history, "history");
-        this.clock = Objects.requireNonNull(clock, "clock");
-    }
+    /** The data objects that use an image: a portrait that another object uses is never deleted (ADR-042). */
+    @NonNull
+    private final ImageReferencePort references;
 
     @Override
     public Optional<Operative> findById(final UUID id) {
@@ -125,6 +112,16 @@ public final class OperativeService implements OperativeQuery, OperativeCommand 
     }
 
     @Override
+    public Page<Operative> findByOwner(final String faction, final UUID owner, final PageRequest request) {
+        log.debug("Loading page of operatives of owner. faction={}, owner={}, page={}, size={}",
+                faction, owner, request.page(), request.size());
+        Page<Operative> result = persistence.findByOwner(faction, owner, request);
+        log.debug("Loaded page of operatives of owner. faction={}, owner={}, page={}/{}, total={}",
+                faction, owner, result.page(), result.totalPages(), result.totalElements());
+        return result;
+    }
+
+    @Override
     public Page<Operative> findAll(final PageRequest request) {
         log.debug("Loading page of operatives. page={}, size={}", request.page(), request.size());
         Page<Operative> result = persistence.findAll(request);
@@ -156,7 +153,7 @@ public final class OperativeService implements OperativeQuery, OperativeCommand 
 
     @Override
     public Operative save(final Operative operative, final OperativeCaller caller) {
-        log.debug("Saving operative. operative={}, caller={}", operative.getId(), caller.name());
+        log.debug("Saving operative. operative={}, caller={}", operative.getId(), caller.logId());
         return store(operative.getFaction(), false, operative, storedOf(operative), null, caller);
     }
 
@@ -168,7 +165,7 @@ public final class OperativeService implements OperativeQuery, OperativeCommand 
     @Override
     public Operative save(
             final String faction, final Operative operative, final String historyEntry, final OperativeCaller caller) {
-        log.debug("Saving operative. faction={}, operative={}, caller={}", faction, operative.getId(), caller.name());
+        log.debug("Saving operative. faction={}, operative={}, caller={}", faction, operative.getId(), caller.logId());
 
         if (!catalog.isKnownFaction(faction)) {
             log.info("Operative not saved: unknown faction. faction={}", faction);
@@ -203,10 +200,12 @@ public final class OperativeService implements OperativeQuery, OperativeCommand 
         authorize(operative, caller);
         stored.ifPresent(original -> authorize(original, caller));
 
-        Operative toSave = withId(stored
+        Operative built = withId(stored
                 .map(original -> caller.isPrivileged() ? privilegedUpdate(operative, original)
                         : playerUpdate(operative, original))
                 .orElseGet(() -> createFor(faction, operative, caller)));
+        // An uploaded portrait is stored in its one canonical spelling (ADR-042).
+        Operative toSave = built.toBuilder().portraitUrl(ImageUrlPolicy.canonical(built.getPortraitUrl())).build();
 
         List<Violation> violations = new ArrayList<>(namingPolicy.violationsOf(toSave));
         violations.addAll(profilePolicy.violationsOf(toSave));
@@ -223,10 +222,10 @@ public final class OperativeService implements OperativeQuery, OperativeCommand 
         HistoryAction action = stored.isPresent() ? HistoryAction.MODIFIED : HistoryAction.CREATED;
         Operative result = persistence.save(toSave,
                 history.entryFor(HistoryOwner.of(toSave), action, historyEntry, caller));
-        stored.filter(original -> original.getPortraitUrl() != null
-                        && !original.getPortraitUrl().equals(toSave.getPortraitUrl()))
-                .ifPresent(original -> portraits.delete(original.getPortraitUrl(), original.getOwner()));
-        log.info("Operative saved. operative={}, caller={}", result.getId(), caller.name());
+        // A replaced upload goes only if no data object uses it anymore, on behalf of the owner of the operative.
+        stored.ifPresent(original -> TitleImages.dropReplaced(portraits, references, original.getPortraitUrl(),
+                toSave.getPortraitUrl(), original.getOwner()));
+        log.info("Operative saved. operative={}, caller={}", result.getId(), caller.logId());
         return result;
     }
 
@@ -274,7 +273,7 @@ public final class OperativeService implements OperativeQuery, OperativeCommand 
 
     @Override
     public Operative retire(final Operative operative, final OperativeCaller caller) {
-        log.debug("Retiring operative. operative={}, caller={}", operative.getId(), caller.name());
+        log.debug("Retiring operative. operative={}, caller={}", operative.getId(), caller.logId());
 
         // Retire the stored state, not submitted data, so no other changes can be smuggled in.
         Operative target = storedOf(operative).orElse(operative);
@@ -283,7 +282,7 @@ public final class OperativeService implements OperativeQuery, OperativeCommand 
 
     @Override
     public Operative retire(final String faction, final UUID id, final OperativeCaller caller) {
-        log.debug("Retiring operative. faction={}, operative={}, caller={}", faction, id, caller.name());
+        log.debug("Retiring operative. faction={}, operative={}, caller={}", faction, id, caller.logId());
         return retireStored(require(faction, id), caller);
     }
 
@@ -293,19 +292,19 @@ public final class OperativeService implements OperativeQuery, OperativeCommand 
 
         Operative result = persistence.save(target.retire(clock),
                 history.entryFor(HistoryOwner.of(target), HistoryAction.RETIRED, null, caller));
-        log.info("Operative retired. operative={}, caller={}", result.getId(), caller.name());
+        log.info("Operative retired. operative={}, caller={}", result.getId(), caller.logId());
         return result;
     }
 
     @Override
     public Operative pseudonymize(final String faction, final UUID id, final OperativeCaller caller) {
-        log.debug("Pseudonymizing operative. faction={}, operative={}, caller={}", faction, id, caller.name());
+        log.debug("Pseudonymizing operative. faction={}, operative={}, caller={}", faction, id, caller.logId());
         return pseudonymizeStored(require(faction, id), caller);
     }
 
     @Override
     public void delete(final Operative operative, final OperativeCaller caller) {
-        log.debug("Deleting operative. operative={}, caller={}", operative.getId(), caller.name());
+        log.debug("Deleting operative. operative={}, caller={}", operative.getId(), caller.logId());
 
         Optional<Operative> stored = storedOf(operative);
         if (stored.isEmpty()) {
@@ -322,8 +321,8 @@ public final class OperativeService implements OperativeQuery, OperativeCommand 
         // The entries of the former owner lose their creator in the same transaction (ADR-053).
         HistoryService.Pseudonymization changes = history.pseudonymizationOf(HistoryOwner.of(target), caller);
         Operative result = persistence.pseudonymize(target.pseudonymize(clock), changes.entry(), changes.rewrite());
-        Optional.ofNullable(target.getPortraitUrl()).ifPresent(url -> portraits.delete(url, target.getOwner()));
-        log.info("Operative pseudonymized. operative={}, caller={}", result.getId(), caller.name());
+        TitleImages.dropReplaced(portraits, references, target.getPortraitUrl(), null, target.getOwner());
+        log.info("Operative pseudonymized. operative={}, caller={}", result.getId(), caller.logId());
         return result;
     }
 
@@ -345,8 +344,8 @@ public final class OperativeService implements OperativeQuery, OperativeCommand 
     private static void authorize(final Operative operative, final OperativeCaller caller) {
         if (!caller.isPrivileged() && !caller.owns(operative.getOwner())) {
             log.info("Operative access denied: not owned by the caller. caller={}, operative={}",
-                    caller.name(), operative.getId());
-            throw new OperativeAccessDeniedException(caller.name(), operative.getId());
+                    caller.logId(), operative.getId());
+            throw new OperativeAccessDeniedException(caller.logId(), operative.getId());
         }
     }
 }

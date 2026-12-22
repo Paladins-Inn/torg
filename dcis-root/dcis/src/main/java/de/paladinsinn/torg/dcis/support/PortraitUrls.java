@@ -10,11 +10,11 @@ package de.paladinsinn.torg.dcis.support;
  * see, which carries the context path of the application. External {@code https://} URLs are never touched.
  */
 public final class PortraitUrls {
-    private static final String IMAGES = "/images/";
-
+    // Explicit constructor: Checkstyle (HideUtilityClassConstructor) does not recognise a Lombok constructor.
     private PortraitUrls() {
-        // utility class
     }
+
+    private static final String IMAGES = "/images/";
 
     /**
      * @param url         the stored portrait URL, may be {@code null}.

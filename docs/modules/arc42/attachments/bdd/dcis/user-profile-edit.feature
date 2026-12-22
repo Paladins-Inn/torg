@@ -36,7 +36,7 @@ Feature: Editing a user profile
     Given a user is logged in
     And the user does not own the user profile and is not a judge or admin
     When the user attempts to edit the user profile or its blacklist
-    Then access is denied and the user profile remains unchanged
+    Then access is denied, or the user profile is reported as not found if the user may not see it, and it remains unchanged
 
   # Planned (to-do 26): the role-specific profile fields are not implemented yet. ADR-056 defines no such fields;
   # the user profile edits only its name, its visibility, and its blacklist.
@@ -88,7 +88,7 @@ Feature: Editing a user profile
     And the user owns the user profile
     And the user's roles have changed at the identity provider
     When the user logs in to the web UI again
-    Then the user profile takes the roles of the identity provider and the base role handler
+    Then the user profile takes exactly the roles of the identity provider
     And the common data and shared user blacklist remain unchanged
 
   Scenario: Editing a user profile when the system fails
@@ -97,8 +97,8 @@ Feature: Editing a user profile
     When the user saves profile or blacklist changes and the operation fails
     Then the user receives an error message and the saved user profile remains unchanged
 
-  Scenario: The handler role can not be removed from a user profile
+  Scenario: The handler role can be removed from a user profile
     Given a user is logged in
-    When the user attempts to remove the handler role from the user profile
-    Then the operation is rejected and the user receives an error message
-    And the user's roles remain unchanged
+    When the owner or an admin removes the handler role from the user profile
+    Then the user profile no longer has the handler role
+    And the operatives of the user profile stay unchanged and the Handler tab of the profile no longer shows

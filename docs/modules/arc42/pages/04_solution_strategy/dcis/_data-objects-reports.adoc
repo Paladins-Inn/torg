@@ -36,6 +36,7 @@ The faction is the tenant of the report ({adr-043}).
 | NTO |
 | Note-to-Operative
 | When this report is a response to a note to operatives, this field references that note.
+The note MUST be active on the day of the report (see the data object note to operatives).
 The faction of the report MUST be a faction of the note.
 The note MUST be visible to the commander.
 
@@ -46,6 +47,15 @@ The note MUST be visible to the commander.
 | SuccessState | {mand}
 | Enum `FAILED`, `SUCCESS`, `GOOD`, `OUTSTANDING`
 | Success state of the report
+
+| TitleImage |
+| String
+| Optional title image of the report, like the portrait of an operative ({adr-042}).
+Either an uploaded image `/images/<uuid>` of the shared image function or an external `https://` URL, at most 500
+characters.
+A change attaches only an uploaded image of the caller or of the commander.
+When a change replaces or removes an uploaded image, the system deletes it on behalf of the commander and of the
+caller, and only if no data object uses the image anymore.
 
 | Team |
 | Set<OperativeReportDebrief>

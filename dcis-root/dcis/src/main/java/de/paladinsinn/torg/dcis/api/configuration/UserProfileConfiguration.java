@@ -9,6 +9,7 @@ import de.paladinsinn.torg.dcis.api.keycloak.KeycloakAdminProperties;
 import de.paladinsinn.torg.dcis.api.keycloak.KeycloakAdminRoleAdapter;
 import de.paladinsinn.torg.dcis.api.keycloak.UnconfiguredRoleAdapter;
 import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
+import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
 import de.paladinsinn.torg.dcis.application.port.out.IdentityProviderRolePort;
 import de.paladinsinn.torg.dcis.application.port.out.UserProfilePersistencePort;
 import de.paladinsinn.torg.dcis.application.service.HistoryService;
@@ -83,14 +84,16 @@ public class UserProfileConfiguration {
      * @param identityProvider the roles at Keycloak.
      * @param history          the history use cases.
      * @param dcisClock        the clock.
+     * @param catalog          the known factions.
      * @return the user profile use cases ({@code UserProfileQuery}, {@code UserProfileCommand},
      *         {@code UserProfileLogin}).
      */
     @Bean
     public UserProfileService userProfileService(
             final UserProfilePersistencePort persistence, final IdentityProviderRolePort identityProvider,
-            final HistoryService history, final Clock dcisClock) {
-        return new UserProfileService(persistence, identityProvider, new UserProfilePolicy(), history, dcisClock);
+            final HistoryService history, final Clock dcisClock, final CatalogReferencePort catalog) {
+        return new UserProfileService(persistence, identityProvider, new UserProfilePolicy(), history, dcisClock,
+                catalog);
     }
 
     /**

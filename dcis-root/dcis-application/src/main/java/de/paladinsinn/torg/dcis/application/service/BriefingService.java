@@ -42,6 +42,8 @@ import de.paladinsinn.torg.dcis.domain.model.OperativeDebrief;
 import de.paladinsinn.torg.dcis.domain.model.OperativeParticipant;
 import de.paladinsinn.torg.dcis.domain.model.ParticipationStatus;
 import de.paladinsinn.torg.dcis.domain.model.Violation;
+import lombok.NonNull;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import java.time.Clock;
@@ -64,45 +66,24 @@ import java.util.stream.Collectors;
  * @since 2.0.1
  */
 @Slf4j
+@RequiredArgsConstructor
 public final class BriefingService implements BriefingQuery, BriefingCommand {
+    @NonNull
     private final BriefingPersistencePort persistence;
+    @NonNull
     private final MissionPersistencePort missions;
+    @NonNull
     private final OperativePersistencePort operatives;
+    @NonNull
     private final DebriefPersistencePort debriefs;
+    @NonNull
     private final CatalogReferencePort catalog;
+    @NonNull
     private final BriefingPolicy policy;
+    @NonNull
     private final HistoryService history;
+    @NonNull
     private final Clock clock;
-
-    /**
-     * @param persistence the persistence of the briefings.
-     * @param missions    the persistence of the missions.
-     * @param operatives  the persistence of the operatives.
-     * @param debriefs    the persistence of the debriefs.
-     * @param catalog     the known factions.
-     * @param policy      the rules for the data of a briefing.
-     * @param history     the history of the briefings (ADR-053).
-     * @param clock       the clock for creation, change, and deletion times.
-     */
-    @SuppressWarnings("java:S107") // the collaborators of the use cases; a parameter object would only hide them
-    public BriefingService(
-            final BriefingPersistencePort persistence,
-            final MissionPersistencePort missions,
-            final OperativePersistencePort operatives,
-            final DebriefPersistencePort debriefs,
-            final CatalogReferencePort catalog,
-            final BriefingPolicy policy,
-            final HistoryService history,
-            final Clock clock) {
-        this.persistence = Objects.requireNonNull(persistence, "persistence");
-        this.missions = Objects.requireNonNull(missions, "missions");
-        this.operatives = Objects.requireNonNull(operatives, "operatives");
-        this.debriefs = Objects.requireNonNull(debriefs, "debriefs");
-        this.catalog = Objects.requireNonNull(catalog, "catalog");
-        this.policy = Objects.requireNonNull(policy, "policy");
-        this.history = Objects.requireNonNull(history, "history");
-        this.clock = Objects.requireNonNull(clock, "clock");
-    }
 
     // ---- reading ----
 
@@ -310,16 +291,16 @@ public final class BriefingService implements BriefingQuery, BriefingCommand {
     @Override
     public Briefing create(final Briefing briefing, final String historyEntry, final OperativeCaller caller) {
         log.debug("Creating briefing. mission={}, faction={}, caller={}",
-                briefing.getMission(), briefing.getFaction(), caller.name());
+                briefing.getMission(), briefing.getFaction(), caller.logId());
         if (!BriefingVisibility.canCreate(caller)) {
-            log.info("Briefing not created: the caller is no commander. caller={}", caller.name());
-            throw new OperativeAccessDeniedException(caller.name(), briefing.getId());
+            log.info("Briefing not created: the caller is no commander. caller={}", caller.logId());
+            throw new OperativeAccessDeniedException(caller.logId(), briefing.getId());
         }
 
         if (caller.profileId() == null) {
             // The commander of a briefing is a user profile (ADR-056); a caller without one cannot command it.
             log.info("Briefing not created: the caller has no user profile.");
-            throw new OperativeAccessDeniedException(caller.name(), briefing.getId());
+            throw new OperativeAccessDeniedException(caller.logId(), briefing.getId());
         }
 
         Briefing toSave = briefing.asNew(caller.profileId(), clock);
@@ -332,12 +313,13 @@ public final class BriefingService implements BriefingQuery, BriefingCommand {
             violations.add(Violation.of("mission", Violation.UNKNOWN_MISSION));
         }
         mission.ifPresent(found -> violations.addAll(factionViolations(toSave, found)));
+        mission.ifPresent(found -> violations.addAll(dateViolations(toSave, found)));
         validate(toSave, violations, historyEntry);
 
         Briefing result = persistence.save(toSave,
                 history.entryFor(HistoryOwner.of(toSave), HistoryAction.CREATED, historyEntry, caller));
         log.info("Briefing created. briefing={}, mission={}, faction={}, caller={}",
-                result.getId(), result.getMission(), result.getFaction(), caller.name());
+                result.getId(), result.getMission(), result.getFaction(), caller.logId());
         return result;
     }
 
@@ -345,7 +327,7 @@ public final class BriefingService implements BriefingQuery, BriefingCommand {
     public Briefing update(
             final String requestedFaction, final UUID id, final Briefing changes, final String historyEntry,
             final OperativeCaller caller) {
-        log.debug("Changing briefing. briefing={}, caller={}", id, caller.name());
+        log.debug("Changing briefing. briefing={}, caller={}", id, caller.logId());
         Briefing stored = requireActive(requestedFaction, id);
         authorizeEdit(stored, caller);
         if (changes.getVersion() != null && !changes.getVersion().equals(stored.getVersion())) {
@@ -357,19 +339,21 @@ public final class BriefingService implements BriefingQuery, BriefingCommand {
 
         Briefing toSave = withTentativeMismatches(stored, stored.withDetailsOf(changes, clock));
         List<Violation> violations = new ArrayList<>(policy.violationsOf(toSave));
-        missions.findById(toSave.getMission())
-                .ifPresent(mission -> violations.addAll(factionViolations(toSave, mission)));
+        missions.findById(toSave.getMission()).ifPresent(mission -> {
+            violations.addAll(factionViolations(toSave, mission));
+            violations.addAll(dateViolations(toSave, mission));
+        });
         validate(toSave, violations, historyEntry);
 
         Briefing result = persistence.save(toSave,
                 history.entryFor(HistoryOwner.of(toSave), HistoryAction.MODIFIED, historyEntry, caller));
-        log.info("Briefing changed. briefing={}, caller={}", id, caller.name());
+        log.info("Briefing changed. briefing={}, caller={}", id, caller.logId());
         return result;
     }
 
     @Override
     public void delete(final String requestedFaction, final UUID id, final OperativeCaller caller) {
-        log.debug("Deleting briefing. briefing={}, caller={}", id, caller.name());
+        log.debug("Deleting briefing. briefing={}, caller={}", id, caller.logId());
         Optional<Briefing> stored = stored(requestedFaction, id);
         if (stored.isEmpty()) {
             log.info("Briefing not deleted: not found. briefing={}", id);
@@ -382,12 +366,12 @@ public final class BriefingService implements BriefingQuery, BriefingCommand {
 
         persistence.save(stored.get().delete(clock),
                 history.entryFor(HistoryOwner.of(stored.get()), HistoryAction.DELETED, null, caller));
-        log.info("Briefing deleted. briefing={}, caller={}", id, caller.name());
+        log.info("Briefing deleted. briefing={}, caller={}", id, caller.logId());
     }
 
     @Override
     public Briefing restore(final String requestedFaction, final UUID id, final OperativeCaller caller) {
-        log.debug("Restoring briefing. briefing={}, caller={}", id, caller.name());
+        log.debug("Restoring briefing. briefing={}, caller={}", id, caller.logId());
         Briefing stored = stored(requestedFaction, id).orElseThrow(() -> notFound(requestedFaction, id));
         authorizeEdit(stored, caller);
         if (!stored.isDeleted()) {
@@ -396,14 +380,14 @@ public final class BriefingService implements BriefingQuery, BriefingCommand {
 
         Briefing result = persistence.save(stored.restore(clock),
                 history.entryFor(HistoryOwner.of(stored), HistoryAction.RESTORED, null, caller));
-        log.info("Briefing restored. briefing={}, caller={}", id, caller.name());
+        log.info("Briefing restored. briefing={}, caller={}", id, caller.logId());
         return result;
     }
 
     @Override
     public Briefing register(
             final String requestedFaction, final UUID briefing, final UUID operative, final OperativeCaller caller) {
-        log.debug("Registering operative. briefing={}, operative={}, caller={}", briefing, operative, caller.name());
+        log.debug("Registering operative. briefing={}, operative={}, caller={}", briefing, operative, caller.logId());
         Briefing stored = requireActive(requestedFaction, briefing);
         boolean editor = BriefingVisibility.canEdit(stored, caller);
         if (!editor && visible(stored, caller).isEmpty()) {
@@ -413,8 +397,8 @@ public final class BriefingService implements BriefingQuery, BriefingCommand {
         Operative registrant = requireOperative(operative);
         if (!BriefingVisibility.canRegister(stored, registrant, caller)) {
             log.info("Registration denied: not the handler of the operative. caller={}, operative={}",
-                    caller.name(), operative);
-            throw new OperativeAccessDeniedException(caller.name(), operative);
+                    caller.logId(), operative);
+            throw new OperativeAccessDeniedException(caller.logId(), operative);
         }
         if (registrant.isRetired()) {
             throw invalid(stored, Violation.of("operative", Violation.RETIRED));
@@ -436,15 +420,15 @@ public final class BriefingService implements BriefingQuery, BriefingCommand {
     public Briefing confirm(
             final String requestedFaction, final UUID briefing, final UUID operative,
             final boolean factionMismatchAcknowledged, final OperativeCaller caller) {
-        log.debug("Confirming registration. briefing={}, operative={}, caller={}", briefing, operative, caller.name());
+        log.debug("Confirming registration. briefing={}, operative={}, caller={}", briefing, operative, caller.logId());
         Briefing stored = requireActive(requestedFaction, briefing);
         OperativeParticipant participant = requireParticipant(stored, operative);
         Operative registrant = requireOperative(operative);
         boolean crossFaction = !registrant.getFaction().equals(stored.getFaction());
         if (!BriefingVisibility.canConfirm(stored, crossFaction, caller)) {
             log.info("Confirmation denied. caller={}, briefing={}, operative={}, crossFaction={}",
-                    caller.name(), briefing, operative, crossFaction);
-            throw new OperativeAccessDeniedException(caller.name(), briefing);
+                    caller.logId(), briefing, operative, crossFaction);
+            throw new OperativeAccessDeniedException(caller.logId(), briefing);
         }
         if (crossFaction && !factionMismatchAcknowledged) {
             throw invalid(stored, Violation.of("operative", Violation.FACTION_MISMATCH,
@@ -460,7 +444,7 @@ public final class BriefingService implements BriefingQuery, BriefingCommand {
     @Override
     public Briefing decline(
             final String requestedFaction, final UUID briefing, final UUID operative, final OperativeCaller caller) {
-        log.debug("Declining registration. briefing={}, operative={}, caller={}", briefing, operative, caller.name());
+        log.debug("Declining registration. briefing={}, operative={}, caller={}", briefing, operative, caller.logId());
         Briefing stored = requireActive(requestedFaction, briefing);
         OperativeParticipant participant = requireParticipant(stored, operative);
         authorizeEdit(stored, caller);
@@ -474,14 +458,14 @@ public final class BriefingService implements BriefingQuery, BriefingCommand {
     @Override
     public Briefing unregister(
             final String requestedFaction, final UUID briefing, final UUID operative, final OperativeCaller caller) {
-        log.debug("Removing registration. briefing={}, operative={}, caller={}", briefing, operative, caller.name());
+        log.debug("Removing registration. briefing={}, operative={}, caller={}", briefing, operative, caller.logId());
         Briefing stored = requireActive(requestedFaction, briefing);
         OperativeParticipant participant = requireParticipant(stored, operative);
         Operative registrant = requireOperative(operative);
         if (!BriefingVisibility.canRegister(stored, registrant, caller)) {
             log.info("Removal denied: not the handler of the operative. caller={}, operative={}",
-                    caller.name(), operative);
-            throw new OperativeAccessDeniedException(caller.name(), operative);
+                    caller.logId(), operative);
+            throw new OperativeAccessDeniedException(caller.logId(), operative);
         }
         if (participant.getStatus() == ParticipationStatus.DECLINED && !BriefingVisibility.canEdit(stored, caller)) {
             // The handler can not lift the block of the commander by removing the declined registration.
@@ -490,7 +474,7 @@ public final class BriefingService implements BriefingQuery, BriefingCommand {
 
         Briefing result = persistence.save(stored.withoutParticipant(operative, clock),
                 history.participationEntryFor(HistoryOwner.of(stored), HistoryAction.UNREGISTERED, operative, caller));
-        log.info("Registration removed. briefing={}, operative={}, caller={}", briefing, operative, caller.name());
+        log.info("Registration removed. briefing={}, operative={}, caller={}", briefing, operative, caller.logId());
         // A handler without another registered operative no longer sees the commander.
         return withVisibleCommander(result, handles(result, operativesOf(List.of(result)), caller), caller);
     }
@@ -502,7 +486,7 @@ public final class BriefingService implements BriefingQuery, BriefingCommand {
         Briefing result = persistence.save(stored.withParticipant(participant, clock),
                 history.participationEntryFor(HistoryOwner.of(stored), action, participant.getOperative(), caller));
         log.info("Registration changed. briefing={}, operative={}, status={}, caller={}",
-                stored.getId(), participant.getOperative(), participant.getStatus(), caller.name());
+                stored.getId(), participant.getOperative(), participant.getStatus(), caller.logId());
         return result;
     }
 
@@ -613,6 +597,17 @@ public final class BriefingService implements BriefingQuery, BriefingCommand {
         return List.of();
     }
 
+    /**
+     * The date rule of a briefing: its mission has not ended at the date of the briefing ({@link Mission#hasEndedAt}).
+     * A briefing without a date is rejected by the policy.
+     */
+    private static List<Violation> dateViolations(final Briefing briefing, final Mission mission) {
+        if (briefing.getDate() != null && mission.hasEndedAt(briefing.getDate())) {
+            return List.of(Violation.of("mission", Violation.MISSION_ENDED));
+        }
+        return List.of();
+    }
+
     private void validate(final Briefing briefing, final List<Violation> violations, final String historyEntry) {
         violations.addAll(history.violationsOf("historyEntry", historyEntry));
         if (!violations.isEmpty()) {
@@ -664,23 +659,23 @@ public final class BriefingService implements BriefingQuery, BriefingCommand {
     /** Only the managers and the commander themself list the briefings of a commander: the commander is personal. */
     static void requireOwnCommander(final UUID commander, final OperativeCaller caller) {
         if (commander != null && !MissionVisibility.canManage(caller) && !caller.owns(commander)) {
-            log.info("Search denied: the caller names another commander. caller={}", caller.name());
-            throw new OperativeAccessDeniedException(caller.name(), null);
+            log.info("Search denied: the caller names another commander. caller={}", caller.logId());
+            throw new OperativeAccessDeniedException(caller.logId(), null);
         }
     }
 
     private static void requireSignedIn(final OperativeCaller caller) {
         if (caller.isAnonymous()) {
             log.info("Briefings not searched: the caller is anonymous.");
-            throw new OperativeAccessDeniedException(caller.name(), null);
+            throw new OperativeAccessDeniedException(caller.logId(), null);
         }
     }
 
     private static void authorizeEdit(final Briefing briefing, final OperativeCaller caller) {
         if (!BriefingVisibility.canEdit(briefing, caller)) {
             log.info("Briefing change denied: neither commander nor manager. caller={}, briefing={}",
-                    caller.name(), briefing.getId());
-            throw new OperativeAccessDeniedException(caller.name(), briefing.getId());
+                    caller.logId(), briefing.getId());
+            throw new OperativeAccessDeniedException(caller.logId(), briefing.getId());
         }
     }
 }

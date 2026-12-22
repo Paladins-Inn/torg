@@ -59,6 +59,7 @@ public class NotificationService implements NotificationCommand {
     private final ApplicationEventPublisher events;
     private final List<NotificationObserver> observers;
 
+    // Explicit constructor: the lists are copied defensively, which Lombok cannot express.
     @SuppressWarnings("java:S107") // the collaborators of the service are its ports
     public NotificationService(List<NotificationChannel> channels, TemplateRenderer renderer, SenderProfiles profiles,
                                TaskScheduler scheduler, Clock clock, DeliverySettings settings,
@@ -156,6 +157,7 @@ public class NotificationService implements NotificationCommand {
         private int attempts;
         private BackOffExecution backOff;
 
+        // Explicit constructor: nested helper with computed state.
         private Delivery(NotificationRequest request, SenderProfile sender, List<Destination> destinations) {
             this.request = request;
             this.sender = sender;

@@ -1,10 +1,10 @@
 {
-  "torg-parent": "1.0.1",
-  "spring-boot-starter-parent": "5.0.0",
-  "core-root": "1.0.0",
-  "codex-root": "1.5.1",
+  "torg-parent": "1.0.2",
+  "spring-boot-starter-parent": "5.0.1",
+  "core-root": "1.1.0",
+  "codex-root": "1.6.0",
   "dcis-root": "2.0.0",
-  "torg-data/codex-data-schema": "1.5.1",
+  "torg-data/codex-data-schema": "1.6.0",
   "torg-data/codex-data-open": "1.5.2",
   "torg-data/dcis-data-schema": "2.0.0",
   "torg-data/dcis-data-open": "2.0.0"

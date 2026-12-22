@@ -287,16 +287,20 @@ class UserProfilesApiContractIT extends BearerTokenApiTestSupport {
         String hiddenUser = user("hidden");
         String hidden = signIn(hiddenUser, "SYN Hidden " + run, "HANDLER");
 
-        call(get(BASE + "/" + hidden), 403);
-        call(bearer(get(BASE + "/" + hidden), user("other"), "handler"), 403);
-        call(bearer(get(BASE + "/" + hidden), user("orga"), "orga"), 403);
+        // A profile that the caller may not see answers exactly like a missing one (ADR-056).
+        call(get(BASE + "/" + hidden), 404);
+        call(bearer(get(BASE + "/" + hidden), user("other"), "handler"), 404);
+        call(bearer(get(BASE + "/" + hidden), user("orga"), "orga"), 404);
+        call(bearer(get(BASE + "/" + hidden + "/operatives"), user("other"), "handler"), 404);
+        call(bearer(get(BASE + "/" + hidden + "/briefings"), user("other"), "commander"), 404);
+        call(bearer(get(BASE + "/" + hidden + "/reports"), user("orga2"), "orga"), 404);
         call(owner(get(BASE + "/" + hidden), hiddenUser, "handler"), 200);
         call(bearer(get(BASE + "/" + hidden), user("judge"), "judge"), 200);
 
         publish(hidden, hiddenUser, "SYN Hidden " + run);
         call(get(BASE + "/" + hidden), 200);
         call(owner(delete(BASE + "/" + hidden), hiddenUser, "handler"), 204);
-        call(get(BASE + "/" + hidden), 403);
+        call(get(BASE + "/" + hidden), 404);
         String deactivated = call(owner(get(BASE + "/" + hidden), hiddenUser, "handler"), 200).getContentAsString();
         assertThat((Boolean) JsonPath.read(deactivated, "$.deleted")).isTrue();
         assertThat((String) JsonPath.read(deactivated, "$.deletedAt")).isNotBlank();
@@ -385,10 +389,11 @@ class UserProfilesApiContractIT extends BearerTokenApiTestSupport {
             assertThat((List<String>) JsonPath.read(managed, "$.blacklist")).isEmpty();
         }
 
-        // ORGA has no rights on the profiles of other users, and neither has another handler.
+        // ORGA has no rights on the profiles of other users, and neither has another handler; they do not even see
+        // the private profile, so it answers like a missing one.
         for (String role : List.of("orga", "handler")) {
             call(bearer(put(BASE + "/" + id), user("other" + role), role).contentType(MEDIA_TYPE)
-                    .content("{\"name\":\"SYN Foreign\",\"publiclyVisible\":true}"), 403);
+                    .content("{\"name\":\"SYN Foreign\",\"publiclyVisible\":true}"), 404);
         }
         call(put(BASE + "/" + id).contentType(MEDIA_TYPE).content("{\"name\":\"SYN Anonymous\"}"), 401);
     }
@@ -419,12 +424,18 @@ class UserProfilesApiContractIT extends BearerTokenApiTestSupport {
         String handler = signIn(handlerUser, "SYN Handler " + run, "HANDLER");
         String roles = "{\"roles\":[\"HANDLER\",\"COMMANDER\"]}";
 
-        for (String role : List.of("judge", "orga", "handler", "commander")) {
-            call(bearer(put(BASE + "/" + handler + "/roles"), user("x" + role), role).contentType(MEDIA_TYPE)
-                    .content(roles), 403);
-        }
-        call(owner(put(BASE + "/" + handler + "/roles"), handlerUser, "handler").contentType(MEDIA_TYPE)
+        // A judge sees the profile but sets no role (403); the others do not see the hidden profile (404).
+        call(bearer(put(BASE + "/" + handler + "/roles"), user("xjudge"), "judge").contentType(MEDIA_TYPE)
                 .content(roles), 403);
+        for (String role : List.of("orga", "handler", "commander")) {
+            call(bearer(put(BASE + "/" + handler + "/roles"), user("x" + role), role).contentType(MEDIA_TYPE)
+                    .content(roles), 404);
+        }
+        // The owner may grant COMMANDER, and never ORGA; the test configuration has no admin client (503).
+        call(owner(put(BASE + "/" + handler + "/roles"), handlerUser, "handler").contentType(MEDIA_TYPE)
+                .content("{\"roles\":[\"HANDLER\",\"ORGA\"]}"), 403);
+        call(owner(put(BASE + "/" + handler + "/roles"), handlerUser, "handler").contentType(MEDIA_TYPE)
+                .content(roles), 503);
 
         // Without a change, the identity provider is not asked.
         String unchanged = call(bearer(put(BASE + "/" + handler + "/roles"), user("x"), "admin")
@@ -444,21 +455,19 @@ class UserProfilesApiContractIT extends BearerTokenApiTestSupport {
     }
 
     @Test
-    void roleChangesKeepTheBaseRoleAndTheOwnAdminRole() throws Exception {
+    void roleChangesMayRemoveHandlerButKeepTheOwnAdminRole() throws Exception {
         String handlerUser = user("handler");
         String adminUser = user("admin");
         String handler = signIn(handlerUser, "SYN Handler " + run, "HANDLER");
         String admin = signIn(adminUser, "SYN Admin " + run, "HANDLER", "ADMIN");
 
-        MockHttpServletResponse base = call(bearer(put(BASE + "/" + handler + "/roles"), user("x"), "admin")
-                .contentType(MEDIA_TYPE).header("Accept-Language", "en-GB")
-                .content("{\"roles\":[\"COMMANDER\"]}"), 422);
-        assertThat((List<String>) JsonPath.read(base.getContentAsString(), "$.violations[*].code"))
-                .containsExactly("violation.base-role-required");
-        assertThat((List<String>) JsonPath.read(base.getContentAsString(), "$.violations[*].message"))
-                .containsExactly("Roles must contain the role handler.");
+        // HANDLER is no fixed role: removing it reaches the identity provider, which the test configuration lacks.
         call(bearer(put(BASE + "/" + handler + "/roles"), user("x"), "admin").contentType(MEDIA_TYPE)
-                .content("{}"), 422);
+                .header("Accept-Language", "en-GB").content("{\"roles\":[\"COMMANDER\"]}"), 503);
+        MockHttpServletResponse missing = call(bearer(put(BASE + "/" + handler + "/roles"), user("x"), "admin")
+                .contentType(MEDIA_TYPE).content("{}"), 422);
+        assertThat((List<String>) JsonPath.read(missing.getContentAsString(), "$.violations[*].code"))
+                .containsExactly("violation.required");
 
         MockHttpServletResponse own = call(owner(put(BASE + "/" + admin + "/roles"), adminUser, "admin")
                 .contentType(MEDIA_TYPE).content("{\"roles\":[\"HANDLER\"]}"), 422);
@@ -493,15 +502,18 @@ class UserProfilesApiContractIT extends BearerTokenApiTestSupport {
         String ownerUser = user("owner");
         String id = signIn(ownerUser, "SYN Owner " + run, "HANDLER");
 
-        call(bearer(delete(BASE + "/" + id), user("orga"), "orga"), 403);
-        call(bearer(delete(BASE + "/" + id), user("other"), "handler"), 403);
+        // A private profile is hidden from them: the deletion answers like one of a missing profile and changes nothing.
+        call(bearer(delete(BASE + "/" + id), user("orga"), "orga"), 204);
+        call(bearer(delete(BASE + "/" + id), user("other"), "handler"), 204);
+        assertThat((Boolean) JsonPath.read(call(owner(get(BASE + "/" + id), ownerUser, "handler"), 200)
+                .getContentAsString(), "$.deleted")).isFalse();
         call(delete(BASE + "/" + id), 401);
 
         for (String role : List.of("judge", "admin")) {
             call(bearer(delete(BASE + "/" + id), user(role), role), 204);
             // Deleting a deactivated profile again changes nothing.
             call(bearer(delete(BASE + "/" + id), user(role), role), 204);
-            call(bearer(post(BASE + "/" + id + "/restore"), user("orga"), "orga"), 403);
+            call(bearer(post(BASE + "/" + id + "/restore"), user("orga"), "orga"), 404);
             String restored = call(bearer(post(BASE + "/" + id + "/restore"), user(role), role), 200)
                     .getContentAsString();
             assertThat((Boolean) JsonPath.read(restored, "$.deleted")).isFalse();
@@ -527,10 +539,10 @@ class UserProfilesApiContractIT extends BearerTokenApiTestSupport {
         String id = signIn(ownerUser, "SYN Owner " + run, "HANDLER");
         String history = BASE + "/" + id + "/history";
 
-        // A profile that is not public hides its history as well.
-        call(get(history), 403);
+        // A profile that is not public hides its history as well, like a missing one.
+        call(get(history), 404);
         call(bearer(post(history), user("other"), "handler").contentType(MEDIA_TYPE)
-                .content("{\"type\":\"public\",\"data\":\"SYN foreign note\"}"), 403);
+                .content("{\"type\":\"public\",\"data\":\"SYN foreign note\"}"), 404);
         publish(id, ownerUser, "SYN Owner " + run);
 
         String note = call(owner(post(history), ownerUser, "handler").contentType(MEDIA_TYPE).accept(MEDIA_TYPE)

@@ -25,6 +25,7 @@ public class RejectedFormException extends RuntimeException {
     /**
      * @param reason why the form is rejected.
      */
+    // Explicit constructor: it computes the message and passes it to super(...), which Lombok cannot express.
     public RejectedFormException(final Reason reason) {
         super("Form rejected. reason=" + reason);
         this.reason = reason;

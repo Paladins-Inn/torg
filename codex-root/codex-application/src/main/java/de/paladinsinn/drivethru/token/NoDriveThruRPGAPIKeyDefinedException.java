@@ -10,6 +10,7 @@ package de.paladinsinn.drivethru.token;
  */
 public class NoDriveThruRPGAPIKeyDefinedException extends Exception {
 
+    // Explicit constructor: it formats the message for super(...), which Lombok cannot express.
     public NoDriveThruRPGAPIKeyDefinedException(final String user) {
         super(String.format("User '%s' has no DriveThruRPG API key defined.", user));
     }

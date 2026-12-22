@@ -4,10 +4,10 @@
 
 !{var t = view.frame().t();}
 @template.dcis.layout.page(frame = view.frame(), title = t.text("mission.list.title"), content = @`
-    <div class="d-flex flex-wrap align-items-center gap-3 mb-4">
+    <div class="dcis-page-header d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
         <h1 class="h4 mb-0"><i class="bi bi-map me-2" aria-hidden="true"></i>${t.text("mission.list.heading")}</h1>
         @if(view.canCreate())
-            <a class="btn btn-primary btn-sm" href="${view.frame().url("/missions/new")}"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>${t.text("mission.action.new")}</a>
+            <a class="btn btn-primary" href="${view.frame().url("/missions/new")}"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>${t.text("mission.action.new")}</a>
         @endif
     </div>
 
@@ -33,37 +33,18 @@
     @if(view.rows().isEmpty())
         <p class="text-muted">${t.text("mission.list.empty")}</p>
     @else
-        <div class="table-responsive">
-            <table class="table table-sm align-middle">
-                <caption class="visually-hidden">${t.text("mission.list.heading")}</caption>
-                <thead>
-                <tr>
-                    <th scope="col">${t.text("mission.name")}</th>
-                    <th scope="col">${t.text("mission.start")}</th>
-                    <th scope="col">${t.text("mission.factions")}</th>
-                    <th scope="col">${t.text("mission.state")}</th>
-                </tr>
-                </thead>
-                <tbody>
-                @for(var row : view.rows())
-                    <tr class="${row.deleted() ? "text-muted" : ""}">
-                        <th scope="row"><a href="${row.url()}">${row.name()}</a></th>
-                        <td>${row.start()}</td>
-                        <td>${row.factions()}</td>
-                        <td>
-                            @if(row.published())<span class="badge text-bg-success">${t.text("mission.published")}</span>@else<span class="badge text-bg-secondary">${t.text("mission.draft")}</span>@endif
-                            @if(row.deleted())<span class="badge text-bg-secondary">${t.text("activity.deleted")}</span>@endif
-                            @if(row.deleted() && view.mayIncludeDeleted())
-                                <form method="post" action="${row.url()}/restore" class="d-inline">
-                                    @if(view.frame().csrf() != null)<input type="hidden" name="${view.frame().csrf().parameterName()}" value="${view.frame().csrf().token()}">@endif
-                                    <button type="submit" class="btn btn-sm btn-outline-primary"><i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>${t.text("action.restore")}</button>
-                                </form>
-                            @endif
-                        </td>
-                    </tr>
-                @endfor
-                </tbody>
-            </table>
+        <div class="dcis-tile-grid dcis-tile-grid-wide">
+            @for(var tile : view.rows())
+                <div>
+                    @template.dcis.fragments.missionTile(tile = tile, t = t)
+                    @if(tile.deleted() && view.mayIncludeDeleted())
+                        <form method="post" action="${tile.url()}/restore" class="mt-1">
+                            @if(view.frame().csrf() != null)<input type="hidden" name="${view.frame().csrf().parameterName()}" value="${view.frame().csrf().token()}">@endif
+                            <button type="submit" class="btn btn-sm btn-outline-primary"><i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>${t.text("action.restore")}<span class="visually-hidden"> ${tile.name()}</span></button>
+                        </form>
+                    @endif
+                </div>
+            @endfor
         </div>
     @endif
     @template.dcis.fragments.paging(paging = view.paging(), t = t)

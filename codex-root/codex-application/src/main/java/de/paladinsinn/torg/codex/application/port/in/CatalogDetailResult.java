@@ -77,6 +77,7 @@ public sealed interface CatalogDetailResult
             tags = tags == null ? List.of() : List.copyOf(tags);
         }
 
+        // Explicit constructor: this record overload supplies no tags as default.
         public GrantedProductEntry(
                 final CatalogArea area,
                 final CatalogCategoryDescriptor<? extends CatalogEntry> descriptor,
@@ -147,6 +148,7 @@ public sealed interface CatalogDetailResult
             tags = tags == null ? List.of() : List.copyOf(tags);
         }
 
+        // Explicit constructor: this record overload supplies no tags as default.
         public PublicReferenceEntry(
                 final CatalogArea area,
                 final CatalogCategoryDescriptor<? extends CatalogEntry> descriptor,
@@ -160,6 +162,7 @@ public sealed interface CatalogDetailResult
                     deckContributions, List.of());
         }
 
+        // Explicit constructor: this record overload supplies empty counts, labels, decks, and tags as defaults.
         public PublicReferenceEntry(
                 final CatalogArea area,
                 final CatalogCategoryDescriptor<? extends CatalogEntry> descriptor,
@@ -169,6 +172,7 @@ public sealed interface CatalogDetailResult
             this(area, descriptor, entry, canonicalSlug, embeddedReferences, List.of(), Map.of(), List.of(), List.of());
         }
 
+        // Explicit constructor: this record overload supplies empty labels, decks, and tags as defaults.
         public PublicReferenceEntry(
                 final CatalogArea area,
                 final CatalogCategoryDescriptor<? extends CatalogEntry> descriptor,

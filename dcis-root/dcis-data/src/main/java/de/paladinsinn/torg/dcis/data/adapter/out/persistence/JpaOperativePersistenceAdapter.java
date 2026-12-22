@@ -16,6 +16,8 @@ import de.paladinsinn.torg.dcis.data.repository.OperativeRepository;
 import de.paladinsinn.torg.dcis.data.repository.OperativeSpecifications;
 import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
+import lombok.NonNull;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -23,7 +25,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collection;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -33,24 +34,14 @@ import java.util.UUID;
  * <p>Not final: it has to be proxied for {@link Transactional}, so it must be registered as Spring bean.</p>
  */
 @Slf4j
+@RequiredArgsConstructor
 public class JpaOperativePersistenceAdapter implements OperativePersistencePort {
+    @NonNull
     private final OperativeRepository repository;
+    @NonNull
     private final OperativeEntityMapper mapper;
+    @NonNull
     private final HistoryPersistencePort history;
-
-    /**
-     * @param repository the Spring Data repository.
-     * @param mapper     the entity mapper.
-     * @param history    the persistence of the history entries; joins the transaction of the change.
-     */
-    public JpaOperativePersistenceAdapter(
-            final OperativeRepository repository,
-            final OperativeEntityMapper mapper,
-            final HistoryPersistencePort history) {
-        this.repository = Objects.requireNonNull(repository, "repository");
-        this.mapper = Objects.requireNonNull(mapper, "mapper");
-        this.history = Objects.requireNonNull(history, "history");
-    }
 
     @Override
     public Optional<Operative> findById(final UUID id) {
@@ -70,6 +61,13 @@ public class JpaOperativePersistenceAdapter implements OperativePersistencePort 
     @Override
     public Page<Operative> findByOwner(final UUID owner, final PageRequest request) {
         return toPage(repository.findByOwner(owner, toPageable(request)), request);
+    }
+
+    @Override
+    public Page<Operative> findByOwner(final String faction, final UUID owner, final PageRequest request) {
+        Pageable pageable = org.springframework.data.domain.PageRequest.of(
+                request.page(), request.size(), Sort.by("name").and(Sort.by("id")));
+        return toPage(repository.findByFactionSlugAndOwnerAndDeletedIsNull(faction, owner, pageable), request);
     }
 
     @Override

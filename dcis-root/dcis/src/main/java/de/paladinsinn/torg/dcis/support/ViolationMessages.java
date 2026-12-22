@@ -16,8 +16,8 @@ import java.util.List;
  * {@code {0}} is always the display name of the field.
  */
 public final class ViolationMessages {
+    // Explicit constructor: Checkstyle (HideUtilityClassConstructor) does not recognise a Lombok constructor.
     private ViolationMessages() {
-        // utility class
     }
 
     /**

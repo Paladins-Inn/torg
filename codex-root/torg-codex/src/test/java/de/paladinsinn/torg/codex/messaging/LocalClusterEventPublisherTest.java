@@ -38,7 +38,7 @@ class LocalClusterEventPublisherTest {
 
         verify(publisher).publishEvent(ping);
         assertThatThrownBy(() -> new LocalClusterEventPublisher(publisher).publish(null)).hasMessage("event");
-        assertThatThrownBy(() -> new LocalClusterEventPublisher(null)).hasMessage("publisher");
+        assertThatThrownBy(() -> new LocalClusterEventPublisher(null)).hasMessage("publisher is marked non-null but is null");
     }
 
     @Test

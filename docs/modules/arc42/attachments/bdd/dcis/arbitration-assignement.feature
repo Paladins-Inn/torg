@@ -38,3 +38,18 @@ Feature: Assigning a preceding judge to an arbitration
     And all conflicting judges are removed from the list of judges
     When the arbitration is created
     Then the judge with the least number of active arbitrations (in case of a tie a random judge) is assigned as preceding judge
+
+  Scenario: Reassigning the arbitrations of a judge who resigns
+    Given a judge presides over one or more active arbitrations
+    When the judge resigns the judge role or loses it
+    Then every such arbitration loses the judge as preceding judge
+    And all conflicting judges are removed from the list of judges
+    And the judge with the least number of active arbitrations (in case of a tie a random judge) is assigned as preceding judge
+    And the history of each arbitration records the change of the preceding judge
+
+  Scenario: Reassigning the arbitrations of a resigning judge when no judge is available
+    Given a judge presides over an active arbitration
+    And no other judge is free of conflicts with the parties of the arbitration
+    When the judge resigns the judge role or loses it
+    Then the arbitration has no preceding judge anymore
+    And the history of the arbitration records an error message that no judge could be assigned

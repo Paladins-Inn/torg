@@ -13,7 +13,6 @@ import de.paladinsinn.torg.dcis.application.port.in.BriefingNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.BriefingQuery;
 import de.paladinsinn.torg.dcis.application.port.in.DebriefQuery;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidBriefingException;
-import de.paladinsinn.torg.dcis.application.port.in.MissionFilter;
 import de.paladinsinn.torg.dcis.application.port.in.MissionQuery;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
@@ -28,6 +27,8 @@ import de.paladinsinn.torg.dcis.domain.model.Operative;
 import de.paladinsinn.torg.dcis.domain.model.Violation;
 import de.paladinsinn.torg.dcis.security.OperativeCallerFactory;
 import de.paladinsinn.torg.dcis.support.TestLocalizer;
+import de.paladinsinn.torg.dcis.web.model.RelatedTileView;
+import de.paladinsinn.torg.dcis.web.model.MissionTileView;
 import de.paladinsinn.torg.dcis.web.model.BriefingDetailView;
 import de.paladinsinn.torg.dcis.web.model.BriefingFormInput;
 import de.paladinsinn.torg.dcis.web.model.BriefingFormView;
@@ -58,6 +59,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.groups.Tuple.tuple;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
@@ -339,9 +341,10 @@ class BriefingPagesControllerTest {
     void newFormListsTheMissionsAndMarksTheChosenOne() {
         BriefingFormView view = mock(BriefingFormView.class);
         UUID other = UUID.randomUUID();
-        when(missions.search(eq(FACTION), eq(MissionFilter.all()), eq(new PageRequest(0, 100)), eq(commander)))
-                .thenReturn(page(List.of(Mission.builder().id(missionId).name("One").build(),
-                        Mission.builder().id(other).name("Two").build())));
+        // The form offers the missions that a briefing may choose now (use case).
+        when(missions.selectableForBriefing(eq(FACTION), isNull(), eq(commander)))
+                .thenReturn(List.of(Mission.builder().id(missionId).name("One").build(),
+                        Mission.builder().id(other).name("Two").build()));
         when(mapper.briefingForm(any(), any(), any(), any(), any(), any())).thenReturn(view);
 
         String name = controller.newForm(missionId.toString(), authentication, request, model);
@@ -502,12 +505,13 @@ class BriefingPagesControllerTest {
         BriefingFormInput input = new BriefingFormInput("ignored", "other-faction", "2026-03-01T18:00", "Hamburg",
                 "changed", 3);
 
-        String name = controller.edit(briefingId, "other", input, authentication, request, response, model);
+        String name = controller.edit(briefingId, input, authentication, request, response, model);
 
         assertThat(name).isEqualTo("redirect:/briefings/" + briefingId);
         assertThat(request.getAttribute(View.RESPONSE_STATUS_ATTRIBUTE)).isEqualTo(HttpStatus.SEE_OTHER);
         ArgumentCaptor<Briefing> changes = ArgumentCaptor.forClass(Briefing.class);
-        verify(command).update(eq("other"), eq(briefingId), changes.capture(), eq("changed"), eq(commander));
+        // The form field faction is the new faction of the briefing, never a guard of the request (ADR-043).
+        verify(command).update(isNull(), eq(briefingId), changes.capture(), eq("changed"), eq(commander));
         assertThat(changes.getValue().getMission()).isEqualTo(missionId);
         assertThat(changes.getValue().getFaction()).isEqualTo("other-faction");
         assertThat(changes.getValue().getDate()).isEqualTo(date);
@@ -522,7 +526,7 @@ class BriefingPagesControllerTest {
         when(mapper.briefingForm(any(), any(), any(), any(), any(), any())).thenReturn(view);
         BriefingFormInput input = new BriefingFormInput(null, null, "garbage", null, null, 1);
 
-        String name = controller.edit(briefingId, null, input, authentication, request, response, model);
+        String name = controller.edit(briefingId, input, authentication, request, response, model);
 
         assertThat(name).isEqualTo("dcis/pages/briefingForm");
         assertThat(response.getStatus()).isEqualTo(422);
@@ -541,7 +545,7 @@ class BriefingPagesControllerTest {
         when(mapper.briefingForm(any(), any(), any(), any(), any(), any())).thenReturn(mock(BriefingFormView.class));
         BriefingFormInput input = new BriefingFormInput(null, null, null, null, null, 1);
 
-        String name = controller.edit(briefingId, null, input, authentication, request, response, model);
+        String name = controller.edit(briefingId, input, authentication, request, response, model);
 
         assertThat(name).isEqualTo("dcis/pages/briefingForm");
         assertThat(response.getStatus()).isEqualTo(422);
@@ -555,7 +559,7 @@ class BriefingPagesControllerTest {
     void editIsDeniedForOthers() {
         when(callers.from(authentication)).thenReturn(player);
 
-        assertThatThrownBy(() -> controller.edit(briefingId, null,
+        assertThatThrownBy(() -> controller.edit(briefingId,
                 new BriefingFormInput(null, null, null, null, null, 1), authentication, request, response, model))
                 .isInstanceOf(OperativeAccessDeniedException.class);
     }
@@ -669,5 +673,68 @@ class BriefingPagesControllerTest {
     private ParticipantTile tile() {
         return new ParticipantTile(UUID.randomUUID(), "Op", FACTION, "core-earth", "Scout", null, null, null,
                 false, false);
+    }
+
+    // ---- related mission tile ----
+
+    @Test
+    void theMissionTileFollowsTheChoiceOfTheFormAndStaysEmptyForAnUnknownMission() {
+        Mission mission = Mission.builder().id(missionId).name("One").build();
+        MissionTileView tile = new MissionTileView("/m", "One", null, "start", true, "", false);
+        when(missions.findByIdForRequest(eq(missionId), isNull(), anyBoolean(), eq(commander)))
+                .thenReturn(Optional.of(mission));
+        when(mapper.missionTile(frame, mission)).thenReturn(tile);
+
+        assertThat(controller.missionTile(missionId.toString(), authentication, request, model))
+                .isEqualTo("dcis/fragments/relatedTile");
+        assertThat(((RelatedTileView) model.getAttribute(RelatedTileView.ATTRIBUTE)).mission()).isSameAs(tile);
+
+        controller.missionTile("no-id", authentication, request, model);
+        assertThat(((RelatedTileView) model.getAttribute(RelatedTileView.ATTRIBUTE)).empty()).isTrue();
+        when(missions.findByIdForRequest(eq(missionId), isNull(), anyBoolean(), eq(commander)))
+                .thenReturn(Optional.empty());
+        controller.missionTile(missionId.toString(), authentication, request, model);
+        assertThat(((RelatedTileView) model.getAttribute(RelatedTileView.ATTRIBUTE)).empty()).isTrue();
+    }
+
+    @Test
+    void theDetailPageShowsTheMissionTileBesideTheFacts() {
+        Mission mission = Mission.builder().id(missionId).name("One").build();
+        MissionTileView tile = new MissionTileView("/m", "One", null, "start", true, "", false);
+        when(missions.findByIdForRequest(eq(missionId), any(), anyBoolean(), any())).thenReturn(Optional.of(mission));
+        when(mapper.missionTile(frame, mission)).thenReturn(tile);
+        when(mapper.briefingDetail(any(), any(), any(), any(), any(), any(), any(), any()))
+                .thenReturn(mock(BriefingDetailView.class));
+
+        controller.detail(briefingId, null, authentication, request, model);
+
+        assertThat(((RelatedTileView) model.getAttribute(RelatedTileView.ATTRIBUTE)).mission()).isSameAs(tile);
+    }
+
+    @Test
+    void theMissionOptionsFollowTheDateAndKeepTheChosenMission() {
+        OffsetDateTime date = NOW.plusDays(3);
+        when(dates.parse("2026-12-24T10:00")).thenReturn(Optional.of(date));
+        when(missions.selectableForBriefing(FACTION, date, commander))
+                .thenReturn(List.of(Mission.builder().id(missionId).name("SYN Mission").build()));
+
+        assertThat(controller.missionOptions("2026-12-24T10:00", missionId.toString(), authentication, request, model))
+                .isEqualTo("dcis/fragments/selectOptions");
+        @SuppressWarnings("unchecked")
+        List<Option> options = (List<Option>) model.getAttribute("options");
+        assertThat(options).extracting(Option::value, Option::selected)
+                .containsExactly(tuple("", false),
+                        tuple(missionId.toString(), true));
+    }
+
+    @Test
+    void withoutAChosenMissionThePlaceholderIsSelected() {
+        when(missions.selectableForBriefing(FACTION, null, commander)).thenReturn(List.of());
+
+        controller.missionOptions(null, null, authentication, request, model);
+
+        @SuppressWarnings("unchecked")
+        List<Option> options = (List<Option>) model.getAttribute("options");
+        assertThat(options).singleElement().satisfies(option -> assertThat(option.selected()).isTrue());
     }
 }

@@ -9,6 +9,8 @@ import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
 import de.paladinsinn.torg.dcis.domain.model.Mission;
 
+import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -47,6 +49,19 @@ public interface MissionQuery {
      * @throws OperativeAccessDeniedException if the request asks for deleted missions and the caller may not see them.
      */
     Page<Mission> search(String faction, MissionFilter filter, PageRequest request, OperativeCaller caller);
+
+    /**
+     * Lists the missions that a briefing of the faction may choose at a date: the active missions of the faction that
+     * the caller may see and that have not ended at the date ({@link Mission#hasEndedAt}), the latest start first.
+     * The UI and the REST API offer exactly these missions, and the briefing use cases accept only them.
+     *
+     * @param faction the faction (tenant) slug.
+     * @param date    the date of the briefing; {@code null} for now.
+     * @param caller  the reader.
+     * @return the selectable missions.
+     * @throws UnknownFactionException if the faction is not known.
+     */
+    List<Mission> selectableForBriefing(String faction, OffsetDateTime date, OperativeCaller caller);
 
     /**
      * Prepares a new, not yet persisted mission (e.g. for an input form): assigned to the faction, starting now, with

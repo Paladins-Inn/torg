@@ -46,8 +46,10 @@ class UserProfilePersistenceIT extends DcisPersistenceTestSupport {
         jdbc.update("DELETE FROM dcis_user_profile");
     }
 
+    /** A handler profile with the given roles; HANDLER is no fixed role, so the fixture adds it. */
     private static UserProfile profile(final String userName, final boolean visible, final UserRole... roles) {
-        return UserProfile.newFor(ISSUER, "sub-" + userName, userName, "SYN " + userName, null, Set.of(roles), CLOCK)
+        Set<UserRole> withHandler = java.util.EnumSet.of(UserRole.HANDLER, roles);
+        return UserProfile.newFor(ISSUER, "sub-" + userName, userName, "SYN " + userName, null, withHandler, CLOCK)
                 .toBuilder().publiclyVisible(visible).build();
     }
 
@@ -99,7 +101,8 @@ class UserProfilePersistenceIT extends DcisPersistenceTestSupport {
                 .withDetails("SYN Renamed", true, Set.of(), CLOCK).delete(CLOCK)
                 .toBuilder().subject("sub-ignored").build(), entry(stored));
 
-        assertThat(changed.getRoles()).containsExactlyInAnyOrder(UserRole.HANDLER, UserRole.ORGA);
+        // HANDLER is no fixed role: the stored roles are exactly the new ones (ADR-056).
+        assertThat(changed.getRoles()).containsExactly(UserRole.ORGA);
         assertThat(changed.getBlacklist()).isEmpty();
         assertThat(changed.getName()).isEqualTo("SYN Renamed");
         assertThat(changed.isDeleted()).isTrue();

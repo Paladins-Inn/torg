@@ -8,6 +8,7 @@ package de.paladinsinn.torg.dcis.api.configuration;
 import de.paladinsinn.torg.core.application.image.ImageAccessDeniedException;
 import de.paladinsinn.torg.core.application.image.ImageCaller;
 import de.paladinsinn.torg.core.application.image.ImageCommand;
+import de.paladinsinn.torg.core.application.image.ImageQuery;
 import de.paladinsinn.torg.core.application.image.ImagePersistencePort;
 import de.paladinsinn.torg.core.application.image.ImageService;
 import de.paladinsinn.torg.core.domain.image.Image;
@@ -47,6 +48,8 @@ import static org.mockito.Mockito.when;
 class AdaptersTest {
     /** The id of the synthetic user profile of alice. */
     private static final UUID ALICE = UUID.fromString("90000000-0000-4000-8000-000000000001");
+    /** The image queries of the tests that only delete images. */
+    private static final ImageQuery QUERY = mock(ImageQuery.class);
     @Test
     void catalogDefaultsToTheDelphiCouncilAndCoreEarth() {
         FactionPersistencePort factions = mock(FactionPersistencePort.class);
@@ -272,12 +275,32 @@ class AdaptersTest {
     }
 
     @Test
+    void anUploadedImageBelongsOnlyToTheUserWhoUploadedIt() {
+        ImagePersistencePort persistence = mock(ImagePersistencePort.class);
+        UUID own = UUID.randomUUID();
+        UUID foreign = UUID.randomUUID();
+        when(persistence.findById(own)).thenReturn(Optional.of(imageOf(own, "alice")));
+        when(persistence.findById(foreign)).thenReturn(Optional.of(imageOf(foreign, "bob")));
+        var service = imageService(persistence);
+        ImageBackedPortraitAdapter adapter = new ImageBackedPortraitAdapter(service, profiles(), service);
+
+        org.assertj.core.api.Assertions.assertThat(adapter.isUploadedBy("/images/" + own, ALICE)).isTrue();
+        org.assertj.core.api.Assertions.assertThat(adapter.isUploadedBy("/images/" + foreign, ALICE)).isFalse();
+        org.assertj.core.api.Assertions.assertThat(adapter.isUploadedBy("/images/" + UUID.randomUUID(), ALICE))
+                .as("a missing image belongs to nobody").isFalse();
+        org.assertj.core.api.Assertions.assertThat(adapter.isUploadedBy("https://example.org/a.png", ALICE)).isFalse();
+        org.assertj.core.api.Assertions.assertThat(adapter.isUploadedBy("/images/" + own, null)).isFalse();
+        org.assertj.core.api.Assertions.assertThat(adapter.isUploadedBy("/images/" + own,
+                UUID.fromString("90000000-0000-4000-8000-0000000000ff"))).as("no profile owns nothing").isFalse();
+    }
+
+    @Test
     void uploadedPortraitsOfTheOwnerAreDeleted() {
         ImagePersistencePort persistence = mock(ImagePersistencePort.class);
         UUID id = UUID.randomUUID();
         when(persistence.findById(id)).thenReturn(Optional.of(imageOf(id, "alice")));
 
-        new ImageBackedPortraitAdapter(imageService(persistence), profiles()).delete("/images/" + id, ALICE);
+        new ImageBackedPortraitAdapter(imageService(persistence), profiles(), QUERY).delete("/images/" + id, ALICE);
 
         verify(persistence).deleteById(id);
     }
@@ -288,7 +311,7 @@ class AdaptersTest {
         UUID id = UUID.randomUUID();
         when(persistence.findById(id)).thenReturn(Optional.of(imageOf(id, "bob")));
 
-        new ImageBackedPortraitAdapter(imageService(persistence), profiles()).delete("/images/" + id, ALICE);
+        new ImageBackedPortraitAdapter(imageService(persistence), profiles(), QUERY).delete("/images/" + id, ALICE);
 
         verify(persistence, never()).deleteById(any());
     }
@@ -298,7 +321,7 @@ class AdaptersTest {
         ImageCommand images = mock(ImageCommand.class);
         UUID id = UUID.randomUUID();
 
-        new ImageBackedPortraitAdapter(images, profiles()).delete("/images/" + id, ALICE);
+        new ImageBackedPortraitAdapter(images, profiles(), QUERY).delete("/images/" + id, ALICE);
 
         // The shared image function knows the owner by the user name of the profile (ADR-042, ADR-056).
         verify(images).delete(id, new ImageCaller("alice", false));
@@ -311,7 +334,7 @@ class AdaptersTest {
         org.mockito.Mockito.doThrow(new ImageAccessDeniedException("synthetic: foreign image")).when(images).delete(any(), any());
 
         org.assertj.core.api.Assertions.assertThatNoException().isThrownBy(
-                () -> new ImageBackedPortraitAdapter(images, profiles()).delete("/images/" + id, ALICE));
+                () -> new ImageBackedPortraitAdapter(images, profiles(), QUERY).delete("/images/" + id, ALICE));
 
         verify(images).delete(id, new ImageCaller("alice", false));
     }
@@ -321,7 +344,7 @@ class AdaptersTest {
         ImageCommand images = mock(ImageCommand.class);
         UserProfilePersistencePort profiles = profiles();
         UUID id = UUID.randomUUID();
-        ImageBackedPortraitAdapter adapter = new ImageBackedPortraitAdapter(images, profiles);
+        ImageBackedPortraitAdapter adapter = new ImageBackedPortraitAdapter(images, profiles, QUERY);
 
         // An operative of the organisation has no owner.
         adapter.delete("/images/" + id, null);
@@ -337,7 +360,7 @@ class AdaptersTest {
         ImageCommand images = mock(ImageCommand.class);
         UserProfilePersistencePort profiles = profiles();
 
-        new ImageBackedPortraitAdapter(images, profiles).delete("https://example.org/a.png", ALICE);
+        new ImageBackedPortraitAdapter(images, profiles, QUERY).delete("https://example.org/a.png", ALICE);
 
         verifyNoInteractions(images);
         verify(profiles, never()).findById(any());
@@ -346,9 +369,11 @@ class AdaptersTest {
     @Test
     void thePortraitAdapterNeedsBothPorts() {
         org.assertj.core.api.Assertions.assertThatNullPointerException()
-                .isThrownBy(() -> new ImageBackedPortraitAdapter(null, profiles()));
+                .isThrownBy(() -> new ImageBackedPortraitAdapter(null, profiles(), QUERY));
         org.assertj.core.api.Assertions.assertThatNullPointerException()
-                .isThrownBy(() -> new ImageBackedPortraitAdapter(mock(ImageCommand.class), null));
+                .isThrownBy(() -> new ImageBackedPortraitAdapter(mock(ImageCommand.class), null, QUERY));
+        org.assertj.core.api.Assertions.assertThatNullPointerException()
+                .isThrownBy(() -> new ImageBackedPortraitAdapter(mock(ImageCommand.class), profiles(), null));
     }
 
     /** The persistence of the user profiles with the profile of alice only. */

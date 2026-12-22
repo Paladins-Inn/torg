@@ -18,11 +18,7 @@ import java.util.List;
  * @param newUrl            the page to create a note.
  * @param listUrl           the list page.
  * @param tiles             the notes of the page.
- * @param page              the current page, starting at 1.
- * @param pages             the number of pages.
- * @param total             the number of notes found.
- * @param previousUrl       the previous page; {@code null} on the first.
- * @param nextUrl           the next page; {@code null} on the last.
+ * @param paging            the paging of the list.
  */
 public record NoteListView(
         Frame frame,
@@ -33,10 +29,6 @@ public record NoteListView(
         String newUrl,
         String listUrl,
         List<NoteTile> tiles,
-        int page,
-        int pages,
-        long total,
-        String previousUrl,
-        String nextUrl
+        Paging paging
 ) {
 }

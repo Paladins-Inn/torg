@@ -30,10 +30,12 @@ public final class DiscordHelpResponder {
     /**
      * @param helpUrl link to the user documentation; blank to omit it
      */
+    // Explicit constructor: the embed is built from the help texts, which are no fields.
     public DiscordHelpResponder(final String helpUrl) {
         this(load(BUNDLE), helpUrl);
     }
 
+    // Explicit constructor: the embed is built from the help texts, which are no fields.
     DiscordHelpResponder(final Properties texts, final String helpUrl) {
         List<Field> fields = new ArrayList<>();
         for (int index = 1; texts.containsKey("field." + index + ".name"); index++) {

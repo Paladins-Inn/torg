@@ -32,6 +32,7 @@ public final class EditorialCatalogException extends RuntimeException {
     private final Reason reason;
     private final transient List<EditorialCatalog.Issue> issues;
 
+    // Explicit constructor: it passes the message to super(...) without a stack trace and copies the issues.
     public EditorialCatalogException(Reason reason, String message, List<EditorialCatalog.Issue> issues) {
         super(message, null, false, false);
         this.reason = reason;

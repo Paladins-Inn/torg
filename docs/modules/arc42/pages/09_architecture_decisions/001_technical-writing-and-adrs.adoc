@@ -59,8 +59,9 @@ Style Guide KSC-DF-107 {ksc-df-107}.
 * the arc42 documentation in `docs/modules/arc42`, including ADRs and concept pages,
 * the user documentation in `docs/modules/ROOT`,
 * `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, and `CLAUDE.md`,
-* the module changelogs `core-root/CHANGELOG.md`, `dcis-root/CHANGELOG.md`, and `codex-root/CHANGELOG.md`, and the
-  reader changelog `codex-root/torg-codex/src/main/resources/articles/changelog.md`,
+* the changelog `core-root/CHANGELOG.md` and the changelog articles
+  `codex-root/torg-codex/src/main/resources/articles/changelog.md` and
+  `dcis-root/dcis/src/main/resources/articles/changelog.md`,
 * the `summary` and `description` texts of the OpenAPI contracts.
 . **Recommended scope.** Javadoc, code comments, commit messages, and pull request descriptions SHOULD follow the
   concept. Commit messages keep the Conventional Commits format of the constitution (section 7).

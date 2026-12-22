@@ -30,7 +30,9 @@ interface ActivityQuery {
 	{method}  {abstract} +activitiesOfCommander ( faction : String , commander : UUID , request : PageRequest , caller : OperativeCaller ) : Page
 	{method}  {abstract} +activitiesOfCommander ( faction : String , commander : UUID , includeDeleted : boolean , request : PageRequest , caller : OperativeCaller ) : Page
 	{method}  {abstract} +activitiesOfOperative ( operative : UUID , requestedFaction : String , includeDeleted : boolean , request : PageRequest , caller : OperativeCaller ) : Page
+	{method}  {abstract} +briefingsOfCommander ( faction : String , commander : UUID , includeDeleted : boolean , request : PageRequest , caller : OperativeCaller ) : Page
 	{method}  {abstract} +commanderName ( commander : UUID , caller : OperativeCaller ) : Optional
+	{method}  {abstract} +reportsOfCommander ( faction : String , commander : UUID , includeDeleted : boolean , request : PageRequest , caller : OperativeCaller ) : Page
 }
 
 
@@ -41,9 +43,14 @@ class ActivityService {
 	{method} +activitiesOfCommander ( faction : String , commander : UUID , request : PageRequest , caller : OperativeCaller ) : Page
 	{method} +activitiesOfCommander ( faction : String , commander : UUID , includeDeleted : boolean , request : PageRequest , caller : OperativeCaller ) : Page
 	{method} +activitiesOfOperative ( operative : UUID , requestedFaction : String , includeDeleted : boolean , request : PageRequest , caller : OperativeCaller ) : Page
+	{method} +briefingsOfCommander ( faction : String , commander : UUID , includeDeleted : boolean , request : PageRequest , caller : OperativeCaller ) : Page
+	{method} -commandedBriefings ( faction : String , commander : UUID , includeDeleted : boolean , caller : OperativeCaller ) : List
+	{method} -commandedReports ( faction : String , commander : UUID , includeDeleted : boolean , caller : OperativeCaller ) : List
 	{method} +commanderName ( commander : UUID , caller : OperativeCaller ) : Optional
 	{method}  {static} -page ( all : List , request : PageRequest ) : Page
 	{method}  {static} ~readAll ( source : IntFunction ) : List
+	{method} +reportsOfCommander ( faction : String , commander : UUID , includeDeleted : boolean , request : PageRequest , caller : OperativeCaller ) : Page
+	{method}  {static} -requireSignedIn ( caller : OperativeCaller ) : void
 }
 
 
@@ -145,6 +152,7 @@ class BriefingService {
 	{method} +commandersOfMission ( mission : UUID , faction : String , caller : OperativeCaller ) : List
 	{method} +confirm ( requestedFaction : String , briefing : UUID , operative : UUID , factionMismatchAcknowledged : boolean , caller : OperativeCaller ) : Briefing
 	{method} +create ( briefing : Briefing , historyEntry : String , caller : OperativeCaller ) : Briefing
+	{method}  {static} -dateViolations ( briefing : Briefing , mission : Mission ) : List
 	{method} +decline ( requestedFaction : String , briefing : UUID , operative : UUID , caller : OperativeCaller ) : Briefing
 	{method} +delete ( requestedFaction : String , id : UUID , caller : OperativeCaller ) : void
 	{method} -factionViolations ( briefing : Briefing , mission : Mission ) : List
@@ -460,6 +468,11 @@ class IdentityProviderUnavailableException {
 }
 
 
+interface ImageReferencePort {
+	{method}  {abstract} +isReferenced ( url : String ) : boolean
+}
+
+
 class InvalidBriefingException {
 	{field} {static} -serialVersionUID : long
 }
@@ -588,6 +601,7 @@ interface MissionQuery {
 	{method}  {abstract} +findByIdForRequest ( id : UUID , requestedFaction : String , includeDeleted : boolean , caller : OperativeCaller ) : Optional
 	{method}  {abstract} +newMission ( faction : String ) : Mission
 	{method}  {abstract} +search ( faction : String , filter : MissionFilter , request : PageRequest , caller : OperativeCaller ) : Page
+	{method}  {abstract} +selectableForBriefing ( faction : String , date : OffsetDateTime , caller : OperativeCaller ) : List
 }
 
 
@@ -608,9 +622,10 @@ class MissionService {
 	{method} -requireKnown ( faction : String ) : void
 	{method} +restore ( requestedFaction : String , id : UUID , caller : OperativeCaller ) : Mission
 	{method} +search ( faction : String , filter : MissionFilter , request : PageRequest , caller : OperativeCaller ) : Page
+	{method} +selectableForBriefing ( faction : String , date : OffsetDateTime , caller : OperativeCaller ) : List
 	{method} -stored ( requestedFaction : String , id : UUID ) : Optional
 	{method} +update ( requestedFaction : String , id : UUID , changes : Mission , historyEntry : String , caller : OperativeCaller ) : Mission
-	{method} -validate ( mission : Mission , historyEntry : String ) : void
+	{method} -validate ( mission : Mission , historyEntry : String , imageViolations : List ) : void
 }
 
 
@@ -661,6 +676,7 @@ interface NoteToOperativesQuery {
 	{method}  {abstract} +newNote ( faction : String ) : NoteToOperatives
 	{method}  {abstract} +reportsOfNote ( note : UUID , requestedFaction : String , includeDeleted : boolean , request : PageRequest , caller : OperativeCaller ) : Page
 	{method}  {abstract} +search ( faction : String , filter : NoteToOperativesFilter , request : PageRequest , caller : OperativeCaller ) : Page
+	{method}  {abstract} +selectableForReport ( faction : String , date : OffsetDateTime , caller : OperativeCaller ) : List
 }
 
 
@@ -680,9 +696,10 @@ class NoteToOperativesService {
 	{method} -requireActive ( requestedFaction : String , id : UUID ) : NoteToOperatives
 	{method} +restore ( requestedFaction : String , id : UUID , caller : OperativeCaller ) : NoteToOperatives
 	{method} +search ( faction : String , filter : NoteToOperativesFilter , request : PageRequest , caller : OperativeCaller ) : Page
+	{method} +selectableForReport ( faction : String , date : OffsetDateTime , caller : OperativeCaller ) : List
 	{method} -stored ( requestedFaction : String , id : UUID ) : Optional
 	{method} +update ( requestedFaction : String , id : UUID , changes : NoteToOperatives , historyEntry : String , caller : OperativeCaller ) : NoteToOperatives
-	{method} -validate ( note : NoteToOperatives , historyEntry : String ) : void
+	{method} -validate ( note : NoteToOperatives , historyEntry : String , imageViolations : List ) : void
 	{method}  {static} ~visible ( note : NoteToOperatives , caller : OperativeCaller , operatives : OperativePersistencePort , clock : Clock ) : Optional
 	{method}  {static} -withVisibleInternalNote ( note : NoteToOperatives , caller : OperativeCaller ) : NoteToOperatives
 }
@@ -742,6 +759,7 @@ class OperativeCaller {
 	{method} +isAnonymous () : boolean
 	{method} +isPrivileged () : boolean
 	{method} +issuer () : String
+	{method} +logId () : String
 	{method} +name () : String
 	{method} +owns ( profile : UUID ) : boolean
 	{method} +profileId () : UUID
@@ -796,6 +814,7 @@ interface OperativePersistencePort {
 	{method}  {abstract} +findByIds ( ids : Collection ) : List
 	{method}  {abstract} +findByOwner ( owner : UUID ) : List
 	{method}  {abstract} +findByOwner ( owner : UUID , request : PageRequest ) : Page
+	{method}  {abstract} +findByOwner ( faction : String , owner : UUID , request : PageRequest ) : Page
 	{method}  {abstract} +pseudonymize ( operative : Operative , entry : HistoryEntry , pseudonymization : HistoryPseudonymization ) : Operative
 	{method}  {abstract} +save ( operative : Operative ) : Operative
 	{method}  {abstract} +save ( operative : Operative , entry : HistoryEntry ) : Operative
@@ -805,6 +824,7 @@ interface OperativePersistencePort {
 
 interface OperativePortraitPort {
 	{method}  {abstract} +delete ( url : String , owner : UUID ) : void
+	{method}  {abstract} +isUploadedBy ( url : String , owner : UUID ) : boolean
 }
 
 
@@ -816,6 +836,7 @@ interface OperativeQuery {
 	{method}  {abstract} +findByIdForRequest ( id : UUID , requestedFaction : String ) : Optional
 	{method}  {abstract} +findByOwner ( owner : UUID ) : List
 	{method}  {abstract} +findByOwner ( owner : UUID , request : PageRequest ) : Page
+	{method}  {abstract} +findByOwner ( faction : String , owner : UUID , request : PageRequest ) : Page
 	{method}  {abstract} +newOperative ( owner : UUID ) : Operative
 	{method}  {abstract} +newOperative ( faction : String , owner : UUID ) : Operative
 	{method}  {abstract} +search ( faction : String , filter : OperativeFilter , request : PageRequest ) : Page
@@ -862,6 +883,7 @@ class OperativeService {
 	{method} +findByIdForRequest ( id : UUID , requestedFaction : String ) : Optional
 	{method} +findByOwner ( owner : UUID ) : List
 	{method} +findByOwner ( owner : UUID , request : PageRequest ) : Page
+	{method} +findByOwner ( faction : String , owner : UUID , request : PageRequest ) : Page
 	{method} +newOperative ( owner : UUID ) : Operative
 	{method} +newOperative ( faction : String , owner : UUID ) : Operative
 	{method}  {static} -playerUpdate ( operative : Operative , stored : Operative ) : Operative
@@ -1076,7 +1098,7 @@ class ReportService {
 	{method} -stored ( requestedFaction : String , id : UUID ) : Optional
 	{method} +unregister ( requestedFaction : String , report : UUID , operative : UUID , caller : OperativeCaller ) : Report
 	{method} +update ( requestedFaction : String , id : UUID , changes : Report , historyEntry : String , caller : OperativeCaller ) : Report
-	{method} -validate ( report : Report , historyEntry : String , caller : OperativeCaller ) : void
+	{method} -validate ( report : Report , historyEntry : String , caller : OperativeCaller , imageBefore : String ) : void
 	{method} -withTentativeMismatches ( stored : Report , changed : Report ) : Report
 }
 
@@ -1136,11 +1158,14 @@ class UserProfileChanges {
 
 
 interface UserProfileCommand {
+	{method}  {abstract} +changeOwnRoles ( id : UUID , handlerAndCommander : Set , version : Integer , caller : OperativeCaller ) : UserProfile
 	{method}  {abstract} +changeRoles ( id : UUID , roles : Set , version : Integer , historyEntry : String , caller : OperativeCaller ) : UserProfile
 	{method}  {abstract} +delete ( id : UUID , caller : OperativeCaller ) : void
 	{method}  {abstract} +reloadRoles ( id : UUID , caller : OperativeCaller ) : UserProfile
+	{method}  {abstract} +resign ( id : UUID , role : UserRole , version : Integer , caller : OperativeCaller ) : UserProfile
 	{method}  {abstract} +restore ( id : UUID , caller : OperativeCaller ) : UserProfile
 	{method}  {abstract} +update ( id : UUID , changes : UserProfileChanges , historyEntry : String , caller : OperativeCaller ) : UserProfile
+	{method}  {abstract} +updateCommanderFactions ( id : UUID , factionSlugs : Set , version : Integer , caller : OperativeCaller ) : UserProfile
 }
 
 
@@ -1189,6 +1214,19 @@ interface UserProfileQuery {
 }
 
 
+class UserProfileRolePolicy {
+	{field} {static} +ORGA : String
+	{field} {static} +RESIGNABLE : Set
+	{field} {static} +SELF_SERVICE : Set
+	{method}  {static} -appointsJudge ( caller : OperativeCaller , role : UserRole ) : boolean
+	{method}  {static} -isAdmin ( caller : OperativeCaller ) : boolean
+	{method}  {static} +mayGrant ( caller : OperativeCaller , profile : UserProfile , role : UserRole ) : boolean
+	{method}  {static} +mayRemove ( caller : OperativeCaller , profile : UserProfile , role : UserRole ) : boolean
+	{method}  {static} +resignableRoles ( caller : OperativeCaller , profile : UserProfile ) : Set
+	{method}  {static} +settableRoles ( caller : OperativeCaller , profile : UserProfile ) : Set
+}
+
+
 class UserProfileSearch {
 	{field} -everyone : boolean
 	{field} -includeDeleted : boolean
@@ -1208,16 +1246,20 @@ class UserProfileSearch {
 
 class UserProfileService {
 	{field} {static} -BY_NAME : Comparator
+	{field} {static} ~COMMANDER_FACTIONS_CHANGED : String
 	{field} {static} ~ROLES_CHANGED : String
 	{field} {static} ~ROLES_RELOADED : String
 	{field} {static} ~ROLES_SYNCHRONIZED : String
+	{field} {static} ~ROLE_RESIGNED : String
 	{field} {static} ~USER_NAME_CHANGED : String
 	{field} -clock : Clock
 	{field} {static} -log : Logger
 	{field} -policy : UserProfilePolicy
 	{method}  {static} -authorizeManage ( profile : UserProfile , caller : OperativeCaller ) : void
+	{method}  {static} -authorizeRoles ( stored : UserProfile , roles : Set , caller : OperativeCaller ) : void
 	{method} +blacklistCandidates ( id : UUID , caller : OperativeCaller ) : List
 	{method} +blacklisted ( id : UUID , caller : OperativeCaller ) : List
+	{method} +changeOwnRoles ( id : UUID , handlerAndCommander : Set , version : Integer , caller : OperativeCaller ) : UserProfile
 	{method} +changeRoles ( id : UUID , roles : Set , version : Integer , historyEntry : String , caller : OperativeCaller ) : UserProfile
 	{method}  {static} -checkVersion ( stored : UserProfile , version : Integer ) : void
 	{method} -compensate ( id : UUID , subject : String , before : Set ) : void
@@ -1228,14 +1270,19 @@ class UserProfileService {
 	{method}  {static} -fits ( value : String , maxLength : int ) : String
 	{method} +get ( id : UUID , caller : OperativeCaller ) : UserProfile
 	{method} -grantBaseRole ( subject : String ) : void
+	{method}  {static} -invalid ( id : UUID , violations : Violation[] ) : InvalidUserProfileException
 	{method}  {static} -limit ( value : String , maxLength : int ) : String
 	{method} +list ( filter : UserProfileFilter , request : PageRequest , caller : OperativeCaller ) : Page
 	{method}  {static} -names ( roles : Set ) : String
 	{method}  {static} -reject ( id : UUID , violations : List ) : void
 	{method} +reloadRoles ( id : UUID , caller : OperativeCaller ) : UserProfile
+	{method} -replaceRoles ( stored : UserProfile , roles : Set , historyEntry : String , defaultText : String , caller : OperativeCaller ) : UserProfile
 	{method} -require ( id : UUID ) : UserProfile
 	{method} -requireFreeUserName ( identity : LoginIdentity ) : void
 	{method} -requireManaged ( id : UUID , caller : OperativeCaller ) : UserProfile
+	{method} -requireOwn ( id : UUID , caller : OperativeCaller ) : UserProfile
+	{method} -requireVisible ( id : UUID , caller : OperativeCaller ) : UserProfile
+	{method} +resign ( id : UUID , role : UserRole , version : Integer , caller : OperativeCaller ) : UserProfile
 	{method} +restore ( id : UUID , caller : OperativeCaller ) : UserProfile
 	{method}  {static} -roleNames ( roles : Set ) : Set
 	{method}  {static} -self ( identity : LoginIdentity , roles : Set , profileId : UUID ) : OperativeCaller
@@ -1245,7 +1292,7 @@ class UserProfileService {
 	{method}  {static} -sorted ( profiles : Collection ) : List
 	{method} -synchronize ( stored : UserProfile , userName : String , roles : Set , self : OperativeCaller ) : void
 	{method} +update ( id : UUID , changes : UserProfileChanges , historyEntry : String , caller : OperativeCaller ) : UserProfile
-	{method}  {static} -withBase ( roles : Set ) : Set
+	{method} +updateCommanderFactions ( id : UUID , factionSlugs : Set , version : Integer , caller : OperativeCaller ) : UserProfile
 }
 
 
@@ -1263,6 +1310,7 @@ class UserProfileSyncAuthoritiesMapper {
 class UserProfileVisibility {
 	{field} {static} +ADMIN : String
 	{field} {static} +MANAGERS : Set
+	{method}  {static} +changesCommanderFactions ( caller : OperativeCaller , profile : UserProfile ) : boolean
 	{method}  {static} +changesRoles ( caller : OperativeCaller ) : boolean
 	{method}  {static} +listsDeleted ( caller : OperativeCaller ) : boolean
 	{method}  {static} +manages ( caller : OperativeCaller , profile : UserProfile ) : boolean
@@ -1317,18 +1365,23 @@ InvalidReportException --|>  InvalidDataException
 InvalidUserProfileException --|>  InvalidDataException
 MissionService *--  CatalogReferencePort : catalog
 MissionService *--  HistoryService : history
+MissionService *--  ImageReferencePort : references
 MissionService *--  MissionPersistencePort : persistence
+MissionService *--  OperativePortraitPort : images
 MissionService ..|>  MissionCommand
 MissionService ..|>  MissionQuery
 NoteToOperativesService *--  CatalogReferencePort : catalog
 NoteToOperativesService *--  HistoryService : history
+NoteToOperativesService *--  ImageReferencePort : references
 NoteToOperativesService *--  NoteToOperativesPersistencePort : persistence
 NoteToOperativesService *--  OperativePersistencePort : operatives
+NoteToOperativesService *--  OperativePortraitPort : images
 NoteToOperativesService *--  ReportPersistencePort : reports
 NoteToOperativesService ..|>  NoteToOperativesCommand
 NoteToOperativesService ..|>  NoteToOperativesQuery
 OperativeService *--  CatalogReferencePort : catalog
 OperativeService *--  HistoryService : history
+OperativeService *--  ImageReferencePort : references
 OperativeService *--  OperativePersistencePort : persistence
 OperativeService *--  OperativePortraitPort : portraits
 OperativeService ..|>  OperativeCommand
@@ -1338,11 +1391,14 @@ RegistrationView *--  ActivityType : type
 RegistrationView *--  ProfileName : commander
 ReportService *--  CatalogReferencePort : catalog
 ReportService *--  HistoryService : history
+ReportService *--  ImageReferencePort : references
 ReportService *--  NoteToOperativesPersistencePort : notes
 ReportService *--  OperativePersistencePort : operatives
+ReportService *--  OperativePortraitPort : images
 ReportService *--  ReportPersistencePort : persistence
 ReportService ..|>  ReportCommand
 ReportService ..|>  ReportQuery
+UserProfileService *--  CatalogReferencePort : catalog
 UserProfileService *--  HistoryService : history
 UserProfileService *--  IdentityProviderRolePort : identityProvider
 UserProfileService *--  UserProfilePersistencePort : persistence

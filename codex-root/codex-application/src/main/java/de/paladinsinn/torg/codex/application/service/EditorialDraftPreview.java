@@ -35,16 +35,15 @@ import java.util.stream.Collectors;
  */
 @RequiredArgsConstructor
 public final class EditorialDraftPreview implements EditorialPreview {
-    private final EditorialCatalogService catalog;
-    private final TorgMarkupService markup;
     /** Reader visibility per access decision; UNASSIGNED drafts are rejected as invalid before rendering. */
     private static final Map<AccessDecision, Visibility> VISIBILITY = new EnumMap<>(Map.of(
             AccessDecision.GRANTED, Visibility.READABLE,
             AccessDecision.TEASER, Visibility.TEASER,
             AccessDecision.UNASSIGNED, Visibility.HIDDEN));
-
-    private final CatalogAccessPolicy policy = new CatalogAccessPolicy();
-    private final ConditionalBlockProcessor conditions = new ConditionalBlockProcessor();
+    private final EditorialCatalogService catalog;
+    private final TorgMarkupService markup;
+    private final CatalogAccessPolicy policy;
+    private final ConditionalBlockProcessor conditions;
 
     @Override
     public Rendering preview(String area, UUID record, EditorialCatalog.Change change, Set<String> owned) {

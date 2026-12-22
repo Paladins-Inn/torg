@@ -15,7 +15,7 @@ import java.util.List;
  * @param includeDeleted     whether deleted missions are listed.
  * @param mayIncludeDeleted  whether the reader may list deleted missions.
  * @param canCreate          whether the reader may create a mission.
- * @param rows               the missions of the page.
+ * @param rows               the missions of the page as tiles.
  * @param paging             the paging.
  */
 public record MissionListView(
@@ -24,17 +24,7 @@ public record MissionListView(
         boolean includeDeleted,
         boolean mayIncludeDeleted,
         boolean canCreate,
-        List<Row> rows,
+        List<MissionTileView> rows,
         Paging paging
 ) {
-    /**
-     * @param url       the detail page.
-     * @param name      the name of the mission.
-     * @param start     the localised start.
-     * @param published whether the mission is published.
-     * @param factions  the localised names of the factions, joined.
-     * @param deleted   whether the mission is deleted.
-     */
-    public record Row(String url, String name, String start, boolean published, String factions, boolean deleted) {
-    }
 }

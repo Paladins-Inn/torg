@@ -6,7 +6,9 @@
 package de.paladinsinn.torg.dcis.api.controller;
 
 import de.paladinsinn.torg.dcis.api.dto.UserProfileDetailDto;
+import de.paladinsinn.torg.dcis.api.dto.UserProfileOwnRolesWriteDto;
 import de.paladinsinn.torg.dcis.api.dto.UserProfilePageDto;
+import de.paladinsinn.torg.dcis.api.dto.UserProfileResignationDto;
 import de.paladinsinn.torg.dcis.api.dto.UserProfileRolesWriteDto;
 import de.paladinsinn.torg.dcis.api.dto.UserProfileWriteDto;
 import de.paladinsinn.torg.dcis.api.mapper.UserProfileApiMapper;
@@ -34,6 +36,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -109,7 +112,12 @@ public class UserProfileApiController {
             @RequestBody final UserProfileWriteDto body,
             final Authentication authentication) {
         OperativeCaller caller = callers.from(authentication);
-        return detail(command.update(id, mapper.toChanges(body), body.historyEntry(), caller), caller);
+        UserProfile changed = command.update(id, mapper.toChanges(body), body.historyEntry(), caller);
+        if (body.commanderFactions() != null) {
+            changed = command.updateCommanderFactions(id, Set.copyOf(body.commanderFactions()), changed.getVersion(),
+                    caller);
+        }
+        return detail(changed, caller);
     }
 
     /**
@@ -137,9 +145,13 @@ public class UserProfileApiController {
     }
 
     /**
+     * Strict: every role that the body grants or removes needs the permission of the caller
+     * ({@code UserProfileRolePolicy}); otherwise the request answers {@code 403}, and {@code 404} for a profile that
+     * the caller may not see.
+     *
      * @param id             the id of the profile.
      * @param body           the new roles, the version read, and the history text.
-     * @param authentication an admin.
+     * @param authentication an admin, an orga (only the role {@code JUDGE} of other profiles), or the owner.
      * @return the profile with its new roles.
      */
     @PutMapping(value = "/{id}/roles", consumes = {OperativeApiController.MEDIA_TYPE, "application/json"})
@@ -150,6 +162,40 @@ public class UserProfileApiController {
         OperativeCaller caller = callers.from(authentication);
         return detail(command.changeRoles(id, mapper.toRoles(body.roles()), body.version(), body.historyEntry(),
                 caller), caller);
+    }
+
+    /**
+     * The self-service of the roles of the own profile: the body decides {@code HANDLER} and {@code COMMANDER}.
+     *
+     * @param id             the id of the own profile.
+     * @param body           the wanted self-service roles and the version read.
+     * @param authentication the owner.
+     * @return the profile with its new roles.
+     */
+    @PutMapping(value = "/{id}/own-roles", consumes = {OperativeApiController.MEDIA_TYPE, "application/json"})
+    public UserProfileDetailDto changeOwnRoles(
+            @PathVariable final UUID id,
+            @RequestBody final UserProfileOwnRolesWriteDto body,
+            final Authentication authentication) {
+        OperativeCaller caller = callers.from(authentication);
+        return detail(command.changeOwnRoles(id, mapper.toRoles(body.roles()), body.version(), caller), caller);
+    }
+
+    /**
+     * The holder resigns the role {@code JUDGE} or {@code ORGA} of the own profile.
+     *
+     * @param id             the id of the own profile.
+     * @param body           the role and the version read.
+     * @param authentication the owner.
+     * @return the profile without the role.
+     */
+    @PostMapping(value = "/{id}/resign", consumes = {OperativeApiController.MEDIA_TYPE, "application/json"})
+    public UserProfileDetailDto resign(
+            @PathVariable final UUID id,
+            @RequestBody final UserProfileResignationDto body,
+            final Authentication authentication) {
+        OperativeCaller caller = callers.from(authentication);
+        return detail(command.resign(id, mapper.toRole(body.role()), body.version(), caller), caller);
     }
 
     /**

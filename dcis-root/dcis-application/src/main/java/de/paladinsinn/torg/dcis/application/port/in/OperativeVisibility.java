@@ -14,8 +14,8 @@ import de.paladinsinn.torg.dcis.domain.model.Operative;
  * @since 1.0.0
  */
 public final class OperativeVisibility {
+    // Explicit constructor: Checkstyle (HideUtilityClassConstructor) does not recognise a Lombok constructor.
     private OperativeVisibility() {
-        // utility class
     }
 
     /**

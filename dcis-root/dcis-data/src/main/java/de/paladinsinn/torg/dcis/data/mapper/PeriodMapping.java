@@ -11,8 +11,8 @@ import java.time.Period;
  * Maps the ISO 8601 periods of missions and notes to operatives between the domain model and their text columns.
  */
 public final class PeriodMapping {
+    // Explicit constructor: Checkstyle (HideUtilityClassConstructor) does not recognise a Lombok constructor.
     private PeriodMapping() {
-        // conversions only
     }
 
     /**

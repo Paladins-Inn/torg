@@ -18,6 +18,7 @@ import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.HistoryPseudonymization;
 import de.paladinsinn.torg.dcis.application.port.out.HistoryTextPort;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePersistencePort;
+import de.paladinsinn.torg.dcis.application.port.out.ImageReferencePort;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePortraitPort;
 import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
@@ -70,6 +71,8 @@ class OperativeServiceTest {
     @Mock
     private OperativePortraitPort portraits;
     @Mock
+    private ImageReferencePort references;
+    @Mock
     private HistoryPersistencePort historyPersistence;
 
     /** Texts as the English bundle has them: "Created operative", "Modified operative", ... */
@@ -96,7 +99,7 @@ class OperativeServiceTest {
     void setUp() {
         history = new HistoryService(historyPersistence, TEXTS, CLOCK);
         service = new OperativeService(persistence, catalog, portraits, new OperativeNamingPolicy(),
-                new OperativeProfilePolicy(), history, CLOCK);
+                new OperativeProfilePolicy(), history, CLOCK, references);
     }
 
     @Test
@@ -105,19 +108,22 @@ class OperativeServiceTest {
         OperativeProfilePolicy profile = new OperativeProfilePolicy();
 
         assertThatNullPointerException().isThrownBy(
-                () -> new OperativeService(null, catalog, portraits, naming, profile, history, CLOCK));
+                () -> new OperativeService(null, catalog, portraits, naming, profile, history, CLOCK, references));
         assertThatNullPointerException().isThrownBy(
-                () -> new OperativeService(persistence, null, portraits, naming, profile, history, CLOCK));
+                () -> new OperativeService(persistence, null, portraits, naming, profile, history, CLOCK, references));
         assertThatNullPointerException().isThrownBy(
-                () -> new OperativeService(persistence, catalog, null, naming, profile, history, CLOCK));
+                () -> new OperativeService(persistence, catalog, null, naming, profile, history, CLOCK, references));
         assertThatNullPointerException().isThrownBy(
-                () -> new OperativeService(persistence, catalog, portraits, null, profile, history, CLOCK));
+                () -> new OperativeService(persistence, catalog, portraits, null, profile, history, CLOCK, references));
         assertThatNullPointerException().isThrownBy(
-                () -> new OperativeService(persistence, catalog, portraits, naming, null, history, CLOCK));
+                () -> new OperativeService(persistence, catalog, portraits, naming, null, history, CLOCK, references));
         assertThatNullPointerException().isThrownBy(
-                () -> new OperativeService(persistence, catalog, portraits, naming, profile, null, CLOCK));
+                () -> new OperativeService(persistence, catalog, portraits, naming, profile, null, CLOCK, references));
         assertThatNullPointerException().isThrownBy(
-                () -> new OperativeService(persistence, catalog, portraits, naming, profile, history, null));
+                () -> new OperativeService(persistence, catalog, portraits, naming, profile, history, null,
+                        references));
+        assertThatNullPointerException().isThrownBy(
+                () -> new OperativeService(persistence, catalog, portraits, naming, profile, history, CLOCK, null));
     }
 
     @Test
@@ -541,6 +547,35 @@ class OperativeServiceTest {
     }
 
     @Test
+    void aPortraitIsStoredCanonicalAndAnotherSpellingOfItDeletesNothing() {
+        String portrait = "/images/0000000a-000b-400c-800d-0000000000ce";
+        Operative stored = existing().toBuilder().portraitUrl(portrait).build();
+        when(persistence.findById(stored.getId())).thenReturn(Optional.of(stored));
+        when(persistence.save(any(), any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Operative saved = service.save(FACTION, stored.toBuilder()
+                .portraitUrl("/images/0000000A-000B-400C-800D-0000000000CE").build(), PLAYER);
+
+        assertThat(saved.getPortraitUrl()).isEqualTo(portrait);
+        verifyNoInteractions(portraits);
+    }
+
+    @Test
+    void aReplacedPortraitThatAnotherObjectUsesIsKept() {
+        String portrait = "/images/0000000a-000b-400c-800d-0000000000cf";
+        Operative stored = existing().toBuilder().portraitUrl(portrait).build();
+        when(persistence.findById(stored.getId())).thenReturn(Optional.of(stored));
+        when(persistence.save(any(), any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(persistence.pseudonymize(any(), any(), any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(references.isReferenced(portrait)).thenReturn(true);
+
+        service.save(FACTION, stored.toBuilder().portraitUrl(null).build(), PLAYER);
+        service.pseudonymize(FACTION, stored.getId(), PLAYER);
+
+        verifyNoInteractions(portraits);
+    }
+
+    @Test
     void replacedPortraitsAreDeletedOnBehalfOfTheOperativeOwnerNotThePrivilegedCaller() {
         String oldPortrait = "/images/" + UUID.randomUUID();
         Operative stored = existing().toBuilder().owner(SOMEONE_ID).portraitUrl(oldPortrait).build();
@@ -754,5 +789,14 @@ class OperativeServiceTest {
 
     private static String capitalized(final String word) {
         return Character.toUpperCase(word.charAt(0)) + word.substring(1);
+    }
+
+    @Test
+    void listsTheOperativesOfAnOwnerWithinTheFaction() {
+        PageRequest request = new PageRequest(0, 20);
+        Page<Operative> page = new Page<>(List.of(existing()), 0, 20, 1);
+        when(persistence.findByOwner(FACTION, PLAYER_ID, request)).thenReturn(page);
+
+        assertThat(service.findByOwner(FACTION, PLAYER_ID, request)).isSameAs(page);
     }
 }

@@ -6,6 +6,7 @@
 package de.paladinsinn.torg.dcis.web;
 
 import de.paladinsinn.torg.core.application.article.ArticleQuery;
+import de.paladinsinn.torg.core.content.article.ArticleLanguage;
 import de.paladinsinn.torg.core.content.article.ArticleRenderer;
 import de.paladinsinn.torg.dcis.security.OperativeCallerFactory;
 import de.paladinsinn.torg.dcis.web.model.ArticleView;
@@ -60,7 +61,12 @@ public class ArticlePagesController {
         var frame = views.frame(request, callers.from(authentication), selection.current(request));
         return articles.viewBySlug(slug, locale)
                 .map(article -> {
-                    model.addAttribute("view", new ArticleView(frame, article.title(), renderer.render(article.text())));
+                    String notice = ArticleLanguage.differs(article.language(), locale)
+                            ? frame.t().text("article.language-unavailable", locale.getDisplayLanguage(locale),
+                                    article.language().getDisplayLanguage(locale))
+                            : null;
+                    model.addAttribute("view", new ArticleView(frame, article.title(), renderer.render(article.text()),
+                            ArticleLanguage.of(articles.languagesOf(slug), article.language()), notice));
                     return VIEW;
                 })
                 .orElseGet(() -> {

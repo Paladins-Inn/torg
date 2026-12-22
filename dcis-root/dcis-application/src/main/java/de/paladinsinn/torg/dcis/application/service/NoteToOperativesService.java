@@ -24,6 +24,8 @@ import de.paladinsinn.torg.dcis.application.port.in.UnknownFactionException;
 import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
 import de.paladinsinn.torg.dcis.application.port.out.NoteToOperativesPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePersistencePort;
+import de.paladinsinn.torg.dcis.application.port.out.ImageReferencePort;
+import de.paladinsinn.torg.dcis.application.port.out.OperativePortraitPort;
 import de.paladinsinn.torg.dcis.application.port.out.ReportPersistencePort;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.NoteToOperatives;
@@ -31,6 +33,8 @@ import de.paladinsinn.torg.dcis.domain.model.NoteToOperativesPolicy;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
 import de.paladinsinn.torg.dcis.domain.model.Report;
 import de.paladinsinn.torg.dcis.domain.model.Violation;
+import lombok.NonNull;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import java.time.Clock;
@@ -38,7 +42,6 @@ import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -53,41 +56,28 @@ import java.util.stream.Collectors;
  * @since 2.0.1
  */
 @Slf4j
+@RequiredArgsConstructor
 public final class NoteToOperativesService implements NoteToOperativesQuery, NoteToOperativesCommand {
+    @NonNull
     private final NoteToOperativesPersistencePort persistence;
+    @NonNull
     private final ReportPersistencePort reports;
+    @NonNull
     private final OperativePersistencePort operatives;
+    @NonNull
     private final CatalogReferencePort catalog;
+    @NonNull
     private final NoteToOperativesPolicy policy;
+    @NonNull
     private final HistoryService history;
+    @NonNull
     private final Clock clock;
-
-    /**
-     * @param persistence the persistence of the notes.
-     * @param reports     the persistence of the reports.
-     * @param operatives  the persistence of the operatives, for the factions a caller handles.
-     * @param catalog     the known factions.
-     * @param policy      the rules for the data of a note.
-     * @param history     the history of the notes (ADR-053).
-     * @param clock       the clock for creation, change, and deletion times and for the publication.
-     */
-    @SuppressWarnings("java:S107") // the collaborators of the use cases; a parameter object would only hide them
-    public NoteToOperativesService(
-            final NoteToOperativesPersistencePort persistence,
-            final ReportPersistencePort reports,
-            final OperativePersistencePort operatives,
-            final CatalogReferencePort catalog,
-            final NoteToOperativesPolicy policy,
-            final HistoryService history,
-            final Clock clock) {
-        this.persistence = Objects.requireNonNull(persistence, "persistence");
-        this.reports = Objects.requireNonNull(reports, "reports");
-        this.operatives = Objects.requireNonNull(operatives, "operatives");
-        this.catalog = Objects.requireNonNull(catalog, "catalog");
-        this.policy = Objects.requireNonNull(policy, "policy");
-        this.history = Objects.requireNonNull(history, "history");
-        this.clock = Objects.requireNonNull(clock, "clock");
-    }
+    /** The stored images: a replaced uploaded title image is deleted (ADR-042). */
+    @NonNull
+    private final OperativePortraitPort images;
+    /** The data objects that use an image: a used image is never deleted (ADR-042). */
+    @NonNull
+    private final ImageReferencePort references;
 
     // ---- reading ----
 
@@ -118,8 +108,8 @@ public final class NoteToOperativesService implements NoteToOperativesQuery, Not
                     .build();
             if (!NoteToOperativesVisibility.canRead(probe, handledFactions(caller, operatives), caller, clock)) {
                 log.info("Notes not searched: the caller handles no operative of the faction. caller={}, faction={}",
-                        caller.name(), faction);
-                throw new OperativeAccessDeniedException(caller.name(), null);
+                        caller.logId(), faction);
+                throw new OperativeAccessDeniedException(caller.logId(), null);
             }
             publishedBefore = OffsetDateTime.now(clock);
         }
@@ -128,6 +118,22 @@ public final class NoteToOperativesService implements NoteToOperativesQuery, Not
         log.debug("Searched notes. faction={}, publishedBefore={}, page={}/{}, total={}",
                 faction, publishedBefore, page.page(), page.totalPages(), page.totalElements());
         return page.map(note -> withVisibleInternalNote(note, caller));
+    }
+
+    @Override
+    public List<NoteToOperatives> selectableForReport(
+            final String faction, final OffsetDateTime date, final OperativeCaller caller) {
+        OffsetDateTime at = date == null ? OffsetDateTime.now(clock) : date;
+        List<NoteToOperatives> result;
+        try {
+            result = SelectableEntries.of(request -> search(faction, NoteToOperativesFilter.all(), request, caller),
+                    note -> note.isActiveOn(at));
+        } catch (OperativeAccessDeniedException notAReader) {
+            log.debug("No selectable notes: the caller may not read the notes of the faction. faction={}", faction);
+            return List.of();
+        }
+        log.debug("Listed selectable notes. faction={}, date={}, found={}", faction, at, result.size());
+        return result;
     }
 
     @Override
@@ -161,13 +167,14 @@ public final class NoteToOperativesService implements NoteToOperativesQuery, Not
     @Override
     public NoteToOperatives create(final NoteToOperatives note, final String historyEntry,
                                    final OperativeCaller caller) {
-        log.debug("Creating note. caller={}", caller.name());
+        log.debug("Creating note. caller={}", caller.logId());
         authorize(note.getId(), caller);
         NoteToOperatives toSave = note.asNew(clock);
-        validate(toSave, historyEntry);
+        validate(toSave, historyEntry, TitleImages.violationsOfAttached(images, null, toSave.getImageUrl(),
+                caller.profileId()));
         NoteToOperatives result = persistence.save(toSave,
                 history.entryFor(HistoryOwner.of(toSave), HistoryAction.CREATED, historyEntry, caller));
-        log.info("Note created. note={}, caller={}", result.getId(), caller.name());
+        log.info("Note created. note={}, caller={}", result.getId(), caller.logId());
         return result;
     }
 
@@ -175,7 +182,7 @@ public final class NoteToOperativesService implements NoteToOperativesQuery, Not
     public NoteToOperatives update(
             final String requestedFaction, final UUID id, final NoteToOperatives changes, final String historyEntry,
             final OperativeCaller caller) {
-        log.debug("Changing note. note={}, caller={}", id, caller.name());
+        log.debug("Changing note. note={}, caller={}", id, caller.logId());
         authorize(id, caller);
         NoteToOperatives stored = requireActive(requestedFaction, id);
         if (changes.getVersion() != null && !changes.getVersion().equals(stored.getVersion())) {
@@ -186,33 +193,36 @@ public final class NoteToOperativesService implements NoteToOperativesQuery, Not
         }
 
         NoteToOperatives toSave = stored.withDetailsOf(changes, clock).withFactions(changes.getFactions(), clock);
-        validate(toSave, historyEntry);
+        validate(toSave, historyEntry, TitleImages.violationsOfAttached(images, stored.getImageUrl(),
+                toSave.getImageUrl(), caller.profileId()));
         NoteToOperatives result = persistence.save(toSave,
                 history.entryFor(HistoryOwner.of(toSave), HistoryAction.MODIFIED, historyEntry, caller));
-        log.info("Note changed. note={}, caller={}", id, caller.name());
+        // A note has no owner: the image is deleted on behalf of the caller, so only an own upload goes.
+        TitleImages.dropReplaced(images, references, stored.getImageUrl(), toSave.getImageUrl(), caller.profileId());
+        log.info("Note changed. note={}, caller={}", id, caller.logId());
         return result;
     }
 
     @Override
     public NoteToOperatives assignFactions(
             final String requestedFaction, final UUID id, final Set<String> factions, final OperativeCaller caller) {
-        log.debug("Assigning note to factions. note={}, factions={}, caller={}", id, factions, caller.name());
+        log.debug("Assigning note to factions. note={}, factions={}, caller={}", id, factions, caller.logId());
         authorize(id, caller);
         NoteToOperatives stored = requireActive(requestedFaction, id);
         Set<String> assigned = new LinkedHashSet<>(stored.getFactions());
         assigned.addAll(factions);
         NoteToOperatives toSave = stored.withFactions(assigned, clock);
-        validate(toSave, null);
+        validate(toSave, null, List.of());
         NoteToOperatives result = persistence.save(toSave,
                 history.entryFor(HistoryOwner.of(toSave), HistoryAction.MODIFIED, null, caller));
         log.info("Note assigned to factions. note={}, factions={}, caller={}", id, result.getFactions(),
-                caller.name());
+                caller.logId());
         return result;
     }
 
     @Override
     public void delete(final String requestedFaction, final UUID id, final OperativeCaller caller) {
-        log.debug("Deleting note. note={}, caller={}", id, caller.name());
+        log.debug("Deleting note. note={}, caller={}", id, caller.logId());
         authorize(id, caller);
         Optional<NoteToOperatives> stored = stored(requestedFaction, id).filter(note -> !note.isDeleted());
         if (stored.isEmpty()) {
@@ -221,12 +231,12 @@ public final class NoteToOperativesService implements NoteToOperativesQuery, Not
         }
         persistence.save(stored.get().delete(clock),
                 history.entryFor(HistoryOwner.of(stored.get()), HistoryAction.DELETED, null, caller));
-        log.info("Note deleted. note={}, caller={}", id, caller.name());
+        log.info("Note deleted. note={}, caller={}", id, caller.logId());
     }
 
     @Override
     public NoteToOperatives restore(final String requestedFaction, final UUID id, final OperativeCaller caller) {
-        log.debug("Restoring note. note={}, caller={}", id, caller.name());
+        log.debug("Restoring note. note={}, caller={}", id, caller.logId());
         authorize(id, caller);
         NoteToOperatives stored = stored(requestedFaction, id).orElseThrow(() -> notFound(requestedFaction, id));
         if (!stored.isDeleted()) {
@@ -234,7 +244,7 @@ public final class NoteToOperativesService implements NoteToOperativesQuery, Not
         }
         NoteToOperatives result = persistence.save(stored.restore(clock),
                 history.entryFor(HistoryOwner.of(stored), HistoryAction.RESTORED, null, caller));
-        log.info("Note restored. note={}, caller={}", id, caller.name());
+        log.info("Note restored. note={}, caller={}", id, caller.logId());
         return result;
     }
 
@@ -283,8 +293,10 @@ public final class NoteToOperativesService implements NoteToOperativesQuery, Not
         return new NoteToOperativesNotFoundException(requestedFaction, id);
     }
 
-    private void validate(final NoteToOperatives note, final String historyEntry) {
+    private void validate(final NoteToOperatives note, final String historyEntry,
+                          final List<Violation> imageViolations) {
         List<Violation> violations = new ArrayList<>(policy.violationsOf(note));
+        violations.addAll(imageViolations);
         note.getFactions().stream()
                 .filter(faction -> !catalog.isKnownFaction(faction))
                 .sorted()
@@ -299,8 +311,8 @@ public final class NoteToOperativesService implements NoteToOperativesQuery, Not
     private static void authorize(final UUID id, final OperativeCaller caller) {
         if (!NoteToOperativesVisibility.canManage(caller)) {
             log.info("Note change denied: the caller is neither orga nor admin. caller={}, note={}",
-                    caller.name(), id);
-            throw new OperativeAccessDeniedException(caller.name(), id);
+                    caller.logId(), id);
+            throw new OperativeAccessDeniedException(caller.logId(), id);
         }
     }
 }

@@ -27,8 +27,8 @@ import de.paladinsinn.torg.dcis.domain.model.Report;
  * @since 2.0.1
  */
 public final class ReportVisibility {
+    // Explicit constructor: Checkstyle (HideUtilityClassConstructor) does not recognise a Lombok constructor.
     private ReportVisibility() {
-        // utility class
     }
 
     /**

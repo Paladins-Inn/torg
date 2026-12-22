@@ -27,6 +27,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 
 class RestrictedCatalogQueryServiceTest {
 
@@ -226,6 +227,26 @@ class RestrictedCatalogQueryServiceTest {
 
         assertThat(lists.findAll()).extracting(SpellList::spells).containsExactly(List.of());
         assertThat(persistence.batchRequests).isEmpty();
+    }
+
+    @Test
+    void theAccessPortsOverloadUsesTheReaderOwnershipOfThePorts() {
+        var ports = new RestrictedCatalogQueryService.AccessPorts(caller, op -> EditorialScope.Grants.NONE);
+        CatalogAccessPolicy policy = new CatalogAccessPolicy();
+        RestrictedCatalogQueryService<SpellList> lists = RestrictedCatalogQueryService.withReferences(
+                EntityType.SPELL_LIST, new FakeListPersistence(List.of(spellList("Empty", Set.of("core-rulebook")))),
+                ports, observer, policy, new ReferencedEntryResolver<>(persistence, observer, policy),
+                CatalogUsageObserver.NO_OP);
+
+        assertThat(lists.findAll()).extracting(SpellList::spells).containsExactly(List.of());
+    }
+
+    @Test
+    void theAccessPortsNeedTheReaderAndTheEditorialPermissions() {
+        assertThatNullPointerException().isThrownBy(
+                () -> new RestrictedCatalogQueryService.AccessPorts(null, op -> EditorialScope.Grants.NONE));
+        assertThatNullPointerException().isThrownBy(
+                () -> new RestrictedCatalogQueryService.AccessPorts(caller, null));
     }
 
     private RestrictedCatalogQueryService<SpellList> listService(List<SpellList> entries) {
