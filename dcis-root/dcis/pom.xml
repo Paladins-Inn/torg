@@ -29,7 +29,7 @@
     <core.version>1.1.1-SNAPSHOT</core.version>
     <!-- Version of dcis-data-schema (and of dcis-data-test, which follows it) that the tests use; release-please
          updates it with each release of dcis-data-schema (ADR-047, ADR-048). -->
-    <dcis-data-schema.version>2.0.1-SNAPSHOT</dcis-data-schema.version>
+    <dcis-data-schema.version>2.1.0</dcis-data-schema.version>
   </properties>
 
   <!-- The versions of the modules come from the BOMs of dcis-root (same version as this application) and core-root. The
