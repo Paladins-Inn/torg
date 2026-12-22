@@ -32,6 +32,8 @@ import de.paladinsinn.torg.dcis.domain.model.UserProfile;
 import de.paladinsinn.torg.dcis.domain.model.UserProfilePolicy;
 import de.paladinsinn.torg.dcis.domain.model.UserRole;
 import de.paladinsinn.torg.dcis.domain.model.Violation;
+import lombok.NonNull;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import java.time.Clock;
@@ -61,6 +63,7 @@ import java.util.stream.Collectors;
  * @since 2.0.1
  */
 @Slf4j
+@RequiredArgsConstructor
 public final class UserProfileService implements UserProfileQuery, UserProfileCommand, UserProfileLogin {
     /** The default text of the history entry of a change of the roles; arguments: granted and revoked roles. */
     static final String ROLES_CHANGED = "Changed roles: granted %s; revoked %s";
@@ -75,31 +78,16 @@ public final class UserProfileService implements UserProfileQuery, UserProfileCo
             (UserProfile profile) -> Objects.requireNonNullElse(profile.getName(), ""), String.CASE_INSENSITIVE_ORDER)
             .thenComparing(UserProfile::getId);
 
+    @NonNull
     private final UserProfilePersistencePort persistence;
+    @NonNull
     private final IdentityProviderRolePort identityProvider;
+    @NonNull
     private final UserProfilePolicy policy;
+    @NonNull
     private final HistoryService history;
+    @NonNull
     private final Clock clock;
-
-    /**
-     * @param persistence      the persistence of the profiles.
-     * @param identityProvider the roles at the identity provider.
-     * @param policy           the rules of a profile.
-     * @param history          the history of the profiles (ADR-053).
-     * @param clock            the clock for creation, change, and deletion times.
-     */
-    public UserProfileService(
-            final UserProfilePersistencePort persistence,
-            final IdentityProviderRolePort identityProvider,
-            final UserProfilePolicy policy,
-            final HistoryService history,
-            final Clock clock) {
-        this.persistence = Objects.requireNonNull(persistence, "persistence");
-        this.identityProvider = Objects.requireNonNull(identityProvider, "identityProvider");
-        this.policy = Objects.requireNonNull(policy, "policy");
-        this.history = Objects.requireNonNull(history, "history");
-        this.clock = Objects.requireNonNull(clock, "clock");
-    }
 
     @Override
     public UserProfile get(final UUID id, final OperativeCaller caller) {

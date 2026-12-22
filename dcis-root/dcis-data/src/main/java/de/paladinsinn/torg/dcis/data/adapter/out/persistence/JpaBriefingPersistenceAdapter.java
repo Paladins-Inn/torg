@@ -14,13 +14,14 @@ import de.paladinsinn.torg.dcis.data.repository.CampaignSpecifications;
 import de.paladinsinn.torg.dcis.data.repository.BriefingRepository;
 import de.paladinsinn.torg.dcis.domain.model.Briefing;
 import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
+import lombok.NonNull;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Sort;
 import org.springframework.transaction.annotation.Transactional;
 import de.paladinsinn.torg.dcis.application.port.in.BriefingFilter;
 
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -30,27 +31,17 @@ import java.util.UUID;
  * <p>Not final: it has to be proxied for {@link Transactional}, so it must be registered as Spring bean.</p>
  */
 @Slf4j
+@RequiredArgsConstructor
 public class JpaBriefingPersistenceAdapter implements BriefingPersistencePort {
     private static final Sort EARLIEST_FIRST = Sort.by("date").and(Sort.by("id"));
     private static final Sort LATEST_FIRST = Sort.by(Sort.Direction.DESC, "date").and(Sort.by("id"));
 
+    @NonNull
     private final BriefingRepository repository;
+    @NonNull
     private final BriefingEntityMapper mapper;
+    @NonNull
     private final HistoryPersistencePort history;
-
-    /**
-     * @param repository the Spring Data repository.
-     * @param mapper     the entity mapper.
-     * @param history    the persistence of the history entries; joins the transaction of the change.
-     */
-    public JpaBriefingPersistenceAdapter(
-            final BriefingRepository repository,
-            final BriefingEntityMapper mapper,
-            final HistoryPersistencePort history) {
-        this.repository = Objects.requireNonNull(repository, "repository");
-        this.mapper = Objects.requireNonNull(mapper, "mapper");
-        this.history = Objects.requireNonNull(history, "history");
-    }
 
     @Override
     public Optional<Briefing> findById(final UUID id) {

@@ -24,12 +24,13 @@ import de.paladinsinn.torg.dcis.domain.model.Operative;
 import de.paladinsinn.torg.dcis.domain.model.OperativeNamingPolicy;
 import de.paladinsinn.torg.dcis.domain.model.OperativeProfilePolicy;
 import de.paladinsinn.torg.dcis.domain.model.Violation;
+import lombok.NonNull;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -41,41 +42,22 @@ import java.util.UUID;
  * @since 1.0.0
  */
 @Slf4j
+@RequiredArgsConstructor
 public final class OperativeService implements OperativeQuery, OperativeCommand {
+    @NonNull
     private final OperativePersistencePort persistence;
+    @NonNull
     private final CatalogReferencePort catalog;
+    @NonNull
     private final OperativePortraitPort portraits;
+    @NonNull
     private final OperativeNamingPolicy namingPolicy;
+    @NonNull
     private final OperativeProfilePolicy profilePolicy;
+    @NonNull
     private final HistoryService history;
+    @NonNull
     private final Clock clock;
-
-    /**
-     * @param persistence   the persistence of the operatives.
-     * @param catalog       the known factions and cosms.
-     * @param portraits     the stored portrait images.
-     * @param namingPolicy  the naming rules for operatives.
-     * @param profilePolicy the profile rules for operatives.
-     * @param history       the history of the operatives (ADR-053).
-     * @param clock         the clock for creation and retirement times.
-     */
-    public OperativeService(
-            final OperativePersistencePort persistence,
-            final CatalogReferencePort catalog,
-            final OperativePortraitPort portraits,
-            final OperativeNamingPolicy namingPolicy,
-            final OperativeProfilePolicy profilePolicy,
-            final HistoryService history,
-            final Clock clock
-    ) {
-        this.persistence = Objects.requireNonNull(persistence, "persistence");
-        this.catalog = Objects.requireNonNull(catalog, "catalog");
-        this.portraits = Objects.requireNonNull(portraits, "portraits");
-        this.namingPolicy = Objects.requireNonNull(namingPolicy, "namingPolicy");
-        this.profilePolicy = Objects.requireNonNull(profilePolicy, "profilePolicy");
-        this.history = Objects.requireNonNull(history, "history");
-        this.clock = Objects.requireNonNull(clock, "clock");
-    }
 
     @Override
     public Optional<Operative> findById(final UUID id) {

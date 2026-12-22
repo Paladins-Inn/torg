@@ -36,6 +36,8 @@ import de.paladinsinn.torg.dcis.domain.model.OperativeDebrief;
 import de.paladinsinn.torg.dcis.domain.model.OperativeParticipant;
 import de.paladinsinn.torg.dcis.domain.model.ParticipationStatus;
 import de.paladinsinn.torg.dcis.domain.model.Violation;
+import lombok.NonNull;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import java.time.Clock;
@@ -54,41 +56,22 @@ import java.util.UUID;
  * @since 2.0.1
  */
 @Slf4j
+@RequiredArgsConstructor
 public final class DebriefService implements DebriefQuery, DebriefCommand {
+    @NonNull
     private final DebriefPersistencePort persistence;
+    @NonNull
     private final BriefingPersistencePort briefings;
+    @NonNull
     private final OperativePersistencePort operatives;
+    @NonNull
     private final CatalogReferencePort catalog;
+    @NonNull
     private final DebriefPolicy policy;
+    @NonNull
     private final HistoryService history;
+    @NonNull
     private final Clock clock;
-
-    /**
-     * @param persistence the persistence of the debriefs.
-     * @param briefings   the persistence of the briefings.
-     * @param operatives  the persistence of the operatives.
-     * @param catalog     the known factions.
-     * @param policy      the rules for the data of a debrief.
-     * @param history     the history of the debriefs (ADR-053).
-     * @param clock       the clock for creation, change, and deletion times.
-     */
-    @SuppressWarnings("java:S107") // the collaborators of the use cases; a parameter object would only hide them
-    public DebriefService(
-            final DebriefPersistencePort persistence,
-            final BriefingPersistencePort briefings,
-            final OperativePersistencePort operatives,
-            final CatalogReferencePort catalog,
-            final DebriefPolicy policy,
-            final HistoryService history,
-            final Clock clock) {
-        this.persistence = Objects.requireNonNull(persistence, "persistence");
-        this.briefings = Objects.requireNonNull(briefings, "briefings");
-        this.operatives = Objects.requireNonNull(operatives, "operatives");
-        this.catalog = Objects.requireNonNull(catalog, "catalog");
-        this.policy = Objects.requireNonNull(policy, "policy");
-        this.history = Objects.requireNonNull(history, "history");
-        this.clock = Objects.requireNonNull(clock, "clock");
-    }
 
     // ---- reading ----
 

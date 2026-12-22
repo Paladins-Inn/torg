@@ -105,19 +105,15 @@ public class DcisSecurityConfig {
     }
 
     /**
-     * @param groupClaim      the claim containing the Keycloak groups.
-     * @param roleGroupParent the parent group of the role groups; empty for top-level groups (ADR-056).
-     * @param profiles        the resolver of the user profiles of bearer tokens (ADR-056), if the user profiles are
-     *                        configured.
+     * @param mapper   the mapper translating Keycloak groups into roles.
+     * @param profiles the resolver of the user profiles of bearer tokens (ADR-056), if the user profiles are
+     *                 configured.
      * @return the converter translating bearer tokens into authentications.
      */
     @Bean
     public KeycloakGroupJwtAuthenticationConverter keycloakGroupJwtAuthenticationConverter(
-            @Value("${dcis.security.group-claim:" + KeycloakGroupAuthoritiesMapper.DEFAULT_GROUP_CLAIM + "}")
-            final String groupClaim,
-            @Value("${dcis.security.role-group-parent:}") final String roleGroupParent,
-            final ObjectProvider<BearerTokenProfileResolver> profiles) {
-        return new KeycloakGroupJwtAuthenticationConverter(groupClaim, roleGroupParent, profiles.getIfAvailable());
+            final KeycloakGroupAuthoritiesMapper mapper, final ObjectProvider<BearerTokenProfileResolver> profiles) {
+        return new KeycloakGroupJwtAuthenticationConverter(mapper, profiles.getIfAvailable());
     }
 
     /**

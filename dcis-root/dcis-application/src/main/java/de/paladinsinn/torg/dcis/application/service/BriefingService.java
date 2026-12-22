@@ -42,6 +42,8 @@ import de.paladinsinn.torg.dcis.domain.model.OperativeDebrief;
 import de.paladinsinn.torg.dcis.domain.model.OperativeParticipant;
 import de.paladinsinn.torg.dcis.domain.model.ParticipationStatus;
 import de.paladinsinn.torg.dcis.domain.model.Violation;
+import lombok.NonNull;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import java.time.Clock;
@@ -64,45 +66,24 @@ import java.util.stream.Collectors;
  * @since 2.0.1
  */
 @Slf4j
+@RequiredArgsConstructor
 public final class BriefingService implements BriefingQuery, BriefingCommand {
+    @NonNull
     private final BriefingPersistencePort persistence;
+    @NonNull
     private final MissionPersistencePort missions;
+    @NonNull
     private final OperativePersistencePort operatives;
+    @NonNull
     private final DebriefPersistencePort debriefs;
+    @NonNull
     private final CatalogReferencePort catalog;
+    @NonNull
     private final BriefingPolicy policy;
+    @NonNull
     private final HistoryService history;
+    @NonNull
     private final Clock clock;
-
-    /**
-     * @param persistence the persistence of the briefings.
-     * @param missions    the persistence of the missions.
-     * @param operatives  the persistence of the operatives.
-     * @param debriefs    the persistence of the debriefs.
-     * @param catalog     the known factions.
-     * @param policy      the rules for the data of a briefing.
-     * @param history     the history of the briefings (ADR-053).
-     * @param clock       the clock for creation, change, and deletion times.
-     */
-    @SuppressWarnings("java:S107") // the collaborators of the use cases; a parameter object would only hide them
-    public BriefingService(
-            final BriefingPersistencePort persistence,
-            final MissionPersistencePort missions,
-            final OperativePersistencePort operatives,
-            final DebriefPersistencePort debriefs,
-            final CatalogReferencePort catalog,
-            final BriefingPolicy policy,
-            final HistoryService history,
-            final Clock clock) {
-        this.persistence = Objects.requireNonNull(persistence, "persistence");
-        this.missions = Objects.requireNonNull(missions, "missions");
-        this.operatives = Objects.requireNonNull(operatives, "operatives");
-        this.debriefs = Objects.requireNonNull(debriefs, "debriefs");
-        this.catalog = Objects.requireNonNull(catalog, "catalog");
-        this.policy = Objects.requireNonNull(policy, "policy");
-        this.history = Objects.requireNonNull(history, "history");
-        this.clock = Objects.requireNonNull(clock, "clock");
-    }
 
     // ---- reading ----
 

@@ -21,6 +21,8 @@ import de.paladinsinn.torg.dcis.application.port.out.UserProfilePersistencePort;
 import de.paladinsinn.torg.dcis.domain.model.Briefing;
 import de.paladinsinn.torg.dcis.domain.model.Mission;
 import de.paladinsinn.torg.dcis.domain.model.UserProfile;
+import lombok.NonNull;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import java.time.OffsetDateTime;
@@ -28,7 +30,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
@@ -45,6 +46,7 @@ import java.util.stream.Collectors;
  * @since 2.0.1
  */
 @Slf4j
+@RequiredArgsConstructor
 public final class ActivityService implements ActivityQuery {
     /** The page size for reading the complete lists. */
     static final int CHUNK = 100;
@@ -54,24 +56,14 @@ public final class ActivityService implements ActivityQuery {
             .comparing(Activity::date, Comparator.nullsFirst(Comparator.<OffsetDateTime>naturalOrder())).reversed()
             .thenComparing(Activity::id);
 
+    @NonNull
     private final BriefingQuery briefings;
+    @NonNull
     private final ReportQuery reports;
+    @NonNull
     private final MissionPersistencePort missions;
+    @NonNull
     private final UserProfilePersistencePort profiles;
-
-    /**
-     * @param briefings the briefing use cases.
-     * @param reports   the report use cases.
-     * @param missions  the persistence of the missions, for the names of the missions of the briefings.
-     * @param profiles  the persistence of the user profiles, for the name of a commander.
-     */
-    public ActivityService(final BriefingQuery briefings, final ReportQuery reports,
-                           final MissionPersistencePort missions, final UserProfilePersistencePort profiles) {
-        this.briefings = Objects.requireNonNull(briefings, "briefings");
-        this.reports = Objects.requireNonNull(reports, "reports");
-        this.missions = Objects.requireNonNull(missions, "missions");
-        this.profiles = Objects.requireNonNull(profiles, "profiles");
-    }
 
     @Override
     public Page<Activity> activitiesOfOperative(

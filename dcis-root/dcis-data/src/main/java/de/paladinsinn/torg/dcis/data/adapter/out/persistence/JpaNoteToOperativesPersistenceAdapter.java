@@ -14,13 +14,14 @@ import de.paladinsinn.torg.dcis.data.repository.CampaignSpecifications;
 import de.paladinsinn.torg.dcis.data.repository.NoteToOperativesRepository;
 import de.paladinsinn.torg.dcis.domain.model.NoteToOperatives;
 import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
+import lombok.NonNull;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Sort;
 import org.springframework.transaction.annotation.Transactional;
 import de.paladinsinn.torg.dcis.application.port.in.NoteToOperativesFilter;
 
 import java.time.OffsetDateTime;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -30,27 +31,17 @@ import java.util.UUID;
  * <p>Not final: it has to be proxied for {@link Transactional}, so it must be registered as Spring bean.</p>
  */
 @Slf4j
+@RequiredArgsConstructor
 public class JpaNoteToOperativesPersistenceAdapter implements NoteToOperativesPersistencePort {
     private static final Sort LATEST_PUBLISHED =
             Sort.by(Sort.Direction.DESC, "publishDate").and(Sort.by("name")).and(Sort.by("id"));
 
+    @NonNull
     private final NoteToOperativesRepository repository;
+    @NonNull
     private final NoteToOperativesEntityMapper mapper;
+    @NonNull
     private final HistoryPersistencePort history;
-
-    /**
-     * @param repository the Spring Data repository.
-     * @param mapper     the entity mapper.
-     * @param history    the persistence of the history entries; joins the transaction of the change.
-     */
-    public JpaNoteToOperativesPersistenceAdapter(
-            final NoteToOperativesRepository repository,
-            final NoteToOperativesEntityMapper mapper,
-            final HistoryPersistencePort history) {
-        this.repository = Objects.requireNonNull(repository, "repository");
-        this.mapper = Objects.requireNonNull(mapper, "mapper");
-        this.history = Objects.requireNonNull(history, "history");
-    }
 
     @Override
     public Optional<NoteToOperatives> findById(final UUID id) {

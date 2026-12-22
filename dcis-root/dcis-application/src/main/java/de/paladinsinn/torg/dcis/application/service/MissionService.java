@@ -26,6 +26,8 @@ import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.Mission;
 import de.paladinsinn.torg.dcis.domain.model.MissionPolicy;
 import de.paladinsinn.torg.dcis.domain.model.Violation;
+import lombok.NonNull;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import java.time.Clock;
@@ -33,7 +35,6 @@ import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -47,32 +48,18 @@ import java.util.UUID;
  * @since 2.0.1
  */
 @Slf4j
+@RequiredArgsConstructor
 public final class MissionService implements MissionQuery, MissionCommand {
+    @NonNull
     private final MissionPersistencePort persistence;
+    @NonNull
     private final CatalogReferencePort catalog;
+    @NonNull
     private final MissionPolicy policy;
+    @NonNull
     private final HistoryService history;
+    @NonNull
     private final Clock clock;
-
-    /**
-     * @param persistence the persistence of the missions.
-     * @param catalog     the known factions.
-     * @param policy      the rules for the data of a mission.
-     * @param history     the history of the missions (ADR-053).
-     * @param clock       the clock for creation, change, and deletion times.
-     */
-    public MissionService(
-            final MissionPersistencePort persistence,
-            final CatalogReferencePort catalog,
-            final MissionPolicy policy,
-            final HistoryService history,
-            final Clock clock) {
-        this.persistence = Objects.requireNonNull(persistence, "persistence");
-        this.catalog = Objects.requireNonNull(catalog, "catalog");
-        this.policy = Objects.requireNonNull(policy, "policy");
-        this.history = Objects.requireNonNull(history, "history");
-        this.clock = Objects.requireNonNull(clock, "clock");
-    }
 
     @Override
     public Optional<Mission> findByIdForRequest(

@@ -12,9 +12,10 @@ import de.paladinsinn.torg.core.application.image.ImageUrls;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePortraitPort;
 import de.paladinsinn.torg.dcis.application.port.out.UserProfilePersistencePort;
 import de.paladinsinn.torg.dcis.domain.model.UserProfile;
+import lombok.NonNull;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
-import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -29,18 +30,12 @@ import java.util.UUID;
  * anymore, deletes no image.</p>
  */
 @Slf4j
+@RequiredArgsConstructor
 public class ImageBackedPortraitAdapter implements OperativePortraitPort {
+    @NonNull
     private final ImageCommand images;
+    @NonNull
     private final UserProfilePersistencePort profiles;
-
-    /**
-     * @param images   the image use cases.
-     * @param profiles the persistence of the user profiles.
-     */
-    public ImageBackedPortraitAdapter(final ImageCommand images, final UserProfilePersistencePort profiles) {
-        this.images = Objects.requireNonNull(images, "images");
-        this.profiles = Objects.requireNonNull(profiles, "profiles");
-    }
 
     @Override
     public void delete(final String url, final UUID owner) {

@@ -10,6 +10,8 @@ import de.paladinsinn.torg.dcis.application.port.in.SignedIn;
 import de.paladinsinn.torg.dcis.application.port.in.UserNameTakenException;
 import de.paladinsinn.torg.dcis.application.port.in.UserProfileLogin;
 import de.paladinsinn.torg.dcis.domain.model.UserRole;
+import lombok.NonNull;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -46,26 +48,17 @@ import java.util.stream.Collectors;
  * @since 2.0.1
  */
 @Slf4j
+@RequiredArgsConstructor
 public final class UserProfileSyncAuthoritiesMapper implements GrantedAuthoritiesMapper {
     /** The OAuth2 error code of a login whose user name belongs to the profile of another identity. */
     public static final String USER_NAME_TAKEN = "user_name_taken";
 
+    @NonNull
     private final KeycloakGroupAuthoritiesMapper groups;
+    @NonNull
     private final UserProfileLogin login;
+    @NonNull
     private final String userNameAttribute;
-
-    /**
-     * @param groups            the mapper of the Keycloak groups.
-     * @param login             the use case of the session start.
-     * @param userNameAttribute the claim that names the user, the same as the {@code user-name-attribute} of the
-     *                          login, for example {@code preferred_username}.
-     */
-    public UserProfileSyncAuthoritiesMapper(
-            final KeycloakGroupAuthoritiesMapper groups, final UserProfileLogin login, final String userNameAttribute) {
-        this.groups = Objects.requireNonNull(groups, "groups");
-        this.login = Objects.requireNonNull(login, "login");
-        this.userNameAttribute = Objects.requireNonNull(userNameAttribute, "userNameAttribute");
-    }
 
     @Override
     public Collection<? extends GrantedAuthority> mapAuthorities(

@@ -41,6 +41,8 @@ import de.paladinsinn.torg.dcis.domain.model.Report;
 import de.paladinsinn.torg.dcis.domain.model.ReportPolicy;
 import de.paladinsinn.torg.dcis.domain.model.ReportSuccess;
 import de.paladinsinn.torg.dcis.domain.model.Violation;
+import lombok.NonNull;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import java.time.Clock;
@@ -63,41 +65,22 @@ import java.util.stream.Collectors;
  * @since 2.0.1
  */
 @Slf4j
+@RequiredArgsConstructor
 public final class ReportService implements ReportQuery, ReportCommand {
+    @NonNull
     private final ReportPersistencePort persistence;
+    @NonNull
     private final NoteToOperativesPersistencePort notes;
+    @NonNull
     private final OperativePersistencePort operatives;
+    @NonNull
     private final CatalogReferencePort catalog;
+    @NonNull
     private final ReportPolicy policy;
+    @NonNull
     private final HistoryService history;
+    @NonNull
     private final Clock clock;
-
-    /**
-     * @param persistence the persistence of the reports.
-     * @param notes       the persistence of the notes to operatives that reports answer.
-     * @param operatives  the persistence of the operatives.
-     * @param catalog     the known factions.
-     * @param policy      the rules for the data of a report.
-     * @param history     the history of the reports (ADR-053).
-     * @param clock       the clock for creation, change, and deletion times.
-     */
-    @SuppressWarnings("java:S107") // the collaborators of the use cases; a parameter object would only hide them
-    public ReportService(
-            final ReportPersistencePort persistence,
-            final NoteToOperativesPersistencePort notes,
-            final OperativePersistencePort operatives,
-            final CatalogReferencePort catalog,
-            final ReportPolicy policy,
-            final HistoryService history,
-            final Clock clock) {
-        this.persistence = Objects.requireNonNull(persistence, "persistence");
-        this.notes = Objects.requireNonNull(notes, "notes");
-        this.operatives = Objects.requireNonNull(operatives, "operatives");
-        this.catalog = Objects.requireNonNull(catalog, "catalog");
-        this.policy = Objects.requireNonNull(policy, "policy");
-        this.history = Objects.requireNonNull(history, "history");
-        this.clock = Objects.requireNonNull(clock, "clock");
-    }
 
     // ---- reading ----
 

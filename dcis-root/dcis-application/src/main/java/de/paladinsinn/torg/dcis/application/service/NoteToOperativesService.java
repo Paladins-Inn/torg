@@ -31,6 +31,8 @@ import de.paladinsinn.torg.dcis.domain.model.NoteToOperativesPolicy;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
 import de.paladinsinn.torg.dcis.domain.model.Report;
 import de.paladinsinn.torg.dcis.domain.model.Violation;
+import lombok.NonNull;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import java.time.Clock;
@@ -38,7 +40,6 @@ import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -53,41 +54,22 @@ import java.util.stream.Collectors;
  * @since 2.0.1
  */
 @Slf4j
+@RequiredArgsConstructor
 public final class NoteToOperativesService implements NoteToOperativesQuery, NoteToOperativesCommand {
+    @NonNull
     private final NoteToOperativesPersistencePort persistence;
+    @NonNull
     private final ReportPersistencePort reports;
+    @NonNull
     private final OperativePersistencePort operatives;
+    @NonNull
     private final CatalogReferencePort catalog;
+    @NonNull
     private final NoteToOperativesPolicy policy;
+    @NonNull
     private final HistoryService history;
+    @NonNull
     private final Clock clock;
-
-    /**
-     * @param persistence the persistence of the notes.
-     * @param reports     the persistence of the reports.
-     * @param operatives  the persistence of the operatives, for the factions a caller handles.
-     * @param catalog     the known factions.
-     * @param policy      the rules for the data of a note.
-     * @param history     the history of the notes (ADR-053).
-     * @param clock       the clock for creation, change, and deletion times and for the publication.
-     */
-    @SuppressWarnings("java:S107") // the collaborators of the use cases; a parameter object would only hide them
-    public NoteToOperativesService(
-            final NoteToOperativesPersistencePort persistence,
-            final ReportPersistencePort reports,
-            final OperativePersistencePort operatives,
-            final CatalogReferencePort catalog,
-            final NoteToOperativesPolicy policy,
-            final HistoryService history,
-            final Clock clock) {
-        this.persistence = Objects.requireNonNull(persistence, "persistence");
-        this.reports = Objects.requireNonNull(reports, "reports");
-        this.operatives = Objects.requireNonNull(operatives, "operatives");
-        this.catalog = Objects.requireNonNull(catalog, "catalog");
-        this.policy = Objects.requireNonNull(policy, "policy");
-        this.history = Objects.requireNonNull(history, "history");
-        this.clock = Objects.requireNonNull(clock, "clock");
-    }
 
     // ---- reading ----
 

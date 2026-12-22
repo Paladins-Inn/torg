@@ -22,12 +22,13 @@ import de.paladinsinn.torg.dcis.application.port.out.FactionPersistencePort;
 import de.paladinsinn.torg.dcis.domain.model.Faction;
 import de.paladinsinn.torg.dcis.domain.model.FactionNamingPolicy;
 import de.paladinsinn.torg.dcis.domain.model.Violation;
+import lombok.NonNull;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -41,32 +42,18 @@ import java.util.UUID;
  * @since 2.0.1
  */
 @Slf4j
+@RequiredArgsConstructor
 public final class FactionService implements FactionQuery, FactionCommand {
+    @NonNull
     private final FactionPersistencePort persistence;
+    @NonNull
     private final FactionNamingPolicy policy;
+    @NonNull
     private final CatalogReferencePort catalog;
+    @NonNull
     private final HistoryService history;
+    @NonNull
     private final Clock clock;
-
-    /**
-     * @param persistence the persistence of the factions.
-     * @param policy      the rules for slug, name, cosm, and description.
-     * @param catalog     the known cosms.
-     * @param history     the history of the factions (ADR-053).
-     * @param clock       the clock for creation, change, and deletion times.
-     */
-    public FactionService(
-            final FactionPersistencePort persistence,
-            final FactionNamingPolicy policy,
-            final CatalogReferencePort catalog,
-            final HistoryService history,
-            final Clock clock) {
-        this.persistence = Objects.requireNonNull(persistence, "persistence");
-        this.policy = Objects.requireNonNull(policy, "policy");
-        this.catalog = Objects.requireNonNull(catalog, "catalog");
-        this.history = Objects.requireNonNull(history, "history");
-        this.clock = Objects.requireNonNull(clock, "clock");
-    }
 
     @Override
     public Optional<Faction> findById(final UUID id) {

@@ -7,23 +7,18 @@ package de.paladinsinn.torg.dcis.data.crypto;
 
 import jakarta.persistence.AttributeConverter;
 import jakarta.persistence.Converter;
-
-import java.util.Objects;
+import lombok.NonNull;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Encrypts a sensitive text column (ADR-009) with {@link FieldEncryption}. Hibernate creates the converter through the
  * Spring bean container, which injects the encryption.
  */
 @Converter
+@RequiredArgsConstructor
 public class EncryptedStringConverter implements AttributeConverter<String, String> {
+    @NonNull
     private final FieldEncryption encryption;
-
-    /**
-     * @param encryption the field encryption.
-     */
-    public EncryptedStringConverter(final FieldEncryption encryption) {
-        this.encryption = Objects.requireNonNull(encryption, "encryption");
-    }
 
     @Override
     public String convertToDatabaseColumn(final String attribute) {
