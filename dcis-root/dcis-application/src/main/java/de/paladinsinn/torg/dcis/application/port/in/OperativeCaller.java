@@ -110,6 +110,15 @@ public record OperativeCaller(String name, Set<String> roles, String issuer, Str
     }
 
     /**
+     * The identifier of the caller for the logs: the ID of the user profile, never the user name (ADR-022, ADR-056).
+     *
+     * @return the ID of the user profile as text; {@code anonymous} if the caller is not logged in or has no profile.
+     */
+    public String logId() {
+        return isAnonymous() || profileId == null ? "anonymous" : profileId.toString();
+    }
+
+    /**
      * @return the id of the user profile of the caller for searches restricted to the data of the caller; never
      *         {@code null}: {@link #NO_PROFILE} for a caller without a profile, which matches nothing.
      */

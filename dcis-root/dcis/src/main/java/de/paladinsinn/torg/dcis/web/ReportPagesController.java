@@ -181,7 +181,7 @@ public class ReportPagesController {
             final Model model) {
         OperativeCaller caller = callers.from(authentication);
         if (!BriefingVisibility.canCreate(caller)) {
-            throw new OperativeAccessDeniedException(caller.name(), null);
+            throw new OperativeAccessDeniedException(caller.logId(), null);
         }
         String faction = selection.current(request);
         model.addAttribute("view", reports.form(views.frame(request, caller, faction), null, null,
@@ -237,7 +237,7 @@ public class ReportPagesController {
         OperativeCaller caller = callers.from(authentication);
         Report report = require(id, faction, caller);
         if (!ReportVisibility.canEdit(report, caller)) {
-            throw new OperativeAccessDeniedException(caller.name(), id);
+            throw new OperativeAccessDeniedException(caller.logId(), id);
         }
         model.addAttribute("view", reports.form(views.frame(request, caller, report.getFaction()), report, null,
                 notesOf(report.getFaction(), caller), caller, null, List.of()));

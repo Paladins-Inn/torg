@@ -89,6 +89,15 @@ personenbezogenen Daten anderer Personen ohne deren Erlaubnis veröffentlichen.
 (3) Wir dürfen Beiträge, die gegen diese Nutzungsbedingungen verstoßen, sperren, als gelöscht markieren oder
 entfernen.
 
+(4) Du erklärst und sicherst zu, dass du an allen deinen Beiträgen die Rechte hast, die du für die Veröffentlichung
+auf der Plattform und für die Einräumung des Nutzungsrechts nach § 6 brauchst, und dass deine Beiträge keine Rechte
+Dritter verletzen.
+
+(5) Machen Dritte wegen eines Beitrags Ansprüche gegen uns geltend, stellst du uns von diesen Ansprüchen frei,
+soweit du den Rechtsverstoß zu vertreten hast.
+Entsteht uns durch einen solchen Verstoß ein Schaden, nehmen wir dich in Regress: Du ersetzt uns den Schaden,
+einschließlich der angemessenen Kosten der Rechtsverteidigung, soweit du den Verstoß zu vertreten hast.
+
 ## § 6 Gemeinsame Kampagne und Nutzungsrecht an deinen Beiträgen
 
 (1) Das DCIS führt eine Kampagne, die alle Teilnehmenden gemeinsam schreiben.

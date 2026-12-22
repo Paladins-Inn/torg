@@ -388,7 +388,7 @@ public class NotePagesController {
     private OperativeCaller managing(final Authentication authentication) {
         OperativeCaller caller = callers.from(authentication);
         if (!NoteToOperativesVisibility.canManage(caller)) {
-            throw new OperativeAccessDeniedException(caller.name(), null);
+            throw new OperativeAccessDeniedException(caller.logId(), null);
         }
         return caller;
     }

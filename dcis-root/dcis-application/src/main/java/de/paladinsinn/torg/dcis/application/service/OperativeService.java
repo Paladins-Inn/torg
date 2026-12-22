@@ -156,7 +156,7 @@ public final class OperativeService implements OperativeQuery, OperativeCommand 
 
     @Override
     public Operative save(final Operative operative, final OperativeCaller caller) {
-        log.debug("Saving operative. operative={}, caller={}", operative.getId(), caller.name());
+        log.debug("Saving operative. operative={}, caller={}", operative.getId(), caller.logId());
         return store(operative.getFaction(), false, operative, storedOf(operative), null, caller);
     }
 
@@ -168,7 +168,7 @@ public final class OperativeService implements OperativeQuery, OperativeCommand 
     @Override
     public Operative save(
             final String faction, final Operative operative, final String historyEntry, final OperativeCaller caller) {
-        log.debug("Saving operative. faction={}, operative={}, caller={}", faction, operative.getId(), caller.name());
+        log.debug("Saving operative. faction={}, operative={}, caller={}", faction, operative.getId(), caller.logId());
 
         if (!catalog.isKnownFaction(faction)) {
             log.info("Operative not saved: unknown faction. faction={}", faction);
@@ -226,7 +226,7 @@ public final class OperativeService implements OperativeQuery, OperativeCommand 
         stored.filter(original -> original.getPortraitUrl() != null
                         && !original.getPortraitUrl().equals(toSave.getPortraitUrl()))
                 .ifPresent(original -> portraits.delete(original.getPortraitUrl(), original.getOwner()));
-        log.info("Operative saved. operative={}, caller={}", result.getId(), caller.name());
+        log.info("Operative saved. operative={}, caller={}", result.getId(), caller.logId());
         return result;
     }
 
@@ -274,7 +274,7 @@ public final class OperativeService implements OperativeQuery, OperativeCommand 
 
     @Override
     public Operative retire(final Operative operative, final OperativeCaller caller) {
-        log.debug("Retiring operative. operative={}, caller={}", operative.getId(), caller.name());
+        log.debug("Retiring operative. operative={}, caller={}", operative.getId(), caller.logId());
 
         // Retire the stored state, not submitted data, so no other changes can be smuggled in.
         Operative target = storedOf(operative).orElse(operative);
@@ -283,7 +283,7 @@ public final class OperativeService implements OperativeQuery, OperativeCommand 
 
     @Override
     public Operative retire(final String faction, final UUID id, final OperativeCaller caller) {
-        log.debug("Retiring operative. faction={}, operative={}, caller={}", faction, id, caller.name());
+        log.debug("Retiring operative. faction={}, operative={}, caller={}", faction, id, caller.logId());
         return retireStored(require(faction, id), caller);
     }
 
@@ -293,19 +293,19 @@ public final class OperativeService implements OperativeQuery, OperativeCommand 
 
         Operative result = persistence.save(target.retire(clock),
                 history.entryFor(HistoryOwner.of(target), HistoryAction.RETIRED, null, caller));
-        log.info("Operative retired. operative={}, caller={}", result.getId(), caller.name());
+        log.info("Operative retired. operative={}, caller={}", result.getId(), caller.logId());
         return result;
     }
 
     @Override
     public Operative pseudonymize(final String faction, final UUID id, final OperativeCaller caller) {
-        log.debug("Pseudonymizing operative. faction={}, operative={}, caller={}", faction, id, caller.name());
+        log.debug("Pseudonymizing operative. faction={}, operative={}, caller={}", faction, id, caller.logId());
         return pseudonymizeStored(require(faction, id), caller);
     }
 
     @Override
     public void delete(final Operative operative, final OperativeCaller caller) {
-        log.debug("Deleting operative. operative={}, caller={}", operative.getId(), caller.name());
+        log.debug("Deleting operative. operative={}, caller={}", operative.getId(), caller.logId());
 
         Optional<Operative> stored = storedOf(operative);
         if (stored.isEmpty()) {
@@ -323,7 +323,7 @@ public final class OperativeService implements OperativeQuery, OperativeCommand 
         HistoryService.Pseudonymization changes = history.pseudonymizationOf(HistoryOwner.of(target), caller);
         Operative result = persistence.pseudonymize(target.pseudonymize(clock), changes.entry(), changes.rewrite());
         Optional.ofNullable(target.getPortraitUrl()).ifPresent(url -> portraits.delete(url, target.getOwner()));
-        log.info("Operative pseudonymized. operative={}, caller={}", result.getId(), caller.name());
+        log.info("Operative pseudonymized. operative={}, caller={}", result.getId(), caller.logId());
         return result;
     }
 
@@ -345,8 +345,8 @@ public final class OperativeService implements OperativeQuery, OperativeCommand 
     private static void authorize(final Operative operative, final OperativeCaller caller) {
         if (!caller.isPrivileged() && !caller.owns(operative.getOwner())) {
             log.info("Operative access denied: not owned by the caller. caller={}, operative={}",
-                    caller.name(), operative.getId());
-            throw new OperativeAccessDeniedException(caller.name(), operative.getId());
+                    caller.logId(), operative.getId());
+            throw new OperativeAccessDeniedException(caller.logId(), operative.getId());
         }
     }
 }

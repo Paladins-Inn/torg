@@ -132,13 +132,13 @@ public final class HistoryService implements HistoryQuery, HistoryCommand {
         Set<HistoryType> allowed = allowedTypes(caller);
         if (allowed.isEmpty() || (type != null && !allowed.contains(type))) {
             log.info("History entry denied: type not allowed for the caller. owner={}, type={}, caller={}",
-                    owner, type, caller.name());
-            throw new OperativeAccessDeniedException(caller.name(), owner.id());
+                    owner, type, caller.logId());
+            throw new OperativeAccessDeniedException(caller.logId(), owner.id());
         }
         if (caller.profileId() == null) {
             // A manual entry names its creator; a caller without a user profile cannot be named (ADR-053, ADR-056).
             log.info("History entry denied: the caller has no user profile. owner={}", owner);
-            throw new OperativeAccessDeniedException(caller.name(), owner.id());
+            throw new OperativeAccessDeniedException(caller.logId(), owner.id());
         }
 
         List<Violation> violations = new ArrayList<>();
@@ -158,7 +158,7 @@ public final class HistoryService implements HistoryQuery, HistoryCommand {
         HistoryEntry result = persistence.append(
                 HistoryEntry.of(owner.type(), owner.id(), caller.profileId(), type, data.strip(), clock));
         log.info("History entry added. owner={}, entry={}, type={}, caller={}",
-                owner, result.getId(), type, caller.name());
+                owner, result.getId(), type, caller.logId());
         return result;
     }
 

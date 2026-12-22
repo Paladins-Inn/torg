@@ -483,7 +483,7 @@ public class BriefingPagesController {
     private Briefing requireEditable(final UUID id, final String faction, final OperativeCaller caller) {
         Briefing briefing = require(id, faction, caller);
         if (!BriefingVisibility.canEdit(briefing, caller)) {
-            throw new OperativeAccessDeniedException(caller.name(), id);
+            throw new OperativeAccessDeniedException(caller.logId(), id);
         }
         return briefing;
     }
@@ -491,7 +491,7 @@ public class BriefingPagesController {
     private OperativeCaller requireCommander(final Authentication authentication) {
         OperativeCaller caller = callers.from(authentication);
         if (!BriefingVisibility.canCreate(caller)) {
-            throw new OperativeAccessDeniedException(caller.name(), null);
+            throw new OperativeAccessDeniedException(caller.logId(), null);
         }
         return caller;
     }

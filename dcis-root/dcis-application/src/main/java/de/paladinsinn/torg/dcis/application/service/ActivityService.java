@@ -106,7 +106,7 @@ public final class ActivityService implements ActivityQuery {
             final OperativeCaller caller) {
         if (caller.isAnonymous()) {
             log.info("Activities not listed: the caller is anonymous.");
-            throw new OperativeAccessDeniedException(caller.name(), null);
+            throw new OperativeAccessDeniedException(caller.logId(), null);
         }
         List<Briefing> commanded = readAll(page -> briefings.search(faction,
                 new BriefingFilter(null, commander, null, null, includeDeleted), new PageRequest(page, CHUNK), caller));
@@ -134,7 +134,7 @@ public final class ActivityService implements ActivityQuery {
     public Optional<String> commanderName(final UUID commander, final OperativeCaller caller) {
         if (caller.isAnonymous()) {
             log.info("Commander not named: the caller is anonymous.");
-            throw new OperativeAccessDeniedException(caller.name(), null);
+            throw new OperativeAccessDeniedException(caller.logId(), null);
         }
         BriefingService.requireOwnCommander(commander, caller);
         return profiles.findById(commander).map(UserProfile::getName);

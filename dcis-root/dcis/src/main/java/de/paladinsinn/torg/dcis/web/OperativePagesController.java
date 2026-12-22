@@ -225,7 +225,7 @@ public class OperativePagesController {
         OperativeCaller caller = callers.from(authentication);
         Operative operative = require(id, faction);
         if (!OperativeVisibility.canEdit(operative, caller)) {
-            throw new OperativeAccessDeniedException(caller.name(), id);
+            throw new OperativeAccessDeniedException(caller.logId(), id);
         }
         model.addAttribute("view", views.form(views.frame(request, caller, operative.getFaction()), operative, null,
                 caller, List.of()));

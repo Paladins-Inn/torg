@@ -87,6 +87,15 @@ personal data of other persons without their permission.
 
 (3) We may block, mark as deleted, or remove Contributions that breach these terms of service.
 
+(4) You declare and warrant that you hold the rights to all your Contributions that you need to publish them on the
+Platform and to grant the right of use under § 6, and that your Contributions do not infringe the rights of third
+parties.
+
+(5) If third parties assert claims against us because of a Contribution, you indemnify us against these claims to the
+extent that you are responsible for the infringement.
+If such an infringement causes us a loss, we will take recourse against you: you compensate us for the loss,
+including the reasonable costs of the legal defence, to the extent that you are responsible for the infringement.
+
 ## § 6 Shared Campaign and Right of Use in Your Contributions
 
 (1) The DCIS runs a campaign that all participants write together.

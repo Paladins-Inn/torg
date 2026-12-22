@@ -114,9 +114,10 @@ Nach der Abmeldung erhält die nächste Sitzung eine neue Korrelationskennung.
 
 * Die Protokolle des Torg Codex und des Bots enthalten keine Namen, Benutzernamen, Discord-Nutzerkennungen, API-Keys,
   Zugangstokens und keine Liste deiner Publikationen.
-* Die Protokolle des DCIS enthalten bei Änderungen von Daten deinen Benutzernamen, die Kennungen der geänderten
-  Datenobjekte und Rollennamen, damit wir Fehler und Missbrauch nachvollziehen können.
-  Sie enthalten keine E-Mail-Adressen und keine Discord-IDs.
+* Die Protokolle des DCIS enthalten bei Änderungen von Daten die ID deines Nutzerprofils, die Kennungen der
+  geänderten Datenobjekte und Rollennamen, damit wir Fehler und Missbrauch nachvollziehen können.
+  Wenn du nicht angemeldet bist, steht dort „anonymous“.
+  Sie enthalten keine Namen, Benutzernamen, E-Mail-Adressen und Discord-IDs.
 
 Zusätzlich erfassen die Server zusammengefasste Betriebskennzahlen (Metriken), zum Beispiel die Anzahl der Aufrufe
 je Seite. Sie enthalten keine personenbezogenen Daten.
@@ -322,8 +323,11 @@ Ein deaktiviertes Nutzerprofil sehen nur sein Eigentümer, Judges und Admins.
 
 **Zweck:** Schutz vor versehentlichem Löschen und Erhalt einer widerspruchsfreien Kampagne.\
 **Rechtsgrundlage:** Art. 6 Abs. 1 lit. f DSGVO.\
-**Speicherdauer:** Eine Frist für die endgültige Entfernung markierter Objekte ist noch nicht festgelegt.
-Bis dahin bleiben sie mit Markierung gespeichert.
+**Speicherdauer:** Markierte Objekte werden innerhalb von 14 Tagen pseudonymisiert und gelöscht, sobald sie für die
+Funktionsfähigkeit und die Konsistenz der Kampagne nicht mehr notwendig sind.
+Die Kampagne ist eine Geschichtsschreibung der Spielrunde. Daten, die dafür nötig sind, können deshalb nicht endgültig
+gelöscht werden; sie bleiben pseudonymisiert erhalten, ohne Verbindung zu dir.
+Bis dahin bleiben markierte Objekte mit Markierung gespeichert.
 Du kannst die Löschung von Daten über dich jederzeit verlangen (siehe „Deine Rechte“).
 
 ### Pseudonymisierung von Operatives
@@ -511,6 +515,8 @@ antworten, ohne Übermittlung an DriveThruRPG kann der Torg Codex deine Biblioth
 * Technische Protokolle: 90 Tage.
 * Konten der Redaktion: bis drei Jahre nach dem Schließen.
 * Nutzerprofil im DCIS: solange das Konto besteht; vorgesehen ist die Löschung drei Jahre nach dem Schließen.
+* Als gelöscht markierte Objekte: Pseudonymisierung und Löschung innerhalb von 14 Tagen, sobald sie für die Kampagne
+  nicht mehr notwendig sind.
 * Inhalte der gemeinsamen Kampagne: ohne feste Frist, solange die Kampagne auf der Plattform geführt wird; nach der
   Löschung deines Kontos ohne Verbindung zu dir.
 

@@ -104,4 +104,12 @@ class OperativeCallerTest {
         assertThat(new OperativeCaller("", Set.of(), PROFILE).owns(PROFILE)).isFalse();
         assertThat(new OperativeCaller("tester42", Set.of()).isAnonymous()).isFalse();
     }
+
+    @Test
+    void theLogsNameTheProfileIdButNeverTheUserName() {
+        assertThat(new OperativeCaller("tester42", Set.of(), PROFILE).logId()).isEqualTo(PROFILE.toString());
+        assertThat(new OperativeCaller("tester42", Set.of()).logId()).isEqualTo("anonymous");
+        assertThat(OperativeCaller.anonymous().logId()).isEqualTo("anonymous");
+        assertThat(new OperativeCaller("", Set.of(), PROFILE).logId()).isEqualTo("anonymous");
+    }
 }

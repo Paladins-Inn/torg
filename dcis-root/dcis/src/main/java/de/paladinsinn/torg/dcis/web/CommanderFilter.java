@@ -52,7 +52,7 @@ public class CommanderFilter {
         try {
             return Optional.of(profiles.get(UUID.fromString(value.strip()), caller));
         } catch (IllegalArgumentException | UserProfileNotFoundException | OperativeAccessDeniedException e) {
-            log.info("Commander filter rejected: no visible user profile. caller={}", caller.name());
+            log.info("Commander filter rejected: no visible user profile. caller={}", caller.logId());
             throw new InvalidFilterException("commander");
         }
     }

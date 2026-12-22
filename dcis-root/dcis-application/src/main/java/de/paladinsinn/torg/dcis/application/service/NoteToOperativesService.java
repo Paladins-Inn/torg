@@ -118,8 +118,8 @@ public final class NoteToOperativesService implements NoteToOperativesQuery, Not
                     .build();
             if (!NoteToOperativesVisibility.canRead(probe, handledFactions(caller, operatives), caller, clock)) {
                 log.info("Notes not searched: the caller handles no operative of the faction. caller={}, faction={}",
-                        caller.name(), faction);
-                throw new OperativeAccessDeniedException(caller.name(), null);
+                        caller.logId(), faction);
+                throw new OperativeAccessDeniedException(caller.logId(), null);
             }
             publishedBefore = OffsetDateTime.now(clock);
         }
@@ -161,13 +161,13 @@ public final class NoteToOperativesService implements NoteToOperativesQuery, Not
     @Override
     public NoteToOperatives create(final NoteToOperatives note, final String historyEntry,
                                    final OperativeCaller caller) {
-        log.debug("Creating note. caller={}", caller.name());
+        log.debug("Creating note. caller={}", caller.logId());
         authorize(note.getId(), caller);
         NoteToOperatives toSave = note.asNew(clock);
         validate(toSave, historyEntry);
         NoteToOperatives result = persistence.save(toSave,
                 history.entryFor(HistoryOwner.of(toSave), HistoryAction.CREATED, historyEntry, caller));
-        log.info("Note created. note={}, caller={}", result.getId(), caller.name());
+        log.info("Note created. note={}, caller={}", result.getId(), caller.logId());
         return result;
     }
 
@@ -175,7 +175,7 @@ public final class NoteToOperativesService implements NoteToOperativesQuery, Not
     public NoteToOperatives update(
             final String requestedFaction, final UUID id, final NoteToOperatives changes, final String historyEntry,
             final OperativeCaller caller) {
-        log.debug("Changing note. note={}, caller={}", id, caller.name());
+        log.debug("Changing note. note={}, caller={}", id, caller.logId());
         authorize(id, caller);
         NoteToOperatives stored = requireActive(requestedFaction, id);
         if (changes.getVersion() != null && !changes.getVersion().equals(stored.getVersion())) {
@@ -189,14 +189,14 @@ public final class NoteToOperativesService implements NoteToOperativesQuery, Not
         validate(toSave, historyEntry);
         NoteToOperatives result = persistence.save(toSave,
                 history.entryFor(HistoryOwner.of(toSave), HistoryAction.MODIFIED, historyEntry, caller));
-        log.info("Note changed. note={}, caller={}", id, caller.name());
+        log.info("Note changed. note={}, caller={}", id, caller.logId());
         return result;
     }
 
     @Override
     public NoteToOperatives assignFactions(
             final String requestedFaction, final UUID id, final Set<String> factions, final OperativeCaller caller) {
-        log.debug("Assigning note to factions. note={}, factions={}, caller={}", id, factions, caller.name());
+        log.debug("Assigning note to factions. note={}, factions={}, caller={}", id, factions, caller.logId());
         authorize(id, caller);
         NoteToOperatives stored = requireActive(requestedFaction, id);
         Set<String> assigned = new LinkedHashSet<>(stored.getFactions());
@@ -206,13 +206,13 @@ public final class NoteToOperativesService implements NoteToOperativesQuery, Not
         NoteToOperatives result = persistence.save(toSave,
                 history.entryFor(HistoryOwner.of(toSave), HistoryAction.MODIFIED, null, caller));
         log.info("Note assigned to factions. note={}, factions={}, caller={}", id, result.getFactions(),
-                caller.name());
+                caller.logId());
         return result;
     }
 
     @Override
     public void delete(final String requestedFaction, final UUID id, final OperativeCaller caller) {
-        log.debug("Deleting note. note={}, caller={}", id, caller.name());
+        log.debug("Deleting note. note={}, caller={}", id, caller.logId());
         authorize(id, caller);
         Optional<NoteToOperatives> stored = stored(requestedFaction, id).filter(note -> !note.isDeleted());
         if (stored.isEmpty()) {
@@ -221,12 +221,12 @@ public final class NoteToOperativesService implements NoteToOperativesQuery, Not
         }
         persistence.save(stored.get().delete(clock),
                 history.entryFor(HistoryOwner.of(stored.get()), HistoryAction.DELETED, null, caller));
-        log.info("Note deleted. note={}, caller={}", id, caller.name());
+        log.info("Note deleted. note={}, caller={}", id, caller.logId());
     }
 
     @Override
     public NoteToOperatives restore(final String requestedFaction, final UUID id, final OperativeCaller caller) {
-        log.debug("Restoring note. note={}, caller={}", id, caller.name());
+        log.debug("Restoring note. note={}, caller={}", id, caller.logId());
         authorize(id, caller);
         NoteToOperatives stored = stored(requestedFaction, id).orElseThrow(() -> notFound(requestedFaction, id));
         if (!stored.isDeleted()) {
@@ -234,7 +234,7 @@ public final class NoteToOperativesService implements NoteToOperativesQuery, Not
         }
         NoteToOperatives result = persistence.save(stored.restore(clock),
                 history.entryFor(HistoryOwner.of(stored), HistoryAction.RESTORED, null, caller));
-        log.info("Note restored. note={}, caller={}", id, caller.name());
+        log.info("Note restored. note={}, caller={}", id, caller.logId());
         return result;
     }
 
@@ -299,8 +299,8 @@ public final class NoteToOperativesService implements NoteToOperativesQuery, Not
     private static void authorize(final UUID id, final OperativeCaller caller) {
         if (!NoteToOperativesVisibility.canManage(caller)) {
             log.info("Note change denied: the caller is neither orga nor admin. caller={}, note={}",
-                    caller.name(), id);
-            throw new OperativeAccessDeniedException(caller.name(), id);
+                    caller.logId(), id);
+            throw new OperativeAccessDeniedException(caller.logId(), id);
         }
     }
 }

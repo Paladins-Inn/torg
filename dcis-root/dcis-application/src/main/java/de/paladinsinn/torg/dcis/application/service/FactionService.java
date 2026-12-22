@@ -92,7 +92,7 @@ public final class FactionService implements FactionQuery, FactionCommand {
 
     @Override
     public Faction create(final Faction faction, final String historyEntry, final OperativeCaller caller) {
-        log.debug("Creating faction. slug={}, caller={}", faction.getSlug(), caller.name());
+        log.debug("Creating faction. slug={}, caller={}", faction.getSlug(), caller.logId());
         authorize(faction.getId(), caller);
 
         // Only slug, name, description, cosm, and system name come from the request; id and timestamps are new. A
@@ -103,13 +103,13 @@ public final class FactionService implements FactionQuery, FactionCommand {
                 catalog.cosmId(cosm).orElse(null), faction.getSystemName(), clock);
         validate(toSave, historyEntry);
         if (persistence.slugExists(toSave.getSlug())) {
-            log.info("Faction not created: slug taken. slug={}, caller={}", toSave.getSlug(), caller.name());
+            log.info("Faction not created: slug taken. slug={}, caller={}", toSave.getSlug(), caller.logId());
             throw new FactionSlugTakenException(toSave.getSlug());
         }
 
         Faction result = persistence.save(toSave,
                 history.entryFor(HistoryOwner.of(toSave), HistoryAction.CREATED, historyEntry, caller));
-        log.info("Faction created. faction={}, slug={}, caller={}", toSave.getId(), toSave.getSlug(), caller.name());
+        log.info("Faction created. faction={}, slug={}, caller={}", toSave.getId(), toSave.getSlug(), caller.logId());
         return result;
     }
 
@@ -118,7 +118,7 @@ public final class FactionService implements FactionQuery, FactionCommand {
             final UUID id, final String name, final String description, final String systemName,
             final String historyEntry,
             final OperativeCaller caller) {
-        log.debug("Changing faction. id={}, caller={}", id, caller.name());
+        log.debug("Changing faction. id={}, caller={}", id, caller.logId());
         authorize(id, caller);
         return change(requireById(id), name, description, systemName, historyEntry, caller);
     }
@@ -128,7 +128,7 @@ public final class FactionService implements FactionQuery, FactionCommand {
             final String slug, final String name, final String description, final String systemName,
             final String historyEntry,
             final OperativeCaller caller) {
-        log.debug("Changing faction. slug={}, caller={}", slug, caller.name());
+        log.debug("Changing faction. slug={}, caller={}", slug, caller.logId());
         authorize(null, caller);
         return change(requireBySlug(slug), name, description, systemName, historyEntry, caller);
     }
@@ -143,20 +143,20 @@ public final class FactionService implements FactionQuery, FactionCommand {
 
         Faction result = persistence.save(toSave,
                 history.entryFor(HistoryOwner.of(toSave), HistoryAction.MODIFIED, historyEntry, caller));
-        log.info("Faction changed. faction={}, slug={}, caller={}", toSave.getId(), toSave.getSlug(), caller.name());
+        log.info("Faction changed. faction={}, slug={}, caller={}", toSave.getId(), toSave.getSlug(), caller.logId());
         return result;
     }
 
     @Override
     public void delete(final UUID id, final OperativeCaller caller) {
-        log.debug("Deleting faction. id={}, caller={}", id, caller.name());
+        log.debug("Deleting faction. id={}, caller={}", id, caller.logId());
         authorize(id, caller);
         remove(requireById(id), caller);
     }
 
     @Override
     public void deleteBySlug(final String slug, final OperativeCaller caller) {
-        log.debug("Deleting faction. slug={}, caller={}", slug, caller.name());
+        log.debug("Deleting faction. slug={}, caller={}", slug, caller.logId());
         authorize(null, caller);
         remove(requireBySlug(slug), caller);
     }
@@ -170,7 +170,7 @@ public final class FactionService implements FactionQuery, FactionCommand {
 
         persistence.save(stored.delete(clock),
                 history.entryFor(HistoryOwner.of(stored), HistoryAction.DELETED, null, caller));
-        log.info("Faction deleted. faction={}, slug={}, caller={}", stored.getId(), stored.getSlug(), caller.name());
+        log.info("Faction deleted. faction={}, slug={}, caller={}", stored.getId(), stored.getSlug(), caller.logId());
     }
 
     private void validate(final Faction faction, final String historyEntry) {
@@ -201,8 +201,8 @@ public final class FactionService implements FactionQuery, FactionCommand {
 
     private static void authorize(final UUID id, final OperativeCaller caller) {
         if (!caller.isPrivileged()) {
-            log.info("Faction change denied: the caller is not privileged. caller={}, faction={}", caller.name(), id);
-            throw new OperativeAccessDeniedException(caller.name(), id);
+            log.info("Faction change denied: the caller is not privileged. caller={}, faction={}", caller.logId(), id);
+            throw new OperativeAccessDeniedException(caller.logId(), id);
         }
     }
 }

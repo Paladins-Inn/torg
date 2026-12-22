@@ -106,7 +106,7 @@ public final class UserProfileService implements UserProfileQuery, UserProfileCo
         UserProfile result = require(id);
         if (!UserProfileVisibility.sees(caller, result)) {
             log.info("User profile denied: not visible to the caller. profile={}", id);
-            throw new OperativeAccessDeniedException(caller.name(), id);
+            throw new OperativeAccessDeniedException(caller.logId(), id);
         }
         return result;
     }
@@ -124,8 +124,8 @@ public final class UserProfileService implements UserProfileQuery, UserProfileCo
                                   final OperativeCaller caller) {
         boolean everyone = UserProfileVisibility.managesAll(caller);
         if (filter.includeDeleted() && !UserProfileVisibility.listsDeleted(caller)) {
-            log.info("User profile list denied: deactivated profiles requested. caller={}", caller.name());
-            throw new OperativeAccessDeniedException(caller.name(), null);
+            log.info("User profile list denied: deactivated profiles requested. caller={}", caller.logId());
+            throw new OperativeAccessDeniedException(caller.logId(), null);
         }
         UserProfileSearch search = new UserProfileSearch(filter.role(), everyone, caller.issuer(), caller.subject(),
                 filter.includeDeleted());
@@ -174,7 +174,7 @@ public final class UserProfileService implements UserProfileQuery, UserProfileCo
     @Override
     public UserProfile update(
             final UUID id, final UserProfileChanges changes, final String historyEntry, final OperativeCaller caller) {
-        log.debug("Changing user profile. profile={}, caller={}", id, caller.name());
+        log.debug("Changing user profile. profile={}, caller={}", id, caller.logId());
         UserProfile stored = requireManaged(id, caller);
         checkVersion(stored, changes.version());
 
@@ -194,13 +194,13 @@ public final class UserProfileService implements UserProfileQuery, UserProfileCo
 
         UserProfile result = persistence.save(toSave,
                 history.entryFor(UserProfileQuery.historyOwner(toSave), HistoryAction.MODIFIED, historyEntry, caller));
-        log.info("User profile changed. profile={}, caller={}", id, caller.name());
+        log.info("User profile changed. profile={}, caller={}", id, caller.logId());
         return result;
     }
 
     @Override
     public void delete(final UUID id, final OperativeCaller caller) {
-        log.debug("Deactivating user profile. profile={}, caller={}", id, caller.name());
+        log.debug("Deactivating user profile. profile={}, caller={}", id, caller.logId());
         Optional<UserProfile> stored = persistence.findById(id);
         if (stored.isEmpty()) {
             log.info("User profile not deactivated: it does not exist. profile={}", id);
@@ -212,19 +212,19 @@ public final class UserProfileService implements UserProfileQuery, UserProfileCo
         }
         persistence.save(stored.get().delete(clock), history.entryFor(UserProfileQuery.historyOwner(stored.get()),
                 HistoryAction.DELETED, null, caller));
-        log.info("User profile deactivated. profile={}, caller={}", id, caller.name());
+        log.info("User profile deactivated. profile={}, caller={}", id, caller.logId());
     }
 
     @Override
     public UserProfile restore(final UUID id, final OperativeCaller caller) {
-        log.debug("Restoring user profile. profile={}, caller={}", id, caller.name());
+        log.debug("Restoring user profile. profile={}, caller={}", id, caller.logId());
         UserProfile stored = requireManaged(id, caller);
         if (!stored.isDeleted()) {
             return stored;
         }
         UserProfile result = persistence.save(stored.restore(clock), history.entryFor(
                 UserProfileQuery.historyOwner(stored), HistoryAction.RESTORED, null, caller));
-        log.info("User profile restored. profile={}, caller={}", id, caller.name());
+        log.info("User profile restored. profile={}, caller={}", id, caller.logId());
         return result;
     }
 
@@ -232,10 +232,10 @@ public final class UserProfileService implements UserProfileQuery, UserProfileCo
     public UserProfile changeRoles(
             final UUID id, final Set<UserRole> roles, final Integer version, final String historyEntry,
             final OperativeCaller caller) {
-        log.debug("Changing roles of user profile. profile={}, roles={}, caller={}", id, roles, caller.name());
+        log.debug("Changing roles of user profile. profile={}, roles={}, caller={}", id, roles, caller.logId());
         if (!UserProfileVisibility.changesRoles(caller)) {
-            log.info("Role change denied: the caller is no admin. profile={}, caller={}", id, caller.name());
-            throw new OperativeAccessDeniedException(caller.name(), id);
+            log.info("Role change denied: the caller is no admin. profile={}, caller={}", id, caller.logId());
+            throw new OperativeAccessDeniedException(caller.logId(), id);
         }
         UserProfile stored = require(id);
         checkVersion(stored, version);
@@ -264,7 +264,7 @@ public final class UserProfileService implements UserProfileQuery, UserProfileCo
             UserProfile result = persistence.save(toSave, history.entryFor(UserProfileQuery.historyOwner(toSave),
                     HistoryAction.MODIFIED, text, caller));
             log.info("Roles of user profile changed. profile={}, granted={}, revoked={}, caller={}",
-                    id, granted, revoked, caller.name());
+                    id, granted, revoked, caller.logId());
             return result;
         } catch (RuntimeException failure) {
             compensate(id, stored.getSubject(), before);
@@ -274,11 +274,11 @@ public final class UserProfileService implements UserProfileQuery, UserProfileCo
 
     @Override
     public UserProfile reloadRoles(final UUID id, final OperativeCaller caller) {
-        log.debug("Reloading roles of user profile. profile={}, caller={}", id, caller.name());
+        log.debug("Reloading roles of user profile. profile={}, caller={}", id, caller.logId());
         if (!UserProfileVisibility.reloadsRoles(caller)) {
             log.info("Role reload denied: the caller is neither judge nor admin. profile={}, caller={}",
-                    id, caller.name());
-            throw new OperativeAccessDeniedException(caller.name(), id);
+                    id, caller.logId());
+            throw new OperativeAccessDeniedException(caller.logId(), id);
         }
         UserProfile stored = require(id);
         Set<UserRole> roles = withBase(identityProvider.roles(stored.getSubject()));
@@ -292,7 +292,7 @@ public final class UserProfileService implements UserProfileQuery, UserProfileCo
         UserProfile result = persistence.save(toSave, history.entryFor(UserProfileQuery.historyOwner(toSave),
                 HistoryAction.MODIFIED, ROLES_RELOADED.formatted(names(granted), names(revoked)), caller));
         log.info("Roles of user profile reloaded. profile={}, granted={}, revoked={}, caller={}",
-                id, granted, revoked, caller.name());
+                id, granted, revoked, caller.logId());
         return result;
     }
 
@@ -412,8 +412,8 @@ public final class UserProfileService implements UserProfileQuery, UserProfileCo
     private static void authorizeManage(final UserProfile profile, final OperativeCaller caller) {
         if (!UserProfileVisibility.manages(caller, profile)) {
             log.info("User profile change denied: the caller neither owns nor manages it. profile={}, caller={}",
-                    profile.getId(), caller.name());
-            throw new OperativeAccessDeniedException(caller.name(), profile.getId());
+                    profile.getId(), caller.logId());
+            throw new OperativeAccessDeniedException(caller.logId(), profile.getId());
         }
     }
 

@@ -373,7 +373,7 @@ public class MissionPagesController {
     private OperativeCaller requireCreator(final Authentication authentication) {
         OperativeCaller caller = callers.from(authentication);
         if (!MissionVisibility.canCreate(caller)) {
-            throw new OperativeAccessDeniedException(caller.name(), null);
+            throw new OperativeAccessDeniedException(caller.logId(), null);
         }
         return caller;
     }
@@ -381,7 +381,7 @@ public class MissionPagesController {
     private OperativeCaller requireManager(final Authentication authentication, final UUID id) {
         OperativeCaller caller = callers.from(authentication);
         if (!MissionVisibility.canManage(caller)) {
-            throw new OperativeAccessDeniedException(caller.name(), id);
+            throw new OperativeAccessDeniedException(caller.logId(), id);
         }
         return caller;
     }

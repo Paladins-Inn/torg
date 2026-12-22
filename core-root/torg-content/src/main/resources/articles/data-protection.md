@@ -110,9 +110,10 @@ After you sign out, the next session gets a new correlation ID.
 
 * The logs of the Torg Codex and of the Bot contain no names, usernames, Discord user IDs, API keys, access tokens,
   and no list of your publications.
-* When data changes, the logs of the DCIS contain your username, the IDs of the changed data objects, and role names,
-  so that we can trace errors and abuse.
-  They contain no email addresses and no Discord IDs.
+* When data changes, the logs of the DCIS contain the ID of your user profile, the IDs of the changed data objects,
+  and role names, so that we can trace errors and abuse.
+  If you are not signed in, they say "anonymous".
+  They contain no names, usernames, email addresses, and no Discord IDs.
 
 In addition, the servers record aggregated operating figures (metrics), for example the number of calls per page.
 They contain no personal data.
@@ -314,8 +315,11 @@ Only its owner, judges, and admins see a deactivated user profile.
 
 **Purpose:** Protection against accidental deletion and keeping the campaign consistent.\
 **Legal basis:** Art. 6(1)(f) GDPR.\
-**Storage period:** A time limit for the final removal of marked objects has not yet been set.
-Until then, they stay stored with the mark.
+**Storage period:** Marked objects are pseudonymised and deleted within 14 days as soon as they are no longer
+necessary for the functioning and the consistency of the campaign.
+The campaign is a written history of the gaming group. Data that it needs for this purpose therefore cannot be
+deleted for good; it stays pseudonymised, without a link to you.
+Until then, marked objects stay stored with the mark.
 You can ask for the deletion of data about you at any time (see "Your rights").
 
 ### Pseudonymisation of operatives
@@ -497,6 +501,8 @@ DriveThruRPG, the Torg Codex cannot read your library.
 * Technical logs: 90 days.
 * Editorial accounts: until three years after closing.
 * User profile in the DCIS: as long as the account exists; deletion three years after closing is planned.
+* Objects marked as deleted: pseudonymisation and deletion within 14 days as soon as the campaign no longer needs
+  them.
 * Content of the shared campaign: without a fixed time limit, as long as the campaign is run on the platform; after
   the deletion of your account without a link to you.
 

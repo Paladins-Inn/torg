@@ -285,7 +285,7 @@ public class UserProfilePagesController {
     private UserProfile managed(final UUID id, final OperativeCaller caller) {
         UserProfile profile = query.get(id, caller);
         if (!UserProfileVisibility.manages(caller, profile)) {
-            throw new OperativeAccessDeniedException(caller.name(), id);
+            throw new OperativeAccessDeniedException(caller.logId(), id);
         }
         return profile;
     }

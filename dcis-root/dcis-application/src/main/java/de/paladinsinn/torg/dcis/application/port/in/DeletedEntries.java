@@ -42,7 +42,7 @@ public final class DeletedEntries {
      */
     public static boolean requireOwnOrManager(final boolean includeDeleted, final OperativeCaller caller) {
         if (includeDeleted && caller.isAnonymous()) {
-            throw new OperativeAccessDeniedException(caller.name(), null);
+            throw new OperativeAccessDeniedException(caller.logId(), null);
         }
         return includeDeleted;
     }
@@ -56,7 +56,7 @@ public final class DeletedEntries {
      */
     public static boolean require(final boolean includeDeleted, final OperativeCaller caller, final UUID objectId) {
         if (includeDeleted && !mayInclude(caller)) {
-            throw new OperativeAccessDeniedException(caller.name(), objectId);
+            throw new OperativeAccessDeniedException(caller.logId(), objectId);
         }
         return includeDeleted;
     }

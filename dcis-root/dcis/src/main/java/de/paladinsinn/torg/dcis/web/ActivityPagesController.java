@@ -83,7 +83,7 @@ public class ActivityPagesController {
         OperativeCaller caller = callers.from(authentication);
         if (caller.profileId() == null) {
             // The page of a commander is the page of a user profile (ADR-056); without one there is none.
-            throw new OperativeAccessDeniedException(caller.name(), null);
+            throw new OperativeAccessDeniedException(caller.logId(), null);
         }
         return PageSupport.redirect(request, COMMANDER + "/" + caller.profileId());
     }

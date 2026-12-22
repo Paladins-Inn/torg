@@ -121,7 +121,7 @@ public final class DebriefService implements DebriefQuery, DebriefCommand {
             final OperativeCaller caller) {
         if (caller.isAnonymous()) {
             log.info("Debriefs not searched: the caller is anonymous.");
-            throw new OperativeAccessDeniedException(caller.name(), null);
+            throw new OperativeAccessDeniedException(caller.logId(), null);
         }
         if (!catalog.isKnownFaction(faction)) {
             log.info("Debriefs not searched: unknown faction. faction={}", faction);
@@ -145,7 +145,7 @@ public final class DebriefService implements DebriefQuery, DebriefCommand {
     public Debrief create(
             final String requestedFaction, final UUID briefing, final Debrief debrief, final String historyEntry,
             final OperativeCaller caller) {
-        log.debug("Creating debrief. briefing={}, caller={}", briefing, caller.name());
+        log.debug("Creating debrief. briefing={}, caller={}", briefing, caller.logId());
         Briefing stored = briefingOf(briefing, requestedFaction).filter(found -> !found.isDeleted())
                 .orElseThrow(() -> {
                     log.info("Debrief not created: briefing not found. faction={}, briefing={}",
@@ -162,7 +162,7 @@ public final class DebriefService implements DebriefQuery, DebriefCommand {
         validate(toSave, stored, historyEntry);
         Debrief result = persistence.save(toSave,
                 history.entryFor(HistoryOwner.of(toSave, stored), HistoryAction.CREATED, historyEntry, caller));
-        log.info("Debrief created. debrief={}, briefing={}, caller={}", result.getId(), briefing, caller.name());
+        log.info("Debrief created. debrief={}, briefing={}, caller={}", result.getId(), briefing, caller.logId());
         return result;
     }
 
@@ -170,7 +170,7 @@ public final class DebriefService implements DebriefQuery, DebriefCommand {
     public Debrief update(
             final String requestedFaction, final UUID id, final Debrief changes, final String historyEntry,
             final OperativeCaller caller) {
-        log.debug("Changing debrief. debrief={}, caller={}", id, caller.name());
+        log.debug("Changing debrief. debrief={}, caller={}", id, caller.logId());
         Stored stored = stored(requestedFaction, id).filter(found -> !found.debrief().isDeleted())
                 .orElseThrow(() -> notFound(requestedFaction, id));
         authorizeEdit(stored.briefing(), id, caller);
@@ -186,13 +186,13 @@ public final class DebriefService implements DebriefQuery, DebriefCommand {
         Debrief result = persistence.save(toSave,
                 history.entryFor(HistoryOwner.of(toSave, stored.briefing()), HistoryAction.MODIFIED, historyEntry,
                         caller));
-        log.info("Debrief changed. debrief={}, caller={}", id, caller.name());
+        log.info("Debrief changed. debrief={}, caller={}", id, caller.logId());
         return result;
     }
 
     @Override
     public void delete(final String requestedFaction, final UUID id, final OperativeCaller caller) {
-        log.debug("Deleting debrief. debrief={}, caller={}", id, caller.name());
+        log.debug("Deleting debrief. debrief={}, caller={}", id, caller.logId());
         Optional<Stored> stored = stored(requestedFaction, id);
         if (stored.isEmpty()) {
             log.info("Debrief not deleted: not found. debrief={}", id);
@@ -205,12 +205,12 @@ public final class DebriefService implements DebriefQuery, DebriefCommand {
 
         persistence.save(stored.get().debrief().delete(clock), history.entryFor(
                 HistoryOwner.of(stored.get().debrief(), stored.get().briefing()), HistoryAction.DELETED, null, caller));
-        log.info("Debrief deleted. debrief={}, caller={}", id, caller.name());
+        log.info("Debrief deleted. debrief={}, caller={}", id, caller.logId());
     }
 
     @Override
     public Debrief restore(final String requestedFaction, final UUID id, final OperativeCaller caller) {
-        log.debug("Restoring debrief. debrief={}, caller={}", id, caller.name());
+        log.debug("Restoring debrief. debrief={}, caller={}", id, caller.logId());
         Stored stored = stored(requestedFaction, id).orElseThrow(() -> notFound(requestedFaction, id));
         authorizeEdit(stored.briefing(), id, caller);
         if (!stored.debrief().isDeleted()) {
@@ -219,7 +219,7 @@ public final class DebriefService implements DebriefQuery, DebriefCommand {
 
         Debrief result = persistence.save(stored.debrief().restore(clock), history.entryFor(
                 HistoryOwner.of(stored.debrief(), stored.briefing()), HistoryAction.RESTORED, null, caller));
-        log.info("Debrief restored. debrief={}, caller={}", id, caller.name());
+        log.info("Debrief restored. debrief={}, caller={}", id, caller.logId());
         return result;
     }
 
@@ -297,8 +297,8 @@ public final class DebriefService implements DebriefQuery, DebriefCommand {
     private static void authorizeEdit(final Briefing briefing, final UUID debrief, final OperativeCaller caller) {
         if (!BriefingVisibility.canEdit(briefing, caller)) {
             log.info("Debrief change denied: neither commander nor manager. caller={}, debrief={}",
-                    caller.name(), debrief);
-            throw new OperativeAccessDeniedException(caller.name(), debrief);
+                    caller.logId(), debrief);
+            throw new OperativeAccessDeniedException(caller.logId(), debrief);
         }
     }
 }
