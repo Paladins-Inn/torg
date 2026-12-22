@@ -14,7 +14,6 @@
                 <tr>
                     <th scope="col">${t.text("factions.name")}</th>
                     <th scope="col">${t.text("factions.cosm")}</th>
-                    <th scope="col">${t.text("factions.slug")}</th>
                 </tr>
                 </thead>
                 <tbody>
@@ -22,7 +21,6 @@
                     <tr>
                         <td><a href="${row.url()}">${row.name()}</a></td>
                         <td>@template.dcis.fragments.cosmBadge(cosm = row.cosm())</td>
-                        <td><code>${row.slug()}</code></td>
                     </tr>
                 @endfor
                 </tbody>

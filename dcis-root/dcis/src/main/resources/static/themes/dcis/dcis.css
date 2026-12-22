@@ -489,14 +489,14 @@ body.dcis-theme {
     background-position: 8px center, 5px center;
     background-size: 18px 18px, 24px 24px;
 }
-.badge-cosm-aysle { background-color: #2b5b84; color: #ffffff; --dcis-cosm-logo: url("icons/cosm_aysle.webp"); }
-.badge-cosm-core-earth { background-color: #2e6f40; color: #ffffff; --dcis-cosm-logo: url("icons/cosm_core_earth.webp"); }
+.badge-cosm-aysle { background-color: #c0392b; color: #ffffff; --dcis-cosm-logo: url("icons/cosm_aysle.webp"); }
+.badge-cosm-core-earth { background-color: #868e96; color: #111111; --dcis-cosm-logo: url("icons/cosm_core_earth.webp"); }
 .badge-cosm-cyberpapacy { background-color: #6f2da8; color: #ffffff; --dcis-cosm-logo: url("icons/cosm_cyberpapacy.webp"); }
 .badge-cosm-living-land { background-color: #4f772d; color: #ffffff; --dcis-cosm-logo: url("icons/cosm_living_land.webp"); }
 .badge-cosm-nile-empire { background-color: #b5830e; color: #111111; --dcis-cosm-logo: url("icons/cosm_nile_empire.webp"); }
-.badge-cosm-orrorsh { background-color: #6b1d1d; color: #ffffff; --dcis-cosm-logo: url("icons/cosm_orrorsh.webp"); }
+.badge-cosm-orrorsh { background-color: #111111; color: #ffffff; --dcis-cosm-logo: url("icons/cosm_orrorsh.webp"); }
 .badge-cosm-pan-pacifica { background-color: #0d7377; color: #ffffff; --dcis-cosm-logo: url("icons/cosm_pan_pacifica.webp"); }
-.badge-cosm-tharkold { background-color: #3d3d3d; color: #f5b700; --dcis-cosm-logo: url("icons/cosm_tharkold.webp"); }
+.badge-cosm-tharkold { background-color: #6b1d1d; color: #ffffff; --dcis-cosm-logo: url("icons/cosm_tharkold.webp"); }
 /* Cosms without a logo: neutral badge. */
 .badge-cosm-unknown { background-color: #6c757d; color: #ffffff; padding-left: 0.65em; background-image: none; }
 
