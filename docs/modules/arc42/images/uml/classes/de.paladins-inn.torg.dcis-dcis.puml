@@ -108,11 +108,15 @@ class ArticlePagesController {
 
 class ArticleView {
 	{field} -html : String
+	{field} -languages : List
+	{field} -notice : String
 	{field} -title : String
 	{method} +equals ( o : Object ) : boolean
 	{method} +frame () : Frame
 	{method} +hashCode () : int
 	{method} +html () : String
+	{method} +languages () : List
+	{method} +notice () : String
 	{method} +title () : String
 	{method} +toString () : String
 }
@@ -130,13 +134,17 @@ class BlacklistedProfileDto {
 
 
 class Brand {
+	{field} {static} -THEME : String
+	{field} -cosm : String
 	{field} -logoUrl : String
 	{field} -name : String
+	{method} +cosm () : String
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
 	{method} +logoUrl () : String
 	{method} +name () : String
 	{method}  {static} +of ( faction : Faction , defaultName : String , ctx : String ) : Brand
+	{method} +themeClass () : String
 	{method} +toString () : String
 }
 

@@ -87,11 +87,15 @@ class ArticleSummaryDto {
 
 
 class ArticleViewModel {
+	{field} -languages : List
+	{field} -notice : String
 	{field} -title : String
 	{method} +content () : SanitizedHtml
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
+	{method} +languages () : List
 	{method} +nav () : NavContextViewModel
+	{method} +notice () : String
 	{method} +title () : String
 	{method} +toString () : String
 }
@@ -472,7 +476,7 @@ class CodexViewMapper {
 	{method} +isSignedIn ( authentication : Authentication ) : boolean
 	{method} -mapPublications ( codexIds : Set , resolvedPublications : List ) : List
 	{method}  {static} -tagBadges ( area : CatalogArea , tags : List ) : List
-	{method} +toArticleViewModel ( article : Article , authentication : Authentication ) : ArticleViewModel
+	{method} +toArticleViewModel ( article : Article , languages : List , requested : Locale , authentication : Authentication ) : ArticleViewModel
 	{method} -toCell ( col : ColumnDescriptor , entry : CatalogEntry , detailPath : String , cosmLabels : Map , censor : Censor ) : TableCellViewModel
 	{method} -toColumnHeader ( basePath : String , col : ColumnDescriptor , criteria : CatalogFilterCriteria ) : ColumnHeaderViewModel
 	{method} +toDetailViewModel ( granted : GrantedProductEntry , authentication : Authentication ) : DetailViewModel
