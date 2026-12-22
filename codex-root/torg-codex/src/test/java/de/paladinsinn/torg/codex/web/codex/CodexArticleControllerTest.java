@@ -8,6 +8,7 @@ package de.paladinsinn.torg.codex.web.codex;
 import de.paladinsinn.torg.codex.api.observability.ArticleViewObservabilityAdapter;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -181,6 +182,61 @@ class CodexArticleControllerTest {
                 .andReturn().getResponse().getContentAsString();
 
         assertThat(html).contains("§ 5 DDG", "§ 18 Abs. 2 MStV", "mailto:");
+    }
+
+    @Test
+    void theLanguageParameterSwitchesTheImprintToGermanAndRemembersTheChoice() throws Exception {
+        String english = mockMvc.perform(get("/articles/imprint")).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        var german = mockMvc.perform(get("/articles/imprint").param("lang", "de"))
+                .andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.CONTENT_LANGUAGE, "de"))
+                .andReturn().getResponse();
+
+        assertThat(english).contains("<h1 class=\"h2 mb-0\">Imprint</h1>", "Information conforming § 5 DDG")
+                .doesNotContain("Angaben gemäß § 5 DDG");
+        assertThat(german.getContentAsString()).contains("<h1 class=\"h2 mb-0\">Impressum</h1>",
+                "Angaben gemäß § 5 DDG").doesNotContain("This article is not available in");
+        assertThat(german.getHeaders(HttpHeaders.SET_COOKIE)).anyMatch(cookie -> cookie.startsWith("TORG_LANG=de;"));
+        assertThat(german.getHeaders(HttpHeaders.VARY)).contains(HttpHeaders.ACCEPT_LANGUAGE, HttpHeaders.COOKIE);
+    }
+
+    @Test
+    void theRememberedLanguageCookieShowsTheGermanImprintWithoutParameter() throws Exception {
+        String html = mockMvc.perform(get("/articles/imprint").cookie(new Cookie("TORG_LANG", "de")))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+
+        assertThat(html).contains("Angaben gemäß § 5 DDG");
+    }
+
+    @Test
+    void theAliasParameterHlSwitchesTheLanguageLikeLang() throws Exception {
+        var response = mockMvc.perform(get("/articles/imprint").param("hl", "de")).andExpect(status().isOk())
+                .andReturn().getResponse();
+
+        assertThat(response.getContentAsString()).contains("Angaben gemäß § 5 DDG");
+        assertThat(response.getHeaders(HttpHeaders.SET_COOKIE)).anyMatch(cookie -> cookie.startsWith("TORG_LANG=de;"));
+    }
+
+    @Test
+    void theNoteNamesTheLanguageChosenByTheParameterNotTheBrowserLanguage() throws Exception {
+        String html = mockMvc.perform(get("/articles/changelog").param("lang", "es").locale(java.util.Locale.GERMAN))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+
+        assertThat(html).contains("This article is not available in Spanish. It is shown in English instead.")
+                .doesNotContain("not available in German");
+    }
+
+    @Test
+    void theApiAndTheDiscordPathsIgnoreTheLanguageSwitch() throws Exception {
+        for (String path : List.of("/api/articles", "/discord/interactions")) {
+            var response = mockMvc.perform(get(path).param("lang", "de")).andReturn().getResponse();
+
+            assertThat(response.getHeaders(HttpHeaders.SET_COOKIE)).as(path).noneMatch(c -> c.startsWith("TORG_LANG="));
+            // The switch is ignored: a rendered page keeps the default language, and no response varies by cookie.
+            assertThat(response.getHeader(HttpHeaders.CONTENT_LANGUAGE)).as(path).isNotEqualTo("de");
+            assertThat(response.getHeaders(HttpHeaders.VARY)).as(path).doesNotContain(HttpHeaders.COOKIE);
+        }
     }
 
     @Test

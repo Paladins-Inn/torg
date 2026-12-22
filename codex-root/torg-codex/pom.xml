@@ -74,6 +74,12 @@
       <artifactId>torg-content</artifactId>
     </dependency>
 
+    <!-- Language switch of the articles: ?lang, the cookie TORG_LANG, and Accept-Language (ADR-044, ADR-054) -->
+    <dependency>
+      <groupId>de.paladins-inn.torg.core</groupId>
+      <artifactId>torg-i18n</artifactId>
+    </dependency>
+
     <!-- Log field sessionId: session correlation id or traceId (ADR-022) -->
     <dependency>
       <groupId>de.paladins-inn.torg.core</groupId>

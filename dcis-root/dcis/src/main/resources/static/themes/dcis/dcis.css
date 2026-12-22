@@ -241,6 +241,20 @@ body.dcis-theme.dcis-cosm-tharkold {
     --bs-btn-active-border-color: var(--dcis-report);
 }
 
+/* Bootstrap's red outline text reaches only about 3.6:1 on the parchment: a dark red pill instead (about 6.7:1, white
+   on dark red about 8.2:1 on hover). The colour is fixed, because the link colour follows the cosm. */
+.dcis-theme .btn-outline-danger {
+    --bs-btn-color: #9a1b1b;
+    --bs-btn-bg: rgba(250, 245, 232, 0.85);
+    --bs-btn-border-color: #9a1b1b;
+    --bs-btn-hover-color: #ffffff;
+    --bs-btn-hover-bg: #9a1b1b;
+    --bs-btn-hover-border-color: #9a1b1b;
+    --bs-btn-active-color: #ffffff;
+    --bs-btn-active-bg: #9a1b1b;
+    --bs-btn-active-border-color: #9a1b1b;
+}
+
 .dcis-theme .btn-primary {
     --bs-btn-bg: var(--dcis-accent);
     --bs-btn-border-color: var(--dcis-accent);
