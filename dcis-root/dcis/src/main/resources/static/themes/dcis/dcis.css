@@ -665,3 +665,10 @@ body.dcis-theme.dcis-cosm-tharkold {
 .dcis-theme .form-switch .form-check-input:focus:not(:checked) {
     border-color: var(--dcis-accent);
 }
+
+/* Notes of the article page (the article is not available in the requested language): the accent colour of the cosm
+ * with white text. Every accent above has a contrast of at least 5:1 against white (WCAG AA). */
+.dcis-theme .torg-article-notice {
+    background-color: var(--dcis-accent);
+    color: #ffffff;
+}

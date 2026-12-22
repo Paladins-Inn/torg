@@ -681,3 +681,10 @@ a.entity-ref {
 .image-lightbox-img {
     max-width: 100%;
 }
+
+/* Notes of the article page (the article is not available in the requested language): the gold of the brand with the
+ * dark brand colour as text, like the accent toast (contrast about 6:1, WCAG AA). */
+.codex-article .torg-article-notice {
+    background-color: var(--codex-brand-accent);
+    color: var(--codex-brand-bg);
+}

@@ -40,7 +40,7 @@
             @endif
         </header>
         @if(notice != null)
-            <div class="alert alert-info d-flex align-items-center gap-2" role="status">
+            <div class="torg-article-notice d-flex align-items-center gap-2 rounded px-3 py-2 mb-3" role="status">
                 <i class="bi bi-info-circle flex-shrink-0" aria-hidden="true"></i>
                 <span>${notice}</span>
             </div>
