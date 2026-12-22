@@ -170,6 +170,10 @@ works as follows:
 - It never reuses an entry from a build that skipped or filtered tests, ignored test failures, or skipped the JaCoCo
   gate, Checkstyle, or the compiler. For example, an entry from `-DskipTests` does not replace a build with tests.
 
+`-DskipTests` also sets `jacoco.skip` and `checkstyle.skip` (the profile `skip-tests-skips-checks` of `torg-parent` and
+`spring-boot-starter-parent`), because a build without tests has no coverage to check. To run Checkstyle anyway, add
+`-Dcheckstyle.skip=false`; a value on the command line wins over the profile.
+
 Build with `clean` before you install modules for another repository, for example
 `./mvnw -pl :codex-data -am clean install`. Without `clean`, the JAR file of a module can contain files of deleted
 sources. Maven never removes such files from `target/classes`, and the cache restores `target/classes` over them.
