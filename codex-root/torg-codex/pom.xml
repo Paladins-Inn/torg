@@ -16,7 +16,7 @@
 
   <groupId>de.paladins-inn.torg.codex</groupId>
   <artifactId>torg-codex</artifactId>
-  <version>1.6.0</version>
+  <version>1.6.1-SNAPSHOT</version>
 
   <name>torg-codex</name>
   <description>torg-codex web application</description>
