@@ -43,6 +43,8 @@ class ViolationTest {
         assertThat(Violation.of("team", Violation.NOT_A_PARTICIPANT).message()).contains("takes no part");
         assertThat(Violation.of("note", Violation.UNKNOWN_NOTE).message()).contains("note to operatives");
         assertThat(Violation.of("faction", Violation.FACTION_NOT_IN_NOTE).message()).contains("not assigned");
+        assertThat(Violation.of("mission", Violation.MISSION_ENDED).message()).contains("mission has ended");
+        assertThat(Violation.of("note", Violation.NOTE_NOT_ACTIVE).message()).contains("not active on the day");
     }
 
     @Test
