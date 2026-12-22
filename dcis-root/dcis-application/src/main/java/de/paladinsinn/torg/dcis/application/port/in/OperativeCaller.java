@@ -50,6 +50,7 @@ public record OperativeCaller(String name, Set<String> roles, String issuer, Str
      * @param name  the principal name.
      * @param roles the roles of the caller.
      */
+    // Explicit constructor: it is a record overload that fills the omitted components with null.
     public OperativeCaller(final String name, final Set<String> roles) {
         this(name, roles, null, null, null);
     }
@@ -62,6 +63,7 @@ public record OperativeCaller(String name, Set<String> roles, String issuer, Str
      * @param roles     the roles of the caller.
      * @param profileId the id of the user profile of the caller.
      */
+    // Explicit constructor: it is a record overload that fills the omitted components with null.
     public OperativeCaller(final String name, final Set<String> roles, final UUID profileId) {
         this(name, roles, null, null, profileId);
     }

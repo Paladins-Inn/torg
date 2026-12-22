@@ -29,6 +29,7 @@ public class EnglishHistoryTextAdapter implements HistoryTextPort {
     private final ResourceBundle texts;
 
     /** Reads the English texts of {@value #TEXTS}. */
+    // Explicit constructor: it delegates with the default base name.
     public EnglishHistoryTextAdapter() {
         this(TEXTS);
     }
@@ -37,6 +38,7 @@ public class EnglishHistoryTextAdapter implements HistoryTextPort {
      * @param baseName the base name of the file with the English texts.
      * @throws java.util.MissingResourceException if the file does not exist.
      */
+    // Explicit constructor: it loads the resource bundle with a special control.
     EnglishHistoryTextAdapter(final String baseName) {
         // Locale.ROOT and no fallback: only the base file is read, neither the request's nor the server's language.
         this.texts = ResourceBundle.getBundle(Objects.requireNonNull(baseName, "baseName"), Locale.ROOT,

@@ -49,6 +49,7 @@ public final class BearerTokenProfileResolver {
     /**
      * @param login the use case of the sign-in.
      */
+    // Explicit constructor: delegates to the main constructor with the default capacity.
     public BearerTokenProfileResolver(final UserProfileLogin login) {
         this(login, DEFAULT_CAPACITY);
     }
@@ -57,6 +58,7 @@ public final class BearerTokenProfileResolver {
      * @param login    the use case of the sign-in.
      * @param capacity the number of identities the resolver remembers; at least one.
      */
+    // Explicit constructor: it validates the capacity and builds the bounded access-ordered map, which Lombok cannot express.
     public BearerTokenProfileResolver(final UserProfileLogin login, final int capacity) {
         this.login = Objects.requireNonNull(login, "login");
         if (capacity < 1) {

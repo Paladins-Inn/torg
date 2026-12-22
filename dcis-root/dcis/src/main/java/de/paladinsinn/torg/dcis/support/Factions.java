@@ -8,6 +8,7 @@ package de.paladinsinn.torg.dcis.support;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import de.paladinsinn.torg.dcis.application.port.in.UnknownFactionException;
 import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
+import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -20,20 +21,11 @@ import java.util.function.UnaryOperator;
  * of the table {@code dcis_faction}; a request that names none gets the default faction.
  */
 @Component
+@RequiredArgsConstructor
 public class Factions {
     private final CatalogReferencePort catalog;
+    @Value("${dcis.catalog.default-faction:delphi-council}")
     private final String defaultFaction;
-
-    /**
-     * @param catalog        the known factions.
-     * @param defaultFaction the faction of requests that name none.
-     */
-    public Factions(
-            final CatalogReferencePort catalog,
-            @Value("${dcis.catalog.default-faction:delphi-council}") final String defaultFaction) {
-        this.catalog = catalog;
-        this.defaultFaction = defaultFaction;
-    }
 
     /**
      * @param slug the faction slug named by the request.

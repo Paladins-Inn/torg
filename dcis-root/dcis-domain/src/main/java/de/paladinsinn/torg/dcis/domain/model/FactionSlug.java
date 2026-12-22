@@ -5,6 +5,8 @@
 
 package de.paladinsinn.torg.dcis.domain.model;
 
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -22,6 +24,7 @@ import java.util.regex.Pattern;
  * @author klenkes74
  * @since 2.0.1
  */
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class FactionSlug {
     /** The strict UUID shape 8-4-4-4-12 of lower-case hexadecimal digits. */
     public static final String UUID_PATTERN = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
@@ -42,10 +45,6 @@ public final class FactionSlug {
     public static final int MAX_LENGTH = 63;
 
     private static final Pattern SLUG = Pattern.compile(PATTERN);
-
-    private FactionSlug() {
-        // constants and a check only
-    }
 
     /**
      * @param slug the value to check, may be {@code null}.

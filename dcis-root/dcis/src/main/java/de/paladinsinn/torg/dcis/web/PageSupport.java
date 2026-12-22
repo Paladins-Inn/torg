@@ -10,6 +10,8 @@ import de.paladinsinn.torg.dcis.application.port.in.InvalidDataException;
 import de.paladinsinn.torg.dcis.support.ViolationMessages;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import jakarta.servlet.http.HttpServletRequest;
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.servlet.View;
 
@@ -18,13 +20,10 @@ import java.util.List;
 /**
  * Small helpers the page controllers of the missions, briefings, and debriefs share.
  */
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
 final class PageSupport {
     /** The pattern of an id in a path. */
     static final String UUID_PATTERN = "[0-9a-fA-F-]{36}";
-
-    private PageSupport() {
-        // utility class
-    }
 
     /**
      * @param value a request parameter.

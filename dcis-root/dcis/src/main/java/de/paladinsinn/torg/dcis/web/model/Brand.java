@@ -22,6 +22,7 @@ public record Brand(String name, String logoUrl, String cosm) {
      * @param name    the system name.
      * @param logoUrl the URL of the cosm logo, {@code null} for none.
      */
+    // Explicit constructor: it is a record overload that fills the omitted component with null.
     public Brand(final String name, final String logoUrl) {
         this(name, logoUrl, null);
     }

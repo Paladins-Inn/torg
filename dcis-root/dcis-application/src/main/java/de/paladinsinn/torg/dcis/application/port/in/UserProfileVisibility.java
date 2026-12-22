@@ -7,6 +7,8 @@ package de.paladinsinn.torg.dcis.application.port.in;
 
 import de.paladinsinn.torg.dcis.domain.model.UserProfile;
 
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
 import java.util.Set;
 
 /**
@@ -26,15 +28,12 @@ import java.util.Set;
  * @author klenkes74
  * @since 2.0.1
  */
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class UserProfileVisibility {
     /** The roles that manage every user profile. */
     public static final Set<String> MANAGERS = Set.of("JUDGE", "ADMIN");
     /** The role that sees the identity and the contact data of every profile, and changes roles. */
     public static final String ADMIN = "ADMIN";
-
-    private UserProfileVisibility() {
-        // utility class
-    }
 
     /**
      * @param caller  the caller.

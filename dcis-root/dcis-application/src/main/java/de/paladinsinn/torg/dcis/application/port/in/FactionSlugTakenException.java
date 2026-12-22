@@ -17,6 +17,7 @@ public class FactionSlugTakenException extends RuntimeException {
     /**
      * @param slug the taken slug.
      */
+    // Explicit constructor: it computes the message and passes it to super(...), which Lombok cannot express.
     public FactionSlugTakenException(final String slug) {
         super("The slug of the faction is taken. slug=" + slug);
         this.slug = slug;

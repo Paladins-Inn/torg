@@ -8,6 +8,8 @@ package de.paladinsinn.torg.dcis.data.repository;
 import de.paladinsinn.torg.dcis.application.port.out.UserProfileSearch;
 import de.paladinsinn.torg.dcis.data.model.UserProfile;
 import jakarta.persistence.criteria.Predicate;
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
 import org.springframework.data.jpa.domain.Specification;
 
 import java.util.ArrayList;
@@ -16,11 +18,8 @@ import java.util.List;
 /**
  * The search for user profiles as JPA criteria (ADR-056).
  */
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class UserProfileSpecifications {
-    private UserProfileSpecifications() {
-        // utility class
-    }
-
     /**
      * @param search the role, the visibility, and whether deactivated profiles are found.
      * @return the specification.

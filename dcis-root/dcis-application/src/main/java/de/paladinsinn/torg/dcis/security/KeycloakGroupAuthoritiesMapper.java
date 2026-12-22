@@ -45,6 +45,7 @@ public final class KeycloakGroupAuthoritiesMapper implements GrantedAuthoritiesM
     private final String roleGroupParent;
 
     /** Uses the {@value #DEFAULT_GROUP_CLAIM} claim. */
+    // Explicit constructor: it delegates with the default group claim.
     public KeycloakGroupAuthoritiesMapper() {
         this(DEFAULT_GROUP_CLAIM);
     }
@@ -54,6 +55,7 @@ public final class KeycloakGroupAuthoritiesMapper implements GrantedAuthoritiesM
      *
      * @param groupClaim the claim containing the groups.
      */
+    // Explicit constructor: it sets the lenient mode (no role group parent) next to the null check.
     public KeycloakGroupAuthoritiesMapper(final String groupClaim) {
         this.groupClaim = Objects.requireNonNull(groupClaim, "groupClaim");
         this.roleGroupParent = null;
@@ -68,6 +70,7 @@ public final class KeycloakGroupAuthoritiesMapper implements GrantedAuthoritiesM
      * @param groupClaim      the claim containing the groups.
      * @param roleGroupParent the parent group of the role groups; {@code null} or blank for top-level groups.
      */
+    // Explicit constructor: it normalizes the role group parent before storing it.
     public KeycloakGroupAuthoritiesMapper(final String groupClaim, final String roleGroupParent) {
         this.groupClaim = Objects.requireNonNull(groupClaim, "groupClaim");
         this.roleGroupParent = normalizedParent(roleGroupParent);

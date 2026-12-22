@@ -7,6 +7,8 @@ package de.paladinsinn.torg.dcis.application.port.in;
 
 import de.paladinsinn.torg.dcis.domain.model.NoteToOperatives;
 
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
 import java.time.Clock;
 import java.util.Collection;
 
@@ -26,11 +28,8 @@ import java.util.Collection;
  * @author klenkes74
  * @since 2.0.1
  */
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class NoteToOperativesVisibility {
-    private NoteToOperativesVisibility() {
-        // utility class
-    }
-
     /**
      * @param caller the caller.
      * @return {@code true} for {@code ORGA} and {@code ADMIN}.

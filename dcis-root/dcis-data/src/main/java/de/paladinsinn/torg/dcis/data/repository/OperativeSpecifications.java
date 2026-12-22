@@ -10,6 +10,8 @@ import de.paladinsinn.torg.dcis.application.port.in.OperativeFilter;
 import de.paladinsinn.torg.dcis.data.model.Operative;
 import de.paladinsinn.torg.dcis.domain.model.OperativeClearance;
 import jakarta.persistence.criteria.Predicate;
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
 import org.springframework.data.jpa.domain.Specification;
 
 import java.util.ArrayList;
@@ -19,11 +21,8 @@ import java.util.Locale;
 /**
  * Builds the tenant-scoped operative search.
  */
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class OperativeSpecifications {
-    private OperativeSpecifications() {
-        // utility class
-    }
-
     /**
      * @param faction the faction (tenant) slug; always applied.
      * @param filter  the search criteria: name contains text (case-insensitive), cosm, clearance (as XP range) and

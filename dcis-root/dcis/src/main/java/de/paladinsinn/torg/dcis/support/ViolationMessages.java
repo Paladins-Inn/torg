@@ -8,6 +8,8 @@ package de.paladinsinn.torg.dcis.support;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import de.paladinsinn.torg.dcis.domain.model.Violation;
 
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -15,11 +17,8 @@ import java.util.List;
  * Translates the violation codes of the domain policies into the language of the current request. The message
  * {@code {0}} is always the display name of the field.
  */
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class ViolationMessages {
-    private ViolationMessages() {
-        // utility class
-    }
-
     /**
      * @param violation the violation.
      * @param t         the localizer.

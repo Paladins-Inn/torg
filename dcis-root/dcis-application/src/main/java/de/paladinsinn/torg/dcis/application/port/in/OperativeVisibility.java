@@ -6,6 +6,8 @@
 package de.paladinsinn.torg.dcis.application.port.in;
 
 import de.paladinsinn.torg.dcis.domain.model.Operative;
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
 
 /**
  * What a caller may see and change of an operative.
@@ -13,11 +15,8 @@ import de.paladinsinn.torg.dcis.domain.model.Operative;
  * @author klenkes74
  * @since 1.0.0
  */
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class OperativeVisibility {
-    private OperativeVisibility() {
-        // utility class
-    }
-
     /**
      * @param operative the operative.
      * @param caller    the caller.

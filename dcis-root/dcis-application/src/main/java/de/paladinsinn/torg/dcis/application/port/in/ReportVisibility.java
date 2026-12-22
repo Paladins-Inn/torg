@@ -7,6 +7,8 @@ package de.paladinsinn.torg.dcis.application.port.in;
 
 import de.paladinsinn.torg.dcis.domain.model.Operative;
 import de.paladinsinn.torg.dcis.domain.model.Report;
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
 
 /**
  * Who may see and change reports (roles of the DCIS, RBAC and ABAC concepts).
@@ -26,11 +28,8 @@ import de.paladinsinn.torg.dcis.domain.model.Report;
  * @author klenkes74
  * @since 2.0.1
  */
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class ReportVisibility {
-    private ReportVisibility() {
-        // utility class
-    }
-
     /**
      * @param report the report.
      * @param caller the caller.

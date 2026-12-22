@@ -50,6 +50,7 @@ public final class FieldEncryption {
      * @param random     the source of the IVs.
      * @throws IllegalStateException if a key id or a key is malformed, or the current key is not configured.
      */
+    // Explicit constructor: it parses and validates the keys and copies the key map defensively.
     public FieldEncryption(final FieldEncryptionProperties properties, final SecureRandom random) {
         this.random = Objects.requireNonNull(random, "random");
         Map<String, SecretKey> parsed = new LinkedHashMap<>();
