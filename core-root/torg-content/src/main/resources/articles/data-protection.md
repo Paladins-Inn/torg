@@ -54,13 +54,15 @@ The platform is built to process as little data as possible:
 ## Hosting
 
 All services of the platform run on servers of Hetzner Online GmbH, Industriestr. 25, 91710 Gunzenhausen, Germany.
-Hetzner operates these servers for us as a processor under Art. 28 GDPR; a data processing agreement with Hetzner is
-in place.
+Hetzner operates these servers for us as a processor under Art. 28 GDPR.
+A data processing agreement with Hetzner (AV contract) dated 22 December 2026 is in place, with the technical and
+organisational measures (TOM).
 The servers stand in the data centres in Falkenstein (Germany) and in Finland.
 The databases, the session stores, and the logs are located there as well.
 
-We operate the sign-in service (Keycloak), through which you sign in to the DCIS and to the editorial team of the
-Torg Codex, ourselves on the same servers.
+The sign-in service, through which you sign in to the DCIS and to the editorial team of the Torg Codex, is the
+identity and access management system (IAM system, Keycloak) of pandur.org.
+Your account there is a registered account (see "Sign-in Through the Sign-in Service").
 
 ## Access to the Web Pages and Interfaces
 
@@ -73,7 +75,9 @@ your IP address, the address called, date and time, the preferred language, and 
 **Legal basis:** Art. 6(1)(b) GDPR, insofar as you use a service under the Terms of Service, otherwise Art. 6(1)(f)
 GDPR (secure and stable operation).\
 **Storage period:** The applications of the platform do not write your IP address into their logs.
-Insofar as our upstream network components keep access logs with IP addresses, we delete them after 90 days.
+The ingress, which forwards the requests to the applications, logs IP addresses in order to fix technical faults. We
+delete these logs after 90 days.
+At present, we keep no persistent logs.
 
 ### Cookies and browser storage
 
@@ -83,7 +87,7 @@ The platform uses only cookies and browser storage that are technically required
   **Purpose:** So that the server recognises your sign-in and your selection (for example the faction in the DCIS or
   the number of rows of a table in the Torg Codex) from page to page, and to protect forms against forged requests.
   When you only read without signing in, the Torg Codex creates no session.\
-  **Storage period:** Until you sign out or until the session ends after a period of inactivity.
+  **Storage period:** Until you sign out or until the session ends, after 12 hours at the latest.
 
 * **Data:** Cookie `TORG_LANG` with the language you have selected\
   **Purpose:** Showing the platform in your language.
@@ -189,7 +193,8 @@ changes and in the defence against claims).
 
 ## Sign-in Through the Sign-in Service
 
-You sign in to the DCIS and to the editorial team of the Torg Codex through our sign-in service (Keycloak).
+You sign in to the DCIS and to the editorial team of the Torg Codex through the sign-in service, the IAM system
+(Keycloak) of pandur.org. You hold a registered account there.
 The sign-in service stores your account: your username, your name, your email address, your credentials, and the
 groups that define your roles.
 
@@ -477,7 +482,9 @@ Your data is transmitted to the following recipients, insofar as this is necessa
 * **Operators of external image servers**: If a portrait in the DCIS is embedded through an external address, that
   server receives the IP address of the viewer when the portrait is shown.
 
-We operate the sign-in service ourselves; it is not a recipient outside our area of responsibility.
+* **IAM system of pandur.org**: holds your registered accounts and signs you in to the platform.
+
+Within the platform, the sign-in service is part of the sign-in that you start yourself.
 Within the platform, other users see your data only under the rules described above for the DCIS.
 Your data is not passed on to other third parties, used for advertising purposes, or sold.
 

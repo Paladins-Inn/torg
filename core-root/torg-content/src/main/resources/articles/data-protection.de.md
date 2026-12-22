@@ -55,13 +55,15 @@ Die Plattform ist so gebaut, dass sie so wenig Daten wie möglich verarbeitet:
 
 Alle Dienste der Plattform laufen auf Servern der Hetzner Online GmbH, Industriestr. 25, 91710 Gunzenhausen,
 Deutschland.
-Hetzner betreibt diese Server für uns als Auftragsverarbeiter nach Art. 28 DSGVO; mit Hetzner besteht ein Vertrag zur
-Auftragsverarbeitung.
+Hetzner betreibt diese Server für uns als Auftragsverarbeiter nach Art. 28 DSGVO.
+Mit Hetzner besteht ein Vertrag zur Auftragsverarbeitung (AV-Vertrag) vom 22.12.2026 mit den technischen und
+organisatorischen Maßnahmen (TOM).
 Die Server stehen in den Rechenzentren in Falkenstein (Deutschland) und in Finnland.
 Dort liegen auch die Datenbanken, die Sitzungsspeicher und die Protokolle.
 
-Den Anmeldedienst (Keycloak), über den du dich beim DCIS und bei der Redaktion des Torg Codex anmeldest, betreiben wir
-selbst auf denselben Servern.
+Der Anmeldedienst, über den du dich beim DCIS und bei der Redaktion des Torg Codex anmeldest, ist das
+Identitäts- und Zugriffsverwaltungssystem (IAM-System, Keycloak) von pandur.org.
+Dein Konto dort ist ein registrierter Account (siehe „Anmeldung über den Anmeldedienst“).
 
 ## Aufruf der Webseiten und Schnittstellen
 
@@ -75,8 +77,9 @@ deines Browsers.
 **Rechtsgrundlage:** Art. 6 Abs. 1 lit. b DSGVO, soweit du einen Dienst nach den Nutzungsbedingungen nutzt, im Übrigen
 Art. 6 Abs. 1 lit. f DSGVO (sicherer und stabiler Betrieb).\
 **Speicherdauer:** Die Anwendungen der Plattform schreiben deine IP-Adresse nicht in ihre Protokolle.
-Soweit unsere vorgelagerten Netzwerkkomponenten Zugriffsprotokolle mit IP-Adressen führen, löschen wir diese nach
-90 Tagen.
+Der Ingress, der die Anfragen an die Anwendungen weiterleitet, protokolliert IP-Adressen, um technische Störungen zu
+beheben. Wir löschen diese Protokolle nach 90 Tagen.
+Derzeit führen wir keine dauerhaft gespeicherten Protokolle.
 
 ### Cookies und Speicher im Browser
 
@@ -87,7 +90,7 @@ Die Plattform verwendet nur Cookies und Browserspeicher, die für den Dienst tec
   Zeilen einer Tabelle im Torg Codex) von Seite zu Seite erkennt, und zum Schutz von Formularen gegen gefälschte
   Anfragen.
   Beim reinen Lesen ohne Anmeldung legt der Torg Codex keine Sitzung an.\
-  **Speicherdauer:** Bis zur Abmeldung oder bis die Sitzung nach einer Zeit ohne Aktivität endet.
+  **Speicherdauer:** Bis zur Abmeldung oder bis die Sitzung endet, spätestens nach 12 Stunden.
 
 * **Daten:** Cookie `TORG_LANG` mit der Sprache, die du ausgewählt hast\
   **Zweck:** Anzeige der Plattform in deiner Sprache.
@@ -194,7 +197,8 @@ Die Inhalte des Katalogs, die du bearbeitet hast, bleiben erhalten, sind danach 
 
 ## Anmeldung über den Anmeldedienst
 
-Beim DCIS und bei der Redaktion des Torg Codex meldest du dich über unseren Anmeldedienst (Keycloak) an.
+Beim DCIS und bei der Redaktion des Torg Codex meldest du dich über den Anmeldedienst an, das IAM-System (Keycloak)
+von pandur.org. Dort hast du einen registrierten Account.
 Der Anmeldedienst speichert dein Konto: deinen Benutzernamen, deinen Namen, deine E-Mail-Adresse, deine Zugangsdaten
 und die Gruppen, die deine Rollen festlegen.
 
@@ -491,7 +495,9 @@ Deine Daten werden an folgende Empfänger übermittelt, soweit das für den Dien
 * **Betreiber externer Bildserver**: Wenn ein Porträt im DCIS über eine externe Adresse eingebunden ist, erhält dieser
   Server beim Anzeigen die IP-Adresse des Betrachters.
 
-Den Anmeldedienst betreiben wir selbst; er ist kein Empfänger außerhalb unseres Verantwortungsbereichs.
+* **IAM-System von pandur.org**: führt deine registrierten Accounts und meldet dich bei der Plattform an.
+
+Innerhalb der Plattform ist der Anmeldedienst Teil des Anmeldevorgangs, den du selbst auslöst.
 Innerhalb der Plattform sehen andere Nutzer deine Daten nur nach den Regeln, die oben beim DCIS beschrieben sind.
 Eine Weitergabe an andere Dritte, zu Werbezwecken oder ein Verkauf deiner Daten findet nicht statt.
 
