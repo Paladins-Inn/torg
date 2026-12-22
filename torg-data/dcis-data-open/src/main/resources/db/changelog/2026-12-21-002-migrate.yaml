@@ -1,9 +1,11 @@
 # Copyright (c) 2026 Roland T. Lichti
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Open data of DCIS (ADR-047): the factions of the High Lords of the seven invading cosms. A faction (tenant, ADR-043)
-# has the slug of its cosm and describes the organization of the High Lord in own words. The factions are no protected
-# intellectual property, so they are open data.
-# Applied changesets are immutable: never edit this file or its load file, add a new changeset instead (ADR-047).
+# has a slug, the slug of its cosm, a system name that the UI shows instead of DCIS, and a description of the
+# organization of the High Lord in own words. Aysle has two factions, aysle-light and aysle-darkness. The factions are
+# no protected intellectual property, so they are open data.
+# DCIS has no deployment yet, so this changeset still changes in place (ADR-047); after the first deployment, add a new
+# changeset instead.
 databaseChangeLog:
   - changeSet:
       id: 2026-12-21-002-migrate
@@ -47,3 +49,6 @@ databaseChangeLog:
               - column:
                   name: cosm_id
                   type: UUID
+              - column:
+                  name: system_name
+                  type: STRING
