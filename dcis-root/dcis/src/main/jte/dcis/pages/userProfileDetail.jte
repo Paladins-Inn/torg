@@ -77,8 +77,8 @@
                 <dd class="col-sm-9">${t.text("userProfiles.status.deactivated-on", view.deleted())}</dd>
             @endif
             @if(view.showContact())
-                <dt class="col-sm-3">${t.text("userProfiles.email")}</dt><dd class="col-sm-9">${view.email() == null ? "-" : view.email()}</dd>
-                <dt class="col-sm-3">${t.text("userProfiles.discordId")}</dt><dd class="col-sm-9">${view.discordId() == null ? "-" : view.discordId()}</dd>
+                <dt class="col-sm-3">${t.text("userProfiles.email")}</dt><dd class="col-sm-9">${view.email() == null ? t.text("operative.none") : view.email()}</dd>
+                <dt class="col-sm-3">${t.text("userProfiles.discordId")}</dt><dd class="col-sm-9">${view.discordId() == null ? t.text("operative.none") : view.discordId()}</dd>
             @endif
             @if(view.issuer() != null)
                 <dt class="col-sm-3">${t.text("userProfiles.issuer")}</dt><dd class="col-sm-9"><code>${view.issuer()}</code></dd>

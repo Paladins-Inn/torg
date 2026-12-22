@@ -23,6 +23,8 @@
     --dcis-heading: #1b1409;
     --dcis-link: #8c1d18;
     --dcis-link-hover: #5e100c;
+    --dcis-link-rgb: 140, 29, 24;
+    --dcis-link-hover-rgb: 94, 16, 12;
     --dcis-parchment: #efe7d4;
     --dcis-paper-wash: rgba(250, 245, 232, 0.40);
     --dcis-marble-scrim: rgba(12, 18, 26, 0.78);
@@ -76,13 +78,18 @@ body.dcis-theme {
     /* Bootstrap's primary colour is the counter colour of the DCIS, so that no blue shows up on a red theme. */
     --bs-primary: var(--dcis-accent);
     --bs-primary-rgb: var(--dcis-accent-rgb);
+
+    /* The hover and pressed shades of the accent: darker mixes on the body, so that they follow the cosm class. */
+    --dcis-accent-hover: color-mix(in srgb, var(--dcis-accent) 80%, #000000);
+    --dcis-accent-active: color-mix(in srgb, var(--dcis-accent) 68%, #000000);
 }
 
 /*
  * Accent colours per cosm: the cosm of the selected faction sets the counter colour of the theme (the layout puts the
  * class dcis-cosm-<slug> on the body). Each cosm has an accent (buttons, borders; white text on it), a bright accent
- * (links and marks on the marble), and the darker link colours for the parchment. The colours are chosen from the cosm
- * badge colours and checked for the contrast of WCAG AA (4.5:1). Without a faction the red above stays.
+ * (links and marks on the marble), and the darker link colours for the parchment (also as RGB values, which Bootstrap
+ * needs for the colour of links). The colours are chosen from the cosm badge colours and checked for the contrast of
+ * WCAG AA (4.5:1). Without a faction the red above stays.
  */
 body.dcis-theme.dcis-cosm-aysle {
     --dcis-accent: #c0392b;
@@ -93,6 +100,8 @@ body.dcis-theme.dcis-cosm-aysle {
     --dcis-accent-bright-hover-rgb: 255, 215, 209;
     --dcis-link: #7d251c;
     --dcis-link-hover: #491610;
+    --dcis-link-rgb: 125, 37, 28;
+    --dcis-link-hover-rgb: 73, 22, 16;
 }
 
 body.dcis-theme.dcis-cosm-core-earth {
@@ -104,6 +113,8 @@ body.dcis-theme.dcis-cosm-core-earth {
     --dcis-accent-bright-hover-rgb: 228, 232, 237;
     --dcis-link: #3e464e;
     --dcis-link-hover: #24292e;
+    --dcis-link-rgb: 62, 70, 78;
+    --dcis-link-hover-rgb: 36, 41, 46;
 }
 
 body.dcis-theme.dcis-cosm-cyberpapacy {
@@ -115,6 +126,8 @@ body.dcis-theme.dcis-cosm-cyberpapacy {
     --dcis-accent-bright-hover-rgb: 238, 221, 255;
     --dcis-link: #502676;
     --dcis-link-hover: #2f1645;
+    --dcis-link-rgb: 80, 38, 118;
+    --dcis-link-hover-rgb: 47, 22, 69;
 }
 
 body.dcis-theme.dcis-cosm-living-land {
@@ -126,6 +139,8 @@ body.dcis-theme.dcis-cosm-living-land {
     --dcis-accent-bright-hover-rgb: 221, 239, 202;
     --dcis-link: #334d1d;
     --dcis-link-hover: #1e2d11;
+    --dcis-link-rgb: 51, 77, 29;
+    --dcis-link-hover-rgb: 30, 45, 17;
 }
 
 body.dcis-theme.dcis-cosm-nile-empire {
@@ -137,6 +152,8 @@ body.dcis-theme.dcis-cosm-nile-empire {
     --dcis-accent-bright-hover-rgb: 249, 233, 191;
     --dcis-link: #5a4205;
     --dcis-link-hover: #342603;
+    --dcis-link-rgb: 90, 66, 5;
+    --dcis-link-hover-rgb: 52, 38, 3;
 }
 
 body.dcis-theme.dcis-cosm-orrorsh {
@@ -148,6 +165,8 @@ body.dcis-theme.dcis-cosm-orrorsh {
     --dcis-accent-bright-hover-rgb: 236, 237, 240;
     --dcis-link: #373a42;
     --dcis-link-hover: #202227;
+    --dcis-link-rgb: 55, 58, 66;
+    --dcis-link-hover-rgb: 32, 34, 39;
 }
 
 body.dcis-theme.dcis-cosm-pan-pacifica {
@@ -159,6 +178,8 @@ body.dcis-theme.dcis-cosm-pan-pacifica {
     --dcis-accent-bright-hover-rgb: 191, 236, 238;
     --dcis-link: #084b4d;
     --dcis-link-hover: #052c2d;
+    --dcis-link-rgb: 8, 75, 77;
+    --dcis-link-hover-rgb: 5, 44, 45;
 }
 
 body.dcis-theme.dcis-cosm-tharkold {
@@ -170,6 +191,8 @@ body.dcis-theme.dcis-cosm-tharkold {
     --dcis-accent-bright-hover-rgb: 246, 210, 210;
     --dcis-link: #511616;
     --dcis-link-hover: #300d0d;
+    --dcis-link-rgb: 81, 22, 22;
+    --dcis-link-hover-rgb: 48, 13, 13;
 }
 
 @media (max-width: 991.98px) {
@@ -199,19 +222,32 @@ body.dcis-theme.dcis-cosm-tharkold {
     --bs-btn-hover-bg: var(--dcis-accent);
     --bs-btn-hover-border-color: var(--dcis-accent);
     --bs-btn-active-color: var(--dcis-on-dark);
-    --bs-btn-active-bg: #8f1e18;
-    --bs-btn-active-border-color: #8f1e18;
+    --bs-btn-active-bg: var(--dcis-accent-hover);
+    --bs-btn-active-border-color: var(--dcis-accent-hover);
     --bs-btn-disabled-color: var(--dcis-link);
     --bs-btn-disabled-border-color: var(--dcis-accent);
+}
+
+/* Bootstrap's yellow outline text is unreadable on the parchment (about 1.5:1): a dark amber pill instead. */
+.dcis-theme .btn-outline-warning {
+    --bs-btn-color: var(--dcis-report);
+    --bs-btn-bg: rgba(250, 245, 232, 0.85);
+    --bs-btn-border-color: var(--dcis-report);
+    --bs-btn-hover-color: #ffffff;
+    --bs-btn-hover-bg: var(--dcis-report);
+    --bs-btn-hover-border-color: var(--dcis-report);
+    --bs-btn-active-color: #ffffff;
+    --bs-btn-active-bg: var(--dcis-report);
+    --bs-btn-active-border-color: var(--dcis-report);
 }
 
 .dcis-theme .btn-primary {
     --bs-btn-bg: var(--dcis-accent);
     --bs-btn-border-color: var(--dcis-accent);
-    --bs-btn-hover-bg: #8f1e18;
-    --bs-btn-hover-border-color: #8f1e18;
-    --bs-btn-active-bg: #761812;
-    --bs-btn-active-border-color: #761812;
+    --bs-btn-hover-bg: var(--dcis-accent-hover);
+    --bs-btn-hover-border-color: var(--dcis-accent-hover);
+    --bs-btn-active-bg: var(--dcis-accent-active);
+    --bs-btn-active-border-color: var(--dcis-accent-active);
     --bs-btn-disabled-bg: var(--dcis-accent);
     --bs-btn-disabled-border-color: var(--dcis-accent);
 }
@@ -266,10 +302,12 @@ body.dcis-theme.dcis-cosm-tharkold {
     --bs-emphasis-color: var(--dcis-heading);
     --bs-heading-color: var(--dcis-heading);
     --bs-link-color: var(--dcis-link);
-    --bs-link-color-rgb: 140, 29, 24;
+    --bs-link-color-rgb: var(--dcis-link-rgb);
     --bs-link-hover-color: var(--dcis-link-hover);
-    --bs-link-hover-color-rgb: 94, 16, 12;
+    --bs-link-hover-color-rgb: var(--dcis-link-hover-rgb);
     --bs-border-color: var(--dcis-rule);
+    /* Bootstrap's pink for code (IDs, user names) reaches only about 3.6:1 on the parchment. */
+    --bs-code-color: var(--dcis-link);
 }
 
 .dcis-paper {
@@ -648,6 +686,27 @@ body.dcis-theme.dcis-cosm-tharkold {
 
 .dcis-team-actions form {
     display: block;
+}
+
+/*
+ * The pager of the lists (shared with the Torg Codex, ADR-054): light pills on the parchment like the Codex; the active
+ * page has the accent of the cosm with white text.
+ */
+.dcis-theme .pagination {
+    --bs-pagination-color: var(--dcis-link);
+    --bs-pagination-bg: rgba(250, 245, 232, 0.85);
+    --bs-pagination-border-color: var(--dcis-rule);
+    --bs-pagination-hover-color: var(--dcis-on-dark);
+    --bs-pagination-hover-bg: var(--dcis-link);
+    --bs-pagination-hover-border-color: var(--dcis-link);
+    --bs-pagination-focus-color: var(--dcis-link);
+    --bs-pagination-focus-bg: rgba(250, 245, 232, 0.85);
+    --bs-pagination-active-color: #ffffff;
+    --bs-pagination-active-bg: var(--dcis-accent);
+    --bs-pagination-active-border-color: var(--dcis-accent);
+    --bs-pagination-disabled-color: var(--dcis-ink-muted);
+    --bs-pagination-disabled-bg: rgba(250, 245, 232, 0.6);
+    --bs-pagination-disabled-border-color: var(--dcis-rule);
 }
 
 /* Checkboxes, radio buttons, and switches: Bootstrap fixes its blue, so the counter colour is set here. */
