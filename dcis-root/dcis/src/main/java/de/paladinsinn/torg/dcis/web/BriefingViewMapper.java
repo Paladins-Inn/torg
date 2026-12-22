@@ -33,7 +33,6 @@ import de.paladinsinn.torg.dcis.web.model.BriefingFormView;
 import de.paladinsinn.torg.dcis.web.model.BriefingListView;
 import de.paladinsinn.torg.dcis.web.model.BriefingTileView;
 import de.paladinsinn.torg.dcis.web.model.CalendarView;
-import de.paladinsinn.torg.dcis.web.model.CommanderView;
 import de.paladinsinn.torg.dcis.web.model.DebriefDetailView;
 import de.paladinsinn.torg.dcis.web.model.DebriefFormInput;
 import de.paladinsinn.torg.dcis.web.model.DebriefFormView;
@@ -96,11 +95,7 @@ public class BriefingViewMapper {
      * @return the paging.
      */
     public Paging paging(final Page<?> page, final IntFunction<String> urlOf) {
-        int pages = Math.max(page.totalPages(), 1);
-        int current = page.page() + 1;
-        return new Paging(current, pages, page.totalElements(),
-                current > 1 ? urlOf.apply(current - 1) : null,
-                current < pages ? urlOf.apply(current + 1) : null);
+        return Paging.of(page, urlOf);
     }
 
     /**
@@ -539,7 +534,22 @@ public class BriefingViewMapper {
      */
     public ActivityListView activities(final Frame frame, final String url, final Page<Activity> page,
                                        final boolean deleted, final boolean mayIncludeDeleted) {
-        return new ActivityListView(url, t, page.content().stream().map(entry -> tiles.activity(frame, entry)).toList(),
+        return activities(frame, url, "dcis-activities", page, deleted, mayIncludeDeleted);
+    }
+
+    /**
+     * @param frame             the layout data.
+     * @param url               the URL of the list, target of the paging.
+     * @param id                the HTML id of the list, unique on a page with several lists.
+     * @param page              the found activities (zero based page).
+     * @param deleted           whether deleted activities are listed.
+     * @param mayIncludeDeleted whether the reader may list and restore deleted activities.
+     * @return the list of tiles of briefings and reports.
+     */
+    public ActivityListView activities(final Frame frame, final String url, final String id,
+                                       final Page<Activity> page, final boolean deleted,
+                                       final boolean mayIncludeDeleted) {
+        return new ActivityListView(url, id, t, page.content().stream().map(entry -> tiles.activity(frame, entry)).toList(),
                 deleted, mayIncludeDeleted, frame.csrf(),
                 paging(page, number -> pageUrl(url, deleted, Map.of(), number)));
     }
@@ -559,19 +569,6 @@ public class BriefingViewMapper {
             return null;
         }
         return name == null ? t.text("operative.none") : name;
-    }
-
-    /**
-     * @param frame      the layout data.
-     * @param id         the id of the user profile of the commander.
-     * @param name       the name of the user profile of the commander.
-     * @param caller     the reader.
-     * @param activities the briefings and reports of the commander.
-     * @return the commander page.
-     */
-    public CommanderView commander(final Frame frame, final UUID id, final String name, final OperativeCaller caller,
-                                   final ActivityListView activities) {
-        return new CommanderView(frame, name, caller.owns(id), activities);
     }
 
     private String factionLabel(final String slug) {

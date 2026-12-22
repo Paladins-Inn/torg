@@ -5,7 +5,8 @@ NOTE: A commander is the person leading missions and doing the debriefings. You 
 
 The role `COMMANDER` (Keycloak group `commander`) creates briefings and hands in reports.
 `BriefingVisibility` and `ReportVisibility` decide what a commander sees and changes.
-The page of a commander lists briefings and reports together, sorted by date, from `ActivityQuery`.
+The tab *Commander* of the user profile lists the briefings and the reports of a commander in two sections, each
+sorted by date, from `ActivityQuery`.
 
 == Features
 

@@ -755,4 +755,13 @@ class OperativeServiceTest {
     private static String capitalized(final String word) {
         return Character.toUpperCase(word.charAt(0)) + word.substring(1);
     }
+
+    @Test
+    void listsTheOperativesOfAnOwnerWithinTheFaction() {
+        PageRequest request = new PageRequest(0, 20);
+        Page<Operative> page = new Page<>(List.of(existing()), 0, 20, 1);
+        when(persistence.findByOwner(FACTION, PLAYER_ID, request)).thenReturn(page);
+
+        assertThat(service.findByOwner(FACTION, PLAYER_ID, request)).isSameAs(page);
+    }
 }

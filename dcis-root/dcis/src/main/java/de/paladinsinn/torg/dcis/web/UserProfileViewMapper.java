@@ -13,6 +13,7 @@ import de.paladinsinn.torg.dcis.application.port.in.HistoryQuery;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidDataException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.in.UserProfileFilter;
+import de.paladinsinn.torg.dcis.application.port.in.MissionVisibility;
 import de.paladinsinn.torg.dcis.application.port.in.UserProfileVisibility;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.UserProfile;
@@ -20,6 +21,7 @@ import de.paladinsinn.torg.dcis.domain.model.UserRole;
 import de.paladinsinn.torg.dcis.support.ViolationMessages;
 import de.paladinsinn.torg.dcis.web.model.ErrorView;
 import de.paladinsinn.torg.dcis.web.model.Frame;
+import de.paladinsinn.torg.dcis.web.model.CommanderFactionsView;
 import de.paladinsinn.torg.dcis.web.model.Option;
 import de.paladinsinn.torg.dcis.web.model.UserProfileDetailView;
 import de.paladinsinn.torg.dcis.web.model.UserProfileFormInput;
@@ -115,13 +117,15 @@ public class UserProfileViewMapper {
      * @param caller      the viewer.
      * @param roleInput   the roles to show checked again after a rejected change; {@code null} for the stored ones.
      * @param roleHistory the text of the role history entry to show again; {@code null} for none.
+     * @param tab         the requested tab; an unknown or unavailable tab shows the details.
+     * @param commanderFactions the commander factions of the Commander tab; ignored if the tab is hidden.
      * @param errors      the errors of the role form.
      * @return the detail page.
      */
     public UserProfileDetailView detail(
             final Frame frame, final UserProfile profile, final List<BlacklistEntry> blacklisted,
             final OperativeCaller caller, final Set<UserRole> roleInput, final String roleHistory,
-            final List<String> errors) {
+            final String tab, final CommanderFactionsView commanderFactions, final List<String> errors) {
         String base = url(frame, profile.getId());
         boolean manages = UserProfileVisibility.manages(caller, profile);
         boolean contact = UserProfileVisibility.seesContact(caller, profile);
@@ -131,6 +135,14 @@ public class UserProfileViewMapper {
                 ? Arrays.stream(UserRole.values())
                 .map(role -> new Option(role.name(), role(role), checked.contains(role))).toList()
                 : List.of();
+        // The briefings and reports of a commander are read by the commander and the managers only (ADR-056).
+        boolean commanderTab = !caller.isAnonymous() && profile.hasRole(UserRole.COMMANDER)
+                && (caller.owns(profile.getId()) || MissionVisibility.canManage(caller));
+        boolean handlerTab = profile.hasRole(UserRole.HANDLER);
+        String activeTab = UserProfileDetailView.TAB_COMMANDER.equals(tab) && commanderTab
+                ? UserProfileDetailView.TAB_COMMANDER
+                : UserProfileDetailView.TAB_HANDLER.equals(tab) && handlerTab
+                ? UserProfileDetailView.TAB_HANDLER : UserProfileDetailView.TAB_DETAILS;
         return new UserProfileDetailView(frame, profile.getId().toString(), profile.getName(), profile.getUserName(),
                 roles(profile), profile.isPubliclyVisible(), t.date(profile.getCreated()), t.date(profile.getModified()),
                 profile.isDeleted() ? t.date(profile.getDeleted()) : null,
@@ -140,7 +152,11 @@ public class UserProfileViewMapper {
                 manages, roleChoices, UserProfileVisibility.reloadsRoles(caller), profile.getVersion(),
                 roleHistory == null ? "" : roleHistory,
                 base + "/edit", base + "/delete", base + "/restore", base + "/roles", base + "/roles/reload",
-                base + "/history", errors);
+                base + "/history",
+                commanderTab ? frame.profileBriefingsUrl(profile.getId()) : null,
+                commanderTab ? frame.profileReportsUrl(profile.getId()) : null,
+                handlerTab ? frame.profileOperativesUrl(profile.getId()) : null, activeTab,
+                commanderTab ? commanderFactions : null, errors);
     }
 
     /**

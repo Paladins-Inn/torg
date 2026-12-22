@@ -262,4 +262,32 @@ class FactionViewMapperTest {
         assertThat(view.text()).isEqualTo("factions.error.not-found");
         assertThat(view.backUrl()).isEqualTo("/ctx/factions");
     }
+
+    @Test
+    void theCommanderFactionsOfAViewerWhoMayChangeThemOfferEveryFaction() {
+        var chosen = faction("syn-alpha", "Syn Alpha");
+        var other = faction("syn-beta", "Syn Beta");
+
+        var view = mapper.commanderFactions(java.util.List.of(chosen, other), java.util.Set.of("syn-alpha"), true,
+                "/ctx/user-profile/x/commander-factions", 4);
+
+        assertThat(view.editable()).isTrue();
+        assertThat(view.version()).isEqualTo(4);
+        assertThat(view.url()).isEqualTo("/ctx/user-profile/x/commander-factions");
+        assertThat(view.choices()).extracting(c -> c.slug(), c -> c.checked())
+                .containsExactly(org.assertj.core.groups.Tuple.tuple("syn-alpha", true),
+                        org.assertj.core.groups.Tuple.tuple("syn-beta", false));
+    }
+
+    @Test
+    void theCommanderFactionsOfAnyoneElseListOnlyTheChosenOnes() {
+        var view = mapper.commanderFactions(java.util.List.of(faction("syn-alpha", "Syn Alpha"),
+                faction("syn-beta", "Syn Beta")), java.util.Set.of("syn-beta"), false, "/x", 1);
+
+        assertThat(view.editable()).isFalse();
+        assertThat(view.choices()).singleElement().satisfies(choice -> {
+            assertThat(choice.slug()).isEqualTo("syn-beta");
+            assertThat(choice.cosm().label()).isNotBlank();
+        });
+    }
 }

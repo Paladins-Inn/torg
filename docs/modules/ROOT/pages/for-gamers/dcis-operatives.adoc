@@ -28,7 +28,7 @@ At the bottom of the sidebar are two select boxes.
 
 == Factions
 
-The entry *List Factions* in the *Factions* menu of the sidebar opens `https://<dcis-host>/factions`. Everybody may
+The entry *Factions* of the sidebar (*List Factions* in its menu for organisers) opens `https://<dcis-host>/factions`. Everybody may
 read the list and the detail page of a faction, and no login is needed.
 
 * The address of a faction contains its slug, for example `/factions/delphi-council`. The slug is fixed when the

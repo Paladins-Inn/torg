@@ -34,6 +34,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -109,7 +110,12 @@ public class UserProfileApiController {
             @RequestBody final UserProfileWriteDto body,
             final Authentication authentication) {
         OperativeCaller caller = callers.from(authentication);
-        return detail(command.update(id, mapper.toChanges(body), body.historyEntry(), caller), caller);
+        UserProfile changed = command.update(id, mapper.toChanges(body), body.historyEntry(), caller);
+        if (body.commanderFactions() != null) {
+            changed = command.updateCommanderFactions(id, Set.copyOf(body.commanderFactions()), changed.getVersion(),
+                    caller);
+        }
+        return detail(changed, caller);
     }
 
     /**

@@ -21,8 +21,13 @@ Operatives and factions use the same pattern.
 | `/debriefs` and `/briefings/<id>/debrief/new`: list, detail, create, edit, delete, and restore.
 
 | ActivityPagesController
-| The tab *Briefings* of an operative (`/operative/<id>/briefings`) and the commander page
-(`/commander/<profile id>`); `/commander` redirects to the page of the own profile.
+| The tab *Briefings* of an operative (`/operative/<id>/briefings`) and the briefings and reports of the Commander tab
+of a user profile (`/user-profile/<profile id>/briefings` and `/user-profile/<profile id>/reports`). The Commander tab
+shows both sections, each loaded into a slot of its own.
+
+| HandlerPagesController
+| The operatives of the Handler tab of a user profile (`/user-profile/<profile id>/operatives`), in the selected
+faction.
 
 | DataObjectHistoryPagesController
 | The History fragments of missions, briefings, and debriefs (ADR-053).

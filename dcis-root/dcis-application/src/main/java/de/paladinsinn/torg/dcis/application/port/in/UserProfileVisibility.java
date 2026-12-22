@@ -115,6 +115,15 @@ public final class UserProfileVisibility {
         return managesAll(caller);
     }
 
+    /**
+     * @param caller  the caller.
+     * @param profile the profile.
+     * @return {@code true} if the caller may change the commander factions of the profile: the owner and {@code ADMIN}.
+     */
+    public static boolean changesCommanderFactions(final OperativeCaller caller, final UserProfile profile) {
+        return owns(caller, profile) || isAdmin(caller);
+    }
+
     private static boolean isAdmin(final OperativeCaller caller) {
         return caller.roles().contains(ADMIN);
     }

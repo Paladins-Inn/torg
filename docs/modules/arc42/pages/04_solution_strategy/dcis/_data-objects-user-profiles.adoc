@@ -68,6 +68,13 @@ The default is `false`.
 | The users that the user does not want to share a gaming session with.
 It is only displayed to the user this profile belongs to and to users with the role `JUDGE` or `ADMIN`.
 
+| Commander factions |
+| Set<String>
+| The slugs of the factions for which a commander wants to run missions and notes to operatives ({adr-056}).
+The field is empty by default and only used for a user profile with the role `COMMANDER`.
+The owner and `ADMIN` change it on the tab *Commander* of the user profile.
+Each slug names a known faction ({adr-043}).
+
 | Arbitrations |
 | List<Arbitration>
 | A selection of arbitrations that the user is involved in as party.
@@ -116,5 +123,8 @@ The field is not mandatory, because the system writes the entry after the user p
   every user profile, deactivated ones included. `ORGA` has no rights on the user profiles of other users.
 * Only `JUDGE` and `ADMIN` may list deactivated user profiles. This is an exception to {adr-007}, which {adr-056}
   explains.
-* The database tables are `dcis_user_profile`, `dcis_user_profile_role`, and `dcis_user_profile_blacklist`.
+* The database tables are `dcis_user_profile`, `dcis_user_profile_role`, `dcis_user_profile_blacklist`, and
+  `dcis_user_profile_commander_faction`.
+* The operatives, briefings, and reports of a user profile are read-only sub-resources of the profile in the UI and in
+  the REST API ({adr-056}).
 * The history of the user profile follows {adr-053}.

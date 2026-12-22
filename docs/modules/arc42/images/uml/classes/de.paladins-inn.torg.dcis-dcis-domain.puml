@@ -690,6 +690,7 @@ enum ReportSuccess {
 
 class UserProfile {
 	{field} -blacklist : Set
+	{field} -commanderFactions : Set
 	{field} -created : OffsetDateTime
 	{field} -deleted : OffsetDateTime
 	{field} -discordId : String
@@ -712,6 +713,7 @@ class UserProfile {
 	{method} +toBuilder () : UserProfileBuilder
 	{method} +toString () : String
 	{method}  {static} -withBase ( roles : Set ) : Set
+	{method} +withCommanderFactions ( factionSlugs : Set , clock : Clock ) : UserProfile
 	{method} +withDetails ( name : String , publiclyVisible : boolean , blacklist : Set , clock : Clock ) : UserProfile
 	{method} +withRoles ( newRoles : Set , clock : Clock ) : UserProfile
 	{method} +withUserName ( newUserName : String , clock : Clock ) : UserProfile
@@ -720,6 +722,7 @@ class UserProfile {
 
 class UserProfileBuilder {
 	{field} -blacklist : Set
+	{field} -commanderFactions : Set
 	{field} -created : OffsetDateTime
 	{field} -deleted : OffsetDateTime
 	{field} -discordId : String
@@ -734,6 +737,7 @@ class UserProfileBuilder {
 	{field} -version : Integer
 	{method} +blacklist ( blacklist : Set ) : UserProfileBuilder
 	{method} +build () : UserProfile
+	{method} +commanderFactions ( commanderFactions : Set ) : UserProfileBuilder
 	{method} +created ( created : OffsetDateTime ) : UserProfileBuilder
 	{method} +deleted ( deleted : OffsetDateTime ) : UserProfileBuilder
 	{method} +discordId ( discordId : String ) : UserProfileBuilder
@@ -754,6 +758,7 @@ class UserProfileBuilder {
 class UserProfilePolicy {
 	{field} {static} +BASE_ROLE_REQUIRED : String
 	{field} {static} +BLACKLIST_SELF : String
+	{field} {static} +COMMANDER_ROLE_REQUIRED : String
 	{field} {static} +DISCORD_ID_MAX_LENGTH : int
 	{field} {static} +EMAIL_MAX_LENGTH : int
 	{field} {static} +NAME_MAX_LENGTH : int

@@ -125,12 +125,23 @@ profile decides who owns operatives and who commands briefings and reports.
   A blocked profile that the caller may not see has no `name`.
   A profile that is not public or deactivated answers `403` for all other callers.
 | `PUT /api/user-profile/+{id}+` | owner, `Judge`, `Admin`
-| Replace `name`, `publiclyVisible`, and `blacklist`, with `version` and `historyEntry`
+| Replace `name`, `publiclyVisible`, and `blacklist`, with `version` and `historyEntry`. The optional `commanderFactions`
+  (faction slugs) replaces the factions for which a commander runs missions and notes to operatives; only the owner and
+  `Admin` may send it, and only for a profile with the role `COMMANDER`
 | `DELETE /api/user-profile/+{id}+` | owner, `Judge`, `Admin`
 | Deactivate (soft delete); `204`, also for a profile that does not exist
 | `POST /api/user-profile/+{id}+/restore` | owner, `Judge`, `Admin` | Activate again
 | `PUT /api/user-profile/+{id}+/roles` | `Admin` | Set the `roles`, with `version` and `historyEntry`
 | `POST /api/user-profile/+{id}+/roles/reload` | `Judge`, `Admin` | Read the roles from Keycloak
+| `GET /api/user-profile/+{id}+/operatives?faction&page&size` | anonymous
+| The operatives that the profile owns in the faction (default faction if absent), ordered by name; retired ones are
+  not listed
+| `GET /api/user-profile/+{id}+/briefings?faction&includeDeleted&page&size` | login
+| The briefings for which the profile is the commander, in the faction, latest first; for the commander, `Judge`,
+  `Orga`, and `Admin`
+| `GET /api/user-profile/+{id}+/reports?faction&includeDeleted&page&size` | login
+| The reports for which the profile is the commander, in the faction, latest first; for the commander, `Judge`, `Orga`,
+  and `Admin`
 | `GET /api/user-profile/+{id}+/history?type&includeDeleted&page&size` | anonymous
 | History of a profile that the caller may see; the rules of the operative history apply, and the owner of the profile
   reads its `private` entries

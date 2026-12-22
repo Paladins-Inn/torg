@@ -24,9 +24,21 @@
 
     <ul class="nav nav-tabs mb-4" id="dcis-detail-tabs" role="tablist">
         <li class="nav-item" role="presentation">
-            <button class="nav-link active" id="dcis-tab-details" data-bs-toggle="tab" data-bs-target="#dcis-pane-details"
-                    type="button" role="tab" aria-controls="dcis-pane-details" aria-selected="true">${t.text("detail.tab.details")}</button>
+            <button class="nav-link${view.active("details") ? " active" : ""}" id="dcis-tab-details" data-bs-toggle="tab" data-bs-target="#dcis-pane-details"
+                    type="button" role="tab" aria-controls="dcis-pane-details" aria-selected="${view.active("details") ? "true" : "false"}">${t.text("detail.tab.details")}</button>
         </li>
+        @if(view.hasCommanderTab())
+        <li class="nav-item" role="presentation">
+            <button class="nav-link${view.active("commander") ? " active" : ""}" id="dcis-tab-commander" data-bs-toggle="tab" data-bs-target="#dcis-pane-commander"
+                    type="button" role="tab" aria-controls="dcis-pane-commander" aria-selected="${view.active("commander") ? "true" : "false"}">${t.text("detail.tab.commander")}</button>
+        </li>
+        @endif
+        @if(view.hasHandlerTab())
+        <li class="nav-item" role="presentation">
+            <button class="nav-link${view.active("handler") ? " active" : ""}" id="dcis-tab-handler" data-bs-toggle="tab" data-bs-target="#dcis-pane-handler"
+                    type="button" role="tab" aria-controls="dcis-pane-handler" aria-selected="${view.active("handler") ? "true" : "false"}">${t.text("detail.tab.handler")}</button>
+        </li>
+        @endif
         <li class="nav-item" role="presentation">
             <button class="nav-link" id="dcis-tab-history" data-bs-toggle="tab" data-bs-target="#dcis-pane-history"
                     type="button" role="tab" aria-controls="dcis-pane-history" aria-selected="false"
@@ -36,7 +48,7 @@
     </ul>
 
     <div class="tab-content">
-    <div class="tab-pane fade show active" id="dcis-pane-details" role="tabpanel" aria-labelledby="dcis-tab-details" tabindex="0">
+    <div class="tab-pane fade${view.active("details") ? " show active" : ""}" id="dcis-pane-details" role="tabpanel" aria-labelledby="dcis-tab-details" tabindex="0">
         <dl class="row dcis-facts">
             <dt class="col-sm-3">${t.text("userProfiles.name")}</dt><dd class="col-sm-9">${view.name()}</dd>
             <dt class="col-sm-3">${t.text("userProfiles.userName")}</dt><dd class="col-sm-9"><code>${view.userName()}</code></dd>
@@ -146,6 +158,58 @@
             </section>
         @endif
     </div>
+    @if(view.hasCommanderTab())
+    <div class="tab-pane fade${view.active("commander") ? " show active" : ""}" id="dcis-pane-commander" role="tabpanel" aria-labelledby="dcis-tab-commander" tabindex="0">
+        @if(view.commanderFactions() != null)
+        <section class="mb-4" aria-labelledby="dcis-commander-factions-heading">
+            <h2 class="h5" id="dcis-commander-factions-heading"><i class="bi bi-flag me-2" aria-hidden="true"></i>${t.text("userProfiles.commanderFactions.heading")}</h2>
+            @if(view.commanderFactions().editable())
+                <form method="post" action="${view.commanderFactions().url()}">
+                    @if(csrf != null)
+                        <input type="hidden" name="${csrf.parameterName()}" value="${csrf.token()}">
+                    @endif
+                    <input type="hidden" name="version" value="${view.commanderFactions().version()}">
+                    <fieldset class="mb-3" aria-describedby="dcis-commander-factions-hint">
+                        <legend class="visually-hidden">${t.text("userProfiles.commanderFactions.heading")}</legend>
+                        @for(var choice : view.commanderFactions().choices())
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="dcis-commander-faction-${choice.slug()}" name="factions"
+                                       value="${choice.slug()}" checked="${choice.checked()}">
+                                <label class="form-check-label" for="dcis-commander-faction-${choice.slug()}">${choice.name()}
+                                    <span class="${choice.cosm().cssClass()}">${choice.cosm().label()}</span></label>
+                            </div>
+                        @endfor
+                        <div class="form-text" id="dcis-commander-factions-hint">${t.text("userProfiles.commanderFactions.hint")}</div>
+                    </fieldset>
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>${t.text("userProfiles.commanderFactions.submit")}</button>
+                </form>
+            @elseif(view.commanderFactions().choices().isEmpty())
+                <p class="text-muted">${t.text("userProfiles.commanderFactions.none")}</p>
+            @else
+                <ul class="list-unstyled">
+                    @for(var choice : view.commanderFactions().choices())
+                        <li>${choice.name()} <span class="${choice.cosm().cssClass()}">${choice.cosm().label()}</span></li>
+                    @endfor
+                </ul>
+            @endif
+        </section>
+        @endif
+        <%-- Both sections load when the tab is shown (intersect), each into its own slot. --%>
+        <section class="mb-4" aria-labelledby="dcis-commander-briefings-heading">
+            <h2 class="h5" id="dcis-commander-briefings-heading"><i class="bi bi-megaphone me-2" aria-hidden="true"></i>${t.text("userProfiles.commander.briefings")}</h2>
+            <div id="dcis-commander-briefings-slot" aria-live="polite" hx-get="${view.briefingsUrl()}" hx-trigger="intersect once" hx-swap="innerHTML"></div>
+        </section>
+        <section class="mb-4" aria-labelledby="dcis-commander-reports-heading">
+            <h2 class="h5" id="dcis-commander-reports-heading"><i class="bi bi-file-earmark-text me-2" aria-hidden="true"></i>${t.text("userProfiles.commander.reports")}</h2>
+            <div id="dcis-commander-reports-slot" aria-live="polite" hx-get="${view.reportsUrl()}" hx-trigger="intersect once" hx-swap="innerHTML"></div>
+        </section>
+    </div>
+    @endif
+    @if(view.hasHandlerTab())
+    <div class="tab-pane fade${view.active("handler") ? " show active" : ""}" id="dcis-pane-handler" role="tabpanel" aria-labelledby="dcis-tab-handler" tabindex="0">
+        <div id="dcis-handler-slot" aria-live="polite" hx-get="${view.operativesUrl()}" hx-trigger="intersect once" hx-swap="innerHTML"></div>
+    </div>
+    @endif
     <div class="tab-pane fade" id="dcis-pane-history" role="tabpanel" aria-labelledby="dcis-tab-history" tabindex="0">
         <div id="dcis-history-slot" aria-live="polite"></div>
     </div>

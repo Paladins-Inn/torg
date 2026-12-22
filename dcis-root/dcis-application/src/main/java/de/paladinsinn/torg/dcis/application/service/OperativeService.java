@@ -107,6 +107,16 @@ public final class OperativeService implements OperativeQuery, OperativeCommand 
     }
 
     @Override
+    public Page<Operative> findByOwner(final String faction, final UUID owner, final PageRequest request) {
+        log.debug("Loading page of operatives of owner. faction={}, owner={}, page={}, size={}",
+                faction, owner, request.page(), request.size());
+        Page<Operative> result = persistence.findByOwner(faction, owner, request);
+        log.debug("Loaded page of operatives of owner. faction={}, owner={}, page={}/{}, total={}",
+                faction, owner, result.page(), result.totalPages(), result.totalElements());
+        return result;
+    }
+
+    @Override
     public Page<Operative> findAll(final PageRequest request) {
         log.debug("Loading page of operatives. page={}, size={}", request.page(), request.size());
         Page<Operative> result = persistence.findAll(request);

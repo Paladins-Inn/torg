@@ -313,6 +313,7 @@ class JpaOperativePersistenceAdapter {
 	{method} +findByIds ( ids : Collection ) : List
 	{method} +findByOwner ( owner : UUID ) : List
 	{method} +findByOwner ( owner : UUID , request : PageRequest ) : Page
+	{method} +findByOwner ( faction : String , owner : UUID , request : PageRequest ) : Page
 	{method} +pseudonymize ( operative : Operative , entry : HistoryEntry , pseudonymization : HistoryPseudonymization ) : Operative
 	{method} +save ( operative : Operative ) : Operative
 	{method} +save ( operative : Operative , entry : HistoryEntry ) : Operative
@@ -463,6 +464,7 @@ class OperativeEntityMapperImpl {
 
 interface OperativeRepository {
 	{method}  {abstract} +countByFactionSlugAndDeletedIsNull ( factionSlug : String ) : long
+	{method}  {abstract} +findByFactionSlugAndOwnerAndDeletedIsNull ( factionSlug : String , owner : UUID , pageable : Pageable ) : Page
 	{method}  {abstract} +findByOwner ( owner : UUID ) : List
 	{method}  {abstract} +findByOwner ( owner : UUID , pageable : Pageable ) : Page
 }
@@ -535,6 +537,7 @@ interface ReportRepository {
 
 class UserProfile {
 	{field} +blacklist : Set
+	{field} +commanderFactions : Set
 	{field} +discordId : String
 	{field} +email : String
 	{field} +issuer : String

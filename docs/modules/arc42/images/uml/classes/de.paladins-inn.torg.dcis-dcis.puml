@@ -1,6 +1,7 @@
 @startuml
 
 class ActivityListView {
+	{field} -id : String
 	{field} -includeDeleted : boolean
 	{field} -mayIncludeDeleted : boolean
 	{field} -t : MessageLocalizer
@@ -8,6 +9,7 @@ class ActivityListView {
 	{method} +csrf () : CsrfViewModel
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
+	{method} +id () : String
 	{method} +includeDeleted () : boolean
 	{method} +mayIncludeDeleted () : boolean
 	{method} +paging () : Paging
@@ -19,15 +21,15 @@ class ActivityListView {
 
 
 class ActivityPagesController {
-	{field} {static} -COMMANDER : String
-	{field} {static} -COMMANDER_PAGE : String
+	{field} {static} -COMMANDER_BRIEFINGS : String
+	{field} {static} -COMMANDER_REPORTS : String
 	{field} {static} -FRAGMENT : String
 	{field} {static} -OPERATIVE : String
 	{field} -activities : ActivityQuery
 	{field} -callers : OperativeCallerFactory
-	{method} +ofCommander ( id : UUID , includeDeleted : boolean , page : int , htmx : String , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+	{method} +ofCommanderBriefings ( id : UUID , includeDeleted : boolean , page : int , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
+	{method} +ofCommanderReports ( id : UUID , includeDeleted : boolean , page : int , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
 	{method} +ofOperative ( id : UUID , faction : String , includeDeleted : boolean , page : int , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
-	{method} +own ( authentication : Authentication , request : HttpServletRequest ) : String
 }
 
 
@@ -119,6 +121,13 @@ class ArticleView {
 	{method} +notice () : String
 	{method} +title () : String
 	{method} +toString () : String
+}
+
+
+class ArticleViewObservabilityAdapter {
+	{field} {static} +VIEW_COUNTER : String
+	{field} -registry : MeterRegistry
+	{method} +articleViewed ( slug : String ) : void
 }
 
 
@@ -260,6 +269,22 @@ class BriefingListView {
 }
 
 
+class BriefingPageDto {
+	{field} -page : int
+	{field} -size : int
+	{field} -totalElements : long
+	{field} -totalPages : int
+	{method} +content () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +page () : int
+	{method} +size () : int
+	{method} +toString () : String
+	{method} +totalElements () : long
+	{method} +totalPages () : int
+}
+
+
 class BriefingPagesController {
 	{field} {static} -CALENDAR_LIMIT : int
 	{field} {static} -DETAIL : String
@@ -314,6 +339,25 @@ class BriefingPagesExceptionHandler {
 }
 
 
+class BriefingSummaryDto {
+	{field} -date : OffsetDateTime
+	{field} -deletedAt : OffsetDateTime
+	{field} -faction : String
+	{field} -id : UUID
+	{field} -location : String
+	{field} -missionName : String
+	{method} +date () : OffsetDateTime
+	{method} +deletedAt () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +faction () : String
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +location () : String
+	{method} +missionName () : String
+	{method} +toString () : String
+}
+
+
 class BriefingTileView {
 	{field} -commander : String
 	{field} -commanderUrl : String
@@ -344,6 +388,7 @@ class BriefingViewMapper {
 	{field} -history : HistoryQuery
 	{field} -t : MessageLocalizer
 	{method} +activities ( frame : Frame , url : String , page : Page , deleted : boolean , mayIncludeDeleted : boolean ) : ActivityListView
+	{method} +activities ( frame : Frame , url : String , id : String , page : Page , deleted : boolean , mayIncludeDeleted : boolean ) : ActivityListView
 	{method} +briefingDetail ( frame : Frame , briefing : Briefing , missionName : String , team : List , mine : List , debrief : Optional , caller : OperativeCaller , errors : List ) : BriefingDetailView
 	{method} +briefingForm ( frame : Frame , briefing : Briefing , input : BriefingFormInput , missions : List , missionName : String , errors : List ) : BriefingFormView
 	{method} +briefingList ( frame : Frame , mine : boolean , deleted : boolean , caller : OperativeCaller , page : Page , missionNames : Map ) : BriefingListView
@@ -351,7 +396,6 @@ class BriefingViewMapper {
 	{method} +briefingRegistration ( frame : Frame , registration : RegistrationView , myOperatives : List , errors : List ) : BriefingDetailView
 	{method} +briefingTiles ( frame : Frame , briefings : List , missionNames : Map ) : List
 	{method} +calendar ( frame : Frame , month : YearMonth , today : LocalDate , briefings : List , missionNames : Map ) : CalendarView
-	{method} +commander ( frame : Frame , id : UUID , name : String , caller : OperativeCaller , activities : ActivityListView ) : CommanderView
 	{method}  {static} ~commanderLabel ( t : MessageLocalizer , commander : UUID , name : String ) : String
 	{method} +debriefDetail ( frame : Frame , debrief : Debrief , briefing : Briefing , missionName : String , operatives : Map , caller : OperativeCaller , errors : List ) : DebriefDetailView
 	{method} +debriefForm ( frame : Frame , briefing : Briefing , missionName : String , debrief : Debrief , input : DebriefFormInput , team : List , errors : List ) : DebriefFormView
@@ -433,25 +477,26 @@ class ClearanceDto {
 }
 
 
+class CommanderFactionsView {
+	{field} -editable : boolean
+	{field} -url : String
+	{field} -version : Integer
+	{method} +choices () : List
+	{method} +editable () : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+	{method} +url () : String
+	{method} +version () : Integer
+}
+
+
 class CommanderFilter {
 	{field} {static} ~CHUNK : int
 	{field} {static} -log : Logger
 	{field} -profiles : UserProfileQuery
 	{method} +commander ( value : String , caller : OperativeCaller ) : Optional
 	{method} +options ( selected : UserProfile , caller : OperativeCaller , all : String ) : List
-}
-
-
-class CommanderView {
-	{field} -name : String
-	{field} -own : boolean
-	{method} +activities () : ActivityListView
-	{method} +equals ( o : Object ) : boolean
-	{method} +frame () : Frame
-	{method} +hashCode () : int
-	{method} +name () : String
-	{method} +own () : boolean
-	{method} +toString () : String
 }
 
 
@@ -562,7 +607,7 @@ class DcisSecurityConfig {
 	{method} +dcisApiSecurityFilterChain ( http : HttpSecurity , decoders : ObjectProvider , converter : KeycloakGroupJwtAuthenticationConverter ) : SecurityFilterChain
 	{method} +dcisSecurityFilterChain ( http : HttpSecurity , registrations : ObjectProvider , mapper : UserProfileSyncAuthoritiesMapper ) : SecurityFilterChain
 	{method} +keycloakGroupAuthoritiesMapper ( groupClaim : String , roleGroupParent : String ) : KeycloakGroupAuthoritiesMapper
-	{method} +keycloakGroupJwtAuthenticationConverter ( groupClaim : String , roleGroupParent : String , profiles : ObjectProvider ) : KeycloakGroupJwtAuthenticationConverter
+	{method} +keycloakGroupJwtAuthenticationConverter ( mapper : KeycloakGroupAuthoritiesMapper , profiles : ObjectProvider ) : KeycloakGroupJwtAuthenticationConverter
 	{method} +operativeCallerFactory () : OperativeCallerFactory
 }
 
@@ -579,6 +624,7 @@ class DcisViewMapper {
 	{method} +error ( frame : Frame , title : String , text : String ) : ErrorView
 	{method} +form ( frame : Frame , operative : Operative , input : OperativeFormInput , caller : OperativeCaller , errors : List ) : FormView
 	{method} +frame ( request : HttpServletRequest , caller : OperativeCaller , faction : String ) : Frame
+	{method} +handlerOperatives ( frame : Frame , url : String , page : Page ) : OperativeTilesView
 	{method} +history ( request : HttpServletRequest , operative : Operative , caller : OperativeCaller , filter : HistoryType , includeDeleted : boolean , entries : Page , addTypes : Set , data : String , errors : List ) : HistoryView
 	{method} +history ( request : HttpServletRequest , url : String , caller : OperativeCaller , filter : HistoryType , includeDeleted : boolean , entries : Page , addTypes : Set , data : String , errors : List ) : HistoryView
 	{method}  {static} -historyUrl ( url : String , filter : HistoryType , includeDeleted : boolean , page : int ) : String
@@ -587,6 +633,7 @@ class DcisViewMapper {
 	{method} -pageUrl ( frame : Frame , filter : OperativeFilter , page : int ) : String
 	{method} -status ( operative : Operative ) : String
 	{method}  {static} -stored ( operative : Operative ) : OperativeFormInput
+	{method} -tile ( frame : Frame , operative : Operative ) : Tile
 	{method} -typeLabel ( type : HistoryType ) : String
 	{method} -xp ( operative : Operative ) : String
 }
@@ -841,6 +888,20 @@ class FactionApiMapperImpl {
 	{method} +toDetail ( faction : Faction , t : MessageLocalizer ) : FactionDetailDto
 	{method} +toPage ( page : Page , t : MessageLocalizer ) : FactionPageDto
 	{method} +toSummary ( faction : Faction , t : MessageLocalizer ) : FactionSummaryDto
+}
+
+
+class FactionChoice {
+	{field} -checked : boolean
+	{field} -name : String
+	{field} -slug : String
+	{method} +checked () : boolean
+	{method} +cosm () : CosmBadge
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +name () : String
+	{method} +slug () : String
+	{method} +toString () : String
 }
 
 
@@ -1115,6 +1176,7 @@ class FactionViewMapper {
 	{field} {static} +PAGE_SIZE : int
 	{field} -history : HistoryQuery
 	{field} -t : MessageLocalizer
+	{method} +commanderFactions ( all : List , chosen : Set , editable : boolean , url : String , version : Integer ) : CommanderFactionsView
 	{method} -cosm ( faction : Faction ) : CosmBadge
 	{method} -cosmOptions ( selected : String ) : List
 	{method} +detail ( frame : Frame , faction : Faction , caller : OperativeCaller ) : FactionDetailView
@@ -1227,13 +1289,13 @@ class FormView {
 
 class Frame {
 	{field} {static} +BRIEFINGS : String
-	{field} {static} +COMMANDER : String
 	{field} {static} +DEBRIEFS : String
 	{field} {static} +FACTIONS : String
 	{field} {static} +MISSIONS : String
 	{field} {static} +NOTES_TO_OPERATIVES : String
 	{field} {static} +OPERATIVES : String
 	{field} {static} +REPORTS : String
+	{field} {static} +USER_PROFILES : String
 	{field} -ctx : String
 	{field} -currentUrl : String
 	{field} -faction : String
@@ -1263,11 +1325,24 @@ class Frame {
 	{method} +newUrl () : String
 	{method} +operativeUrl ( id : Object ) : String
 	{method} +privileged () : boolean
+	{method} +profileBriefingsUrl ( profile : UUID ) : String
+	{method} +profileOperativesUrl ( profile : UUID ) : String
+	{method} +profileReportsUrl ( profile : UUID ) : String
 	{method} +signedIn () : boolean
 	{method} +t () : MessageLocalizer
 	{method} +toString () : String
 	{method} +url ( path : String ) : String
 	{method} +userName () : String
+}
+
+
+class HandlerPagesController {
+	{field} {static} -FRAGMENT : String
+	{field} {static} -HANDLER : String
+	{field} -callers : OperativeCallerFactory
+	{field} -operatives : OperativeQuery
+	{field} -profiles : UserProfileQuery
+	{method} +ofHandler ( id : UUID , page : int , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
 }
 
 
@@ -2127,6 +2202,17 @@ class OperativeSummaryDto {
 }
 
 
+class OperativeTilesView {
+	{field} -t : MessageLocalizer
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +paging () : Paging
+	{method} +t () : MessageLocalizer
+	{method} +tiles () : List
+	{method} +toString () : String
+}
+
+
 class OperativeWriteDto {
 	{field} -cosm : String
 	{field} -description : String
@@ -2172,6 +2258,7 @@ class Paging {
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
 	{method} +nextUrl () : String
+	{method}  {static} +of ( page : Page , urlOf : IntFunction ) : Paging
 	{method} +page () : int
 	{method} +pages () : int
 	{method} +previousUrl () : String
@@ -2390,6 +2477,22 @@ class ReportListView {
 }
 
 
+class ReportPageDto {
+	{field} -page : int
+	{field} -size : int
+	{field} -totalElements : long
+	{field} -totalPages : int
+	{method} +content () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +page () : int
+	{method} +size () : int
+	{method} +toString () : String
+	{method} +totalElements () : long
+	{method} +totalPages () : int
+}
+
+
 class ReportPagesController {
 	{field} {static} -DETAIL : String
 	{field} {static} ~LIST : String
@@ -2463,6 +2566,25 @@ class ReportRegistrationView {
 	{method} +other () : List
 	{method} +registerable () : List
 	{method} +teamUrl () : String
+	{method} +toString () : String
+}
+
+
+class ReportSummaryDto {
+	{field} -date : OffsetDateTime
+	{field} -deletedAt : OffsetDateTime
+	{field} -faction : String
+	{field} -id : UUID
+	{field} -name : String
+	{field} -success : String
+	{method} +date () : OffsetDateTime
+	{method} +deletedAt () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +faction () : String
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +name () : String
+	{method} +success () : String
 	{method} +toString () : String
 }
 
@@ -2650,6 +2772,37 @@ class UnconfiguredRoleAdapter {
 }
 
 
+class UserProfileActivitiesApiController {
+	{field} -activities : ActivityQuery
+	{field} -callers : OperativeCallerFactory
+	{field} -operatives : OperativeQuery
+	{field} -profiles : UserProfileQuery
+	{field} -t : MessageLocalizer
+	{method} +briefings ( id : UUID , faction : String , includeDeleted : boolean , page : int , size : int , authentication : Authentication ) : BriefingPageDto
+	{method} +operatives ( id : UUID , faction : String , page : int , size : int , authentication : Authentication , request : HttpServletRequest ) : OperativePageDto
+	{method}  {static} -pageRequest ( page : int , size : int ) : PageRequest
+	{method} +reports ( id : UUID , faction : String , includeDeleted : boolean , page : int , size : int , authentication : Authentication ) : ReportPageDto
+}
+
+
+interface UserProfileActivityApiMapper {
+	{method}  {abstract} +toBriefing ( activity : Activity ) : BriefingSummaryDto
+	{method}  {abstract} +toBriefingPage ( page : Page ) : BriefingPageDto
+	{method}  {abstract} +toReport ( activity : Activity ) : ReportSummaryDto
+	{method}  {abstract} +toReportPage ( page : Page ) : ReportPageDto
+}
+
+
+class UserProfileActivityApiMapperImpl {
+	{method} #activityListToBriefingSummaryDtoList ( list : List ) : List
+	{method} #activityListToReportSummaryDtoList ( list : List ) : List
+	{method} +toBriefing ( activity : Activity ) : BriefingSummaryDto
+	{method} +toBriefingPage ( page : Page ) : BriefingPageDto
+	{method} +toReport ( activity : Activity ) : ReportSummaryDto
+	{method} +toReportPage ( page : Page ) : ReportPageDto
+}
+
+
 class UserProfileApiController {
 	{field} {static} +BASE : String
 	{field} -callers : OperativeCallerFactory
@@ -2698,12 +2851,13 @@ class UserProfileConfiguration {
 	{method} +bearerTokenProfileResolver ( profiles : UserProfileService ) : BearerTokenProfileResolver
 	{method} +identityProviderRolePort ( properties : KeycloakAdminProperties , roleGroupParent : String , dcisClock : Clock ) : IdentityProviderRolePort
 	{method} +userProfilePersistenceAdapter ( repository : UserProfileRepository , mapper : UserProfileEntityMapper , history : HistoryPersistencePort ) : JpaUserProfilePersistenceAdapter
-	{method} +userProfileService ( persistence : UserProfilePersistencePort , identityProvider : IdentityProviderRolePort , history : HistoryService , dcisClock : Clock ) : UserProfileService
+	{method} +userProfileService ( persistence : UserProfilePersistencePort , identityProvider : IdentityProviderRolePort , history : HistoryService , dcisClock : Clock , catalog : CatalogReferencePort ) : UserProfileService
 	{method} +userProfileSyncAuthoritiesMapper ( groups : KeycloakGroupAuthoritiesMapper , profiles : UserProfileService , userNameAttribute : String ) : UserProfileSyncAuthoritiesMapper
 }
 
 
 class UserProfileDetailDto {
+	{field} -commanderFactions : List
 	{field} -created : OffsetDateTime
 	{field} -deleted : boolean
 	{field} -deletedAt : OffsetDateTime
@@ -2719,6 +2873,7 @@ class UserProfileDetailDto {
 	{field} -userName : String
 	{field} -version : Integer
 	{method} +blacklist () : List
+	{method} +commanderFactions () : List
 	{method} +created () : OffsetDateTime
 	{method} +deleted () : boolean
 	{method} +deletedAt () : OffsetDateTime
@@ -2740,7 +2895,12 @@ class UserProfileDetailDto {
 
 
 class UserProfileDetailView {
+	{field} {static} +TAB_COMMANDER : String
+	{field} {static} +TAB_DETAILS : String
+	{field} {static} +TAB_HANDLER : String
+	{field} -activeTab : String
 	{field} -blacklist : List
+	{field} -briefingsUrl : String
 	{field} -canManage : boolean
 	{field} -canReloadRoles : boolean
 	{field} -created : String
@@ -2755,8 +2915,10 @@ class UserProfileDetailView {
 	{field} -issuer : String
 	{field} -modified : String
 	{field} -name : String
+	{field} -operativesUrl : String
 	{field} -publiclyVisible : boolean
 	{field} -reloadUrl : String
+	{field} -reportsUrl : String
 	{field} -restoreUrl : String
 	{field} -roleHistory : String
 	{field} -roles : List
@@ -2765,9 +2927,13 @@ class UserProfileDetailView {
 	{field} -subject : String
 	{field} -userName : String
 	{field} -version : Integer
+	{method} +active ( tab : String ) : boolean
+	{method} +activeTab () : String
 	{method} +blacklist () : List
+	{method} +briefingsUrl () : String
 	{method} +canManage () : boolean
 	{method} +canReloadRoles () : boolean
+	{method} +commanderFactions () : CommanderFactionsView
 	{method} +created () : String
 	{method} +deleteUrl () : String
 	{method} +deleted () : String
@@ -2777,14 +2943,18 @@ class UserProfileDetailView {
 	{method} +equals ( o : Object ) : boolean
 	{method} +errors () : List
 	{method} +frame () : Frame
+	{method} +hasCommanderTab () : boolean
+	{method} +hasHandlerTab () : boolean
 	{method} +hashCode () : int
 	{method} +historyUrl () : String
 	{method} +id () : String
 	{method} +issuer () : String
 	{method} +modified () : String
 	{method} +name () : String
+	{method} +operativesUrl () : String
 	{method} +publiclyVisible () : boolean
 	{method} +reloadUrl () : String
+	{method} +reportsUrl () : String
 	{method} +restoreUrl () : String
 	{method} +roleChoices () : List
 	{method} +roleHistory () : String
@@ -2916,6 +3086,7 @@ class UserProfilePageDto {
 
 class UserProfilePagesController {
 	{field} {static} ~BY_ID : String
+	{field} {static} -FACTION_CHOICES : int
 	{field} {static} ~LIST : String
 	{field} {static} -VIEW_DETAIL : String
 	{field} {static} -VIEW_FORM : String
@@ -2923,11 +3094,13 @@ class UserProfilePagesController {
 	{field} {static} -VIEW_RESULTS : String
 	{field} -callers : OperativeCallerFactory
 	{field} -command : UserProfileCommand
+	{field} -factionQuery : FactionQuery
 	{field} -query : UserProfileQuery
+	{method} +changeCommanderFactions ( id : UUID , factions : List , version : Integer , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 	{method} +changeRoles ( id : UUID , roles : List , version : Integer , historyEntry : String , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 	{method} +delete ( id : UUID , authentication : Authentication , request : HttpServletRequest ) : String
-	{method} +detail ( id : UUID , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
-	{method} -detailView ( profile : UserProfile , caller : OperativeCaller , request : HttpServletRequest , roleInput : Set , roleHistory : String , errors : List ) : Object
+	{method} +detail ( id : UUID , tab : String , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
+	{method} -detailView ( profile : UserProfile , caller : OperativeCaller , request : HttpServletRequest , roleInput : Set , roleHistory : String , tab : String , errors : List ) : Object
 	{method} +edit ( id : UUID , input : UserProfileFormInput , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 	{method} +editForm ( id : UUID , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
 	{method} -frame ( request : HttpServletRequest , caller : OperativeCaller ) : Frame
@@ -3010,7 +3183,7 @@ class UserProfileViewMapper {
 	{field} {static} +PAGE_SIZE : int
 	{field} -history : HistoryQuery
 	{field} -t : MessageLocalizer
-	{method} +detail ( frame : Frame , profile : UserProfile , blacklisted : List , caller : OperativeCaller , roleInput : Set , roleHistory : String , errors : List ) : UserProfileDetailView
+	{method} +detail ( frame : Frame , profile : UserProfile , blacklisted : List , caller : OperativeCaller , roleInput : Set , roleHistory : String , tab : String , commanderFactions : CommanderFactionsView , errors : List ) : UserProfileDetailView
 	{method} +error ( frame : Frame , title : String , text : String ) : ErrorView
 	{method} +errors ( invalid : InvalidDataException ) : List
 	{method} +form ( frame : Frame , profile : UserProfile , candidates : List , input : UserProfileFormInput , errors : List ) : UserProfileFormView
@@ -3026,11 +3199,13 @@ class UserProfileViewMapper {
 
 class UserProfileWriteDto {
 	{field} -blacklist : List
+	{field} -commanderFactions : List
 	{field} -historyEntry : String
 	{field} -name : String
 	{field} -publiclyVisible : Boolean
 	{field} -version : Integer
 	{method} +blacklist () : List
+	{method} +commanderFactions () : List
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
 	{method} +historyEntry () : String
@@ -3075,6 +3250,7 @@ BriefingFormView *--  Frame : frame
 BriefingListView "1" o-- "0..*"  BriefingTileView : tiles
 BriefingListView *--  Frame : frame
 BriefingListView *--  Paging : paging
+BriefingPageDto "1" o-- "0..*"  BriefingSummaryDto : content
 BriefingPagesController *--  BriefingViewMapper : mapper
 BriefingPagesController *--  DcisViewMapper : views
 BriefingPagesController *--  FactionSelection : selection
@@ -3087,8 +3263,7 @@ BriefingViewMapper *--  TileViewMapper : tiles
 CalendarView "1" o-- "0..*"  Week : weeks
 CalendarView *--  Frame : frame
 CatalogReferenceApiController *--  Factions : factions
-CommanderView *--  ActivityListView : activities
-CommanderView *--  Frame : frame
+CommanderFactionsView "1" o-- "0..*"  FactionChoice : choices
 DataObjectHistoryPagesController *--  DcisViewMapper : views
 Day "1" o-- "0..*"  Link : entries
 DcisViewMapper *--  Factions : factions
@@ -3108,6 +3283,7 @@ DetailView *--  Frame : frame
 ErrorView *--  Frame : frame
 FactionApiController *--  FactionApiMapper : mapper
 FactionApiMapperImpl ..|>  FactionApiMapper
+FactionChoice *--  CosmBadge : cosm
 FactionDetailView *--  CosmBadge : cosm
 FactionDetailView *--  Frame : frame
 FactionFormView "1" o-- "0..*"  Option : cosms
@@ -3133,6 +3309,8 @@ Frame "1" o-- "0..*"  Option : keptParams
 Frame "1" o-- "0..*"  Option : languages
 Frame *--  Brand : brand
 Frame *--  CsrfViewModel : csrf
+HandlerPagesController *--  DcisViewMapper : views
+HandlerPagesController *--  FactionSelection : selection
 HistoryApiMapperImpl ..|>  HistoryApiMapper
 HistoryPageDto "1" o-- "0..*"  HistoryEntryDto : content
 HistoryView "1" o-- "0..*"  HistoryRow : rows
@@ -3186,6 +3364,8 @@ OperativePagesExceptionHandler *--  DcisViewMapper : views
 OperativePagesExceptionHandler *--  FactionSelection : selection
 OperativeSummaryDto *--  ClearanceDto : clearance
 OperativeSummaryDto *--  CosmDto : cosm
+OperativeTilesView "1" o-- "0..*"  Tile : tiles
+OperativeTilesView *--  Paging : paging
 ParticipantView *--  CosmBadge : cosm
 PersistedCatalogReferenceAdapter *--  CatalogProperties : properties
 RejectedFormException *--  Reason : reason
@@ -3201,6 +3381,7 @@ ReportFormView *--  Frame : frame
 ReportListView "1" o-- "0..*"  Option : commanders
 ReportListView "1" o-- "0..*"  ReportEntry : tiles
 ReportListView *--  Frame : frame
+ReportPageDto "1" o-- "0..*"  ReportSummaryDto : content
 ReportPagesController *--  CommanderFilter : commanders
 ReportPagesController *--  DcisViewMapper : views
 ReportPagesController *--  FactionSelection : selection
@@ -3218,10 +3399,15 @@ TeamMember *--  ParticipantView : tile
 TeamMemberView "1" o-- "0..*"  Option : successes
 TeamMemberView *--  ParticipantView : tile
 Tile *--  CosmBadge : cosm
+UserProfileActivitiesApiController *--  Factions : factions
+UserProfileActivitiesApiController *--  OperativeApiMapper : operativeMapper
+UserProfileActivitiesApiController *--  UserProfileActivityApiMapper : mapper
+UserProfileActivityApiMapperImpl ..|>  UserProfileActivityApiMapper
 UserProfileApiController *--  UserProfileApiMapper : mapper
 UserProfileApiMapperImpl ..|>  UserProfileApiMapper
 UserProfileDetailDto "1" o-- "0..*"  BlacklistedProfileDto : blacklist
 UserProfileDetailView "1" o-- "0..*"  Option : roleChoices
+UserProfileDetailView *--  CommanderFactionsView : commanderFactions
 UserProfileDetailView *--  Frame : frame
 UserProfileFormView "1" o-- "0..*"  Option : blacklist
 UserProfileFormView *--  Frame : frame
@@ -3233,6 +3419,7 @@ UserProfileListView *--  Frame : frame
 UserProfilePageDto "1" o-- "0..*"  UserProfileSummaryDto : content
 UserProfilePagesController *--  DcisViewMapper : views
 UserProfilePagesController *--  FactionSelection : selection
+UserProfilePagesController *--  FactionViewMapper : factionViews
 UserProfilePagesController *--  UserProfileViewMapper : profiles
 UserProfilePagesExceptionHandler *--  DcisViewMapper : views
 UserProfilePagesExceptionHandler *--  FactionSelection : selection

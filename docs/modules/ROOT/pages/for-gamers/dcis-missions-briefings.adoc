@@ -9,8 +9,9 @@ xref:for-gamers/dcis-operatives.adoc[Operatives in the DCIS].
 
 == Navigation
 
-The sidebar has an entry for each area: *Missions*, *Briefings*, *Debriefs*, *Reports*, *Notes to Operatives*, and
-*Commanders*. Everybody sees the missions. The other areas need a login. *Commanders* leads to your own commander page.
+The sidebar has an entry for each area: *Missions*, *Briefings*, *Debriefs*, *Reports*, and *Notes to Operatives*. An
+area with only one page links directly to it. Everybody sees the missions. The other areas need a login. Your
+briefings and reports as a commander are on the tab *Commander* of your user profile.
 
 == Missions
 
@@ -64,9 +65,10 @@ deleted entry is open to managers only.
 
 * The operative page has the tab *Personnel file*. It lists the briefings and the reports of the operative as tiles without
   an image, newest first. A badge names the type, *Briefing* or *Report*.
-* The commander page (`/commander/<profile id>`) lists the briefings and reports of a commander in the same way and
-  shows the name of the user profile of the commander. `/commander` opens your own page. You see your own page;
-  managers see every page. *Include deleted* lists your deleted entries with a *Restore* button.
+* The tab *Commander* of a user profile has two sections, *Briefings* and *Reports*. Each lists the entries of the
+  commander in the selected faction as tiles, newest first. Open your own profile with *My Profile*. You see the tab on
+  your own profile; managers see it on every profile with the role `COMMANDER`. *Include deleted* lists your deleted
+  entries with a *Restore* button.
 
 == History
 

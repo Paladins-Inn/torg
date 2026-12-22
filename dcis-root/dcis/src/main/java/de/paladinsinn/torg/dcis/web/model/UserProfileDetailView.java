@@ -37,6 +37,11 @@ import java.util.List;
  * @param rolesUrl        the target of the role form.
  * @param reloadUrl       the target of the role reload.
  * @param historyUrl      the history fragment of the History tab (ADR-053).
+ * @param briefingsUrl    the fragment with the briefings of the Commander tab; {@code null} if the tab is hidden.
+ * @param reportsUrl      the fragment with the reports of the Commander tab; {@code null} if the tab is hidden.
+ * @param operativesUrl   the fragment with the operatives of the Handler tab; {@code null} if the tab is hidden.
+ * @param activeTab       the tab shown first: {@code details}, {@code commander}, or {@code handler}.
+ * @param commanderFactions the commander factions of the Commander tab; {@code null} if the tab is hidden.
  * @param errors          the errors of the role form.
  */
 public record UserProfileDetailView(
@@ -66,6 +71,39 @@ public record UserProfileDetailView(
         String rolesUrl,
         String reloadUrl,
         String historyUrl,
+        String briefingsUrl,
+        String reportsUrl,
+        String operativesUrl,
+        String activeTab,
+        CommanderFactionsView commanderFactions,
         List<String> errors
 ) {
+    /** The tab with the facts of the profile. */
+    public static final String TAB_DETAILS = "details";
+    /** The tab with the briefings and reports of a commander. */
+    public static final String TAB_COMMANDER = "commander";
+    /** The tab with the operatives of a handler. */
+    public static final String TAB_HANDLER = "handler";
+
+    /**
+     * @return {@code true} if the Commander tab is shown.
+     */
+    public boolean hasCommanderTab() {
+        return briefingsUrl != null;
+    }
+
+    /**
+     * @return {@code true} if the Handler tab is shown.
+     */
+    public boolean hasHandlerTab() {
+        return operativesUrl != null;
+    }
+
+    /**
+     * @param tab a tab name.
+     * @return {@code true} if the tab is the one shown first.
+     */
+    public boolean active(final String tab) {
+        return tab.equals(activeTab);
+    }
 }

@@ -16,6 +16,8 @@ import java.util.UUID;
  * @param name            the new name.
  * @param publiclyVisible whether everyone may see the profile; {@code null} counts as {@code false}.
  * @param blacklist       the ids of the blocked profiles; {@code null} clears the blacklist.
+ * @param commanderFactions the slugs of the factions for which a commander runs missions and notes to operatives;
+ *                       {@code null} keeps the stored ones. Only the owner and an admin change them.
  * @param historyEntry    the text of the history entry of the change; absent or blank for the default text (ADR-053).
  */
 public record UserProfileWriteDto(
@@ -23,6 +25,7 @@ public record UserProfileWriteDto(
         String name,
         Boolean publiclyVisible,
         List<UUID> blacklist,
+        List<String> commanderFactions,
         String historyEntry
 ) {
 }

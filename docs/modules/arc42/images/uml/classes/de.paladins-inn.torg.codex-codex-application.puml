@@ -946,7 +946,7 @@ class EditorialCatalogService {
 	{method} -stored ( area : CatalogArea , saved : CatalogEntry ) : CatalogEntry
 	{method} +update ( area : String , id : UUID , expectedRevision : long , change : Change ) : Record
 	{method} +validate ( area : String , record : UUID , change : Change ) : void
-	{method} +withTags ( entryTags : EditorialTags ) : EditorialCatalogService
+	{method} +withTags ( tags : EditorialTags ) : EditorialCatalogService
 }
 
 
@@ -2423,6 +2423,7 @@ EditorialCatalogException "1" o-- "0..*"  Issue : issues
 EditorialCatalogException *--  Reason : reason
 EditorialCatalogService *--  EditorialActorPort : actors
 EditorialCatalogService *--  EditorialCatalogWritePort : writer
+EditorialCatalogService *--  EditorialMarkupValidator : markupValidator
 EditorialCatalogService *--  EditorialPermissionsPort : permissions
 EditorialCatalogService *--  EditorialPublicationRegistry : registry
 EditorialCatalogService *--  EditorialReferenceLookup : references

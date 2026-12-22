@@ -18,6 +18,7 @@ import java.util.Collections;
 import java.util.EnumSet;
 import java.util.LinkedHashSet;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.UUID;
 
 /**
@@ -68,6 +69,11 @@ public final class UserProfile {
     private final Set<UserRole> roles;
     /** The ids of the profiles that the user does not want to share a gaming session with. */
     private final Set<UUID> blacklist;
+    /**
+     * The slugs of the factions (tenants, ADR-043) for which a commander wants to run missions and notes to
+     * operatives; empty by default.
+     */
+    private final Set<String> commanderFactions;
 
     /**
      * Creates the profile of a user at their first login.
@@ -100,6 +106,7 @@ public final class UserProfile {
                 .publiclyVisible(false)
                 .roles(withBase(roles))
                 .blacklist(Set.of())
+                .commanderFactions(Set.of())
                 .created(now)
                 .modified(now)
                 .build();
@@ -117,6 +124,14 @@ public final class UserProfile {
      */
     public Set<UUID> getBlacklist() {
         return blacklist == null ? Set.of() : Collections.unmodifiableSet(new LinkedHashSet<>(blacklist));
+    }
+
+    /**
+     * @return the slugs of the factions for which the commander runs missions and notes to operatives, sorted; never
+     *         {@code null}.
+     */
+    public Set<String> getCommanderFactions() {
+        return commanderFactions == null ? Set.of() : Collections.unmodifiableSet(new TreeSet<>(commanderFactions));
     }
 
     /**
@@ -142,6 +157,20 @@ public final class UserProfile {
                 .name(name == null ? null : name.strip())
                 .publiclyVisible(publiclyVisible)
                 .blacklist(blacklist == null ? Set.of() : Set.copyOf(blacklist))
+                .modified(OffsetDateTime.now(clock))
+                .build();
+    }
+
+    /**
+     * Changes the factions for which a commander runs missions and notes to operatives; roles and all other data stay.
+     *
+     * @param factionSlugs the slugs of the factions.
+     * @param clock        the clock to read the time of the change from.
+     * @return the changed copy of this profile.
+     */
+    public UserProfile withCommanderFactions(final Set<String> factionSlugs, final Clock clock) {
+        return toBuilder()
+                .commanderFactions(factionSlugs == null ? Set.of() : Set.copyOf(factionSlugs))
                 .modified(OffsetDateTime.now(clock))
                 .build();
     }

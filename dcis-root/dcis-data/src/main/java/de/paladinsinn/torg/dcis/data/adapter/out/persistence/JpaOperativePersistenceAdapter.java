@@ -64,6 +64,13 @@ public class JpaOperativePersistenceAdapter implements OperativePersistencePort 
     }
 
     @Override
+    public Page<Operative> findByOwner(final String faction, final UUID owner, final PageRequest request) {
+        Pageable pageable = org.springframework.data.domain.PageRequest.of(
+                request.page(), request.size(), Sort.by("name").and(Sort.by("id")));
+        return toPage(repository.findByFactionSlugAndOwnerAndDeletedIsNull(faction, owner, pageable), request);
+    }
+
+    @Override
     public Page<Operative> findAll(final PageRequest request) {
         return toPage(repository.findAll(toPageable(request)), request);
     }

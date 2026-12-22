@@ -287,4 +287,53 @@ class ActivityServiceTest {
         return new OperativeBriefing(id, UUID.randomUUID(), "SYN Mission", ALPHA, date, "SYN location",
                 ParticipationStatus.CONFIRMED, false, null, null);
     }
+
+    @Test
+    void theBriefingsOfACommanderAreListedAloneWithTheirMissionName() {
+        Mission mission = Mission.builder().id(UUID.randomUUID()).name("SYN Mission").build();
+        Briefing named = Briefing.builder().id(UUID.randomUUID()).mission(mission.getId()).faction(ALPHA)
+                .commander(COMMANDER_ID).date(NOW).location("SYN location").build();
+        Briefing orphan = Briefing.builder().id(UUID.randomUUID()).mission(UUID.randomUUID()).faction(ALPHA)
+                .commander(COMMANDER_ID).date(EARLIER).deleted(NOW).build();
+        when(briefings.search(eq(ALPHA), any(), eq(FIRST_CHUNK), eq(COMMANDER)))
+                .thenReturn(new Page<>(List.of(orphan, named), 0, CHUNK, 2));
+        when(missions.findByIds(any())).thenReturn(List.of(mission));
+
+        Page<Activity> result = service.briefingsOfCommander(ALPHA, COMMANDER_ID, true, new PageRequest(0, 10),
+                COMMANDER);
+
+        assertThat(result.content()).extracting(Activity::type, Activity::id, Activity::name, Activity::deleted)
+                .containsExactly(tuple(ActivityType.BRIEFING, named.getId(), "SYN Mission", null),
+                        tuple(ActivityType.BRIEFING, orphan.getId(), null, NOW));
+        verifyNoInteractions(reports);
+    }
+
+    @Test
+    void theReportsOfACommanderAreListedAlone() {
+        Report report = Report.builder().id(UUID.randomUUID()).name("SYN Report").commander(COMMANDER_ID)
+                .faction(ALPHA).date(LATER).success(ReportSuccess.GOOD).build();
+        Report draft = Report.builder().id(UUID.randomUUID()).name("SYN Draft").commander(COMMANDER_ID)
+                .faction(ALPHA).build();
+        when(reports.search(eq(ALPHA), any(), eq(FIRST_CHUNK), eq(COMMANDER)))
+                .thenReturn(new Page<>(List.of(draft, report), 0, CHUNK, 2));
+
+        Page<Activity> result = service.reportsOfCommander(ALPHA, COMMANDER_ID, false, new PageRequest(0, 10),
+                COMMANDER);
+
+        assertThat(result.content()).extracting(Activity::type, Activity::id, Activity::success)
+                .containsExactly(tuple(ActivityType.REPORT, report.getId(), "GOOD"),
+                        tuple(ActivityType.REPORT, draft.getId(), null));
+        verifyNoInteractions(briefings);
+    }
+
+    @Test
+    void anonymousCallersListNoBriefingsAndNoReportsOfACommander() {
+        PageRequest request = new PageRequest(0, 10);
+
+        assertThatThrownBy(() -> service.briefingsOfCommander(ALPHA, COMMANDER_ID, false, request, ANONYMOUS))
+                .isInstanceOf(OperativeAccessDeniedException.class);
+        assertThatThrownBy(() -> service.reportsOfCommander(ALPHA, COMMANDER_ID, false, request, ANONYMOUS))
+                .isInstanceOf(OperativeAccessDeniedException.class);
+        verifyNoInteractions(briefings, reports);
+    }
 }

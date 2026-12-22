@@ -25,7 +25,10 @@ The sidebar has the section **User Profiles** with two entries:
 * **My Profile** opens your own profile at `https://<dcis-host>/user-profile/me`.
 * **List User Profiles** opens the list at `https://<dcis-host>/user-profile`.
 
-The details page of a profile has two tabs: **Details** and **History**.
+The details page of a profile has up to four tabs: **Details**, **Commander**, **Handler**, and **History**.
+The **Handler** tab lists the operatives that the profile owns in the selected faction, as tiles like the operative
+list. The **Commander** tab shows the briefings and the reports of a commander in two sections. The owner of the
+profile and the managers see it, and only if the profile has the role `COMMANDER`.
 The **History** tab lists the changes of the profile. The DCIS writes its own entries in English, whatever the
 language of the UI.
 
@@ -39,6 +42,13 @@ roles, the change takes effect at your next login. Log out and log in again to u
 
 The REST API uses only the roles of your access token. A request with a new token that carries other roles updates
 your profile as well. The REST API never changes your roles at the single sign-on.
+
+== Factions for Missions and Notes to Operatives
+
+If you have the role `COMMANDER`, the tab **Commander** of your profile starts with the box **Factions for missions and
+notes to operatives**. Check the factions for which you want to run missions and notes to operatives, and click
+**Save factions**. Other users see the chosen factions as a list. Only you and the admins change the choice. The change
+appears in the history of your profile.
 
 == Editing Your Profile
 

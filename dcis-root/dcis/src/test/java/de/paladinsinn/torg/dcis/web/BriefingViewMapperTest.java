@@ -35,7 +35,6 @@ import de.paladinsinn.torg.dcis.web.model.BriefingFormView;
 import de.paladinsinn.torg.dcis.web.model.BriefingListView;
 import de.paladinsinn.torg.dcis.web.model.BriefingTileView;
 import de.paladinsinn.torg.dcis.web.model.CalendarView;
-import de.paladinsinn.torg.dcis.web.model.CommanderView;
 import de.paladinsinn.torg.dcis.web.model.DebriefDetailView;
 import de.paladinsinn.torg.dcis.web.model.DebriefFormInput;
 import de.paladinsinn.torg.dcis.web.model.DebriefFormView;
@@ -420,7 +419,7 @@ class BriefingViewMapperTest {
         assertThat(view.date()).isEqualTo(t.date(START));
         assertThat(view.location()).isEqualTo("Invented Place");
         assertThat(view.commander()).isEqualTo("cmd");
-        assertThat(view.commanderUrl()).isEqualTo("/ctx/commander/" + CMD);
+        assertThat(view.commanderUrl()).isEqualTo("/ctx/user-profile/" + CMD + "?tab=commander");
         assertThat(view.deleted()).isFalse();
         assertThat(view.canEdit()).isTrue();
         assertThat(view.url()).isEqualTo("/ctx/briefings/" + BRIEFING_ID);
@@ -497,7 +496,7 @@ class BriefingViewMapperTest {
         BriefingDetailView unnamed = mapper.briefingDetail(frame, briefing().commanderName(null).build(), "M",
                 List.of(), List.of(), Optional.empty(), ANONYMOUS, List.of());
         assertThat(unnamed.commander()).isEqualTo(t.text("operative.none"));
-        assertThat(unnamed.commanderUrl()).isEqualTo("/ctx/commander/" + CMD);
+        assertThat(unnamed.commanderUrl()).isEqualTo("/ctx/user-profile/" + CMD + "?tab=commander");
     }
 
     @Test
@@ -831,21 +830,11 @@ class BriefingViewMapperTest {
     }
 
     @Test
-    void theCommanderPageKnowsWhetherItIsTheOwnOne() {
-        ActivityListView activities = mapper.activities(frame, "/ctx/commander/" + CMD, page(List.of(), 0, 0),
-                false, true);
-
-        CommanderView own = mapper.commander(frame, CMD, "cmd", COMMANDER, activities);
-        assertThat(own.frame()).isSameAs(frame);
-        assertThat(own.name()).isEqualTo("cmd");
-        assertThat(own.own()).isTrue();
-        assertThat(own.activities()).isSameAs(activities);
-
-        assertThat(mapper.commander(frame, CMD, "cmd", PLAYER, activities).own()).isFalse();
-        assertThat(mapper.commander(frame, CMD, "cmd", ANONYMOUS, activities).own()).isFalse();
-        // The user name decides nothing: a caller named like the commander without its profile is not the commander.
-        assertThat(mapper.commander(frame, CMD, "cmd", new OperativeCaller("cmd", Set.of("COMMANDER")), activities)
-                .own()).isFalse();
+    void aListOfActivitiesCarriesItsOwnId() {
+        assertThat(mapper.activities(frame, "/ctx/x", page(List.of(), 0, 0), false, true).id())
+                .isEqualTo("dcis-activities");
+        assertThat(mapper.activities(frame, "/ctx/x", "dcis-commander-reports", page(List.of(), 0, 0), false, true)
+                .id()).isEqualTo("dcis-commander-reports");
     }
 
     @Test
@@ -860,7 +849,7 @@ class BriefingViewMapperTest {
         assertThat(view.missionName()).isEqualTo("Invented Mission");
         assertThat(view.missionUrl()).isNull();
         assertThat(view.commander()).isEqualTo("cmd");
-        assertThat(view.commanderUrl()).isEqualTo("/ctx/commander/" + CMD);
+        assertThat(view.commanderUrl()).isEqualTo("/ctx/user-profile/" + CMD + "?tab=commander");
         assertThat(view.team()).isEmpty();
         assertThat(view.debrief()).isNull();
         assertThat(view.canEdit()).isFalse();
@@ -882,7 +871,7 @@ class BriefingViewMapperTest {
         assertThat(mapper.briefingRegistration(frame, empty, List.of(), List.of()).commander())
                 .isEqualTo(t.text("operative.none"));
         assertThat(mapper.briefingRegistration(frame, empty, List.of(), List.of()).commanderUrl())
-                .isEqualTo("/ctx/commander/" + CMD);
+                .isEqualTo("/ctx/user-profile/" + CMD + "?tab=commander");
     }
 
     @Test

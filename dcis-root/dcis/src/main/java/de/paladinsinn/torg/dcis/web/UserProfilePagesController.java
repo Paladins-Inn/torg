@@ -21,6 +21,9 @@ import de.paladinsinn.torg.dcis.domain.model.UserRole;
 import de.paladinsinn.torg.dcis.security.OperativeCallerFactory;
 import de.paladinsinn.torg.dcis.web.model.Frame;
 import de.paladinsinn.torg.dcis.web.model.UserProfileFormInput;
+import de.paladinsinn.torg.dcis.application.port.in.FactionQuery;
+import de.paladinsinn.torg.dcis.web.model.CommanderFactionsView;
+import de.paladinsinn.torg.dcis.web.model.UserProfileDetailView;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -60,6 +63,8 @@ public class UserProfilePagesController {
     private static final String VIEW_RESULTS = "dcis/fragments/userProfileResults";
     private static final String VIEW_DETAIL = "dcis/pages/userProfileDetail";
     private static final String VIEW_FORM = "dcis/pages/userProfileForm";
+    /** The most factions the choice of the commander factions offers. */
+    private static final int FACTION_CHOICES = 100;
 
     private final UserProfileQuery query;
     private final UserProfileCommand command;
@@ -67,6 +72,8 @@ public class UserProfilePagesController {
     private final FactionSelection selection;
     private final DcisViewMapper views;
     private final UserProfileViewMapper profiles;
+    private final FactionQuery factionQuery;
+    private final FactionViewMapper factionViews;
 
     /**
      * @param role           only profiles with this role, for example {@code commander}; all roles if missing.
@@ -116,6 +123,8 @@ public class UserProfilePagesController {
 
     /**
      * @param id             the id of the profile.
+     * @param tab            the tab to show first ({@code commander} or {@code handler}); the details if missing,
+     *                       unknown, or not available.
      * @param authentication the user, if any.
      * @param request        the request.
      * @param model          the model.
@@ -124,11 +133,13 @@ public class UserProfilePagesController {
     @GetMapping(BY_ID)
     public String detail(
             @PathVariable final UUID id,
+            @RequestParam(required = false) final String tab,
             final Authentication authentication,
             final HttpServletRequest request,
             final Model model) {
         OperativeCaller caller = callers.from(authentication);
-        model.addAttribute("view", detailView(query.get(id, caller), caller, request, null, null, List.of()));
+        model.addAttribute("view", detailView(query.get(id, caller), caller, request, null, null, tab,
+                List.of()));
         return VIEW_DETAIL;
     }
 
@@ -251,7 +262,7 @@ public class UserProfilePagesController {
         } catch (InvalidUserProfileException invalid) {
             response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
             model.addAttribute("view", detailView(query.get(id, caller), caller, request, requested, historyEntry,
-                    profiles.errors(invalid)));
+                    null, profiles.errors(invalid)));
             return VIEW_DETAIL;
         }
     }
@@ -273,12 +284,55 @@ public class UserProfilePagesController {
         return redirect(request, LIST + "/" + id);
     }
 
+    /**
+     * Changes the factions for which the commander runs missions and notes to operatives (owner and admins).
+     *
+     * @param id             the id of the profile.
+     * @param factions       the checked factions; none clears the choice.
+     * @param version        the version the user opened.
+     * @param authentication the signed in user.
+     * @param request        the request.
+     * @param response       the response.
+     * @param model          the model.
+     * @return a redirect to the Commander tab, or the detail page with the errors.
+     */
+    @PostMapping(BY_ID + "/commander-factions")
+    public String changeCommanderFactions(
+            @PathVariable final UUID id,
+            @RequestParam(required = false) final List<String> factions,
+            @RequestParam(required = false) final Integer version,
+            final Authentication authentication,
+            final HttpServletRequest request,
+            final HttpServletResponse response,
+            final Model model) {
+        OperativeCaller caller = callers.from(authentication);
+        try {
+            command.updateCommanderFactions(id, Set.copyOf(Optional.ofNullable(factions).orElse(List.of())), version,
+                    caller);
+            return redirect(request, LIST + "/" + id + "?tab=commander");
+        } catch (InvalidUserProfileException invalid) {
+            response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
+            model.addAttribute("view", detailView(query.get(id, caller), caller, request, null, null,
+                    UserProfileDetailView.TAB_COMMANDER, profiles.errors(invalid)));
+            return VIEW_DETAIL;
+        }
+    }
+
     private Object detailView(
             final UserProfile profile, final OperativeCaller caller, final HttpServletRequest request,
-            final Set<UserRole> roleInput, final String roleHistory, final List<String> errors) {
+            final Set<UserRole> roleInput, final String roleHistory, final String tab, final List<String> errors) {
         List<BlacklistEntry> blacklisted = UserProfileVisibility.manages(caller, profile)
                 ? query.blacklisted(profile.getId(), caller) : List.of();
-        return profiles.detail(frame(request, caller), profile, blacklisted, caller, roleInput, roleHistory, errors);
+        Frame frame = frame(request, caller);
+        CommanderFactionsView commanderFactions = null;
+        if (!caller.isAnonymous() && profile.hasRole(UserRole.COMMANDER)) {
+            commanderFactions = factionViews.commanderFactions(
+                    factionQuery.list(new PageRequest(0, FACTION_CHOICES)).content(), profile.getCommanderFactions(),
+                    UserProfileVisibility.changesCommanderFactions(caller, profile),
+                    frame.ctx() + LIST + "/" + profile.getId() + "/commander-factions", profile.getVersion());
+        }
+        return profiles.detail(frame, profile, blacklisted, caller, roleInput, roleHistory, tab,
+                commanderFactions, errors);
     }
 
     /** The form is shown to the managers of the profile only; the use case checks it again when the form is sent. */

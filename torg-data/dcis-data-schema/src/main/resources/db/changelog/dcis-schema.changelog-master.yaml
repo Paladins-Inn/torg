@@ -56,6 +56,10 @@ databaseChangeLog:
       file: 2026-12-21-013-contract.yaml
       relativeToChangelogFile: true
   - include:
+      # Commander factions of the user profiles (ADR-056).
+      file: 2026-12-22-001-expand.yaml
+      relativeToChangelogFile: true
+  - include:
       # Version tag of dcis-data-schema (ADR-047): always the last changeset of the schema master.
       file: dcis-data-version.yaml
       relativeToChangelogFile: true

@@ -216,7 +216,8 @@ how a change reaches the other one.
   `issuer`, `subject`, `user_name`, `name`, `email`, `discord_id`, and `publicly_visible`. It has a unique constraint
   on (`issuer`, `subject`) and one on `user_name`. The table `dcis_user_profile_role` holds the roles
   (`user_profile_id`, `role`), and the table `dcis_user_profile_blacklist` holds the blacklist (`user_profile_id`,
-  `blocked_id`). The tables are one new expand changeset in `dcis-data-schema` ({adr-011}, {adr-047}).
+  `blocked_id`), and the table `dcis_user_profile_commander_faction` holds the commander factions (`user_profile_id`,
+  `faction_slug`). The tables are one new expand changeset in `dcis-data-schema` ({adr-011}, {adr-047}).
 . **Data objects reference the profile.** Other data objects store the ID of a user profile, never a user name. Each
   reference is a nullable column with a foreign key to `dcis_user_profile`. Profiles are deactivated and never
   removed (decision 10), so the foreign keys never block a deletion. An empty reference means that the data object
@@ -310,6 +311,14 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-22
+| A commander chooses the factions for which the commander runs missions and notes to operatives. The profile stores the
+slugs, only the owner and an admin change them, and only for a profile with the role `COMMANDER`. Every slug names a
+known faction, and the change writes a history entry.
+| 2026-12-22
+| The operatives, briefings, and reports of a user profile are read-only sub-resources of the profile, in the UI and in
+the REST API: `/user-profile/<id>/operatives`, `/briefings`, and `/reports`. The Commander and Handler tabs of the
+profile page show them, and the separate commander page is gone.
 | 2026-12-22
 | Bearer tokens of the REST API create and synchronise the profile, with a bounded cache of token identities, and the
 REST API writes no roles to Keycloak.

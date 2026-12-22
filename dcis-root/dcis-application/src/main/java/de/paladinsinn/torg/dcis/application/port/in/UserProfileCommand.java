@@ -73,6 +73,23 @@ public interface UserProfileCommand {
     UserProfile changeRoles(UUID id, Set<UserRole> roles, Integer version, String historyEntry, OperativeCaller caller);
 
     /**
+     * Changes the factions for which a commander wants to run missions and notes to operatives (ADR-056). The roles
+     * stay, and the identity provider is not called. The change writes a history entry.
+     *
+     * @param id           the id of the profile.
+     * @param factionSlugs the slugs of the factions; every slug names a known faction.
+     * @param version      the version the caller read; {@code null} skips the check.
+     * @param caller       the owner of the profile or an admin.
+     * @return the changed profile.
+     * @throws UserProfileNotFoundException   if the profile does not exist.
+     * @throws OperativeAccessDeniedException if the caller is neither the owner nor an admin.
+     * @throws ConcurrentChangeException      if the profile changed since the caller read it.
+     * @throws InvalidUserProfileException    if the profile has not the role {@code COMMANDER}.
+     * @throws UnknownFactionException        if a slug names no known faction.
+     */
+    UserProfile updateCommanderFactions(UUID id, Set<String> factionSlugs, Integer version, OperativeCaller caller);
+
+    /**
      * Reads the roles of the user from the identity provider and stores them in the profile.
      *
      * @param id     the id of the profile.

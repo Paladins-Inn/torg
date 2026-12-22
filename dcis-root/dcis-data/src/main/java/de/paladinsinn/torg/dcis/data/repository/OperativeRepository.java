@@ -33,6 +33,14 @@ public interface OperativeRepository extends JpaRepository<Operative, UUID>, Jpa
 
     /**
      * @param factionSlug the slug of the faction.
+     * @param owner       the id of the user profile that owns the operatives.
+     * @param pageable    the requested page, with the order.
+     * @return a page of the operatives of the owner in the faction that are not retired.
+     */
+    Page<Operative> findByFactionSlugAndOwnerAndDeletedIsNull(String factionSlug, UUID owner, Pageable pageable);
+
+    /**
+     * @param factionSlug the slug of the faction.
      * @return the number of operatives of the faction that are not retired.
      */
     long countByFactionSlugAndDeletedIsNull(String factionSlug);

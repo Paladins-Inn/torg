@@ -96,30 +96,62 @@ public final class ActivityService implements ActivityQuery {
     public Page<Activity> activitiesOfCommander(
             final String faction, final UUID commander, final boolean includeDeleted, final PageRequest request,
             final OperativeCaller caller) {
-        if (caller.isAnonymous()) {
-            log.info("Activities not listed: the caller is anonymous.");
-            throw new OperativeAccessDeniedException(caller.logId(), null);
-        }
+        List<Activity> all = new ArrayList<>(commandedBriefings(faction, commander, includeDeleted, caller));
+        all.addAll(commandedReports(faction, commander, includeDeleted, caller));
+        log.debug("Loaded activities of a commander. faction={}, total={}", faction, all.size());
+        return page(all, request);
+    }
+
+    @Override
+    public Page<Activity> briefingsOfCommander(
+            final String faction, final UUID commander, final boolean includeDeleted, final PageRequest request,
+            final OperativeCaller caller) {
+        List<Activity> all = commandedBriefings(faction, commander, includeDeleted, caller);
+        log.debug("Loaded briefings of a commander. faction={}, total={}", faction, all.size());
+        return page(all, request);
+    }
+
+    @Override
+    public Page<Activity> reportsOfCommander(
+            final String faction, final UUID commander, final boolean includeDeleted, final PageRequest request,
+            final OperativeCaller caller) {
+        List<Activity> all = commandedReports(faction, commander, includeDeleted, caller);
+        log.debug("Loaded reports of a commander. faction={}, total={}", faction, all.size());
+        return page(all, request);
+    }
+
+    private List<Activity> commandedBriefings(
+            final String faction, final UUID commander, final boolean includeDeleted, final OperativeCaller caller) {
+        requireSignedIn(caller);
         List<Briefing> commanded = readAll(page -> briefings.search(faction,
                 new BriefingFilter(null, commander, null, null, includeDeleted), new PageRequest(page, CHUNK), caller));
         Map<UUID, Mission> missionsById = missions.findByIds(
                         commanded.stream().map(Briefing::getMission).distinct().toList()).stream()
                 .collect(Collectors.toMap(Mission::getId, Function.identity()));
-
-        List<Activity> all = new ArrayList<>();
-        commanded.forEach(briefing -> {
+        return commanded.stream().map(briefing -> {
             Mission mission = missionsById.get(briefing.getMission());
-            all.add(new Activity(ActivityType.BRIEFING, briefing.getId(), mission != null ? mission.getName() : null,
+            return new Activity(ActivityType.BRIEFING, briefing.getId(), mission != null ? mission.getName() : null,
                     briefing.getFaction(), briefing.getDate(), briefing.getLocation(), null, false, null,
-                    briefing.getDeleted()));
-        });
-        readAll(page -> reports.search(faction, new ReportFilter(commander, null, null, includeDeleted),
-                new PageRequest(page, CHUNK), caller)).forEach(report -> all.add(new Activity(ActivityType.REPORT, report.getId(), report.getName(),
-                report.getFaction(), report.getDate(), null, null, false,
-                report.getSuccess() != null ? report.getSuccess().name() : null,
-                report.getDeleted())));
-        log.debug("Loaded activities of a commander. faction={}, total={}", faction, all.size());
-        return page(all, request);
+                    briefing.getDeleted());
+        }).toList();
+    }
+
+    private List<Activity> commandedReports(
+            final String faction, final UUID commander, final boolean includeDeleted, final OperativeCaller caller) {
+        requireSignedIn(caller);
+        return readAll(page -> reports.search(faction, new ReportFilter(commander, null, null, includeDeleted),
+                new PageRequest(page, CHUNK), caller)).stream()
+                .map(report -> new Activity(ActivityType.REPORT, report.getId(), report.getName(),
+                        report.getFaction(), report.getDate(), null, null, false,
+                        report.getSuccess() != null ? report.getSuccess().name() : null, report.getDeleted()))
+                .toList();
+    }
+
+    private static void requireSignedIn(final OperativeCaller caller) {
+        if (caller.isAnonymous()) {
+            log.info("Activities not listed: the caller is anonymous.");
+            throw new OperativeAccessDeniedException(caller.logId(), null);
+        }
     }
 
     @Override

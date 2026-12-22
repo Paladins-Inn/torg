@@ -33,6 +33,8 @@ public final class UserProfilePolicy {
     public static final String BASE_ROLE_REQUIRED = "violation.base-role-required";
     /** An admin removes the role {@code ADMIN} from their own profile and would lock the system out. */
     public static final String OWN_ADMIN_ROLE = "violation.own-admin-role";
+    /** The commander factions of a profile without the role {@code COMMANDER}. */
+    public static final String COMMANDER_ROLE_REQUIRED = "violation.commander-role-required";
 
     /**
      * @param profile the profile to check.

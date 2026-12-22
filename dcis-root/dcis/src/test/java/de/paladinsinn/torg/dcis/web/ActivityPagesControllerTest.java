@@ -14,17 +14,12 @@ import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.in.UserProfileNotFoundException;
 import de.paladinsinn.torg.dcis.security.OperativeCallerFactory;
 import de.paladinsinn.torg.dcis.web.model.ActivityListView;
-import de.paladinsinn.torg.dcis.web.model.CommanderView;
 import de.paladinsinn.torg.dcis.web.model.Frame;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockHttpServletRequest;
-import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.core.Authentication;
 import org.springframework.ui.ConcurrentModel;
-import org.springframework.web.servlet.View;
 
 import java.util.List;
 import java.util.Optional;
@@ -38,8 +33,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * The activity pages: the Briefings tab of an operative and the pages of a commander, as full page or, for HTMX, as
- * fragment, and the redirect to the page of the signed in user.
+ * The activity fragments: the Briefings tab of an operative and the briefings and reports of a commander in the
+ * Commander tab of the user profile.
  */
 class ActivityPagesControllerTest {
     private static final UUID ID = UUID.fromString("00000000-0000-0000-0000-000000000002");
@@ -55,7 +50,6 @@ class ActivityPagesControllerTest {
             views, mapper);
     private final Authentication auth = mock(Authentication.class);
     private final MockHttpServletRequest request = new MockHttpServletRequest();
-    private final MockHttpServletResponse response = new MockHttpServletResponse();
     private final ConcurrentModel model = new ConcurrentModel();
     private final Frame frame = new Frame(null, "/ctx", "f", null, List.of(), List.of(), true, false, "alice", null,
             "/commander", List.of());
@@ -83,83 +77,59 @@ class ActivityPagesControllerTest {
     }
 
     @Test
-    void ownRedirectsToThePageOfTheUserProfileOfTheUser() {
-        when(callers.from(auth)).thenReturn(new OperativeCaller("Zoë Müller", Set.of(), ALICE));
-
-        String result = controller.own(auth, request);
-
-        // The page of a commander is named by the id of the user profile, never by the user name (ADR-056).
-        assertThat(result).isEqualTo("redirect:/commander/" + ALICE);
-        assertThat(request.getAttribute(View.RESPONSE_STATUS_ATTRIBUTE)).isEqualTo(HttpStatus.SEE_OTHER);
-    }
-
-    @Test
-    void ownIsDeniedWithoutUserProfile() {
-        when(callers.from(auth)).thenReturn(new OperativeCaller("alice", Set.of("COMMANDER")));
-
-        assertThatThrownBy(() -> controller.own(auth, request)).isInstanceOf(OperativeAccessDeniedException.class);
-    }
-
-    @Test
-    void theCommanderPageShowsTheFullPageWithTheNameOfTheProfile() {
-        CommanderView page = mock(CommanderView.class);
-        when(activities.activitiesOfCommander("f", BOB, false, new PageRequest(0, BriefingViewMapper.PAGE_SIZE), caller))
+    void theBriefingsOfACommanderShowTheFragmentWithTheirOwnId() {
+        when(activities.briefingsOfCommander("f", BOB, false, new PageRequest(0, BriefingViewMapper.PAGE_SIZE), caller))
                 .thenReturn(found);
-        when(mapper.activities(frame, "/ctx/commander/" + BOB, found, false, true)).thenReturn(list);
         when(activities.commanderName(BOB, caller)).thenReturn(Optional.of("Bob Builder"));
-        when(mapper.commander(frame, BOB, "Bob Builder", caller, list)).thenReturn(page);
+        when(mapper.activities(frame, "/ctx/user-profile/" + BOB + "/briefings", "dcis-commander-briefings", found,
+                false, true)).thenReturn(list);
 
-        String view = controller.ofCommander(BOB, false, 1, null, auth, request, response, model);
+        String view = controller.ofCommanderBriefings(BOB, false, 1, auth, request, model);
 
-        assertThat(view).isEqualTo("dcis/pages/commander");
-        assertThat(model.getAttribute("view")).isSameAs(page);
-        assertThat(response.getHeader(HttpHeaders.VARY)).isEqualTo("HX-Request");
+        assertThat(view).isEqualTo("dcis/fragments/activityResults");
+        assertThat(model.getAttribute("view")).isSameAs(list);
     }
 
     @Test
-    void theCommanderPageOfAnUnknownProfileIsNotFound() {
-        when(activities.activitiesOfCommander("f", BOB, false, new PageRequest(0, BriefingViewMapper.PAGE_SIZE), caller))
+    void theReportsOfACommanderShowTheFragmentWithTheirOwnId() {
+        when(activities.reportsOfCommander("f", BOB, true, new PageRequest(1, BriefingViewMapper.PAGE_SIZE), caller))
                 .thenReturn(found);
-        when(mapper.activities(frame, "/ctx/commander/" + BOB, found, false, true)).thenReturn(list);
+        when(activities.commanderName(BOB, caller)).thenReturn(Optional.of("Bob Builder"));
+        when(mapper.activities(frame, "/ctx/user-profile/" + BOB + "/reports", "dcis-commander-reports", found,
+                true, true)).thenReturn(list);
+
+        String view = controller.ofCommanderReports(BOB, true, 2, auth, request, model);
+
+        assertThat(view).isEqualTo("dcis/fragments/activityResults");
+        assertThat(model.getAttribute("view")).isSameAs(list);
+    }
+
+    @Test
+    void theBriefingsAndReportsOfAnUnknownProfileAreNotFound() {
+        when(activities.briefingsOfCommander("f", BOB, false, new PageRequest(0, BriefingViewMapper.PAGE_SIZE), caller))
+                .thenReturn(found);
+        when(activities.reportsOfCommander("f", BOB, false, new PageRequest(0, BriefingViewMapper.PAGE_SIZE), caller))
+                .thenReturn(found);
         when(activities.commanderName(BOB, caller)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> controller.ofCommander(BOB, false, 1, null, auth, request, response, model))
+        assertThatThrownBy(() -> controller.ofCommanderBriefings(BOB, false, 1, auth, request, model))
+                .isInstanceOf(UserProfileNotFoundException.class);
+        assertThatThrownBy(() -> controller.ofCommanderReports(BOB, false, 1, auth, request, model))
                 .isInstanceOf(UserProfileNotFoundException.class);
         assertThat(model.getAttribute("view")).isNull();
     }
 
     @Test
-    void theCommanderPageOfAnotherCommanderIsDeniedLikeTheUseCaseDecides() {
-        when(activities.activitiesOfCommander("f", BOB, false, new PageRequest(0, BriefingViewMapper.PAGE_SIZE), caller))
+    void theBriefingsAndReportsOfAnotherCommanderAreDeniedLikeTheUseCaseDecides() {
+        when(activities.briefingsOfCommander("f", BOB, false, new PageRequest(0, BriefingViewMapper.PAGE_SIZE), caller))
+                .thenThrow(new OperativeAccessDeniedException("alice", null));
+        when(activities.reportsOfCommander("f", BOB, false, new PageRequest(0, BriefingViewMapper.PAGE_SIZE), caller))
                 .thenThrow(new OperativeAccessDeniedException("alice", null));
 
-        assertThatThrownBy(() -> controller.ofCommander(BOB, false, 1, null, auth, request, response, model))
+        assertThatThrownBy(() -> controller.ofCommanderBriefings(BOB, false, 1, auth, request, model))
+                .isInstanceOf(OperativeAccessDeniedException.class);
+        assertThatThrownBy(() -> controller.ofCommanderReports(BOB, false, 1, auth, request, model))
                 .isInstanceOf(OperativeAccessDeniedException.class);
         assertThat(model.getAttribute("view")).isNull();
-    }
-
-    @Test
-    void theCommanderPageShowsOnlyTheTilesForHtmx() {
-        when(activities.activitiesOfCommander("f", BOB, false, new PageRequest(1, BriefingViewMapper.PAGE_SIZE), caller))
-                .thenReturn(found);
-        when(mapper.activities(frame, "/ctx/commander/" + BOB, found, false, true)).thenReturn(list);
-
-        String view = controller.ofCommander(BOB, false, 2, "true", auth, request, response, model);
-
-        assertThat(view).isEqualTo("dcis/fragments/activityResults");
-        assertThat(model.getAttribute("view")).isSameAs(list);
-        assertThat(response.getHeader(HttpHeaders.VARY)).isEqualTo("HX-Request");
-    }
-
-    @Test
-    void theCommanderPageListsTheOwnDeletedEntriesOnRequest() {
-        when(activities.activitiesOfCommander("f", BOB, true, new PageRequest(0, BriefingViewMapper.PAGE_SIZE),
-                caller)).thenReturn(found);
-        when(mapper.activities(frame, "/ctx/commander/" + BOB, found, true, true)).thenReturn(list);
-
-        String view = controller.ofCommander(BOB, true, 1, "true", auth, request, response, model);
-
-        assertThat(view).isEqualTo("dcis/fragments/activityResults");
-        assertThat(model.getAttribute("view")).isSameAs(list);
     }
 }

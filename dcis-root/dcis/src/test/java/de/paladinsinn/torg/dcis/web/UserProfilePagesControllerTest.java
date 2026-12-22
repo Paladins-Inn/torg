@@ -6,6 +6,7 @@
 package de.paladinsinn.torg.dcis.web;
 
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
+import de.paladinsinn.torg.dcis.application.port.in.FactionQuery;
 import de.paladinsinn.torg.dcis.application.port.in.UserProfileCommand;
 import de.paladinsinn.torg.dcis.application.port.in.UserProfileQuery;
 import de.paladinsinn.torg.dcis.domain.model.UserRole;
@@ -36,7 +37,8 @@ class UserProfilePagesControllerTest {
     private final UserProfileCommand command = mock(UserProfileCommand.class);
     private final UserProfilePagesController controller = new UserProfilePagesController(
             mock(UserProfileQuery.class), command, new OperativeCallerFactory(), mock(FactionSelection.class),
-            mock(DcisViewMapper.class), mock(UserProfileViewMapper.class));
+            mock(DcisViewMapper.class), mock(UserProfileViewMapper.class), mock(FactionQuery.class),
+            mock(FactionViewMapper.class));
     private final TestingAuthenticationToken admin = new TestingAuthenticationToken("syn-admin", "n/a", "ROLE_ADMIN");
 
     @Test

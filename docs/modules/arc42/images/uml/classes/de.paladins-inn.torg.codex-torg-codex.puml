@@ -224,6 +224,7 @@ class CatalogQueryConfiguration {
 	{field} -policy : CatalogAccessPolicy
 	{field} -usageObserver : CatalogUsageObserver
 	{method} -accessPorts () : AccessPorts
+	{method} ~catalogAccessPolicy () : CatalogAccessPolicy
 	{method} ~catalogReferenceQuery ( cosmRepository : CosmRepository , publicationRepository : PublicationRepository , referenceMapper : CatalogReferenceEntityMapper ) : CatalogReferenceQuery
 	{method} ~cosmCatalogQuery ( repository : CosmRepository , mapper : CosmEntityMapper ) : RestrictedCatalogQuery
 	{method} ~deckArchiveAssembler ( assets : DeckAssetPort ) : DeckArchiveAssembler
@@ -1188,8 +1189,9 @@ class EditorialCatalogConfiguration {
 	{field} {static} -RESTRICTED : Map
 	{method} ~editorialCatalog ( sources : EditorialSources , permissions : ObjectProvider , actors : ObjectProvider , writer : EditorialCatalogWritePort , references : EditorialReferenceLookup , registry : ObjectProvider , relationships : EditorialRelationships , editorialTags : EditorialTags ) : EditorialCatalogService
 	{method} ~editorialDisplayNames ( actors : ObjectProvider , permissions : ObjectProvider , identities : EditorialIdentityPort , meters : MeterRegistry ) : EditorialDisplayNames
+	{method} ~editorialMarkupValidator ( references : EditorialReferenceLookup ) : EditorialMarkupValidator
 	{method} ~editorialOperations ( editorialCatalog : EditorialCatalogService , editorialPreview : EditorialDraftPreview , meters : MeterRegistry ) : ObservedEditorialCatalog
-	{method} ~editorialPreview ( editorialCatalog : EditorialCatalogService , markupService : TorgMarkupService ) : EditorialDraftPreview
+	{method} ~editorialPreview ( editorialCatalog : EditorialCatalogService , markupService : TorgMarkupService , catalogAccessPolicy : CatalogAccessPolicy , conditionalBlockProcessor : ConditionalBlockProcessor ) : EditorialDraftPreview
 	{method} ~editorialRelationships ( sources : EditorialSources , lookup : EditorialRelationshipLookup , writer : EditorialCatalogWritePort ) : EditorialRelationships
 	{method} ~editorialSources ( beans : ListableBeanFactory , publicationCatalogQuery : CatalogQuery , tagCatalogQuery : CatalogQuery , permissions : ObjectProvider ) : EditorialSources
 	{method} ~editorialTags ( tagCatalogQuery : CatalogQuery , entryTags : EntryTagPort ) : EditorialTags

@@ -16,6 +16,7 @@ import de.paladinsinn.torg.dcis.application.port.in.LoginIdentity;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.in.SignedIn;
+import de.paladinsinn.torg.dcis.application.port.in.UnknownFactionException;
 import de.paladinsinn.torg.dcis.application.port.in.UserNameTakenException;
 import de.paladinsinn.torg.dcis.application.port.in.UserProfileChanges;
 import de.paladinsinn.torg.dcis.application.port.in.UserProfileCommand;
@@ -24,6 +25,7 @@ import de.paladinsinn.torg.dcis.application.port.in.UserProfileLogin;
 import de.paladinsinn.torg.dcis.application.port.in.UserProfileNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.UserProfileQuery;
 import de.paladinsinn.torg.dcis.application.port.in.UserProfileVisibility;
+import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
 import de.paladinsinn.torg.dcis.application.port.out.IdentityProviderRolePort;
 import de.paladinsinn.torg.dcis.application.port.out.UserProfilePersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.UserProfileSearch;
@@ -47,6 +49,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -71,6 +74,8 @@ public final class UserProfileService implements UserProfileQuery, UserProfileCo
     static final String ROLES_SYNCHRONIZED = "Synchronised roles with the identity provider: granted %s; revoked %s";
     /** The text of the history entry of a reload of the roles; arguments: granted and revoked roles. */
     static final String ROLES_RELOADED = "Reloaded roles from the identity provider: granted %s; revoked %s";
+    /** The default text of the history entry of a change of the commander factions; arguments: added and removed. */
+    static final String COMMANDER_FACTIONS_CHANGED = "Changed commander factions: added %s; removed %s";
     /** The text of the history entry when the identity provider renamed the user. */
     static final String USER_NAME_CHANGED = "Took the user name of the identity provider";
 
@@ -88,6 +93,8 @@ public final class UserProfileService implements UserProfileQuery, UserProfileCo
     private final HistoryService history;
     @NonNull
     private final Clock clock;
+    @NonNull
+    private final CatalogReferencePort catalog;
 
     @Override
     public UserProfile get(final UUID id, final OperativeCaller caller) {
@@ -258,6 +265,43 @@ public final class UserProfileService implements UserProfileQuery, UserProfileCo
             compensate(id, stored.getSubject(), before);
             throw failure;
         }
+    }
+
+    @Override
+    public UserProfile updateCommanderFactions(
+            final UUID id, final Set<String> factionSlugs, final Integer version, final OperativeCaller caller) {
+        log.debug("Changing commander factions of user profile. profile={}, factions={}, caller={}",
+                id, factionSlugs, caller.logId());
+        UserProfile stored = require(id);
+        if (!UserProfileVisibility.changesCommanderFactions(caller, stored)) {
+            log.info("Commander factions change denied: the caller is neither owner nor admin. profile={}, caller={}",
+                    id, caller.logId());
+            throw new OperativeAccessDeniedException(caller.logId(), id);
+        }
+        checkVersion(stored, version);
+        if (!stored.hasRole(UserRole.COMMANDER)) {
+            reject(id, List.of(Violation.of("commanderFactions", UserProfilePolicy.COMMANDER_ROLE_REQUIRED)));
+        }
+        Set<String> wanted = factionSlugs == null ? Set.of()
+                : factionSlugs.stream().filter(Objects::nonNull).collect(Collectors.toCollection(TreeSet::new));
+        wanted.stream().filter(slug -> !catalog.isKnownFaction(slug)).findFirst().ifPresent(slug -> {
+            log.info("Commander factions not changed: unknown faction. profile={}, faction={}", id, slug);
+            throw new UnknownFactionException(slug);
+        });
+        Set<String> added = new TreeSet<>(wanted);
+        added.removeAll(stored.getCommanderFactions());
+        Set<String> removed = new TreeSet<>(stored.getCommanderFactions());
+        removed.removeAll(wanted);
+        if (added.isEmpty() && removed.isEmpty()) {
+            log.debug("Commander factions of user profile unchanged. profile={}", id);
+            return stored;
+        }
+        UserProfile toSave = stored.withCommanderFactions(wanted, clock);
+        UserProfile result = persistence.save(toSave, history.entryFor(UserProfileQuery.historyOwner(toSave),
+                HistoryAction.MODIFIED, COMMANDER_FACTIONS_CHANGED.formatted(added, removed), caller));
+        log.info("Commander factions of user profile changed. profile={}, added={}, removed={}, caller={}",
+                id, added, removed, caller.logId());
+        return result;
     }
 
     @Override

@@ -259,8 +259,91 @@ paths:
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
         '422': {$ref: '#/components/responses/Unprocessable'}
+  /api/user-profile/{id}/operatives:
+    get:
+      operationId: listOperativesOfUserProfile
+      tags: [user-profiles]
+      summary: >-
+        Lists the operatives that the user profile owns in the faction, ordered by name. Public, like the list of operatives; retired operatives are not listed. Operatives of other factions are never listed.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/AcceptLanguage'
+        - $ref: '#/components/parameters/Faction'
+        - {name: page, in: query, required: false, description: Zero based page., schema: {type: integer, minimum: 0, default: 0}}
+        - {name: size, in: query, required: false, description: 'Page size, at most 100.', schema: {type: integer, minimum: 1, default: 20}}
+      responses:
+        '200':
+          description: One page.
+          content:
+            application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+              schema: {$ref: '#/components/schemas/OperativePage'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '403': {$ref: '#/components/responses/NotVisible'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /api/user-profile/{id}/briefings:
+    get:
+      operationId: listBriefingsOfUserProfile
+      tags: [user-profiles]
+      summary: >-
+        Lists the briefings for which the user profile is the commander in the faction, latest date first. Needs a bearer token of the commander, a JUDGE, an ORGA, or an ADMIN.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/AcceptLanguage'
+        - $ref: '#/components/parameters/Faction'
+        - name: includeDeleted
+          in: query
+          required: false
+          description: >-
+            Also lists deleted entries. A commander lists the own deleted entries, JUDGE, ORGA, and ADMIN list all of
+            them; every other caller gets 403 (ADR-007).
+          schema: {type: boolean, default: false}
+        - {name: page, in: query, required: false, description: Zero based page., schema: {type: integer, minimum: 0, default: 0}}
+        - {name: size, in: query, required: false, description: 'Page size, at most 100.', schema: {type: integer, minimum: 1, default: 20}}
+      responses:
+        '200':
+          description: One page.
+          content:
+            application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+              schema: {$ref: '#/components/schemas/BriefingPage'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '403': {$ref: '#/components/responses/NotVisible'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /api/user-profile/{id}/reports:
+    get:
+      operationId: listReportsOfUserProfile
+      tags: [user-profiles]
+      summary: >-
+        Lists the reports for which the user profile is the commander in the faction, latest date first. Needs a bearer token of the commander, a JUDGE, an ORGA, or an ADMIN.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/AcceptLanguage'
+        - $ref: '#/components/parameters/Faction'
+        - name: includeDeleted
+          in: query
+          required: false
+          description: >-
+            Also lists deleted entries. A commander lists the own deleted entries, JUDGE, ORGA, and ADMIN list all of
+            them; every other caller gets 403 (ADR-007).
+          schema: {type: boolean, default: false}
+        - {name: page, in: query, required: false, description: Zero based page., schema: {type: integer, minimum: 0, default: 0}}
+        - {name: size, in: query, required: false, description: 'Page size, at most 100.', schema: {type: integer, minimum: 1, default: 20}}
+      responses:
+        '200':
+          description: One page.
+          content:
+            application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+              schema: {$ref: '#/components/schemas/ReportPage'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '403': {$ref: '#/components/responses/NotVisible'}
+        '404': {$ref: '#/components/responses/NotFound'}
 components:
   parameters:
+    Faction:
+      name: faction
+      in: query
+      required: false
+      description: The faction (tenant) slug. The default faction if absent. An unknown faction answers 404.
+      schema: {type: string}
     AcceptLanguage:
       name: Accept-Language
       in: header
@@ -326,7 +409,8 @@ components:
         The data violates the rules of the profile. Codes: violation.required and violation.length (name or history
         entry), violation.blacklist-self (the profile blocks itself), violation.unknown-user (the blacklist names a
         profile that does not exist or that the caller may not see), violation.base-role-required (the roles lack HANDLER), and
-        violation.own-admin-role (an ADMIN removes ADMIN from their own profile).
+        violation.own-admin-role (an ADMIN removes ADMIN from their own profile), and violation.commander-role-required
+        (commander factions of a profile without the role COMMANDER).
       content:
         application/problem+json:
           schema: {$ref: '#/components/schemas/Problem'}
@@ -338,6 +422,94 @@ components:
         application/problem+json:
           schema: {$ref: '#/components/schemas/Problem'}
   schemas:
+    Cosm:
+      type: object
+      additionalProperties: false
+      required: [slug, name]
+      properties:
+        slug: {type: string}
+        name: {type: string}
+    ClearanceLevel:
+      type: string
+      enum: [alpha, beta, gamma, delta, omega]
+    Clearance:
+      type: object
+      additionalProperties: false
+      required: [level, symbol]
+      properties:
+        level: {$ref: '#/components/schemas/ClearanceLevel'}
+        symbol: {type: string}
+    OperativeSummary:
+      type: object
+      additionalProperties: false
+      required: [id, name, cosm, clearance, xp, retired]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        cosm: {$ref: '#/components/schemas/Cosm'}
+        occupation: {type: string}
+        clearance: {$ref: '#/components/schemas/Clearance'}
+        xp: {type: integer, format: int64}
+        portraitUrl: {type: string}
+        retired: {type: boolean}
+    OperativePage:
+      type: object
+      additionalProperties: false
+      required: [content, page, size, totalElements, totalPages]
+      properties:
+        content:
+          type: array
+          items: {$ref: '#/components/schemas/OperativeSummary'}
+        page: {type: integer}
+        size: {type: integer}
+        totalElements: {type: integer, format: int64}
+        totalPages: {type: integer}
+    BriefingSummary:
+      type: object
+      additionalProperties: false
+      required: [id, faction]
+      properties:
+        id: {type: string, format: uuid}
+        missionName: {type: string, description: The name of the mission of the briefing.}
+        faction: {type: string, description: The faction (tenant) slug.}
+        date: {type: string, format: date-time}
+        location: {type: string, description: The location of the gaming table.}
+        deletedAt: {type: string, format: date-time, description: When the briefing was deleted. Only present for deleted briefings.}
+    BriefingPage:
+      type: object
+      additionalProperties: false
+      required: [content, page, size, totalElements, totalPages]
+      properties:
+        content:
+          type: array
+          items: {$ref: '#/components/schemas/BriefingSummary'}
+        page: {type: integer}
+        size: {type: integer}
+        totalElements: {type: integer, format: int64}
+        totalPages: {type: integer}
+    ReportSummary:
+      type: object
+      additionalProperties: false
+      required: [id, faction]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        faction: {type: string, description: The faction (tenant) slug.}
+        date: {type: string, format: date-time}
+        success: {type: string, description: The success level of the report, if there is one.}
+        deletedAt: {type: string, format: date-time, description: When the report was deleted. Only present for deleted reports.}
+    ReportPage:
+      type: object
+      additionalProperties: false
+      required: [content, page, size, totalElements, totalPages]
+      properties:
+        content:
+          type: array
+          items: {$ref: '#/components/schemas/ReportSummary'}
+        page: {type: integer}
+        size: {type: integer}
+        totalElements: {type: integer, format: int64}
+        totalPages: {type: integer}
     UserRole:
       type: string
       enum: [HANDLER, COMMANDER, ORGA, JUDGE, ADMIN]
@@ -396,6 +568,12 @@ components:
             The profiles that the user does not want to share a gaming session with: first the profiles that the caller
             may see, ordered by name, then the others without name. Only present for the owner, JUDGE, and ADMIN.
           items: {$ref: '#/components/schemas/BlacklistedProfile'}
+        commanderFactions:
+          type: array
+          description: >-
+            The slugs of the factions for which a commander wants to run missions and notes to operatives, sorted. Empty
+            for a profile without the role COMMANDER.
+          items: {type: string}
     UserProfilePage:
       type: object
       additionalProperties: false
@@ -427,6 +605,14 @@ components:
             stored blacklist; absent or empty clears it. An id of a profile that the caller may not see counts as
             unknown (violation.unknown-user), unless the profile is on the stored blacklist already.
           items: {type: string, format: uuid}
+        commanderFactions:
+          type: array
+          description: >-
+            The slugs of the factions for which a commander wants to run missions and notes to operatives. Absent keeps
+            the stored ones; an empty list clears them. Only the owner and ADMIN may send it, and only for a profile with
+            the role COMMANDER. A slug of an unknown faction answers 404, a profile without the role COMMANDER 422 with
+            violation.commander-role-required.
+          items: {type: string}
         historyEntry:
           type: string
           maxLength: 5000

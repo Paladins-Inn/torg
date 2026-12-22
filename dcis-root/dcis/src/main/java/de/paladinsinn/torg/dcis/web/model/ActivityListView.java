@@ -12,6 +12,7 @@ import java.util.List;
  * The briefings and reports of an operative or a commander as tiles.
  *
  * @param url               the URL of the list, target of the paging.
+ * @param id                the HTML id of the list, target of the paging; unique on a page with several lists.
  * @param t                 the localizer.
  * @param tiles             the activities of the page, newest first.
  * @param includeDeleted    whether deleted activities are listed.
@@ -21,6 +22,7 @@ import java.util.List;
  */
 public record ActivityListView(
         String url,
+        String id,
         MessageLocalizer t,
         List<ActivityView> tiles,
         boolean includeDeleted,

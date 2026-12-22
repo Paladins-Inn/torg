@@ -136,4 +136,19 @@ class UserProfileTest {
         assertThat(profile).isNotEqualTo(profile()).hasSameHashCodeAs(profile.toBuilder().name("x").build());
         assertThat(profile.toString()).contains(profile.getId().toString()).doesNotContain("syn@example.invalid");
     }
+
+    @Test
+    void theCommanderFactionsAreEmptyByDefaultSortedAndChangeOnlyThemselves() {
+        UserProfile profile = profile();
+
+        assertThat(profile.getCommanderFactions()).isEmpty();
+        assertThat(profile.toBuilder().commanderFactions(null).build().getCommanderFactions()).isEmpty();
+
+        UserProfile chosen = profile.withCommanderFactions(Set.of("syn-beta", "syn-alpha"), CLOCK);
+
+        assertThat(chosen.getCommanderFactions()).containsExactly("syn-alpha", "syn-beta");
+        assertThat(chosen.getRoles()).isEqualTo(profile.getRoles());
+        assertThat(chosen.getModified()).isEqualTo(NOW);
+        assertThat(chosen.withCommanderFactions(null, CLOCK).getCommanderFactions()).isEmpty();
+    }
 }

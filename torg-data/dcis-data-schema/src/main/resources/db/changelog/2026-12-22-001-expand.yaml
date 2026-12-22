@@ -1,0 +1,31 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Commander factions (ADR-056): the factions for which a commander wants to run missions and notes to operatives. The
+# slugs are the same as in dcis_mission_faction: no foreign key to dcis_faction, because factions are referenced by slug
+# (ADR-043). Expand step only: a new table, nothing else changes (ADR-004, ADR-011).
+# Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-22-001-expand
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: dcis-data-schema-2.0.1
+      comment: Creates the table of the commander factions of the user profiles (ADR-056).
+      changes:
+        - createTable:
+            tableName: dcis_user_profile_commander_faction
+            remarks: The factions for which a commander wants to run missions and notes to operatives.
+            columns:
+              - column: {name: user_profile_id, type: uuid, remarks: "The user profile of the commander.", constraints: {nullable: false}}
+              - column: {name: faction_slug, type: varchar(128), remarks: "The slug of the faction (tenant).", constraints: {nullable: false}}
+        - addPrimaryKey:
+            tableName: dcis_user_profile_commander_faction
+            columnNames: user_profile_id, faction_slug
+            constraintName: dcis_user_profile_commander_faction_pk
+        - addForeignKeyConstraint:
+            baseTableName: dcis_user_profile_commander_faction
+            baseColumnNames: user_profile_id
+            constraintName: dcis_user_profile_commander_faction_profile_fk
+            referencedTableName: dcis_user_profile
+            referencedColumnNames: id
+            onDelete: CASCADE

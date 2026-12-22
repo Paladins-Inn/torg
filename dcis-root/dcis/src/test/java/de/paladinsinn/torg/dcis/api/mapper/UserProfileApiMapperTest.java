@@ -113,8 +113,8 @@ class UserProfileApiMapperTest {
     @Test
     void theChangesTakeAMissingVisibilityAsNotPublicAndAMissingBlacklistAsEmpty() {
         UUID other = UUID.randomUUID();
-        UserProfileChanges full = mapper.toChanges(new UserProfileWriteDto(4, "SYN Name", true, List.of(other), "x"));
-        UserProfileChanges sparse = mapper.toChanges(new UserProfileWriteDto(null, "SYN Name", null, null, null));
+        UserProfileChanges full = mapper.toChanges(new UserProfileWriteDto(4, "SYN Name", true, List.of(other), List.of("syn-alpha"), "x"));
+        UserProfileChanges sparse = mapper.toChanges(new UserProfileWriteDto(null, "SYN Name", null, null, null, null));
 
         assertThat(full).isEqualTo(new UserProfileChanges(4, "SYN Name", true, Set.of(other)));
         assertThat(sparse).isEqualTo(new UserProfileChanges(null, "SYN Name", false, Set.of()));
@@ -131,5 +131,15 @@ class UserProfileApiMapperTest {
                 .hasMessageContaining("player");
         assertThatThrownBy(() -> mapper.toRoles(Arrays.asList("HANDLER", null)))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void theDetailListsTheCommanderFactionsSorted() {
+        UserProfile commander = profile.toBuilder().commanderFactions(Set.of("syn-beta", "syn-alpha")).build();
+
+        UserProfileDetailDto detail = mapper.toDetail(commander, null, caller("sub-syn-owner", "HANDLER"));
+
+        assertThat(detail.commanderFactions()).containsExactly("syn-alpha", "syn-beta");
+        assertThat(mapper.toDetail(profile, null, caller("sub-syn-owner", "HANDLER")).commanderFactions()).isEmpty();
     }
 }

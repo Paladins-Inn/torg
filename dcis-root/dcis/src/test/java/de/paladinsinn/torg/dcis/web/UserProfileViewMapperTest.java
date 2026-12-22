@@ -74,11 +74,81 @@ class UserProfileViewMapperTest {
                 "https://sso.example.invalid/realms/syn", "sub", null);
 
         var detail = mapper.detail(frame, profile, List.of(new BlacklistEntry(hidden, null)), owner, null, null,
-                List.of());
+                null, null, List.of());
         var form = mapper.form(frame, profile, List.of(new BlacklistEntry(hidden, null)), null, List.of());
 
         assertThat(detail.blacklist()).containsExactly("Hidden user profile " + hidden);
         assertThat(form.blacklist()).singleElement().satisfies(option ->
                 assertThat(option.label()).isEqualTo("Hidden user profile " + hidden));
+    }
+
+    private UserProfile commanderProfile() {
+        return UserProfile.newFor("https://sso.example.invalid/realms/syn", "sub", "syn-commander",
+                "SYN Commander", null, Set.of(UserRole.COMMANDER), Clock.systemUTC()).toBuilder().version(1)
+                .id(UUID.fromString("90000000-0000-4000-8000-0000000000c1")).build();
+    }
+
+    @Test
+    void theCommanderTabIsForTheCommanderAndTheManagersOnly() {
+        UserProfile profile = commanderProfile();
+        OperativeCaller own = new OperativeCaller("syn-commander", Set.of("COMMANDER"), profile.getId());
+        OperativeCaller judge = new OperativeCaller("syn-judge", Set.of("JUDGE"));
+        OperativeCaller other = new OperativeCaller("syn-other", Set.of("HANDLER"));
+
+        var asOwner = mapper.detail(frame, profile, List.of(), own, null, null, "commander", null, List.of());
+        assertThat(asOwner.hasCommanderTab()).isTrue();
+        assertThat(asOwner.briefingsUrl()).isEqualTo("/ctx/user-profile/" + profile.getId() + "/briefings");
+        assertThat(asOwner.reportsUrl()).isEqualTo("/ctx/user-profile/" + profile.getId() + "/reports");
+        assertThat(asOwner.activeTab()).isEqualTo("commander");
+        assertThat(asOwner.active("commander")).isTrue();
+        assertThat(asOwner.active("details")).isFalse();
+
+        assertThat(mapper.detail(frame, profile, List.of(), judge, null, null, null, null, List.of()).hasCommanderTab())
+                .isTrue();
+        var asOther = mapper.detail(frame, profile, List.of(), other, null, null, "commander", null, List.of());
+        assertThat(asOther.hasCommanderTab()).isFalse();
+        assertThat(asOther.briefingsUrl()).isNull();
+        assertThat(asOther.activeTab()).isEqualTo("details");
+        assertThat(mapper.detail(frame, profile, List.of(), OperativeCaller.anonymous(), null, null, null, null, List.of())
+                .hasCommanderTab()).isFalse();
+    }
+
+    @Test
+    void theCommanderTabNeedsTheCommanderRole() {
+        UserProfile profile = UserProfile.newFor("https://sso.example.invalid/realms/syn", "sub2", "syn-plain",
+                "SYN Plain", null, Set.of(), Clock.systemUTC()).toBuilder().version(1)
+                .id(UUID.fromString("90000000-0000-4000-8000-0000000000c2")).build();
+
+        var detail = mapper.detail(frame, profile, List.of(), new OperativeCaller("x", Set.of("ADMIN"),
+                profile.getId()), null, null, "commander", null, List.of());
+
+        assertThat(detail.hasCommanderTab()).isFalse();
+        assertThat(detail.activeTab()).isEqualTo("details");
+    }
+
+    @Test
+    void theHandlerTabShowsTheOperativesAndCanBeTheFirstTab() {
+        UserProfile profile = commanderProfile();
+
+        var detail = mapper.detail(frame, profile, List.of(), OperativeCaller.anonymous(), null, null, "handler",
+                null, List.of());
+
+        assertThat(detail.hasHandlerTab()).isTrue();
+        assertThat(detail.operativesUrl()).isEqualTo("/ctx/user-profile/" + profile.getId() + "/operatives");
+        assertThat(detail.activeTab()).isEqualTo("handler");
+        assertThat(mapper.detail(frame, profile, List.of(), OperativeCaller.anonymous(), null, null, "unknown",
+                null, List.of()).activeTab()).isEqualTo("details");
+    }
+
+    @Test
+    void theCommanderFactionsShowOnlyOnTheCommanderTab() {
+        UserProfile profile = commanderProfile();
+        OperativeCaller own = new OperativeCaller("syn-commander", Set.of("COMMANDER"), profile.getId());
+        var choice = new de.paladinsinn.torg.dcis.web.model.CommanderFactionsView(true, "/ctx/x", 1, List.of());
+
+        assertThat(mapper.detail(frame, profile, List.of(), own, null, null, null, choice, List.of())
+                .commanderFactions()).isSameAs(choice);
+        assertThat(mapper.detail(frame, profile, List.of(), OperativeCaller.anonymous(), null, null, null, choice,
+                List.of()).commanderFactions()).isNull();
     }
 }

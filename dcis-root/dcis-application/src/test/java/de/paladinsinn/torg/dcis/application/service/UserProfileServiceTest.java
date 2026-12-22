@@ -13,6 +13,7 @@ import de.paladinsinn.torg.dcis.application.port.in.IdentityProviderUnavailableE
 import de.paladinsinn.torg.dcis.application.port.in.InvalidUserProfileException;
 import de.paladinsinn.torg.dcis.application.port.in.LoginIdentity;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedException;
+import de.paladinsinn.torg.dcis.application.port.in.UnknownFactionException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.in.UserNameTakenException;
 import de.paladinsinn.torg.dcis.application.port.in.SignedIn;
@@ -20,6 +21,7 @@ import de.paladinsinn.torg.dcis.application.port.in.UserProfileChanges;
 import de.paladinsinn.torg.dcis.application.port.in.UserProfileFilter;
 import de.paladinsinn.torg.dcis.application.port.in.UserProfileNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.UserProfileQuery;
+import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
 import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.HistoryTextPort;
 import de.paladinsinn.torg.dcis.application.port.out.IdentityProviderRolePort;
@@ -87,6 +89,8 @@ class UserProfileServiceTest {
     private IdentityProviderRolePort identityProvider;
     @Mock
     private HistoryPersistencePort historyPersistence;
+    @Mock
+    private CatalogReferencePort catalog;
 
     private UserProfileService service;
 
@@ -107,7 +111,7 @@ class UserProfileServiceTest {
     @BeforeEach
     void setUp() {
         service = new UserProfileService(persistence, identityProvider, new UserProfilePolicy(),
-                new HistoryService(historyPersistence, TEXTS, CLOCK), CLOCK);
+                new HistoryService(historyPersistence, TEXTS, CLOCK), CLOCK, catalog);
     }
 
     private static UserProfile profile(final String userName, final boolean visible, final UserRole... roles) {
@@ -137,15 +141,17 @@ class UserProfileServiceTest {
         UserProfilePolicy policy = new UserProfilePolicy();
 
         assertThatNullPointerException().isThrownBy(
-                () -> new UserProfileService(null, identityProvider, policy, history, CLOCK));
+                () -> new UserProfileService(null, identityProvider, policy, history, CLOCK, catalog));
         assertThatNullPointerException().isThrownBy(
-                () -> new UserProfileService(persistence, null, policy, history, CLOCK));
+                () -> new UserProfileService(persistence, null, policy, history, CLOCK, catalog));
         assertThatNullPointerException().isThrownBy(
-                () -> new UserProfileService(persistence, identityProvider, null, history, CLOCK));
+                () -> new UserProfileService(persistence, identityProvider, null, history, CLOCK, catalog));
         assertThatNullPointerException().isThrownBy(
-                () -> new UserProfileService(persistence, identityProvider, policy, null, CLOCK));
+                () -> new UserProfileService(persistence, identityProvider, policy, null, CLOCK, catalog));
         assertThatNullPointerException().isThrownBy(
-                () -> new UserProfileService(persistence, identityProvider, policy, history, null));
+                () -> new UserProfileService(persistence, identityProvider, policy, history, null, catalog));
+        assertThatNullPointerException().isThrownBy(
+                () -> new UserProfileService(persistence, identityProvider, policy, history, CLOCK, null));
     }
 
     @Test
@@ -873,5 +879,95 @@ class UserProfileServiceTest {
         assertThatThrownBy(() -> service.signInWithBearerToken(login("syn-owner", null, null, "HANDLER")))
                 .isInstanceOf(UserNameTakenException.class);
         verify(persistence, never()).save(any(), any());
+    }
+
+    // ---- the commander factions ----
+
+    @Test
+    void theOwnerChoosesTheCommanderFactionsAndTheChangeWritesAHistoryEntry() {
+        UserProfile profile = stored(profile("syn-owner", false, UserRole.COMMANDER));
+        when(catalog.isKnownFaction("syn-alpha")).thenReturn(true);
+        when(catalog.isKnownFaction("syn-beta")).thenReturn(true);
+        saveReturnsTheProfile();
+
+        UserProfile result = service.updateCommanderFactions(profile.getId(), Set.of("syn-beta", "syn-alpha"), 3,
+                OWNER);
+
+        assertThat(result.getCommanderFactions()).containsExactly("syn-alpha", "syn-beta");
+        assertThat(result.getRoles()).isEqualTo(profile.getRoles());
+        ArgumentCaptor<HistoryEntry> entry = savedEntry();
+        assertThat(entry.getValue().getData()).isEqualTo(
+                UserProfileService.COMMANDER_FACTIONS_CHANGED.formatted("[syn-alpha, syn-beta]", "[]"));
+        verifyNoInteractions(identityProvider);
+    }
+
+    @Test
+    void anAdminChangesAndRemovesCommanderFactions() {
+        UserProfile profile = stored(profile("syn-owner", false, UserRole.COMMANDER).toBuilder()
+                .commanderFactions(Set.of("syn-alpha", "syn-gone")).build());
+        when(catalog.isKnownFaction("syn-alpha")).thenReturn(true);
+        saveReturnsTheProfile();
+
+        UserProfile result = service.updateCommanderFactions(profile.getId(), Set.of("syn-alpha"), null, ADMIN);
+
+        assertThat(result.getCommanderFactions()).containsExactly("syn-alpha");
+        assertThat(savedEntry().getValue().getData()).isEqualTo(
+                UserProfileService.COMMANDER_FACTIONS_CHANGED.formatted("[]", "[syn-gone]"));
+    }
+
+    @Test
+    void anUnchangedChoiceWritesNothingAndNullMeansNone() {
+        UserProfile profile = stored(profile("syn-owner", false, UserRole.COMMANDER));
+
+        assertThat(service.updateCommanderFactions(profile.getId(), null, 3, OWNER)).isSameAs(profile);
+        assertThat(service.updateCommanderFactions(profile.getId(), Set.of(), 3, OWNER)).isSameAs(profile);
+        verify(persistence, never()).save(any(), any());
+    }
+
+    @Test
+    void onlyTheOwnerAndAdminsChangeTheCommanderFactions() {
+        UserProfile profile = stored(profile("syn-owner", false, UserRole.COMMANDER));
+
+        for (OperativeCaller denied : List.of(OperativeCaller.anonymous(), OTHER, ORGA, JUDGE)) {
+            assertThatThrownBy(() -> service.updateCommanderFactions(profile.getId(), Set.of("syn-alpha"), 3, denied))
+                    .isInstanceOf(OperativeAccessDeniedException.class);
+        }
+        verify(persistence, never()).save(any(), any());
+    }
+
+    @Test
+    void aProfileWithoutTheCommanderRoleHasNoCommanderFactions() {
+        UserProfile profile = stored(profile("syn-owner", false));
+
+        assertThatThrownBy(() -> service.updateCommanderFactions(profile.getId(), Set.of("syn-alpha"), 3, OWNER))
+                .isInstanceOf(InvalidUserProfileException.class);
+        verify(persistence, never()).save(any(), any());
+    }
+
+    @Test
+    void anUnknownFactionIsRefused() {
+        UserProfile profile = stored(profile("syn-owner", false, UserRole.COMMANDER));
+        when(catalog.isKnownFaction("syn-missing")).thenReturn(false);
+
+        assertThatThrownBy(() -> service.updateCommanderFactions(profile.getId(), Set.of("syn-missing"), 3, OWNER))
+                .isInstanceOf(UnknownFactionException.class);
+        verify(persistence, never()).save(any(), any());
+    }
+
+    @Test
+    void aConcurrentChangeOfTheCommanderFactionsIsRefused() {
+        UserProfile profile = stored(profile("syn-owner", false, UserRole.COMMANDER));
+
+        assertThatThrownBy(() -> service.updateCommanderFactions(profile.getId(), Set.of(), 1, OWNER))
+                .isInstanceOf(ConcurrentChangeException.class);
+    }
+
+    @Test
+    void aMissingProfileHasNoCommanderFactions() {
+        UUID id = UUID.randomUUID();
+        when(persistence.findById(id)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.updateCommanderFactions(id, Set.of(), 3, OWNER))
+                .isInstanceOf(UserProfileNotFoundException.class);
     }
 }
