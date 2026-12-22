@@ -27,7 +27,7 @@
                 <nav class="d-flex align-items-center gap-2 flex-shrink-0" aria-label="${languageLabel}">
                     @for(var language : languages)
                         <a class="torg-article-language${language.current() ? " active" : ""}" href="${language.href()}"
-                           lang="${language.tag()}" hreflang="${language.tag()}" title="${language.label()}"${language.current() ? " aria-current=\"true\"" : ""}>
+                           lang="${language.tag()}" hreflang="${language.tag()}" title="${language.label()}" aria-current="${language.current() ? "true" : null}">
                             @if(language.flag() != null)
                                 <img src="${flagBase}/${language.flag()}" alt="${language.label()}" width="32" height="24"
                                      class="d-block rounded-1 border${language.current() ? " border-2 border-primary" : ""}">
