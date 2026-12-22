@@ -1,40 +1,30 @@
-= Terms of Service for the "Torg Codex" Discord Bot
-include::partial$config.adoc[]
-:description: Terms of service for the Torg Codex Discord bot.
-:lang: en
-:toc-title: Contents
-:sectnums!:
-:operator-name: Kaiserpfalz EDV-Service, Inhaber Roland T. Lichti
-:operator-address: Darmstädter Str. 12, 64625 Bensheim, Germany
-:operator-email: rlichti@kaiserpfalz-edv.de
-:terms-date: 13 December 2026
+---
+title: 'Terms of Service for the "Torg Codex" Discord Bot'
+id: 9c7d3e52-4b8a-4d6f-8e21-5a0b1c4d7e33
+---
 
-// Maintenance note: These terms do not replace legal advice and must be legally reviewed before publication.
-// This English version is a translation; the German version (terms-of-service.adoc) is the master and this
-// version must stay identical in content.
+**Note:** This English translation is provided for convenience only. Only the German version, the [Nutzungsbedingungen](/articles/terms-of-service?lang=de), is legally binding.
 
-NOTE: This is an English translation provided for convenience. Only the German version, xref:legaleze/terms-of-service.adoc[Nutzungsbedingungen], is legally binding.
+As of: 13 December 2026
 
-As of: {terms-date}
-
-== § 1 Provider and scope
+## § 1 Provider and scope
 
 (1) The provider of the Discord bot "Torg Codex" (hereinafter "Bot") is:
 
-{operator-name} +
-{operator-address} +
-Email: {operator-email}
+Kaiserpfalz EDV-Service, Inhaber Roland T. Lichti\
+Darmstädter Str. 12, 64625 Bensheim, Germany\
+Email: rlichti@kaiserpfalz-edv.de
 
 (2) These terms of service apply to the use of the Bot in Discord, in direct messages as well as in server channels.
 Discord's terms apply to the use of Discord itself, and DriveThruRPG's terms apply to DriveThruRPG.
 
 (3) How the Bot handles personal data is described in the
-xref:legaleze/data-protection.en.adoc[Privacy Policy].
+[Privacy Policy](/articles/data-protection).
 
-== § 2 Description of the service
+## § 2 Description of the service
 
 (1) The Bot makes it possible to look up entries of the Torg Codex – a reference work for the role-playing game
-_Torg Eternity_ – in Discord and to display them as a card.
+*Torg Eternity* – in Discord and to display them as a card.
 
 (2) Without registration, the Bot shows only the freely available content.
 After registration with a DriveThruRPG API key, it additionally shows the content of the publications you have
@@ -47,7 +37,7 @@ channel, with a note on who requested the entry; only you see the full card.
 (4) Use is free of charge.
 There is no entitlement to use, to a particular availability or to a particular scope of functions.
 
-== § 3 Requirements and registration
+## § 3 Requirements and registration
 
 (1) To use the Bot you need a Discord account and must comply with Discord's terms.
 
@@ -61,10 +51,10 @@ If the key may have become known to third parties, generate a new key at DriveTh
 (4) The registration is valid for at most 12 hours and also ends with `/codex logout` or when the service restarts.
 After that you must register again.
 
-== § 4 Rights in the content
+## § 4 Rights in the content
 
-(1) The game content of _Torg Eternity_ is protected by copyright.
-_Torg_ and _Torg: Eternity_ are trademarks of Ulisses Medien und Spiele Distributions GmbH.
+(1) The game content of *Torg Eternity* is protected by copyright.
+*Torg* and *Torg: Eternity* are trademarks of Ulisses Medien und Spiele Distributions GmbH.
 The Torg Codex uses the content with the permission of Ulisses Spiele.
 
 (2) You may use the displayed content only for your own, non-commercial use within your role-playing groups.
@@ -74,32 +64,32 @@ Reproduction, publication or passing on beyond this purpose is not permitted, un
 that channel.
 Use this function only in channels of your gaming group and not to make content accessible to a larger audience.
 
-== § 5 Prohibited use
+## § 5 Prohibited use
 
 In particular, it is not permitted
 
-. to query the Bot in an automated or mass manner or to circumvent its limit on commands per minute,
-. to systematically read out and collect content,
-. to circumvent the unlocking by ownership or to attempt to do so,
-. to use another person's API key,
-. to use the Bot in a way that impairs its operation or other users,
-. to use the Bot contrary to Discord's terms or applicable law.
+1. to query the Bot in an automated or mass manner or to circumvent its limit on commands per minute,
+1. to systematically read out and collect content,
+1. to circumvent the unlocking by ownership or to attempt to do so,
+1. to use another person's API key,
+1. to use the Bot in a way that impairs its operation or other users,
+1. to use the Bot contrary to Discord's terms or applicable law.
 
-== § 6 Availability and changes to the service
+## § 6 Availability and changes to the service
 
 (1) We strive for trouble-free operation but cannot promise any particular availability.
 Maintenance, disruptions at Discord or DriveThruRPG, and restarts can interrupt use.
 
 (2) We may change, restrict or discontinue the Bot.
 
-== § 7 Suspension and termination
+## § 7 Suspension and termination
 
 (1) You can end your use at any time: `/codex logout` deletes your registration immediately.
 Server operators can remove the Bot from their server at any time.
 
 (2) In the event of a breach of these terms of service, we may exclude you from using the Bot.
 
-== § 8 Liability
+## § 8 Liability
 
 (1) We are liable without limitation for intent and gross negligence, for damages from injury to life, body or
 health, and under the German Product Liability Act (Produkthaftungsgesetz).
@@ -110,14 +100,14 @@ health, and under the German Product Liability Act (Produkthaftungsgesetz).
 (3) We give no warranty that the displayed game content is complete, up to date and free of errors.
 The published rulebooks are authoritative.
 
-== § 9 Changes to these terms of service
+## § 9 Changes to these terms of service
 
 We may change these terms of service, for example when the Bot or the legal situation changes.
 The current version is published here; the date above shows the as-of date.
 We announce material changes in the Bot's help text (`/codex help`).
 If you do not agree with a change, you can end your use at any time.
 
-== § 10 Final provisions
+## § 10 Final provisions
 
 (1) The law of the Federal Republic of Germany applies, excluding the United Nations Convention on Contracts for the
 International Sale of Goods (CISG).

@@ -6,6 +6,12 @@
             <a class="link-secondary text-decoration-none" href="/articles/imprint">
                 <i class="bi bi-info-circle me-1"></i>Imprint
             </a>
+            <a class="link-secondary text-decoration-none" href="/articles/data-protection">
+                <i class="bi bi-shield-lock me-1"></i>Data Protection
+            </a>
+            <a class="link-secondary text-decoration-none" href="/articles/terms-of-service">
+                <i class="bi bi-file-earmark-text me-1"></i>Terms and Conditions
+            </a>
             <a class="link-secondary text-decoration-none" href="/articles/changelog">
                 <i class="bi bi-clock-history me-1"></i>Changelog
             </a>
