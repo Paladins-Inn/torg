@@ -10,7 +10,7 @@
        nothing else. It has the version of its component and is released with it. -->
   <groupId>de.paladins-inn.torg.dcis</groupId>
   <artifactId>dcis-bom</artifactId>
-  <version>2.1.0</version>
+  <version>2.1.1-SNAPSHOT</version>
   <packaging>pom</packaging>
   <name>dcis-bom</name>
   <description>Versions of the DCIS modules (dcis-*).</description>
