@@ -23,19 +23,28 @@ class BrandTest {
     @Test
     void aFactionWithoutSystemNameKeepsTheDefaultNameAndShowsTheLogoOfItsCosm() {
         assertThat(Brand.of(faction("living-land", null), "DCIS", "/ctx"))
-                .isEqualTo(new Brand("DCIS", "/ctx/themes/dcis/icons/cosm_living_land.webp"));
+                .isEqualTo(new Brand("DCIS", "/ctx/themes/dcis/icons/cosm_living_land.webp", "living-land"));
     }
 
     @Test
     void theSystemNameOfTheFactionReplacesTheDefaultName() {
         assertThat(Brand.of(faction("pan-pacifica", "Own System"), "DCIS", ""))
-                .isEqualTo(new Brand("Own System", "/themes/dcis/icons/cosm_pan_pacifica.webp"));
+                .isEqualTo(new Brand("Own System", "/themes/dcis/icons/cosm_pan_pacifica.webp", "pan-pacifica"));
     }
 
     @Test
     void aCosmWithoutLogoKeepsTheTextBrand() {
         assertThat(Brand.of(faction("universal", "Own System"), "DCIS", "/ctx"))
                 .isEqualTo(new Brand("Own System", null));
+    }
+
+    @Test
+    void theColoursOfTheCosmFollowTheFactionOnTheBody() {
+        assertThat(Brand.of(faction("tharkold", null), "DCIS", "").themeClass())
+                .isEqualTo("dcis-theme dcis-cosm-tharkold");
+        assertThat(Brand.of(faction("universal", null), "DCIS", "").themeClass()).isEqualTo("dcis-theme");
+        assertThat(Brand.of(null, "DCIS", "").themeClass()).isEqualTo("dcis-theme");
+        assertThat(new Brand("DCIS", null).themeClass()).isEqualTo("dcis-theme");
     }
 
     @Test

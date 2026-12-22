@@ -11,7 +11,11 @@
     --dcis-sidebar-width: 17rem;
     --dcis-brand-bg: #1b2432;
     --dcis-accent: #b3261e;
+    --dcis-accent-rgb: 179, 38, 30;
     --dcis-accent-bright: #ff8f82;
+    --dcis-accent-bright-rgb: 255, 143, 130;
+    --dcis-accent-bright-hover: #ffe1dc;
+    --dcis-accent-bright-hover-rgb: 255, 225, 220;
     --dcis-surface-subtle: #f7f8fa;
 
     --dcis-ink: #231c10;
@@ -64,14 +68,108 @@ body.dcis-theme {
     --bs-emphasis-color: #ffffff;
     --bs-heading-color: var(--dcis-on-dark);
     --bs-link-color: var(--dcis-accent-bright);
-    --bs-link-color-rgb: 255, 143, 130;
-    --bs-link-hover-color: #ffe1dc;
-    --bs-link-hover-color-rgb: 255, 225, 220;
+    --bs-link-color-rgb: var(--dcis-accent-bright-rgb);
+    --bs-link-hover-color: var(--dcis-accent-bright-hover);
+    --bs-link-hover-color-rgb: var(--dcis-accent-bright-hover-rgb);
     --bs-border-color: rgba(242, 234, 216, 0.25);
 
     /* Bootstrap's primary colour is the counter colour of the DCIS, so that no blue shows up on a red theme. */
     --bs-primary: var(--dcis-accent);
-    --bs-primary-rgb: 179, 38, 30;
+    --bs-primary-rgb: var(--dcis-accent-rgb);
+}
+
+/*
+ * Accent colours per cosm: the cosm of the selected faction sets the counter colour of the theme (the layout puts the
+ * class dcis-cosm-<slug> on the body). Each cosm has an accent (buttons, borders; white text on it), a bright accent
+ * (links and marks on the marble), and the darker link colours for the parchment. The colours are chosen from the cosm
+ * badge colours and checked for the contrast of WCAG AA (4.5:1). Without a faction the red above stays.
+ */
+body.dcis-theme.dcis-cosm-aysle {
+    --dcis-accent: #c0392b;
+    --dcis-accent-rgb: 192, 57, 43;
+    --dcis-accent-bright: #ff9a8d;
+    --dcis-accent-bright-rgb: 255, 154, 141;
+    --dcis-accent-bright-hover: #ffd7d1;
+    --dcis-accent-bright-hover-rgb: 255, 215, 209;
+    --dcis-link: #7d251c;
+    --dcis-link-hover: #491610;
+}
+
+body.dcis-theme.dcis-cosm-core-earth {
+    --dcis-accent: #5f6b78;
+    --dcis-accent-rgb: 95, 107, 120;
+    --dcis-accent-bright: #bcc6d2;
+    --dcis-accent-bright-rgb: 188, 198, 210;
+    --dcis-accent-bright-hover: #e4e8ed;
+    --dcis-accent-bright-hover-rgb: 228, 232, 237;
+    --dcis-link: #3e464e;
+    --dcis-link-hover: #24292e;
+}
+
+body.dcis-theme.dcis-cosm-cyberpapacy {
+    --dcis-accent: #7b3bb5;
+    --dcis-accent-rgb: 123, 59, 181;
+    --dcis-accent-bright: #d4aaff;
+    --dcis-accent-bright-rgb: 212, 170, 255;
+    --dcis-accent-bright-hover: #eeddff;
+    --dcis-accent-bright-hover-rgb: 238, 221, 255;
+    --dcis-link: #502676;
+    --dcis-link-hover: #2f1645;
+}
+
+body.dcis-theme.dcis-cosm-living-land {
+    --dcis-accent: #4f772d;
+    --dcis-accent-rgb: 79, 119, 45;
+    --dcis-accent-bright: #a9d77b;
+    --dcis-accent-bright-rgb: 169, 215, 123;
+    --dcis-accent-bright-hover: #ddefca;
+    --dcis-accent-bright-hover-rgb: 221, 239, 202;
+    --dcis-link: #334d1d;
+    --dcis-link-hover: #1e2d11;
+}
+
+body.dcis-theme.dcis-cosm-nile-empire {
+    --dcis-accent: #8a6508;
+    --dcis-accent-rgb: 138, 101, 8;
+    --dcis-accent-bright: #f0c75e;
+    --dcis-accent-bright-rgb: 240, 199, 94;
+    --dcis-accent-bright-hover: #f9e9bf;
+    --dcis-accent-bright-hover-rgb: 249, 233, 191;
+    --dcis-link: #5a4205;
+    --dcis-link-hover: #342603;
+}
+
+body.dcis-theme.dcis-cosm-orrorsh {
+    --dcis-accent: #555a66;
+    --dcis-accent-rgb: 85, 90, 102;
+    --dcis-accent-bright: #d0d3da;
+    --dcis-accent-bright-rgb: 208, 211, 218;
+    --dcis-accent-bright-hover: #ecedf0;
+    --dcis-accent-bright-hover-rgb: 236, 237, 240;
+    --dcis-link: #373a42;
+    --dcis-link-hover: #202227;
+}
+
+body.dcis-theme.dcis-cosm-pan-pacifica {
+    --dcis-accent: #0d7377;
+    --dcis-accent-rgb: 13, 115, 119;
+    --dcis-accent-bright: #5fd0d4;
+    --dcis-accent-bright-rgb: 95, 208, 212;
+    --dcis-accent-bright-hover: #bfecee;
+    --dcis-accent-bright-hover-rgb: 191, 236, 238;
+    --dcis-link: #084b4d;
+    --dcis-link-hover: #052c2d;
+}
+
+body.dcis-theme.dcis-cosm-tharkold {
+    --dcis-accent: #7d2222;
+    --dcis-accent-rgb: 125, 34, 34;
+    --dcis-accent-bright: #e88f8f;
+    --dcis-accent-bright-rgb: 232, 143, 143;
+    --dcis-accent-bright-hover: #f6d2d2;
+    --dcis-accent-bright-hover-rgb: 246, 210, 210;
+    --dcis-link: #511616;
+    --dcis-link-hover: #300d0d;
 }
 
 @media (max-width: 991.98px) {
@@ -561,7 +659,7 @@ body.dcis-theme {
 
 .dcis-theme .form-check-input:focus {
     border-color: var(--dcis-accent);
-    box-shadow: 0 0 0 0.25rem rgba(179, 38, 30, 0.35);
+    box-shadow: 0 0 0 0.25rem rgba(var(--dcis-accent-rgb), 0.35);
 }
 
 .dcis-theme .form-switch .form-check-input:focus:not(:checked) {

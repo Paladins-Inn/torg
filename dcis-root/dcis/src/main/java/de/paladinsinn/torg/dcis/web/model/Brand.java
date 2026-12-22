@@ -13,8 +13,19 @@ import de.paladinsinn.torg.dcis.domain.model.Faction;
  *
  * @param name    the system name: the one of the faction, else the default name.
  * @param logoUrl the URL of the cosm logo, {@code null} for none.
+ * @param cosm    the slug of the cosm of the faction if the theme has colours for it, else {@code null}.
  */
-public record Brand(String name, String logoUrl) {
+public record Brand(String name, String logoUrl, String cosm) {
+    private static final String THEME = "dcis-theme";
+
+    /**
+     * @param name    the system name.
+     * @param logoUrl the URL of the cosm logo, {@code null} for none.
+     */
+    public Brand(final String name, final String logoUrl) {
+        this(name, logoUrl, null);
+    }
+
     /**
      * @param faction     the selected faction, {@code null} if it is unknown.
      * @param defaultName the default system name.
@@ -24,10 +35,17 @@ public record Brand(String name, String logoUrl) {
      */
     public static Brand of(final Faction faction, final String defaultName, final String ctx) {
         if (faction == null) {
-            return new Brand(defaultName, null);
+            return new Brand(defaultName, null, null);
         }
         String logo = CosmBadge.logoFile(faction.getCosm());
         return new Brand(faction.displaySystemName(defaultName),
-                logo == null ? null : ctx + "/themes/dcis/icons/" + logo);
+                logo == null ? null : ctx + "/themes/dcis/icons/" + logo, logo == null ? null : faction.getCosm());
+    }
+
+    /**
+     * @return the CSS classes of the page: the theme, and the colours of the cosm if the faction has a known cosm.
+     */
+    public String themeClass() {
+        return cosm == null ? THEME : THEME + " dcis-cosm-" + cosm;
     }
 }
