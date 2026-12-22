@@ -510,6 +510,21 @@ class NoteToOperativesServiceTest {
         verify(images, never()).delete(any(), any());
     }
 
+    @Test
+    void anotherSpellingOfAnImageInUseIsTheSameImageAndIsNeverDeletedThroughANote() {
+        String own = "/images/0000000a-000b-400c-800d-0000000000cc";
+        when(images.isUploadedBy(own, ORGA_ID)).thenReturn(true);
+        when(references.isReferenced(own)).thenReturn(true);
+        NoteToOperatives stored = stored(note(EARLIER, ALPHA));
+
+        NoteToOperatives attached = stored(service.update(ALPHA, stored.getId(), note(EARLIER, ALPHA).toBuilder()
+                .version(null).imageUrl("/images/0000000a-000B-400c-800D-0000000000CC").build(), null, ORGA));
+        service.update(ALPHA, attached.getId(), note(EARLIER, ALPHA).toBuilder().version(null).build(), null, ORGA);
+
+        assertThat(attached.getImageUrl()).isEqualTo(own);
+        verify(images, never()).delete(any(), any());
+    }
+
     private NoteToOperatives stored(final NoteToOperatives value) {
         noteStore.put(value.getId(), value);
         return value;

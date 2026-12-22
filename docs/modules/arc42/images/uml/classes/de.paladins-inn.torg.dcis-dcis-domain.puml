@@ -275,6 +275,8 @@ class ImageUrlPolicy {
 	{field} {static} -HTTPS : String
 	{field} {static} +MAX_LENGTH : int
 	{field} {static} -UPLOADED_IMAGE : Pattern
+	{field} {static} -UPLOADED_PREFIX : String
+	{method}  {static} +canonical ( url : String ) : String
 	{method}  {static} +violationsOf ( field : String , url : String , code : String ) : List
 }
 

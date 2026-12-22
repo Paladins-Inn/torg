@@ -19,7 +19,9 @@ import de.paladinsinn.torg.dcis.application.port.in.OperativeQuery;
 import de.paladinsinn.torg.dcis.application.port.in.UnknownFactionException;
 import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePersistencePort;
+import de.paladinsinn.torg.dcis.application.port.out.ImageReferencePort;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePortraitPort;
+import de.paladinsinn.torg.dcis.domain.model.ImageUrlPolicy;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
 import de.paladinsinn.torg.dcis.domain.model.OperativeNamingPolicy;
 import de.paladinsinn.torg.dcis.domain.model.OperativeProfilePolicy;
@@ -58,6 +60,9 @@ public final class OperativeService implements OperativeQuery, OperativeCommand 
     private final HistoryService history;
     @NonNull
     private final Clock clock;
+    /** The data objects that use an image: a portrait that another object uses is never deleted (ADR-042). */
+    @NonNull
+    private final ImageReferencePort references;
 
     @Override
     public Optional<Operative> findById(final UUID id) {
@@ -195,10 +200,12 @@ public final class OperativeService implements OperativeQuery, OperativeCommand 
         authorize(operative, caller);
         stored.ifPresent(original -> authorize(original, caller));
 
-        Operative toSave = withId(stored
+        Operative built = withId(stored
                 .map(original -> caller.isPrivileged() ? privilegedUpdate(operative, original)
                         : playerUpdate(operative, original))
                 .orElseGet(() -> createFor(faction, operative, caller)));
+        // An uploaded portrait is stored in its one canonical spelling (ADR-042).
+        Operative toSave = built.toBuilder().portraitUrl(ImageUrlPolicy.canonical(built.getPortraitUrl())).build();
 
         List<Violation> violations = new ArrayList<>(namingPolicy.violationsOf(toSave));
         violations.addAll(profilePolicy.violationsOf(toSave));
@@ -215,9 +222,9 @@ public final class OperativeService implements OperativeQuery, OperativeCommand 
         HistoryAction action = stored.isPresent() ? HistoryAction.MODIFIED : HistoryAction.CREATED;
         Operative result = persistence.save(toSave,
                 history.entryFor(HistoryOwner.of(toSave), action, historyEntry, caller));
-        stored.filter(original -> original.getPortraitUrl() != null
-                        && !original.getPortraitUrl().equals(toSave.getPortraitUrl()))
-                .ifPresent(original -> portraits.delete(original.getPortraitUrl(), original.getOwner()));
+        // A replaced upload goes only if no data object uses it anymore, on behalf of the owner of the operative.
+        stored.ifPresent(original -> TitleImages.dropReplaced(portraits, references, original.getPortraitUrl(),
+                toSave.getPortraitUrl(), original.getOwner()));
         log.info("Operative saved. operative={}, caller={}", result.getId(), caller.logId());
         return result;
     }
@@ -314,7 +321,7 @@ public final class OperativeService implements OperativeQuery, OperativeCommand 
         // The entries of the former owner lose their creator in the same transaction (ADR-053).
         HistoryService.Pseudonymization changes = history.pseudonymizationOf(HistoryOwner.of(target), caller);
         Operative result = persistence.pseudonymize(target.pseudonymize(clock), changes.entry(), changes.rewrite());
-        Optional.ofNullable(target.getPortraitUrl()).ifPresent(url -> portraits.delete(url, target.getOwner()));
+        TitleImages.dropReplaced(portraits, references, target.getPortraitUrl(), null, target.getOwner());
         log.info("Operative pseudonymized. operative={}, caller={}", result.getId(), caller.logId());
         return result;
     }

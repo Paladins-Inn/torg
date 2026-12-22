@@ -545,6 +545,23 @@ class MissionServiceTest {
         verify(images, never()).delete(any(), any());
     }
 
+    @Test
+    void anotherSpellingOfAnImageInUseIsTheSameImageAndIsNeverDeletedThroughAMission() {
+        String own = "/images/0000000a-000b-400c-800d-0000000000ca";
+        when(images.isUploadedBy(own, ORGA.profileId())).thenReturn(true);
+        when(references.isReferenced(own)).thenReturn(true);
+        Mission stored = stored(true, ALPHA);
+        known(stored);
+
+        Mission attached = service.update(ALPHA, stored.getId(), valid().toBuilder().faction(ALPHA)
+                .imageUrl("/images/0000000A-000B-400C-800D-0000000000CA").build(), null, ORGA);
+        known(attached);
+        service.update(ALPHA, attached.getId(), valid().toBuilder().faction(ALPHA).build(), null, ORGA);
+
+        assertThat(attached.getImageUrl()).isEqualTo(own);
+        verify(images, never()).delete(any(), any());
+    }
+
     private void known(final Mission... missions) {
         for (Mission mission : missions) {
             when(persistence.findById(mission.getId())).thenReturn(Optional.of(mission));

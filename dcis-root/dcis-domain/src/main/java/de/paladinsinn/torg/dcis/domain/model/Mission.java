@@ -85,6 +85,7 @@ public final class Mission {
         return toBuilder()
                 .id(UUID.randomUUID())
                 .version(null)
+                .imageUrl(ImageUrlPolicy.canonical(imageUrl))
                 .created(now)
                 .modified(now)
                 .deleted(null)
@@ -110,7 +111,7 @@ public final class Mission {
                 .successCriteria(changes.getSuccessCriteria())
                 .goodSuccessCriteria(changes.getGoodSuccessCriteria())
                 .outstandingSuccessCriteria(changes.getOutstandingSuccessCriteria())
-                .imageUrl(changes.getImageUrl())
+                .imageUrl(ImageUrlPolicy.canonical(changes.getImageUrl()))
                 .modified(OffsetDateTime.now(clock))
                 .build();
     }

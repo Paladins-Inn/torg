@@ -17,7 +17,8 @@ import java.util.UUID;
 public interface ReportRepository extends JpaRepository<Report, UUID>, JpaSpecificationExecutor<Report> {
     /**
      * @param url an image url.
-     * @return {@code true} if a stored entry, deleted or not, uses the url as its image (ADR-042).
+     * @return {@code true} if a stored entry, deleted or not, uses the url as its image, in any case of the letters,
+     *         so that an older spelling of an uploaded image counts as well (ADR-042).
      */
-    boolean existsByImageUrl(String url);
+    boolean existsByImageUrlIgnoreCase(String url);
 }

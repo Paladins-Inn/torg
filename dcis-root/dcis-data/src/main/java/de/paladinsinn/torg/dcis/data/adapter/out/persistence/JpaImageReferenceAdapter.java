@@ -10,6 +10,7 @@ import de.paladinsinn.torg.dcis.data.repository.MissionRepository;
 import de.paladinsinn.torg.dcis.data.repository.NoteToOperativesRepository;
 import de.paladinsinn.torg.dcis.data.repository.OperativeRepository;
 import de.paladinsinn.torg.dcis.data.repository.ReportRepository;
+import de.paladinsinn.torg.dcis.domain.model.ImageUrlPolicy;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,7 +33,12 @@ public class JpaImageReferenceAdapter implements ImageReferencePort {
     @Override
     @Transactional(readOnly = true)
     public boolean isReferenced(final String url) {
-        return url != null && (operatives.existsByPortraitUrl(url) || missions.existsByImageUrl(url)
-                || reports.existsByImageUrl(url) || notes.existsByImageUrl(url));
+        if (url == null) {
+            return false;
+        }
+        // Compare the canonical form, and ignore the case for rows that hold another spelling of the same image.
+        String canonical = ImageUrlPolicy.canonical(url);
+        return operatives.existsByPortraitUrlIgnoreCase(canonical) || missions.existsByImageUrlIgnoreCase(canonical)
+                || reports.existsByImageUrlIgnoreCase(canonical) || notes.existsByImageUrlIgnoreCase(canonical);
     }
 }

@@ -388,7 +388,7 @@ class MissionEntityMapperImpl {
 
 
 interface MissionRepository {
-	{method}  {abstract} +existsByImageUrl ( url : String ) : boolean
+	{method}  {abstract} +existsByImageUrlIgnoreCase ( url : String ) : boolean
 }
 
 
@@ -423,7 +423,7 @@ class NoteToOperativesEntityMapperImpl {
 
 
 interface NoteToOperativesRepository {
-	{method}  {abstract} +existsByImageUrl ( url : String ) : boolean
+	{method}  {abstract} +existsByImageUrlIgnoreCase ( url : String ) : boolean
 }
 
 
@@ -473,7 +473,7 @@ class OperativeEntityMapperImpl {
 
 interface OperativeRepository {
 	{method}  {abstract} +countByFactionSlugAndDeletedIsNull ( factionSlug : String ) : long
-	{method}  {abstract} +existsByPortraitUrl ( url : String ) : boolean
+	{method}  {abstract} +existsByPortraitUrlIgnoreCase ( url : String ) : boolean
 	{method}  {abstract} +findByFactionSlugAndOwnerAndDeletedIsNull ( factionSlug : String , owner : UUID , pageable : Pageable ) : Page
 	{method}  {abstract} +findByOwner ( owner : UUID ) : List
 	{method}  {abstract} +findByOwner ( owner : UUID , pageable : Pageable ) : Page
@@ -543,7 +543,7 @@ class ReportParticipant {
 
 
 interface ReportRepository {
-	{method}  {abstract} +existsByImageUrl ( url : String ) : boolean
+	{method}  {abstract} +existsByImageUrlIgnoreCase ( url : String ) : boolean
 }
 
 

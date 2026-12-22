@@ -12,6 +12,7 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.Period;
 import java.time.ZoneOffset;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -45,6 +46,36 @@ class TitleImageAndDateRulesTest {
                 Violation.of("imageUrl", Violation.IMAGE_URL));
         assertThat(Violation.of("imageUrl", Violation.IMAGE_URL).message()).contains("uploaded image");
         assertThat(Violation.of("imageUrl", Violation.IMAGE_FOREIGN).message()).contains("another user");
+    }
+
+    @Test
+    void anUploadedImageHasOneCanonicalSpellingAndOtherVariantsAreNoUploads() {
+        String upper = "/images/0000000A-000B-400C-800D-0000000000D1";
+        String mixed = "/images/0000000a-000B-400c-800D-0000000000d1";
+        String canonical = "/images/0000000a-000b-400c-800d-0000000000d1";
+
+        assertThat(ImageUrlPolicy.canonical(upper)).isEqualTo(canonical);
+        assertThat(ImageUrlPolicy.canonical(mixed)).isEqualTo(canonical);
+        assertThat(ImageUrlPolicy.canonical(canonical)).isEqualTo(canonical);
+        assertThat(ImageUrlPolicy.canonical(null)).isNull();
+        assertThat(ImageUrlPolicy.canonical(EXTERNAL)).isEqualTo(EXTERNAL);
+        // Variants that are no uploaded image stay as they are and are rejected by the policy.
+        for (String variant : new String[]{canonical + "/", canonical + "?x=1", "/" + canonical,
+                "/images/%30000000a-000b-400c-800d-0000000000d1", "/IMAGES/0000000a-000b-400c-800d-0000000000d1"}) {
+            assertThat(ImageUrlPolicy.canonical(variant)).as(variant).isEqualTo(variant);
+            assertThat(ImageUrlPolicy.violationsOf("imageUrl", variant, Violation.IMAGE_URL)).as(variant)
+                    .containsExactly(Violation.of("imageUrl", Violation.IMAGE_URL));
+        }
+        assertThat(Mission.builder().build().withDetailsOf(Mission.builder().imageUrl(upper).build(), CLOCK)
+                .getImageUrl()).isEqualTo(canonical);
+        assertThat(Mission.builder().imageUrl(mixed).build().asNew(CLOCK).getImageUrl()).isEqualTo(canonical);
+        assertThat(Report.builder().imageUrl(upper).build().asNew(UUID.randomUUID(), CLOCK).getImageUrl())
+                .isEqualTo(canonical);
+        assertThat(Report.builder().build().withDetailsOf(Report.builder().imageUrl(mixed).build(), CLOCK)
+                .getImageUrl()).isEqualTo(canonical);
+        assertThat(NoteToOperatives.builder().imageUrl(upper).build().asNew(CLOCK).getImageUrl()).isEqualTo(canonical);
+        assertThat(NoteToOperatives.builder().build().withDetailsOf(NoteToOperatives.builder().imageUrl(mixed)
+                .build(), CLOCK).getImageUrl()).isEqualTo(canonical);
     }
 
     @Test

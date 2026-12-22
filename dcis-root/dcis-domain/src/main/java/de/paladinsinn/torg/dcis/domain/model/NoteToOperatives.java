@@ -78,7 +78,8 @@ public final class NoteToOperatives {
      */
     public NoteToOperatives asNew(final Clock clock) {
         OffsetDateTime now = OffsetDateTime.now(clock);
-        return toBuilder().id(UUID.randomUUID()).version(null).created(now).modified(now).deleted(null).build();
+        return toBuilder().id(UUID.randomUUID()).version(null).imageUrl(ImageUrlPolicy.canonical(imageUrl)).created(now)
+                .modified(now).deleted(null).build();
     }
 
     /**
@@ -97,7 +98,7 @@ public final class NoteToOperatives {
                 .publishDate(changes.getPublishDate())
                 .start(changes.getStart())
                 .period(changes.getPeriod())
-                .imageUrl(changes.getImageUrl())
+                .imageUrl(ImageUrlPolicy.canonical(changes.getImageUrl()))
                 .modified(OffsetDateTime.now(clock))
                 .build();
     }

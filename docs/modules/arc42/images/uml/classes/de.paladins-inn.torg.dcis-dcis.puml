@@ -2077,7 +2077,7 @@ class OperativeConfiguration {
 	{method} +historyService ( history : HistoryPersistencePort , dcisClock : Clock ) : HistoryService
 	{method} +operativePersistenceAdapter ( repository : OperativeRepository , mapper : OperativeEntityMapper , history : HistoryPersistencePort ) : JpaOperativePersistenceAdapter
 	{method} +operativePortraitPort ( images : ImageCommand , profiles : UserProfilePersistencePort , query : ImageQuery ) : OperativePortraitPort
-	{method} +operativeService ( persistence : OperativePersistencePort , catalog : CatalogReferencePort , portraits : OperativePortraitPort , history : HistoryService , dcisClock : Clock ) : OperativeService
+	{method} +operativeService ( persistence : OperativePersistencePort , catalog : CatalogReferencePort , portraits : OperativePortraitPort , history : HistoryService , dcisClock : Clock , references : ImageReferencePort ) : OperativeService
 }
 
 

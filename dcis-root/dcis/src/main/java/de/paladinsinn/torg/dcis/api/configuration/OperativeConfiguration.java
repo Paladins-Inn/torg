@@ -11,6 +11,7 @@ import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
 import de.paladinsinn.torg.dcis.application.port.out.FactionPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.UserProfilePersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
+import de.paladinsinn.torg.dcis.application.port.out.ImageReferencePort;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePortraitPort;
 import de.paladinsinn.torg.dcis.application.service.FactionService;
@@ -121,6 +122,7 @@ public class OperativeConfiguration {
      * @param portraits   the portrait port.
      * @param history     the history use cases.
      * @param dcisClock   the clock.
+     * @param references  the data objects that use an image, so that a used portrait is never deleted (ADR-042).
      * @return the operative use cases ({@code OperativeQuery}, {@code OperativeCommand}).
      */
     @Bean
@@ -129,9 +131,10 @@ public class OperativeConfiguration {
             final CatalogReferencePort catalog,
             final OperativePortraitPort portraits,
             final HistoryService history,
-            final Clock dcisClock) {
+            final Clock dcisClock,
+            final ImageReferencePort references) {
         return new OperativeService(persistence, catalog, portraits, new OperativeNamingPolicy(),
-                new OperativeProfilePolicy(), history, dcisClock);
+                new OperativeProfilePolicy(), history, dcisClock, references);
     }
 
     /**

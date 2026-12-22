@@ -620,6 +620,25 @@ class ReportServiceTest {
     }
 
     @Test
+    void anotherSpellingOfThePortraitIsTheSameImageAndIsNeverDeletedThroughAReport() {
+        // The parser differential of the review: an upper-case or mixed-case UUID names the same image.
+        String portrait = "/images/0000000a-000b-400c-800d-0000000000c7";
+        when(images.isUploadedBy(portrait, COMMANDER_ID)).thenReturn(true);
+        when(references.isReferenced(portrait)).thenReturn(true);
+        for (String spelling : List.of("/images/0000000A-000B-400C-800D-0000000000C7",
+                "/images/0000000a-000B-400c-800D-0000000000c7")) {
+            Report stored = stored(report());
+
+            Report attached = stored(service.update(ALPHA, stored.getId(), report().toBuilder().version(null)
+                    .imageUrl(spelling).build(), null, ORGA));
+            service.update(ALPHA, attached.getId(), report().toBuilder().version(null).build(), null, ORGA);
+
+            assertThat(attached.getImageUrl()).as("stored in the canonical form").isEqualTo(portrait);
+        }
+        verify(images, never()).delete(any(), any());
+    }
+
+    @Test
     void anUploadOfAThirdUserIsNeverAttachedToAReport() {
         String foreign = "/images/00000000-0000-4000-8000-0000000000c8";
         Report stored = stored(report());

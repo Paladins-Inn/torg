@@ -7,6 +7,7 @@ package de.paladinsinn.torg.dcis.application.service;
 
 import de.paladinsinn.torg.dcis.application.port.out.ImageReferencePort;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePortraitPort;
+import de.paladinsinn.torg.dcis.domain.model.ImageUrlPolicy;
 import de.paladinsinn.torg.dcis.domain.model.Violation;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
@@ -18,7 +19,8 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * The rules of the title image of a mission, a report, or a note to operatives (ADR-042).
+ * The rules of the title image of a mission, a report, or a note to operatives, and of the portrait of an operative
+ * (ADR-042). Every url is compared in its canonical form ({@link ImageUrlPolicy#canonical}).
  *
  * <ul>
  *     <li>A change attaches an uploaded image ({@code /images/<uuid>}) only if one of the allowed owners uploaded it:
@@ -48,8 +50,11 @@ final class TitleImages {
      * @return the violation {@link Violation#IMAGE_FOREIGN} if the change attaches an uploaded image of somebody else;
      *         empty otherwise.
      */
-    static List<Violation> violationsOfAttached(final OperativePortraitPort images, final String before,
-                                                final String after, final UUID... owners) {
+    static List<Violation> violationsOfAttached(final OperativePortraitPort images, final String imageBefore,
+                                                final String imageAfter, final UUID... owners) {
+        // Every comparison uses the canonical form, so another spelling of the same image is the same image.
+        String before = ImageUrlPolicy.canonical(imageBefore);
+        String after = ImageUrlPolicy.canonical(imageAfter);
         if (after == null || after.equals(before) || !after.startsWith(UPLOADED)) {
             return List.of();
         }
@@ -69,7 +74,9 @@ final class TitleImages {
      * @param owners     the user profiles on whose behalf the image is deleted; {@code null} entries are ignored.
      */
     static void dropReplaced(final OperativePortraitPort images, final ImageReferencePort references,
-                             final String before, final String after, final UUID... owners) {
+                             final String imageBefore, final String imageAfter, final UUID... owners) {
+        String before = ImageUrlPolicy.canonical(imageBefore);
+        String after = ImageUrlPolicy.canonical(imageAfter);
         if (before == null || before.equals(after) || !before.startsWith(UPLOADED)) {
             return;
         }

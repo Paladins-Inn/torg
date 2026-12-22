@@ -1380,6 +1380,7 @@ NoteToOperativesService ..|>  NoteToOperativesCommand
 NoteToOperativesService ..|>  NoteToOperativesQuery
 OperativeService *--  CatalogReferencePort : catalog
 OperativeService *--  HistoryService : history
+OperativeService *--  ImageReferencePort : references
 OperativeService *--  OperativePersistencePort : persistence
 OperativeService *--  OperativePortraitPort : portraits
 OperativeService ..|>  OperativeCommand

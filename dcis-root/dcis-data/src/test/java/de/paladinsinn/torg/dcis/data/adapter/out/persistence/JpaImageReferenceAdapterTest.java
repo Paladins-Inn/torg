@@ -38,20 +38,27 @@ class JpaImageReferenceAdapterTest {
 
     @Test
     void eachKindOfDataObjectCountsAsAReference() {
-        when(operatives.existsByPortraitUrl(URL)).thenReturn(true);
+        when(operatives.existsByPortraitUrlIgnoreCase(URL)).thenReturn(true);
         assertThat(adapter.isReferenced(URL)).as("a portrait").isTrue();
 
-        when(operatives.existsByPortraitUrl(URL)).thenReturn(false);
-        when(missions.existsByImageUrl(URL)).thenReturn(true);
+        when(operatives.existsByPortraitUrlIgnoreCase(URL)).thenReturn(false);
+        when(missions.existsByImageUrlIgnoreCase(URL)).thenReturn(true);
         assertThat(adapter.isReferenced(URL)).as("a mission").isTrue();
 
-        when(missions.existsByImageUrl(URL)).thenReturn(false);
-        when(reports.existsByImageUrl(URL)).thenReturn(true);
+        when(missions.existsByImageUrlIgnoreCase(URL)).thenReturn(false);
+        when(reports.existsByImageUrlIgnoreCase(URL)).thenReturn(true);
         assertThat(adapter.isReferenced(URL)).as("a report").isTrue();
 
-        when(reports.existsByImageUrl(URL)).thenReturn(false);
-        when(notes.existsByImageUrl(URL)).thenReturn(true);
+        when(reports.existsByImageUrlIgnoreCase(URL)).thenReturn(false);
+        when(notes.existsByImageUrlIgnoreCase(URL)).thenReturn(true);
         assertThat(adapter.isReferenced(URL)).as("a note").isTrue();
+    }
+
+    @Test
+    void anotherSpellingOfAnUploadedImageIsQueriedInTheCanonicalForm() {
+        when(reports.existsByImageUrlIgnoreCase(URL)).thenReturn(true);
+
+        assertThat(adapter.isReferenced("/images/00000000-0000-4000-8000-0000000000E1")).isTrue();
     }
 
     @Test

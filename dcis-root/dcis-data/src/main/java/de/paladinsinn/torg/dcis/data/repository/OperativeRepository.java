@@ -47,7 +47,8 @@ public interface OperativeRepository extends JpaRepository<Operative, UUID>, Jpa
 
     /**
      * @param url an image url.
-     * @return {@code true} if a stored entry, deleted or not, uses the url as its image (ADR-042).
+     * @return {@code true} if a stored entry, deleted or not, uses the url as its image, in any case of the letters,
+     *         so that an older spelling of an uploaded image counts as well (ADR-042).
      */
-    boolean existsByPortraitUrl(String url);
+    boolean existsByPortraitUrlIgnoreCase(String url);
 }

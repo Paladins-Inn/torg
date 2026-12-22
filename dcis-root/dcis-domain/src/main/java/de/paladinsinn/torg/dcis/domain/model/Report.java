@@ -89,6 +89,7 @@ public final class Report {
                 .version(null)
                 .commander(commander)
                 .commanderName(null)
+                .imageUrl(ImageUrlPolicy.canonical(imageUrl))
                 .clearTeam()
                 .created(now)
                 .modified(now)
@@ -111,7 +112,7 @@ public final class Report {
                 .note(changes.getNote())
                 .date(changes.getDate())
                 .success(changes.getSuccess())
-                .imageUrl(changes.getImageUrl())
+                .imageUrl(ImageUrlPolicy.canonical(changes.getImageUrl()))
                 .modified(OffsetDateTime.now(clock))
                 .build();
     }

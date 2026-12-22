@@ -10,6 +10,7 @@ import lombok.NoArgsConstructor;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.regex.Pattern;
 
 /**
@@ -29,6 +30,23 @@ public final class ImageUrlPolicy {
     private static final Pattern UPLOADED_IMAGE = Pattern.compile(
             "^/images/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$");
     private static final String HTTPS = "https://";
+    private static final String UPLOADED_PREFIX = "/images/";
+
+    /**
+     * The one spelling of an uploaded image: {@code /images/} and the UUID in lower case. Every uploaded image url is
+     * stored and compared in this form, so that two spellings of the same image never count as two images (ADR-042).
+     * Only the hex digits of the UUID may differ in case; any other variant, such as a trailing slash, a query, or a
+     * {@code //} prefix, is no uploaded image and is rejected by {@link #violationsOf}.
+     *
+     * @param url an image url; may be {@code null}.
+     * @return the canonical form of an uploaded image; any other value unchanged.
+     */
+    public static String canonical(final String url) {
+        if (url == null || !UPLOADED_IMAGE.matcher(url).matches()) {
+            return url;
+        }
+        return UPLOADED_PREFIX + url.substring(UPLOADED_PREFIX.length()).toLowerCase(Locale.ROOT);
+    }
 
     /**
      * @param field the name of the field, for example {@code imageUrl}.
