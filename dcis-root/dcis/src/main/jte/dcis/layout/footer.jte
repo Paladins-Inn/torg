@@ -7,6 +7,7 @@
     <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
         <div>
             <a class="me-3 text-reset" href="${frame.ctx()}/articles/imprint"><i class="bi bi-file-earmark-text me-1"></i>${t.text("footer.impressum")}</a>
+            <a class="me-3 text-reset" href="${frame.ctx()}/articles/changelog"><i class="bi bi-clock-history me-1"></i>${t.text("footer.changelog")}</a>
             <span class="me-3"><i class="bi bi-shield-lock me-1"></i>${t.text("footer.privacy")}</span>
             <span><i class="bi bi-file-earmark-text me-1"></i>${t.text("footer.terms")}</span>
         </div>
