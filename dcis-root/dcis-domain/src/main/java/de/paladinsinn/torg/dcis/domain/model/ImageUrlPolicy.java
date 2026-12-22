@@ -5,8 +5,6 @@
 
 package de.paladinsinn.torg.dcis.domain.model;
 
-import lombok.AccessLevel;
-import lombok.NoArgsConstructor;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -22,8 +20,11 @@ import java.util.regex.Pattern;
  * @author klenkes74
  * @since 2.0.1
  */
-@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class ImageUrlPolicy {
+    // Explicit constructor: Checkstyle (HideUtilityClassConstructor) does not recognise a Lombok constructor.
+    private ImageUrlPolicy() {
+    }
+
     /** Maximum length of an image url. */
     public static final int MAX_LENGTH = 500;
 

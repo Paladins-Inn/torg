@@ -5,14 +5,15 @@
 
 package de.paladinsinn.torg.dcis.support;
 
-import lombok.AccessLevel;
-import lombok.NoArgsConstructor;
 /**
  * Converts portrait URLs between their stored, context-free form ({@code /images/<uuid>}) and the form the clients
  * see, which carries the context path of the application. External {@code https://} URLs are never touched.
  */
-@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class PortraitUrls {
+    // Explicit constructor: Checkstyle (HideUtilityClassConstructor) does not recognise a Lombok constructor.
+    private PortraitUrls() {
+    }
+
     private static final String IMAGES = "/images/";
 
     /**

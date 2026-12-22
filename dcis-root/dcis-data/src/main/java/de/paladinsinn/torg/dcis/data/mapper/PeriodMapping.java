@@ -5,15 +5,16 @@
 
 package de.paladinsinn.torg.dcis.data.mapper;
 
-import lombok.AccessLevel;
-import lombok.NoArgsConstructor;
 import java.time.Period;
 
 /**
  * Maps the ISO 8601 periods of missions and notes to operatives between the domain model and their text columns.
  */
-@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class PeriodMapping {
+    // Explicit constructor: Checkstyle (HideUtilityClassConstructor) does not recognise a Lombok constructor.
+    private PeriodMapping() {
+    }
+
     /**
      * @param value the ISO 8601 text, for example {@code P3M}; may be {@code null}.
      * @return the period; {@code null} for {@code null}.

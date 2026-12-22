@@ -7,8 +7,6 @@ package de.paladinsinn.torg.dcis.application.service;
 
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
-import lombok.AccessLevel;
-import lombok.NoArgsConstructor;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -23,8 +21,11 @@ import java.util.function.Predicate;
  * @author klenkes74
  * @since 2.0.1
  */
-@NoArgsConstructor(access = AccessLevel.PRIVATE)
 final class SelectableEntries {
+    // Explicit constructor: Checkstyle (HideUtilityClassConstructor) does not recognise a Lombok constructor.
+    private SelectableEntries() {
+    }
+
     /** The size of the pages read. */
     static final int PAGE_SIZE = 100;
 

@@ -9,8 +9,6 @@ import de.paladinsinn.torg.dcis.data.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.HistoryType;
 import jakarta.persistence.criteria.Predicate;
-import lombok.AccessLevel;
-import lombok.NoArgsConstructor;
 import org.springframework.data.jpa.domain.Specification;
 
 import java.util.ArrayList;
@@ -22,8 +20,11 @@ import java.util.UUID;
  * JPA specifications of the history entries (ADR-053). The application service decides which entries a caller reads;
  * the specification only translates that decision into SQL.
  */
-@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class HistoryEntrySpecifications {
+    // Explicit constructor: Checkstyle (HideUtilityClassConstructor) does not recognise a Lombok constructor.
+    private HistoryEntrySpecifications() {
+    }
+
     /**
      * @param ownerType      the kind of the data object.
      * @param ownerId        the id of the data object.

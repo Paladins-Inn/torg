@@ -7,7 +7,6 @@ package de.paladinsinn.torg.dcis.web;
 
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeQuery;
-import de.paladinsinn.torg.dcis.application.port.in.UserProfileNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.UserProfileQuery;
 import de.paladinsinn.torg.dcis.security.OperativeCallerFactory;
 import de.paladinsinn.torg.dcis.web.model.Frame;

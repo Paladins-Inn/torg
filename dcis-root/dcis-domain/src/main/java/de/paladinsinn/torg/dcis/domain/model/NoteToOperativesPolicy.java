@@ -16,7 +16,8 @@ import java.util.List;
  * {@value #TEXT_MAX_LENGTH} characters, and the optional internal note has at most {@value #TEXT_MAX_LENGTH}
  * characters. Publish date and start are mandatory, the period is a positive ISO 8601 period (code
  * {@link Violation#PERIOD}), every faction is a faction slug ({@link FactionSlug}), and the optional title image follows
- * {@link ImageUrlPolicy} (code {@link Violation#IMAGE_URL}). Whether the factions exist is checked by the use case. Validated in the use case per constitution §I.</p>
+ * {@link ImageUrlPolicy} (code {@link Violation#IMAGE_URL}). Whether the factions exist is checked by the use case.
+ * Validated in the use case per constitution §I.</p>
  *
  * @author klenkes74
  * @since 2.0.1

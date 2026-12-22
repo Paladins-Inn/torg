@@ -642,7 +642,6 @@ public class ReportPagesController {
         return invalid.violationCodes().stream().map(violation -> ViolationMessages.message(violation, t)).toList();
     }
 
-    /** The notes the reader may answer in the faction; none if the reader may not read notes. */
     /** The notes a report of the faction may answer on the day (use case); today if there is no date. */
     private List<NoteToOperatives> notesOf(final String faction, final OffsetDateTime date,
                                            final OperativeCaller caller) {

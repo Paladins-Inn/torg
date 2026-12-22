@@ -6,8 +6,6 @@
 package de.paladinsinn.torg.dcis.domain.model;
 
 import de.paladinsinn.torg.core.domain.rules.ClearanceLevel;
-import lombok.AccessLevel;
-import lombok.NoArgsConstructor;
 
 /**
  * DCIS rule: the Delphi Council security clearance of an operative is derived from the XP.
@@ -17,8 +15,11 @@ import lombok.NoArgsConstructor;
  * @author klenkes74
  * @since 1.0.0
  */
-@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class OperativeClearance {
+    // Explicit constructor: Checkstyle (HideUtilityClassConstructor) does not recognise a Lombok constructor.
+    private OperativeClearance() {
+    }
+
     /** Minimum XP for clearance BETA. */
     public static final long BETA_XP = 50;
     /** Minimum XP for clearance GAMMA. */

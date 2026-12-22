@@ -8,8 +8,6 @@ package de.paladinsinn.torg.dcis.application.port.in;
 import de.paladinsinn.torg.dcis.domain.model.Briefing;
 import de.paladinsinn.torg.dcis.domain.model.Mission;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
-import lombok.AccessLevel;
-import lombok.NoArgsConstructor;
 
 /**
  * Who may see and change briefings and debriefs (roles of the DCIS, RBAC and ABAC concepts).
@@ -33,8 +31,11 @@ import lombok.NoArgsConstructor;
  * @author klenkes74
  * @since 2.0.1
  */
-@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class BriefingVisibility {
+    // Explicit constructor: Checkstyle (HideUtilityClassConstructor) does not recognise a Lombok constructor.
+    private BriefingVisibility() {
+    }
+
     /** The role of the commanders (game masters), who create briefings. */
     public static final String COMMANDER_ROLE = "COMMANDER";
 

@@ -25,8 +25,6 @@ import jakarta.persistence.criteria.Path;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 import jakarta.persistence.criteria.Subquery;
-import lombok.AccessLevel;
-import lombok.NoArgsConstructor;
 import org.springframework.data.jpa.domain.Specification;
 
 import java.time.OffsetDateTime;
@@ -40,8 +38,11 @@ import java.util.UUID;
  * always applied where a method takes it (ADR-043). A viewer restricts the result to what the viewer may see; the
  * restriction mirrors the visibility rules of the application (BriefingVisibility, ReportVisibility).
  */
-@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class CampaignSpecifications {
+    // Explicit constructor: Checkstyle (HideUtilityClassConstructor) does not recognise a Lombok constructor.
+    private CampaignSpecifications() {
+    }
+
     /**
      * @param faction       the faction (tenant) slug the missions are assigned to.
      * @param filter        the search criteria.

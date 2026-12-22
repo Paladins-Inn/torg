@@ -7,8 +7,6 @@ package de.paladinsinn.torg.dcis.application.port.in;
 
 import de.paladinsinn.torg.dcis.domain.model.UserProfile;
 import de.paladinsinn.torg.dcis.domain.model.UserRole;
-import lombok.AccessLevel;
-import lombok.NoArgsConstructor;
 
 import java.util.Arrays;
 import java.util.Collections;
@@ -33,8 +31,11 @@ import java.util.Set;
  * @author klenkes74
  * @since 2.0.1
  */
-@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class UserProfileRolePolicy {
+    // Explicit constructor: Checkstyle (HideUtilityClassConstructor) does not recognise a Lombok constructor.
+    private UserProfileRolePolicy() {
+    }
+
     /** The roles that a user sets for the own profile. */
     public static final Set<UserRole> SELF_SERVICE = Collections.unmodifiableSet(
             EnumSet.of(UserRole.HANDLER, UserRole.COMMANDER));

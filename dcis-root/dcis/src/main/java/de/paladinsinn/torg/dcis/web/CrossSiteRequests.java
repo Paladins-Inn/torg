@@ -6,8 +6,6 @@
 package de.paladinsinn.torg.dcis.web;
 
 import jakarta.servlet.http.HttpServletRequest;
-import lombok.AccessLevel;
-import lombok.NoArgsConstructor;
 import org.springframework.http.HttpHeaders;
 
 import java.net.URI;
@@ -21,8 +19,11 @@ import java.util.Locale;
  * old browsers) are not cross-site. The host of the request includes the {@code X-Forwarded-*} headers, because the
  * forwarded header filter of the application (strategy {@code framework}) already applied them.
  */
-@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class CrossSiteRequests {
+    // Explicit constructor: Checkstyle (HideUtilityClassConstructor) does not recognise a Lombok constructor.
+    private CrossSiteRequests() {
+    }
+
     /** The fetch metadata header of the browser. */
     static final String SEC_FETCH_SITE = "Sec-Fetch-Site";
 

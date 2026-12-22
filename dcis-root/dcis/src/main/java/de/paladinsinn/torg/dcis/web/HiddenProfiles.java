@@ -10,8 +10,6 @@ import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.in.UserProfileNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.UserProfileQuery;
 import de.paladinsinn.torg.dcis.domain.model.UserProfile;
-import lombok.AccessLevel;
-import lombok.NoArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.UUID;
@@ -23,8 +21,11 @@ import java.util.function.Supplier;
  * {@link UserProfileNotFoundException}. A change the viewer may not make stays 403.
  */
 @Slf4j
-@NoArgsConstructor(access = AccessLevel.PRIVATE)
 final class HiddenProfiles {
+    // Explicit constructor: Checkstyle (HideUtilityClassConstructor) does not recognise a Lombok constructor.
+    private HiddenProfiles() {
+    }
+
     /**
      * @param query  the profiles.
      * @param id     the id of the profile.

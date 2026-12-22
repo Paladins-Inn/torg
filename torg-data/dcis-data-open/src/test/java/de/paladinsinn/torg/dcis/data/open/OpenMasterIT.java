@@ -61,7 +61,7 @@ class OpenMasterIT {
             // the schema changesets (baseline, history of ADR-053, reports, factions, cosm of the factions, missions
             // and their relatives, the contract of the personnel file, user profiles), the version changeset of
             // dcis-data-schema, the open data (two changesets), and the version changeset of dcis-data-open
-            assertThat(strings(connection, "SELECT count(*) FROM databasechangelog")).containsExactly("16");
+            assertThat(strings(connection, "SELECT count(*) FROM databasechangelog")).containsExactly("18");
             assertThat(strings(connection, "SELECT labels FROM databasechangelog WHERE id = '2026-12-21-001-migrate'"))
                     .containsExactly("dcis-data-open-2.0.1");
             assertThat(strings(connection, "SELECT labels FROM databasechangelog WHERE id = '2026-12-21-002-migrate'"))

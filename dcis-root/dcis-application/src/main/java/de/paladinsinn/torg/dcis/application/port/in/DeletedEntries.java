@@ -5,8 +5,6 @@
 
 package de.paladinsinn.torg.dcis.application.port.in;
 
-import lombok.AccessLevel;
-import lombok.NoArgsConstructor;
 import java.util.Set;
 import java.util.UUID;
 
@@ -16,8 +14,11 @@ import java.util.UUID;
  * {@code ADMIN}, {@code JUDGE}, and {@code ORGA} get them, every other caller gets 403. Retired operatives are the
  * exception of ADR-041 and stay readable.
  */
-@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class DeletedEntries {
+    // Explicit constructor: Checkstyle (HideUtilityClassConstructor) does not recognise a Lombok constructor.
+    private DeletedEntries() {
+    }
+
     /** The roles that may ask for deleted entries. */
     public static final Set<String> ROLES = Set.of("ADMIN", "JUDGE", "ORGA");
 

@@ -7,8 +7,6 @@ package de.paladinsinn.torg.dcis.application.port.in;
 
 import de.paladinsinn.torg.dcis.domain.model.Mission;
 
-import lombok.AccessLevel;
-import lombok.NoArgsConstructor;
 import java.util.Set;
 
 /**
@@ -24,8 +22,11 @@ import java.util.Set;
  * @author klenkes74
  * @since 2.0.1
  */
-@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class MissionVisibility {
+    // Explicit constructor: Checkstyle (HideUtilityClassConstructor) does not recognise a Lombok constructor.
+    private MissionVisibility() {
+    }
+
     /** The roles that manage missions, briefings, and debriefs and see all of them. */
     public static final Set<String> MANAGER_ROLES = Set.of("ADMIN", "JUDGE", "ORGA");
 

@@ -8,8 +8,6 @@ package de.paladinsinn.torg.dcis.data.adapter.out.persistence;
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
 import de.paladinsinn.torg.dcis.data.model.DcisEntity;
-import lombok.AccessLevel;
-import lombok.NoArgsConstructor;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.repository.JpaRepository;
 
@@ -23,8 +21,11 @@ import java.util.function.Supplier;
  * Shared steps of the persistence adapters of missions, briefings, debriefs, reports, and notes to operatives: paging
  * and the save of a new or an existing entity.
  */
-@NoArgsConstructor(access = AccessLevel.PRIVATE)
 final class CampaignPersistenceSupport {
+    // Explicit constructor: Checkstyle (HideUtilityClassConstructor) does not recognise a Lombok constructor.
+    private CampaignPersistenceSupport() {
+    }
+
     /**
      * @param request the page of the port.
      * @param sort    the order.

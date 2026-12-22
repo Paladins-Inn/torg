@@ -9,8 +9,6 @@ import de.paladinsinn.torg.dcis.application.port.out.ImageReferencePort;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePortraitPort;
 import de.paladinsinn.torg.dcis.domain.model.ImageUrlPolicy;
 import de.paladinsinn.torg.dcis.domain.model.Violation;
-import lombok.AccessLevel;
-import lombok.NoArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.Arrays;
@@ -36,8 +34,11 @@ import java.util.UUID;
  * @since 2.0.1
  */
 @Slf4j
-@NoArgsConstructor(access = AccessLevel.PRIVATE)
 final class TitleImages {
+    // Explicit constructor: Checkstyle (HideUtilityClassConstructor) does not recognise a Lombok constructor.
+    private TitleImages() {
+    }
+
     /** The prefix of an uploaded image of the shared image function. */
     static final String UPLOADED = "/images/";
 
