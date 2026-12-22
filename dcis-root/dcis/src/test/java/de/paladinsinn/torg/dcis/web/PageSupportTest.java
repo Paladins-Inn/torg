@@ -95,6 +95,8 @@ class PageSupportTest {
         assertThat(PageSupport.localPath(request, "/dcis/missions\\evil", "/operative")).isEqualTo("/operative");
         assertThat(PageSupport.localPath(request, "/dcis/missions\r\nSet-Cookie: x=1", "/operative"))
                 .isEqualTo("/operative");
+        // The control character DELETE is no part of a local path either.
+        assertThat(PageSupport.localPath(request, "/dcis/missions\u007f", "/operative")).isEqualTo("/operative");
     }
 
     @Test

@@ -1270,6 +1270,7 @@ class UserProfileService {
 	{method}  {static} -fits ( value : String , maxLength : int ) : String
 	{method} +get ( id : UUID , caller : OperativeCaller ) : UserProfile
 	{method} -grantBaseRole ( subject : String ) : void
+	{method}  {static} -invalid ( id : UUID , violations : Violation[] ) : InvalidUserProfileException
 	{method}  {static} -limit ( value : String , maxLength : int ) : String
 	{method} +list ( filter : UserProfileFilter , request : PageRequest , caller : OperativeCaller ) : Page
 	{method}  {static} -names ( roles : Set ) : String

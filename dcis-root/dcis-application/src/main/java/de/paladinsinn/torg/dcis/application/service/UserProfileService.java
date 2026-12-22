@@ -263,10 +263,10 @@ public final class UserProfileService implements UserProfileQuery, UserProfileCo
         UserProfile stored = requireOwn(id, caller);
         checkVersion(stored, version);
         if (role == null || !UserProfileRolePolicy.RESIGNABLE.contains(role)) {
-            reject(id, List.of(Violation.of("role", UserProfilePolicy.RESIGN_ROLE)));
+            throw invalid(id, Violation.of("role", UserProfilePolicy.RESIGN_ROLE));
         }
         if (!stored.hasRole(role)) {
-            reject(id, List.of(Violation.of("role", UserProfilePolicy.ROLE_NOT_HELD, role.name())));
+            throw invalid(id, Violation.of("role", UserProfilePolicy.ROLE_NOT_HELD, role.name()));
         }
         Set<UserRole> roles = EnumSet.copyOf(stored.getRoles());
         roles.remove(role);
@@ -348,7 +348,7 @@ public final class UserProfileService implements UserProfileQuery, UserProfileCo
         }
         checkVersion(stored, version);
         if (!stored.hasRole(UserRole.COMMANDER)) {
-            reject(id, List.of(Violation.of("commanderFactions", UserProfilePolicy.COMMANDER_ROLE_REQUIRED)));
+            throw invalid(id, Violation.of("commanderFactions", UserProfilePolicy.COMMANDER_ROLE_REQUIRED));
         }
         Set<String> wanted = factionSlugs == null ? Set.of()
                 : factionSlugs.stream().filter(Objects::nonNull).collect(Collectors.toCollection(TreeSet::new));
@@ -556,9 +556,14 @@ public final class UserProfileService implements UserProfileQuery, UserProfileCo
 
     private static void reject(final UUID id, final List<Violation> violations) {
         if (!violations.isEmpty()) {
-            log.info("User profile not saved: data is invalid. profile={}, errors={}", id, violations);
-            throw new InvalidUserProfileException(violations);
+            throw invalid(id, violations.toArray(Violation[]::new));
         }
+    }
+
+    /** The rejection of invalid data; the caller throws it, so the rejection is visible where it happens. */
+    private static InvalidUserProfileException invalid(final UUID id, final Violation... violations) {
+        log.info("User profile not saved: data is invalid. profile={}, errors={}", id, List.of(violations));
+        return new InvalidUserProfileException(List.of(violations));
     }
 
     /** Both sets are never {@code null}: the roles of a change are validated before, those of a profile never are. */

@@ -709,6 +709,14 @@ class BriefingServiceTest {
     }
 
     @Test
+    void aBriefingWithoutDateGetsOnlyTheViolationOfThePolicy() {
+        Briefing withoutDate = briefing(published).toBuilder().date(null).build();
+
+        assertThat(violations(() -> service.create(withoutDate, null, COMMANDER)))
+                .containsExactly(tuple("date", Violation.REQUIRED));
+    }
+
+    @Test
     void aChangedDateAfterTheEndOfTheMissionIsRejected() {
         Briefing stored = stored(briefing(published));
         Briefing changes = Briefing.builder().faction(ALPHA).date(published.getEnd().plusDays(1))

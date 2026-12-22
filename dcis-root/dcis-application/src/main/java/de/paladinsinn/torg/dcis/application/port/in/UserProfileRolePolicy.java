@@ -88,8 +88,11 @@ public final class UserProfileRolePolicy {
      */
     public static Set<UserRole> settableRoles(final OperativeCaller caller, final UserProfile profile) {
         Set<UserRole> result = EnumSet.noneOf(UserRole.class);
+        // Every role that a caller may grant, the caller may also remove (admin: all; owner: the self-service roles,
+        // which are removable; orga: JUDGE of other profiles), so the roles that the caller may grant are the roles of
+        // the form.
         Arrays.stream(UserRole.values())
-                .filter(role -> mayGrant(caller, profile, role) && mayRemove(caller, profile, role))
+                .filter(role -> mayGrant(caller, profile, role))
                 .forEach(result::add);
         return Collections.unmodifiableSet(result);
     }

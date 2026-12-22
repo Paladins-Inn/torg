@@ -40,7 +40,7 @@ class UserProfileApiMapperTest {
     private final UserProfile profile = UserProfile.builder()
             .id(UUID.randomUUID()).version(3).issuer(ISSUER).subject("sub-syn-owner").userName("syn-owner")
             .name("SYN Owner").email("syn-owner@example.invalid").discordId("syn#0001").publiclyVisible(true)
-            .roles(Set.of(UserRole.ADMIN, UserRole.COMMANDER)).blacklist(Set.of())
+            .roles(Set.of(UserRole.ADMIN, UserRole.COMMANDER, UserRole.HANDLER)).blacklist(Set.of())
             .created(CREATED).modified(CREATED).build();
     private final UserProfile blocked = UserProfile.builder()
             .id(UUID.randomUUID()).version(0).issuer(ISSUER).subject("sub-syn-blocked").userName("syn-blocked")
@@ -51,7 +51,7 @@ class UserProfileApiMapperTest {
     }
 
     @Test
-    void theRolesAreListedInTheOrderOfTheEnumWithTheBaseRole() {
+    void theRolesAreListedInTheOrderOfTheEnum() {
         UserProfileSummaryDto summary = mapper.toSummary(profile);
 
         assertThat(summary.roles()).containsExactly("HANDLER", "COMMANDER", "ADMIN");

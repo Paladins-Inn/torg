@@ -569,6 +569,15 @@ class UserProfileServiceTest {
     }
 
     @Test
+    void anOrgaRemovesNoOtherRoleThanJudge() {
+        UserProfile target = stored(profile("syn-target", true, UserRole.COMMANDER));
+
+        assertThatThrownBy(() -> service.changeRoles(target.getId(), Set.of(UserRole.HANDLER), 3, null, ORGA))
+                .isInstanceOf(OperativeAccessDeniedException.class);
+        verifyNoInteractions(identityProvider);
+    }
+
+    @Test
     void aJudgeAppointsNobody() {
         UserProfile target = stored(profile("syn-target", true));
 
