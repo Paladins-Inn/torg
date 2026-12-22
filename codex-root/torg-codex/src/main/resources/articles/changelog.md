@@ -4,8 +4,6 @@ id: b3a08d46-d21c-48f4-a733-db747f9051f3
 ---
 
 ## Work in Progress
-* The cosm badges use the same colours as in the DCIS: Aysle is red, Core Earth is grey, Orrorsh is black, and
-  Tharkold is dark red.
 * A mail server that cannot be reached no longer takes the Codex out of service.
 * Articles such as the changelog can now exist in several languages. The Codex shows the article in the language of
   your session if a translation exists, and in English otherwise.

@@ -155,7 +155,8 @@ components have the type `chore`, so they start no release there.
   and start no release. In particular, the merge commits of the release and snapshot pull requests are `chore`
   commits; if they counted, each snapshot would start the next release. The
   entries up to the first automated release stay as written by hand. The reader changelog of the Torg Codex
-  (`articles/changelog.md`) stays hand-written.
+  (`articles/changelog.md`) is no longer edited by hand and keeps its present entries. The generated changelog
+  `codex-root/CHANGELOG.md` records the later changes of the Torg Codex.
 . **Spring Boot version.** A change of the Spring Boot version in the shared parent is a commit of type `deps` that
   names the new version, so the changelog of the parent names the Spring Boot version of each release ({adr-039}).
 . **Aggregator and parents.** The root POM `torg-root` only aggregates the components and the aggregator
@@ -228,6 +229,9 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-22
+| Project owner decision: release-please also owns the changelog of the Torg Codex. The reader changelog
+`articles/changelog.md` is no longer edited by hand.
 | 2026-12-21
 | Removed statements about the state of the implementation, such as the bootstrap configuration of the first
 release; the ADR records the decision only.
