@@ -1,0 +1,21 @@
+{
+  "request": {
+    "method": "GET",
+    "urlPath": "/admin/realms/syn-admin/group-by-path/dcis/orga",
+    "headers": {
+      "Authorization": {
+        "equalTo": "Bearer syn-admin-token"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "name": "orga",
+      "path": "/dcis/orga"
+    }
+  }
+}

@@ -3,6 +3,38 @@ include::partial$config.adoc[]
 
 NOTE: Reports are messages to the head quarter about unplanned missions. You may know this as a game run by the game master outside of the official xref:05_building_block_view/level3/dcis/mission.adoc[missions]. Often xref:05_building_block_view/level3/dcis/notes_to_operatives.adoc[notes to operatives] lead to these reports, too.
 
+== Building Blocks
+
+The following blocks implement the report ({adr-043}, {adr-053}).
+The commander is stored as the ID of a user profile ({adr-056}).
+
+.Building blocks
+[cols="<.<4h,<.<12a",options="header",frame="topbot",grid="rows"]
+|===
+| Block | Description
+
+| Domain
+| `Report`, `OperativeReportDebrief`, `ReportSuccess` (`FAILED`, `SUCCESS`, `GOOD`, `OUTSTANDING`), `ParticipationStatus`, and `ReportPolicy`.
+
+| Ports
+| Driving ports `ReportQuery` and `ReportCommand`, the rule class `ReportVisibility`, and the driven port `ReportPersistencePort`.
+
+| Service
+| `ReportService` checks the faction against the note to operatives, applies the registration rules, and writes the history.
+
+| Adapter
+| `JpaReportPersistenceAdapter` with the MapStruct mapper `ReportEntityMapper`.
+
+| Tables
+| `dcis_report` and `dcis_report_participant`.
+
+| Web UI
+| `ReportPagesController` (list, detail, create, edit, delete, restore, and the team actions register, confirm, decline, unregister, and debrief), `ReportsHistoryPagesController` (history fragment, {adr-053}), `ReportsPagesExceptionHandler`, the view mapper `ReportViewMapper`, and the templates `reportList`, `reportDetail`, `reportForm`, and `reportRegistration` with the fragments `reportResults`, `activityTile`, and `participantTile`.
+A caller who may not read a report but may register an operative gets the narrow page `reportRegistration` (`ReportQuery.findForRegistration`); every other caller gets the same 404 as for a missing report.
+Only managers read deleted reports.
+The list shows a commander the own deleted reports in a narrow view (`DeletedEntries.requireOwnOrManager`, an exception to {adr-007}) and offers the commander and managers the restore action.
+|===
+
 == Features
 
 === Creating a report
@@ -168,25 +200,39 @@ xref:attachment$bdd/dcis/report-list.feature[Feature File]
 include::attachment$bdd/dcis/report-list.feature[lines=7..13,indent=0]
 ----
 
-==== Listing deleted reports
+==== Listing deleted reports as an orga, judge, or admin
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/report-list.feature[lines=16..19,indent=0]
+include::attachment$bdd/dcis/report-list.feature[lines=16..20,indent=0]
+----
+
+==== Listing deleted reports as a commander
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-list.feature[lines=23..30,indent=0]
+----
+
+==== Listing deleted reports as another user
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-list.feature[lines=33..36,indent=0]
 ----
 
 ==== Viewing report tiles
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/report-list.feature[lines=22..29,indent=0]
+include::attachment$bdd/dcis/report-list.feature[lines=39..46,indent=0]
 ----
 
 ==== Listing non-public reports without permission
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/report-list.feature[lines=32..35,indent=0]
+include::attachment$bdd/dcis/report-list.feature[lines=49..52,indent=0]
 ----
 
 === Undeleting a report
@@ -207,25 +253,32 @@ xref:attachment$bdd/dcis/report-undelete.feature[Feature File]
 include::attachment$bdd/dcis/report-undelete.feature[lines=7..11,indent=0]
 ----
 
+==== Undeleting a deleted report from the narrow list as its commander
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-undelete.feature[lines=14..18,indent=0]
+----
+
 ==== Undeleting a report without permission
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/report-undelete.feature[lines=14..17,indent=0]
+include::attachment$bdd/dcis/report-undelete.feature[lines=21..24,indent=0]
 ----
 
 ==== Undeleting a report that does not exist
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/report-undelete.feature[lines=20..23,indent=0]
+include::attachment$bdd/dcis/report-undelete.feature[lines=27..30,indent=0]
 ----
 
 ==== Undeleting a report when the system fails
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/report-undelete.feature[lines=26..30,indent=0]
+include::attachment$bdd/dcis/report-undelete.feature[lines=33..37,indent=0]
 ----
 
 === Viewing a report
@@ -258,4 +311,11 @@ include::attachment$bdd/dcis/report-view.feature[lines=14..18,indent=0]
 [source,gherkin]
 ----
 include::attachment$bdd/dcis/report-view.feature[lines=21..23,indent=0]
+----
+
+==== Viewing a deleted report as a commander
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-view.feature[lines=26..30,indent=0]
 ----

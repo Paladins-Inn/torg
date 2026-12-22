@@ -12,9 +12,55 @@ include::partial$wireframes/dcis/notes-to-operatives-edit.adoc[]
 | UUID
 | Unique identifier of the note to operatives
 
+| Version | {mand}
+| Integer
+| Version for optimistic locking.
+A change that carries an outdated version fails with a conflict (`ConcurrentChangeException`).
+
 | Name | {mand}
 | String
-| Name of the note to operatives
+| Name of the note to operatives, 1 to 100 characters.
+
+| Factions |
+| Set<faction-slug>
+| Set of the slugs of the factions involved in that incident ({adr-043}).
+Only `ORGA` and `ADMIN` change the set or assign factions.
+
+`ORGA`, `JUDGE`, and `ADMIN` always see the note.
+From the `PublishDate`, signed-in handlers with an active operative of one of the factions see it.
+Signed-in users with the role `COMMANDER` see it as well.
+
+| Description | {mand}
+| Text
+| The note itself describing the rumour, at most 5000 characters.
+
+| Internal Note |
+| Text
+| Internal note for the `ORGA`, `JUDGE`, and `ADMIN`, at most 5000 characters.
+No other role sees it.
+
+| PublishDate | {mand}
+| DateTime
+| Date and time when the rumour is published to the handlers and commanders.
+
+| Start | {mand}
+| DateTime
+| Start date and time of the note to operatives.
+
+| Period | {mand}
+| Period
+| Period of time the note to operatives is valid.
+
+ISO 8601 period format, e.g. `P1D` for one day.
+The default is `P1M`.
+
+| Reports |
+| Set<Report>
+| A set of reports that are linked to this note to operatives.
+The system reads the reports by query (the reverse direction of the field `NTO` of the report).
+A reader sees only the reports that the reader may see.
+With deleted entries, a commander also sees the own deleted reports in a narrow list view without team and NTO
+details, and `ORGA`, `JUDGE`, and `ADMIN` see all deleted reports ({adr-033}).
 
 | Created | {mand}
 | DateTime
@@ -28,10 +74,12 @@ include::partial$wireframes/dcis/notes-to-operatives-edit.adoc[]
 | DateTime
 | Date and time of the deletion of the note to operatives.
 Empty as long as the note to operatives is not deleted.
+Deletion is a soft delete.
+Only `ORGA`, `JUDGE`, and `ADMIN` see deleted notes ({adr-007}).
 
 | History |
 | Set<HistoryEntry>
-| History of the note to operatives.
+| History of the note to operatives ({adr-053}).
 The system adds the first entry, with the text `Created`, when it creates the note to operatives.
 The field is not mandatory, because the system writes the entry after the note to operatives itself.
 

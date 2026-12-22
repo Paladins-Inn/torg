@@ -28,3 +28,13 @@ spring:
 dcis:
   security:
     group-claim: ${SSO_GROUP_CLAIM:groups}
+    # The parent group of the role groups handler, commander, orga, judge, and admin; empty for top-level groups. A
+    # role group counts only at its exact path (ADR-056).
+    role-group-parent: ${SSO_ADMIN_GROUP_PARENT:}
+  # The service account of the Keycloak Admin REST API that changes the roles of user profiles (ADR-056). Without a
+  # client id, no role changes; logins work unchanged.
+  keycloak-admin:
+    issuer: ${SSO_ISSUER}
+    client-id: ${SSO_ADMIN_CLIENT_ID:}
+    client-secret: ${SSO_ADMIN_CLIENT_SECRET:}
+    timeout: ${SSO_ADMIN_TIMEOUT:5s}

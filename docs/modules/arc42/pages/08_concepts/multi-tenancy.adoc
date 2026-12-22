@@ -8,6 +8,8 @@ The decision is recorded in {adr-043}.
 
 * The tenant is the faction, identified by a slug (e.g. `delphi-council`).
 * A faction is a data object with a UUID and a slug (table `dcis_faction`). The list of factions comes from this table.
+  A faction has a cosm (the slug of a Torg Codex cosm) and an optional system name, which the UI shows instead of `DCIS`
+  together with the cosm logo while the faction is selected.
   The default faction is configured (`dcis.catalog.default-faction`). The Torg Codex faction entity follows later.
 * The faction is stored with every operative (`faction_slug`). It is set at creation from the tenant of the request and does not change;
   a transfer workflow is a follow-up.
@@ -44,9 +46,20 @@ session cookie has `SameSite=Lax`.
 * Saving checks that the tenant and the cosm slugs are known to the configured catalog; an existing operative keeps its
   stored faction, a mismatch is "not found".
 
+== Faction Rules of Campaign Objects
+
+* A mission and a note to operatives carry a set of faction slugs (tables `dcis_mission_faction` and
+  `dcis_note_to_operatives_faction`). The set of a mission MUST contain at least one faction. `ORGA`, `JUDGE`, and `ADMIN`
+  assign the factions of a mission. Only `ORGA` and `ADMIN` assign the factions of a note to operatives.
+* A briefing and a report carry exactly one faction (`faction_slug`). The faction of a briefing MUST be a faction of its
+  mission. The faction of a report MUST be a faction of its note to operatives, if the report has one.
+* A debrief inherits the faction of its briefing and has no faction of its own.
+* A request with a `faction` parameter that does not match the faction of the object answers like a missing object.
+
 == Roles
 
-Roles (PLAYER, GM, JUDGE, ORGA, ADMIN) are *global* ({adr-007}); the tenant only separates data. The UI authenticates
+Roles (HANDLER, COMMANDER, ORGA, JUDGE, ADMIN) are *global* ({adr-007}, {adr-056}); the tenant only separates data.
+User profiles are global as well. The UI authenticates
 with `oauth2Login`, the API is an OAuth2 resource server validating bearer JWTs. Reading (list, detail) is anonymous;
 every write needs a login.
 

@@ -14,7 +14,14 @@ include::partial$wireframes/dcis/operative-edit.adoc[]
 
 | Name | {mand}
 | String
-| Name of the operative
+| Name of the operative.
+It is unique among the operatives of its owner.
+
+| Owner |
+| UserProfile
+| The user profile of the handler of the operative ({adr-056}).
+Empty if the operative belongs to the organisation, for example after a pseudonymization ({adr-041}).
+The owner is visible only to the owner and to `ORGA` and `ADMIN`.
 
 | Cosm | {mand}
 | cosm-slug
@@ -43,6 +50,7 @@ A reference of an image file.
 | Positive Integer
 | Experience points of the operative.
 Will be used to calculate the `clearance level` of the operative.
+The system does not calculate the points from debriefs.
 
 | Status | {mand}
 | Enum: `active`, `inactive`, `retired`
@@ -67,14 +75,20 @@ Will be displayed as `retired date` in the UI.
 | Internal notes about the operative.
 Will only be visible to users with roles `admin` or `orga`.
 
-| Missions |
-| Set<OperativeHistoryEntry>
-| List of missions the operative is assigned to or took part in.
+| Briefings |
+| Set<Briefing>
+| Briefings the operative registered for.
+The personnel file shows them together with the reports.
+The system reads them by query through the registrations (`OperativeParticipant`).
 
-| Incidents |
-| Set<OperativeReportEntry>
-| List of incidents the operative was involved in.
-Incidents are the reports the operative was involved with.
+| Reports |
+| Set<Report>
+| Reports the operative was involved in.
+The system reads them by query through the registrations (`OperativeReportDebrief`).
+
+The UI shows briefings and reports in one list, sorted by date, with a marker for the type (`ActivityQuery`).
+This list is the personnel file of the operative: a tab on the page of the operative.
+The personnel file has no entries of its own.
 
 | Arbitrations |
 | Set<ArbitrationEntry>

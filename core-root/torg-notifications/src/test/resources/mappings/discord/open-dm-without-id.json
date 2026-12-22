@@ -1,0 +1,8 @@
+{
+  "request": {
+    "method": "POST",
+    "url": "/api/v10/users/@me/channels",
+    "bodyPatterns": [ { "equalToJson": { "recipient_id": "100000000000000008" } } ]
+  },
+  "response": { "status": 200, "headers": { "Content-Type": "application/json" }, "jsonBody": { "type": 1, "id": null } }
+}

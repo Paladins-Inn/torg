@@ -3,6 +3,31 @@ include::partial$config.adoc[]
 
 NOTE: Operatives are the people operating in the field. They execute the missions. You may know them as player characters. Our Storm Knights or Stormers (depending on the organisation they are running for).
 
+== Building Blocks
+
+The following blocks implement the operative.
+
+.Building blocks
+[cols="<.<4h,<.<12a",options="header",frame="topbot",grid="rows"]
+|===
+| Block | Description
+
+| Domain
+| `Operative` and its policies `OperativeNamingPolicy`, `OperativeProfilePolicy`, and `OperativeClearance`.
+
+| Ports
+| Driving ports `OperativeQuery` and `OperativeCommand`, the rule class `OperativeVisibility`, `ActivityQuery` for the common list of the briefings and reports of an operative, and the driven port `OperativePersistencePort`.
+
+| Service
+| `OperativeService` checks the ownership and `ActivityService` builds the common list that the personnel file shows: the tab on the operative page with the briefings and reports of the operative, sorted by date. The system reads briefings and reports of an operative by query through its registrations.
+
+| Adapter
+| `JpaOperativePersistenceAdapter` with the MapStruct mapper `OperativeEntityMapper`.
+
+| Tables
+| `dcis_operative`, `dcis_briefing_participant`, and `dcis_report_participant`.
+|===
+
 == Features
 
 === create an operative

@@ -30,17 +30,17 @@ public interface OperativeQuery {
     Optional<Operative> findActiveById(UUID id);
 
     /**
-     * @param owner the namespace (player) owning the operatives.
+     * @param owner the id of the user profile that owns the operatives.
      * @return all operatives of the owner.
      */
-    List<Operative> findByOwner(String owner);
+    List<Operative> findByOwner(UUID owner);
 
     /**
-     * @param owner   the namespace (player) owning the operatives.
+     * @param owner   the id of the user profile that owns the operatives.
      * @param request the requested page.
      * @return a page of operatives of the owner.
      */
-    Page<Operative> findByOwner(String owner, PageRequest request);
+    Page<Operative> findByOwner(UUID owner, PageRequest request);
 
     /**
      * @param request the requested page.
@@ -51,10 +51,10 @@ public interface OperativeQuery {
     /**
      * Prepares a new, not yet persisted operative (e.g. for an input form).
      *
-     * @param owner the namespace (player) owning the new operative.
+     * @param owner the id of the user profile that owns the new operative.
      * @return the new operative.
      */
-    Operative newOperative(String owner);
+    Operative newOperative(UUID owner);
 
     /**
      * @param faction the faction (tenant) slug.
@@ -75,25 +75,6 @@ public interface OperativeQuery {
     Optional<Operative> findByIdForRequest(UUID id, String requestedFaction);
 
     /**
-     * Pages the personnel file of one operative: its missions and reports in one list, newest first by date, then by
-     * uid. The operative decides the faction like {@link #findByIdForRequest(UUID, String)}. Deleted entries are
-     * hidden unless the request asks for them; only {@code ADMIN}, {@code JUDGE}, and {@code ORGA} may ask (ADR-007,
-     * {@link DeletedEntries}).
-     *
-     * @param id               the id of the operative.
-     * @param requestedFaction the faction (tenant) slug named by the request; {@code null} if the request names none.
-     * @param kind             only entries of this kind; {@code null} for missions and reports.
-     * @param includeDeleted   whether deleted entries are listed too.
-     * @param request          the requested page.
-     * @param caller           the reader.
-     * @return a page of the personnel file.
-     * @throws OperativeNotFoundException     if the operative does not exist or belongs to another faction.
-     * @throws OperativeAccessDeniedException if the request asks for deleted entries and the caller may not see them.
-     */
-    Page<PersonnelFileEntry> personnelFile(UUID id, String requestedFaction, PersonnelFileEntry.Kind kind,
-                                           boolean includeDeleted, PageRequest request, OperativeCaller caller);
-
-    /**
      * @param faction the faction (tenant) slug.
      * @param filter  the search criteria.
      * @param request the requested page.
@@ -105,8 +86,8 @@ public interface OperativeQuery {
      * Prepares a new, not yet persisted operative of a faction.
      *
      * @param faction the faction (tenant) slug.
-     * @param owner   the namespace (player) owning the new operative.
+     * @param owner   the id of the user profile that owns the new operative.
      * @return the new operative.
      */
-    Operative newOperative(String faction, String owner);
+    Operative newOperative(String faction, UUID owner);
 }

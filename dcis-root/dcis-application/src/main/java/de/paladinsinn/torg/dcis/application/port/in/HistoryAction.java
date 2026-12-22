@@ -18,10 +18,23 @@ public enum HistoryAction {
     /** The data object was deleted (pseudonymized): {@code Deleted <type>}. */
     DELETED,
     /** The operative was retired, a use case with a default of its own: {@code Retired <type>}. */
-    RETIRED;
+    RETIRED,
+    /** The deleted data object was restored: {@code Restored <type>}. */
+    RESTORED,
+    /** An operative was registered for the briefing: {@code Registered operative <id>}. */
+    REGISTERED,
+    /** The registration of an operative was confirmed: {@code Confirmed operative <id>}. */
+    CONFIRMED,
+    /** The registration of an operative was declined: {@code Declined operative <id>}. */
+    DECLINED,
+    /** The registration of an operative was removed: {@code Unregistered operative <id>}. */
+    UNREGISTERED,
+    /** The debrief of an operative of a report was written: {@code Debriefed operative <id>}. */
+    DEBRIEFED;
 
     /**
-     * @return the message key of the default text; its argument {@code {0}} is the display name of the object type.
+     * @return the message key of the default text; its argument {@code {0}} is the display name of the object type, and
+     *         the argument {@code {1}} of the registrations is the id of the operative.
      */
     public String key() {
         return "history.default." + name().toLowerCase(Locale.ROOT);

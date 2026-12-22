@@ -10,6 +10,7 @@ Technical background: {adr-041}, {adr-043}.
 Everybody can open the operative list and the detail page of an operative; no login is needed.
 
 * The list shows portrait tiles. You can filter by name, cosm, clearance and whether retired operatives are included.
+  The cosm appears as a badge with the logo and the colour of the cosm; the name of the cosm always stays visible as text.
 * The detail page shows portrait, name, cosm, occupation, XP and clearance, status, the dates *Hired*, *Last modified*
   and *Retired*, and the description.
 * The notes of an operative and its player are not shown to the public.
@@ -33,7 +34,14 @@ read the list and the detail page of a faction, and no login is needed.
 * The address of a faction contains its slug, for example `/factions/delphi-council`. The slug is fixed when the
   faction is created and never changes. The address with the ID of the faction works as well.
 * Users with the role `Orga` or `Admin` see the entry *New Faction* and the buttons *Edit* and *Delete*.
-  The edit form changes the name and the description, but not the slug. *Delete* asks for a confirmation first.
+  The edit form changes the name, the description, and the system name, but neither the slug nor the cosm.
+  *Delete* asks for a confirmation first.
+* Every faction has a cosm, which you choose when you create the faction (the form preselects Core Earth). The detail page also shows the ID of the cosm in the Torg Codex. The list and the detail page show it as a
+  badge with the logo of the cosm. The factions of the seven invading cosms exist with the slug of their cosm, for
+  example `living-land`; their description names the organisation of the High Lord of the cosm.
+* A faction can have a *System name*. While the faction is selected, the sidebar, the top bar, and the title of every
+  page show this name instead of `DCIS`, with the logo of the cosm of the faction. Without a system name, the page
+  shows `DCIS`.
 * A slug has two to 63 characters: a lowercase letter first, then lowercase letters, digits, or hyphens. A slug that
   another faction uses, a deleted one included, is rejected.
 * The slug `new` is reserved, because `/factions/new` is the address of the form that creates a faction. The form
@@ -45,6 +53,9 @@ read the list and the detail page of a faction, and no login is needed.
 
 Click *Log in* in the sidebar. You sign in with the single sign-on of the Torganized Play. After logging in the sidebar
 also offers *Register New Operator* and *Log out*.
+Your first login creates your user profile (xref:for-gamers/dcis-user-profiles.adoc[]).
+The operatives that you create belong to your user profile. Each of your operatives needs a name of its own: you
+cannot have two operatives with the same name.
 
 == What you may edit
 
@@ -74,6 +85,7 @@ You can either upload an image or enter the address of an image.
 * *Retire* marks the operative as retired. It stays visible (with the filter *include retired*) with its history. The **History** tab of an operative lists the
   changes and events of the operative. The DCIS writes its own entries, for example `Created operative`, in English,
   whatever the language of the UI. A text that you enter yourself stays as you wrote it.
-* *Pseudonymize* is the DCIS version of "delete". After a confirmation the operative gets the namespace
-  `torganized-play` and the name `pseudonym-<id>`, description and portrait are removed (an uploaded image is deleted),
-  and the operative is retired. History and faction stay. This cannot be undone.
+* *Pseudonymize* is the DCIS version of "delete". After a confirmation the operative no longer belongs to you but to
+  the organisation, and it gets the name `pseudonym-<id>`. Description and portrait are removed (an uploaded image is
+  deleted), and the operative is retired. History and faction stay; the history entries that you wrote lose your name
+  and read `Removed by pseudonymization`. This cannot be undone.

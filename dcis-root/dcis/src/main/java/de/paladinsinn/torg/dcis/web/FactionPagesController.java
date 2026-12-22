@@ -156,7 +156,8 @@ public class FactionPagesController {
             final Model model) {
         OperativeCaller caller = callers.from(authentication);
         Faction faction = Faction.builder().slug(blankToNull(input.slug())).name(blankToNull(input.name()))
-                .description(blankToNull(input.description())).build();
+                .description(blankToNull(input.description())).cosm(blankToNull(input.cosm()))
+                .systemName(blankToNull(input.systemName())).build();
         return submit(null, input, caller, request, response, model,
                 () -> command.create(faction, input.historyEntry(), caller));
     }
@@ -215,7 +216,7 @@ public class FactionPagesController {
         OperativeCaller caller = callers.from(authentication);
         return submit(requireById(id), input, caller, request, response, model,
                 () -> command.update(id, blankToNull(input.name()), blankToNull(input.description()),
-                        input.historyEntry(), caller));
+                        blankToNull(input.systemName()), input.historyEntry(), caller));
     }
 
     /**
@@ -240,7 +241,7 @@ public class FactionPagesController {
         OperativeCaller caller = callers.from(authentication);
         return submit(requireBySlug(slug), input, caller, request, response, model,
                 () -> command.updateBySlug(slug, blankToNull(input.name()), blankToNull(input.description()),
-                        input.historyEntry(), caller));
+                        blankToNull(input.systemName()), input.historyEntry(), caller));
     }
 
     /**

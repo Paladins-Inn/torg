@@ -38,22 +38,30 @@ API ({adr-043}) and needs a richer profile, clear edit rights and a deletion tha
   * Slugs match `^[a-z0-9]+(-[a-z0-9]+)*$` (at most 128 characters). `OperativeProfilePolicy` checks the rules; policy
     violations carry codes (`Violation(field, code, args)`) that UI and API translate. The existing string violations
     stay unchanged.
-  * `money` stays in the model and the database but is neither shown in the UI nor in the API. The same holds for the
-    `payment` of a mission or report entry of the personnel file.
+  * `money` stays in the model and the database but is neither shown in the UI nor in the API.
   * Cosm and faction slugs must be known to the configured catalog (`CatalogReferencePort`).
 . **Edit and visibility rights** (`OperativeVisibility`).
+  * The owner of an operative is the user profile of its handler ({adr-056}). The DCIS compares the ID of the
+    profile of the caller with the owner, never a name. An operative without an owner belongs to the organisation,
+    and nobody owns it.
   * The owner or a privileged caller (ORGA/ADMIN) may edit an operative.
   * Players may change name, description, portrait, cosm and occupation of their own operative.
   * XP and notes may be changed only by ORGA/ADMIN. Notes are visible only to ORGA/ADMIN; the owner is visible only to
-    the owner and to privileged callers.
+    the owner and to privileged callers. The REST API shows the owner as the ID of the profile and its name.
   * The list and the read-only detail page are anonymous; every write needs SSO.
 . **Delete = pseudonymize.** Deleting an operative (UI, API, `OperativeCommand.delete`) pseudonymizes it instead of
-  removing the row: the namespace becomes `torganized-play`, the name `pseudonym-<id without dashes>`, description and
-  portrait are removed (an uploaded image is deleted through `OperativePortraitPort`, only for own `/images/<uuid>`),
-  the operative is retired. A replaced portrait is deleted the same way. The image is deleted on behalf of the owner
-  of the operative (its namespace) and never as a privileged user, so the shared image function ({adr-042}) refuses
-  to delete an image of another user that was entered as portrait; that image stays. History and faction stay; the creator and the text of the history entries that the former owner wrote are replaced ({adr-053}). Retiring is a separate status change without
-  data removal.
+  removing the row:
+  * The owner is removed: the operative belongs to the organisation.
+  * The name becomes `pseudonym-<id without dashes>`.
+  * Description and portrait are removed. An uploaded image is deleted through `OperativePortraitPort`, only for own
+    `/images/<uuid>`. A replaced portrait is deleted the same way.
+  * The image is deleted on behalf of the owner of the operative and never as a privileged user. The DCIS reads the
+    user name of the profile of the owner and asks the shared image function ({adr-042}) to delete the image as that
+    user. The image function therefore refuses to delete an image of another user that was entered as portrait; that
+    image stays.
+  * The operative is retired. Retiring alone is a separate status change without data removal.
+  * History and faction stay. The history entries that the former owner wrote lose their creator and get the text
+    `Removed by pseudonymization` ({adr-053}).
 . **Retired operatives stay readable (exception to {adr-007}).** {adr-007} hides deleted entries from every caller
   and shows them on request to `ADMIN`, `JUDGE`, and `ORGA` only. A retired operative has a `deleted` timestamp, but it
   stays a public record of the campaign. Two parts of the rule of {adr-007} do not apply to operatives:
@@ -74,8 +82,8 @@ API ({adr-043}) and needs a richer profile, clear edit rights and a deletion tha
   is stored as a slug.
 * Pseudonymized data stays in the history, which keeps statistics and audit consistent; personal data is removed as the
   data protection concept requires.
-* The namespace `torganized-play` belongs to nobody: `OperativeCaller.owns()` refuses it even for a user of that name,
-  and the Keycloak realm reserves the name with a disabled user ({tr010}).
+* A pseudonymized operative has no owner. No user name gives access to it, so the Keycloak realm needs no reserved
+  user for pseudonymized operatives ({tr010}).
 * External portrait URLs leak the viewer's IP address to the third party. The UI renders them with
   `referrerpolicy="no-referrer"` (see data protection concept).
 
@@ -87,6 +95,12 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-22
+| The owner of an operative is the user profile of its handler, and pseudonymization removes the owner instead of
+moving the operative into the namespace `torganized-play` ({adr-056}).
+| 2026-12-21
+| The former entries of the personnel file with their `payment` are no longer part of the model; the personnel file
+is the list of the briefings and reports of the operative ({adr-033}).
 | 2026-12-21
 | Removed statements about the state of the implementation; the ADR records the decision only.
 | 2026-12-21

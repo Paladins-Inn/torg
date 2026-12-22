@@ -6,6 +6,7 @@
 package de.paladinsinn.torg.dcis.web;
 
 import de.paladinsinn.torg.dcis.TestSsoRegistration;
+import de.paladinsinn.torg.dcis.TestUserProfiles;
 import de.paladinsinn.torg.dcis.TestcontainersConfiguration;
 import de.paladinsinn.torg.dcis.application.port.in.FactionCommand;
 import de.paladinsinn.torg.dcis.application.port.in.FactionNotFoundException;
@@ -13,6 +14,7 @@ import de.paladinsinn.torg.dcis.application.port.in.FactionQuery;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCommand;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeQuery;
+import de.paladinsinn.torg.dcis.application.port.in.UserProfileLogin;
 import de.paladinsinn.torg.dcis.domain.model.Faction;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
 import org.junit.jupiter.api.AfterEach;
@@ -23,8 +25,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.mock.web.MockHttpSession;
-import org.springframework.security.core.GrantedAuthority;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
@@ -32,7 +32,6 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -41,7 +40,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oidcLogin;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -74,13 +72,17 @@ class FactionWebIT {
     private OperativeCommand operatives;
     @Autowired
     private OperativeQuery operativeQuery;
+    @Autowired
+    private UserProfileLogin profileLogin;
 
     private MockMvc mvc;
     private final List<String> created = new ArrayList<>();
+    private TestUserProfiles.Users users;
 
     @BeforeEach
     void setUp() {
         mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
+        users = new TestUserProfiles.Users(profileLogin);
     }
 
     @AfterEach
@@ -94,10 +96,9 @@ class FactionWebIT {
         }
     }
 
-    private static RequestPostProcessor login(final String name, final String... roles) {
-        return oidcLogin().idToken(token -> token.subject(name).claim("preferred_username", name))
-                .authorities(Arrays.stream(roles)
-                        .<GrantedAuthority>map(role -> new SimpleGrantedAuthority("ROLE_" + role)).toList());
+    /** The web login with the user profile of the user (ADR-056); the user names are unique to this class. */
+    private RequestPostProcessor login(final String name, final String... roles) {
+        return users.get("factions-" + name).login(roles);
     }
 
     private String uniqueSlug() {
@@ -108,7 +109,7 @@ class FactionWebIT {
 
     private Faction persist(final String name) {
         return factions.create(Faction.builder().slug(uniqueSlug()).name(name).description("Invented faction.")
-                .build(), ORGA);
+                .cosm("core-earth").build(), ORGA);
     }
 
     @Test
@@ -184,9 +185,15 @@ class FactionWebIT {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("New Faction")))
                 .andExpect(content().string(containsString("name=\"slug\"")))
+                .andExpect(content().string(containsString("<select class=\"form-select\" id=\"f-cosm\" name=\"cosm\"")))
+                .andExpect(content().string(containsString("<option value=\"core-earth\" selected>Core Earth</option>")))
+                .andExpect(content().string(containsString("<option value=\"tharkold\">Tharkold</option>")))
+                .andExpect(content().string(not(containsString("value=\"universal\""))))
+                .andExpect(content().string(containsString("name=\"systemName\"")))
                 .andExpect(content().string(containsString("value=\"Created faction\"")));
         mvc.perform(post(LIST + "/new").with(login("orga", "ORGA")).with(csrf())
                         .param("slug", slug).param("name", "Invented Order").param("description", "Made up.")
+                        .param("cosm", "tharkold").param("systemName", "Invented System")
                         .param("historyEntry", ""))
                 .andExpect(status().isSeeOther())
                 .andExpect(redirectedUrl(LIST + "/" + slug));
@@ -195,15 +202,23 @@ class FactionWebIT {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Invented Order")))
                 .andExpect(content().string(containsString("Made up.")))
+                .andExpect(content().string(containsString("<span class=\"badge badge-cosm badge-cosm-tharkold\">Tharkold</span>")))
+                .andExpect(content().string(containsString("Invented System")))
+                .andExpect(content().string(containsString("<code>59e13c3d-c815-4c40-af50-8b788ecb43ff</code>")))
                 .andExpect(content().string(containsString("href=\"/factions/" + slug + "/edit\"")))
                 .andExpect(content().string(containsString("action=\"/factions/" + slug + "/delete\"")));
         mvc.perform(get(LIST + "/" + slug + "/edit").with(login("orga", "ORGA")))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Edit Faction")))
                 .andExpect(content().string(containsString("value=\"Modified faction\"")))
-                .andExpect(content().string(not(containsString("name=\"slug\""))));
+                .andExpect(content().string(not(containsString("name=\"slug\""))))
+                .andExpect(content().string(not(containsString("name=\"cosm\""))))
+                .andExpect(content().string(containsString("badge-cosm-tharkold")))
+                .andExpect(content().string(containsString("value=\"Invented System\"")))
+                .andExpect(content().string(containsString("<code>59e13c3d-c815-4c40-af50-8b788ecb43ff</code>")));
         mvc.perform(post(LIST + "/" + slug + "/edit").with(login("orga", "ORGA")).with(csrf())
-                        .param("slug", "other-slug").param("name", "Renamed Order").param("description", "")
+                        .param("slug", "other-slug").param("cosm", "aysle").param("systemName", " ")
+                        .param("name", "Renamed Order").param("description", "")
                         .param("historyEntry", "Renamed for the test"))
                 .andExpect(status().isSeeOther())
                 .andExpect(redirectedUrl(LIST + "/" + slug));
@@ -211,6 +226,9 @@ class FactionWebIT {
         Faction changed = factionQuery.findBySlug(slug).orElseThrow();
         assertThat(changed.getName()).isEqualTo("Renamed Order");
         assertThat(changed.getDescription()).isNull();
+        assertThat(changed.getSystemName()).isNull();
+        assertThat(changed.getCosm()).as("the cosm never changes").isEqualTo("tharkold");
+        assertThat(changed.getCosmId().toString()).isEqualTo("59e13c3d-c815-4c40-af50-8b788ecb43ff");
         mvc.perform(get(LIST + "/" + slug + "/history").with(login("orga", "ORGA")))
                 .andExpect(content().string(containsString("Renamed for the test")))
                 .andExpect(content().string(containsString("Created faction")));
@@ -222,6 +240,45 @@ class FactionWebIT {
         mvc.perform(post(LIST + "/" + slug + "/delete").with(login("orga", "ORGA")).with(csrf()))
                 .andExpect(status().isNotFound());
         mvc.perform(get(LIST)).andExpect(content().string(not(containsString(slug))));
+    }
+
+    @Test
+    void theCosmLogoAndTheSystemNameOfTheSelectedFactionAreTheBrand() throws Exception {
+        String slug = uniqueSlug();
+        factions.create(Faction.builder().slug(slug).name("Invented Order").cosm("living-land")
+                .systemName("<script>alert('x')</script> Own System").build(), ORGA);
+        MockHttpSession session = new MockHttpSession();
+
+        // the default faction: the default name, the logo of its cosm
+        mvc.perform(get(LIST))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("<title>Factions - DCIS</title>")))
+                .andExpect(content().string(containsString("src=\"/themes/dcis/icons/cosm_core_earth.webp\" alt=\"\"")))
+                .andExpect(content().string(containsString("<span class=\"dcis-brand-name\">DCIS</span>")));
+
+        mvc.perform(post("/faction").session(session).param("faction", slug)).andExpect(status().isSeeOther());
+        String page = mvc.perform(get(LIST).session(session)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(page).contains("src=\"/themes/dcis/icons/cosm_living_land.webp\" alt=\"\"")
+                .contains("&lt;script&gt;alert('x')&lt;/script&gt; Own System</span>")
+                .contains("<title>Factions - &lt;script&gt;")
+                .doesNotContain("<script>alert").doesNotContain("cosm_core_earth.webp\" alt");
+        mvc.perform(get("/themes/dcis/icons/cosm_living_land.webp")).andExpect(status().isOk());
+    }
+
+    @Test
+    void invalidCosmsAreShownAgainInTheForm() throws Exception {
+        mvc.perform(post(LIST + "/new").with(login("orga", "ORGA")).with(csrf())
+                        .param("slug", uniqueSlug()).param("name", "Invented Order").param("cosm", "atlantis"))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(content().string(containsString("Cosm is not a known cosm.")));
+        // a blank cosm is the default cosm
+        String slug = uniqueSlug();
+        mvc.perform(post(LIST + "/new").with(login("orga", "ORGA")).with(csrf())
+                        .param("slug", slug).param("name", "Invented Order").param("cosm", " "))
+                .andExpect(status().isSeeOther());
+        assertThat(factionQuery.findBySlug(slug).orElseThrow().getCosm()).isEqualTo("core-earth");
     }
 
     @Test
@@ -256,7 +313,7 @@ class FactionWebIT {
                 .andExpect(content().string(containsString("Kept text")));
 
         mvc.perform(post(LIST + "/new").with(login("orga", "ORGA")).with(csrf())
-                        .param("slug", HOME).param("name", "A second council"))
+                        .param("slug", HOME).param("name", "A second council").param("cosm", "core-earth"))
                 .andExpect(status().isConflict())
                 .andExpect(content().string(containsString("delphi-council is already used by a faction")))
                 .andExpect(content().string(containsString("value=\"A second council\"")));
@@ -344,9 +401,10 @@ class FactionWebIT {
     @Test
     void aFactionWithActiveOperativesIsNotDeleted() throws Exception {
         Faction faction = persist("Invented Order");
-        Operative operative = operatives.save(faction.getSlug(), operativeQuery.newOperative(faction.getSlug(), "alice")
-                .toBuilder().name("Op-" + UUID.randomUUID().toString().substring(0, 8)).build(),
-                new OperativeCaller("alice", Set.of("PLAYER")));
+        TestUserProfiles.TestUser alice = users.get("factions-alice");
+        Operative operative = operatives.save(faction.getSlug(), operativeQuery.newOperative(faction.getSlug(),
+                        alice.profileId()).toBuilder().name("Op-" + UUID.randomUUID().toString().substring(0, 8)).build(),
+                alice.caller("PLAYER"));
 
         mvc.perform(post(LIST + "/" + faction.getSlug() + "/delete").with(login("orga", "ORGA")).with(csrf()))
                 .andExpect(status().isConflict())
@@ -355,7 +413,7 @@ class FactionWebIT {
         assertThat(factionQuery.findBySlug(faction.getSlug())).isPresent();
 
         // Once the operative is retired, the faction can be deleted.
-        operatives.retire(faction.getSlug(), operative.getId(), new OperativeCaller("alice", Set.of("PLAYER")));
+        operatives.retire(faction.getSlug(), operative.getId(), alice.caller("PLAYER"));
         mvc.perform(post(LIST + "/" + faction.getSlug() + "/delete").with(login("orga", "ORGA")).with(csrf()))
                 .andExpect(status().isSeeOther());
     }

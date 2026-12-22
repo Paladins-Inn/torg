@@ -5,6 +5,8 @@
 
 package de.paladinsinn.torg.dcis.application.port.out;
 
+import java.util.UUID;
+
 /**
  * Driven port: the stored portrait images.
  */
@@ -15,7 +17,8 @@ public interface OperativePortraitPort {
      * image entered as portrait is never deleted.
      *
      * @param url   the portrait url.
-     * @param owner the owner of the operative (its namespace).
+     * @param owner the id of the user profile that owns the operative; {@code null} for an operative of the
+     *              organisation, whose uploaded image belongs to nobody and is never deleted.
      */
-    void delete(String url, String owner);
+    void delete(String url, UUID owner);
 }

@@ -33,6 +33,28 @@ The UI translates the names of known factions through the catalog bundles and sh
 | String
 | Short description of the faction
 
+| Cosm | {mand}
+| String
+| Slug of the cosm of the faction, as used in {codex}, for example `core-earth` for `delphi-council`.
+The cosm is an entity of {codex}; DCIS does not maintain it.
+The user chooses it when creating the faction from the cosms of {codex}, and it defaults to `core-earth`.
+A missing or blank value at creation also selects `core-earth`.
+The cosm never changes after the faction is created.
+
+| CosmId | {mand}
+| UUID
+| ID of the cosm in {codex}.
+The system sets it together with `Cosm` and never changes it, so slug and ID always belong together.
+It is the same ID that the open data of {codex} uses (for example `f56ffdc1-8637-4ebb-835f-4a39e24f21da` for
+`core-earth`), because a later asynchronous data link to {codex} needs it.
+The default is the ID of `core-earth`. The UI and the REST API show it read-only.
+
+| SystemName |
+| String
+| Name of the system that the UI shows instead of `DCIS` while the faction is selected.
+Empty or missing selects the default name `DCIS`.
+The UI shows it in the brand and in the title of every page.
+
 | Created | {mand}
 | DateTime
 | Date and time of the creation of the faction
@@ -67,6 +89,9 @@ The field is not mandatory, because the system writes the entry after the factio
   has this slug. Creating it answers 400 with the violation code `violation.reserved`, and the `CHECK` constraint of
   `dcis_faction` rejects it as well. The same rule applies to every data object with a slug.
 * `Orga` and `Admin` create, update, and delete factions. Everybody may read them.
-* An update changes the name and the description only.
+* An update changes the name, the description, and the system name only. The slug, the cosm, and the cosm ID never
+  change.
+* The cosm of a new faction comes from the cosms of {codex} that have an ID in the DCIS catalog (`dcis.catalog.cosm-ids`).
+  A cosm without such an ID answers 400 with the violation code `violation.unknown-cosm`.
 * A delete is a soft delete: it sets `Deleted`. It answers 409 while active operatives belong to the faction.
 * The history of the faction follows {adr-053}.

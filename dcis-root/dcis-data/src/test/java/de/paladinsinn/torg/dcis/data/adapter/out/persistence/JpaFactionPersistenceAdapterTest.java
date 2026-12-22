@@ -28,6 +28,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import static de.paladinsinn.torg.dcis.data.CampaignTestData.ORGA;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 import static org.mockito.ArgumentMatchers.any;
@@ -37,6 +38,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class JpaFactionPersistenceAdapterTest {
+    private static final UUID TH = UUID.fromString("59e13c3d-c815-4c40-af50-8b788ecb43ff");
     private static final OffsetDateTime NOW = OffsetDateTime.of(2026, 12, 21, 10, 0, 0, 0, ZoneOffset.UTC);
     private static final Sort BY_SLUG = Sort.by("slug");
 
@@ -96,7 +98,8 @@ class JpaFactionPersistenceAdapterTest {
         when(repository.findById(id)).thenReturn(Optional.of(stored));
         when(repository.saveAndFlush(any())).thenAnswer(invocation -> invocation.getArgument(0));
         Faction changed = domain(id, "syn-faction").toBuilder()
-                .name("SYN Renamed").created(NOW.plusDays(5)).deleted(NOW.plusDays(1)).build();
+                .name("SYN Renamed").systemName("New System").cosm("aysle").cosmId(java.util.UUID.randomUUID()).created(NOW.plusDays(5))
+                .deleted(NOW.plusDays(1)).build();
 
         Faction saved = adapter.save(changed, entry(id, "Modified faction"));
 
@@ -104,6 +107,9 @@ class JpaFactionPersistenceAdapterTest {
         assertThat(stored.getVersion()).isEqualTo(3);
         assertThat(stored.getCreated()).isEqualTo(NOW);
         assertThat(stored.getName()).isEqualTo("SYN Renamed");
+        assertThat(stored.getSystemName()).isEqualTo("New System");
+        assertThat(stored.getCosm()).as("the cosm never changes").isEqualTo("tharkold");
+        assertThat(stored.getCosmId()).as("neither does its ID").isEqualTo(TH);
         assertThat(stored.getDeleted()).isEqualTo(NOW.plusDays(1));
         assertThat(saved.isDeleted()).isTrue();
     }
@@ -177,6 +183,7 @@ class JpaFactionPersistenceAdapterTest {
     private static Faction domain(final UUID id, final String slug) {
         return Faction.builder()
                 .id(id).slug(slug).name("SYN Faction").description("Synthetic faction.")
+                .cosm("tharkold").cosmId(TH).systemName("SYN System")
                 .created(NOW).modified(NOW)
                 .build();
     }
@@ -190,11 +197,14 @@ class JpaFactionPersistenceAdapterTest {
         entity.setSlug(slug);
         entity.setName("SYN Faction");
         entity.setDescription("Synthetic faction.");
+        entity.setCosm("tharkold");
+        entity.setCosmId(TH);
+        entity.setSystemName("SYN System");
         return entity;
     }
 
     private static HistoryEntry entry(final UUID id, final String data) {
         return HistoryEntry.builder().ownerType(HistoryOwnerType.FACTION).ownerId(id)
-                .creator("test-orga").data(data).created(NOW).build();
+                .creator(ORGA).data(data).created(NOW).build();
     }
 }

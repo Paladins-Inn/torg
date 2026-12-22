@@ -5,7 +5,7 @@ include::image$wireframes/dcis/operative-edit.puml[]
 ----
 
 Read-only fields::
-* Player (namespace), Status, Hired (created), Last modified, and Retired.
+* Player (the name of the user profile that owns the operative), Status, Hired (created), Last modified, and Retired.
 * No money is ever shown. The faction comes from the sidebar selection (tenant) and cannot be changed here.
 
 Rights per role::
@@ -17,8 +17,9 @@ Rights per role::
 Buttons::
 * **Save** stores the changes. **Cancel** returns to the details page.
 * **Retire** sets the operative to retired, after a confirmation dialog.
-* **Pseudonymize** asks for confirmation. It replaces the namespace with `torganized-play` and the name with a pseudonym,
-  deletes the description and the portrait (an uploaded image is removed), and retires the operative.
+* **Pseudonymize** asks for confirmation. It removes the owner, so that the operative belongs to the organisation. It
+  replaces the name with a pseudonym, deletes the description and the portrait (an uploaded image is removed), and
+  retires the operative ({adr-041}).
 * Every action is also available in the REST API.
 
 History::

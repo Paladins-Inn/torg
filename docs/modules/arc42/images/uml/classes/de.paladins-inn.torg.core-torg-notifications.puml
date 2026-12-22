@@ -1,0 +1,796 @@
+@startuml
+
+class Attachment {
+	{field} -content : byte[]
+	{field} -contentType : String
+	{field} -filename : String
+	{method} +content () : byte[]
+	{method} +contentType () : String
+	{method} +equals ( other : Object ) : boolean
+	{method} +filename () : String
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+enum BodyType {
+	{field} +DISCORD_EMBED
+	{field} +DISCORD_MARKDOWN
+	{field} +HTML
+	{field} +PLAIN_TEXT
+}
+
+
+interface ChannelOptions {
+}
+
+
+class Delivered {
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+class Delivery {
+	{field} {static} -DEFAULT_INITIAL_BACKOFF_SECONDS : long
+	{field} {static} -DEFAULT_MAX_ATTEMPTS : int
+	{field} {static} -DEFAULT_MAX_BACKOFF_MINUTES : long
+	{field} +initialBackoff : Duration
+	{field} +maxAttempts : int
+	{field} +maxBackoff : Duration
+	{field} +multiplier : double
+	{field} +threads : int
+}
+
+
+enum DeliveryPolicy {
+	{field} +ALL
+	{field} +DIRECT_MESSAGE_FIRST
+}
+
+
+class DeliveryReceipt {
+	{field} -notificationId : UUID
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +notificationId () : UUID
+	{method} +toString () : String
+}
+
+
+interface DeliveryResult {
+}
+
+
+class DeliverySettings {
+	{field} -initialBackoff : Duration
+	{field} -maxAttempts : int
+	{field} -maxBackoff : Duration
+	{field} -multiplier : double
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +initialBackoff () : Duration
+	{method} +maxAttempts () : int
+	{method} +maxBackoff () : Duration
+	{method} +multiplier () : double
+	{method} +toString () : String
+}
+
+
+interface Destination {
+}
+
+
+class Discord {
+	{field} {static} -DEFAULT_INVITES_PER_CALLER : int
+	{field} {static} -DEFAULT_TIMEOUT_SECONDS : long
+	{field} +baseUrl : String
+	{field} +enabled : boolean
+	{field} +inviteWindow : Duration
+	{field} +invitesPerCaller : int
+	{field} +timeout : Duration
+	{field} +token : String
+}
+
+
+class DiscordChannelDestination {
+	{field} -channelId : String
+	{field} -guildId : String
+	{method} +channelId () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +guildId () : String
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+class DiscordClient {
+	{field} {static} ~DEFAULT_RETRY_AFTER : Duration
+	{field} {static} -MILLIS_PER_SECOND : int
+	{field} {static} ~USER_AGENT : String
+	{field} -rest : RestClient
+	{method} -call ( method : HttpMethod , path : String , body : Map , variables : Object[] ) : DiscordResponse
+	{method} +createInvite ( channelId : String , invite : Map ) : DiscordResponse
+	{method} +deleteInvite ( code : String ) : DiscordResponse
+	{method} +getInvite ( code : String ) : DiscordResponse
+	{method} +openDirectMessage ( userId : String ) : DiscordResponse
+	{method}  {static} +restClient ( builder : Builder , baseUrl : String , token : String , timeout : Duration ) : RestClient
+	{method}  {static} ~retryAfter ( json : Map , headers : HttpHeaders ) : Duration
+	{method} +sendMessage ( channelId : String , message : Map ) : DiscordResponse
+}
+
+
+class DiscordInvite {
+	{field} -code : String
+	{field} -expiresAt : Instant
+	{field} -url : String
+	{method} +code () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +expiresAt () : Instant
+	{method} +hashCode () : int
+	{method} +toString () : String
+	{method} +url () : String
+}
+
+
+interface DiscordInviteCommand {
+	{method}  {abstract} +create ( request : InviteRequest ) : DiscordInvite
+	{method}  {abstract} +revoke ( tenant : String , callerId : String , code : String ) : void
+}
+
+
+class DiscordInviteCreated {
+	{field} -auditId : UUID
+	{field} -callerId : String
+	{field} -expiresAt : Instant
+	{field} -purpose : String
+	{field} -rolesGranted : boolean
+	{field} -subjectReference : String
+	{field} -targeted : boolean
+	{field} -tenant : String
+	{method} +auditId () : UUID
+	{method} +callerId () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +expiresAt () : Instant
+	{method} +hashCode () : int
+	{method} +purpose () : String
+	{method} +rolesGranted () : boolean
+	{method} +subjectReference () : String
+	{method} +targeted () : boolean
+	{method} +tenant () : String
+	{method} +toString () : String
+}
+
+
+class DiscordInviteException {
+	{field} -reasonCode : String
+	{method} +reasonCode () : String
+}
+
+
+class DiscordInviteRevoked {
+	{field} -auditId : UUID
+	{field} -callerId : String
+	{field} -revokedAt : Instant
+	{field} -tenant : String
+	{method} +auditId () : UUID
+	{method} +callerId () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +revokedAt () : Instant
+	{method} +tenant () : String
+	{method} +toString () : String
+}
+
+
+class DiscordInviteService {
+	{field} {static} ~INVITE_URL : String
+	{field} -clock : Clock
+	{field} {static} -log : Logger
+	{method} +create ( request : InviteRequest ) : DiscordInvite
+	{method}  {static} -reason ( response : DiscordResponse ) : String
+	{method} +revoke ( tenant : String , callerId : String , code : String ) : void
+}
+
+
+class DiscordNotificationChannel {
+	{field} {static} ~EMBED_LIMIT : int
+	{field} {static} -HEX_RADIX : int
+	{field} {static} -MESSAGE_LIMIT : int
+	{field} {static} +NAME : String
+	{field} {static} ~SUPPRESS_EMBEDS : int
+	{field} {static} ~TITLE_LIMIT : int
+	{field} {static} -log : Logger
+	{field} -stopped : AtomicBoolean
+	{method} +accepts ( destination : Destination ) : boolean
+	{method}  {static} -base ( options : DiscordOptions , suppressEmbeds : boolean ) : Map
+	{method} ~classify ( response : DiscordResponse ) : DeliveryResult
+	{method} +deliver ( content : RenderedNotification , destination : Destination , sender : SenderProfile , options : List ) : DeliveryResult
+	{method} +format () : OutputFormat
+	{method} ~messages ( content : RenderedNotification , sender : SenderProfile , options : DiscordOptions ) : List
+	{method} +name () : String
+	{method} +stopped () : boolean
+}
+
+
+class DiscordOptions {
+	{field} -embed : boolean
+	{field} -linkPreviews : boolean
+	{field} -mentionUserIds : Set
+	{method} +embed () : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +linkPreviews () : boolean
+	{method} +mentionUserIds () : Set
+	{method} +toString () : String
+}
+
+
+class DiscordParts {
+	{field} {static} -FENCE : String
+	{field} {static} +LIMIT : int
+	{field} {static} ~MIN_LIMIT : int
+	{method}  {static} -cutCode ( line : String , budget : int ) : List
+	{method}  {static} -cutText ( line : String , budget : int ) : List
+	{method}  {static} ~fencePrefix ( line : String ) : String
+	{method}  {static} ~safeCut ( text : String , budget : int ) : int
+	{method}  {static} +split ( blocks : List , limit : int ) : List
+}
+
+
+class DiscordResponse {
+	{field} {static} +UNREACHABLE : int
+	{field} -body : Map
+	{field} -retryAfter : Duration
+	{field} -status : int
+	{method} +body () : Map
+	{method} +equals ( o : Object ) : boolean
+	{method} +field ( name : String ) : Optional
+	{method} +field ( object : String , name : String ) : Optional
+	{method} +hashCode () : int
+	{method} +ok () : boolean
+	{method} +retryAfter () : Duration
+	{method} +status () : int
+	{method} +toString () : String
+}
+
+
+class DiscordUserDestination {
+	{field} -userId : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+	{method} +userId () : String
+}
+
+
+class EmailDestination {
+	{field} -address : String
+	{field} -displayName : String
+	{method} +address () : String
+	{method} +displayName () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method}  {static} +of ( address : String ) : EmailDestination
+	{method} +toString () : String
+}
+
+
+class HeaderText {
+	{method}  {static} +clean ( value : String , maxLength : int ) : String
+}
+
+
+interface InviteAuditListener {
+	{method}  {abstract} +onAudit ( event : Record ) : void
+}
+
+
+class InviteLimitExceededException {
+}
+
+
+class InviteRateLimiter {
+	{field} -clock : Clock
+	{field} -history : Map
+	{field} -maxInvites : int
+	{field} -window : Duration
+	{method} +acquire ( tenant : String , callerId : String ) : void <<synchronized>> 
+}
+
+
+class InviteRequest {
+	{field} -callerId : String
+	{field} -grantRoles : boolean
+	{field} -purpose : String
+	{field} -subjectReference : String
+	{field} -targetUserId : Optional
+	{field} -tenant : String
+	{method} +callerId () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +grantRoles () : boolean
+	{method} +hashCode () : int
+	{method} +purpose () : String
+	{method} +subjectReference () : String
+	{method} +targetUserId () : Optional
+	{method} +tenant () : String
+	{method} +toString () : String
+}
+
+
+class JteTemplateRenderer {
+	{field} {static} +SUBJECT_LENGTH : int
+	{field} {static} -TEMPLATE_ID : Pattern
+	{field} -localizer : MessageLocalizer
+	{field} -markdown : TemplateEngine
+	{method}  {static} -children ( parent : Node ) : List
+	{method} +render ( templateId : String , locale : Locale , model : TemplateModel , format : OutputFormat , sender : SenderProfile ) : RenderedNotification
+	{method}  {static} ~templateName ( templateId : String ) : String
+}
+
+
+class JtemailframeGenerated {
+	{field} {static} +JTE_LINE_INFO : int[]
+	{field} {static} +JTE_NAME : String
+	{method}  {static} +render ( jteOutput : HtmlTemplateOutput , jteHtmlInterceptor : HtmlInterceptor , frame : MailFrame ) : void
+	{method}  {static} +renderMap ( jteOutput : HtmlTemplateOutput , jteHtmlInterceptor : HtmlInterceptor , params : Map ) : void
+}
+
+
+class LinkPolicy {
+	{field} -hosts : Set
+	{method} +allows ( url : String ) : boolean
+}
+
+
+class Mail {
+	{field} +enabled : boolean
+}
+
+
+class MailFrame {
+	{field} {static} -RIGHT_TO_LEFT : Set
+	{field} -accentColour : String
+	{field} -body : String
+	{field} -brandName : String
+	{field} -dir : String
+	{field} -footer : String
+	{field} -lang : String
+	{field} -title : String
+	{method} +accentColour () : String
+	{method} +body () : String
+	{method} +brandName () : String
+	{method} +dir () : String
+	{method}  {static} +direction ( locale : Locale ) : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +footer () : String
+	{method} +hashCode () : int
+	{method} +lang () : String
+	{method} +title () : String
+	{method} +toString () : String
+}
+
+
+class MailHtmlRenderer {
+	{field} {static} +FRAME : String
+	{field} {static} -HTML : HtmlRenderer
+	{field} {static} ~POLICY : PolicyFactory
+	{field} -frames : TemplateEngine
+	{method} +render ( message : MarkdownMessage , locale : Locale , subject : String , sender : SenderProfile ) : String
+}
+
+
+class MailNotificationChannel {
+	{field} {static} +NAME : String
+	{field} {static} ~NAME_LENGTH : int
+	{field} {static} -SMTP_PERMANENT_FAILURE : int
+	{field} {static} -SMTP_TRANSIENT_FAILURE : int
+	{field} {static} ~SUBJECT_LENGTH : int
+	{field} {static} -log : Logger
+	{field} -sender : JavaMailSender
+	{method} +accepts ( destination : Destination ) : boolean
+	{method}  {static} ~address ( value : String , displayName : String ) : InternetAddress
+	{method}  {static} -attachment ( attachment : Attachment ) : MimeBodyPart
+	{method} -build ( content : RenderedNotification , to : EmailDestination , profile : SenderProfile , options : Optional ) : MimeMessage
+	{method}  {static} ~classify ( failure : MailException ) : DeliveryResult
+	{method} +deliver ( content : RenderedNotification , destination : Destination , profile : SenderProfile , options : List ) : DeliveryResult
+	{method} +format () : OutputFormat
+	{method} +name () : String
+	{method}  {static} -returnCode ( failure : Throwable ) : int
+	{method}  {static} -text ( text : String , subtype : String ) : MimeBodyPart
+}
+
+
+class MailOptions {
+	{field} -replyTo : Optional
+	{method} +attachments () : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +replyTo () : Optional
+	{method} +toString () : String
+}
+
+
+class MarkdownEscapingOutput {
+	{field} {static} -CAPACITY_MARGIN : int
+	{field} -target : StringBuilder
+	{method}  {static} +escape ( value : String ) : String
+	{method}  {static} ~isAsciiPunctuation ( c : char ) : boolean
+	{method} +toString () : String
+	{method} +writeContent ( value : String ) : void
+	{method} +writeContent ( value : String , beginIndex : int , endIndex : int ) : void
+	{method} +writeUnsafeContent ( value : String ) : void
+	{method} +writeUserContent ( value : Enum ) : void
+	{method} +writeUserContent ( value : String ) : void
+	{method} +writeUserContent ( value : boolean ) : void
+	{method} +writeUserContent ( value : byte ) : void
+	{method} +writeUserContent ( value : double ) : void
+	{method} +writeUserContent ( value : float ) : void
+	{method} +writeUserContent ( value : int ) : void
+	{method} +writeUserContent ( value : long ) : void
+	{method} +writeUserContent ( value : short ) : void
+}
+
+
+class MarkdownMessage {
+	{field} {static} +OPTIONS : DataHolder
+	{field} {static} -PARSER : Parser
+	{field} -document : Document
+	{field} -title : Heading
+	{method} +body () : List
+	{method}  {static} -clean ( node : Node , links : LinkPolicy ) : void
+	{method} +document () : Document
+	{method}  {static} +parse ( markdown : String , links : LinkPolicy ) : MarkdownMessage
+	{method}  {static} -replace ( node : Node , text : String ) : void
+	{method} +title () : Heading
+	{method}  {static} -unwrap ( node : Node , next : Node ) : Node
+}
+
+
+interface NotificationChannel {
+	{method}  {abstract} +accepts ( destination : Destination ) : boolean
+	{method}  {abstract} +deliver ( content : RenderedNotification , destination : Destination , sender : SenderProfile , options : List ) : DeliveryResult
+	{method}  {abstract} +format () : OutputFormat
+	{method}  {abstract} +name () : String
+}
+
+
+interface NotificationCommand {
+	{method}  {abstract} +send ( request : NotificationRequest ) : DeliveryReceipt
+}
+
+
+class NotificationExecutor {
+	{field} {static} -AWAIT_TERMINATION_SECONDS : int
+	{field} -scheduler : ThreadPoolTaskScheduler
+	{method} +destroy () : void
+	{method} +scheduler () : TaskScheduler
+}
+
+
+class NotificationLink {
+	{field} -url : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+	{method} +url () : String
+}
+
+
+interface NotificationObserver {
+	{method}  {abstract} +onOutcome ( outcome : NotificationOutcome ) : void
+}
+
+
+class NotificationOutcome {
+	{field} {static} +NO_CHANNEL : String
+	{field} -attempts : int
+	{field} -channel : String
+	{field} -notificationId : UUID
+	{field} -reasonCode : String
+	{field} -templateId : String
+	{field} -tenant : String
+	{method} +attempts () : int
+	{method} +channel () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +notificationId () : UUID
+	{method} +outcome () : Outcome
+	{method} +reasonCode () : String
+	{method} +templateId () : String
+	{method} +tenant () : String
+	{method} +toString () : String
+}
+
+
+class NotificationRequest {
+	{field} -id : UUID
+	{field} -templateId : String
+	{field} -tenant : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +model () : TemplateModel
+	{method}  {static} +of ( tenant : String , templateId : String , model : TemplateModel , recipient : Recipient , options : ChannelOptions[] ) : NotificationRequest
+	{method} +option ( type : Class ) : Optional
+	{method} +options () : List
+	{method} +recipient () : Recipient
+	{method} +templateId () : String
+	{method} +tenant () : String
+	{method} +toString () : String
+}
+
+
+class NotificationRequested {
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +request () : NotificationRequest
+	{method} +toString () : String
+}
+
+
+class NotificationService {
+	{field} -clock : Clock
+	{field} -events : ApplicationEventPublisher
+	{field} {static} -log : Logger
+	{field} -scheduler : TaskScheduler
+	{method} +onNotificationRequested ( event : NotificationRequested ) : void
+	{method}  {static} -order ( request : NotificationRequest ) : List
+	{method} -report ( request : NotificationRequest , channel : String , outcome : Outcome , reasonCode : String , attempts : int ) : void
+	{method} -schedule ( task : Runnable , delay : Duration ) : void
+	{method} +send ( request : NotificationRequest ) : DeliveryReceipt
+	{method} -start ( request : NotificationRequest ) : void
+}
+
+
+class NotificationTaskDecorator {
+	{field} -registry : ContextRegistry
+	{field} -snapshots : ContextSnapshotFactory
+	{method} -clearSecurityContexts () : void
+	{method} +decorate ( runnable : Runnable ) : Runnable
+	{method}  {static} ~isSecurityContext ( key : Object ) : boolean
+}
+
+
+class NotificationTemplateEngines {
+	{field} {static} +FRAME_PACKAGE : String
+	{method}  {static} +frames () : TemplateEngine
+	{method}  {static} +precompiled ( packageName : String , classLoader : ClassLoader ) : TemplateEngine
+	{method}  {static} +runtime ( sourceRoot : String , classDirectory : Path , classLoader : ClassLoader ) : TemplateEngine
+}
+
+
+enum Outcome {
+	{field} +DELIVERED
+	{field} +EXHAUSTED
+	{field} +FAILED
+	{field} +REJECTED
+	{field} +UNSUPPORTED
+}
+
+
+enum OutputFormat {
+	{field} +DISCORD
+	{field} +EMAIL
+}
+
+
+class PropertySenderProfiles {
+	{method} +find ( tenant : String ) : Optional
+}
+
+
+class Recipient {
+	{field} -locale : Locale
+	{method} +destinations () : List
+	{method} +equals ( o : Object ) : boolean
+	{method}  {static} +group ( locale : Locale , destinations : Destination[] ) : Recipient
+	{method} +hashCode () : int
+	{method} +locale () : Locale
+	{method}  {static} +person ( locale : Locale , destinations : Destination[] ) : Recipient
+	{method} +policy () : DeliveryPolicy
+	{method} +toString () : String
+}
+
+
+class Rejected {
+	{field} -reasonCode : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +reasonCode () : String
+	{method} +toString () : String
+}
+
+
+class RenderedBody {
+	{field} -content : String
+	{method} +content () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+	{method} +type () : BodyType
+}
+
+
+class RenderedNotification {
+	{field} -locale : Locale
+	{field} -subject : String
+	{method} +bodies () : List
+	{method} +bodies ( type : BodyType ) : List
+	{method} +body ( type : BodyType ) : Optional
+	{method} +equals ( o : Object ) : boolean
+	{method} +format () : OutputFormat
+	{method} +hashCode () : int
+	{method} +locale () : Locale
+	{method} +subject () : String
+	{method} +toString () : String
+}
+
+
+class RetryLater {
+	{field} -notBefore : Duration
+	{field} -reasonCode : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +notBefore () : Duration
+	{method} +reasonCode () : String
+	{method} +toString () : String
+}
+
+
+class SenderProfile {
+	{field} {static} +MAX_INVITE_AGE : Duration
+	{field} -accentColour : String
+	{field} -discordChannels : Map
+	{field} -displayName : String
+	{field} -emailAddress : String
+	{field} -footer : String
+	{field} -guildId : String
+	{field} -inviteMaxAge : Duration
+	{field} -inviteRoleIds : List
+	{field} -replyTo : String
+	{field} -tenant : String
+	{method} +accentColour () : String
+	{method} +discordChannel ( purpose : String ) : Optional
+	{method} +discordChannels () : Map
+	{method} +displayName () : String
+	{method} +emailAddress () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +footer () : String
+	{method} +guildId () : String
+	{method} +hashCode () : int
+	{method} +inviteMaxAge () : Duration
+	{method} +inviteRoleIds () : List
+	{method} +replyTo () : String
+	{method} +tenant () : String
+	{method} +toString () : String
+}
+
+
+interface SenderProfiles {
+	{method}  {abstract} +find ( tenant : String ) : Optional
+}
+
+
+interface TemplateModel {
+}
+
+
+interface TemplateRenderer {
+	{method}  {abstract} +render ( templateId : String , locale : Locale , model : TemplateModel , format : OutputFormat , sender : SenderProfile ) : RenderedNotification
+}
+
+
+class Templates {
+	{field} +classDirectory : String
+	{field} +linkHosts : List
+	{field} +packageName : String
+	{field} +precompiled : boolean
+	{field} +sourceRoot : String
+}
+
+
+class Tenant {
+	{field} +accentColour : String
+	{field} +discordChannels : Map
+	{field} +displayName : String
+	{field} +emailAddress : String
+	{field} +footer : String
+	{field} +guildId : String
+	{field} +inviteMaxAge : Duration
+	{field} +inviteRoleIds : List
+	{field} +replyTo : String
+}
+
+
+class TextRenderer {
+	{field} {static} -CAPACITY_MARGIN : int
+	{field} {static} -MAX_HASH_HEADING_LEVEL : int
+	{field} -discord : boolean
+	{method} -block ( node : Node ) : String
+	{method} +blocks ( nodes : List ) : List
+	{method} -children ( parent : Node ) : List
+	{method} -code ( code : Code ) : String
+	{method} -code ( content : String ) : String
+	{method}  {static} -fence ( code : String ) : String
+	{method} -heading ( heading : Heading ) : String
+	{method} +inline ( parent : Node ) : String
+	{method} -inline ( parent : Node , out : StringBuilder ) : void
+	{method} -link ( text : String , url : String ) : String
+	{method} -list ( list : ListBlock ) : String
+	{method}  {static} ~neutralise ( code : String ) : String
+	{method}  {static} -prefix ( text : String , prefix : String ) : String
+	{method} -table ( table : TableBlock ) : String
+	{method} -text ( text : String ) : String
+	{method}  {static} -url ( url : String ) : String
+	{method} -wrap ( marker : String , text : String ) : String
+}
+
+
+class TorgNotificationsAutoConfiguration {
+	{method} ~notificationExecutor () : NotificationExecutor
+	{method} ~notificationMessageLocalizer ( messageSource : MessageSource , i18n : TorgI18nProperties ) : MessageLocalizer
+	{method} ~notificationSenderProfiles () : SenderProfiles
+	{method} ~notificationService ( channels : ObjectProvider , renderer : TemplateRenderer , profiles : SenderProfiles , executor : NotificationExecutor , events : ApplicationEventPublisher , observers : ObjectProvider ) : NotificationService
+	{method} ~notificationTemplateRenderer ( localizer : MessageLocalizer ) : TemplateRenderer
+}
+
+
+class TorgNotificationsProperties {
+}
+
+
+
+
+Delivered ..|>  DeliveryResult
+DiscordChannelDestination ..|>  Destination
+DiscordInviteService *--  DiscordClient : client
+DiscordInviteService *--  InviteAuditListener : audit
+DiscordInviteService *--  InviteRateLimiter : limiter
+DiscordInviteService *--  SenderProfiles : profiles
+DiscordInviteService ..|>  DiscordInviteCommand
+DiscordNotificationChannel *--  DiscordClient : client
+DiscordNotificationChannel *--  DiscordOptions : DEFAULTS
+DiscordNotificationChannel ..|>  NotificationChannel
+DiscordOptions ..|>  ChannelOptions
+DiscordUserDestination ..|>  Destination
+EmailDestination ..|>  Destination
+JteTemplateRenderer *--  LinkPolicy : links
+JteTemplateRenderer *--  MailHtmlRenderer : mail
+JteTemplateRenderer ..|>  TemplateRenderer
+MailNotificationChannel ..|>  NotificationChannel
+MailOptions "1" o-- "0..*"  Attachment : attachments
+MailOptions ..|>  ChannelOptions
+NotificationOutcome *--  Outcome : outcome
+NotificationRequest "1" o-- "0..*"  ChannelOptions : options
+NotificationRequest *--  Recipient : recipient
+NotificationRequest *--  TemplateModel : model
+NotificationRequested *--  NotificationRequest : request
+NotificationService "1" o-- "0..*"  NotificationChannel : channels
+NotificationService "1" o-- "0..*"  NotificationObserver : observers
+NotificationService *--  DeliverySettings : settings
+NotificationService *--  SenderProfiles : profiles
+NotificationService *--  TemplateRenderer : renderer
+NotificationService ..|>  NotificationCommand
+PropertySenderProfiles "1" o-- "0..*"  SenderProfile : profiles
+PropertySenderProfiles ..|>  SenderProfiles
+Recipient "1" o-- "0..*"  Destination : destinations
+Recipient *--  DeliveryPolicy : policy
+Rejected ..|>  DeliveryResult
+RenderedBody *--  BodyType : type
+RenderedNotification "1" o-- "0..*"  RenderedBody : bodies
+RenderedNotification *--  OutputFormat : format
+RetryLater ..|>  DeliveryResult
+TextRenderer *--  TextRenderer : DISCORD
+TextRenderer *--  TextRenderer : PLAIN
+TorgNotificationsAutoConfiguration *--  TorgNotificationsProperties : properties
+TorgNotificationsProperties "1" o-- "0..*"  Tenant : tenants
+TorgNotificationsProperties -->  Delivery : delivery
+TorgNotificationsProperties -->  Discord : discord
+TorgNotificationsProperties -->  Mail : mail
+TorgNotificationsProperties -->  Templates : templates
+
+hide methods
+
+@enduml

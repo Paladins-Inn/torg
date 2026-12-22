@@ -1,0 +1,159 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Missions, briefings, debriefs, reports, and notes to operatives of DCIS. Operatives take part through their
+# registrations for briefings and reports; these tables replace the personnel file (dcis_operative_history) and the
+# incidents (dcis_operative_report) of the operatives, which the application no longer uses. Their tables stay for now:
+# dropping them is a contract step of its own (ADR-011). Missions and notes are assigned to sets of factions; briefings
+# and reports belong to exactly one faction, and a debrief inherits the faction of its briefing (ADR-043). The commander
+# is the user name of the commander. Expand step only: new tables, nothing else changes (ADR-004, ADR-011).
+# Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-21-006-expand
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: dcis-data-schema-2.0.1
+      comment: Creates the tables of missions, briefings, debriefs, reports, and notes to operatives.
+      changes:
+        # ---- missions ----
+        - createTable:
+            tableName: dcis_mission
+            remarks: The official missions of the Torganized Play.
+            columns:
+              - column: {name: id, type: uuid, constraints: {nullable: false, primaryKey: true, primaryKeyName: dcis_mission_pk}}
+              - column: {name: version, type: integer, defaultValueNumeric: 0, constraints: {nullable: false}}
+              - column: {name: created, type: timestamp with time zone, constraints: {nullable: false}}
+              - column: {name: modified, type: timestamp with time zone}
+              - column: {name: deleted, type: timestamp with time zone, remarks: "Set when the mission has been deleted."}
+              - column: {name: name, type: varchar(100), constraints: {nullable: false}}
+              - column: {name: description, type: varchar(5000), constraints: {nullable: false}}
+              - column: {name: start_date, type: timestamp with time zone, remarks: "The first date the mission is available for play.", constraints: {nullable: false}}
+              - column: {name: period, type: varchar(32), remarks: "The ISO 8601 period the mission is available for play.", constraints: {nullable: false}}
+              - column: {name: published, type: boolean, defaultValueBoolean: false, constraints: {nullable: false}}
+              - column: {name: drivethru_url, type: varchar(500), remarks: "The URL of the publication on DriveThruRPG."}
+              - column: {name: success_criteria, type: varchar(5000), constraints: {nullable: false}}
+              - column: {name: good_success_criteria, type: varchar(5000), constraints: {nullable: false}}
+              - column: {name: outstanding_success_criteria, type: varchar(5000), constraints: {nullable: false}}
+        - createTable:
+            tableName: dcis_mission_faction
+            remarks: The factions (tenants) a mission is assigned to.
+            columns:
+              - column: {name: mission_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: faction_slug, type: varchar(128), constraints: {nullable: false}}
+        - addPrimaryKey: {tableName: dcis_mission_faction, columnNames: "mission_id, faction_slug", constraintName: dcis_mission_faction_pk}
+        - addForeignKeyConstraint: {baseTableName: dcis_mission_faction, baseColumnNames: mission_id, constraintName: dcis_mission_faction_mission_fk, referencedTableName: dcis_mission, referencedColumnNames: id, onDelete: CASCADE}
+        - createIndex: {tableName: dcis_mission_faction, indexName: dcis_mission_faction_faction_idx, columns: [{column: {name: faction_slug}}]}
+        # ---- briefings ----
+        - createTable:
+            tableName: dcis_briefing
+            remarks: The briefings (gaming tables) of the missions.
+            columns:
+              - column: {name: id, type: uuid, constraints: {nullable: false, primaryKey: true, primaryKeyName: dcis_briefing_pk}}
+              - column: {name: version, type: integer, defaultValueNumeric: 0, constraints: {nullable: false}}
+              - column: {name: created, type: timestamp with time zone, constraints: {nullable: false}}
+              - column: {name: modified, type: timestamp with time zone}
+              - column: {name: deleted, type: timestamp with time zone, remarks: "Set when the briefing has been deleted."}
+              - column: {name: mission_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: faction_slug, type: varchar(128), remarks: "The faction (tenant) of the briefing; one of the factions of the mission.", constraints: {nullable: false}}
+              - column: {name: commander, type: varchar(100), remarks: "The user name of the commander (game master).", constraints: {nullable: false}}
+              - column: {name: session_date, type: timestamp with time zone, remarks: "The date and time of the gaming table.", constraints: {nullable: false}}
+              - column: {name: location, type: varchar(200), constraints: {nullable: false}}
+        - addForeignKeyConstraint: {baseTableName: dcis_briefing, baseColumnNames: mission_id, constraintName: dcis_briefing_mission_fk, referencedTableName: dcis_mission, referencedColumnNames: id}
+        - createIndex: {tableName: dcis_briefing, indexName: dcis_briefing_mission_idx, columns: [{column: {name: mission_id}}]}
+        - createIndex: {tableName: dcis_briefing, indexName: dcis_briefing_faction_date_idx, columns: [{column: {name: faction_slug}}, {column: {name: session_date}}]}
+        - createIndex: {tableName: dcis_briefing, indexName: dcis_briefing_commander_idx, columns: [{column: {name: commander}}]}
+        - createTable:
+            tableName: dcis_briefing_participant
+            remarks: The registrations of the operatives for the briefings.
+            columns:
+              - column: {name: briefing_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: operative_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: status, type: varchar(16), defaultValue: TENTATIVE, remarks: "TENTATIVE, CONFIRMED, or DECLINED.", constraints: {nullable: false}}
+        - addPrimaryKey: {tableName: dcis_briefing_participant, columnNames: "briefing_id, operative_id", constraintName: dcis_briefing_participant_pk}
+        - addForeignKeyConstraint: {baseTableName: dcis_briefing_participant, baseColumnNames: briefing_id, constraintName: dcis_briefing_participant_briefing_fk, referencedTableName: dcis_briefing, referencedColumnNames: id, onDelete: CASCADE}
+        - addForeignKeyConstraint: {baseTableName: dcis_briefing_participant, baseColumnNames: operative_id, constraintName: dcis_briefing_participant_operative_fk, referencedTableName: dcis_operative, referencedColumnNames: id, onDelete: CASCADE}
+        - createIndex: {tableName: dcis_briefing_participant, indexName: dcis_briefing_participant_operative_idx, columns: [{column: {name: operative_id}}]}
+        # ---- debriefs ----
+        - createTable:
+            tableName: dcis_debrief
+            remarks: The debriefs of the briefings, at most one per briefing; a debrief has the faction of its briefing.
+            columns:
+              - column: {name: id, type: uuid, constraints: {nullable: false, primaryKey: true, primaryKeyName: dcis_debrief_pk}}
+              - column: {name: version, type: integer, defaultValueNumeric: 0, constraints: {nullable: false}}
+              - column: {name: created, type: timestamp with time zone, constraints: {nullable: false}}
+              - column: {name: modified, type: timestamp with time zone}
+              - column: {name: deleted, type: timestamp with time zone, remarks: "Set when the debrief has been deleted."}
+              - column: {name: briefing_id, type: uuid, constraints: {nullable: false, unique: true, uniqueConstraintName: dcis_debrief_briefing_uk}}
+              - column: {name: success, type: varchar(16), remarks: "SUCCESS, GOOD, or OUTSTANDING.", constraints: {nullable: false}}
+              - column: {name: description, type: varchar(5000), constraints: {nullable: false}}
+        - addForeignKeyConstraint: {baseTableName: dcis_debrief, baseColumnNames: briefing_id, constraintName: dcis_debrief_briefing_fk, referencedTableName: dcis_briefing, referencedColumnNames: id}
+        - createTable:
+            tableName: dcis_operative_debrief
+            remarks: The debriefs of the single operatives of a debrief.
+            columns:
+              - column: {name: debrief_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: operative_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: description, type: varchar(5000), constraints: {nullable: false}}
+              - column: {name: success, type: varchar(16), remarks: "SUCCESS, GOOD, or OUTSTANDING.", constraints: {nullable: false}}
+        - addPrimaryKey: {tableName: dcis_operative_debrief, columnNames: "debrief_id, operative_id", constraintName: dcis_operative_debrief_pk}
+        - addForeignKeyConstraint: {baseTableName: dcis_operative_debrief, baseColumnNames: debrief_id, constraintName: dcis_operative_debrief_debrief_fk, referencedTableName: dcis_debrief, referencedColumnNames: id, onDelete: CASCADE}
+        - addForeignKeyConstraint: {baseTableName: dcis_operative_debrief, baseColumnNames: operative_id, constraintName: dcis_operative_debrief_operative_fk, referencedTableName: dcis_operative, referencedColumnNames: id, onDelete: CASCADE}
+        - createIndex: {tableName: dcis_operative_debrief, indexName: dcis_operative_debrief_operative_idx, columns: [{column: {name: operative_id}}]}
+        # ---- notes to operatives ----
+        - createTable:
+            tableName: dcis_note_to_operatives
+            remarks: The notes to operatives (campaign rumours) for the handlers of the factions involved.
+            columns:
+              - column: {name: id, type: uuid, constraints: {nullable: false, primaryKey: true, primaryKeyName: dcis_note_to_operatives_pk}}
+              - column: {name: version, type: integer, defaultValueNumeric: 0, constraints: {nullable: false}}
+              - column: {name: created, type: timestamp with time zone, constraints: {nullable: false}}
+              - column: {name: modified, type: timestamp with time zone}
+              - column: {name: deleted, type: timestamp with time zone, remarks: "Set when the note has been deleted."}
+              - column: {name: name, type: varchar(100), constraints: {nullable: false}}
+              - column: {name: description, type: varchar(5000), constraints: {nullable: false}}
+              - column: {name: internal_note, type: varchar(5000), remarks: "For ORGA, JUDGE, and ADMIN only."}
+              - column: {name: publish_date, type: timestamp with time zone, remarks: "The time the note is published to the handlers.", constraints: {nullable: false}}
+              - column: {name: start_date, type: timestamp with time zone, constraints: {nullable: false}}
+              - column: {name: period, type: varchar(32), remarks: "The ISO 8601 period the note is valid.", constraints: {nullable: false}}
+        - createTable:
+            tableName: dcis_note_to_operatives_faction
+            remarks: The factions (tenants) a note to operatives is assigned to.
+            columns:
+              - column: {name: note_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: faction_slug, type: varchar(128), constraints: {nullable: false}}
+        - addPrimaryKey: {tableName: dcis_note_to_operatives_faction, columnNames: "note_id, faction_slug", constraintName: dcis_note_to_operatives_faction_pk}
+        - addForeignKeyConstraint: {baseTableName: dcis_note_to_operatives_faction, baseColumnNames: note_id, constraintName: dcis_note_to_operatives_faction_note_fk, referencedTableName: dcis_note_to_operatives, referencedColumnNames: id, onDelete: CASCADE}
+        - createIndex: {tableName: dcis_note_to_operatives_faction, indexName: dcis_note_to_operatives_faction_faction_idx, columns: [{column: {name: faction_slug}}]}
+        # ---- reports ----
+        - createTable:
+            tableName: dcis_report
+            remarks: The reports of unplanned missions that commanders hand in.
+            columns:
+              - column: {name: id, type: uuid, constraints: {nullable: false, primaryKey: true, primaryKeyName: dcis_report_pk}}
+              - column: {name: version, type: integer, defaultValueNumeric: 0, constraints: {nullable: false}}
+              - column: {name: created, type: timestamp with time zone, constraints: {nullable: false}}
+              - column: {name: modified, type: timestamp with time zone}
+              - column: {name: deleted, type: timestamp with time zone, remarks: "Set when the report has been deleted."}
+              - column: {name: name, type: varchar(100), constraints: {nullable: false}}
+              - column: {name: commander, type: varchar(100), remarks: "The user name of the commander who handed in the report.", constraints: {nullable: false}}
+              - column: {name: faction_slug, type: varchar(128), constraints: {nullable: false}}
+              - column: {name: note_id, type: uuid, remarks: "The note to operatives the report answers."}
+              - column: {name: report_date, type: timestamp with time zone, constraints: {nullable: false}}
+              - column: {name: success, type: varchar(16), remarks: "FAILED, SUCCESS, GOOD, or OUTSTANDING.", constraints: {nullable: false}}
+        - addForeignKeyConstraint: {baseTableName: dcis_report, baseColumnNames: note_id, constraintName: dcis_report_note_fk, referencedTableName: dcis_note_to_operatives, referencedColumnNames: id}
+        - createIndex: {tableName: dcis_report, indexName: dcis_report_faction_date_idx, columns: [{column: {name: faction_slug}}, {column: {name: report_date}}]}
+        - createIndex: {tableName: dcis_report, indexName: dcis_report_commander_idx, columns: [{column: {name: commander}}]}
+        - createIndex: {tableName: dcis_report, indexName: dcis_report_note_idx, columns: [{column: {name: note_id}}]}
+        - createTable:
+            tableName: dcis_report_participant
+            remarks: The operatives of the reports, with their registrations and debriefs.
+            columns:
+              - column: {name: report_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: operative_id, type: uuid, constraints: {nullable: false}}
+              - column: {name: status, type: varchar(16), defaultValue: TENTATIVE, remarks: "TENTATIVE, CONFIRMED, or DECLINED.", constraints: {nullable: false}}
+              - column: {name: description, type: varchar(5000), remarks: "The debrief of the operative; empty until the commander writes it."}
+              - column: {name: success, type: varchar(16), remarks: "FAILED, SUCCESS, GOOD, or OUTSTANDING; empty until the commander writes it."}
+        - addPrimaryKey: {tableName: dcis_report_participant, columnNames: "report_id, operative_id", constraintName: dcis_report_participant_pk}
+        - addForeignKeyConstraint: {baseTableName: dcis_report_participant, baseColumnNames: report_id, constraintName: dcis_report_participant_report_fk, referencedTableName: dcis_report, referencedColumnNames: id, onDelete: CASCADE}
+        - addForeignKeyConstraint: {baseTableName: dcis_report_participant, baseColumnNames: operative_id, constraintName: dcis_report_participant_operative_fk, referencedTableName: dcis_operative, referencedColumnNames: id, onDelete: CASCADE}
+        - createIndex: {tableName: dcis_report_participant, indexName: dcis_report_participant_operative_idx, columns: [{column: {name: operative_id}}]}

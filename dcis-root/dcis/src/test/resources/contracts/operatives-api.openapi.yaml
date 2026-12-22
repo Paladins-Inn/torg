@@ -192,8 +192,8 @@ paths:
       operationId: pseudonymizeOperative
       tags: [operatives]
       summary: >-
-        Pseudonymizes the operative: namespace and name are replaced, description and portrait are deleted, the
-        operative is retired. Needs a bearer token.
+        Pseudonymizes the operative: it loses its owner and belongs to the organisation, the name is replaced,
+        description and portrait are deleted, the operative is retired. Needs a bearer token.
       parameters:
         - $ref: '#/components/parameters/Id'
         - $ref: '#/components/parameters/ObjectFaction'
@@ -279,34 +279,6 @@ paths:
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
         '422': {$ref: '#/components/responses/Unprocessable'}
-  /api/operative/{id}/missions:
-    get:
-      operationId: listOperativePersonnelFile
-      tags: [operatives]
-      summary: >-
-        Lists the personnel file of an operative, its missions and reports in one list, newest first by date, then by
-        uid. Public. Money and payment are never part of the API.
-      parameters:
-        - $ref: '#/components/parameters/Id'
-        - $ref: '#/components/parameters/ObjectFaction'
-        - $ref: '#/components/parameters/AcceptLanguage'
-        - name: type
-          in: query
-          required: false
-          description: Only missions or only reports; absent for both. Any other value answers 400.
-          schema: {type: string, enum: [missions, reports]}
-        - $ref: '#/components/parameters/IncludeDeleted'
-        - {name: page, in: query, required: false, description: Zero based page., schema: {type: integer, minimum: 0, default: 0}}
-        - {name: size, in: query, required: false, description: 'Page size, at most 100.', schema: {type: integer, minimum: 1, default: 20}}
-      responses:
-        '200':
-          description: One page of the personnel file.
-          content:
-            application/vnd.1.3.6.1.4.1.33132.1.v1+json:
-              schema: {$ref: '#/components/schemas/PersonnelFilePage'}
-        '400': {$ref: '#/components/responses/BadRequest'}
-        '403': {$ref: '#/components/responses/DeletedForbidden'}
-        '404': {$ref: '#/components/responses/NotFound'}
 components:
   headers:
     ContentLanguage:
@@ -436,7 +408,13 @@ components:
         retiredAt: {type: string, format: date-time}
         owner:
           type: string
-          description: The player owning the operative. Only for the owner and ORGA/ADMIN.
+          format: uuid
+          description: >-
+            The id of the user profile owning the operative. Only for the owner and ORGA/ADMIN, and absent for an
+            operative of the organisation.
+        ownerName:
+          type: string
+          description: The name of the user profile owning the operative. Only for the owner and ORGA/ADMIN.
         notes:
           type: string
           description: Internal notes. Only for ORGA/ADMIN.
@@ -472,38 +450,6 @@ components:
     HistoryType:
       type: string
       enum: [public, private, secret]
-    PersonnelFileEntry:
-      type: object
-      additionalProperties: false
-      required: [kind, uid, name, xp, success, created]
-      properties:
-        kind:
-          type: string
-          enum: [mission, report]
-          description: Whether the entry is a mission or a report.
-        uid: {type: string, format: uuid, description: The mission uid or the report uid.}
-        name: {type: string}
-        date: {type: string, format: date-time}
-        xp: {type: integer, format: int64}
-        success:
-          type: string
-          enum: [none, failed, success, good, outstanding]
-        report: {type: string, description: The text of the handler.}
-        created: {type: string, format: date-time}
-        modified: {type: string, format: date-time}
-        deleted: {type: string, format: date-time, description: Only present for deleted entries.}
-    PersonnelFilePage:
-      type: object
-      additionalProperties: false
-      required: [content, page, size, totalElements, totalPages]
-      properties:
-        content:
-          type: array
-          items: {$ref: '#/components/schemas/PersonnelFileEntry'}
-        page: {type: integer}
-        size: {type: integer}
-        totalElements: {type: integer, format: int64}
-        totalPages: {type: integer}
     HistoryEntry:
       type: object
       additionalProperties: false
@@ -513,9 +459,13 @@ components:
         type: {$ref: '#/components/schemas/HistoryType'}
         creator:
           type: string
+          format: uuid
           description: >-
-            The user who wrote the entry. Only present for ADMIN, JUDGE, ORGA, the player of the operative, and the
-            creator of the entry.
+            The id of the user profile of the user who wrote the entry. Only present for ADMIN, JUDGE, ORGA, the player
+            of the operative, and the creator of the entry, and absent for an entry of the organisation.
+        creatorName:
+          type: string
+          description: The name of the user profile of the creator, with the same visibility as creator.
         data: {type: string, description: The text of the entry; a default text is always English.}
         created: {type: string, format: date-time}
         modified:

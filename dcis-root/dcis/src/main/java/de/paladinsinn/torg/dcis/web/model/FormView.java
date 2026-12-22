@@ -15,7 +15,8 @@ import java.util.List;
  * @param action       the URL the form is posted to.
  * @param cancelUrl    where cancel leads to.
  * @param id           the operative id; {@code null} when creating.
- * @param owner        the player; {@code null} when creating.
+ * @param owner        the name of the user profile that owns the operative, or the organisation; {@code null} when
+ *                     creating.
  * @param status       the status display name; {@code null} when creating.
  * @param hired        when the operative was created; {@code null} when creating.
  * @param modified     when the operative was last modified; {@code null} when creating.

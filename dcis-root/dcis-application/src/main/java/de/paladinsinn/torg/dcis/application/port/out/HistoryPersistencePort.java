@@ -27,25 +27,26 @@ public interface HistoryPersistencePort {
     HistoryEntry append(HistoryEntry entry);
 
     /**
-     * Rewrites the entries of the former owner of a pseudonymized data object (ADR-053); joins the transaction of the
-     * pseudonymization.
+     * Rewrites the entries of the former owner of a pseudonymized data object (ADR-053): they lose their creator and
+     * get a neutral text; joins the transaction of the pseudonymization.
      *
-     * @param pseudonymization the object, the former owner, and the new creator, text, and time.
+     * @param pseudonymization the object, the former owner, and the new text and time.
      * @return the number of rewritten entries.
      */
     int pseudonymize(HistoryPseudonymization pseudonymization);
 
     /**
-     * Pages the entries of a data object, newest first.
+     * Pages the entries of a data object, newest first, with the names of the user profiles of their creators.
      *
      * @param ownerType      the kind of the data object.
      * @param ownerId        the id of the data object.
      * @param types          the types whose entries are all returned; may be empty.
-     * @param privateCreator additionally the {@code private} entries of this creator; {@code null} for none.
+     * @param privateCreator additionally the {@code private} entries of this creator (the id of a user profile);
+     *                       {@code null} for none.
      * @param includeDeleted whether deleted entries are returned too.
      * @param request        the requested page.
      * @return a page of the matching entries.
      */
-    Page<HistoryEntry> find(HistoryOwnerType ownerType, UUID ownerId, Set<HistoryType> types, String privateCreator,
+    Page<HistoryEntry> find(HistoryOwnerType ownerType, UUID ownerId, Set<HistoryType> types, UUID privateCreator,
                             boolean includeDeleted, PageRequest request);
 }

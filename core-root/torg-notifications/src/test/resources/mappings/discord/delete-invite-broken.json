@@ -1,0 +1,4 @@
+{
+  "request": { "method": "DELETE", "url": "/api/v10/invites/BrokenCode" },
+  "response": { "status": 500, "headers": { "Content-Type": "application/json" }, "jsonBody": { "message": "500: Internal Server Error", "code": 0 } }
+}

@@ -69,22 +69,22 @@
         <p class="text-muted">${t.text("history.empty")}</p>
     @else
         <div class="table-responsive">
-            <table class="table table-sm align-middle">
+            <table class="table table-sm align-middle dcis-stack">
                 <thead>
                 <tr>
                     <th scope="col" class="dcis-col-date">${t.text("history.column.date")}</th>
                     <th scope="col" class="dcis-col-type">${t.text("history.column.type")}</th>
-                    <th scope="col">${t.text("history.column.creator")}</th>
+                    <th scope="col" class="dcis-col-creator">${t.text("history.column.creator")}</th>
                     <th scope="col">${t.text("history.column.data")}</th>
                 </tr>
                 </thead>
                 <tbody>
                 @for(var row : view.rows())
                     <tr class="${row.deleted() ? "text-decoration-line-through text-muted" : ""}">
-                        <td>${row.date()}</td>
-                        <td>${row.type()}@if(row.deleted()) <span class="badge text-bg-secondary">${t.text("history.deleted")}</span>@endif</td>
-                        <td>${row.creator()}</td>
-                        <td class="dcis-text">${row.data()}</td>
+                        <td class="dcis-col-date" data-label="${t.text("history.column.date")}">${row.date()}</td>
+                        <td class="dcis-col-type" data-label="${t.text("history.column.type")}">${row.type()}@if(row.deleted()) <span class="badge text-bg-secondary">${t.text("history.deleted")}</span>@endif</td>
+                        <td class="dcis-col-creator" data-label="${t.text("history.column.creator")}" title="${row.creator()}">${row.creator()}</td>
+                        <td class="dcis-text" data-label="${t.text("history.column.data")}">${row.data()}</td>
                     </tr>
                 @endfor
                 </tbody>

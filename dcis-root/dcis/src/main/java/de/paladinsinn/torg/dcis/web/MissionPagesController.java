@@ -1,0 +1,388 @@
+/*
+ * Copyright (c) 2026 Roland T. Lichti
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+package de.paladinsinn.torg.dcis.web;
+
+import de.paladinsinn.torg.core.i18n.MessageLocalizer;
+import de.paladinsinn.torg.dcis.application.port.in.BriefingFilter;
+import de.paladinsinn.torg.dcis.application.port.in.BriefingQuery;
+import de.paladinsinn.torg.dcis.application.port.in.DeletedEntries;
+import de.paladinsinn.torg.dcis.application.port.in.InvalidDataException;
+import de.paladinsinn.torg.dcis.application.port.in.MissionCommand;
+import de.paladinsinn.torg.dcis.application.port.in.MissionFilter;
+import de.paladinsinn.torg.dcis.application.port.in.MissionNotFoundException;
+import de.paladinsinn.torg.dcis.application.port.in.MissionQuery;
+import de.paladinsinn.torg.dcis.application.port.in.MissionVisibility;
+import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedException;
+import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
+import de.paladinsinn.torg.dcis.application.port.in.ParticipantTile;
+import de.paladinsinn.torg.dcis.application.port.in.ProfileName;
+import de.paladinsinn.torg.dcis.domain.model.Briefing;
+import de.paladinsinn.torg.dcis.domain.model.Mission;
+import de.paladinsinn.torg.dcis.domain.model.Violation;
+import de.paladinsinn.torg.dcis.security.OperativeCallerFactory;
+import de.paladinsinn.torg.dcis.support.ViolationMessages;
+import de.paladinsinn.torg.dcis.web.model.BriefingTileView;
+import de.paladinsinn.torg.dcis.web.model.Frame;
+import de.paladinsinn.torg.dcis.web.model.Link;
+import de.paladinsinn.torg.dcis.web.model.MissionFormInput;
+import de.paladinsinn.torg.dcis.web.model.ParticipantView;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+
+import java.time.OffsetDateTime;
+import java.time.Period;
+import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * The pages of the missions (ADR-020, ADR-021, ADR-043): published missions are public, everything else needs a login
+ * and the role the use cases demand. A mission belongs to several factions; its pages show the faction selected in the
+ * session, and a request that names a faction (parameter {@code faction}) gets 404 for a mission of another one.
+ */
+@Controller
+@RequiredArgsConstructor
+public class MissionPagesController {
+    private static final String LIST = Frame.MISSIONS;
+    private static final String DETAIL = LIST + "/{id:" + PageSupport.UUID_PATTERN + "}";
+    private static final String NEW = LIST + "/new";
+    private static final String EDIT = DETAIL + "/edit";
+    private static final String VIEW_FORM = "dcis/pages/missionForm";
+    private static final String VIEW_DETAIL = "dcis/pages/missionDetail";
+    private static final int RELATED_LIMIT = 50;
+
+    private final MissionQuery missions;
+    private final MissionCommand command;
+    private final BriefingQuery briefings;
+    private final OperativeCallerFactory callers;
+    private final FactionSelection selection;
+    private final DcisViewMapper views;
+    private final BriefingViewMapper mapper;
+    private final TileViewMapper tiles;
+    private final FormDates dates;
+    private final MessageLocalizer t;
+
+    /**
+     * @param q              text searched in the name.
+     * @param includeDeleted whether deleted missions are listed; ORGA, JUDGE, and ADMIN only.
+     * @param page           the page, starting at 1.
+     * @param authentication the user, if any.
+     * @param request        the request.
+     * @param model          the model.
+     * @return the list page.
+     */
+    @GetMapping({LIST, LIST + "/"})
+    public String list(
+            @RequestParam(required = false) final String q,
+            @RequestParam(defaultValue = "false") final boolean includeDeleted,
+            @RequestParam(defaultValue = "1") final int page,
+            final Authentication authentication,
+            final HttpServletRequest request,
+            final Model model) {
+        OperativeCaller caller = callers.from(authentication);
+        String faction = selection.current(request);
+        String text = PageSupport.blankToNull(q);
+        var found = missions.search(faction, new MissionFilter(text, includeDeleted),
+                PageSupport.pageRequest(page, BriefingViewMapper.PAGE_SIZE), caller);
+        model.addAttribute("view", mapper.missionList(views.frame(request, caller, faction), text, includeDeleted,
+                found, caller));
+        return "dcis/pages/missionList";
+    }
+
+    /**
+     * @param id             the mission id.
+     * @param faction        the faction named by the request, if any; the mission must be assigned to it.
+     * @param authentication the user, if any.
+     * @param request        the request.
+     * @param model          the model.
+     * @return the detail page.
+     */
+    @GetMapping(DETAIL)
+    public String detail(
+            @PathVariable final UUID id,
+            @RequestParam(required = false) final String faction,
+            final Authentication authentication,
+            final HttpServletRequest request,
+            final Model model) {
+        OperativeCaller caller = callers.from(authentication);
+        return renderDetail(request, model, require(id, faction, caller), caller, List.of());
+    }
+
+    /**
+     * @param authentication the signed in user.
+     * @param request        the request.
+     * @param model          the model.
+     * @return the form to create a mission.
+     */
+    @GetMapping(NEW)
+    public String newForm(final Authentication authentication, final HttpServletRequest request, final Model model) {
+        OperativeCaller caller = requireCreator(authentication);
+        String faction = selection.current(request);
+        model.addAttribute("view", mapper.missionForm(views.frame(request, caller, faction),
+                missions.newMission(null), true, null, caller, List.of()));
+        return VIEW_FORM;
+    }
+
+    /**
+     * @param input          the submitted fields.
+     * @param authentication the signed in user.
+     * @param request        the request.
+     * @param response       the response.
+     * @param model          the model.
+     * @return a redirect to the new mission, or the form with the errors.
+     */
+    @PostMapping(NEW)
+    public String create(
+            @ModelAttribute final MissionFormInput input,
+            final Authentication authentication,
+            final HttpServletRequest request,
+            final HttpServletResponse response,
+            final Model model) {
+        OperativeCaller caller = requireCreator(authentication);
+        return submit(null, null, input, caller, request, response, model);
+    }
+
+    /**
+     * @param id             the mission id.
+     * @param faction        the faction named by the request, if any.
+     * @param authentication the signed in user.
+     * @param request        the request.
+     * @param model          the model.
+     * @return the form to edit the mission.
+     */
+    @GetMapping(EDIT)
+    public String editForm(
+            @PathVariable final UUID id,
+            @RequestParam(required = false) final String faction,
+            final Authentication authentication,
+            final HttpServletRequest request,
+            final Model model) {
+        OperativeCaller caller = requireManager(authentication, id);
+        Mission mission = require(id, faction, caller);
+        model.addAttribute("view", mapper.missionForm(views.frame(request, caller, selection.current(request)),
+                mission, false, null, caller, List.of()));
+        return VIEW_FORM;
+    }
+
+    /**
+     * @param id             the mission id.
+     * @param faction        the faction named by the request, if any.
+     * @param input          the submitted fields.
+     * @param authentication the signed in user.
+     * @param request        the request.
+     * @param response       the response.
+     * @param model          the model.
+     * @return a redirect to the mission, or the form with the errors.
+     */
+    @PostMapping(EDIT)
+    public String edit(
+            @PathVariable final UUID id,
+            @RequestParam(required = false) final String faction,
+            @ModelAttribute final MissionFormInput input,
+            final Authentication authentication,
+            final HttpServletRequest request,
+            final HttpServletResponse response,
+            final Model model) {
+        OperativeCaller caller = requireManager(authentication, id);
+        return submit(faction, require(id, faction, caller), input, caller, request, response, model);
+    }
+
+    /**
+     * @param id             the mission id.
+     * @param faction        the faction named by the request, if any.
+     * @param authentication the signed in user.
+     * @param request        the request.
+     * @return a redirect to the mission.
+     */
+    @PostMapping(DETAIL + "/delete")
+    public String delete(
+            @PathVariable final UUID id,
+            @RequestParam(required = false) final String faction,
+            final Authentication authentication,
+            final HttpServletRequest request) {
+        command.delete(faction, id, callers.from(authentication));
+        return PageSupport.redirect(request, LIST + "/" + id);
+    }
+
+    /**
+     * @param id             the mission id.
+     * @param faction        the faction named by the request, if any.
+     * @param authentication the signed in user.
+     * @param request        the request.
+     * @return a redirect to the mission.
+     */
+    @PostMapping(DETAIL + "/restore")
+    public String restore(
+            @PathVariable final UUID id,
+            @RequestParam(required = false) final String faction,
+            final Authentication authentication,
+            final HttpServletRequest request) {
+        command.restore(faction, id, callers.from(authentication));
+        return PageSupport.redirect(request, LIST + "/" + id);
+    }
+
+    /**
+     * Adds factions to the mission (ORGA and ADMIN).
+     *
+     * @param id             the mission id.
+     * @param faction        the faction named by the request, if any.
+     * @param factions       the factions to add.
+     * @param authentication the signed in user.
+     * @param request        the request.
+     * @param response       the response.
+     * @param model          the model.
+     * @return a redirect to the mission, or the detail page with the errors.
+     */
+    @PostMapping(DETAIL + "/assign-factions")
+    public String assignFactions(
+            @PathVariable final UUID id,
+            @RequestParam(required = false) final String faction,
+            @RequestParam(name = "factions", required = false) final List<String> factions,
+            final Authentication authentication,
+            final HttpServletRequest request,
+            final HttpServletResponse response,
+            final Model model) {
+        OperativeCaller caller = callers.from(authentication);
+        try {
+            command.assignFactions(faction, id, factions == null ? Set.of() : new LinkedHashSet<>(factions), caller);
+            return PageSupport.redirect(request, LIST + "/" + id);
+        } catch (InvalidDataException invalid) {
+            response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
+            return renderDetail(request, model, require(id, faction, caller), caller,
+                    PageSupport.messages(invalid, t));
+        }
+    }
+
+    private String submit(
+            final String faction,
+            final Mission stored,
+            final MissionFormInput input,
+            final OperativeCaller caller,
+            final HttpServletRequest request,
+            final HttpServletResponse response,
+            final Model model) {
+        List<String> errors = new ArrayList<>();
+        Mission.MissionBuilder builder = Mission.builder()
+                .version(input.version())
+                .name(PageSupport.blankToNull(input.name()))
+                .description(PageSupport.blankToNull(input.description()))
+                .published(Boolean.TRUE.equals(input.published()))
+                .driveThruUrl(PageSupport.blankToNull(input.driveThruUrl()))
+                .successCriteria(PageSupport.blankToNull(input.successCriteria()))
+                .goodSuccessCriteria(PageSupport.blankToNull(input.goodSuccessCriteria()))
+                .outstandingSuccessCriteria(PageSupport.blankToNull(input.outstandingSuccessCriteria()));
+        Optional<OffsetDateTime> start = dates.parse(input.start());
+        if (start.isEmpty() && PageSupport.blankToNull(input.start()) != null) {
+            errors.add(ViolationMessages.message(Violation.of("start", Violation.REQUIRED), t));
+        }
+        builder.start(start.orElse(null));
+        builder.period(period(input.period(), errors));
+        // Everyone who reaches the form may choose the factions: ORGA and ADMIN create, ORGA, JUDGE, and ADMIN change.
+        builder.factions(input.factions() == null ? Set.of() : new LinkedHashSet<>(input.factions()));
+
+        if (errors.isEmpty()) {
+            try {
+                Mission changes = builder.build();
+                Mission saved = stored == null
+                        ? command.create(changes, input.historyEntry(), caller)
+                        : command.update(faction, stored.getId(), changes, input.historyEntry(), caller);
+                return PageSupport.redirect(request, LIST + "/" + saved.getId());
+            } catch (InvalidDataException invalid) {
+                errors.addAll(PageSupport.messages(invalid, t));
+            }
+        }
+
+        response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
+        model.addAttribute("view", mapper.missionForm(views.frame(request, caller, selection.current(request)),
+                stored != null ? stored : missions.newMission(null), stored == null, input, caller, errors));
+        return VIEW_FORM;
+    }
+
+    private Period period(final String text, final List<String> errors) {
+        if (PageSupport.blankToNull(text) == null) {
+            return null;
+        }
+        try {
+            return Period.parse(text.trim());
+        } catch (DateTimeParseException invalid) {
+            errors.add(ViolationMessages.message(Violation.of("period", Violation.PERIOD), t));
+            return null;
+        }
+    }
+
+    private String renderDetail(
+            final HttpServletRequest request,
+            final Model model,
+            final Mission mission,
+            final OperativeCaller caller,
+            final List<String> errors) {
+        Frame frame = views.frame(request, caller, selection.current(request));
+        List<BriefingTileView> briefingTiles = new ArrayList<>();
+        Map<UUID, ParticipantView> operatives = new LinkedHashMap<>();
+        Map<UUID, ProfileName> commanders = new LinkedHashMap<>();
+        if (!caller.isAnonymous()) {
+            for (String faction : mission.getFactions()) {
+                List<Briefing> found = briefings.search(faction, BriefingFilter.ofMission(mission.getId()),
+                        PageSupport.pageRequest(1, RELATED_LIMIT), caller).content();
+                found.forEach(briefing -> briefingTiles.add(tiles.briefing(frame, briefing, mission.getName())));
+                for (ParticipantTile tile : briefings.operativesOfMission(mission.getId(), faction, caller)) {
+                    operatives.putIfAbsent(tile.operative(), tiles.participant(frame, tile));
+                }
+                briefings.commandersOfMission(mission.getId(), faction, caller)
+                        .forEach(commander -> commanders.putIfAbsent(commander.id(), commander));
+            }
+        }
+        briefingTiles.sort(Comparator.comparing(BriefingTileView::date).reversed());
+        // The use case names each commander by the id and the name of the user profile (ADR-056).
+        List<Link> commanderLinks = commanders.values().stream()
+                .map(commander -> new Link(frame.commanderUrl(commander.id()),
+                        BriefingViewMapper.commanderLabel(t, commander.id(), commander.name())))
+                .sorted(Comparator.comparing(Link::label, String.CASE_INSENSITIVE_ORDER))
+                .toList();
+        List<String> shown = new ArrayList<>(errors);
+        model.addAttribute("view", mapper.missionDetail(frame, mission, caller, briefingTiles,
+                new ArrayList<>(operatives.values()), commanderLinks, shown));
+        return VIEW_DETAIL;
+    }
+
+    private Mission require(final UUID id, final String faction, final OperativeCaller caller) {
+        return missions.findByIdForRequest(id, faction, DeletedEntries.mayInclude(caller), caller)
+                .orElseThrow(() -> new MissionNotFoundException(faction, id));
+    }
+
+    private OperativeCaller requireCreator(final Authentication authentication) {
+        OperativeCaller caller = callers.from(authentication);
+        if (!MissionVisibility.canCreate(caller)) {
+            throw new OperativeAccessDeniedException(caller.name(), null);
+        }
+        return caller;
+    }
+
+    private OperativeCaller requireManager(final Authentication authentication, final UUID id) {
+        OperativeCaller caller = callers.from(authentication);
+        if (!MissionVisibility.canManage(caller)) {
+            throw new OperativeAccessDeniedException(caller.name(), id);
+        }
+        return caller;
+    }
+}

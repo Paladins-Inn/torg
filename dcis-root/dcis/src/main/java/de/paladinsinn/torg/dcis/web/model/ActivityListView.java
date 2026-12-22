@@ -1,0 +1,31 @@
+/*
+ * Copyright (c) 2026 Roland T. Lichti
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+package de.paladinsinn.torg.dcis.web.model;
+
+import de.paladinsinn.torg.core.i18n.MessageLocalizer;
+import java.util.List;
+
+/**
+ * The briefings and reports of an operative or a commander as tiles.
+ *
+ * @param url               the URL of the list, target of the paging.
+ * @param t                 the localizer.
+ * @param tiles             the activities of the page, newest first.
+ * @param includeDeleted    whether deleted activities are listed.
+ * @param mayIncludeDeleted whether the reader may list and restore deleted activities.
+ * @param csrf              the CSRF token of the reader for the restore actions; {@code null} for anonymous readers.
+ * @param paging            the paging.
+ */
+public record ActivityListView(
+        String url,
+        MessageLocalizer t,
+        List<ActivityView> tiles,
+        boolean includeDeleted,
+        boolean mayIncludeDeleted,
+        CsrfViewModel csrf,
+        Paging paging
+) {
+}

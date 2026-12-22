@@ -8,6 +8,8 @@ package de.paladinsinn.torg.dcis.api.security;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.security.KeycloakGroupAuthoritiesMapper;
 import de.paladinsinn.torg.dcis.security.OperativeCallerFactory;
+import de.paladinsinn.torg.dcis.security.BearerTokenProfileResolver;
+import de.paladinsinn.torg.dcis.security.UserProfileSyncAuthoritiesMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
@@ -50,7 +52,11 @@ public class DcisSecurityConfig {
     /** Read access of the REST API that does not need a token. */
     static final String[] PUBLIC_API_READS = {
         "/api/factions", "/api/faction", "/api/faction/*", "/api/operative", "/api/operative/*",
-        "/api/operative/*/history", "/api/operative/*/missions", "/api/cosms"
+        "/api/operative/*/history", "/api/cosms",
+        // User profiles (ADR-056): list, detail, and history; the use cases decide which profiles a caller sees.
+        // The own profile /api/user-profile/me is no UUID, so it needs a token.
+        "/api/user-profile", "/api/user-profile/{id:[0-9a-fA-F-]{36}}",
+        "/api/user-profile/{id:[0-9a-fA-F-]{36}}/history"
     };
 
     /** The faction resource (ADR-043): every request that is no read needs one of {@link #FACTION_MAINTAINERS}. */
@@ -68,37 +74,50 @@ public class DcisSecurityConfig {
 
     /**
      * Root, list, read-only detail pages, the history fragment (ADR-053), and the file-based articles (ADR-054) of
-     * the UI. The tenant is never part of a URL (ADR-043); the registration page {@code /operative/new} is not public.
+     * the UI. The tenant is never part of a URL (ADR-043); the registration page {@code /operative/new} is not public. Published
+     * missions are public like operatives; briefings, debriefs, and the pages of commanders need a login.
      */
     static final String[] PUBLIC_PAGES = {
         "/", "/operative", "/operative/", "/operative/{id:[0-9a-fA-F-]{36}}",
         "/operative/{id:[0-9a-fA-F-]{36}}/history", "/factions", "/factions/", "/factions/*", "/factions/*/history",
-        "/articles/*"
+        "/missions", "/missions/", "/missions/{id:[0-9a-fA-F-]{36}}", "/missions/{id:[0-9a-fA-F-]{36}}/history",
+        "/articles/*",
+        // User profiles (ADR-056): list, details, and history are public; the use cases decide what a viewer sees.
+        "/user-profile", "/user-profile/", "/user-profile/{id:[0-9a-fA-F-]{36}}",
+        "/user-profile/{id:[0-9a-fA-F-]{36}}/history"
     };
 
     /** The form to create a faction: below {@code /factions/*}, but not public. */
     static final String FACTION_FORM = "/factions/new";
 
     /**
-     * @param groupClaim the claim containing the Keycloak groups.
+     * @param groupClaim      the claim containing the Keycloak groups.
+     * @param roleGroupParent the parent group of the role groups; empty for top-level groups (ADR-056).
      * @return the mapper translating Keycloak groups into roles.
      */
     @Bean
     public KeycloakGroupAuthoritiesMapper keycloakGroupAuthoritiesMapper(
             @Value("${dcis.security.group-claim:" + KeycloakGroupAuthoritiesMapper.DEFAULT_GROUP_CLAIM + "}")
-            final String groupClaim) {
-        return new KeycloakGroupAuthoritiesMapper(groupClaim);
+            final String groupClaim,
+            @Value("${dcis.security.role-group-parent:}") final String roleGroupParent) {
+        // Strict (ADR-056): a role group counts only at its exact path, never nested below another group.
+        return new KeycloakGroupAuthoritiesMapper(groupClaim, roleGroupParent);
     }
 
     /**
-     * @param groupClaim the claim containing the Keycloak groups.
+     * @param groupClaim      the claim containing the Keycloak groups.
+     * @param roleGroupParent the parent group of the role groups; empty for top-level groups (ADR-056).
+     * @param profiles        the resolver of the user profiles of bearer tokens (ADR-056), if the user profiles are
+     *                        configured.
      * @return the converter translating bearer tokens into authentications.
      */
     @Bean
     public KeycloakGroupJwtAuthenticationConverter keycloakGroupJwtAuthenticationConverter(
             @Value("${dcis.security.group-claim:" + KeycloakGroupAuthoritiesMapper.DEFAULT_GROUP_CLAIM + "}")
-            final String groupClaim) {
-        return new KeycloakGroupJwtAuthenticationConverter(groupClaim);
+            final String groupClaim,
+            @Value("${dcis.security.role-group-parent:}") final String roleGroupParent,
+            final ObjectProvider<BearerTokenProfileResolver> profiles) {
+        return new KeycloakGroupJwtAuthenticationConverter(groupClaim, roleGroupParent, profiles.getIfAvailable());
     }
 
     /**
@@ -149,7 +168,7 @@ public class DcisSecurityConfig {
      *
      * @param http          the security builder.
      * @param registrations the OIDC client registrations, if configured.
-     * @param mapper        the group to role mapper.
+     * @param mapper        the group to role mapper that also synchronizes the user profile (ADR-056).
      * @return the security filter chain of the UI.
      */
     @Bean
@@ -157,7 +176,7 @@ public class DcisSecurityConfig {
     public SecurityFilterChain dcisSecurityFilterChain(
             final HttpSecurity http,
             final ObjectProvider<ClientRegistrationRepository> registrations,
-            final KeycloakGroupAuthoritiesMapper mapper
+            final UserProfileSyncAuthoritiesMapper mapper
     ) {
         // The faction select box stores a view preference in the session and changes no data; anonymous visitors use
         // it without a CSRF token, so viewing a page never needs a token (and a session). Only this request is exempt.

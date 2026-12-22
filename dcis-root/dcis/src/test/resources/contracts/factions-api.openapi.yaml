@@ -87,8 +87,8 @@ paths:
       operationId: updateFaction
       tags: [factions]
       summary: >-
-        Changes name and description of a faction addressed by its UUID or its slug. A slug in the body is ignored,
-        because the slug never changes. Needs the role ORGA or ADMIN.
+        Changes name, description, and system name of a faction addressed by its UUID or its slug. A slug or cosm in the
+        body is ignored, because they never change. Needs the role ORGA or ADMIN.
       parameters:
         - $ref: '#/components/parameters/IdOrSlug'
         - $ref: '#/components/parameters/AcceptLanguage'
@@ -183,19 +183,28 @@ components:
     FactionSummary:
       type: object
       additionalProperties: false
-      required: [slug, name]
+      required: [slug, name, cosm]
       properties:
         slug: {type: string}
         name: {type: string}
+        cosm: {type: string, description: The slug of the cosm, as used in the Torg Codex.}
     FactionDetail:
       type: object
       additionalProperties: false
-      required: [id, slug, name, created, modified]
+      required: [id, slug, name, cosm, cosmId, created, modified]
       properties:
         id: {type: string, format: uuid}
         slug: {type: string}
         name: {type: string}
         description: {type: string}
+        cosm: {type: string, description: The slug of the cosm, as used in the Torg Codex. Never changes.}
+        cosmId:
+          type: string
+          format: uuid
+          description: The ID of the cosm in the Torg Codex. Set with the cosm, never changes.
+        systemName:
+          type: string
+          description: The name of the system that the UI shows while the faction is selected. Absent for the default.
         created: {type: string, format: date-time}
         modified: {type: string, format: date-time}
     FactionPage:
@@ -224,6 +233,18 @@ components:
             create form.
         name: {type: string, minLength: 1, maxLength: 100}
         description: {type: string, maxLength: 5000}
+        cosm:
+          type: string
+          description: >-
+            The slug of the cosm of a new faction, as used in the Torg Codex. Absent or blank selects core-earth.
+            Ignored by a change, because the cosm never changes. The server sets the Codex ID of the cosm. An unknown cosm answers 400 with the violation code
+            violation.unknown-cosm.
+        systemName:
+          type: string
+          maxLength: 100
+          description: >-
+            The name of the system that the UI shows while the faction is selected. Absent or blank selects the
+            default system name.
         historyEntry:
           type: string
           description: >-

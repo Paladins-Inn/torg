@@ -126,7 +126,7 @@ public class OperativeApiController {
         String tenant = factions.resolve(faction);
         OperativeCaller caller = callers.from(authentication);
         // The id is never chosen by the client.
-        Operative fresh = query.newOperative(tenant, caller.name());
+        Operative fresh = query.newOperative(tenant, caller.profileId());
         Operative saved = command.save(tenant, mapper.apply(body, fresh, request.getContextPath()),
                 body.historyEntry(), caller);
         // The location identifies the operative by its id alone, without the query of the request.

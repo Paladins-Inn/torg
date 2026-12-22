@@ -1,3 +1,6 @@
 ** xref:for-gamers/browsing-lists-and-filters.adoc[]
 ** xref:for-gamers/register-to-discord.adoc[]
 ** xref:for-gamers/dcis-operatives.adoc[]
+** xref:for-gamers/dcis-missions-briefings.adoc[]
+** xref:for-gamers/dcis-reports.adoc[]
+** xref:for-gamers/dcis-user-profiles.adoc[]

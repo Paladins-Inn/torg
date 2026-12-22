@@ -38,9 +38,10 @@ class FactionApiMapperTest {
     void setUp() {
         LocaleContextHolder.setLocale(Locale.GERMAN);
         seed = Faction.builder().id(UUID.randomUUID()).slug("delphi-council").name("Stored Name")
-                .description("Synthetic description").created(created).modified(modified).build();
+                .description("Synthetic description").cosm("core-earth").cosmId(Faction.DEFAULT_COSM_ID).systemName("Own System")
+                .created(created).modified(modified).build();
         invented = Faction.builder().id(UUID.randomUUID()).slug("invented-faction").name("Invented Faction")
-                .created(created).modified(created).build();
+                .cosm("tharkold").created(created).modified(created).build();
     }
 
     @AfterEach
@@ -54,6 +55,8 @@ class FactionApiMapperTest {
         FactionSummaryDto fallback = mapper.toSummary(invented, t);
 
         assertThat(translated.slug()).isEqualTo("delphi-council");
+        assertThat(translated.cosm()).isEqualTo("core-earth");
+        assertThat(fallback.cosm()).isEqualTo("tharkold");
         assertThat(translated.name()).isEqualTo("Delphi-Rat");
         assertThat(fallback.name()).isEqualTo("Invented Faction");
         assertThat(mapper.toSummary(null, t)).isNull();
@@ -67,6 +70,9 @@ class FactionApiMapperTest {
         assertThat(dto.slug()).isEqualTo("delphi-council");
         assertThat(dto.name()).isEqualTo("Delphi-Rat");
         assertThat(dto.description()).isEqualTo("Synthetic description");
+        assertThat(dto.cosm()).isEqualTo("core-earth");
+        assertThat(dto.cosmId()).isEqualTo(Faction.DEFAULT_COSM_ID);
+        assertThat(dto.systemName()).isEqualTo("Own System");
         assertThat(dto.created()).isEqualTo(created);
         assertThat(dto.modified()).isEqualTo(modified);
         assertThat(mapper.toDetail(invented, t).name()).isEqualTo("Invented Faction");
@@ -88,11 +94,14 @@ class FactionApiMapperTest {
 
     @Test
     void theWrittenFieldsBecomeANewFactionWithoutIdOrTimes() {
-        Faction faction = mapper.toFaction(new FactionWriteDto("new-faction", "New Faction", "Synthetic", "Entry"));
+        Faction faction = mapper.toFaction(new FactionWriteDto("new-faction", "New Faction", "Synthetic", "aysle",
+                "Own System", "Entry"));
 
         assertThat(faction.getSlug()).isEqualTo("new-faction");
         assertThat(faction.getName()).isEqualTo("New Faction");
         assertThat(faction.getDescription()).isEqualTo("Synthetic");
+        assertThat(faction.getCosm()).isEqualTo("aysle");
+        assertThat(faction.getSystemName()).isEqualTo("Own System");
         assertThat(faction.getId()).isNull();
         assertThat(faction.getCreated()).isNull();
         assertThat(faction.isDeleted()).isFalse();

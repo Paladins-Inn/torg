@@ -32,6 +32,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * The history of the DCIS data objects (ADR-053): who reads which entries, who adds which manual entries, and the
@@ -77,13 +78,13 @@ public final class HistoryService implements HistoryQuery, HistoryCommand {
             final OperativeCaller caller) {
         boolean deleted = DeletedEntries.require(includeDeleted, caller, owner.id());
         Set<HistoryType> visible = EnumSet.of(HistoryType.PUBLIC);
-        String privateCreator = null;
+        UUID privateCreator = null;
         if (readsAll(caller)) {
             visible = EnumSet.allOf(HistoryType.class);
         } else if (caller.owns(owner.controller())) {
             visible.add(HistoryType.PRIVATE);
-        } else if (!caller.isAnonymous()) {
-            privateCreator = caller.name();
+        } else if (!caller.isAnonymous() && caller.profileId() != null) {
+            privateCreator = caller.profileId();
         }
         if (type != null) {
             visible.retainAll(EnumSet.of(type));
@@ -101,7 +102,7 @@ public final class HistoryService implements HistoryQuery, HistoryCommand {
         }
         // The creator is personal data: only the creator of an entry sees it, besides the roles above (ADR-053).
         return new Page<>(result.content().stream()
-                .map(entry -> isCreator(caller, entry) ? entry : entry.toBuilder().creator(null).build())
+                .map(entry -> isCreator(caller, entry) ? entry : entry.withoutCreator())
                 .toList(), result.page(), result.size(), result.totalElements());
     }
 
@@ -110,7 +111,7 @@ public final class HistoryService implements HistoryQuery, HistoryCommand {
     }
 
     private static boolean isCreator(final OperativeCaller caller, final HistoryEntry entry) {
-        return !caller.isAnonymous() && caller.name().equals(entry.getCreator());
+        return entry.getCreator() != null && caller.owns(entry.getCreator());
     }
 
     @Override
@@ -134,6 +135,11 @@ public final class HistoryService implements HistoryQuery, HistoryCommand {
                     owner, type, caller.name());
             throw new OperativeAccessDeniedException(caller.name(), owner.id());
         }
+        if (caller.profileId() == null) {
+            // A manual entry names its creator; a caller without a user profile cannot be named (ADR-053, ADR-056).
+            log.info("History entry denied: the caller has no user profile. owner={}", owner);
+            throw new OperativeAccessDeniedException(caller.name(), owner.id());
+        }
 
         List<Violation> violations = new ArrayList<>();
         if (type == null) {
@@ -150,7 +156,7 @@ public final class HistoryService implements HistoryQuery, HistoryCommand {
         }
 
         HistoryEntry result = persistence.append(
-                HistoryEntry.of(owner.type(), owner.id(), caller.name(), type, data.strip(), clock));
+                HistoryEntry.of(owner.type(), owner.id(), caller.profileId(), type, data.strip(), clock));
         log.info("History entry added. owner={}, entry={}, type={}, caller={}",
                 owner, result.getId(), type, caller.name());
         return result;
@@ -168,26 +174,43 @@ public final class HistoryService implements HistoryQuery, HistoryCommand {
     public HistoryEntry entryFor(
             final HistoryOwner owner, final HistoryAction action, final String text, final OperativeCaller caller) {
         String data = text == null || text.isBlank() ? defaultText(owner.type(), action) : text.strip();
-        return HistoryEntry.of(owner.type(), owner.id(), caller.name(), HistoryType.PUBLIC, data, clock);
+        return HistoryEntry.of(owner.type(), owner.id(), caller.profileId(), HistoryType.PUBLIC, data, clock);
+    }
+
+    /**
+     * Prepares the {@code public} entry of a change of a registration of an operative for a briefing, a use case with
+     * a default text of its own (ADR-053): for example {@code Registered operative <id>}. The entry names the operative
+     * by its id, not by its name, because the pseudonymization of the operative does not rewrite the history of the
+     * briefing (ADR-041).
+     *
+     * @param owner     the briefing.
+     * @param action    the use case: {@link HistoryAction#REGISTERED}, {@link HistoryAction#CONFIRMED},
+     *                  {@link HistoryAction#DECLINED}, or {@link HistoryAction#UNREGISTERED}.
+     * @param operative the id of the operative.
+     * @param caller    the user who changes the registration.
+     * @return the entry, not yet stored.
+     */
+    public HistoryEntry participationEntryFor(
+            final HistoryOwner owner, final HistoryAction action, final UUID operative, final OperativeCaller caller) {
+        String data = texts.text(action.key(), texts.text("history.owner." + owner.type().getSlug()), operative);
+        return HistoryEntry.of(owner.type(), owner.id(), caller.profileId(), HistoryType.PUBLIC, data, clock);
     }
 
     /**
      * Prepares the pseudonymization of the history of a data object (ADR-053): the entry {@code Deleted <type>} and
-     * the rewrite of the entries of the former owner. The entry carries the pseudonym as creator when the former owner
-     * pseudonymizes the object, so it never names the former owner.
+     * the rewrite of the entries of the former owner. The entry has no creator when the former owner pseudonymizes the
+     * object, so it never names the former owner: it belongs to the organisation.
      *
-     * @param owner     the data object before the pseudonymization; its controller is the former owner.
-     * @param pseudonym the namespace of pseudonymized objects.
-     * @param caller    the user who pseudonymizes the data object.
+     * @param owner  the data object before the pseudonymization; its controller is the former owner.
+     * @param caller the user who pseudonymizes the data object.
      * @return the entry and the rewrite; the calling service stores both together with the change.
      */
-    public Pseudonymization pseudonymizationOf(
-            final HistoryOwner owner, final String pseudonym, final OperativeCaller caller) {
-        String creator = caller.owns(owner.controller()) ? pseudonym : caller.name();
+    public Pseudonymization pseudonymizationOf(final HistoryOwner owner, final OperativeCaller caller) {
+        UUID creator = caller.owns(owner.controller()) ? null : caller.profileId();
         HistoryEntry entry = HistoryEntry.of(owner.type(), owner.id(), creator, HistoryType.PUBLIC,
                 defaultText(owner.type(), HistoryAction.DELETED), clock);
         return new Pseudonymization(entry, new HistoryPseudonymization(owner.type(), owner.id(), owner.controller(),
-                pseudonym, HistoryEntry.PSEUDONYMIZED_DATA, entry.getCreated()));
+                HistoryEntry.PSEUDONYMIZED_DATA, entry.getCreated()));
     }
 
     /**

@@ -1,6 +1,74 @@
 @startuml
 
+class Briefing {
+	{field} +commander : UUID
+	{field} -commanderName : String
+	{field} +date : OffsetDateTime
+	{field} +faction : String
+	{field} +location : String
+	{field} +mission : UUID
+	{method} #canEqual ( other : Object ) : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+interface BriefingEntityMapper {
+	{method}  {abstract} +toDomain ( entity : Briefing ) : Briefing
+	{method}  {abstract} +toDomain ( entity : BriefingParticipant ) : OperativeParticipant
+	{method}  {abstract} +toEntity ( model : Briefing ) : Briefing
+	{method}  {abstract} +toEntity ( model : OperativeParticipant ) : BriefingParticipant
+	{method}  {abstract} +update ( model : Briefing , entity : Briefing ) : void
+}
+
+
+class BriefingEntityMapperImpl {
+	{method} #briefingParticipantSetToOperativeParticipantCollection ( set : Set ) : Collection
+	{method} #operativeParticipantSetToBriefingParticipantSet ( set : Set ) : Set
+	{method} +toDomain ( entity : Briefing ) : Briefing
+	{method} +toDomain ( entity : BriefingParticipant ) : OperativeParticipant
+	{method} +toEntity ( model : Briefing ) : Briefing
+	{method} +toEntity ( model : OperativeParticipant ) : BriefingParticipant
+	{method} +update ( model : Briefing , entity : Briefing ) : void
+}
+
+
+class BriefingParticipant {
+	{field} +operative : UUID
+	{field} +status : ParticipationStatus
+	{method} #canEqual ( other : Object ) : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+interface BriefingRepository {
+}
+
+
+class CampaignSpecifications {
+	{method}  {static} -active ( predicates : List , builder : CriteriaBuilder , root : Root , includeDeleted : boolean ) : void
+	{method}  {static} -activeOrCommanded ( predicates : List , builder : CriteriaBuilder , root : Root , includeDeleted : boolean , viewer : UUID ) : void
+	{method}  {static} -briefingViewer ( predicates : List , query : AbstractQuery , builder : CriteriaBuilder , root : Root , viewer : UUID ) : void
+	{method}  {static} +briefings ( faction : String , filter : BriefingFilter , viewer : UUID ) : Specification
+	{method}  {static} +briefingsOf ( operative : UUID , includeDeleted : boolean , viewer : UUID ) : Specification
+	{method}  {static} +briefingsOfMission ( mission : UUID , faction : String , viewer : UUID ) : Specification
+	{method}  {static} +debriefs ( faction : String , filter : DebriefFilter , viewer : UUID ) : Specification
+	{method}  {static} +missions ( faction : String , filter : MissionFilter , publishedOnly : boolean ) : Specification
+	{method}  {static} +notes ( faction : String , filter : NoteToOperativesFilter , publishedBefore : OffsetDateTime ) : Specification
+	{method}  {static} -range ( predicates : List , builder : CriteriaBuilder , date : Path , from : OffsetDateTime , to : OffsetDateTime ) : void
+	{method}  {static} -reportViewer ( predicates : List , query : AbstractQuery , builder : CriteriaBuilder , root : Root , viewer : UUID ) : void
+	{method}  {static} +reports ( faction : String , filter : ReportFilter , viewer : UUID ) : Specification
+	{method}  {static} +reportsOf ( operative : UUID , includeDeleted : boolean , viewer : UUID ) : Specification
+	{method}  {static} +reportsOfNote ( note : UUID , includeDeleted : boolean , viewer : UUID ) : Specification
+	{method}  {static} -text ( predicates : List , builder : CriteriaBuilder , name : Expression , text : String ) : void
+}
+
+
 class DcisDataConfiguration {
+	{method} +fieldEncryption ( properties : FieldEncryptionProperties ) : FieldEncryption
 }
 
 
@@ -20,12 +88,58 @@ abstract class DcisEntity {
 }
 
 
+class Debrief {
+	{field} +briefing : UUID
+	{field} +description : String
+	{field} +success : DebriefSuccess
+	{method} #canEqual ( other : Object ) : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+interface DebriefEntityMapper {
+	{method}  {abstract} +toDomain ( entity : Debrief ) : Debrief
+	{method}  {abstract} +toDomain ( entity : OperativeDebrief ) : OperativeDebrief
+	{method}  {abstract} +toEntity ( model : Debrief ) : Debrief
+	{method}  {abstract} +toEntity ( model : OperativeDebrief ) : OperativeDebrief
+	{method}  {abstract} +update ( model : Debrief , entity : Debrief ) : void
+}
+
+
+class DebriefEntityMapperImpl {
+	{method} #operativeDebriefSetToOperativeDebriefCollection ( set : Set ) : Collection
+	{method} #operativeDebriefSetToOperativeDebriefSet ( set : Set ) : Set
+	{method} +toDomain ( entity : Debrief ) : Debrief
+	{method} +toDomain ( entity : OperativeDebrief ) : OperativeDebrief
+	{method} +toEntity ( model : Debrief ) : Debrief
+	{method} +toEntity ( model : OperativeDebrief ) : OperativeDebrief
+	{method} +update ( model : Debrief , entity : Debrief ) : void
+}
+
+
+interface DebriefRepository {
+	{method}  {abstract} +findByBriefing ( briefing : UUID ) : Optional
+	{method}  {abstract} +findByBriefingIn ( briefings : Collection ) : List
+}
+
+
 annotation EnableDcisData
 
+class EncryptedStringConverter {
+	{method} +convertToDatabaseColumn ( attribute : String ) : String
+	{method} +convertToEntityAttribute ( column : String ) : String
+}
+
+
 class Faction {
+	{field} +cosm : String
+	{field} +cosmId : UUID
 	{field} +description : String
 	{field} +name : String
 	{field} +slug : String
+	{field} +systemName : String
 	{method} #canEqual ( other : Object ) : boolean
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
@@ -55,9 +169,36 @@ interface FactionRepository {
 }
 
 
+class FieldEncryption {
+	{field} {static} -IV_BYTES : int
+	{field} {static} -KEY_BYTES : int
+	{field} {static} -KEY_ID : Pattern
+	{field} {static} -PARTS : int
+	{field} {static} -TAG_BITS : int
+	{field} {static} -TRANSFORMATION : String
+	{field} {static} ~VERSION : String
+	{field} -currentKey : String
+	{field} -keys : Map
+	{field} {static} -log : Logger
+	{field} -random : SecureRandom
+	{method}  {static} -checkedId ( id : String ) : String
+	{method} +decrypt ( stored : String ) : String
+	{method} +encrypt ( plain : String ) : String
+	{method}  {static} -key ( id : String , value : String ) : SecretKey
+	{method}  {static} -run ( mode : int , key : SecretKey , iv : byte[] , input : byte[] ) : byte[]
+}
+
+
+class FieldEncryptionProperties {
+	{field} +currentKey : String
+	{field} +keys : Map
+}
+
+
 class HistoryEntry {
 	{field} +created : OffsetDateTime
-	{field} +creator : String
+	{field} +creator : UUID
+	{field} -creatorName : String
 	{field} +data : String
 	{field} +deleted : OffsetDateTime
 	{field} +id : UUID
@@ -85,12 +226,37 @@ class HistoryEntryEntityMapperImpl {
 
 
 interface HistoryEntryRepository {
-	{method}  {abstract} +pseudonymize ( ownerType : HistoryOwnerType , ownerId : UUID , formerCreator : String , creator : String , data : String , modified : OffsetDateTime ) : int
+	{method}  {abstract} +pseudonymize ( ownerType : HistoryOwnerType , ownerId : UUID , formerCreator : UUID , data : String , modified : OffsetDateTime ) : int
 }
 
 
 class HistoryEntrySpecifications {
-	{method}  {static} +visible ( ownerType : HistoryOwnerType , ownerId : UUID , types : Set , privateCreator : String , includeDeleted : boolean ) : Specification
+	{method}  {static} +visible ( ownerType : HistoryOwnerType , ownerId : UUID , types : Set , privateCreator : UUID , includeDeleted : boolean ) : Specification
+}
+
+
+class JpaBriefingPersistenceAdapter {
+	{field} {static} -EARLIEST_FIRST : Sort
+	{field} {static} -LATEST_FIRST : Sort
+	{field} -history : HistoryPersistencePort
+	{field} {static} -log : Logger
+	{method} +findById ( id : UUID ) : Optional
+	{method} +findByMission ( mission : UUID , faction : String , viewer : UUID ) : List
+	{method} +findByParticipant ( operative : UUID , includeDeleted : boolean , viewer : UUID , request : PageRequest ) : Page
+	{method} +save ( model : Briefing , entry : HistoryEntry ) : Briefing
+	{method} +search ( faction : String , filter : BriefingFilter , viewer : UUID , request : PageRequest ) : Page
+}
+
+
+class JpaDebriefPersistenceAdapter {
+	{field} {static} -NEWEST_FIRST : Sort
+	{field} -history : HistoryPersistencePort
+	{field} {static} -log : Logger
+	{method} +findByBriefing ( briefing : UUID ) : Optional
+	{method} +findByBriefings ( briefings : Collection ) : List
+	{method} +findById ( id : UUID ) : Optional
+	{method} +save ( model : Debrief , entry : HistoryEntry ) : Debrief
+	{method} +search ( faction : String , filter : DebriefFilter , viewer : UUID , request : PageRequest ) : Page
 }
 
 
@@ -112,8 +278,29 @@ class JpaHistoryPersistenceAdapter {
 	{field} {static} -NEWEST_FIRST : Sort
 	{field} {static} -log : Logger
 	{method} +append ( entry : HistoryEntry ) : HistoryEntry
-	{method} +find ( ownerType : HistoryOwnerType , ownerId : UUID , types : Set , privateCreator : String , includeDeleted : boolean , request : PageRequest ) : Page
+	{method} +find ( ownerType : HistoryOwnerType , ownerId : UUID , types : Set , privateCreator : UUID , includeDeleted : boolean , request : PageRequest ) : Page
 	{method} +pseudonymize ( pseudonymization : HistoryPseudonymization ) : int
+}
+
+
+class JpaMissionPersistenceAdapter {
+	{field} {static} -LATEST_START : Sort
+	{field} -history : HistoryPersistencePort
+	{field} {static} -log : Logger
+	{method} +findById ( id : UUID ) : Optional
+	{method} +findByIds ( ids : Collection ) : List
+	{method} +save ( model : Mission , entry : HistoryEntry ) : Mission
+	{method} +search ( faction : String , filter : MissionFilter , publishedOnly : boolean , request : PageRequest ) : Page
+}
+
+
+class JpaNoteToOperativesPersistenceAdapter {
+	{field} {static} -LATEST_PUBLISHED : Sort
+	{field} -history : HistoryPersistencePort
+	{field} {static} -log : Logger
+	{method} +findById ( id : UUID ) : Optional
+	{method} +save ( model : NoteToOperatives , entry : HistoryEntry ) : NoteToOperatives
+	{method} +search ( faction : String , filter : NoteToOperativesFilter , publishedBefore : OffsetDateTime , request : PageRequest ) : Page
 }
 
 
@@ -123,8 +310,9 @@ class JpaOperativePersistenceAdapter {
 	{method} +deleteById ( id : UUID ) : void
 	{method} +findAll ( request : PageRequest ) : Page
 	{method} +findById ( id : UUID ) : Optional
-	{method} +findByNameSpace ( nameSpace : String ) : List
-	{method} +findByNameSpace ( nameSpace : String , request : PageRequest ) : Page
+	{method} +findByIds ( ids : Collection ) : List
+	{method} +findByOwner ( owner : UUID ) : List
+	{method} +findByOwner ( owner : UUID , request : PageRequest ) : Page
 	{method} +pseudonymize ( operative : Operative , entry : HistoryEntry , pseudonymization : HistoryPseudonymization ) : Operative
 	{method} +save ( operative : Operative ) : Operative
 	{method} +save ( operative : Operative , entry : HistoryEntry ) : Operative
@@ -134,93 +322,149 @@ class JpaOperativePersistenceAdapter {
 }
 
 
+class JpaReportPersistenceAdapter {
+	{field} {static} -LATEST_FIRST : Sort
+	{field} -history : HistoryPersistencePort
+	{field} {static} -log : Logger
+	{method} +findById ( id : UUID ) : Optional
+	{method} +findByNote ( note : UUID , includeDeleted : boolean , viewer : UUID , request : PageRequest ) : Page
+	{method} +findByParticipant ( operative : UUID , includeDeleted : boolean , viewer : UUID , request : PageRequest ) : Page
+	{method} +save ( model : Report , entry : HistoryEntry ) : Report
+	{method} +search ( faction : String , filter : ReportFilter , viewer : UUID , request : PageRequest ) : Page
+}
+
+
+class JpaUserProfilePersistenceAdapter {
+	{field} {static} -BY_NAME : Sort
+	{field} -history : HistoryPersistencePort
+	{field} {static} -log : Logger
+	{method} +find ( search : UserProfileSearch , request : PageRequest ) : Page
+	{method} +findAll ( search : UserProfileSearch ) : List
+	{method} +findAllById ( ids : Collection ) : List
+	{method} +findById ( id : UUID ) : Optional
+	{method} +findByIdentity ( issuer : String , subject : String ) : Optional
+	{method} +findByUserName ( userName : String ) : Optional
+	{method} +save ( profile : UserProfile , entry : HistoryEntry ) : UserProfile
+}
+
+
+class Mission {
+	{field} +description : String
+	{field} +driveThruUrl : String
+	{field} +factions : Set
+	{field} +goodSuccessCriteria : String
+	{field} +name : String
+	{field} +outstandingSuccessCriteria : String
+	{field} +period : String
+	{field} +published : boolean
+	{field} +start : OffsetDateTime
+	{field} +successCriteria : String
+	{method} #canEqual ( other : Object ) : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+interface MissionEntityMapper {
+	{method}  {abstract} +toDomain ( entity : Mission ) : Mission
+	{method}  {abstract} +toEntity ( model : Mission ) : Mission
+	{method}  {abstract} +update ( model : Mission , entity : Mission ) : void
+}
+
+
+class MissionEntityMapperImpl {
+	{method} +toDomain ( entity : Mission ) : Mission
+	{method} +toEntity ( model : Mission ) : Mission
+	{method} +update ( model : Mission , entity : Mission ) : void
+}
+
+
+interface MissionRepository {
+}
+
+
+class NoteToOperatives {
+	{field} +description : String
+	{field} +factions : Set
+	{field} +internalNote : String
+	{field} +name : String
+	{field} +period : String
+	{field} +publishDate : OffsetDateTime
+	{field} +start : OffsetDateTime
+	{method} #canEqual ( other : Object ) : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+interface NoteToOperativesEntityMapper {
+	{method}  {abstract} +toDomain ( entity : NoteToOperatives ) : NoteToOperatives
+	{method}  {abstract} +toEntity ( model : NoteToOperatives ) : NoteToOperatives
+	{method}  {abstract} +update ( model : NoteToOperatives , entity : NoteToOperatives ) : void
+}
+
+
+class NoteToOperativesEntityMapperImpl {
+	{method} +toDomain ( entity : NoteToOperatives ) : NoteToOperatives
+	{method} +toEntity ( model : NoteToOperatives ) : NoteToOperatives
+	{method} +update ( model : NoteToOperatives , entity : NoteToOperatives ) : void
+}
+
+
+interface NoteToOperativesRepository {
+}
+
+
 class Operative {
 	{field} +cosmSlug : String
 	{field} +description : String
 	{field} +factionSlug : String
 	{field} +money : long
 	{field} +name : String
-	{field} +nameSpace : String
 	{field} +notes : String
 	{field} +occupation : String
+	{field} +owner : UUID
+	{field} -ownerName : String
 	{field} +portraitUrl : String
 	{field} +xp : long
 	{method} #canEqual ( other : Object ) : boolean
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
 	{method} +toString () : String
-	{method} #touched ( now : OffsetDateTime ) : void
+}
+
+
+class OperativeDebrief {
+	{field} +description : String
+	{field} +operative : UUID
+	{field} +success : DebriefSuccess
+	{method} #canEqual ( other : Object ) : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
 }
 
 
 interface OperativeEntityMapper {
 	{method}  {abstract} +toDomain ( entity : Operative ) : Operative
-	{method}  {abstract} +toDomain ( entity : OperativeHistoryEntry ) : OperativeHistoryEntry
-	{method}  {abstract} +toDomain ( entity : OperativeReportEntry ) : OperativeReportEntry
 	{method}  {abstract} +toEntity ( model : Operative ) : Operative
-	{method}  {abstract} +toEntity ( model : OperativeHistoryEntry ) : OperativeHistoryEntry
-	{method}  {abstract} +toEntity ( model : OperativeReportEntry ) : OperativeReportEntry
 	{method}  {abstract} +update ( model : Operative , entity : Operative ) : void
 }
 
 
 class OperativeEntityMapperImpl {
-	{method} #operativeHistoryEntryListToOperativeHistoryEntryCollection ( list : List ) : Collection
-	{method} #operativeHistoryEntryListToOperativeHistoryEntryList ( list : List ) : List
-	{method} #operativeReportEntryListToOperativeReportEntryCollection ( list : List ) : Collection
-	{method} #operativeReportEntryListToOperativeReportEntryList ( list : List ) : List
 	{method} +toDomain ( entity : Operative ) : Operative
-	{method} +toDomain ( entity : OperativeHistoryEntry ) : OperativeHistoryEntry
-	{method} +toDomain ( entity : OperativeReportEntry ) : OperativeReportEntry
 	{method} +toEntity ( model : Operative ) : Operative
-	{method} +toEntity ( model : OperativeHistoryEntry ) : OperativeHistoryEntry
-	{method} +toEntity ( model : OperativeReportEntry ) : OperativeReportEntry
 	{method} +update ( model : Operative , entity : Operative ) : void
-}
-
-
-class OperativeHistoryEntry {
-	{field} +created : OffsetDateTime
-	{field} +deleted : OffsetDateTime
-	{field} +missionDate : OffsetDateTime
-	{field} +missionName : String
-	{field} +missionUid : UUID
-	{field} +modified : OffsetDateTime
-	{field} +payment : long
-	{field} +report : String
-	{field} +success : SuccessState
-	{field} +xp : long
-	{method} #canEqual ( other : Object ) : boolean
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method} +toString () : String
-	{method} ~touch ( now : OffsetDateTime ) : void
-}
-
-
-class OperativeReportEntry {
-	{field} +created : OffsetDateTime
-	{field} +deleted : OffsetDateTime
-	{field} +modified : OffsetDateTime
-	{field} +payment : long
-	{field} +report : String
-	{field} +reportDate : OffsetDateTime
-	{field} +reportName : String
-	{field} +reportUid : UUID
-	{field} +success : SuccessState
-	{field} +xp : long
-	{method} #canEqual ( other : Object ) : boolean
-	{method} +equals ( o : Object ) : boolean
-	{method} +hashCode () : int
-	{method} +toString () : String
-	{method} ~touch ( now : OffsetDateTime ) : void
 }
 
 
 interface OperativeRepository {
 	{method}  {abstract} +countByFactionSlugAndDeletedIsNull ( factionSlug : String ) : long
-	{method}  {abstract} +findByNameSpace ( nameSpace : String ) : List
-	{method}  {abstract} +findByNameSpace ( nameSpace : String , pageable : Pageable ) : Page
+	{method}  {abstract} +findByOwner ( owner : UUID ) : List
+	{method}  {abstract} +findByOwner ( owner : UUID , pageable : Pageable ) : Page
 }
 
 
@@ -232,24 +476,155 @@ class OperativeSpecifications {
 }
 
 
+class PeriodMapping {
+	{method}  {static} +toPeriod ( value : String ) : Period
+	{method}  {static} +toText ( period : Period ) : String
+}
 
 
+class Report {
+	{field} +commander : UUID
+	{field} -commanderName : String
+	{field} +date : OffsetDateTime
+	{field} +faction : String
+	{field} +name : String
+	{field} +note : UUID
+	{field} +success : ReportSuccess
+	{method} #canEqual ( other : Object ) : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+interface ReportEntityMapper {
+	{method}  {abstract} +toDomain ( entity : Report ) : Report
+	{method}  {abstract} +toDomain ( entity : ReportParticipant ) : OperativeReportDebrief
+	{method}  {abstract} +toEntity ( model : OperativeReportDebrief ) : ReportParticipant
+	{method}  {abstract} +toEntity ( model : Report ) : Report
+	{method}  {abstract} +update ( model : Report , entity : Report ) : void
+}
+
+
+class ReportEntityMapperImpl {
+	{method} #operativeReportDebriefSetToReportParticipantSet ( set : Set ) : Set
+	{method} #reportParticipantSetToOperativeReportDebriefCollection ( set : Set ) : Collection
+	{method} +toDomain ( entity : Report ) : Report
+	{method} +toDomain ( entity : ReportParticipant ) : OperativeReportDebrief
+	{method} +toEntity ( model : OperativeReportDebrief ) : ReportParticipant
+	{method} +toEntity ( model : Report ) : Report
+	{method} +update ( model : Report , entity : Report ) : void
+}
+
+
+class ReportParticipant {
+	{field} +description : String
+	{field} +operative : UUID
+	{field} +status : ParticipationStatus
+	{field} +success : ReportSuccess
+	{method} #canEqual ( other : Object ) : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+interface ReportRepository {
+}
+
+
+class UserProfile {
+	{field} +blacklist : Set
+	{field} +discordId : String
+	{field} +email : String
+	{field} +issuer : String
+	{field} +name : String
+	{field} +publiclyVisible : boolean
+	{field} +roles : Set
+	{field} +subject : String
+	{field} +userName : String
+	{method} #canEqual ( other : Object ) : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +toString () : String
+}
+
+
+interface UserProfileEntityMapper {
+	{method}  {abstract} +toDomain ( entity : UserProfile ) : UserProfile
+	{method}  {abstract} +toEntity ( model : UserProfile ) : UserProfile
+	{method}  {abstract} +update ( model : UserProfile , entity : UserProfile ) : void
+}
+
+
+class UserProfileEntityMapperImpl {
+	{method} +toDomain ( entity : UserProfile ) : UserProfile
+	{method} +toEntity ( model : UserProfile ) : UserProfile
+	{method} +update ( model : UserProfile , entity : UserProfile ) : void
+}
+
+
+interface UserProfileRepository {
+	{method}  {abstract} +findByIssuerAndSubject ( issuer : String , subject : String ) : Optional
+	{method}  {abstract} +findByUserName ( userName : String ) : Optional
+}
+
+
+class UserProfileSpecifications {
+	{method}  {static} +matching ( search : UserProfileSearch ) : Specification
+}
+
+
+
+
+Briefing "1" o-- "0..*"  BriefingParticipant : team
+Briefing "1" o-- "0..*"  HistoryEntry : historyEntries
+Briefing --|>  DcisEntity
+BriefingEntityMapperImpl ..|>  BriefingEntityMapper
+Debrief "1" o-- "0..*"  HistoryEntry : historyEntries
+Debrief "1" o-- "0..*"  OperativeDebrief : team
+Debrief --|>  DcisEntity
+DebriefEntityMapperImpl ..|>  DebriefEntityMapper
+EncryptedStringConverter *--  FieldEncryption : encryption
 Faction "1" o-- "0..*"  HistoryEntry : historyEntries
 Faction --|>  DcisEntity
 FactionEntityMapperImpl ..|>  FactionEntityMapper
 HistoryEntryEntityMapperImpl ..|>  HistoryEntryEntityMapper
+JpaBriefingPersistenceAdapter *--  BriefingEntityMapper : mapper
+JpaBriefingPersistenceAdapter *--  BriefingRepository : repository
+JpaDebriefPersistenceAdapter *--  DebriefEntityMapper : mapper
+JpaDebriefPersistenceAdapter *--  DebriefRepository : repository
 JpaFactionPersistenceAdapter *--  FactionEntityMapper : mapper
 JpaFactionPersistenceAdapter *--  FactionRepository : repository
 JpaFactionPersistenceAdapter *--  OperativeRepository : operatives
 JpaHistoryPersistenceAdapter *--  HistoryEntryEntityMapper : mapper
 JpaHistoryPersistenceAdapter *--  HistoryEntryRepository : repository
+JpaMissionPersistenceAdapter *--  MissionEntityMapper : mapper
+JpaMissionPersistenceAdapter *--  MissionRepository : repository
+JpaNoteToOperativesPersistenceAdapter *--  NoteToOperativesEntityMapper : mapper
+JpaNoteToOperativesPersistenceAdapter *--  NoteToOperativesRepository : repository
 JpaOperativePersistenceAdapter *--  OperativeEntityMapper : mapper
 JpaOperativePersistenceAdapter *--  OperativeRepository : repository
+JpaReportPersistenceAdapter *--  ReportEntityMapper : mapper
+JpaReportPersistenceAdapter *--  ReportRepository : repository
+JpaUserProfilePersistenceAdapter *--  UserProfileEntityMapper : mapper
+JpaUserProfilePersistenceAdapter *--  UserProfileRepository : repository
+Mission "1" o-- "0..*"  HistoryEntry : historyEntries
+Mission --|>  DcisEntity
+MissionEntityMapperImpl ..|>  MissionEntityMapper
+NoteToOperatives "1" o-- "0..*"  HistoryEntry : historyEntries
+NoteToOperatives --|>  DcisEntity
+NoteToOperativesEntityMapperImpl ..|>  NoteToOperativesEntityMapper
 Operative "1" o-- "0..*"  HistoryEntry : historyEntries
-Operative "1" o-- "0..*"  OperativeHistoryEntry : history
-Operative "1" o-- "0..*"  OperativeReportEntry : reports
 Operative --|>  DcisEntity
 OperativeEntityMapperImpl ..|>  OperativeEntityMapper
+Report "1" o-- "0..*"  HistoryEntry : historyEntries
+Report "1" o-- "0..*"  ReportParticipant : team
+Report --|>  DcisEntity
+ReportEntityMapperImpl ..|>  ReportEntityMapper
+UserProfile "1" o-- "0..*"  HistoryEntry : historyEntries
+UserProfile --|>  DcisEntity
+UserProfileEntityMapperImpl ..|>  UserProfileEntityMapper
 
 hide methods
 

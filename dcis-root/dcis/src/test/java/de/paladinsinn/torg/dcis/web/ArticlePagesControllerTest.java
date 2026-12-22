@@ -12,6 +12,7 @@ import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.security.OperativeCallerFactory;
 import de.paladinsinn.torg.dcis.web.model.ArticleView;
 import de.paladinsinn.torg.dcis.web.model.ErrorView;
+import de.paladinsinn.torg.dcis.web.model.Brand;
 import de.paladinsinn.torg.dcis.web.model.Frame;
 import jakarta.servlet.http.HttpServletRequest;
 import org.junit.jupiter.api.Test;
@@ -39,7 +40,7 @@ class ArticlePagesControllerTest {
     private final OperativeCallerFactory callers = mock(OperativeCallerFactory.class);
     private final FactionSelection selection = mock(FactionSelection.class);
     private final DcisViewMapper views = mock(DcisViewMapper.class);
-    private final Frame frame = new Frame(null, "", "tpi", List.of(), List.of(), false, false, null, null,
+    private final Frame frame = new Frame(null, "", "tpi", new Brand("DCIS", null), List.of(), List.of(), false, false, null, null,
             "/articles/imprint", List.of());
     private final ArticlePagesController controller = new ArticlePagesController(articles, new ArticleRenderer(),
             callers, selection, views);

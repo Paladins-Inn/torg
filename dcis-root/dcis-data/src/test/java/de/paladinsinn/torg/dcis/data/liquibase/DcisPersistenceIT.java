@@ -6,33 +6,34 @@
 package de.paladinsinn.torg.dcis.data.liquibase;
 
 import de.paladinsinn.torg.core.domain.rules.ClearanceLevel;
-import de.paladinsinn.torg.core.domain.rules.SuccessState;
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeFilter;
-import de.paladinsinn.torg.dcis.data.DcisDataTestApplication;
+import de.paladinsinn.torg.dcis.data.DcisPersistenceTestSupport;
 import de.paladinsinn.torg.dcis.application.port.out.HistoryPseudonymization;
+import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaBriefingPersistenceAdapter;
+import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaDebriefPersistenceAdapter;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaFactionPersistenceAdapter;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaHistoryPersistenceAdapter;
+import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaMissionPersistenceAdapter;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaOperativePersistenceAdapter;
+import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaReportPersistenceAdapter;
+import de.paladinsinn.torg.dcis.domain.model.Briefing;
 import de.paladinsinn.torg.dcis.domain.model.Faction;
 import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.HistoryType;
+import de.paladinsinn.torg.dcis.domain.model.Mission;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
-import de.paladinsinn.torg.dcis.domain.model.OperativeHistoryEntry;
-import de.paladinsinn.torg.dcis.domain.model.OperativeReportEntry;
-import org.junit.jupiter.api.BeforeEach;
+import de.paladinsinn.torg.dcis.domain.model.OperativeDebrief;
+import de.paladinsinn.torg.dcis.domain.model.OperativeParticipant;
+import de.paladinsinn.torg.dcis.domain.model.OperativeReportDebrief;
+import de.paladinsinn.torg.dcis.domain.model.ParticipationStatus;
+import de.paladinsinn.torg.dcis.domain.model.Report;
+import de.paladinsinn.torg.dcis.domain.model.ReportSuccess;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.ActiveProfiles;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.time.Clock;
 import java.time.OffsetDateTime;
@@ -43,29 +44,36 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
+import static de.paladinsinn.torg.dcis.data.CampaignTestData.ALPHA;
+import static de.paladinsinn.torg.dcis.data.CampaignTestData.BASE;
+import static de.paladinsinn.torg.dcis.data.CampaignTestData.COMMANDER;
+import static de.paladinsinn.torg.dcis.data.CampaignTestData.COMMANDER_2;
+import static de.paladinsinn.torg.dcis.data.CampaignTestData.ORGA;
+import static de.paladinsinn.torg.dcis.data.CampaignTestData.PLAYER_A;
+import static de.paladinsinn.torg.dcis.data.CampaignTestData.PLAYER_B;
+import static de.paladinsinn.torg.dcis.data.CampaignTestData.PLAYER_C;
+import static de.paladinsinn.torg.dcis.data.CampaignTestData.STRANGER;
+import static de.paladinsinn.torg.dcis.data.CampaignTestData.briefing;
+import static de.paladinsinn.torg.dcis.data.CampaignTestData.debrief;
+import static de.paladinsinn.torg.dcis.data.CampaignTestData.member;
+import static de.paladinsinn.torg.dcis.data.CampaignTestData.mission;
+import static de.paladinsinn.torg.dcis.data.CampaignTestData.operativeDebrief;
+import static de.paladinsinn.torg.dcis.data.CampaignTestData.registration;
+import static de.paladinsinn.torg.dcis.data.CampaignTestData.report;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 /**
  * Applies the DCIS Liquibase changelog to PostgreSQL, validates the JPA mapping against it
  * ({@code ddl-auto=validate}) and round-trips operatives through the persistence adapter.
  */
-@Testcontainers
-@SpringBootTest(classes = DcisDataTestApplication.class)
-@ActiveProfiles("test")
-class DcisPersistenceIT {
-    @Container
-    @ServiceConnection
-    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:19-alpine")
-            .withInitScript("dcis-schema.sql");
-
+class DcisPersistenceIT extends DcisPersistenceTestSupport {
+    private static final UUID TH = UUID.fromString("59e13c3d-c815-4c40-af50-8b788ecb43ff");
     private static final Clock CLOCK = Clock.systemUTC();
 
     @Autowired
     private JpaOperativePersistenceAdapter adapter;
-
-    @Autowired
-    private JdbcTemplate jdbc;
 
     @Autowired
     private JpaHistoryPersistenceAdapter history;
@@ -73,12 +81,17 @@ class DcisPersistenceIT {
     @Autowired
     private JpaFactionPersistenceAdapter factions;
 
-    @BeforeEach
-    void cleanUp() {
-        jdbc.update("DELETE FROM dcis_faction");
-        jdbc.update("DELETE FROM dcis_operative");
-        jdbc.update("DELETE FROM history_entry");
-    }
+    @Autowired
+    private JpaMissionPersistenceAdapter missions;
+
+    @Autowired
+    private JpaBriefingPersistenceAdapter briefings;
+
+    @Autowired
+    private JpaDebriefPersistenceAdapter debriefs;
+
+    @Autowired
+    private JpaReportPersistenceAdapter reports;
 
     @Test
     void liquibaseCreatedTheBaselineSchema() {
@@ -92,8 +105,7 @@ class DcisPersistenceIT {
                 .doesNotContain("cosm_id", "cosm_name");
         assertThat(jdbc.queryForList(
                 "SELECT table_name FROM information_schema.tables WHERE table_schema = 'dcis' AND table_name LIKE 'dcis_operative%'",
-                String.class)).containsExactlyInAnyOrder("dcis_operative", "dcis_operative_history",
-                "dcis_operative_report");
+                String.class)).containsExactlyInAnyOrder("dcis_operative", "dcis_operative_debrief");
     }
 
     @Test
@@ -101,7 +113,7 @@ class DcisPersistenceIT {
         assertThat(jdbc.queryForObject("SELECT current_schema()", String.class)).isEqualTo("dcis");
         assertThat(jdbc.queryForList(
                 "SELECT table_name FROM information_schema.tables WHERE table_schema = 'dcis'", String.class))
-                .contains("dcis_operative", "dcis_operative_history", "databasechangelog", "databasechangeloglock");
+                .contains("dcis_operative", "dcis_mission", "databasechangelog", "databasechangeloglock");
         assertThat(jdbc.queryForObject(
                 "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public'", Integer.class))
                 .as("no table of DCIS or of Liquibase in the schema public")
@@ -132,17 +144,13 @@ class DcisPersistenceIT {
     }
 
     @Test
-    void roundTripsOperativesWithTheirPersonnelFile() {
-        OffsetDateTime mission = OffsetDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS);
-        Operative operative = Operative.newFor("tester42", CLOCK).toBuilder()
+    void roundTripsOperativesWithoutAPersonnelFile() {
+        Operative operative = Operative.newFor(PLAYER_A, CLOCK).toBuilder()
                 .name("Quin-Sebastian")
                 .xp(60)
-                .historyEntry(OperativeHistoryEntry.builder()
-                        .missionName("Relics of Power")
-                        .missionDate(mission)
-                        .success(SuccessState.OUTSTANDING)
-                        .report("Saved the day.")
-                        .build())
+                .money(250)
+                .description("Synthetic description")
+                .notes("Synthetic notes")
                 .build();
 
         Operative saved = adapter.save(operative);
@@ -150,15 +158,21 @@ class DcisPersistenceIT {
 
         assertThat(loaded.getName()).isEqualTo("Quin-Sebastian");
         assertThat(loaded.getCosm()).isEqualTo(Operative.CORE_EARTH);
-        assertThat(loaded.getNoOfMissions()).isEqualTo(1);
-        assertThat(loaded.getHistory().getFirst().getCreated()).isNotNull();
-        assertThat(loaded.getHistory().getFirst().getSuccess()).isEqualTo(SuccessState.OUTSTANDING);
-        assertThat(loaded.lastMissionDate()).hasValueSatisfying(date -> assertThat(date).isEqualTo(mission));
+        assertThat(loaded.getXp()).isEqualTo(60);
+        assertThat(loaded.getMoney()).isEqualTo(250);
+        assertThat(loaded.getDescription()).isEqualTo("Synthetic description");
+        assertThat(loaded.getNotes()).isEqualTo("Synthetic notes");
+        assertThat(loaded.getCreated()).isNotNull();
+        // the tables of the former personnel file are dropped (2026-12-21-007-contract, ADR-033)
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM information_schema.tables WHERE table_schema = 'dcis'"
+                + " AND table_name IN ('dcis_operative_history', 'dcis_operative_report')", Integer.class)).isZero();
+        assertThat(adapter.findByIds(List.of(saved.getId(), UUID.randomUUID())))
+                .extracting(Operative::getName).containsExactly("Quin-Sebastian");
     }
 
     @Test
     void roundTripsFactionOccupationAndPortrait() {
-        Operative saved = adapter.save(Operative.newFor("other-faction", "tester42", CLOCK).toBuilder()
+        Operative saved = adapter.save(Operative.newFor("other-faction", PLAYER_A, CLOCK).toBuilder()
                 .name("Quin").cosm("aysle").occupation("Pilot").portraitUrl("https://example.org/a.png").build());
 
         Operative loaded = adapter.findById(saved.getId()).orElseThrow();
@@ -217,7 +231,7 @@ class DcisPersistenceIT {
 
     @Test
     void updatesAndRetiresExistingOperatives() {
-        Operative saved = adapter.save(Operative.newFor("tester42", CLOCK).toBuilder().name("Quin").build());
+        Operative saved = adapter.save(Operative.newFor(PLAYER_A, CLOCK).toBuilder().name("Quin").build());
 
         adapter.save(saved.toBuilder().name("Quin-Renamed").build());
         Operative retired = adapter.save(adapter.findById(saved.getId()).orElseThrow().retire(CLOCK));
@@ -227,15 +241,15 @@ class DcisPersistenceIT {
     }
 
     @Test
-    void listsAndPagesOperativesOfANamespace() {
+    void listsAndPagesOperativesOfAnOwner() {
         for (String name : new String[] {"Alpha", "Bravo", "Charlie"}) {
-            adapter.save(Operative.newFor("tester42", CLOCK).toBuilder().name(name).build());
+            adapter.save(Operative.newFor(PLAYER_A, CLOCK).toBuilder().name(name).build());
         }
-        adapter.save(Operative.newFor("someone-else", CLOCK).toBuilder().name("Delta").build());
+        adapter.save(Operative.newFor(PLAYER_B, CLOCK).toBuilder().name("Delta").build());
 
-        Page<Operative> page = adapter.findByNameSpace("tester42", new PageRequest(1, 2));
+        Page<Operative> page = adapter.findByOwner(PLAYER_A, new PageRequest(1, 2));
 
-        assertThat(adapter.findByNameSpace("tester42")).hasSize(3);
+        assertThat(adapter.findByOwner(PLAYER_A)).hasSize(3);
         assertThat(page.content()).hasSize(1);
         assertThat(page.totalElements()).isEqualTo(3);
         assertThat(page.totalPages()).isEqualTo(2);
@@ -243,60 +257,122 @@ class DcisPersistenceIT {
     }
 
     @Test
-    void deletingRemovesThePersonnelFile() {
-        Operative saved = adapter.save(Operative.newFor("tester42", CLOCK).toBuilder()
-                .name("Quin")
-                .historyEntry(OperativeHistoryEntry.builder()
-                        .missionName("Relics of Power")
-                        .missionDate(OffsetDateTime.now(CLOCK))
-                        .build())
-                .build());
+    void deletingAnOperativeRemovesItsRegistrationsForBriefingsAndItsDebriefs() {
+        Operative leaving = adapter.save(Operative.newFor(PLAYER_A, CLOCK).toBuilder().name("Quin").build());
+        Operative staying = adapter.save(Operative.newFor(PLAYER_B, CLOCK).toBuilder().name("Quincy").build());
+        Mission mission = missions.save(mission("Syn Mission", BASE, true, ALPHA),
+                campaignEntry(HistoryOwnerType.MISSION));
+        Briefing briefing = briefings.save(briefing(mission.getId(), ALPHA, COMMANDER, BASE,
+                        registration(leaving.getId(), ParticipationStatus.CONFIRMED),
+                        registration(staying.getId(), ParticipationStatus.TENTATIVE)),
+                campaignEntry(HistoryOwnerType.BRIEFING));
+        debriefs.save(debrief(briefing.getId(), BASE, operativeDebrief(leaving.getId()),
+                operativeDebrief(staying.getId())), campaignEntry(HistoryOwnerType.DEBRIEF));
 
-        adapter.deleteById(saved.getId());
+        adapter.deleteById(leaving.getId());
 
-        assertThat(adapter.findById(saved.getId())).isEmpty();
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM dcis_operative_history", Integer.class)).isZero();
+        assertThat(adapter.findById(leaving.getId())).isEmpty();
+        assertThat(briefings.findById(briefing.getId()).orElseThrow().getTeam())
+                .extracting(OperativeParticipant::getOperative).containsExactly(staying.getId());
+        assertThat(debriefs.findByBriefing(briefing.getId()).orElseThrow().getTeam())
+                .extracting(OperativeDebrief::getOperative).containsExactly(staying.getId());
     }
 
     @Test
-    void roundTripsOperativesWithTheirReportsAndDeletesThemWithTheOperative() {
-        OffsetDateTime date = OffsetDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS);
-        Operative saved = adapter.save(Operative.newFor("tester42", CLOCK).toBuilder()
-                .name("Quin-Reported")
-                .historyEntry(OperativeHistoryEntry.builder().missionName("Synthetic Mission").missionDate(date)
-                        .build())
-                .reportEntry(OperativeReportEntry.builder()
-                        .reportName("Synthetic Report")
-                        .reportDate(date)
-                        .success(SuccessState.GOOD)
-                        .report("Synthetic report text")
-                        .build())
-                .build());
+    void deletingAnOperativeRemovesItsRegistrationsForReports() {
+        Operative leaving = adapter.save(Operative.newFor(PLAYER_A, CLOCK).toBuilder().name("Quin").build());
+        Operative staying = adapter.save(Operative.newFor(PLAYER_B, CLOCK).toBuilder().name("Quincy").build());
+        Report report = reports.save(report("Syn Report", ALPHA, COMMANDER, null, BASE,
+                        member(leaving.getId(), ParticipationStatus.CONFIRMED)
+                                .withDebrief("Synthetic report text", ReportSuccess.GOOD),
+                        member(staying.getId(), ParticipationStatus.TENTATIVE)),
+                campaignEntry(HistoryOwnerType.REPORT));
 
-        Operative loaded = adapter.findById(saved.getId()).orElseThrow();
+        adapter.deleteById(leaving.getId());
 
-        assertThat(loaded.getNoOfMissions()).isEqualTo(1);
-        assertThat(loaded.getNoOfReports()).isEqualTo(1);
-        assertThat(loaded.getReports().getFirst().getCreated()).isNotNull();
-        assertThat(loaded.getReports().getFirst().getSuccess()).isEqualTo(SuccessState.GOOD);
-        assertThat(loaded.getReports().getFirst().getReport()).isEqualTo("Synthetic report text");
-        assertThat(loaded.lastReportDate()).contains(date);
+        assertThat(reports.findById(report.getId()).orElseThrow().getTeam())
+                .extracting(OperativeReportDebrief::getOperative).containsExactly(staying.getId());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM dcis_report_participant", Integer.class)).isEqualTo(1);
+    }
 
-        adapter.deleteById(saved.getId());
-
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM dcis_operative_report", Integer.class)).isZero();
+    /** The history entry of a campaign object that an operative test creates on the way. */
+    private static HistoryEntry campaignEntry(final HistoryOwnerType ownerType) {
+        return HistoryEntry.builder().ownerType(ownerType).ownerId(UUID.randomUUID()).creator(ORGA)
+                .data("Created").created(BASE).build();
     }
 
     @Test
-    void namesAreUniqueWithinANamespace() {
-        adapter.save(Operative.newFor("tester42", CLOCK).toBuilder().name("Quin").build());
-        Operative duplicate = Operative.newFor("tester42", CLOCK).toBuilder().name("Quin").build();
+    void namesAreUniqueWithinAnOwner() {
+        adapter.save(Operative.newFor(PLAYER_A, CLOCK).toBuilder().name("Quin").build());
+        Operative duplicate = Operative.newFor(PLAYER_A, CLOCK).toBuilder().name("Quin").build();
 
         assertThatThrownBy(() -> adapter.save(duplicate)).isInstanceOf(DataIntegrityViolationException.class);
+        // the same name of another owner, and of the organisation, is no conflict
+        assertThat(adapter.save(Operative.newFor(PLAYER_B, CLOCK).toBuilder().name("Quin").build())).isNotNull();
+        assertThat(adapter.save(Operative.newFor((UUID) null, CLOCK).toBuilder().name("Quin").build())).isNotNull();
+    }
+
+    @Test
+    void anOperativeOfAnUnknownProfileIsRejectedByTheForeignKey() {
+        Operative orphan = Operative.newFor(STRANGER, CLOCK).toBuilder().name("Quin-Orphan").build();
+
+        assertThatThrownBy(() -> adapter.save(orphan)).isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void theNamesOfOwnersCommandersAndCreatorsAreReadFromActiveProfilesOnly() {
+        Operative owned = adapter.save(Operative.newFor(PLAYER_A, CLOCK).toBuilder().name("Quin-Owned").build());
+        Operative organisation = adapter.save(Operative.newFor((UUID) null, CLOCK).toBuilder().name("Quin-Orga")
+                .build());
+        Mission mission = missions.save(mission("Syn Mission", BASE, true, ALPHA),
+                campaignEntry(HistoryOwnerType.MISSION));
+        Briefing briefing = briefings.save(briefing(mission.getId(), ALPHA, COMMANDER, BASE),
+                campaignEntry(HistoryOwnerType.BRIEFING));
+        Report report = reports.save(report("Syn Report", ALPHA, COMMANDER, null, BASE),
+                campaignEntry(HistoryOwnerType.REPORT));
+        history.append(entry(owned.getId(), PLAYER_A, HistoryType.PUBLIC, "written by the owner", BASE));
+        history.append(entry(owned.getId(), null, HistoryType.PUBLIC, "written by the organisation", BASE.plusDays(1)));
+
+        // an active profile: the name shows, and the id stays
+        assertThat(adapter.findById(owned.getId()).orElseThrow()).satisfies(operative -> {
+            assertThat(operative.getOwner()).isEqualTo(PLAYER_A);
+            assertThat(operative.getOwnerName()).isEqualTo("SYN Player A");
+        });
+        assertThat(briefings.findById(briefing.getId()).orElseThrow().getCommanderName()).isEqualTo("SYN Commander");
+        assertThat(reports.findById(report.getId()).orElseThrow().getCommanderName()).isEqualTo("SYN Commander");
+        assertThat(creators(owned.getId())).containsExactly(tuple(null, null), tuple(PLAYER_A, "SYN Player A"));
+        // data of the organisation: no reference, no name
+        assertThat(adapter.findById(organisation.getId()).orElseThrow()).satisfies(operative -> {
+            assertThat(operative.getOwner()).isNull();
+            assertThat(operative.getOwnerName()).isNull();
+        });
+
+        // a deactivated profile: the id stays, the name is gone
+        deactivate(PLAYER_A);
+        deactivate(COMMANDER);
+        assertThat(adapter.findById(owned.getId()).orElseThrow()).satisfies(operative -> {
+            assertThat(operative.getOwner()).isEqualTo(PLAYER_A);
+            assertThat(operative.getOwnerName()).isNull();
+        });
+        assertThat(briefings.findById(briefing.getId()).orElseThrow()).satisfies(stored -> {
+            assertThat(stored.getCommander()).isEqualTo(COMMANDER);
+            assertThat(stored.getCommanderName()).isNull();
+        });
+        assertThat(reports.findById(report.getId()).orElseThrow()).satisfies(stored -> {
+            assertThat(stored.getCommander()).isEqualTo(COMMANDER);
+            assertThat(stored.getCommanderName()).isNull();
+        });
+        assertThat(creators(owned.getId())).containsExactly(tuple(null, null), tuple(PLAYER_A, null));
+    }
+
+    private List<org.assertj.core.groups.Tuple> creators(final UUID owner) {
+        return history.find(HistoryOwnerType.OPERATIVE, owner, EnumSet.allOf(HistoryType.class), null, true,
+                new PageRequest(0, 50)).content().stream()
+                .map(entry -> tuple(entry.getCreator(), entry.getCreatorName())).toList();
     }
 
     private static Operative operative(final String faction, final String name, final String cosm, final long xp) {
-        return Operative.newFor(faction, "tester42", CLOCK).toBuilder().name(name).cosm(cosm).xp(xp).build();
+        return Operative.newFor(faction, PLAYER_A, CLOCK).toBuilder().name(name).cosm(cosm).xp(xp).build();
     }
 
     private static List<String> names(final Page<Operative> page) {
@@ -305,13 +381,13 @@ class DcisPersistenceIT {
 
     // ---- history of the data objects (ADR-053) ----
 
-    private HistoryEntry entry(final UUID owner, final String creator, final HistoryType type, final String data,
+    private HistoryEntry entry(final UUID owner, final UUID creator, final HistoryType type, final String data,
                                final OffsetDateTime created) {
         return HistoryEntry.builder().ownerType(HistoryOwnerType.OPERATIVE).ownerId(owner).creator(creator)
                 .type(type).data(data).created(created).build();
     }
 
-    private List<String> texts(final UUID owner, final Set<HistoryType> types, final String privateCreator,
+    private List<String> texts(final UUID owner, final Set<HistoryType> types, final UUID privateCreator,
                                final boolean includeDeleted) {
         return history.find(HistoryOwnerType.OPERATIVE, owner, types, privateCreator, includeDeleted,
                 new PageRequest(0, 50)).content().stream().map(HistoryEntry::getData).toList();
@@ -319,10 +395,10 @@ class DcisPersistenceIT {
 
     @Test
     void theOperativeAndTheEntryOfItsChangeAreStoredTogether() {
-        Operative operative = Operative.newFor("tester42", CLOCK).toBuilder().name("Quin-History").build();
+        Operative operative = Operative.newFor(PLAYER_A, CLOCK).toBuilder().name("Quin-History").build();
         OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS);
 
-        adapter.save(operative, entry(operative.getId(), "tester42", HistoryType.PUBLIC, "Created operative", now));
+        adapter.save(operative, entry(operative.getId(), PLAYER_A, HistoryType.PUBLIC, "Created operative", now));
 
         assertThat(adapter.findById(operative.getId())).isPresent();
         assertThat(texts(operative.getId(), EnumSet.allOf(HistoryType.class), null, false))
@@ -331,7 +407,7 @@ class DcisPersistenceIT {
 
         // an entry that can not be stored rolls the change back
         Operative renamed = adapter.findById(operative.getId()).orElseThrow().toBuilder().name("Quin-Rolled").build();
-        assertThatThrownBy(() -> adapter.save(renamed, entry(operative.getId(), null, HistoryType.PUBLIC,
+        assertThatThrownBy(() -> adapter.save(renamed, entry(operative.getId(), STRANGER, HistoryType.PUBLIC,
                 "Modified operative", now))).isInstanceOf(DataIntegrityViolationException.class);
         assertThat(adapter.findById(operative.getId()).orElseThrow().getName()).isEqualTo("Quin-History");
         assertThat(texts(operative.getId(), EnumSet.allOf(HistoryType.class), null, false)).hasSize(1);
@@ -339,25 +415,25 @@ class DcisPersistenceIT {
 
     @Test
     void entriesArePagedNewestFirstByTypeCreatorAndDeletion() {
-        Operative operative = adapter.save(Operative.newFor("tester42", CLOCK).toBuilder().name("Quin-Log").build());
+        Operative operative = adapter.save(Operative.newFor(PLAYER_A, CLOCK).toBuilder().name("Quin-Log").build());
         UUID id = operative.getId();
         OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS);
-        history.append(entry(id, "orga", HistoryType.SECRET, "secret", now.minusMinutes(4)));
-        history.append(entry(id, "handler", HistoryType.PRIVATE, "private-handler", now.minusMinutes(3)));
-        history.append(entry(id, "someone", HistoryType.PRIVATE, "private-other", now.minusMinutes(2)));
-        history.append(entry(id, "tester42", HistoryType.PUBLIC, "public", now.minusMinutes(1)));
-        history.append(entry(id, "orga", HistoryType.PUBLIC, "deleted", now).toBuilder().deleted(now).build());
-        history.append(entry(UUID.randomUUID(), "orga", HistoryType.PUBLIC, "other operative", now));
-        history.append(HistoryEntry.builder().ownerType(HistoryOwnerType.MISSION).ownerId(id).creator("orga")
+        history.append(entry(id, ORGA, HistoryType.SECRET, "secret", now.minusMinutes(4)));
+        history.append(entry(id, PLAYER_B, HistoryType.PRIVATE, "private-handler", now.minusMinutes(3)));
+        history.append(entry(id, COMMANDER_2, HistoryType.PRIVATE, "private-other", now.minusMinutes(2)));
+        history.append(entry(id, PLAYER_A, HistoryType.PUBLIC, "public", now.minusMinutes(1)));
+        history.append(entry(id, ORGA, HistoryType.PUBLIC, "deleted", now).toBuilder().deleted(now).build());
+        history.append(entry(UUID.randomUUID(), ORGA, HistoryType.PUBLIC, "other operative", now));
+        history.append(HistoryEntry.builder().ownerType(HistoryOwnerType.MISSION).ownerId(id).creator(ORGA)
                 .data("other kind").created(now).build());
 
         assertThat(texts(id, EnumSet.allOf(HistoryType.class), null, false))
                 .containsExactly("public", "private-other", "private-handler", "secret");
         assertThat(texts(id, EnumSet.allOf(HistoryType.class), null, true))
                 .containsExactly("deleted", "public", "private-other", "private-handler", "secret");
-        assertThat(texts(id, EnumSet.of(HistoryType.PUBLIC), "handler", false))
+        assertThat(texts(id, EnumSet.of(HistoryType.PUBLIC), PLAYER_B, false))
                 .containsExactly("public", "private-handler");
-        assertThat(texts(id, EnumSet.noneOf(HistoryType.class), "handler", false)).containsExactly("private-handler");
+        assertThat(texts(id, EnumSet.noneOf(HistoryType.class), PLAYER_B, false)).containsExactly("private-handler");
         assertThat(texts(id, EnumSet.noneOf(HistoryType.class), null, false)).isEmpty();
         Page<HistoryEntry> second = history.find(HistoryOwnerType.OPERATIVE, id, EnumSet.allOf(HistoryType.class),
                 null, false, new PageRequest(1, 3));
@@ -368,52 +444,50 @@ class DcisPersistenceIT {
 
     @Test
     void thePseudonymizationRemovesTheFormerOwnerFromTheHistoryAtomically() {
-        Operative operative = Operative.newFor("former-owner", CLOCK).toBuilder().name("Quin-Former").build();
+        Operative operative = Operative.newFor(PLAYER_C, CLOCK).toBuilder().name("Quin-Former").build();
         UUID id = operative.getId();
         OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS);
-        adapter.save(operative, entry(id, "former-owner", HistoryType.PUBLIC, "Created operative", now.minusMinutes(3)));
-        history.append(entry(id, "former-owner", HistoryType.PRIVATE, "note of former-owner", now.minusMinutes(2)));
-        history.append(entry(id, "judge", HistoryType.SECRET, "ruling of the judge", now.minusMinutes(1)));
-        history.append(entry(UUID.randomUUID(), "former-owner", HistoryType.PUBLIC, "other operative", now));
+        adapter.save(operative, entry(id, PLAYER_C, HistoryType.PUBLIC, "Created operative", now.minusMinutes(3)));
+        history.append(entry(id, PLAYER_C, HistoryType.PRIVATE, "note of the former owner", now.minusMinutes(2)));
+        history.append(entry(id, COMMANDER, HistoryType.SECRET, "ruling of the commander", now.minusMinutes(1)));
+        history.append(entry(UUID.randomUUID(), PLAYER_C, HistoryType.PUBLIC, "other operative", now));
         Operative stored = adapter.findById(id).orElseThrow();
-        HistoryPseudonymization rewrite = new HistoryPseudonymization(HistoryOwnerType.OPERATIVE, id, "former-owner",
-                Operative.PSEUDONYM_NAMESPACE, HistoryEntry.PSEUDONYMIZED_DATA, now);
+        assertThat(stored.getOwner()).isEqualTo(PLAYER_C);
+        HistoryPseudonymization rewrite = new HistoryPseudonymization(HistoryOwnerType.OPERATIVE, id, PLAYER_C,
+                HistoryEntry.PSEUDONYMIZED_DATA, now);
 
         // a failing entry rolls back the rewrite and the pseudonymization
         assertThatThrownBy(() -> adapter.pseudonymize(stored.pseudonymize(CLOCK),
-                entry(id, null, HistoryType.PUBLIC, "Deleted operative", now), rewrite))
+                entry(id, STRANGER, HistoryType.PUBLIC, "Deleted operative", now), rewrite))
                 .isInstanceOf(DataIntegrityViolationException.class);
-        assertThat(adapter.findById(id).orElseThrow().getNameSpace()).isEqualTo("former-owner");
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM history_entry WHERE creator = 'former-owner'",
-                Integer.class)).isEqualTo(3);
+        assertThat(adapter.findById(id).orElseThrow().getOwner()).isEqualTo(PLAYER_C);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM history_entry WHERE creator_profile_id = ?",
+                Integer.class, PLAYER_C)).isEqualTo(3);
 
         adapter.pseudonymize(stored.pseudonymize(CLOCK),
-                entry(id, Operative.PSEUDONYM_NAMESPACE, HistoryType.PUBLIC, "Deleted operative", now), rewrite);
+                entry(id, null, HistoryType.PUBLIC, "Deleted operative", now), rewrite);
 
-        assertThat(adapter.findById(id).orElseThrow().getNameSpace()).isEqualTo(Operative.PSEUDONYM_NAMESPACE);
+        assertThat(adapter.findById(id).orElseThrow().getOwner()).isNull();
         List<HistoryEntry> entries = history.find(HistoryOwnerType.OPERATIVE, id, EnumSet.allOf(HistoryType.class),
                 null, true, new PageRequest(0, 50)).content();
         assertThat(entries).extracting(HistoryEntry::getCreator, HistoryEntry::getData).containsExactly(
-                org.assertj.core.groups.Tuple.tuple("torganized-play", "Deleted operative"),
-                org.assertj.core.groups.Tuple.tuple("judge", "ruling of the judge"),
-                org.assertj.core.groups.Tuple.tuple("torganized-play", "Removed by pseudonymization"),
-                org.assertj.core.groups.Tuple.tuple("torganized-play", "Removed by pseudonymization"));
-        assertThat(entries).allSatisfy(entry -> {
-            assertThat(entry.getCreator()).doesNotContain("former-owner");
-            assertThat(entry.getData()).doesNotContain("former-owner");
-        });
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM history_entry WHERE creator = 'torganized-play'"
-                + " AND modified = ?", Integer.class, now)).isEqualTo(3);
+                org.assertj.core.groups.Tuple.tuple(null, "Deleted operative"),
+                org.assertj.core.groups.Tuple.tuple(COMMANDER, "ruling of the commander"),
+                org.assertj.core.groups.Tuple.tuple(null, "Removed by pseudonymization"),
+                org.assertj.core.groups.Tuple.tuple(null, "Removed by pseudonymization"));
+        assertThat(entries).allSatisfy(entry -> assertThat(entry.getData()).doesNotContain("former owner"));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM history_entry WHERE owner_id = ?"
+                + " AND creator_profile_id IS NULL AND modified = ?", Integer.class, id, now)).isEqualTo(3);
         // the entries of other objects stay
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM history_entry WHERE creator = 'former-owner'",
-                Integer.class)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM history_entry WHERE creator_profile_id = ?",
+                Integer.class, PLAYER_C)).isEqualTo(1);
     }
 
     @Test
     void theHistoryIsNeverLoadedWithTheOperativeAndOutlivesIt() {
-        Operative operative = Operative.newFor("tester42", CLOCK).toBuilder().name("Quin-Lazy").build();
+        Operative operative = Operative.newFor(PLAYER_A, CLOCK).toBuilder().name("Quin-Lazy").build();
         OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS);
-        adapter.save(operative, entry(operative.getId(), "tester42", HistoryType.PUBLIC, "Created operative", now));
+        adapter.save(operative, entry(operative.getId(), PLAYER_A, HistoryType.PUBLIC, "Created operative", now));
 
         assertThat(adapter.findById(operative.getId())).isPresent();
         adapter.deleteById(operative.getId());
@@ -428,25 +502,31 @@ class DcisPersistenceIT {
     @Test
     void roundTripsFactionsWithTheEntryOfTheChange() {
         OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS);
-        Faction created = Faction.newFor("syn-faction", "SYN Faction", "Synthetic faction.", CLOCK);
+        Faction created = Faction.newFor("syn-faction", "SYN Faction", "Synthetic faction.", "tharkold", TH, "SYN System", CLOCK);
         factions.save(created, factionEntry(created.getId(), "Created faction", now));
 
         Faction loaded = factions.findBySlug("syn-faction").orElseThrow();
         assertThat(loaded.getId()).isEqualTo(created.getId());
         assertThat(loaded.getName()).isEqualTo("SYN Faction");
         assertThat(loaded.getDescription()).isEqualTo("Synthetic faction.");
+        assertThat(loaded.getCosm()).isEqualTo("tharkold");
+        assertThat(loaded.getCosmId()).isEqualTo(TH);
+        assertThat(loaded.getSystemName()).isEqualTo("SYN System");
         assertThat(loaded.getCreated()).isNotNull();
         assertThat(factions.findById(created.getId())).contains(loaded);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM history_entry WHERE owner_type = 'FACTION'"
                 + " AND owner_id = ?", Integer.class, created.getId())).isEqualTo(1);
 
-        factions.save(loaded.withDetails("SYN Renamed", null, CLOCK),
+        factions.save(loaded.withDetails("SYN Renamed", null, null, CLOCK),
                 factionEntry(created.getId(), "Modified faction", now));
         assertThat(factions.findById(created.getId()).orElseThrow())
                 .satisfies(faction -> {
                     assertThat(faction.getSlug()).isEqualTo("syn-faction");
                     assertThat(faction.getName()).isEqualTo("SYN Renamed");
                     assertThat(faction.getDescription()).isNull();
+                    assertThat(faction.getSystemName()).isNull();
+                    assertThat(faction.getCosm()).isEqualTo("tharkold");
+                    assertThat(faction.getCosmId()).isEqualTo(TH);
                 });
     }
 
@@ -454,7 +534,7 @@ class DcisPersistenceIT {
     void deletedFactionsAreNotListedButKeepTheirSlug() {
         OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS);
         for (String slug : List.of("syn-c", "syn-a", "syn-b")) {
-            Faction faction = Faction.newFor(slug, "SYN " + slug, null, CLOCK);
+            Faction faction = Faction.newFor(slug, "SYN " + slug, null, "core-earth", Faction.DEFAULT_COSM_ID, null, CLOCK);
             factions.save(faction, factionEntry(faction.getId(), "Created faction", now));
         }
         Faction deleted = factions.findBySlug("syn-b").orElseThrow().delete(CLOCK);
@@ -469,14 +549,14 @@ class DcisPersistenceIT {
         assertThat(factions.findBySlug("syn-b")).hasValueSatisfying(faction ->
                 assertThat(faction.isDeleted()).isTrue());
 
-        Faction duplicate = Faction.newFor("syn-b", "SYN again", null, CLOCK);
+        Faction duplicate = Faction.newFor("syn-b", "SYN again", null, "core-earth", Faction.DEFAULT_COSM_ID, null, CLOCK);
         assertThatThrownBy(() -> factions.save(duplicate,
                 factionEntry(duplicate.getId(), "Created faction", now)))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
     private static HistoryEntry factionEntry(final UUID owner, final String data, final OffsetDateTime created) {
-        return HistoryEntry.builder().ownerType(HistoryOwnerType.FACTION).ownerId(owner).creator("test-orga")
+        return HistoryEntry.builder().ownerType(HistoryOwnerType.FACTION).ownerId(owner).creator(ORGA)
                 .data(data).created(created).build();
     }
 

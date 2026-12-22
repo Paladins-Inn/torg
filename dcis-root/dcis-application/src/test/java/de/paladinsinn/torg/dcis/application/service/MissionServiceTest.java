@@ -1,0 +1,496 @@
+/*
+ * Copyright (c) 2026 Roland T. Lichti
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+package de.paladinsinn.torg.dcis.application.service;
+
+import de.paladinsinn.torg.dcis.application.port.Page;
+import de.paladinsinn.torg.dcis.application.port.PageRequest;
+import de.paladinsinn.torg.dcis.application.port.in.ConcurrentChangeException;
+import de.paladinsinn.torg.dcis.application.port.in.InvalidMissionException;
+import de.paladinsinn.torg.dcis.application.port.in.MissionFilter;
+import de.paladinsinn.torg.dcis.application.port.in.MissionNotFoundException;
+import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedException;
+import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
+import de.paladinsinn.torg.dcis.application.port.in.UnknownFactionException;
+import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
+import de.paladinsinn.torg.dcis.application.port.out.MissionPersistencePort;
+import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
+import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
+import de.paladinsinn.torg.dcis.domain.model.HistoryType;
+import de.paladinsinn.torg.dcis.domain.model.Mission;
+import de.paladinsinn.torg.dcis.domain.model.MissionPolicy;
+import de.paladinsinn.torg.dcis.domain.model.Violation;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+import static de.paladinsinn.torg.dcis.application.service.ServiceFixtures.ADMIN;
+import static de.paladinsinn.torg.dcis.application.service.ServiceFixtures.ALPHA;
+import static de.paladinsinn.torg.dcis.application.service.ServiceFixtures.ANONYMOUS;
+import static de.paladinsinn.torg.dcis.application.service.ServiceFixtures.BETA;
+import static de.paladinsinn.torg.dcis.application.service.ServiceFixtures.CATALOG;
+import static de.paladinsinn.torg.dcis.application.service.ServiceFixtures.CLOCK;
+import static de.paladinsinn.torg.dcis.application.service.ServiceFixtures.COMMANDER;
+import static de.paladinsinn.torg.dcis.application.service.ServiceFixtures.EARLIER;
+import static de.paladinsinn.torg.dcis.application.service.ServiceFixtures.JUDGE;
+import static de.paladinsinn.torg.dcis.application.service.ServiceFixtures.NOW;
+import static de.paladinsinn.torg.dcis.application.service.ServiceFixtures.ORGA;
+import static de.paladinsinn.torg.dcis.application.service.ServiceFixtures.PLAYER_A;
+import static de.paladinsinn.torg.dcis.application.service.ServiceFixtures.UNKNOWN;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatNullPointerException;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.groups.Tuple.tuple;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+/**
+ * Roles, tenants (ADR-043), deleted entries (ADR-007), and history entries (ADR-053) of the mission use cases.
+ */
+@ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
+class MissionServiceTest {
+    private static final PageRequest PAGE = new PageRequest(0, 20);
+
+    @Mock
+    private MissionPersistencePort persistence;
+    @Mock
+    private HistoryPersistencePort historyPersistence;
+
+    private HistoryService history;
+    private MissionService service;
+
+    @BeforeEach
+    void setUp() {
+        history = ServiceFixtures.history(historyPersistence);
+        service = new MissionService(persistence, CATALOG, new MissionPolicy(), history, CLOCK);
+        when(persistence.save(any(), any())).thenAnswer(invocation -> invocation.getArgument(0));
+    }
+
+    @Test
+    void requiresAllCollaborators() {
+        MissionPolicy policy = new MissionPolicy();
+
+        assertThatNullPointerException().isThrownBy(() -> new MissionService(null, CATALOG, policy, history, CLOCK));
+        assertThatNullPointerException().isThrownBy(() -> new MissionService(persistence, null, policy, history, CLOCK));
+        assertThatNullPointerException().isThrownBy(() -> new MissionService(persistence, CATALOG, null, history, CLOCK));
+        assertThatNullPointerException().isThrownBy(() -> new MissionService(persistence, CATALOG, policy, null, CLOCK));
+        assertThatNullPointerException().isThrownBy(() -> new MissionService(persistence, CATALOG, policy, history, null));
+    }
+
+    // ---- reading ----
+
+    @Test
+    void publishedMissionsAreVisibleToEverybodyUnpublishedOnlyToManagers() {
+        Mission published = stored(true, ALPHA);
+        Mission draft = stored(false, ALPHA);
+        known(published, draft);
+
+        assertThat(service.findByIdForRequest(published.getId(), ALPHA, false, ANONYMOUS)).contains(published);
+        assertThat(service.findByIdForRequest(published.getId(), null, false, PLAYER_A)).contains(published);
+        assertThat(service.findByIdForRequest(draft.getId(), ALPHA, false, ANONYMOUS)).isEmpty();
+        assertThat(service.findByIdForRequest(draft.getId(), ALPHA, false, COMMANDER)).isEmpty();
+        assertThat(service.findByIdForRequest(draft.getId(), ALPHA, false, JUDGE)).contains(draft);
+        assertThat(service.findByIdForRequest(draft.getId(), null, false, ORGA)).contains(draft);
+    }
+
+    @Test
+    void aMissionIsOnlyVisibleInItsAssignedAndKnownFactions() {
+        Mission alpha = stored(true, ALPHA);
+        Mission gone = stored(true, UNKNOWN);
+        known(alpha, gone);
+
+        assertThat(service.findByIdForRequest(alpha.getId(), ALPHA, false, ADMIN)).contains(alpha);
+        assertThat(service.findByIdForRequest(alpha.getId(), BETA, false, ADMIN)).isEmpty();
+        assertThat(service.findByIdForRequest(gone.getId(), UNKNOWN, false, ADMIN)).isEmpty();
+        assertThat(service.findByIdForRequest(gone.getId(), null, false, ADMIN)).contains(gone);
+    }
+
+    @Test
+    void deletedMissionsAreShownOnRequestToManagersOnly() {
+        Mission deleted = stored(true, ALPHA).delete(CLOCK);
+        known(deleted);
+
+        assertThat(service.findByIdForRequest(deleted.getId(), ALPHA, false, ORGA)).isEmpty();
+        assertThat(service.findByIdForRequest(deleted.getId(), ALPHA, true, ORGA)).contains(deleted);
+        assertThat(service.findByIdForRequest(deleted.getId(), ALPHA, true, JUDGE)).contains(deleted);
+        assertThatThrownBy(() -> service.findByIdForRequest(deleted.getId(), ALPHA, true, PLAYER_A))
+                .isInstanceOf(OperativeAccessDeniedException.class);
+        assertThatThrownBy(() -> service.findByIdForRequest(deleted.getId(), ALPHA, true, COMMANDER))
+                .isInstanceOf(OperativeAccessDeniedException.class);
+    }
+
+    @Test
+    void searchShowsManagersAllMissionsAndOthersThePublishedOnes() {
+        Page<Mission> page = new Page<>(List.of(stored(true, ALPHA)), 0, 20, 1);
+        when(persistence.search(eq(ALPHA), any(), eq(true), eq(PAGE))).thenReturn(page);
+        when(persistence.search(eq(ALPHA), any(), eq(false), eq(PAGE))).thenReturn(page);
+
+        assertThat(service.search(ALPHA, MissionFilter.all(), PAGE, ANONYMOUS)).isSameAs(page);
+        verify(persistence).search(ALPHA, MissionFilter.all(), true, PAGE);
+        assertThat(service.search(ALPHA, new MissionFilter("syn", true), PAGE, JUDGE)).isSameAs(page);
+        verify(persistence).search(ALPHA, new MissionFilter("syn", true), false, PAGE);
+    }
+
+    @Test
+    void searchRejectsUnknownFactionsAndDeletedEntriesForOthers() {
+        assertThatThrownBy(() -> service.search(UNKNOWN, MissionFilter.all(), PAGE, ORGA))
+                .isInstanceOf(UnknownFactionException.class);
+        assertThatThrownBy(() -> service.search(null, MissionFilter.all(), PAGE, ORGA))
+                .isInstanceOf(UnknownFactionException.class);
+        assertThatThrownBy(() -> service.search(ALPHA, new MissionFilter(null, true), PAGE, PLAYER_A))
+                .isInstanceOf(OperativeAccessDeniedException.class);
+        verify(persistence, never()).search(any(), any(), org.mockito.ArgumentMatchers.anyBoolean(), any());
+    }
+
+    @Test
+    void aNewMissionStartsNowWithTheDefaultPeriod() {
+        Mission withFaction = service.newMission(ALPHA);
+        Mission without = service.newMission(null);
+
+        assertThat(withFaction.getStart()).isEqualTo(NOW);
+        assertThat(withFaction.getPeriod()).isEqualTo(Mission.DEFAULT_PERIOD);
+        assertThat(withFaction.getFactions()).containsExactly(ALPHA);
+        assertThat(without.getFactions()).isEmpty();
+        assertThat(without.getId()).isNull();
+    }
+
+    // ---- create ----
+
+    @Test
+    void orgaCreatesMissionsWithTheDefaultEntry() {
+        Mission submitted = valid().toBuilder().id(UUID.randomUUID()).deleted(EARLIER).faction(ALPHA).build();
+
+        Mission created = service.create(submitted, null, ORGA);
+
+        assertThat(created.getId()).isNotNull().isNotEqualTo(submitted.getId());
+        assertThat(created.getCreated()).isEqualTo(NOW);
+        assertThat(created.isDeleted()).isFalse();
+        HistoryEntry entry = savedEntry();
+        assertThat(entry.getOwnerType()).isEqualTo(HistoryOwnerType.MISSION);
+        assertThat(entry.getOwnerId()).isEqualTo(created.getId());
+        assertThat(entry.getCreator()).isEqualTo(ServiceFixtures.ORGA_ID);
+        assertThat(entry.getType()).isEqualTo(HistoryType.PUBLIC);
+        assertThat(entry.getData()).isEqualTo("Created mission");
+    }
+
+    @Test
+    void judgesCreateNoMissions() {
+        Mission withFaction = valid().toBuilder().faction(ALPHA).build();
+
+        assertThatThrownBy(() -> service.create(withFactionless(), null, JUDGE))
+                .isInstanceOf(OperativeAccessDeniedException.class);
+        assertThatThrownBy(() -> service.create(withFaction, null, JUDGE))
+                .isInstanceOf(OperativeAccessDeniedException.class);
+        verifyNoInteractions(persistence, historyPersistence);
+    }
+
+    @Test
+    void aMissionNeedsAtLeastOneFaction() {
+        assertThatThrownBy(() -> service.create(withFactionless(), null, ADMIN))
+                .isInstanceOfSatisfying(InvalidMissionException.class, exception ->
+                        assertThat(exception.violationCodes()).extracting(Violation::field, Violation::code)
+                                .containsExactly(tuple("factions", Violation.REQUIRED)));
+        verify(persistence, never()).save(any(), any());
+    }
+
+    @Test
+    void adminAndOrgaCreateMissionsWithTheTextOfTheUser() {
+        Mission withFactions = valid().toBuilder().faction(ALPHA).build();
+
+        Mission created = service.create(withFactions, " Planned for tests. ", ORGA);
+
+        assertThat(created.getFactions()).containsExactly(ALPHA);
+        assertThat(savedEntry().getData()).isEqualTo("Planned for tests.");
+        assertThat(savedEntry().getCreator()).isEqualTo(ServiceFixtures.ORGA_ID);
+    }
+
+    @Test
+    void commandersPlayersAndAnonymousCallersCreateNoMissions() {
+        for (OperativeCaller caller : List.of(COMMANDER, PLAYER_A, ANONYMOUS)) {
+            assertThatThrownBy(() -> service.create(valid(), null, caller))
+                    .as(caller.name()).isInstanceOf(OperativeAccessDeniedException.class);
+        }
+        verifyNoInteractions(persistence, historyPersistence);
+    }
+
+    @Test
+    void createRejectsInvalidDataUnknownFactionsAndLongEntries() {
+        Mission invalid = valid().toBuilder().name(" ").faction("syn-zeta").faction("syn-gamma").faction(ALPHA).build();
+
+        assertThatThrownBy(() -> service.create(invalid, ServiceFixtures.tooLongEntry(), ADMIN))
+                .isInstanceOfSatisfying(InvalidMissionException.class, exception -> {
+                    assertThat(exception.violationCodes()).extracting(Violation::field, Violation::code)
+                            .containsExactly(tuple("name", Violation.REQUIRED),
+                                    tuple("factions", Violation.UNKNOWN_FACTION),
+                                    tuple("factions", Violation.UNKNOWN_FACTION),
+                                    tuple("historyEntry", Violation.LENGTH));
+                    assertThat(exception.violationCodes().get(1).args()).containsExactly("syn-gamma");
+                    assertThat(exception.violationCodes().get(2).args()).containsExactly("syn-zeta");
+                    assertThat(exception.getViolations()).hasSize(4);
+                });
+        verify(persistence, never()).save(any(), any());
+    }
+
+    // ---- update ----
+
+    @Test
+    void updateChangesTheDetailsAndKeepsTheFactions() {
+        Mission stored = stored(true, ALPHA);
+        known(stored);
+        Mission changes = valid().toBuilder().name("SYN Renamed").version(stored.getVersion()).faction(ALPHA).build();
+
+        Mission updated = service.update(ALPHA, stored.getId(), changes, null, JUDGE);
+
+        assertThat(updated.getId()).isEqualTo(stored.getId());
+        assertThat(updated.getName()).isEqualTo("SYN Renamed");
+        assertThat(updated.getFactions()).containsExactly(ALPHA);
+        assertThat(updated.getModified()).isEqualTo(NOW);
+        assertThat(savedEntry().getData()).isEqualTo("Modified mission");
+        assertThat(savedEntry().getOwnerId()).isEqualTo(stored.getId());
+    }
+
+    @Test
+    void updateWithoutVersionChangesTheMission() {
+        Mission stored = stored(true, ALPHA);
+        known(stored);
+        Mission changes = valid().toBuilder().name("SYN Unversioned").faction(ALPHA).build();
+
+        assertThat(service.update(null, stored.getId(), changes, "Text of the editor.", ORGA).getName())
+                .isEqualTo("SYN Unversioned");
+        assertThat(savedEntry().getData()).isEqualTo("Text of the editor.");
+    }
+
+    @Test
+    void judgesChangeTheDataAndTheFactionsOfAMission() {
+        Mission stored = stored(true, ALPHA);
+        known(stored);
+        Mission changes = valid().toBuilder().name("SYN Judged").published(false).faction(BETA).build();
+
+        Mission updated = service.update(ALPHA, stored.getId(), changes, null, JUDGE);
+
+        assertThat(updated.getName()).isEqualTo("SYN Judged");
+        assertThat(updated.isPublished()).isFalse();
+        assertThat(updated.getFactions()).containsExactly(BETA);
+        assertThat(savedEntry().getCreator()).isEqualTo(ServiceFixtures.JUDGE_ID);
+    }
+
+    @Test
+    void noManagerRemovesTheLastFaction() {
+        Mission stored = stored(true, ALPHA);
+        known(stored);
+        Mission emptied = valid().toBuilder().version(stored.getVersion()).build();
+
+        for (OperativeCaller caller : List.of(ORGA, JUDGE, ADMIN)) {
+            assertThatThrownBy(() -> service.update(ALPHA, stored.getId(), emptied, null, caller))
+                    .as(caller.name())
+                    .isInstanceOfSatisfying(InvalidMissionException.class, exception ->
+                            assertThat(exception.violationCodes()).extracting(Violation::field, Violation::code)
+                                    .containsExactly(tuple("factions", Violation.REQUIRED)));
+        }
+        verify(persistence, never()).save(any(), any());
+    }
+
+    @Test
+    void managersAddFactionsByUpdate() {
+        Mission stored = stored(true, ALPHA);
+        known(stored);
+        Mission changes = valid().toBuilder().faction(ALPHA).faction(BETA).build();
+
+        assertThat(service.update(ALPHA, stored.getId(), changes, null, ADMIN).getFactions())
+                .containsExactlyInAnyOrder(ALPHA, BETA);
+    }
+
+    @Test
+    void updateDetectsConcurrentChanges() {
+        Mission stored = stored(true, ALPHA);
+        known(stored);
+        Mission changes = valid().toBuilder().version(stored.getVersion() + 1).faction(ALPHA).build();
+
+        assertThatThrownBy(() -> service.update(ALPHA, stored.getId(), changes, null, ORGA))
+                .isInstanceOfSatisfying(ConcurrentChangeException.class, exception -> {
+                    assertThat(exception.getType()).isEqualTo(HistoryOwnerType.MISSION);
+                    assertThat(exception.getId()).isEqualTo(stored.getId());
+                });
+        verify(persistence, never()).save(any(), any());
+    }
+
+    @Test
+    void updateOfMissingForeignOrDeletedMissionsIsNotFound() {
+        Mission alpha = stored(true, ALPHA);
+        Mission deleted = stored(true, ALPHA).delete(CLOCK);
+        UUID unknown = UUID.randomUUID();
+        known(alpha, deleted);
+        when(persistence.findById(unknown)).thenReturn(Optional.empty());
+        Mission changes = valid().toBuilder().faction(ALPHA).build();
+
+        assertThatThrownBy(() -> service.update(BETA, alpha.getId(), changes, null, ORGA))
+                .isInstanceOf(MissionNotFoundException.class);
+        assertThatThrownBy(() -> service.update(ALPHA, deleted.getId(), changes, null, ORGA))
+                .isInstanceOf(MissionNotFoundException.class);
+        assertThatThrownBy(() -> service.update(ALPHA, unknown, changes, null, ORGA))
+                .isInstanceOf(MissionNotFoundException.class).hasMessageContaining(unknown.toString());
+        verify(persistence, never()).save(any(), any());
+    }
+
+    @Test
+    void updateIsDeniedToNonManagersAndRejectsInvalidData() {
+        Mission stored = stored(true, ALPHA);
+        known(stored);
+        Mission invalid = valid().toBuilder().start(null).faction(ALPHA).build();
+
+        assertThatThrownBy(() -> service.update(ALPHA, stored.getId(), invalid, null, COMMANDER))
+                .isInstanceOf(OperativeAccessDeniedException.class);
+        assertThatThrownBy(() -> service.update(ALPHA, stored.getId(), invalid, null, ORGA))
+                .isInstanceOfSatisfying(InvalidMissionException.class, exception ->
+                        assertThat(exception.violationCodes()).extracting(Violation::field).containsExactly("start"));
+        verify(persistence, never()).save(any(), any());
+    }
+
+    // ---- assign factions ----
+
+    @Test
+    void managersAddFactionsToAMission() {
+        Mission stored = stored(true, ALPHA);
+        known(stored);
+
+        Mission assigned = service.assignFactions(ALPHA, stored.getId(), Set.of(BETA), JUDGE);
+
+        assertThat(assigned.getFactions()).containsExactlyInAnyOrder(ALPHA, BETA);
+        assertThat(savedEntry().getData()).isEqualTo("Modified mission");
+        assertThat(savedEntry().getCreator()).isEqualTo(ServiceFixtures.JUDGE_ID);
+    }
+
+    @Test
+    void assigningFactionsIsDeniedToNonManagersAndRejectsUnknownFactions() {
+        Mission stored = stored(true, ALPHA);
+        known(stored);
+
+        for (OperativeCaller caller : List.of(COMMANDER, PLAYER_A, ANONYMOUS)) {
+            assertThatThrownBy(() -> service.assignFactions(ALPHA, stored.getId(), Set.of(BETA), caller))
+                    .as(caller.name()).isInstanceOf(OperativeAccessDeniedException.class);
+        }
+        assertThatThrownBy(() -> service.assignFactions(ALPHA, stored.getId(), Set.of(UNKNOWN), ADMIN))
+                .isInstanceOfSatisfying(InvalidMissionException.class, exception ->
+                        assertThat(exception.violationCodes()).extracting(Violation::code)
+                                .containsExactly(Violation.UNKNOWN_FACTION));
+        assertThatThrownBy(() -> service.assignFactions(BETA, stored.getId(), Set.of(BETA), ADMIN))
+                .isInstanceOf(MissionNotFoundException.class);
+        verify(persistence, never()).save(any(), any());
+    }
+
+    // ---- delete and restore ----
+
+    @Test
+    void deleteSoftDeletesTheMissionAndWritesTheEntry() {
+        Mission stored = stored(true, ALPHA);
+        known(stored);
+
+        service.delete(ALPHA, stored.getId(), JUDGE);
+
+        ArgumentCaptor<Mission> mission = ArgumentCaptor.forClass(Mission.class);
+        ArgumentCaptor<HistoryEntry> entry = ArgumentCaptor.forClass(HistoryEntry.class);
+        verify(persistence).save(mission.capture(), entry.capture());
+        assertThat(mission.getValue().getDeleted()).isEqualTo(NOW);
+        assertThat(entry.getValue().getData()).isEqualTo("Deleted mission");
+        assertThat(entry.getValue().getOwnerId()).isEqualTo(stored.getId());
+        assertThat(entry.getValue().getCreator()).isEqualTo(ServiceFixtures.JUDGE_ID);
+    }
+
+    @Test
+    void deleteOfMissingOrDeletedMissionsDoesNothing() {
+        Mission deleted = stored(true, ALPHA).delete(CLOCK);
+        UUID unknown = UUID.randomUUID();
+        known(deleted);
+        when(persistence.findById(unknown)).thenReturn(Optional.empty());
+
+        service.delete(ALPHA, deleted.getId(), ORGA);
+        service.delete(ALPHA, unknown, ORGA);
+
+        verify(persistence, never()).save(any(), any());
+        assertThatThrownBy(() -> service.delete(ALPHA, deleted.getId(), PLAYER_A))
+                .isInstanceOf(OperativeAccessDeniedException.class);
+    }
+
+    @Test
+    void restoreBringsBackADeletedMission() {
+        Mission deleted = stored(true, ALPHA).delete(CLOCK);
+        Mission active = stored(true, ALPHA);
+        known(deleted, active);
+
+        Mission restored = service.restore(ALPHA, deleted.getId(), ADMIN);
+
+        assertThat(restored.isDeleted()).isFalse();
+        assertThat(savedEntry().getData()).isEqualTo("Restored mission");
+        assertThat(service.restore(ALPHA, active.getId(), ADMIN)).isSameAs(active);
+        verify(persistence).save(any(), any());
+    }
+
+    @Test
+    void restoreIsDeniedToNonManagersAndNotFoundForMissingMissions() {
+        Mission deleted = stored(true, ALPHA).delete(CLOCK);
+        known(deleted);
+
+        assertThatThrownBy(() -> service.restore(ALPHA, deleted.getId(), COMMANDER))
+                .isInstanceOf(OperativeAccessDeniedException.class);
+        assertThatThrownBy(() -> service.restore(BETA, deleted.getId(), ORGA))
+                .isInstanceOf(MissionNotFoundException.class);
+        verify(persistence, never()).save(any(), any());
+    }
+
+    // ---- helpers ----
+
+    private void known(final Mission... missions) {
+        for (Mission mission : missions) {
+            when(persistence.findById(mission.getId())).thenReturn(Optional.of(mission));
+        }
+    }
+
+    private HistoryEntry savedEntry() {
+        ArgumentCaptor<HistoryEntry> entry = ArgumentCaptor.forClass(HistoryEntry.class);
+        verify(persistence).save(any(), entry.capture());
+        return entry.getValue();
+    }
+
+    private static Mission withFactionless() {
+        return valid();
+    }
+
+    private static Mission valid() {
+        return Mission.builder()
+                .name("SYN Mission")
+                .description("Synthetic mission.")
+                .successCriteria("SYN success")
+                .goodSuccessCriteria("SYN good success")
+                .outstandingSuccessCriteria("SYN outstanding success")
+                .start(NOW)
+                .build();
+    }
+
+    private static Mission stored(final boolean published, final String faction) {
+        return valid().toBuilder()
+                .id(UUID.randomUUID())
+                .version(3)
+                .created(EARLIER)
+                .modified(EARLIER)
+                .published(published)
+                .faction(faction)
+                .build();
+    }
+}

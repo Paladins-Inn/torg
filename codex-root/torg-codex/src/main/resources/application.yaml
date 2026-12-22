@@ -178,7 +178,6 @@ management:
           include:
           - readinessState
           - db
-          - mail
           show-details: always
       probes:
         enabled: true

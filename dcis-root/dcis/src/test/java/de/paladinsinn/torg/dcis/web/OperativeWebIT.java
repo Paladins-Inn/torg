@@ -6,12 +6,15 @@
 package de.paladinsinn.torg.dcis.web;
 
 import de.paladinsinn.torg.dcis.TestSsoRegistration;
+import de.paladinsinn.torg.dcis.TestUserProfiles;
+import de.paladinsinn.torg.dcis.TestUserProfiles.TestUser;
 import de.paladinsinn.torg.dcis.TestcontainersConfiguration;
 import de.paladinsinn.torg.dcis.application.port.in.HistoryCommand;
 import de.paladinsinn.torg.dcis.application.port.in.HistoryOwner;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCommand;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeQuery;
+import de.paladinsinn.torg.dcis.application.port.in.UserProfileLogin;
 import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
 import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
@@ -26,8 +29,6 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.security.core.GrantedAuthority;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
@@ -36,7 +37,6 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
 import java.nio.charset.StandardCharsets;
-import java.util.Arrays;
 import java.util.Base64;
 import java.util.List;
 import java.util.Set;
@@ -48,7 +48,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oidcLogin;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
@@ -83,11 +82,15 @@ class OperativeWebIT {
     private HistoryCommand historyCommand;
     @Autowired
     private HistoryPersistencePort historyPersistence;
+    @Autowired
+    private UserProfileLogin profileLogin;
 
     private MockMvc mvc;
     private String alice;
     private String bob;
     private String orga;
+    private String judge;
+    private TestUserProfiles.Users users;
 
     @BeforeEach
     void setUp() {
@@ -96,11 +99,21 @@ class OperativeWebIT {
         alice = "alice" + run;
         bob = "bob" + run;
         orga = "orga" + run;
+        judge = "judge" + run;
+        users = new TestUserProfiles.Users(profileLogin);
     }
 
-    private static RequestPostProcessor login(final String name, final String... roles) {
-        return oidcLogin().idToken(token -> token.subject(name).claim("preferred_username", name))
-                .authorities(Arrays.stream(roles).<GrantedAuthority>map(role -> new SimpleGrantedAuthority("ROLE_" + role)).toList());
+    /** The synthetic user with a stored user profile; ownership follows the id of the profile (ADR-056). */
+    private TestUser user(final String name) {
+        return users.get(name);
+    }
+
+    private RequestPostProcessor login(final String name, final String... roles) {
+        return user(name).login(roles);
+    }
+
+    private OperativeCaller caller(final String name, final String... roles) {
+        return user(name).caller(roles);
     }
 
     private static String uniqueName() {
@@ -108,9 +121,9 @@ class OperativeWebIT {
     }
 
     private Operative persist(final String owner, final String name) {
-        return command.save("delphi-council", query.newOperative("delphi-council", owner).toBuilder().name(name)
-                .occupation("Realm Runner").description("Experienced field operator").build(),
-                new OperativeCaller(owner, Set.of("PLAYER")));
+        return command.save("delphi-council", query.newOperative("delphi-council", user(owner).profileId())
+                .toBuilder().name(name).occupation("Realm Runner").description("Experienced field operator").build(),
+                caller(owner, "PLAYER"));
     }
 
     private Operative persistWithNotes(final String owner, final String name) {
@@ -140,7 +153,7 @@ class OperativeWebIT {
                 .andExpect(content().string(containsString("Realm Runner")))
                 .andExpect(content().string(containsString("Log in")))
                 .andExpect(content().string(containsString("/oauth2/authorization/sso")))
-                .andExpect(content().string(not(containsString("Register New Operator"))))
+                .andExpect(content().string(not(containsString("Register New Operative"))))
                 .andExpect(content().string(not(containsString("secret-notes"))))
                 .andExpect(content().string(not(containsString("name=\"_csrf\""))))
                 .andReturn();
@@ -201,6 +214,8 @@ class OperativeWebIT {
                 .andExpect(content().string(containsString("60 (β - Beta)")))
                 .andExpect(content().string(containsString("Active")))
                 .andExpect(content().string(containsString("Last modified")))
+                // no value is shown as a dash and never as an empty cell
+                .andExpect(content().string(not(containsString("<dd class=\"col-sm-8\"></dd>"))))
                 .andExpect(content().string(not(containsString("secret-notes"))))
                 .andExpect(content().string(not(containsString(alice))))
                 .andExpect(content().string(not(containsString("/edit"))))
@@ -221,7 +236,7 @@ class OperativeWebIT {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("href=\"" + url + "/edit\"")))
                 .andExpect(content().string(containsString(alice)))
-                .andExpect(content().string(containsString("Register New Operator")))
+                .andExpect(content().string(containsString("Register New Operative")))
                 .andExpect(content().string(containsString("Log out")))
                 .andExpect(content().string(containsString("name=\"_csrf\"")))
                 .andExpect(content().string(not(containsString("secret-notes"))));
@@ -239,7 +254,7 @@ class OperativeWebIT {
     void portraitsAreRenderedWithoutReferrer() throws Exception {
         Operative operative = persist(alice, uniqueName());
         command.save("delphi-council", operative.toBuilder().portraitUrl("https://example.org/jane.png").build(),
-                new OperativeCaller(alice, Set.of("PLAYER")));
+                caller(alice, "PLAYER"));
 
         mvc.perform(get(OPERATIVE + operative.getId()))
                 .andExpect(content().string(containsString("src=\"https://example.org/jane.png\"")))
@@ -251,7 +266,7 @@ class OperativeWebIT {
     @Test
     void theLanguageIsSwitchedWithAParameterAndRemembered() throws Exception {
         Operative retired = persist(alice, uniqueName());
-        retired = command.retire("delphi-council", retired.getId(), new OperativeCaller(alice, Set.of("PLAYER")));
+        retired = command.retire("delphi-council", retired.getId(), caller(alice, "PLAYER"));
         String url = OPERATIVE + retired.getId();
 
         mvc.perform(get(url).queryParam("lang", "de"))
@@ -261,7 +276,7 @@ class OperativeWebIT {
                 .andExpect(content().string(containsString("<html lang=\"de\">")))
                 .andExpect(content().string(containsString("Ausgeschieden")))
                 .andExpect(content().string(containsString("Kernerde")))
-                .andExpect(content().string(containsString("Operator-Details")))
+                .andExpect(content().string(containsString("Details des Operativen")))
                 .andExpect(content().string(containsString("Anmelden")));
         mvc.perform(get(url).header("Accept-Language", "fr"))
                 .andExpect(content().string(containsString("Terre Noyau")))
@@ -309,8 +324,24 @@ class OperativeWebIT {
     }
 
     @Test
+    void theCosmIsShownAsBadgeInTheListAndTheDetails() throws Exception {
+        String name = uniqueName();
+        Operative operative = persist(alice, name);
+        String badge = "<span class=\"badge badge-cosm badge-cosm-core-earth\">Core Earth</span>";
+
+        mvc.perform(get(LIST).queryParam("q", name))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(badge)));
+        mvc.perform(get(OPERATIVE + operative.getId()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(badge)));
+    }
+
+    @Test
     void staticResourcesArePublic() throws Exception {
         mvc.perform(get("/themes/dcis/dcis.css")).andExpect(status().isOk());
+        mvc.perform(get("/themes/dcis/icons/cosm_core_earth.webp")).andExpect(status().isOk());
+        mvc.perform(get("/themes/dcis/icons/cosm_tharkold.webp")).andExpect(status().isOk());
         mvc.perform(get("/js/csrf.js")).andExpect(status().isOk());
         mvc.perform(get("/js/dcis.js")).andExpect(status().isOk());
         mvc.perform(get("/webjars/bootstrap/dist/css/bootstrap.min.css")).andExpect(status().isOk());
@@ -362,7 +393,7 @@ class OperativeWebIT {
                 .andExpect(redirectedUrlPattern(OPERATIVE + "*")).andReturn().getResponse();
 
         Operative saved = query.findById("delphi-council", UUID.fromString(idOf(response))).orElseThrow();
-        assertThat(saved.getNameSpace()).isEqualTo(alice);
+        assertThat(saved.getOwner()).isEqualTo(user(alice).profileId());
         assertThat(saved.getCosm()).isEqualTo("tharkold");
         assertThat(saved.getXp()).isZero();
         assertThat(saved.getNotes()).isNull();
@@ -522,7 +553,8 @@ class OperativeWebIT {
         mvc.perform(get(OPERATIVE + pseudonymized.getId()).with(login(orga, "ORGA")))
                 .andExpect(content().string(containsString("pseudonym-" + pseudonymized.getId().toString()
                         .replace("-", ""))))
-                .andExpect(content().string(containsString("torganized-play")));
+                .andExpect(content().string(containsString("Organisation")))
+                .andExpect(content().string(not(containsString(alice))));
     }
 
     @Test
@@ -542,8 +574,8 @@ class OperativeWebIT {
     // ---- faction (tenant) of the session and of the operative, ADR-043 ----
 
     private Operative persistIn(final String faction, final String owner, final String name) {
-        return command.save(faction, query.newOperative(faction, owner).toBuilder().name(name).build(),
-                new OperativeCaller(owner, Set.of("PLAYER")));
+        return command.save(faction, query.newOperative(faction, user(owner).profileId()).toBuilder().name(name)
+                .build(), caller(owner, "PLAYER"));
     }
 
     private static String nameOf(final String prefix, final String faction) {
@@ -756,7 +788,7 @@ class OperativeWebIT {
     @Test
     void anonymousVisitorsSeeRetiredOperativesOnlyWhenTheyAskForThem() throws Exception {
         Operative retired = command.retire(HOME, persist(alice, uniqueName()).getId(),
-                new OperativeCaller(alice, Set.of("PLAYER")));
+                caller(alice, "PLAYER"));
 
         // retired operatives are the exception of ADR-041: every caller may ask for them, nobody gets 403
         mvc.perform(get(LIST).queryParam("q", retired.getName()))
@@ -779,6 +811,12 @@ class OperativeWebIT {
         select = select.substring(0, select.indexOf("</select>"));
         return java.util.regex.Pattern.compile("<option value=\"([a-z]+)\"").matcher(select).results()
                 .map(match -> match.group(1)).toList();
+    }
+
+    private static final String CREATOR_NONE = creatorCell("\u2014");
+
+    private static String creatorCell(final String creator) {
+        return "<td class=\"dcis-col-creator\" data-label=\"Creator\" title=\"" + creator + "\">" + creator + "</td>";
     }
 
     private String historyUrl(final Operative operative) {
@@ -817,7 +855,7 @@ class OperativeWebIT {
         mvc.perform(get(historyUrl(operative)))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Synthetic correction")))
-                .andExpect(content().string(containsString("<td>\u2014</td>")))
+                .andExpect(content().string(containsString(CREATOR_NONE)))
                 .andExpect(content().string(not(containsString("<html"))));
     }
 
@@ -826,8 +864,8 @@ class OperativeWebIT {
         Operative operative = persist(alice, uniqueName());
         String handler = "handler" + alice.substring(5);
         HistoryOwner owner = HistoryOwner.of(operative);
-        historyCommand.add(owner, HistoryType.SECRET, "secret ruling", new OperativeCaller("judge", Set.of("JUDGE")));
-        historyCommand.add(owner, HistoryType.PUBLIC, "public note", new OperativeCaller(handler, Set.of("HANDLER")));
+        historyCommand.add(owner, HistoryType.SECRET, "secret ruling", caller(judge, "JUDGE"));
+        historyCommand.add(owner, HistoryType.PUBLIC, "public note", caller(handler, "HANDLER"));
 
         String anonymous = mvc.perform(get(historyUrl(operative))).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
@@ -835,15 +873,15 @@ class OperativeWebIT {
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
 
         assertThat(anonymous).contains("public note").doesNotContain("secret ruling").doesNotContain(handler)
-                .doesNotContain(alice).contains("<td>\u2014</td>")
+                .doesNotContain(alice).contains(CREATOR_NONE)
                 .doesNotContain("dcis-history-deleted").doesNotContain("Add history entry");
-        assertThat(privileged).contains("public note", "secret ruling", handler, "judge", alice,
+        assertThat(privileged).contains("public note", "secret ruling", handler, judge, alice,
                 "dcis-history-deleted", "Add history entry");
         assertThat(addOptions(privileged)).containsExactly("private", "secret");
         assertThat(anonymous).isNotEqualTo(privileged);
         String ownHandler = mvc.perform(get(historyUrl(operative)).with(login(handler, "HANDLER")))
                 .andReturn().getResponse().getContentAsString();
-        assertThat(ownHandler).contains("<td>" + handler + "</td>").doesNotContain(alice);
+        assertThat(ownHandler).contains(creatorCell(handler)).doesNotContain(alice);
         assertThat(addOptions(ownHandler)).containsExactly("public", "private");
         mvc.perform(get(historyUrl(operative)).with(login(orga, "ORGA")).queryParam("type", "secret"))
                 .andExpect(content().string(containsString("secret ruling")))
@@ -856,11 +894,12 @@ class OperativeWebIT {
     void theFragmentPagesAndHidesDeletedEntries() throws Exception {
         Operative operative = persist(alice, uniqueName());
         HistoryOwner owner = HistoryOwner.of(operative);
-        OperativeCaller judge = new OperativeCaller("judge", Set.of("JUDGE"));
+        OperativeCaller judgeCaller = caller(judge, "JUDGE");
         for (int i = 0; i < 10; i++) {
-            historyCommand.add(owner, HistoryType.PUBLIC, "entry-" + i, judge);
+            historyCommand.add(owner, HistoryType.PUBLIC, "entry-" + i, judgeCaller);
         }
-        historyPersistence.append(HistoryEntry.of(HistoryOwnerType.OPERATIVE, operative.getId(), "judge",
+        historyPersistence.append(HistoryEntry.of(HistoryOwnerType.OPERATIVE, operative.getId(),
+                user(judge).profileId(),
                 HistoryType.PUBLIC, "deleted-entry", java.time.Clock.systemUTC()).toBuilder()
                 .deleted(java.time.OffsetDateTime.now()).build());
 
@@ -888,15 +927,15 @@ class OperativeWebIT {
     void allowedRolesAddEntriesInTheFragment() throws Exception {
         Operative operative = persist(alice, uniqueName());
 
-        mvc.perform(post(historyUrl(operative)).with(login("judge", "JUDGE")).with(csrf())
+        mvc.perform(post(historyUrl(operative)).with(login(judge, "JUDGE")).with(csrf())
                         .param("type", "secret").param("data", "Synthetic ruling"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Synthetic ruling")))
                 .andExpect(content().string(containsString("id=\"dcis-history\"")));
-        mvc.perform(post(historyUrl(operative)).with(login("judge", "JUDGE")).with(csrf()).param("type", "public"))
+        mvc.perform(post(historyUrl(operative)).with(login(judge, "JUDGE")).with(csrf()).param("type", "public"))
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(content().string(containsString("Data is required.")));
-        mvc.perform(post(historyUrl(operative)).with(login("judge", "JUDGE")).with(csrf()).header("HX-Request", "true")
+        mvc.perform(post(historyUrl(operative)).with(login(judge, "JUDGE")).with(csrf()).header("HX-Request", "true")
                         .param("type", "public").param("data", " "))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Data is required.")));
@@ -905,7 +944,7 @@ class OperativeWebIT {
                 .andExpect(status().isForbidden());
         mvc.perform(post(historyUrl(operative)).with(csrf()).param("type", "public").param("data", "Anonymous"))
                 .andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/oauth2/authorization/sso"));
-        mvc.perform(post(historyUrl(operative)).with(login("judge", "JUDGE")).param("type", "public")
+        mvc.perform(post(historyUrl(operative)).with(login(judge, "JUDGE")).param("type", "public")
                 .param("data", "No token")).andExpect(status().isForbidden());
     }
 }

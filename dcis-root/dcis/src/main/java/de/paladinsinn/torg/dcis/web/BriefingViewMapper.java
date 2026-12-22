@@ -1,0 +1,580 @@
+/*
+ * Copyright (c) 2026 Roland T. Lichti
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+package de.paladinsinn.torg.dcis.web;
+
+import de.paladinsinn.torg.core.i18n.MessageLocalizer;
+import de.paladinsinn.torg.dcis.application.port.Page;
+import de.paladinsinn.torg.dcis.application.port.in.Activity;
+import de.paladinsinn.torg.dcis.application.port.in.BriefingVisibility;
+import de.paladinsinn.torg.dcis.application.port.in.DeletedEntries;
+import de.paladinsinn.torg.dcis.application.port.in.HistoryAction;
+import de.paladinsinn.torg.dcis.application.port.in.HistoryQuery;
+import de.paladinsinn.torg.dcis.application.port.in.MissionVisibility;
+import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
+import de.paladinsinn.torg.dcis.application.port.in.ParticipantTile;
+import de.paladinsinn.torg.dcis.application.port.in.ProfileName;
+import de.paladinsinn.torg.dcis.application.port.in.RegistrationView;
+import de.paladinsinn.torg.dcis.domain.model.Briefing;
+import de.paladinsinn.torg.dcis.domain.model.Debrief;
+import de.paladinsinn.torg.dcis.domain.model.DebriefSuccess;
+import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
+import de.paladinsinn.torg.dcis.domain.model.Mission;
+import de.paladinsinn.torg.dcis.domain.model.Operative;
+import de.paladinsinn.torg.dcis.domain.model.OperativeDebrief;
+import de.paladinsinn.torg.dcis.domain.model.ParticipationStatus;
+import de.paladinsinn.torg.dcis.support.Factions;
+import de.paladinsinn.torg.dcis.web.model.ActivityListView;
+import de.paladinsinn.torg.dcis.web.model.BriefingDetailView;
+import de.paladinsinn.torg.dcis.web.model.BriefingFormInput;
+import de.paladinsinn.torg.dcis.web.model.BriefingFormView;
+import de.paladinsinn.torg.dcis.web.model.BriefingListView;
+import de.paladinsinn.torg.dcis.web.model.BriefingTileView;
+import de.paladinsinn.torg.dcis.web.model.CalendarView;
+import de.paladinsinn.torg.dcis.web.model.CommanderView;
+import de.paladinsinn.torg.dcis.web.model.DebriefDetailView;
+import de.paladinsinn.torg.dcis.web.model.DebriefFormInput;
+import de.paladinsinn.torg.dcis.web.model.DebriefFormView;
+import de.paladinsinn.torg.dcis.web.model.DebriefListView;
+import de.paladinsinn.torg.dcis.web.model.Frame;
+import de.paladinsinn.torg.dcis.web.model.Link;
+import de.paladinsinn.torg.dcis.web.model.MissionDetailView;
+import de.paladinsinn.torg.dcis.web.model.MissionFormInput;
+import de.paladinsinn.torg.dcis.web.model.MissionFormView;
+import de.paladinsinn.torg.dcis.web.model.MissionListView;
+import de.paladinsinn.torg.dcis.web.model.Option;
+import de.paladinsinn.torg.dcis.web.model.Paging;
+import de.paladinsinn.torg.dcis.web.model.ParticipantView;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+import org.springframework.web.util.UriComponentsBuilder;
+
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.time.ZoneId;
+import java.time.format.TextStyle;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.IntFunction;
+import java.util.function.UnaryOperator;
+import java.util.stream.Collectors;
+
+/**
+ * Builds the view models of the pages of missions, briefings, debriefs, and the activities of operatives and
+ * commanders. Every visible text is translated here or in the templates; slugs and enum values are never shown raw.
+ */
+@Component
+@RequiredArgsConstructor
+public class BriefingViewMapper {
+    /** Entries per list page. */
+    public static final int PAGE_SIZE = 12;
+    private static final int DAYS_PER_WEEK = 7;
+
+    private static final String CHOOSE = "";
+
+    private final MessageLocalizer t;
+    private final Factions factions;
+    private final HistoryQuery history;
+    private final FormDates dates;
+    private final TileViewMapper tiles;
+
+    // ---- shared ----
+
+    /**
+     * @param page  the found page (zero based).
+     * @param urlOf the URL of a page, starting at 1.
+     * @return the paging.
+     */
+    public Paging paging(final Page<?> page, final IntFunction<String> urlOf) {
+        int pages = Math.max(page.totalPages(), 1);
+        int current = page.page() + 1;
+        return new Paging(current, pages, page.totalElements(),
+                current > 1 ? urlOf.apply(current - 1) : null,
+                current < pages ? urlOf.apply(current + 1) : null);
+    }
+
+    /**
+     * @param path    the path including the context path.
+     * @param deleted whether deleted entries are listed.
+     * @param extra   further query parameters, a {@code null} value is skipped.
+     * @param page    the page, starting at 1.
+     * @return the URL of the page of a list.
+     */
+    public static String pageUrl(final String path, final boolean deleted, final Map<String, String> extra,
+                                 final int page) {
+        UriComponentsBuilder builder = UriComponentsBuilder.fromPath(path);
+        extra.forEach((key, value) -> {
+            if (value != null) {
+                builder.queryParam(key, "{" + key + "}");
+            }
+        });
+        if (deleted) {
+            builder.queryParam("includeDeleted", true);
+        }
+        builder.queryParam("page", page);
+        Map<String, String> values = new LinkedHashMap<>(extra);
+        values.values().removeIf(java.util.Objects::isNull);
+        return builder.encode().buildAndExpand(values).toUriString();
+    }
+
+    private String factionNames(final Set<String> slugs) {
+        UnaryOperator<String> label = factions.labels(t);
+        return slugs.stream().sorted().map(label).collect(Collectors.joining(", "));
+    }
+
+    private List<Option> factionOptions(final Set<String> selected) {
+        UnaryOperator<String> label = factions.labels(t);
+        return factions.all().stream()
+                .map(slug -> new Option(slug, label.apply(slug), selected.contains(slug)))
+                .toList();
+    }
+
+    private List<Option> successOptions(final String selected) {
+        List<Option> result = new ArrayList<>();
+        result.add(new Option(CHOOSE, t.text("form.choose"), selected == null || selected.isEmpty()));
+        for (DebriefSuccess success : DebriefSuccess.values()) {
+            String slug = success.name().toLowerCase(Locale.ROOT);
+            result.add(new Option(slug, t.label("success", slug), slug.equals(selected)));
+        }
+        return result;
+    }
+
+    private String successLabel(final DebriefSuccess success) {
+        return success == null ? null : t.label("success", success.name().toLowerCase(Locale.ROOT));
+    }
+
+    private String defaultHistory(final HistoryOwnerType type, final boolean create) {
+        return history.defaultText(type, create ? HistoryAction.CREATED : HistoryAction.MODIFIED);
+    }
+
+    // ---- missions ----
+
+    /**
+     * @param frame  the layout data.
+     * @param text   the text searched in the name.
+     * @param deleted whether deleted missions are listed.
+     * @param page   the found missions (zero based page).
+     * @param caller the reader.
+     * @return the list page.
+     */
+    public MissionListView missionList(final Frame frame, final String text, final boolean deleted,
+                                       final Page<Mission> page, final OperativeCaller caller) {
+        List<MissionListView.Row> rows = page.content().stream()
+                .map(mission -> new MissionListView.Row(frame.missionUrl(mission.getId()), mission.getName(),
+                        t.date(mission.getStart()), mission.isPublished(), factionNames(mission.getFactions()),
+                        mission.isDeleted()))
+                .toList();
+        Map<String, String> extra = new LinkedHashMap<>();
+        extra.put("q", text);
+        return new MissionListView(frame, text, deleted, DeletedEntries.mayInclude(caller),
+                MissionVisibility.canCreate(caller), rows,
+                paging(page, number -> pageUrl(frame.url(Frame.MISSIONS), deleted, extra, number)));
+    }
+
+    /**
+     * @param frame       the layout data.
+     * @param mission     the mission.
+     * @param caller      the reader.
+     * @param briefings   the briefings of the mission.
+     * @param operatives  the confirmed operatives of the mission.
+     * @param commanders  the commanders of the mission.
+     * @param errors      the localised errors of the last action.
+     * @return the detail page.
+     */
+    public MissionDetailView missionDetail(final Frame frame, final Mission mission, final OperativeCaller caller,
+                                           final List<BriefingTileView> briefings,
+                                           final List<ParticipantView> operatives, final List<Link> commanders,
+                                           final List<String> errors) {
+        boolean assign = MissionVisibility.canAssignFactions(caller) && !mission.isDeleted();
+        UnaryOperator<String> label = factions.labels(t);
+        List<Option> assignable = assign
+                ? factions.all().stream().filter(slug -> !mission.isAssignedTo(slug))
+                .map(slug -> new Option(slug, label.apply(slug), false)).toList()
+                : List.of();
+        String drive = mission.getDriveThruUrl();
+        return new MissionDetailView(frame, mission.getId().toString(), mission.getName(), mission.getDescription(),
+                t.date(mission.getStart()), t.date(mission.getEnd()),
+                mission.getPeriod() == null ? null : mission.getPeriod().toString(), mission.isPublished(),
+                drive != null && drive.startsWith("https://") ? drive : null, mission.getSuccessCriteria(),
+                mission.getGoodSuccessCriteria(), mission.getOutstandingSuccessCriteria(),
+                factionNames(mission.getFactions()), mission.isDeleted(),
+                MissionVisibility.canManage(caller), assign,
+                BriefingVisibility.canCreate(caller) && !mission.isDeleted() && !mission.getFactions().isEmpty(),
+                !caller.isAnonymous(), briefings, operatives, commanders, assignable, errors);
+    }
+
+    /**
+     * @param frame   the layout data.
+     * @param mission the mission to edit, or the draft of a new mission.
+     * @param create  whether a mission is created.
+     * @param input   the submitted values to show again; {@code null} to show the stored ones.
+     * @param caller  the user.
+     * @param errors  the localised errors.
+     * @return the create or edit form.
+     */
+    public MissionFormView missionForm(final Frame frame, final Mission mission, final boolean create,
+                                       final MissionFormInput input, final OperativeCaller caller,
+                                       final List<String> errors) {
+        MissionFormInput values = input != null ? input : stored(mission);
+        Set<String> chosen = values.factions() == null ? Set.of() : Set.copyOf(values.factions());
+        String base = create ? frame.url(Frame.MISSIONS) : frame.missionUrl(mission.getId());
+        return new MissionFormView(frame, create, create ? frame.url(Frame.MISSIONS + "/new") : base + "/edit",
+                base, create ? null : mission.getId().toString(), values.version(), values.name(),
+                values.description(), values.start(), values.period(), Boolean.TRUE.equals(values.published()),
+                values.driveThruUrl(),
+                values.successCriteria(), values.goodSuccessCriteria(), values.outstandingSuccessCriteria(),
+                MissionVisibility.canAssignFactions(caller), factionOptions(chosen),
+                input != null ? input.historyEntry() : defaultHistory(HistoryOwnerType.MISSION, create),
+                create ? null : base + "/history", errors);
+    }
+
+    private MissionFormInput stored(final Mission mission) {
+        return new MissionFormInput(mission.getName(), mission.getDescription(), dates.format(mission.getStart()),
+                mission.getPeriod() == null ? null : mission.getPeriod().toString(), mission.isPublished(),
+                mission.getDriveThruUrl(), mission.getSuccessCriteria(), mission.getGoodSuccessCriteria(),
+                mission.getOutstandingSuccessCriteria(), List.copyOf(mission.getFactions()), null,
+                mission.getVersion());
+    }
+
+    // ---- briefings ----
+
+    /**
+     * @param frame   the layout data.
+     * @param mine    whether only the briefings of the reader as commander are listed.
+     * @param deleted whether deleted briefings are listed.
+     * @param caller  the reader.
+     * @param page    the found briefings (zero based page).
+     * @param missionNames the names of the missions by id; missing ones are shown as not visible.
+     * @return the list page.
+     */
+    public BriefingListView briefingList(final Frame frame, final boolean mine, final boolean deleted,
+                                         final OperativeCaller caller, final Page<Briefing> page,
+                                         final Map<UUID, String> missionNames) {
+        Map<String, String> extra = new LinkedHashMap<>();
+        extra.put("mine", mine ? "true" : null);
+        return new BriefingListView(frame, mine, deleted, !caller.isAnonymous(), MissionVisibility.canManage(caller),
+                BriefingVisibility.canCreate(caller),
+                briefingTiles(frame, page.content(), missionNames),
+                page.content().stream()
+                        .filter(briefing -> briefing.isDeleted() && BriefingVisibility.canEdit(briefing, caller))
+                        .map(briefing -> frame.briefingUrl(briefing.getId()))
+                        .collect(Collectors.toUnmodifiableSet()),
+                paging(page, number -> pageUrl(frame.url(Frame.BRIEFINGS), deleted, extra, number)));
+    }
+
+    /**
+     * @param frame        the layout data.
+     * @param briefings    the briefings.
+     * @param missionNames the names of the missions by id.
+     * @return the tiles, in the order of the briefings.
+     */
+    public List<BriefingTileView> briefingTiles(final Frame frame, final List<Briefing> briefings,
+                                                final Map<UUID, String> missionNames) {
+        return briefings.stream()
+                .map(briefing -> tiles.briefing(frame, briefing, missionNames.get(briefing.getMission())))
+                .toList();
+    }
+
+    /**
+     * @param frame       the layout data.
+     * @param briefing    the briefing.
+     * @param missionName the name of the mission; {@code null} if the reader may not see it.
+     * @param team        the participants.
+     * @param mine        the operatives of the reader, active ones only.
+     * @param debrief     the debrief the reader may see.
+     * @param caller      the reader.
+     * @param errors      the localised errors of the last action.
+     * @return the detail page.
+     */
+    public BriefingDetailView briefingDetail(final Frame frame, final Briefing briefing, final String missionName,
+                                             final List<ParticipantTile> team, final List<Operative> mine,
+                                             final Optional<Debrief> debrief, final OperativeCaller caller,
+                                             final List<String> errors) {
+        boolean editor = BriefingVisibility.canEdit(briefing, caller);
+        boolean active = !briefing.isDeleted();
+        Set<UUID> mineIds = mine.stream().map(Operative::getId).collect(Collectors.toSet());
+        List<BriefingDetailView.TeamMember> members = team.stream()
+                .sorted(Comparator.comparing(ParticipantTile::name))
+                .map(tile -> {
+                    boolean declined = tile.status() == ParticipationStatus.DECLINED;
+                    boolean own = mineIds.contains(tile.operative());
+                    return new BriefingDetailView.TeamMember(tiles.participant(frame, tile),
+                            tile.operative().toString(),
+                            active && tile.status() != ParticipationStatus.CONFIRMED
+                                    && BriefingVisibility.canConfirm(briefing, tile.crossFaction(), caller),
+                            tile.crossFaction(),
+                            active && editor && !declined,
+                            active && (editor || own) && !(declined && !editor));
+                }).toList();
+        Set<UUID> registered = team.stream().map(ParticipantTile::operative).collect(Collectors.toSet());
+        List<Option> options = !active ? List.<Option>of() : mine.stream()
+                .filter(operative -> !operative.isRetired() && !registered.contains(operative.getId()))
+                .map(operative -> new Option(operative.getId().toString(), operative.getName(), false))
+                .toList();
+        UUID commander = briefing.getCommander();
+        return new BriefingDetailView(frame, briefing.getId().toString(),
+                missionName == null ? t.text("briefing.mission.unknown") : missionName,
+                missionName == null ? null : frame.missionUrl(briefing.getMission()),
+                factionLabel(briefing.getFaction()), t.date(briefing.getDate()), briefing.getLocation(),
+                commanderLabel(t, commander, briefing.getCommanderName()),
+                commander == null ? null : frame.commanderUrl(commander),
+                briefing.isDeleted(), editor, members, options,
+                debrief.map(found -> new BriefingDetailView.DebriefSummary(frame.debriefUrl(found.getId()),
+                        successLabel(found.getSuccess()), found.isDeleted())).orElse(null),
+                active && editor && debrief.isEmpty(), false, errors);
+    }
+
+    /**
+     * The narrow view of a handler who may register an operative, but may not read the briefing.
+     *
+     * @param frame        the layout data.
+     * @param registration the narrow view of the briefing.
+     * @param myOperatives the operatives of the reader that can be registered.
+     * @param errors       the localised errors of the last action.
+     * @return the detail page without team, debrief, and history.
+     */
+    public BriefingDetailView briefingRegistration(final Frame frame, final RegistrationView registration,
+                                                   final List<Operative> myOperatives, final List<String> errors) {
+        ProfileName commander = registration.commander();
+        return new BriefingDetailView(frame, registration.id().toString(), registration.name(), null,
+                factionLabel(registration.faction()), t.date(registration.date()), registration.location(),
+                commander == null ? null : commanderLabel(t, commander.id(), commander.name()),
+                commander == null ? null : frame.commanderUrl(commander.id()),
+                false, false, List.of(),
+                myOperatives.stream().map(operative -> new Option(operative.getId().toString(), operative.getName(),
+                        false)).toList(),
+                null, false, true, errors);
+    }
+
+    /**
+     * @param frame    the layout data.
+     * @param briefing the briefing to edit; {@code null} when creating.
+     * @param input    the submitted values to show again; {@code null} to show the stored ones.
+     * @param missions the missions to choose from when creating, the chosen one marked.
+     * @param missionName the name of the mission when editing.
+     * @param errors   the localised errors.
+     * @return the create or edit form.
+     */
+    public BriefingFormView briefingForm(final Frame frame, final Briefing briefing, final BriefingFormInput input,
+                                         final List<Option> missions, final String missionName,
+                                         final List<String> errors) {
+        boolean create = briefing == null;
+        BriefingFormInput values = input != null ? input : stored(briefing, frame.faction());
+        String base = create ? frame.url(Frame.BRIEFINGS) : frame.briefingUrl(briefing.getId());
+        return new BriefingFormView(frame, create, create ? base + "/new" : base + "/edit", base,
+                create ? null : briefing.getId().toString(), values.version(), missions,
+                missionName == null ? t.text("briefing.mission.unknown") : missionName,
+                factionOptions(values.faction() == null ? Set.of() : Set.of(values.faction())),
+                values.date(), values.location(),
+                input != null ? input.historyEntry() : defaultHistory(HistoryOwnerType.BRIEFING, create),
+                create ? null : base + "/history", errors);
+    }
+
+    private BriefingFormInput stored(final Briefing briefing, final String defaultFaction) {
+        if (briefing == null) {
+            return new BriefingFormInput(null, defaultFaction, null, null, null, null);
+        }
+        return new BriefingFormInput(briefing.getMission().toString(), briefing.getFaction(),
+                dates.format(briefing.getDate()), briefing.getLocation(), null, briefing.getVersion());
+    }
+
+    /**
+     * @param frame        the layout data.
+     * @param month        the shown month.
+     * @param today        today.
+     * @param briefings    the briefings of the month.
+     * @param missionNames the names of the missions by id.
+     * @return the calendar of the month, Monday first.
+     */
+    public CalendarView calendar(final Frame frame, final YearMonth month, final LocalDate today,
+                                 final List<Briefing> briefings, final Map<UUID, String> missionNames) {
+        ZoneId zone = dates.zone();
+        Map<LocalDate, List<Link>> byDay = new LinkedHashMap<>();
+        briefings.stream().sorted(Comparator.comparing(Briefing::getDate)).forEach(briefing ->
+                byDay.computeIfAbsent(briefing.getDate().atZoneSameInstant(zone).toLocalDate(),
+                        day -> new ArrayList<>()).add(new Link(frame.briefingUrl(briefing.getId()),
+                        missionNames.getOrDefault(briefing.getMission(), t.text("briefing.mission.unknown"))
+                                + (briefing.isDeleted() ? " (" + t.text("activity.deleted") + ")" : ""))));
+        LocalDate first = month.atDay(1);
+        LocalDate day = first.minusDays(first.getDayOfWeek().getValue() - 1L);
+        List<CalendarView.Week> weeks = new ArrayList<>();
+        while (!day.isAfter(month.atEndOfMonth())) {
+            List<CalendarView.Day> days = new ArrayList<>();
+            for (int i = 0; i < DAYS_PER_WEEK; i++) {
+                days.add(new CalendarView.Day(day.getDayOfMonth(), !YearMonth.from(day).equals(month),
+                        day.equals(today), byDay.getOrDefault(day, List.of())));
+                day = day.plusDays(1);
+            }
+            weeks.add(new CalendarView.Week(days));
+        }
+        String base = frame.url(Frame.BRIEFINGS + "/calendar");
+        List<String> weekdays = new ArrayList<>();
+        for (DayOfWeek weekday : DayOfWeek.values()) {
+            weekdays.add(weekday.getDisplayName(TextStyle.SHORT, t.locale()));
+        }
+        return new CalendarView(frame,
+                month.getMonth().getDisplayName(TextStyle.FULL_STANDALONE, t.locale()) + " " + month.getYear(),
+                base + "?month=" + month.minusMonths(1), base + "?month=" + month.plusMonths(1),
+                base + "?month=" + YearMonth.from(today), weekdays, weeks);
+    }
+
+    // ---- debriefs ----
+
+    /**
+     * @param frame        the layout data.
+     * @param deleted      whether deleted debriefs are listed.
+     * @param caller       the reader.
+     * @param page         the found debriefs (zero based page).
+     * @param briefings    the briefings of the debriefs by id.
+     * @param missionNames the names of the missions by id.
+     * @return the list page.
+     */
+    public DebriefListView debriefList(final Frame frame, final boolean deleted, final OperativeCaller caller,
+                                       final Page<Debrief> page, final Map<UUID, Briefing> briefings,
+                                       final Map<UUID, String> missionNames) {
+        List<DebriefListView.Row> rows = page.content().stream().map(debrief -> {
+            Briefing briefing = briefings.get(debrief.getBriefing());
+            return new DebriefListView.Row(frame.debriefUrl(debrief.getId()),
+                    briefing == null ? t.text("briefing.mission.unknown")
+                            : missionNames.getOrDefault(briefing.getMission(), t.text("briefing.mission.unknown")),
+                    briefing == null ? "" : t.date(briefing.getDate()), successLabel(debrief.getSuccess()),
+                    debrief.isDeleted(),
+                    debrief.isDeleted() && (MissionVisibility.canManage(caller)
+                            || briefing != null && briefing.isCommandedBy(caller.profileId())));
+        }).toList();
+        return new DebriefListView(frame, deleted, !caller.isAnonymous(), rows,
+                paging(page, number -> pageUrl(frame.url(Frame.DEBRIEFS), deleted, Map.of(), number)));
+    }
+
+    /**
+     * @param frame       the layout data.
+     * @param debrief     the debrief.
+     * @param briefing    the briefing of the debrief.
+     * @param missionName the name of the mission of the briefing.
+     * @param operatives  the operatives of the debrief by id.
+     * @param caller      the reader.
+     * @param errors      the localised errors of the last action.
+     * @return the detail page.
+     */
+    public DebriefDetailView debriefDetail(final Frame frame, final Debrief debrief, final Briefing briefing,
+                                           final String missionName, final Map<UUID, Operative> operatives,
+                                           final OperativeCaller caller, final List<String> errors) {
+        List<DebriefDetailView.Entry> entries = debrief.getTeam().stream()
+                .map(entry -> entry(frame, entry, operatives.get(entry.getOperative())))
+                .sorted(Comparator.comparing(DebriefDetailView.Entry::operative))
+                .toList();
+        return new DebriefDetailView(frame, debrief.getId().toString(), frame.briefingUrl(briefing.getId()),
+                briefingName(briefing, missionName), successLabel(debrief.getSuccess()), debrief.getDescription(),
+                debrief.isDeleted(), entries, BriefingVisibility.canEdit(briefing, caller), errors);
+    }
+
+    private DebriefDetailView.Entry entry(final Frame frame, final OperativeDebrief entry, final Operative who) {
+        return new DebriefDetailView.Entry(who == null ? entry.getOperative().toString() : who.getName(),
+                frame.url(Frame.OPERATIVES + "/" + entry.getOperative()), successLabel(entry.getSuccess()),
+                entry.getDescription());
+    }
+
+    private String briefingName(final Briefing briefing, final String missionName) {
+        return (missionName == null ? t.text("briefing.mission.unknown") : missionName) + ", "
+                + t.date(briefing.getDate());
+    }
+
+    /**
+     * @param frame       the layout data.
+     * @param briefing    the briefing of the debrief.
+     * @param missionName the name of the mission of the briefing.
+     * @param debrief     the debrief to edit; {@code null} when creating.
+     * @param input       the submitted values to show again; {@code null} to show the stored ones.
+     * @param team        the confirmed participants, who get a debrief each.
+     * @param errors      the localised errors.
+     * @return the create or edit form.
+     */
+    public DebriefFormView debriefForm(final Frame frame, final Briefing briefing, final String missionName,
+                                       final Debrief debrief, final DebriefFormInput input,
+                                       final List<ParticipantTile> team, final List<String> errors) {
+        boolean create = debrief == null;
+        String success = input != null ? input.success()
+                : (create || debrief.getSuccess() == null ? null : debrief.getSuccess().name().toLowerCase(Locale.ROOT));
+        String description = input != null ? input.description() : (create ? null : debrief.getDescription());
+        List<DebriefFormView.Member> members = team.stream()
+                .sorted(Comparator.comparing(ParticipantTile::name))
+                .map(tile -> {
+                    String id = tile.operative().toString();
+                    Optional<OperativeDebrief> stored = create ? Optional.empty() : debrief.of(tile.operative());
+                    String memberSuccess = input != null ? input.memberSuccess().get(id)
+                            : stored.map(entry -> entry.getSuccess() == null ? null
+                            : entry.getSuccess().name().toLowerCase(Locale.ROOT)).orElse(null);
+                    String memberDescription = input != null ? input.memberDescription().get(id)
+                            : stored.map(OperativeDebrief::getDescription).orElse(null);
+                    return new DebriefFormView.Member(id, tile.name(), successOptions(memberSuccess),
+                            memberDescription);
+                }).toList();
+        String base = create ? frame.briefingUrl(briefing.getId()) + "/debrief" : frame.debriefUrl(debrief.getId());
+        return new DebriefFormView(frame, create, create ? base + "/new" : base + "/edit",
+                create ? frame.briefingUrl(briefing.getId()) : base, create ? null : debrief.getVersion(),
+                briefingName(briefing, missionName), success, successOptions(success), description, members,
+                input != null ? input.historyEntry() : defaultHistory(HistoryOwnerType.DEBRIEF, create),
+                create ? null : base + "/history", errors);
+    }
+
+    // ---- activities ----
+
+    /**
+     * @param frame   the layout data.
+     * @param url     the URL of the list including the context path, target of the paging.
+     * @param page    the found activities (zero based page).
+     * @param deleted whether deleted activities are listed.
+     * @param mayIncludeDeleted whether the reader may list and restore deleted activities.
+     * @return the list of tiles of briefings and reports.
+     */
+    public ActivityListView activities(final Frame frame, final String url, final Page<Activity> page,
+                                       final boolean deleted, final boolean mayIncludeDeleted) {
+        return new ActivityListView(url, t, page.content().stream().map(entry -> tiles.activity(frame, entry)).toList(),
+                deleted, mayIncludeDeleted, frame.csrf(),
+                paging(page, number -> pageUrl(url, deleted, Map.of(), number)));
+    }
+
+    /**
+     * The commander as the pages show it (ADR-056): the name of the user profile, or a dash if the name is unknown,
+     * for example of a deactivated profile. A briefing or report of the organisation, or one whose commander the
+     * reader may not see, shows no commander.
+     *
+     * @param t         the localizer.
+     * @param commander the id of the user profile of the commander; {@code null} if none is shown.
+     * @param name      the name of the user profile; {@code null} if unknown.
+     * @return the text of the commander; {@code null} if none is shown.
+     */
+    static String commanderLabel(final MessageLocalizer t, final UUID commander, final String name) {
+        if (commander == null) {
+            return null;
+        }
+        return name == null ? t.text("operative.none") : name;
+    }
+
+    /**
+     * @param frame      the layout data.
+     * @param id         the id of the user profile of the commander.
+     * @param name       the name of the user profile of the commander.
+     * @param caller     the reader.
+     * @param activities the briefings and reports of the commander.
+     * @return the commander page.
+     */
+    public CommanderView commander(final Frame frame, final UUID id, final String name, final OperativeCaller caller,
+                                   final ActivityListView activities) {
+        return new CommanderView(frame, name, caller.owns(id), activities);
+    }
+
+    private String factionLabel(final String slug) {
+        return factions.labels(t).apply(slug);
+    }
+}

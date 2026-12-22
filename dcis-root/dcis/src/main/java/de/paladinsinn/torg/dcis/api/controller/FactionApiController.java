@@ -94,7 +94,7 @@ public class FactionApiController {
     }
 
     /**
-     * @param body           slug, name, description, and the text of the history entry of the new faction.
+     * @param body           slug, name, description, cosm, system name, and the text of the history entry of the new faction.
      * @param authentication the caller.
      * @return the created faction with its location {@code /api/faction/<slug>}.
      */
@@ -109,10 +109,10 @@ public class FactionApiController {
     }
 
     /**
-     * Changes name and description; a slug in the body is ignored.
+     * Changes name, description, and system name; a slug or cosm in the body is ignored.
      *
      * @param id             the id of the faction.
-     * @param body           the new name, description, and the text of the history entry.
+     * @param body           the new name, description, system name, and the text of the history entry.
      * @param authentication the caller.
      * @return the changed faction.
      */
@@ -121,15 +121,15 @@ public class FactionApiController {
             @PathVariable final UUID id,
             @RequestBody final FactionWriteDto body,
             final Authentication authentication) {
-        return mapper.toDetail(command.update(id, body.name(), body.description(), body.historyEntry(),
+        return mapper.toDetail(command.update(id, body.name(), body.description(), body.systemName(), body.historyEntry(),
                 callers.from(authentication)), t);
     }
 
     /**
-     * Changes name and description; a slug in the body is ignored.
+     * Changes name, description, and system name; a slug or cosm in the body is ignored.
      *
      * @param slug           the slug of the faction.
-     * @param body           the new name, description, and the text of the history entry.
+     * @param body           the new name, description, system name, and the text of the history entry.
      * @param authentication the caller.
      * @return the changed faction.
      */
@@ -138,7 +138,7 @@ public class FactionApiController {
             @PathVariable final String slug,
             @RequestBody final FactionWriteDto body,
             final Authentication authentication) {
-        return mapper.toDetail(command.updateBySlug(slug, body.name(), body.description(), body.historyEntry(),
+        return mapper.toDetail(command.updateBySlug(slug, body.name(), body.description(), body.systemName(), body.historyEntry(),
                 callers.from(authentication)), t);
     }
 

@@ -1,0 +1,40 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Expand step of the ownership by user profile (ADR-056): the owner of an operative, the commander of a briefing or a
+# report, and the creator of a history entry get a reference to the user profile next to the former user name. The new
+# columns are nullable: an empty reference means that the data object belongs to the organisation (ADR-041). The
+# migrate step 2026-12-21-012-migrate fills them, the contract step 2026-12-21-013-contract drops the user names. DCIS
+# has no deployment, so the three steps ship in one release (single-deployment exception of constitution IV, ADR-056).
+# Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-21-011-expand
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: dcis-data-schema-2.0.1
+      comment: Adds the references to the user profiles of owners, commanders, and creators (ADR-056).
+      changes:
+        - addColumn:
+            tableName: dcis_operative
+            columns:
+              - column: {name: owner_profile_id, type: uuid, remarks: "The user profile that owns the operative; empty if the operative belongs to the organisation."}
+        - addForeignKeyConstraint: {baseTableName: dcis_operative, baseColumnNames: owner_profile_id, constraintName: dcis_operative_owner_profile_fk, referencedTableName: dcis_user_profile, referencedColumnNames: id}
+        - createIndex: {tableName: dcis_operative, indexName: dcis_operative_owner_profile_idx, columns: [{column: {name: owner_profile_id}}]}
+        - addColumn:
+            tableName: dcis_briefing
+            columns:
+              - column: {name: commander_profile_id, type: uuid, remarks: "The user profile of the commander (game master); empty if the briefing belongs to the organisation."}
+        - addForeignKeyConstraint: {baseTableName: dcis_briefing, baseColumnNames: commander_profile_id, constraintName: dcis_briefing_commander_profile_fk, referencedTableName: dcis_user_profile, referencedColumnNames: id}
+        - createIndex: {tableName: dcis_briefing, indexName: dcis_briefing_commander_profile_idx, columns: [{column: {name: commander_profile_id}}]}
+        - addColumn:
+            tableName: dcis_report
+            columns:
+              - column: {name: commander_profile_id, type: uuid, remarks: "The user profile of the commander who handed in the report; empty if the report belongs to the organisation."}
+        - addForeignKeyConstraint: {baseTableName: dcis_report, baseColumnNames: commander_profile_id, constraintName: dcis_report_commander_profile_fk, referencedTableName: dcis_user_profile, referencedColumnNames: id}
+        - createIndex: {tableName: dcis_report, indexName: dcis_report_commander_profile_idx, columns: [{column: {name: commander_profile_id}}]}
+        - addColumn:
+            tableName: history_entry
+            columns:
+              - column: {name: creator_profile_id, type: uuid, remarks: "The user profile of the user who wrote the entry; empty if the entry belongs to the organisation."}
+        - addForeignKeyConstraint: {baseTableName: history_entry, baseColumnNames: creator_profile_id, constraintName: history_entry_creator_profile_fk, referencedTableName: dcis_user_profile, referencedColumnNames: id}
+        - createIndex: {tableName: history_entry, indexName: history_entry_owner_creator_idx, columns: [{column: {name: owner_type}}, {column: {name: owner_id}}, {column: {name: creator_profile_id}}]}

@@ -14,12 +14,16 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.FormatStyle;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.regex.Matcher;
 
 /**
  * Translates UI texts for JTE templates ({@code ${t.localize("key")}}) and Java code, using the locale of the
  * current request ({@link LocaleContextHolder}). Placeholders are {@code {0}}, {@code {1}}, ... exactly as in
  * {@link LocalizationSupport}; no {@link java.text.MessageFormat} quoting rules apply.
+ * <p>
+ * {@link #forLocale(Locale)} gives a localizer with an explicit locale for work without a request, such as a
+ * notification that a worker thread renders in the language of its recipient (ADR-044, ADR-055).
  */
 public class MessageLocalizer implements LocalizationSupport {
     /** Marks a missing message without depending on {@code useCodeAsDefaultMessage}. */
@@ -27,10 +31,29 @@ public class MessageLocalizer implements LocalizationSupport {
 
     private final MessageSource messages;
     private final TorgI18nProperties properties;
+    /** The explicit locale; {@code null} means the locale of the current request. */
+    private final Locale explicitLocale;
 
     public MessageLocalizer(MessageSource messages, TorgI18nProperties properties) {
+        this(messages, properties, null);
+    }
+
+    private MessageLocalizer(MessageSource messages, TorgI18nProperties properties, Locale explicitLocale) {
         this.messages = messages;
         this.properties = properties;
+        this.explicitLocale = explicitLocale;
+    }
+
+    /**
+     * @param locale the wanted locale, for example the locale of a recipient; {@code null} means the default
+     * @return a localizer that always uses the supported locale that best matches {@code locale} (the default locale
+     *         if none matches), independent of the current request and thread
+     */
+    public MessageLocalizer forLocale(Locale locale) {
+        var supported = locale == null
+                ? Optional.<Locale>empty()
+                : LocaleMatcher.match(locale.toLanguageTag(), properties.getSupportedLocales());
+        return new MessageLocalizer(messages, properties, supported.orElse(properties.getDefaultLocale()));
     }
 
     /** @return the raw message of the key in the current language; the key itself if there is none */
@@ -69,8 +92,9 @@ public class MessageLocalizer implements LocalizationSupport {
                 .format(value.atZoneSameInstant(properties.getTimeZone()));
     }
 
+    /** @return the explicit locale of a localizer from {@link #forLocale(Locale)}, else that of the current request */
     public Locale locale() {
-        return LocaleContextHolder.getLocale();
+        return explicitLocale != null ? explicitLocale : LocaleContextHolder.getLocale();
     }
 
     /** @return the language tag of the current language, for {@code <html lang>} */

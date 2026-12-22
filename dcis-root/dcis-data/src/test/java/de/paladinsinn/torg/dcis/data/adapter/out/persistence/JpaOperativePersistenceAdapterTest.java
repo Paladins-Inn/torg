@@ -5,7 +5,6 @@
 
 package de.paladinsinn.torg.dcis.data.adapter.out.persistence;
 
-import de.paladinsinn.torg.core.domain.rules.SuccessState;
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
 import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
@@ -15,8 +14,6 @@ import de.paladinsinn.torg.dcis.data.repository.OperativeRepository;
 import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
-import de.paladinsinn.torg.dcis.domain.model.OperativeHistoryEntry;
-import de.paladinsinn.torg.dcis.domain.model.OperativeReportEntry;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeFilter;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -43,6 +40,8 @@ import static org.mockito.Mockito.when;
 class JpaOperativePersistenceAdapterTest {
     private static final OffsetDateTime NOW = OffsetDateTime.of(2026, 12, 12, 10, 0, 0, 0, ZoneOffset.UTC);
     private static final String AYSLE = "aysle";
+    private static final UUID OWNER = UUID.fromString("90000000-0000-4000-8000-000000000001");
+    private static final UUID FORMER_OWNER = UUID.fromString("90000000-0000-4000-8000-000000000002");
 
     private OperativeRepository repository;
     private HistoryPersistencePort history;
@@ -70,9 +69,9 @@ class JpaOperativePersistenceAdapterTest {
         when(repository.findById(id)).thenReturn(Optional.empty());
         when(repository.saveAndFlush(any())).thenAnswer(invocation -> invocation.getArgument(0));
         HistoryEntry entry = HistoryEntry.builder().ownerType(HistoryOwnerType.OPERATIVE).ownerId(id)
-                .creator("torganized-play").data("Deleted operative").created(NOW).build();
-        HistoryPseudonymization rewrite = new HistoryPseudonymization(HistoryOwnerType.OPERATIVE, id, "tester42",
-                "torganized-play", HistoryEntry.PSEUDONYMIZED_DATA, NOW);
+                .creator(null).data("Deleted operative").created(NOW).build();
+        HistoryPseudonymization rewrite = new HistoryPseudonymization(HistoryOwnerType.OPERATIVE, id, FORMER_OWNER,
+                HistoryEntry.PSEUDONYMIZED_DATA, NOW);
 
         Operative saved = adapter.pseudonymize(domain(id), entry, rewrite);
 
@@ -88,7 +87,7 @@ class JpaOperativePersistenceAdapterTest {
         when(repository.findById(id)).thenReturn(Optional.empty());
         when(repository.saveAndFlush(any())).thenAnswer(invocation -> invocation.getArgument(0));
         HistoryEntry entry = HistoryEntry.builder().ownerType(HistoryOwnerType.OPERATIVE).ownerId(id)
-                .creator("tester42").data("Created operative").created(NOW).build();
+                .creator(OWNER).data("Created operative").created(NOW).build();
 
         Operative saved = adapter.save(domain(id), entry);
 
@@ -106,23 +105,23 @@ class JpaOperativePersistenceAdapterTest {
         assertThat(operative.getId()).isEqualTo(entity.getId());
         assertThat(operative.getCosm()).isEqualTo(AYSLE);
         assertThat(operative.getFaction()).isEqualTo("delphi-council");
-        assertThat(operative.getHistory()).singleElement()
-                .extracting(OperativeHistoryEntry::getSuccess).isEqualTo(SuccessState.GOOD);
+        assertThat(operative.getOwner()).isEqualTo(OWNER);
+        assertThat(operative.getName()).isEqualTo("Quin-Sebastian");
     }
 
     @Test
-    void listsOperativesOfANamespace() {
-        when(repository.findByNameSpace("tester42")).thenReturn(List.of(entity(UUID.randomUUID())));
+    void listsOperativesOfAnOwner() {
+        when(repository.findByOwner(OWNER)).thenReturn(List.of(entity(UUID.randomUUID())));
 
-        assertThat(adapter.findByNameSpace("tester42")).hasSize(1);
+        assertThat(adapter.findByOwner(OWNER)).hasSize(1);
     }
 
     @Test
-    void pagesOperativesOfANamespace() {
-        when(repository.findByNameSpace("tester42", Pageable.ofSize(2).withPage(1)))
+    void pagesOperativesOfAnOwner() {
+        when(repository.findByOwner(OWNER, Pageable.ofSize(2).withPage(1)))
                 .thenReturn(new PageImpl<>(List.of(entity(UUID.randomUUID())), Pageable.ofSize(2).withPage(1), 3));
 
-        Page<Operative> page = adapter.findByNameSpace("tester42", new PageRequest(1, 2));
+        Page<Operative> page = adapter.findByOwner(OWNER, new PageRequest(1, 2));
 
         assertThat(page.content()).hasSize(1);
         assertThat(page.page()).isEqualTo(1);
@@ -197,33 +196,36 @@ class JpaOperativePersistenceAdapterTest {
         assertThat(existing.getCreated()).isEqualTo(NOW.minusYears(1));
         assertThat(existing.getName()).isEqualTo("Renamed");
         assertThat(saved.getXp()).isEqualTo(77);
-        assertThat(saved.getHistory()).isEmpty();
+        assertThat(saved.getMoney()).isEqualTo(400);
     }
 
     @Test
-    void mapsTheReportsOfThePersonnelFileBothWays() {
+    void findsOperativesByTheirIds() {
+        UUID first = UUID.randomUUID();
+        UUID second = UUID.randomUUID();
+        when(repository.findAllById(List.of(first, second))).thenReturn(List.of(entity(first), entity(second)));
+
+        assertThat(adapter.findByIds(List.of(first, second)))
+                .extracting(Operative::getId).containsExactly(first, second);
+        assertThat(adapter.findByIds(List.of())).isEmpty();
+    }
+
+    @Test
+    void mapsTheTextsAndTheAccountOfTheOperativeBothWays() {
         UUID id = UUID.randomUUID();
-        de.paladinsinn.torg.dcis.data.model.OperativeReportEntry report =
-                new de.paladinsinn.torg.dcis.data.model.OperativeReportEntry();
-        report.setReportUid(UUID.randomUUID());
-        report.setReportName("Synthetic Report");
-        report.setReportDate(NOW);
-        report.setXp(5);
-        report.setPayment(200);
-        report.setSuccess(SuccessState.OUTSTANDING);
-        report.setReport("Synthetic report text");
         de.paladinsinn.torg.dcis.data.model.Operative entity = entity(id);
-        entity.setReports(new java.util.ArrayList<>(List.of(report)));
+        entity.setXp(5);
+        entity.setMoney(200);
+        entity.setDescription("Synthetic description");
+        entity.setNotes("Synthetic notes");
         when(repository.findById(id)).thenReturn(Optional.of(entity));
 
         Operative operative = adapter.findById(id).orElseThrow();
 
-        assertThat(operative.getReports()).singleElement().satisfies(entry -> {
-            assertThat(entry.getReportUid()).isEqualTo(report.getReportUid());
-            assertThat(entry.getSuccess()).isEqualTo(SuccessState.OUTSTANDING);
-            assertThat(entry.getReport()).isEqualTo("Synthetic report text");
-        });
-        assertThat(operative.getNoOfReports()).isEqualTo(1);
+        assertThat(operative.getXp()).isEqualTo(5);
+        assertThat(operative.getMoney()).isEqualTo(200);
+        assertThat(operative.getDescription()).isEqualTo("Synthetic description");
+        assertThat(operative.getNotes()).isEqualTo("Synthetic notes");
 
         UUID fresh = UUID.randomUUID();
         when(repository.findById(fresh)).thenReturn(Optional.empty());
@@ -231,15 +233,12 @@ class JpaOperativePersistenceAdapterTest {
                 ArgumentCaptor.forClass(de.paladinsinn.torg.dcis.data.model.Operative.class);
         when(repository.saveAndFlush(stored.capture())).thenAnswer(invocation -> invocation.getArgument(0));
 
-        adapter.save(domain(fresh).toBuilder().reportEntry(OperativeReportEntry.builder()
-                .reportName("Synthetic Report").reportDate(NOW).success(SuccessState.GOOD).build()).build());
+        adapter.save(domain(fresh).toBuilder().description("Synthetic description").notes("Synthetic notes").build());
 
-        assertThat(stored.getValue().getReports()).singleElement().satisfies(entry -> {
-            assertThat(entry.getReportName()).isEqualTo("Synthetic Report");
-            assertThat(entry.getXp()).isEqualTo(5);
-            assertThat(entry.getPayment()).isEqualTo(200);
-            assertThat(entry.getSuccess()).isEqualTo(SuccessState.GOOD);
-        });
+        assertThat(stored.getValue().getXp()).isEqualTo(120);
+        assertThat(stored.getValue().getMoney()).isEqualTo(400);
+        assertThat(stored.getValue().getDescription()).isEqualTo("Synthetic description");
+        assertThat(stored.getValue().getNotes()).isEqualTo("Synthetic notes");
     }
 
     @Test
@@ -254,7 +253,7 @@ class JpaOperativePersistenceAdapterTest {
     private static Operative domain(final UUID id) {
         return Operative.builder()
                 .id(id)
-                .nameSpace("tester42")
+                .owner(OWNER)
                 .name("Quin-Sebastian")
                 .cosm(AYSLE)
                 .faction("other-faction")
@@ -267,23 +266,13 @@ class JpaOperativePersistenceAdapterTest {
     }
 
     private static de.paladinsinn.torg.dcis.data.model.Operative entity(final UUID id) {
-        de.paladinsinn.torg.dcis.data.model.OperativeHistoryEntry entry =
-                new de.paladinsinn.torg.dcis.data.model.OperativeHistoryEntry();
-        entry.setMissionUid(UUID.randomUUID());
-        entry.setMissionName("Relics of Power");
-        entry.setMissionDate(NOW);
-        entry.setXp(5);
-        entry.setPayment(200);
-        entry.setSuccess(SuccessState.GOOD);
-
         de.paladinsinn.torg.dcis.data.model.Operative entity = new de.paladinsinn.torg.dcis.data.model.Operative();
         entity.setId(id);
-        entity.setNameSpace("tester42");
+        entity.setOwner(OWNER);
         entity.setName("Quin-Sebastian");
         entity.setCosmSlug(AYSLE);
         entity.setFactionSlug("delphi-council");
         entity.setCreated(NOW);
-        entity.setHistory(new java.util.ArrayList<>(List.of(entry)));
         return entity;
     }
 }

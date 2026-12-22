@@ -27,8 +27,13 @@
         <dl class="row dcis-facts">
             <dt class="col-sm-3">${t.text("factions.slug")}</dt><dd class="col-sm-9"><code>${view.slug()}</code></dd>
             <dt class="col-sm-3">${t.text("factions.name")}</dt><dd class="col-sm-9">${view.name()}</dd>
-            <dt class="col-sm-3">${t.text("factions.created")}</dt><dd class="col-sm-9">${view.created()}</dd>
-            <dt class="col-sm-3">${t.text("factions.modified")}</dt><dd class="col-sm-9">${view.modified()}</dd>
+            <dt class="col-sm-3">${t.text("factions.cosm")}</dt><dd class="col-sm-9">@template.dcis.fragments.cosmBadge(cosm = view.cosm())</dd>
+            <dt class="col-sm-3">${t.text("factions.cosm-id")}</dt><dd class="col-sm-9"><code>${view.cosmId()}</code></dd>
+            @if(view.systemName() != null)
+                <dt class="col-sm-3">${t.text("factions.system-name")}</dt><dd class="col-sm-9">${view.systemName()}</dd>
+            @endif
+            <dt class="col-sm-3">${t.text("factions.created")}</dt><dd class="col-sm-9">${view.created() == null || view.created().isEmpty() ? t.text("operative.none") : view.created()}</dd>
+            <dt class="col-sm-3">${t.text("factions.modified")}</dt><dd class="col-sm-9">${view.modified() == null || view.modified().isEmpty() ? t.text("operative.none") : view.modified()}</dd>
         </dl>
         @if(view.canEdit())
             <div class="d-flex flex-wrap gap-2 mb-4">

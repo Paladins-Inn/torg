@@ -46,8 +46,8 @@
                     <dl class="row dcis-facts">
                         <dt class="col-sm-4">${t.text("operative.player")}</dt><dd class="col-sm-8">${view.owner()}</dd>
                         <dt class="col-sm-4">${t.text("operative.status")}</dt><dd class="col-sm-8">${view.status()}</dd>
-                        <dt class="col-sm-4">${t.text("operative.hired")}</dt><dd class="col-sm-8">${view.hired()}</dd>
-                        <dt class="col-sm-4">${t.text("operative.modified")}</dt><dd class="col-sm-8">${view.modified()}</dd>
+                        <dt class="col-sm-4">${t.text("operative.hired")}</dt><dd class="col-sm-8">${view.hired() == null || view.hired().isEmpty() ? t.text("operative.none") : view.hired()}</dd>
+                        <dt class="col-sm-4">${t.text("operative.modified")}</dt><dd class="col-sm-8">${view.modified() == null || view.modified().isEmpty() ? t.text("operative.none") : view.modified()}</dd>
                         <dt class="col-sm-4">${t.text("operative.retired")}</dt><dd class="col-sm-8">${view.retiredAt()}</dd>
                     </dl>
                 @endif

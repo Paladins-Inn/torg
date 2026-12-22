@@ -122,6 +122,12 @@ Several cosms retain the same object shape, use `id = null`, and expose alphabet
 sorted display names joined by comma-space. Multi-valued unlocking perks remain sorted,
 comma-separated slugs.
 
+.2+h| DCIS user profiles | GET\|PUT\|POST\|DELETE | /api/user-profile/...
+| Visibility rules of {adr-056}; role changes `ADMIN` only
+3+a| Lists, reads, edits, deactivates, and restores user profiles, and changes and reloads their roles. The OpenAPI
+contract `dcis-root/dcis/src/test/resources/contracts/user-profiles-api.openapi.yaml` describes the endpoints. A role
+change answers `503` if Keycloak is unavailable and `409` for an outdated version.
+
 |===
 
 `resource` is one of `items`, `miracle-lists`, `perks`, `power-lists`, `shards`,
@@ -360,6 +366,139 @@ end
 The title of the list names the list and the number of readable members, for example
 _Spell List: Cantrips (12)_, and links to the list detail page in the web reader. Discord does not paginate: a list
 that is too long for one embed ends with _… and N more in the web reader._
+
+[[runtime-dcis-login]]
+== DCIS Login with Role Synchronisation
+
+Every login of the DCIS web UI creates the user profile of a new user or synchronises the profile of a known user
+({adr-056}). Keycloak leads the roles: the profile takes the roles of the token plus the base role `HANDLER`, and the
+session gets the authorities of the token plus `ROLE_HANDLER`. The login writes no role to Keycloak, except the
+missing group `handler`. The session carries the ID of the user profile, which decides the ownership of the data of
+the user. Bearer tokens of the REST API take the path of the section <<runtime-dcis-api-profile>>.
+
+.Sequence of the DCIS Login with Profile Synchronisation
+[plantuml, runtime-dcis-login]
+----
+@startuml runtime-dcis-login
+skinparam sequenceMessageAlign center
+
+actor "User" as user
+participant "Browser" as browser
+participant "Spring Security\n(oauth2Login)" as security
+participant "Keycloak" as keycloak
+participant "UserProfileSync\nAuthoritiesMapper" as mapper
+participant "KeycloakGroup\nAuthoritiesMapper" as groups
+participant "UserProfileService\n(UserProfileLogin)" as service
+participant "UserProfile\nPersistencePort" as persistence
+participant "KeycloakAdminRoleAdapter\n(IdentityProviderRolePort)" as adapter
+
+user -> browser : clicks Log in
+browser -> security : GET /oauth2/authorization/sso
+security --> browser : redirect to Keycloak
+browser -> keycloak : authenticates
+keycloak --> browser : redirect with code
+browser -> security : GET /login/oauth2/code/sso
+security -> keycloak : token request (code)
+keycloak --> security : ID token and userinfo (groups, preferred_username, name, email)
+security -> mapper : mapAuthorities(OIDC user)
+mapper -> groups : mapAuthorities(...)
+groups --> mapper : authorities of the token\n(role groups at their exact path only)
+mapper -> service : signIn(issuer, subject, user name, name, email, roles)
+service -> persistence : findByIdentity(issuer, subject)
+alt user name belongs to another identity
+  service --> mapper : user name taken
+  mapper --> security : OAuth2 error user_name_taken
+  security --> browser : login fails
+else new user
+  service -> persistence : save(new profile, history entry "Created ...")
+else known user, roles or user name differ
+  service -> persistence : save(profile, history entry\n"Synchronised roles with the identity provider: ...")
+end
+opt token lacks the group handler
+  service -> adapter : grant(subject, HANDLER)
+  adapter -> keycloak : PUT /admin/realms/<realm>/users/<id>/groups/<group id>
+  note right : best effort; a failure only logs a warning
+end
+service --> mapper : roles of the token plus HANDLER
+mapper --> security : authorities of the token plus ROLE_HANDLER
+security --> browser : session cookie, redirect
+@enduml
+----
+
+If the profile cannot be stored for another reason than a taken user name, the mapper logs a warning, and the login
+succeeds with the authorities of the token plus `ROLE_HANDLER`. The session then carries no ID of a user profile and
+owns nothing.
+
+[[runtime-dcis-api-profile]]
+== DCIS User Profile of a REST API Request
+
+A request to the DCIS REST API resolves the user profile of its bearer token for each request ({adr-056}). The
+resolver `BearerTokenProfileResolver` follows these steps:
+
+. It builds the identity of the token: issuer, subject, user name, name, email address, and roles. The roles come only
+  from the token.
+. It looks up the identity in a bounded in-memory cache, which holds 1024 identities by default and removes the least
+  recently used one first. A known identity gives the ID of the profile without access to the database.
+. For an unknown or changed identity, it creates or synchronises the profile with the rules of the login of the web
+  UI, and it remembers the ID of the profile.
+. It puts the ID of the profile into the authentication of the request.
+
+The REST API writes no role to Keycloak, not even the group `handler`. A user name that belongs to the profile of
+another identity answers `401` with the OAuth2 error `user_name_taken`. If the profile cannot be stored, the request
+runs without a profile and owns nothing.
+
+[[runtime-dcis-role-change]]
+== Role Change by an Admin
+
+Only an admin changes the roles of a user profile ({adr-056}). The change goes to Keycloak first and to the profile
+afterwards. If storing the profile fails, the service sets the roles in Keycloak back.
+
+.Sequence of a Role Change by an Admin
+[plantuml, runtime-dcis-role-change]
+----
+@startuml runtime-dcis-role-change
+skinparam sequenceMessageAlign center
+
+actor "Admin" as admin
+participant "Browser" as browser
+participant "UserProfile\nPagesController" as controller
+participant "UserProfileService\n(UserProfileCommand)" as service
+participant "KeycloakAdminRoleAdapter\n(IdentityProviderRolePort)" as adapter
+participant "Keycloak\nAdmin REST API" as keycloak
+participant "UserProfile\nPersistencePort" as persistence
+
+admin -> browser : selects the roles and saves
+browser -> controller : POST /user-profile/<id>/roles (CSRF token)
+controller -> service : changeRoles(id, roles, version, history entry, caller)
+service -> service : checks ADMIN, version, base role,\nown ADMIN role
+service -> adapter : replaceRoles(subject, roles)
+adapter -> keycloak : token request (client credentials)
+adapter -> keycloak : GET /admin/realms/<realm>/users/<id>/groups
+adapter -> keycloak : GET /admin/realms/<realm>/group-by-path/<path>
+adapter -> keycloak : PUT or DELETE\n/admin/realms/<realm>/users/<id>/groups/<group id>
+alt Keycloak fails
+  adapter -> keycloak : reverts the calls made before
+  adapter --> service : identity provider unavailable
+  service --> controller : identity provider unavailable
+  controller --> browser : 503, roles unchanged
+else Keycloak accepts the change
+  adapter --> service : roles before the change
+  service -> persistence : save(profile, history entry\n"Changed roles: granted ...; revoked ...")
+  alt storing fails
+    service -> adapter : replaceRoles(subject, roles before)
+    note right : if this fails too, the service logs an error,\nand an admin reloads the roles
+    service --> controller : failure
+    controller --> browser : error, roles unchanged
+  else profile stored
+    service --> controller : changed profile
+    controller --> browser : redirect to the details page
+  end
+end
+@enduml
+----
+
+The changed user gets the new roles in the session at the next login. A reload of the roles by a judge or an admin
+(`POST /user-profile/<id>/roles/reload`) reads the roles with `roles(subject)` and changes only the profile.
 
 [[runtime-pandurart-messaging]]
 == Messaging Channels

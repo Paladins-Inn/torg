@@ -1,0 +1,551 @@
+/*
+ * Copyright (c) 2026 Roland T. Lichti
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+package de.paladinsinn.torg.dcis.web;
+
+import de.paladinsinn.torg.core.i18n.MessageLocalizer;
+import de.paladinsinn.torg.dcis.application.port.in.BriefingCommand;
+import de.paladinsinn.torg.dcis.application.port.in.BriefingFilter;
+import de.paladinsinn.torg.dcis.application.port.in.BriefingNotFoundException;
+import de.paladinsinn.torg.dcis.application.port.in.BriefingQuery;
+import de.paladinsinn.torg.dcis.application.port.in.BriefingVisibility;
+import de.paladinsinn.torg.dcis.application.port.in.DebriefQuery;
+import de.paladinsinn.torg.dcis.application.port.in.DeletedEntries;
+import de.paladinsinn.torg.dcis.application.port.in.InvalidDataException;
+import de.paladinsinn.torg.dcis.application.port.in.MissionFilter;
+import de.paladinsinn.torg.dcis.application.port.in.MissionQuery;
+import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedException;
+import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
+import de.paladinsinn.torg.dcis.application.port.in.OperativeQuery;
+import de.paladinsinn.torg.dcis.application.port.in.ParticipantTile;
+import de.paladinsinn.torg.dcis.application.port.in.RegistrationView;
+import de.paladinsinn.torg.dcis.domain.model.Briefing;
+import de.paladinsinn.torg.dcis.domain.model.Debrief;
+import de.paladinsinn.torg.dcis.domain.model.Mission;
+import de.paladinsinn.torg.dcis.domain.model.Operative;
+import de.paladinsinn.torg.dcis.domain.model.Violation;
+import de.paladinsinn.torg.dcis.security.OperativeCallerFactory;
+import de.paladinsinn.torg.dcis.support.ViolationMessages;
+import de.paladinsinn.torg.dcis.web.model.BriefingFormInput;
+import de.paladinsinn.torg.dcis.web.model.Frame;
+import de.paladinsinn.torg.dcis.web.model.Option;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.time.YearMonth;
+import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * The pages of the briefings (ADR-020, ADR-021, ADR-043): list, calendar, detail with the team, forms, and the
+ * registration of operatives. Everything needs a login; the use cases decide who sees and changes what. A briefing
+ * belongs to one faction, which decides the layout faction of its pages. A request that names another faction
+ * ({@code faction} parameter) gets 404.
+ */
+@Controller
+@RequiredArgsConstructor
+public class BriefingPagesController {
+    private static final String LIST = Frame.BRIEFINGS;
+    private static final String DETAIL = LIST + "/{id:" + PageSupport.UUID_PATTERN + "}";
+    private static final String VIEW_FORM = "dcis/pages/briefingForm";
+    private static final String VIEW_DETAIL = "dcis/pages/briefingDetail";
+    private static final int CALENDAR_LIMIT = 200;
+    private static final int MISSION_CHOICES = 100;
+
+    private final BriefingQuery briefings;
+    private final BriefingCommand command;
+    private final MissionQuery missions;
+    private final DebriefQuery debriefs;
+    private final OperativeQuery operatives;
+    private final OperativeCallerFactory callers;
+    private final FactionSelection selection;
+    private final DcisViewMapper views;
+    private final BriefingViewMapper mapper;
+    private final FormDates dates;
+    private final Clock clock;
+    private final MessageLocalizer t;
+
+    /**
+     * @param mine           whether only the briefings of the reader as commander are listed.
+     * @param includeDeleted whether deleted briefings are listed; ORGA, JUDGE, and ADMIN only.
+     * @param page           the page, starting at 1.
+     * @param authentication the user.
+     * @param request        the request.
+     * @param model          the model.
+     * @return the list page.
+     */
+    @GetMapping({LIST, LIST + "/"})
+    public String list(
+            @RequestParam(defaultValue = "false") final boolean mine,
+            @RequestParam(defaultValue = "false") final boolean includeDeleted,
+            @RequestParam(defaultValue = "1") final int page,
+            final Authentication authentication,
+            final HttpServletRequest request,
+            final Model model) {
+        OperativeCaller caller = callers.from(authentication);
+        String faction = selection.current(request);
+        var found = briefings.search(faction,
+                new BriefingFilter(null, mine ? caller.viewer() : null, null, null, includeDeleted),
+                PageSupport.pageRequest(page, BriefingViewMapper.PAGE_SIZE), caller);
+        model.addAttribute("view", mapper.briefingList(views.frame(request, caller, faction), mine, includeDeleted,
+                caller, found, missionNames(found.content(), caller)));
+        return "dcis/pages/briefingList";
+    }
+
+    /**
+     * @param month          the month as {@code yyyy-MM}; the current month if missing or invalid.
+     * @param authentication the user.
+     * @param request        the request.
+     * @param model          the model.
+     * @return the calendar of the month.
+     */
+    @GetMapping(LIST + "/calendar")
+    public String calendar(
+            @RequestParam(required = false) final String month,
+            final Authentication authentication,
+            final HttpServletRequest request,
+            final Model model) {
+        OperativeCaller caller = callers.from(authentication);
+        String faction = selection.current(request);
+        LocalDate today = LocalDate.now(clock.withZone(dates.zone()));
+        YearMonth shown = parse(month, YearMonth.from(today));
+        OffsetDateTime from = shown.atDay(1).atStartOfDay(dates.zone()).toOffsetDateTime();
+        OffsetDateTime to = shown.plusMonths(1).atDay(1).atStartOfDay(dates.zone()).toOffsetDateTime();
+        List<Briefing> found = briefings.search(faction, BriefingFilter.between(from, to),
+                PageSupport.pageRequest(1, CALENDAR_LIMIT), caller).content();
+        model.addAttribute("view", mapper.calendar(views.frame(request, caller, faction), shown, today, found,
+                missionNames(found, caller)));
+        return "dcis/pages/briefingCalendar";
+    }
+
+    /**
+     * @param id             the briefing id.
+     * @param faction        the faction named by the request, if any; it must be the faction of the briefing.
+     * @param authentication the user.
+     * @param request        the request.
+     * @param model          the model.
+     * @return the detail page.
+     */
+    @GetMapping(DETAIL)
+    public String detail(
+            @PathVariable final UUID id,
+            @RequestParam(required = false) final String faction,
+            final Authentication authentication,
+            final HttpServletRequest request,
+            final Model model) {
+        OperativeCaller caller = callers.from(authentication);
+        return renderDetail(request, model, id, faction, caller, List.of());
+    }
+
+    /**
+     * @param mission        the mission to preselect.
+     * @param authentication the signed in user.
+     * @param request        the request.
+     * @param model          the model.
+     * @return the form to create a briefing.
+     */
+    @GetMapping(LIST + "/new")
+    public String newForm(
+            @RequestParam(required = false) final String mission,
+            final Authentication authentication,
+            final HttpServletRequest request,
+            final Model model) {
+        OperativeCaller caller = requireCommander(authentication);
+        String faction = selection.current(request);
+        model.addAttribute("view", mapper.briefingForm(views.frame(request, caller, faction), null, null,
+                missionOptions(faction, mission, caller), null, List.of()));
+        return VIEW_FORM;
+    }
+
+    /**
+     * @param input          the submitted fields.
+     * @param authentication the signed in user.
+     * @param request        the request.
+     * @param response       the response.
+     * @param model          the model.
+     * @return a redirect to the new briefing, or the form with the errors.
+     */
+    @PostMapping(LIST + "/new")
+    public String create(
+            @ModelAttribute final BriefingFormInput input,
+            final Authentication authentication,
+            final HttpServletRequest request,
+            final HttpServletResponse response,
+            final Model model) {
+        OperativeCaller caller = requireCommander(authentication);
+        List<String> errors = new ArrayList<>();
+        Optional<UUID> mission = uuid(input.mission());
+        if (mission.isEmpty()) {
+            errors.add(ViolationMessages.message(Violation.of("mission", Violation.REQUIRED), t));
+        }
+        Briefing.BriefingBuilder builder = details(input, errors).mission(mission.orElse(null));
+        if (errors.isEmpty()) {
+            try {
+                Briefing saved = command.create(builder.build(), input.historyEntry(), caller);
+                return PageSupport.redirect(request, LIST + "/" + saved.getId());
+            } catch (InvalidDataException invalid) {
+                errors.addAll(PageSupport.messages(invalid, t));
+            }
+        }
+        String faction = selection.current(request);
+        response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
+        model.addAttribute("view", mapper.briefingForm(views.frame(request, caller, faction), null, input,
+                missionOptions(faction, input.mission(), caller), null, errors));
+        return VIEW_FORM;
+    }
+
+    /**
+     * @param id             the briefing id.
+     * @param faction        the faction named by the request, if any.
+     * @param authentication the signed in user.
+     * @param request        the request.
+     * @param model          the model.
+     * @return the form to edit the briefing.
+     */
+    @GetMapping(DETAIL + "/edit")
+    public String editForm(
+            @PathVariable final UUID id,
+            @RequestParam(required = false) final String faction,
+            final Authentication authentication,
+            final HttpServletRequest request,
+            final Model model) {
+        OperativeCaller caller = callers.from(authentication);
+        Briefing briefing = requireEditable(id, faction, caller);
+        model.addAttribute("view", mapper.briefingForm(views.frame(request, caller, briefing.getFaction()), briefing,
+                null, List.of(), missionName(briefing, caller), List.of()));
+        return VIEW_FORM;
+    }
+
+    /**
+     * @param id             the briefing id.
+     * @param faction        the faction named by the request, if any.
+     * @param input          the submitted fields.
+     * @param authentication the signed in user.
+     * @param request        the request.
+     * @param response       the response.
+     * @param model          the model.
+     * @return a redirect to the briefing, or the form with the errors.
+     */
+    @PostMapping(DETAIL + "/edit")
+    public String edit(
+            @PathVariable final UUID id,
+            @RequestParam(required = false) final String faction,
+            @ModelAttribute final BriefingFormInput input,
+            final Authentication authentication,
+            final HttpServletRequest request,
+            final HttpServletResponse response,
+            final Model model) {
+        OperativeCaller caller = callers.from(authentication);
+        Briefing stored = requireEditable(id, faction, caller);
+        List<String> errors = new ArrayList<>();
+        Briefing.BriefingBuilder builder = details(input, errors).mission(stored.getMission());
+        if (errors.isEmpty()) {
+            try {
+                command.update(faction, id, builder.version(input.version()).build(), input.historyEntry(), caller);
+                return PageSupport.redirect(request, LIST + "/" + id);
+            } catch (InvalidDataException invalid) {
+                errors.addAll(PageSupport.messages(invalid, t));
+            }
+        }
+        response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
+        model.addAttribute("view", mapper.briefingForm(views.frame(request, caller, stored.getFaction()), stored,
+                input, List.of(), missionName(stored, caller), errors));
+        return VIEW_FORM;
+    }
+
+    /**
+     * @param id             the briefing id.
+     * @param faction        the faction named by the request, if any.
+     * @param authentication the signed in user.
+     * @param request        the request.
+     * @return a redirect to the briefing.
+     */
+    @PostMapping(DETAIL + "/delete")
+    public String delete(
+            @PathVariable final UUID id,
+            @RequestParam(required = false) final String faction,
+            final Authentication authentication,
+            final HttpServletRequest request) {
+        command.delete(faction, id, callers.from(authentication));
+        return PageSupport.redirect(request, LIST + "/" + id);
+    }
+
+    /**
+     * @param id             the briefing id.
+     * @param faction        the faction named by the request, if any.
+     * @param authentication the signed in user.
+     * @param request        the request.
+     * @return a redirect to the briefing.
+     */
+    @PostMapping(DETAIL + "/restore")
+    public String restore(
+            @PathVariable final UUID id,
+            @RequestParam(required = false) final String faction,
+            final Authentication authentication,
+            final HttpServletRequest request) {
+        command.restore(faction, id, callers.from(authentication));
+        return PageSupport.redirect(request, LIST + "/" + id);
+    }
+
+    /**
+     * The handler registers an operative; the registration is tentative until the commander confirms it.
+     *
+     * @param id             the briefing id.
+     * @param faction        the faction named by the request, if any.
+     * @param operative      the id of the operative.
+     * @param authentication the signed in user.
+     * @param request        the request.
+     * @param response       the response.
+     * @param model          the model.
+     * @return a redirect to the briefing, or the detail page with the errors.
+     */
+    @PostMapping(DETAIL + "/register")
+    public String register(
+            @PathVariable final UUID id,
+            @RequestParam(required = false) final String faction,
+            @RequestParam(required = false) final String operative,
+            final Authentication authentication,
+            final HttpServletRequest request,
+            final HttpServletResponse response,
+            final Model model) {
+        return change(id, faction, operative, authentication, request, response, model,
+                (caller, target) -> command.register(faction, id, target, caller));
+    }
+
+    /**
+     * The commander confirms a registration; for an operative of another faction the commander has to acknowledge
+     * the faction mismatch explicitly.
+     *
+     * @param id             the briefing id.
+     * @param faction        the faction named by the request, if any.
+     * @param operative      the id of the operative.
+     * @param acknowledged   whether the commander acknowledged the faction mismatch.
+     * @param authentication the signed in user.
+     * @param request        the request.
+     * @param response       the response.
+     * @param model          the model.
+     * @return a redirect to the briefing, or the detail page with the errors.
+     */
+    @PostMapping(DETAIL + "/confirm")
+    public String confirm(
+            @PathVariable final UUID id,
+            @RequestParam(required = false) final String faction,
+            @RequestParam(required = false) final String operative,
+            @RequestParam(name = "acknowledged", defaultValue = "false") final boolean acknowledged,
+            final Authentication authentication,
+            final HttpServletRequest request,
+            final HttpServletResponse response,
+            final Model model) {
+        return change(id, faction, operative, authentication, request, response, model,
+                (caller, target) -> command.confirm(faction, id, target, acknowledged, caller));
+    }
+
+    /**
+     * @param id             the briefing id.
+     * @param faction        the faction named by the request, if any.
+     * @param operative      the id of the operative.
+     * @param authentication the signed in user.
+     * @param request        the request.
+     * @param response       the response.
+     * @param model          the model.
+     * @return a redirect to the briefing, or the detail page with the errors.
+     */
+    @PostMapping(DETAIL + "/decline")
+    public String decline(
+            @PathVariable final UUID id,
+            @RequestParam(required = false) final String faction,
+            @RequestParam(required = false) final String operative,
+            final Authentication authentication,
+            final HttpServletRequest request,
+            final HttpServletResponse response,
+            final Model model) {
+        return change(id, faction, operative, authentication, request, response, model,
+                (caller, target) -> command.decline(faction, id, target, caller));
+    }
+
+    /**
+     * @param id             the briefing id.
+     * @param faction        the faction named by the request, if any.
+     * @param operative      the id of the operative.
+     * @param authentication the signed in user.
+     * @param request        the request.
+     * @param response       the response.
+     * @param model          the model.
+     * @return a redirect to the briefing, or the detail page with the errors.
+     */
+    @PostMapping(DETAIL + "/unregister")
+    public String unregister(
+            @PathVariable final UUID id,
+            @RequestParam(required = false) final String faction,
+            @RequestParam(required = false) final String operative,
+            final Authentication authentication,
+            final HttpServletRequest request,
+            final HttpServletResponse response,
+            final Model model) {
+        return change(id, faction, operative, authentication, request, response, model,
+                (caller, target) -> command.unregister(faction, id, target, caller));
+    }
+
+    private String change(
+            final UUID id,
+            final String faction,
+            final String operative,
+            final Authentication authentication,
+            final HttpServletRequest request,
+            final HttpServletResponse response,
+            final Model model,
+            final Change change) {
+        OperativeCaller caller = callers.from(authentication);
+        // The briefing has to be open to the caller before anything else happens; otherwise it looks like a missing one.
+        if (briefings.findByIdForRequest(id, faction, false, caller).isEmpty()
+                && briefings.findForRegistration(id, faction, caller).isEmpty()) {
+            throw new BriefingNotFoundException(faction, id);
+        }
+        Optional<UUID> target = uuid(operative);
+        List<String> errors = new ArrayList<>();
+        if (target.isEmpty()) {
+            errors.add(ViolationMessages.message(Violation.of("operative", Violation.REQUIRED), t));
+        } else {
+            try {
+                change.apply(caller, target.get());
+                return PageSupport.redirect(request, LIST + "/" + id);
+            } catch (InvalidDataException invalid) {
+                errors.addAll(PageSupport.messages(invalid, t));
+            }
+        }
+        response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
+        return renderDetail(request, model, id, faction, caller, errors);
+    }
+
+    /**
+     * Shows the briefing to a reader, or the narrow view to a handler who may only register an operative. A briefing
+     * that neither is open to the caller looks like a missing one.
+     */
+    private String renderDetail(
+            final HttpServletRequest request,
+            final Model model,
+            final UUID id,
+            final String requestedFaction,
+            final OperativeCaller caller,
+            final List<String> errors) {
+        Optional<Briefing> readable = briefings.findByIdForRequest(id, requestedFaction,
+                DeletedEntries.mayInclude(caller), caller);
+        if (readable.isEmpty()) {
+            RegistrationView registration = briefings.findForRegistration(id, requestedFaction, caller)
+                    .orElseThrow(() -> new BriefingNotFoundException(requestedFaction, id));
+            model.addAttribute("view", mapper.briefingRegistration(
+                    views.frame(request, caller, registration.faction()), registration,
+                    registrable(id, requestedFaction, caller), errors));
+            return VIEW_DETAIL;
+        }
+        Briefing briefing = readable.get();
+        List<ParticipantTile> team = briefings.participants(id, requestedFaction, briefing.isDeleted(), caller);
+        var debrief = briefing.isDeleted() ? Optional.<Debrief>empty()
+                : debriefs.findByBriefing(id, requestedFaction, caller);
+        model.addAttribute("view", mapper.briefingDetail(views.frame(request, caller, briefing.getFaction()),
+                briefing, missionName(briefing, caller), team, registrable(id, requestedFaction, caller), debrief,
+                caller, errors));
+        return VIEW_DETAIL;
+    }
+
+    private List<Operative> registrable(final UUID briefing, final String requestedFaction,
+                                        final OperativeCaller caller) {
+        return operatives.findByOwner(caller.viewer()).stream()
+                .filter(operative -> briefings.mayRegister(requestedFaction, briefing, operative.getId(), caller))
+                .toList();
+    }
+
+    private Briefing require(final UUID id, final String faction, final OperativeCaller caller) {
+        return briefings.findByIdForRequest(id, faction, DeletedEntries.mayInclude(caller), caller)
+                .orElseThrow(() -> new BriefingNotFoundException(faction, id));
+    }
+
+    private Briefing requireEditable(final UUID id, final String faction, final OperativeCaller caller) {
+        Briefing briefing = require(id, faction, caller);
+        if (!BriefingVisibility.canEdit(briefing, caller)) {
+            throw new OperativeAccessDeniedException(caller.name(), id);
+        }
+        return briefing;
+    }
+
+    private OperativeCaller requireCommander(final Authentication authentication) {
+        OperativeCaller caller = callers.from(authentication);
+        if (!BriefingVisibility.canCreate(caller)) {
+            throw new OperativeAccessDeniedException(caller.name(), null);
+        }
+        return caller;
+    }
+
+    private Briefing.BriefingBuilder details(final BriefingFormInput input, final List<String> errors) {
+        Optional<OffsetDateTime> date = dates.parse(input.date());
+        if (date.isEmpty() && PageSupport.blankToNull(input.date()) != null) {
+            errors.add(ViolationMessages.message(Violation.of("date", Violation.REQUIRED), t));
+        }
+        return Briefing.builder()
+                .faction(PageSupport.blankToNull(input.faction()))
+                .date(date.orElse(null))
+                .location(PageSupport.blankToNull(input.location()));
+    }
+
+    private List<Option> missionOptions(final String faction, final String chosen, final OperativeCaller caller) {
+        return missions.search(faction, MissionFilter.all(), PageSupport.pageRequest(1, MISSION_CHOICES), caller)
+                .content().stream()
+                .map(mission -> new Option(mission.getId().toString(), mission.getName(),
+                        mission.getId().toString().equals(chosen)))
+                .toList();
+    }
+
+    private Map<UUID, String> missionNames(final List<Briefing> found, final OperativeCaller caller) {
+        Map<UUID, String> names = new HashMap<>();
+        found.stream().map(Briefing::getMission).distinct().forEach(id ->
+                missions.findByIdForRequest(id, null, DeletedEntries.mayInclude(caller), caller)
+                        .map(Mission::getName).ifPresent(name -> names.put(id, name)));
+        return names;
+    }
+
+    private String missionName(final Briefing briefing, final OperativeCaller caller) {
+        return missionNames(List.of(briefing), caller).get(briefing.getMission());
+    }
+
+    private static Optional<UUID> uuid(final String value) {
+        try {
+            return Optional.of(UUID.fromString(value));
+        } catch (IllegalArgumentException | NullPointerException invalid) {
+            return Optional.empty();
+        }
+    }
+
+    private static YearMonth parse(final String month, final YearMonth fallback) {
+        try {
+            return month == null ? fallback : YearMonth.parse(month);
+        } catch (DateTimeParseException invalid) {
+            return fallback;
+        }
+    }
+
+    /** One change of the registration of an operative. */
+    @FunctionalInterface
+    private interface Change {
+        void apply(OperativeCaller caller, UUID operative);
+    }
+}

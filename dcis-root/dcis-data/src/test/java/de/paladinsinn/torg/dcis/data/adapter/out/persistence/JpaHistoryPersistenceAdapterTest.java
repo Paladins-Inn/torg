@@ -36,6 +36,8 @@ import static org.mockito.Mockito.when;
 class JpaHistoryPersistenceAdapterTest {
     private static final OffsetDateTime NOW = OffsetDateTime.of(2026, 12, 21, 10, 0, 0, 0, ZoneOffset.UTC);
 
+    private static final UUID CREATOR = UUID.fromString("90000000-0000-4000-8000-000000000001");
+
     private HistoryEntryRepository repository;
     private JpaHistoryPersistenceAdapter adapter;
 
@@ -47,7 +49,7 @@ class JpaHistoryPersistenceAdapterTest {
 
     private static HistoryEntry entry() {
         return HistoryEntry.builder().ownerType(HistoryOwnerType.OPERATIVE).ownerId(UUID.randomUUID())
-                .creator("tester42").type(HistoryType.PRIVATE).data("Synthetic note").created(NOW).build();
+                .creator(CREATOR).type(HistoryType.PRIVATE).data("Synthetic note").created(NOW).build();
     }
 
     @Test
@@ -78,11 +80,11 @@ class JpaHistoryPersistenceAdapterTest {
     @Test
     void pseudonymizesTheEntriesOfTheFormerOwner() {
         UUID owner = UUID.randomUUID();
-        when(repository.pseudonymize(HistoryOwnerType.OPERATIVE, owner, "tester42", "torganized-play",
+        when(repository.pseudonymize(HistoryOwnerType.OPERATIVE, owner, CREATOR,
                 HistoryEntry.PSEUDONYMIZED_DATA, NOW)).thenReturn(3);
 
-        assertThat(adapter.pseudonymize(new HistoryPseudonymization(HistoryOwnerType.OPERATIVE, owner, "tester42",
-                "torganized-play", HistoryEntry.PSEUDONYMIZED_DATA, NOW))).isEqualTo(3);
+        assertThat(adapter.pseudonymize(new HistoryPseudonymization(HistoryOwnerType.OPERATIVE, owner, CREATOR,
+                HistoryEntry.PSEUDONYMIZED_DATA, NOW))).isEqualTo(3);
     }
 
     @Test
@@ -95,7 +97,7 @@ class JpaHistoryPersistenceAdapterTest {
                 .thenReturn(new PageImpl<>(List.of(stored)));
 
         Page<HistoryEntry> page = adapter.find(HistoryOwnerType.OPERATIVE, stored.getOwnerId(),
-                Set.of(HistoryType.PUBLIC), "tester42", false, new PageRequest(1, 5));
+                Set.of(HistoryType.PUBLIC), CREATOR, false, new PageRequest(1, 5));
 
         assertThat(page.content()).extracting(HistoryEntry::getId).containsExactly(stored.getId());
         assertThat(page.page()).isEqualTo(1);

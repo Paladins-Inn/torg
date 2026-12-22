@@ -9,6 +9,32 @@ The planned faction workflow requires the commander to select exactly one factio
 For a mission assigned to several factions, the commander chooses which faction will run each briefing.
 The briefing does not inherit every mission faction or select one automatically.
 
+== Building Blocks
+
+The following blocks implement the briefing ({adr-043}, {adr-053}).
+The commander is stored as the ID of a user profile ({adr-056}).
+
+.Building blocks
+[cols="<.<4h,<.<12a",options="header",frame="topbot",grid="rows"]
+|===
+| Block | Description
+
+| Domain
+| `Briefing`, `OperativeParticipant`, `ParticipationStatus` (`TENTATIVE`, `CONFIRMED`, `DECLINED`), and `BriefingPolicy`.
+
+| Ports
+| Driving ports `BriefingQuery` and `BriefingCommand`, the rule class `BriefingVisibility`, the common list entry `Activity` with `ActivityQuery`, and the driven port `BriefingPersistencePort`.
+
+| Service
+| `BriefingService` checks the faction of the briefing against its mission, applies the registration rules, writes the history entries of the team changes, and resets confirmed registrations of other factions when the faction changes. `ActivityService` builds the common list of briefings and reports.
+
+| Adapter
+| `JpaBriefingPersistenceAdapter` with the MapStruct mapper `BriefingEntityMapper`.
+
+| Tables
+| `dcis_briefing` and `dcis_briefing_participant`.
+|===
+
 == Features
 
 === Viewing the briefing calendar
@@ -195,11 +221,11 @@ include::attachment$bdd/dcis/briefing-edit.feature[lines=29..32,indent=0]
 include::attachment$bdd/dcis/briefing-edit.feature[lines=35..45,indent=0]
 ----
 
-==== Register an operative for a briefing as commander of the mission
+==== Register an operative for a briefing as 
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=49..59,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=48..59,indent=0]
 ----
 
 ==== Approve registration as handler of an operative
@@ -353,25 +379,39 @@ xref:attachment$bdd/dcis/briefing-list.feature[Feature File]
 include::attachment$bdd/dcis/briefing-list.feature[lines=7..13,indent=0]
 ----
 
-==== Listing deleted briefings
+==== Listing deleted briefings as an orga, judge, or admin
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-list.feature[lines=16..19,indent=0]
+include::attachment$bdd/dcis/briefing-list.feature[lines=16..20,indent=0]
+----
+
+==== Listing deleted briefings as a commander
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/briefing-list.feature[lines=23..30,indent=0]
+----
+
+==== Listing deleted briefings as another user
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/briefing-list.feature[lines=33..36,indent=0]
 ----
 
 ==== Viewing briefing tiles
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-list.feature[lines=22..29,indent=0]
+include::attachment$bdd/dcis/briefing-list.feature[lines=39..46,indent=0]
 ----
 
 ==== Listing non-public briefings without permission
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-list.feature[lines=32..35,indent=0]
+include::attachment$bdd/dcis/briefing-list.feature[lines=49..52,indent=0]
 ----
 
 === Undeleting a briefing
@@ -392,25 +432,32 @@ xref:attachment$bdd/dcis/briefing-undelete.feature[Feature File]
 include::attachment$bdd/dcis/briefing-undelete.feature[lines=7..12,indent=0]
 ----
 
+==== Undeleting a deleted briefing from the narrow list as its commander
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/briefing-undelete.feature[lines=15..19,indent=0]
+----
+
 ==== Undeleting a briefing without permission
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-undelete.feature[lines=15..18,indent=0]
+include::attachment$bdd/dcis/briefing-undelete.feature[lines=22..25,indent=0]
 ----
 
 ==== Undeleting a briefing that does not exist
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-undelete.feature[lines=21..24,indent=0]
+include::attachment$bdd/dcis/briefing-undelete.feature[lines=28..31,indent=0]
 ----
 
 ==== Undeleting a briefing when the system fails
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-undelete.feature[lines=27..31,indent=0]
+include::attachment$bdd/dcis/briefing-undelete.feature[lines=34..38,indent=0]
 ----
 
 === Viewing a briefing
@@ -443,4 +490,11 @@ include::attachment$bdd/dcis/briefing-view.feature[lines=14..18,indent=0]
 [source,gherkin]
 ----
 include::attachment$bdd/dcis/briefing-view.feature[lines=21..24,indent=0]
+----
+
+==== Viewing a deleted briefing as a commander
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/briefing-view.feature[lines=27..31,indent=0]
 ----

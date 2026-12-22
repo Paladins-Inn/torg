@@ -77,11 +77,17 @@ class DcisSsoSecurityIT {
 
     @Test
     void groupClaimIsConfigurable() {
-        OAuth2UserAuthority authority = new OAuth2UserAuthority(Map.of("sub", "orga", "dcis-groups", List.of("orga")));
+        OAuth2UserAuthority authority = new OAuth2UserAuthority(Map.of("sub", "orga", "dcis-groups", List.of("/orga")));
 
         assertThat(mapper.mapAuthorities(List.of(authority)))
                 .extracting(GrantedAuthority::getAuthority)
                 .contains("ROLE_ORGA");
+
+        // A role group without path grants no role (ADR-056): Keycloak sends bare names for nested groups, too.
+        OAuth2UserAuthority bare = new OAuth2UserAuthority(Map.of("sub", "orga", "dcis-groups", List.of("orga")));
+        assertThat(mapper.mapAuthorities(List.of(bare)))
+                .extracting(GrantedAuthority::getAuthority)
+                .doesNotContain("ROLE_ORGA");
     }
 
     @TestConfiguration(proxyBeanMethods = false)

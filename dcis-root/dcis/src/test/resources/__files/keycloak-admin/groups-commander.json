@@ -1,0 +1,25 @@
+[
+  {
+    "id": "g-commander",
+    "name": "commander",
+    "path": "/commander"
+  },
+  {
+    "id": "g-team-admin",
+    "name": "admin",
+    "path": "/team/admin"
+  },
+  {
+    "id": "g-player",
+    "name": "player",
+    "path": "/player"
+  },
+  {
+    "id": "g-without-path",
+    "name": "orga"
+  },
+  {
+    "name": "judge",
+    "path": "/judge"
+  }
+]

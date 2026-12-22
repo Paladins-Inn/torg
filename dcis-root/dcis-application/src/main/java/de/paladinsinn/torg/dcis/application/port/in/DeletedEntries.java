@@ -31,6 +31,23 @@ public final class DeletedEntries {
     }
 
     /**
+     * The exception of ADR-007 for commanders: a signed-in caller may list the deleted briefings, reports, and debriefs
+     * that the caller commands, in a narrow list view; the query restricts the deleted entries to those. The managers
+     * get every deleted entry. Reading the details of a deleted entry stays with {@link #require}.
+     *
+     * @param includeDeleted whether the request asks for deleted entries.
+     * @param caller         the caller.
+     * @return {@code includeDeleted}, if the caller is signed in.
+     * @throws OperativeAccessDeniedException if the request asks for deleted entries and the caller is anonymous.
+     */
+    public static boolean requireOwnOrManager(final boolean includeDeleted, final OperativeCaller caller) {
+        if (includeDeleted && caller.isAnonymous()) {
+            throw new OperativeAccessDeniedException(caller.name(), null);
+        }
+        return includeDeleted;
+    }
+
+    /**
      * @param includeDeleted whether the request asks for deleted entries.
      * @param caller         the caller.
      * @param objectId       the id of the data object whose entries are requested.

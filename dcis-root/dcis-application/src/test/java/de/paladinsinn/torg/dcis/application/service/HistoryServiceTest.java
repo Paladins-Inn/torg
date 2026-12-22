@@ -65,12 +65,19 @@ class HistoryServiceTest {
     private static final HistoryTextPort TEXTS = (key, arguments) -> BUNDLE.get(key).formatted(arguments);
 
     private static final OperativeCaller ANONYMOUS = OperativeCaller.anonymous();
-    private static final OperativeCaller OWNER = new OperativeCaller("tester42", Set.of("PLAYER"));
-    private static final OperativeCaller OTHER = new OperativeCaller("someone", Set.of("PLAYER"));
-    private static final OperativeCaller HANDLER = new OperativeCaller("handler", Set.of("HANDLER"));
-    private static final OperativeCaller ORGA = new OperativeCaller("orga", Set.of("ORGA"));
-    private static final OperativeCaller JUDGE = new OperativeCaller("judge", Set.of("JUDGE"));
-    private static final OperativeCaller ADMIN = new OperativeCaller("admin", Set.of("ADMIN"));
+    private static final UUID OWNER_ID = UUID.fromString("00000000-0000-4000-8000-0000000000a1");
+    private static final UUID OTHER_ID = UUID.fromString("00000000-0000-4000-8000-0000000000a2");
+    private static final UUID HANDLER_ID = UUID.fromString("00000000-0000-4000-8000-0000000000a3");
+    private static final UUID ORGA_ID = UUID.fromString("00000000-0000-4000-8000-0000000000a4");
+    private static final UUID JUDGE_ID = UUID.fromString("00000000-0000-4000-8000-0000000000a5");
+    private static final UUID ADMIN_ID = UUID.fromString("00000000-0000-4000-8000-0000000000a6");
+    private static final OperativeCaller OWNER = new OperativeCaller("tester42", Set.of("PLAYER"), OWNER_ID);
+    private static final OperativeCaller OTHER = new OperativeCaller("someone", Set.of("PLAYER"), OTHER_ID);
+    private static final OperativeCaller HANDLER = new OperativeCaller("handler", Set.of("HANDLER"), HANDLER_ID);
+    private static final OperativeCaller ORGA = new OperativeCaller("orga", Set.of("ORGA"), ORGA_ID);
+    private static final OperativeCaller JUDGE = new OperativeCaller("judge", Set.of("JUDGE"), JUDGE_ID);
+    private static final OperativeCaller ADMIN = new OperativeCaller("admin", Set.of("ADMIN"), ADMIN_ID);
+    private static final OperativeCaller NO_PROFILE = new OperativeCaller("no-profile", Set.of("HANDLER"));
 
     @Mock
     private HistoryPersistencePort persistence;
@@ -81,7 +88,7 @@ class HistoryServiceTest {
     @BeforeEach
     void setUp() {
         service = new HistoryService(persistence, TEXTS, CLOCK);
-        owner = HistoryOwner.of(Operative.newFor("tester42", CLOCK));
+        owner = HistoryOwner.of(Operative.newFor(OWNER_ID, CLOCK));
     }
 
     @Test
@@ -95,7 +102,7 @@ class HistoryServiceTest {
 
     // ---- visibility ----
 
-    private void expectFind(final Set<HistoryType> types, final String privateCreator, final boolean deleted) {
+    private void expectFind(final Set<HistoryType> types, final UUID privateCreator, final boolean deleted) {
         when(persistence.find(HistoryOwnerType.OPERATIVE, owner.id(), types, privateCreator, deleted, PAGE))
                 .thenReturn(new Page<>(List.of(), 0, 20, 0));
     }
@@ -103,10 +110,12 @@ class HistoryServiceTest {
     @Test
     void everybodyReadsPublicEntriesAndSignedInUsersTheirOwnPrivateOnes() {
         expectFind(EnumSet.of(HistoryType.PUBLIC), null, false);
-        expectFind(EnumSet.of(HistoryType.PUBLIC), "someone", false);
-        expectFind(EnumSet.of(HistoryType.PUBLIC), "handler", false);
+        expectFind(EnumSet.of(HistoryType.PUBLIC), OTHER_ID, false);
+        expectFind(EnumSet.of(HistoryType.PUBLIC), HANDLER_ID, false);
 
         assertThat(service.history(owner, null, false, PAGE, ANONYMOUS).content()).isEmpty();
+        assertThat(service.history(owner, null, false, PAGE, NO_PROFILE).content())
+                .as("a caller without profile reads no private entries").isEmpty();
         assertThat(service.history(owner, null, false, PAGE, OTHER).content()).isEmpty();
         assertThat(service.history(owner, null, false, PAGE, HANDLER).content()).isEmpty();
     }
@@ -132,7 +141,7 @@ class HistoryServiceTest {
     @Test
     void theTypeFilterNarrowsTheVisibleTypes() {
         expectFind(EnumSet.noneOf(HistoryType.class), null, false);
-        expectFind(EnumSet.noneOf(HistoryType.class), "someone", false);
+        expectFind(EnumSet.noneOf(HistoryType.class), OTHER_ID, false);
         expectFind(EnumSet.of(HistoryType.PRIVATE), null, false);
         expectFind(EnumSet.of(HistoryType.SECRET), null, false);
 
@@ -146,7 +155,7 @@ class HistoryServiceTest {
         verify(persistence).find(HistoryOwnerType.OPERATIVE, owner.id(), EnumSet.noneOf(HistoryType.class), null,
                 false, PAGE);
         verify(persistence).find(HistoryOwnerType.OPERATIVE, owner.id(), EnumSet.noneOf(HistoryType.class),
-                "someone", false, PAGE);
+                OTHER_ID, false, PAGE);
     }
 
     // ---- deleted entries (ADR-007) ----
@@ -190,7 +199,7 @@ class HistoryServiceTest {
 
         HistoryEntry entry = service.add(owner, HistoryType.SECRET, "  Synthetic ruling  ", JUDGE);
 
-        assertThat(entry.getCreator()).isEqualTo("judge");
+        assertThat(entry.getCreator()).isEqualTo(JUDGE_ID);
         assertThat(entry.getType()).isEqualTo(HistoryType.SECRET);
         assertThat(entry.getData()).isEqualTo("Synthetic ruling");
         assertThat(entry.getOwnerType()).isEqualTo(HistoryOwnerType.OPERATIVE);
@@ -243,7 +252,7 @@ class HistoryServiceTest {
                 .satisfies(entry -> {
                     assertThat(entry.getData()).isEqualTo("Modified operative");
                     assertThat(entry.getType()).isEqualTo(HistoryType.PUBLIC);
-                    assertThat(entry.getCreator()).isEqualTo("tester42");
+                    assertThat(entry.getCreator()).isEqualTo(OWNER_ID);
                 });
         assertThat(service.entryFor(owner, HistoryAction.DELETED, " ", OWNER).getData())
                 .isEqualTo("Deleted operative");
@@ -269,7 +278,7 @@ class HistoryServiceTest {
 
         service.add(owner, HistoryType.PRIVATE, "Synthetic note", HANDLER);
 
-        assertThat(appended.getValue().getCreator()).isEqualTo("handler");
+        assertThat(appended.getValue().getCreator()).isEqualTo(HANDLER_ID);
         verify(persistence, never()).find(any(), any(), any(), any(), anyBoolean(), eq(PAGE));
     }
 
@@ -277,9 +286,9 @@ class HistoryServiceTest {
 
     @Test
     void onlyPrivilegedCallersTheControllerAndTheCreatorSeeTheCreator() {
-        HistoryEntry byHandler = HistoryEntry.of(HistoryOwnerType.OPERATIVE, owner.id(), "handler",
+        HistoryEntry byHandler = HistoryEntry.of(HistoryOwnerType.OPERATIVE, owner.id(), HANDLER_ID,
                 HistoryType.PUBLIC, "handler note", CLOCK);
-        HistoryEntry byJudge = HistoryEntry.of(HistoryOwnerType.OPERATIVE, owner.id(), "judge",
+        HistoryEntry byJudge = HistoryEntry.of(HistoryOwnerType.OPERATIVE, owner.id(), JUDGE_ID,
                 HistoryType.PUBLIC, "judge note", CLOCK);
         when(persistence.find(eq(HistoryOwnerType.OPERATIVE), eq(owner.id()), any(), any(), eq(false), eq(PAGE)))
                 .thenReturn(new Page<>(List.of(byHandler, byJudge), 0, 20, 2));
@@ -289,26 +298,57 @@ class HistoryServiceTest {
                     .extracting(HistoryEntry::getCreator).containsExactly(null, null);
         }
         Page<HistoryEntry> handler = service.history(owner, null, false, PAGE, HANDLER);
-        assertThat(handler.content()).extracting(HistoryEntry::getCreator).containsExactly("handler", null);
+        assertThat(handler.content()).extracting(HistoryEntry::getCreator).containsExactly(HANDLER_ID, null);
         assertThat(handler.content()).extracting(HistoryEntry::getData).containsExactly("handler note", "judge note");
         assertThat(handler.totalElements()).isEqualTo(2);
         for (OperativeCaller caller : List.of(OWNER, ORGA, JUDGE, ADMIN)) {
             assertThat(service.history(owner, null, false, PAGE, caller).content())
-                    .extracting(HistoryEntry::getCreator).containsExactly("handler", "judge");
+                    .extracting(HistoryEntry::getCreator).containsExactly(HANDLER_ID, JUDGE_ID);
         }
     }
 
     @Test
     void thePseudonymizationRewritesTheEntriesOfTheFormerOwnerAndNeverNamesThem() {
-        HistoryService.Pseudonymization byOwner = service.pseudonymizationOf(owner, "torganized-play", OWNER);
-        HistoryService.Pseudonymization byOrga = service.pseudonymizationOf(owner, "torganized-play", ORGA);
+        HistoryService.Pseudonymization byOwner = service.pseudonymizationOf(owner, OWNER);
+        HistoryService.Pseudonymization byOrga = service.pseudonymizationOf(owner, ORGA);
 
-        assertThat(byOwner.entry().getCreator()).isEqualTo("torganized-play");
+        assertThat(byOwner.entry().getCreator()).as("the owner is not named, the data becomes the organisation's")
+                .isNull();
         assertThat(byOwner.entry().getData()).isEqualTo("Deleted operative");
         assertThat(byOwner.entry().getType()).isEqualTo(HistoryType.PUBLIC);
-        assertThat(byOrga.entry().getCreator()).isEqualTo("orga");
+        assertThat(byOrga.entry().getCreator()).isEqualTo(ORGA_ID);
         assertThat(byOwner.rewrite()).isEqualTo(new HistoryPseudonymization(HistoryOwnerType.OPERATIVE, owner.id(),
-                "tester42", "torganized-play", "Removed by pseudonymization", OffsetDateTime.now(CLOCK)));
+                OWNER_ID, "Removed by pseudonymization", OffsetDateTime.now(CLOCK)));
         verifyNoInteractions(persistence);
+    }
+
+    @Test
+    void aManualEntryNeedsAUserProfileOfTheCaller() {
+        assertThatThrownBy(() -> service.add(owner, HistoryType.PUBLIC, "Synthetic note", NO_PROFILE))
+                .isInstanceOf(OperativeAccessDeniedException.class);
+        verify(persistence, never()).append(any());
+    }
+
+    @Test
+    void anEntryOfNobodyHasNoCreatorToSee() {
+        HistoryEntry organisation = HistoryEntry.of(HistoryOwnerType.OPERATIVE, owner.id(), null, HistoryType.PUBLIC,
+                "organisation note", CLOCK);
+        when(persistence.find(eq(HistoryOwnerType.OPERATIVE), eq(owner.id()), any(), any(), eq(false), eq(PAGE)))
+                .thenReturn(new Page<>(List.of(organisation), 0, 20, 1));
+
+        assertThat(service.history(owner, null, false, PAGE, HANDLER).content())
+                .extracting(HistoryEntry::getCreator).containsExactly((UUID) null);
+    }
+
+    @Test
+    void nobodyControlsAnOwnerWithoutController() {
+        HistoryOwner nobodys = new HistoryOwner(HistoryOwnerType.OPERATIVE, UUID.randomUUID(), null);
+        when(persistence.find(eq(HistoryOwnerType.OPERATIVE), eq(nobodys.id()), any(), any(), eq(false), eq(PAGE)))
+                .thenReturn(new Page<>(List.of(), 0, 20, 0));
+
+        service.history(nobodys, null, false, PAGE, OWNER);
+
+        verify(persistence).find(HistoryOwnerType.OPERATIVE, nobodys.id(), EnumSet.of(HistoryType.PUBLIC),
+                OWNER_ID, false, PAGE);
     }
 }

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Synthetic test data of DCIS (ADR-047): the factions (tenants, ADR-043) of the tests. delphi-council is the seed faction
-# of the open data with the same id and text, and other-faction is invented. The test master applies them before the
+# of the open data with the same id and text, and other-faction and synthetic-faction are invented. The test master applies them before the
 # operatives, which name their faction. The data contains no real names, no real account names, and no text of
 # protected publications. It is applied after the schema, only to databases of tests.
 databaseChangeLog:
@@ -9,7 +9,7 @@ databaseChangeLog:
       author: paladins-inn
       # Version label (ADR-047): the version of the data module that ships the changeset.
       labels: dcis-data-test-2.0.1
-      comment: The seed faction and one invented faction (synthetic test data).
+      comment: The seed faction and two invented factions (synthetic test data).
       changes:
         - insert:
             tableName: dcis_faction
@@ -21,6 +21,8 @@ databaseChangeLog:
               - column: {name: slug, value: delphi-council}
               - column: {name: name, value: Delphi Council}
               - column: {name: description, value: The Delphi Council is a Core-Earth organization. It organizes the resistance against the invaders.}
+              - column: {name: cosm, value: core-earth}
+              - column: {name: cosm_id, value: "f56ffdc1-8637-4ebb-835f-4a39e24f21da"}
         - insert:
             tableName: dcis_faction
             columns:
@@ -31,3 +33,17 @@ databaseChangeLog:
               - column: {name: slug, value: other-faction}
               - column: {name: name, value: Other Faction}
               - column: {name: description, value: Invented faction for tests.}
+              - column: {name: cosm, value: tharkold}
+              - column: {name: cosm_id, value: "59e13c3d-c815-4c40-af50-8b788ecb43ff"}
+        - insert:
+            tableName: dcis_faction
+            columns:
+              - column: {name: id, value: "20000000-0000-4000-8000-000000000003"}
+              - column: {name: version, valueNumeric: 0}
+              - column: {name: created, valueComputed: now()}
+              - column: {name: modified, valueComputed: now()}
+              - column: {name: slug, value: synthetic-faction}
+              - column: {name: name, value: Synthetic Faction}
+              - column: {name: description, value: Invented faction of the invented operatives.}
+              - column: {name: cosm, value: core-earth}
+              - column: {name: cosm_id, value: "f56ffdc1-8637-4ebb-835f-4a39e24f21da"}

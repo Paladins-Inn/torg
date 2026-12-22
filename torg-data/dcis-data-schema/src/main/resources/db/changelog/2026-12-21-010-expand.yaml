@@ -1,0 +1,147 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# User profiles (ADR-056): the DCIS account of a user, identified by the OpenID Connect issuer and subject, with its
+# roles and its blacklist of other profiles. The user name is unique, because it is the namespace of the operatives of
+# the user. Expand step only: new tables, nothing else changes (ADR-004, ADR-011).
+# Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-21-010-expand
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: dcis-data-schema-2.0.1
+      comment: Creates the tables of the user profiles, their roles, and their blacklists (ADR-056).
+      changes:
+        - createTable:
+            tableName: dcis_user_profile
+            remarks: The user profiles (accounts) of the DCIS.
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    primaryKey: true
+                    primaryKeyName: dcis_user_profile_pk
+              - column:
+                  name: version
+                  type: integer
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+              - column:
+                  name: modified
+                  type: timestamp with time zone
+              - column:
+                  name: deleted
+                  type: timestamp with time zone
+                  remarks: Set when the profile has been deactivated.
+              - column:
+                  name: issuer
+                  type: varchar(255)
+                  remarks: The OpenID Connect issuer of the user.
+                  constraints:
+                    nullable: false
+              - column:
+                  name: subject
+                  type: varchar(255)
+                  remarks: The OpenID Connect subject of the user, the user id at the identity provider.
+                  constraints:
+                    nullable: false
+              - column:
+                  name: user_name
+                  type: varchar(100)
+                  remarks: The preferred_username of the login, the namespace of the operatives of the user.
+                  constraints:
+                    nullable: false
+              - column:
+                  name: name
+                  type: varchar(100)
+                  remarks: The name of the profile that other users see.
+                  constraints:
+                    nullable: false
+              - column:
+                  name: email
+                  type: varchar(512)
+                  remarks: The encrypted email address (ADR-009); visible to the owner and ADMIN only.
+              - column:
+                  name: discord_id
+                  type: varchar(256)
+                  remarks: The encrypted Discord ID (ADR-009); visible to the owner and ADMIN only.
+              - column:
+                  name: publicly_visible
+                  type: boolean
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+        - addUniqueConstraint:
+            tableName: dcis_user_profile
+            columnNames: issuer, subject
+            constraintName: dcis_user_profile_identity_uk
+        - addUniqueConstraint:
+            tableName: dcis_user_profile
+            columnNames: user_name
+            constraintName: dcis_user_profile_user_name_uk
+        - createTable:
+            tableName: dcis_user_profile_role
+            remarks: The roles of the user profiles, mirrored from the identity provider.
+            columns:
+              - column:
+                  name: user_profile_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: role
+                  type: varchar(16)
+                  remarks: HANDLER, COMMANDER, ORGA, JUDGE, or ADMIN.
+                  constraints:
+                    nullable: false
+        - addPrimaryKey:
+            tableName: dcis_user_profile_role
+            columnNames: user_profile_id, role
+            constraintName: dcis_user_profile_role_pk
+        - addForeignKeyConstraint:
+            baseTableName: dcis_user_profile_role
+            baseColumnNames: user_profile_id
+            constraintName: dcis_user_profile_role_profile_fk
+            referencedTableName: dcis_user_profile
+            referencedColumnNames: id
+            onDelete: CASCADE
+        - createTable:
+            tableName: dcis_user_profile_blacklist
+            remarks: The profiles a user does not want to share a gaming session with.
+            columns:
+              - column:
+                  name: user_profile_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: blocked_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+        - addPrimaryKey:
+            tableName: dcis_user_profile_blacklist
+            columnNames: user_profile_id, blocked_id
+            constraintName: dcis_user_profile_blacklist_pk
+        - addForeignKeyConstraint:
+            baseTableName: dcis_user_profile_blacklist
+            baseColumnNames: user_profile_id
+            constraintName: dcis_user_profile_blacklist_profile_fk
+            referencedTableName: dcis_user_profile
+            referencedColumnNames: id
+            onDelete: CASCADE
+        - addForeignKeyConstraint:
+            baseTableName: dcis_user_profile_blacklist
+            baseColumnNames: blocked_id
+            constraintName: dcis_user_profile_blacklist_blocked_fk
+            referencedTableName: dcis_user_profile
+            referencedColumnNames: id
+            onDelete: CASCADE

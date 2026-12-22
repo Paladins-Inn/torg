@@ -31,6 +31,9 @@ Feature: Listing user profiles
     When the user requests the user profile list including inactive entries
     Then the list includes active and inactive user profiles
 
+  # Planned (to-do 26): the steps on role-specific profile fields or data are not implemented yet. ADR-056
+  # defines no such fields; the user profile edits only its name, its visibility, and its blacklist.
+  @planned
   Scenario Outline: Filtering user profiles by role
     Given a user is not logged in
     When the user requests the public user profile list filtered by <role>

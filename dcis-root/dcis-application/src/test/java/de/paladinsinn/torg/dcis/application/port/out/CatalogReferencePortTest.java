@@ -8,6 +8,8 @@ package de.paladinsinn.torg.dcis.application.port.out;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -32,5 +34,42 @@ class CatalogReferencePortTest {
         assertThat(catalog.isKnownCosm("core-earth")).isTrue();
         assertThat(catalog.isKnownCosm("aysle")).isFalse();
         assertThat(catalog.isKnownCosm(null)).isFalse();
+    }
+
+    @Test
+    void withoutStoredNamesNoFactionHasOne() {
+        assertThat(catalog.factionNames()).isEmpty();
+    }
+
+    @Test
+    void withoutCodexIdsNoCosmHasOne() {
+        assertThat(catalog.cosmIds()).isEmpty();
+        assertThat(catalog.cosmId("core-earth")).isEmpty();
+        assertThat(catalog.cosmId(null)).isEmpty();
+    }
+
+    @Test
+    void knowsTheCodexIdOfTheCosmsThatHaveOne() {
+        UUID id = UUID.fromString("f56ffdc1-8637-4ebb-835f-4a39e24f21da");
+        CatalogReferencePort withIds = new CatalogReferencePort() {
+            @Override
+            public List<String> factions() {
+                return List.of();
+            }
+
+            @Override
+            public List<String> cosms() {
+                return List.of("core-earth", "universal");
+            }
+
+            @Override
+            public Map<String, UUID> cosmIds() {
+                return Map.of("core-earth", id);
+            }
+        };
+
+        assertThat(withIds.cosmId("core-earth")).contains(id);
+        assertThat(withIds.cosmId("universal")).isEmpty();
+        assertThat(withIds.cosmId(null)).isEmpty();
     }
 }

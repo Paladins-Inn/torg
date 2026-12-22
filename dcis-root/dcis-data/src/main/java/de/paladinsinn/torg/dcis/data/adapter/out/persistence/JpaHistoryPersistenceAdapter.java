@@ -56,7 +56,7 @@ public class JpaHistoryPersistenceAdapter implements HistoryPersistencePort {
     @Transactional
     public int pseudonymize(final HistoryPseudonymization pseudonymization) {
         int count = repository.pseudonymize(pseudonymization.ownerType(), pseudonymization.ownerId(),
-                pseudonymization.formerCreator(), pseudonymization.creator(), pseudonymization.data(),
+                pseudonymization.formerCreator(), pseudonymization.data(),
                 pseudonymization.modified());
         log.debug("Pseudonymized history entries. owner={}, count={}", pseudonymization.ownerId(), count);
         return count;
@@ -67,7 +67,7 @@ public class JpaHistoryPersistenceAdapter implements HistoryPersistencePort {
             final HistoryOwnerType ownerType,
             final UUID ownerId,
             final Set<HistoryType> types,
-            final String privateCreator,
+            final UUID privateCreator,
             final boolean includeDeleted,
             final PageRequest request) {
         var page = repository.findAll(

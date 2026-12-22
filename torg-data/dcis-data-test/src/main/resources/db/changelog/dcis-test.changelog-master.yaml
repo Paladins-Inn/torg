@@ -9,7 +9,15 @@ databaseChangeLog:
       file: ../load/dcis-test-factions.yaml
       relativeToChangelogFile: true
   - include:
+      # The user profiles before the data they own (ADR-056).
+      file: ../load/dcis-test-user-profiles.yaml
+      relativeToChangelogFile: true
+  - include:
       file: ../load/dcis-test-operatives.yaml
+      relativeToChangelogFile: true
+  - include:
+      # Missions, briefings, debriefs, notes to operatives, and reports; their teams name the operatives.
+      file: ../load/dcis-test-campaign.yaml
       relativeToChangelogFile: true
   - include:
       file: dcis-data-test-version.yaml

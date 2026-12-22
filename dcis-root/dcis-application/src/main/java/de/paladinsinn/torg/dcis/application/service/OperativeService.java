@@ -7,7 +7,6 @@ package de.paladinsinn.torg.dcis.application.service;
 
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
-import de.paladinsinn.torg.dcis.application.port.in.DeletedEntries;
 import de.paladinsinn.torg.dcis.application.port.in.HistoryAction;
 import de.paladinsinn.torg.dcis.application.port.in.HistoryOwner;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidOperativeException;
@@ -17,7 +16,6 @@ import de.paladinsinn.torg.dcis.application.port.in.OperativeCommand;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeFilter;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeQuery;
-import de.paladinsinn.torg.dcis.application.port.in.PersonnelFileEntry;
 import de.paladinsinn.torg.dcis.application.port.in.UnknownFactionException;
 import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePersistencePort;
@@ -34,7 +32,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.stream.Stream;
 
 /**
  * Use cases for reading and changing operatives. The faction (tenant) is an explicit parameter of the tenant-scoped
@@ -105,48 +102,23 @@ public final class OperativeService implements OperativeQuery, OperativeCommand 
     }
 
     @Override
-    public Page<PersonnelFileEntry> personnelFile(
-            final UUID id,
-            final String requestedFaction,
-            final PersonnelFileEntry.Kind kind,
-            final boolean includeDeleted,
-            final PageRequest request,
-            final OperativeCaller caller) {
-        Operative operative = findByIdForRequest(id, requestedFaction)
-                .orElseThrow(() -> new OperativeNotFoundException(requestedFaction, id));
-        boolean deleted = DeletedEntries.require(includeDeleted, caller, id);
-        List<PersonnelFileEntry> entries = Stream.concat(
-                        operative.getHistory().stream().map(PersonnelFileEntry::of),
-                        operative.getReports().stream().map(PersonnelFileEntry::of))
-                .filter(entry -> kind == null || entry.kind() == kind)
-                .filter(entry -> deleted || entry.deleted() == null)
-                .sorted(PersonnelFileEntry.NEWEST_FIRST)
-                .toList();
-        int from = (int) Math.min((long) request.page() * request.size(), entries.size());
-        int to = Math.min(from + request.size(), entries.size());
-        log.debug("Loaded personnel file. operative={}, kind={}, includeDeleted={}, total={}",
-                id, kind, deleted, entries.size());
-        return new Page<>(entries.subList(from, to), request.page(), request.size(), entries.size());
-    }
-
-    @Override
     public Optional<Operative> findActiveById(final UUID id) {
         return findById(id).filter(operative -> !operative.isRetired());
     }
 
     @Override
-    public List<Operative> findByOwner(final String owner) {
+    public List<Operative> findByOwner(final UUID owner) {
         log.debug("Loading operatives of owner. owner={}", owner);
-        List<Operative> result = persistence.findByNameSpace(owner);
+        List<Operative> result = persistence.findByOwner(owner);
         log.debug("Loaded operatives of owner. owner={}, count={}", owner, result.size());
         return result;
     }
 
     @Override
-    public Page<Operative> findByOwner(final String owner, final PageRequest request) {
+    public Page<Operative> findByOwner(final UUID owner, final PageRequest request) {
         log.debug("Loading page of operatives of owner. owner={}, page={}, size={}",
                 owner, request.page(), request.size());
-        Page<Operative> result = persistence.findByNameSpace(owner, request);
+        Page<Operative> result = persistence.findByOwner(owner, request);
         log.debug("Loaded page of operatives of owner. owner={}, page={}/{}, total={}",
                 owner, result.page(), result.totalPages(), result.totalElements());
         return result;
@@ -171,13 +143,13 @@ public final class OperativeService implements OperativeQuery, OperativeCommand 
     }
 
     @Override
-    public Operative newOperative(final String owner) {
+    public Operative newOperative(final UUID owner) {
         log.debug("Preparing new operative. owner={}", owner);
         return Operative.newFor(owner, clock);
     }
 
     @Override
-    public Operative newOperative(final String faction, final String owner) {
+    public Operative newOperative(final String faction, final UUID owner) {
         log.debug("Preparing new operative. faction={}, owner={}", faction, owner);
         return Operative.newFor(faction, owner, clock);
     }
@@ -227,7 +199,7 @@ public final class OperativeService implements OperativeQuery, OperativeCommand 
             final OperativeCaller caller
     ) {
         // Ownership is checked against the submitted data and, for existing operatives, against the stored record,
-        // so a foreign operative can not be changed by submitting its id with the caller's own namespace.
+        // so a foreign operative can not be changed by submitting its id with the caller's own profile as owner.
         authorize(operative, caller);
         stored.ifPresent(original -> authorize(original, caller));
 
@@ -253,16 +225,16 @@ public final class OperativeService implements OperativeQuery, OperativeCommand 
                 history.entryFor(HistoryOwner.of(toSave), action, historyEntry, caller));
         stored.filter(original -> original.getPortraitUrl() != null
                         && !original.getPortraitUrl().equals(toSave.getPortraitUrl()))
-                .ifPresent(original -> portraits.delete(original.getPortraitUrl(), original.getNameSpace()));
+                .ifPresent(original -> portraits.delete(original.getPortraitUrl(), original.getOwner()));
         log.info("Operative saved. operative={}, caller={}", result.getId(), caller.name());
         return result;
     }
 
-    /** Privileged callers change everything except faction and namespace (and the lifecycle timestamps). */
+    /** Privileged callers change everything except faction and owner (and the lifecycle timestamps). */
     private static Operative privilegedUpdate(final Operative operative, final Operative stored) {
         return operative.toBuilder()
                 .faction(stored.getFaction())
-                .nameSpace(stored.getNameSpace())
+                .owner(stored.getOwner())
                 .created(stored.getCreated())
                 .deleted(stored.getDeleted())
                 .build();
@@ -281,8 +253,8 @@ public final class OperativeService implements OperativeQuery, OperativeCommand 
     }
 
     /**
-     * New operatives belong to the faction. New operatives of players start without XP, money, missions, reports and
-     * Delphi Council notes and in the namespace of the player.
+     * New operatives belong to the faction. New operatives of players start without XP, money, and Delphi Council notes
+     * and belong to the user profile of the player.
      */
     private static Operative createFor(
             final String faction, final Operative operative, final OperativeCaller caller) {
@@ -293,12 +265,10 @@ public final class OperativeService implements OperativeQuery, OperativeCommand 
 
         log.debug("Player creates a new operative. operative={}", operative.getId());
         return builder
-                .nameSpace(caller.name())
+                .owner(caller.profileId())
                 .xp(0)
                 .money(0)
                 .notes(null)
-                .clearHistory()
-                .clearReports()
                 .build();
     }
 
@@ -349,11 +319,10 @@ public final class OperativeService implements OperativeQuery, OperativeCommand 
     private Operative pseudonymizeStored(final Operative target, final OperativeCaller caller) {
         authorize(target, caller);
 
-        // The entries of the former owner lose the namespace in the same transaction (ADR-053).
-        HistoryService.Pseudonymization changes =
-                history.pseudonymizationOf(HistoryOwner.of(target), Operative.PSEUDONYM_NAMESPACE, caller);
+        // The entries of the former owner lose their creator in the same transaction (ADR-053).
+        HistoryService.Pseudonymization changes = history.pseudonymizationOf(HistoryOwner.of(target), caller);
         Operative result = persistence.pseudonymize(target.pseudonymize(clock), changes.entry(), changes.rewrite());
-        Optional.ofNullable(target.getPortraitUrl()).ifPresent(url -> portraits.delete(url, target.getNameSpace()));
+        Optional.ofNullable(target.getPortraitUrl()).ifPresent(url -> portraits.delete(url, target.getOwner()));
         log.info("Operative pseudonymized. operative={}, caller={}", result.getId(), caller.name());
         return result;
     }
@@ -374,7 +343,7 @@ public final class OperativeService implements OperativeQuery, OperativeCommand 
     }
 
     private static void authorize(final Operative operative, final OperativeCaller caller) {
-        if (!caller.isPrivileged() && !caller.owns(operative.getNameSpace())) {
+        if (!caller.isPrivileged() && !caller.owns(operative.getOwner())) {
             log.info("Operative access denied: not owned by the caller. caller={}, operative={}",
                     caller.name(), operative.getId());
             throw new OperativeAccessDeniedException(caller.name(), operative.getId());

@@ -18,7 +18,7 @@ public interface FactionCommand {
     /**
      * Creates a faction with the default text of the history entry ({@code Created faction}).
      *
-     * @param faction the faction to create; only slug, name, and description are used.
+     * @param faction the faction to create; only slug, name, description, cosm, and system name are used.
      * @param caller  the caller creating the faction.
      * @return the created faction.
      * @throws OperativeAccessDeniedException if the caller is not privileged.
@@ -32,7 +32,7 @@ public interface FactionCommand {
     /**
      * Creates a faction and writes the history entry with the text of the user (ADR-053).
      *
-     * @param faction      the faction to create; only slug, name, and description are used.
+     * @param faction      the faction to create; only slug, name, description, cosm, and system name are used.
      * @param historyEntry the text of the history entry; {@code null} or blank for the default text.
      * @param caller       the caller creating the faction.
      * @return the created faction.
@@ -43,11 +43,12 @@ public interface FactionCommand {
     Faction create(Faction faction, String historyEntry, OperativeCaller caller);
 
     /**
-     * Changes name and description of a faction; the slug never changes.
+     * Changes name, description, and system name of a faction; slug and cosm never change.
      *
      * @param id           the id of the faction.
      * @param name         the new name.
      * @param description  the new description, may be {@code null}.
+     * @param systemName   the new system name, {@code null} or blank for the default.
      * @param historyEntry the text of the history entry; {@code null} or blank for the default text.
      * @param caller       the caller changing the faction.
      * @return the changed faction.
@@ -55,14 +56,16 @@ public interface FactionCommand {
      * @throws FactionNotFoundException       if the faction does not exist or has been deleted.
      * @throws InvalidFactionException        if the data or the text violates the rules.
      */
-    Faction update(UUID id, String name, String description, String historyEntry, OperativeCaller caller);
+    Faction update(UUID id, String name, String description, String systemName, String historyEntry,
+                   OperativeCaller caller);
 
     /**
-     * Changes name and description of a faction like {@link #update(UUID, String, String, String, OperativeCaller)}.
+     * Changes a faction like {@link #update(UUID, String, String, String, String, OperativeCaller)}.
      *
      * @param slug         the slug of the faction.
      * @param name         the new name.
      * @param description  the new description, may be {@code null}.
+     * @param systemName   the new system name, {@code null} or blank for the default.
      * @param historyEntry the text of the history entry; {@code null} or blank for the default text.
      * @param caller       the caller changing the faction.
      * @return the changed faction.
@@ -70,7 +73,8 @@ public interface FactionCommand {
      * @throws FactionNotFoundException       if the faction does not exist or has been deleted.
      * @throws InvalidFactionException        if the data or the text violates the rules.
      */
-    Faction updateBySlug(String slug, String name, String description, String historyEntry, OperativeCaller caller);
+    Faction updateBySlug(String slug, String name, String description, String systemName, String historyEntry,
+                         OperativeCaller caller);
 
     /**
      * Deletes a faction (soft delete); its slug stays taken.

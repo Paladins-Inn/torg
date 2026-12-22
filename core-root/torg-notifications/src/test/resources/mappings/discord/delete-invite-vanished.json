@@ -1,0 +1,4 @@
+{
+  "request": { "method": "DELETE", "url": "/api/v10/invites/VanishedCode" },
+  "response": { "status": 404, "headers": { "Content-Type": "application/json" }, "bodyFileName": "discord/error-10006.json" }
+}

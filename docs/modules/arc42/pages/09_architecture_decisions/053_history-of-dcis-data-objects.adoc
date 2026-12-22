@@ -26,8 +26,8 @@ The DCIS keeps no audit log of the changes and events of its data objects ({adr-
 and the other objects change over a campaign, and judges, organisers, and players need to see who changed what and why.
 The wireframes show a history on every details page and on every edit page.
 
-The class `OperativeHistoryEntry` already exists. It is a different element: it links an operative to the missions the
-operative took part in. It is not an audit log, and this ADR does not change it.
+The former class `OperativeHistoryEntry` linked an operative to the missions the operative took part in. It was no
+audit log; registrations for briefings and reports replace it ({adr-033}).
 
 == Decision
 
@@ -38,7 +38,10 @@ operative took part in. It is not an audit log, and this ADR does not change it.
   deleted. A history entry is immutable: `modified` equals `created`.
 . **One table for all objects.** The table `history_entry` holds the entries of all data objects. The columns
   `owner_type` (the kind of data object) and `owner_id` (its ID) tie an entry to its object. There is no database
-  foreign key, because one column cannot reference 14 tables. The application service checks the owner. An index on
+  foreign key for the owner, because one column cannot reference 14 tables. The application service checks the owner.
+  The creator is the ID of a user profile in `creator_profile_id`, with a foreign key to `dcis_user_profile`
+  ({adr-056}). User profiles are deactivated and never removed, so this foreign key never blocks a deletion. An
+  empty creator means that the entry belongs to the organisation. An index on
   (`owner_type`, `owner_id`, `created`) serves the display. Each JPA entity maps its `Set<HistoryEntry>` with
   `@OneToMany(fetch = LAZY)` and a restriction on `owner_type`. The set is never loaded with the object: pages read the
   history in a query of their own.
@@ -59,11 +62,17 @@ operative took part in. It is not an audit log, and this ADR does not change it.
   and type to the history service. Example: recording the conclusion of an arbitration writes an entry
   `Concluded arbitration`, together with the data of the conclusion. The default text of the common operations stays
   in one place, the history service of `dcis-application`.
+  * Restoring a deleted object writes `Restored <type>`.
+  * A change of the team of a briefing or a report writes an entry of the briefing or report: `Registered operative
+    <id>`, `Confirmed operative <id>`, `Declined operative <id>`, `Unregistered operative <id>`, or `Debriefed
+    operative <id>`. The entry names the operative by its id, because the pseudonymization of the operative rewrites
+    only the history of the operative itself ({adr-041}).
 . **Pseudonymization changes entries once.** History entries are immutable, with one exception. When a data object is
-  pseudonymized ({adr-041}), the same transaction replaces the `creator` of every entry of that object that carries the
-  former namespace with `torganized-play`, sets the `data` of those entries to `Removed by pseudonymization`, and sets
-  `modified` to the time of the change. The `DELETED` entry of the pseudonymization carries the pseudonym as creator.
-  A test proves that no entry of the object contains the former namespace afterwards.
+  pseudonymized ({adr-041}), the same transaction changes every entry of that object whose creator is the profile of
+  the former owner: it removes the `creator`, sets the `data` to `Removed by pseudonymization`, and sets `modified` to
+  the time of the change. An entry without a creator belongs to the organisation. The `DELETED` entry of a
+  pseudonymization by the owner has no creator either. A test proves that no entry of the object references the
+  profile of the former owner afterwards.
 . **Hexagonal split** ({adr-005}).
   * `dcis-domain`: the `HistoryEntry` model and the `HistoryType` enum.
   * `dcis-application`: the driving port `HistoryQuery`, the driven port `HistoryPersistencePort`, and the
@@ -75,9 +84,12 @@ operative took part in. It is not an audit log, and this ADR does not change it.
   * `private`: `ADMIN`, `JUDGE`, `ORGA`, the creator of the entry, and the user who controls the operative that the
     entry belongs to.
   * `secret`: `ADMIN`, `JUDGE`, and `ORGA` only.
+  * The creator and the controlling user are user profiles. The services compare the ID of the profile of the caller
+    with them, never a name ({adr-056}).
   * The creator of an entry is personal data ({adr-041}). The services show the creator only to `ADMIN`, `JUDGE`, and
-    `ORGA`, to the user who controls the data object, and to the creator of the entry. All other callers get no
-    creator: the field is empty in the API and shows a dash in the UI.
+    `ORGA`, to the user who controls the data object, and to the creator of the entry. The API shows the creator as
+    the ID of the profile (`creator`) and its name (`creatorName`). All other callers get no creator: both fields are
+    empty in the API, and the UI shows a dash.
   * Entries with a `deleted` timestamp follow {adr-007}: both endpoints hide them. `includeDeleted=true` shows them to
     `ADMIN`, `JUDGE`, and `ORGA` only. This is no exception to {adr-007}.
 . **REST API.** Every data object type has the endpoint `GET <entry url>/history`: the history is always a
@@ -89,7 +101,7 @@ operative took part in. It is not an audit log, and this ADR does not change it.
   or delete an entry.
 . **Manual entries.** Users with the role `HANDLER`, `ORGA`, `JUDGE`, or `ADMIN` may add entries to the history of any data
   object they may see, in the UI and with `POST <entry url>/history`. The request carries the type and the data;
-  the creator is the caller.
+  the creator is the user profile of the caller.
   * `JUDGE` and `ADMIN` may add entries of every type: `public`, `private`, and `secret`.
   * `ORGA` may add entries of the types `private` and `secret`.
   * `HANDLER` may add entries of the types `public` and `private` only. A `secret` entry of a handler answers 403.
@@ -120,7 +132,7 @@ operative took part in. It is not an audit log, and this ADR does not change it.
   coverage rules of the constitution: all new code needs full coverage.
 * A handler can write `private` notes but not `secret` ones, so a handler cannot hide an entry from other handlers
   with it. Entries `private` are visible to `ADMIN`, `JUDGE`, `ORGA`, the creator, and the controlling user.
-* The name `HistoryEntry` is free in `dcis-domain` and `dcis-data`. `OperativeHistoryEntry` keeps its name.
+* The name `HistoryEntry` is free in `dcis-domain` and `dcis-data`.
 
 == Changelog
 
@@ -130,6 +142,12 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-22
+| The creator is a user profile with a foreign key, and pseudonymization removes the creator of the entries of the
+former owner instead of writing `torganized-play` ({adr-056}).
+| 2026-12-21
+| Restoring writes `Restored <type>`, and changes of the teams of briefings and reports write entries that name the
+operative by its id. `OperativeHistoryEntry` is no longer part of the model ({adr-033}).
 | 2026-12-21
 | History entries are written in English. The texts of the translated resource bundles are for the UI only.
 | 2026-12-21

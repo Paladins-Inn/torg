@@ -10,6 +10,13 @@ Feature: Undeleting a report
     When the user undeletes the report
     Then the report is active again and appears in the permitted active report list
 
+  Scenario: Undeleting a deleted report from the narrow list as its commander
+    Given a user is logged in as a commander
+    And the user is not an orga, judge, or admin
+    And the user is the commander of the report and it is deleted
+    When the user restores the report from the narrow list of deleted reports
+    Then the report is active again
+
   Scenario: Undeleting a report without permission
     Given a user is logged in
     And the user does not own the report and is not an orga, judge, or admin

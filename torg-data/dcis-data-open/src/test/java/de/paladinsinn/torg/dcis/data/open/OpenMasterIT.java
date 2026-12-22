@@ -58,10 +58,13 @@ class OpenMasterIT {
             assertThat(strings(connection, "SELECT filename FROM databasechangelog ORDER BY orderexecuted"))
                     .startsWith("db/changelog/2026-12-17-001-baseline.yaml");
 
-            // the schema changesets (baseline, history of ADR-053, reports, factions), the version changeset of
-            // dcis-data-schema, the open data, and the version changeset of dcis-data-open
-            assertThat(strings(connection, "SELECT count(*) FROM databasechangelog")).containsExactly("7");
+            // the schema changesets (baseline, history of ADR-053, reports, factions, cosm of the factions, missions
+            // and their relatives, the contract of the personnel file, user profiles), the version changeset of
+            // dcis-data-schema, the open data (two changesets), and the version changeset of dcis-data-open
+            assertThat(strings(connection, "SELECT count(*) FROM databasechangelog")).containsExactly("16");
             assertThat(strings(connection, "SELECT labels FROM databasechangelog WHERE id = '2026-12-21-001-migrate'"))
+                    .containsExactly("dcis-data-open-2.0.1");
+            assertThat(strings(connection, "SELECT labels FROM databasechangelog WHERE id = '2026-12-21-002-migrate'"))
                     .containsExactly("dcis-data-open-2.0.1");
             assertThat(strings(connection, "SELECT filename FROM databasechangelog ORDER BY orderexecuted").getLast())
                     .isEqualTo("db/changelog/dcis-data-open-version.yaml");
@@ -73,10 +76,26 @@ class OpenMasterIT {
 
             // the seed faction, the default faction of DCIS (ADR-043)
             assertThat(strings(connection, "SELECT id || '|' || version || '|' || slug || '|' || name || '|'"
-                    + " || description || '|' || (deleted IS NULL) FROM dcis_faction")).containsExactly(
+                    + " || description || '|' || (deleted IS NULL) FROM dcis_faction"
+                    + " WHERE slug = 'delphi-council'")).containsExactly(
                     "d0489453-ced8-4a79-a6fd-dcdd5bbdb725|0|delphi-council|Delphi Council|The Delphi Council is a"
                             + " Core-Earth organization. It organizes the resistance against the invaders.|true");
-            assertThat(strings(connection, "SELECT created = modified FROM dcis_faction")).containsExactly("t");
+            assertThat(strings(connection, "SELECT created = modified FROM dcis_faction")).containsOnly("t");
+
+            // the factions of the High Lords: the slug of the faction is the slug of its cosm
+            assertThat(strings(connection, "SELECT slug || '|' || name || '|' || cosm || '|' || cosm_id FROM dcis_faction"
+                    + " WHERE slug <> 'delphi-council' AND deleted IS NULL AND description LIKE 'The organization of %'"
+                    + " ORDER BY slug"))
+                    .containsExactly("aysle|Aysle|aysle|6cf031c3-ab0a-4d12-9173-91d74f7c809f",
+                            "cyberpapacy|Cyberpapacy|cyberpapacy|68e5839e-7687-4b9e-881f-efeb0a8aeed8",
+                            "living-land|Living Land|living-land|07efcfee-4fb5-4b74-bb30-bf71c927e691",
+                            "nile-empire|Nile Empire|nile-empire|db0a4833-3c91-46e3-b952-dca689018840",
+                            "orrorsh|Orrorsh|orrorsh|af5b89f6-755a-4c5d-bc4b-f0d72251cdd1",
+                            "pan-pacifica|Pan-Pacifica|pan-pacifica|ac0f5890-cfe3-4a06-8b92-3b46d630544d",
+                            "tharkold|Tharkold|tharkold|59e13c3d-c815-4c40-af50-8b788ecb43ff");
+            // the seed faction keeps the default cosm of the schema
+            assertThat(strings(connection, "SELECT cosm || '|' || cosm_id FROM dcis_faction"
+                    + " WHERE slug = 'delphi-council'")).containsExactly("core-earth|f56ffdc1-8637-4ebb-835f-4a39e24f21da");
         }
     }
 

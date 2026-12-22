@@ -3,30 +3,30 @@ include::partial$config.adoc[]
 :description: Step-by-step guide to configure Keycloak and the runtime environment for the Delphi Council Information System (DCIS) web UI and REST API.
 
 The Delphi Council Information System (DCIS) signs users in with Keycloak OpenID Connect (OIDC, {adr-033}).
-The web UI below `/operatives` uses the authorization code login; the REST API below `/operatives/api` accepts bearer
-tokens of the same realm, but only tokens issued for the DCIS API ({adr-043}).
+The DCIS runs at the context path `/` ({adr-043}).
+The web UI, for example `/operative` and `/user-profile`, uses the authorization code login.
+The REST API below `/api` accepts bearer tokens of the same realm, but only tokens issued for the DCIS API.
 Reading operatives stays anonymous; every change needs a login.
 
 This guide walks you through a complete setup, from an empty Keycloak realm to a running DCIS with a verified login.
 It follows the structure of xref:for-administrators/editorial-keycloak-setup.adoc[], which sets up the same kind of
 clients for the {system} admin editor.
 The DCIS needs no Authorization Services (UMA): its roles come from Keycloak groups.
+Keycloak leads the roles: the DCIS copies them into the user profile at every login, and an admin of the DCIS changes
+them in Keycloak through an admin client ({adr-056}).
 
 NOTE: The admin console labels below refer to Keycloak 26.
 Older or newer versions may name some fields slightly differently.
 
-IMPORTANT: <<reserved-user>> is mandatory.
-Without it a person could sign in under the name `torganized-play` and take over all pseudonymized operatives
-({tr010}).
-
 == Overview
 
 You will create the following objects.
-The names in the first column are only suggestions; use your own names consistently.
+The names of the clients and of the realm are only suggestions; use your own names consistently.
+The names of the five groups are fixed.
 
 [cols="1,1,3"]
 |===
-| Suggested name | Object | Purpose
+| Name | Object | Purpose
 
 | `delphi-council`
 | Realm
@@ -43,22 +43,47 @@ The names in the first column are only suggestions; use your own names consisten
 | Used by the web UI for the authorization code login.
   Its client ID must differ from the API audience client.
 
-| `orga`, `admin`, `judge`
-| Groups
-| Privileged users: may change every operative, XP and Delphi Council notes (roles `ORGA`, `ADMIN`, `JUDGE`). They also
-  see the creator of history entries and deleted entries on request ({adr-007}).
-  Every other signed-in user is a player.
+| `dcis-admin`
+| Confidential client with a service account ("admin client")
+| Used by the DCIS to change the role groups of users in Keycloak.
+  Nobody signs in to this client.
 
 | `handler`
 | Group
-| Handlers (role `HANDLER`): may add history entries of the types `public` and `private` ({adr-053}).
+| Handlers (role `HANDLER`), the base role of every user: manage their own operatives and add history entries of the
+  types `public` and `private` ({adr-053}).
 
-| `torganized-play`
-| Disabled user
-| Reserves the namespace of pseudonymized operatives.
+| `commander`
+| Group
+| Commanders (role `COMMANDER`): command missions and run the gaming sessions.
+
+| `orga`
+| Group
+| Organisers (role `ORGA`): organise the shared campaign and manage missions, notes to operatives, briefings, debriefs,
+  reports, and factions.
+  They may change every operative, its XP, and its notes.
+
+| `judge`
+| Group
+| Judges (role `JUDGE`): arbitrate conflicts and manage user profiles, deactivated ones included.
+  They may reload the roles of a user from Keycloak.
+
+| `admin`
+| Group
+| Administrators (role `ADMIN`): full access.
+  Only admins change the roles of a user in the DCIS.
+
+| `commander`
+| Group
+| Commanders (role `COMMANDER`): create briefings and hand in reports.
+  A commander manages their own briefings and reports, and sees the notes to operatives so that they can answer them
+  with a report.
 |===
 
-The values end up in four required environment variables:
+The page xref:arc42:04_solution_strategy/dcis/roles.adoc[Roles of the DCIS] describes the roles in full.
+`ORGA`, `JUDGE`, and `ADMIN` also see the creator of history entries.
+
+The values end up in four required environment variables and two more for role changes:
 
 [cols="1,2"]
 |===
@@ -68,13 +93,15 @@ The values end up in four required environment variables:
 | `SSO_CLIENT_ID` | `dcis`
 | `SSO_CLIENT_SECRET` | client secret of `dcis`
 | `SSO_API_AUDIENCE` | `dcis-api`
+| `SSO_ADMIN_CLIENT_ID` | `dcis-admin`
+| `SSO_ADMIN_CLIENT_SECRET` | client secret of `dcis-admin`
 |===
 
 == Prerequisites
 
 * A Keycloak 26 instance and an account with administrator rights in the target realm.
 * The public host name of the DCIS, in this guide `dcis.example.org`.
-  The DCIS runs below the context path `/operatives`.
+  The DCIS runs at the context path `/`.
 * For Kubernetes: permission to create Secrets in the namespace of the DCIS.
 
 == Step 1: Create the realm
@@ -113,7 +140,7 @@ client roles.
    Leave *Direct access grants*, *Implicit flow* and *Service accounts roles* disabled.
 . *Login settings*:
 ** *Root URL*: `https://dcis.example.org`
-** *Valid redirect URIs*: `https://dcis.example.org/operatives/login/oauth2/code/sso`
+** *Valid redirect URIs*: `https://dcis.example.org/login/oauth2/code/sso`
    (exactly this path; do not use wildcards).
 ** *Valid post logout redirect URIs*: leave empty.
    Logging out only ends the DCIS session and returns to the start page; it does not redirect to Keycloak.
@@ -126,19 +153,28 @@ client roles.
 
 The web UI reads the groups from the *ID token* and the *userinfo* response, the REST API reads them from the *access
 token*.
-The DCIS turns every group into a role: the last segment of the group path in upper case, so `/orga` and
-`/delphi-council/orga` both become `ORGA`.
+The DCIS turns a group into a role with the name of the group in upper case and the prefix `ROLE_`.
+The five role groups `handler`, `commander`, `orga`, `judge`, and `admin` count only at their exact path: `/handler`
+for a top-level group, or `/<parent>/handler` if `SSO_ADMIN_GROUP_PARENT` names a parent group ({adr-056}).
+The web UI and the REST API ignore a role group at any other path, for example `/some-team/admin`, and a role group
+name without path, for example `admin`.
+Other groups keep the rule of the last segment: `/delphi-council/player` becomes `PLAYER`.
 
 . Open *Clients* > `dcis` > *Client scopes* > `dcis-dedicated`.
 . Select *Configure a new mapper* (or *Add mapper* > *By configuration*) > *Group Membership*.
 . Fill in:
 ** *Name*: `groups`
 ** *Token Claim Name*: `groups` (the value of `SSO_GROUP_CLAIM`)
-** *Full group path*: `On` or `Off`; the DCIS uses only the last segment.
+** *Full group path*: `On`
 ** *Add to ID token*: `On`
 ** *Add to access token*: `On`
 ** *Add to userinfo*: `On`
 . Select *Save*.
+
+WARNING: Keep *Full group path* `On`.
+Without the full path the token carries only the name of a group, and the DCIS cannot tell `/admin` from
+`/some-team/admin`.
+The DCIS therefore grants no role for a group name without path: with *Full group path* `Off`, no user gets a role.
 
 [[audience]]
 === 3.3 Add the API audience to the access token
@@ -159,40 +195,65 @@ Tokens without the audience `dcis-api` are rejected with `401`, even if they com
 
 Open *Clients* > `dcis` > *Client scopes* and make sure `profile` and `email` are assigned as *Default*.
 
-* `profile` provides `preferred_username`.
-  The DCIS uses it as the namespace of the operatives a player creates; a player owns the operatives of their namespace.
-* `email` is requested by the default `SSO_SCOPES` (`openid,profile,email`).
+* `profile` provides `preferred_username` and `name`.
+  The DCIS uses `preferred_username` as the user name of the user profile; the user name identifies the user in the
+  DCIS and in the shared image function.
+  Ownership does not depend on it: a user owns the operatives of their user profile ({adr-056}).
+  The DCIS uses `name` as the first name of a new user profile.
+* `email` provides the email address of a new user profile and is requested by the default `SSO_SCOPES`
+  (`openid,profile,email`).
 
-== Step 4: Create groups and users
+[[admin-client]]
+== Step 4: Create the admin client for role changes
 
-. Open *Groups* > *Create group* and create `orga`, `admin`, `judge`, and `handler`.
+The DCIS changes the role groups of users through the Keycloak Admin REST API ({adr-056}).
+It signs in as the service account of a confidential client.
+It needs this client to change and to reload roles, and to give new users the group `handler`.
+Without the client, logins work, but every change and every reload of roles answers that the identity provider is
+unavailable.
+
+. Open *Clients* > *Create client*.
+. *General settings*: *Client type* `OpenID Connect`, *Client ID* `dcis-admin`, select *Next*.
+. *Capability config*:
+** *Client authentication*: `On`.
+** *Authorization*: `Off`.
+** *Authentication flow*: enable *Service accounts roles* only.
+   Leave *Standard flow*, *Direct access grants*, and *Implicit flow* disabled.
+. *Login settings*: leave all fields empty and select *Save*.
+. Open the *Service accounts roles* tab and select *Assign role*.
+. Select *Filter by clients* and search for `realm-management`.
+. Select the client roles `view-users`, `manage-users`, and `query-groups`, then select *Assign*.
+. Open the *Credentials* tab and copy the *Client secret*.
+  This is `SSO_ADMIN_CLIENT_SECRET`; the client ID `dcis-admin` is `SSO_ADMIN_CLIENT_ID`.
+
+WARNING: Do not assign `manage-realm` or `realm-admin` to the service account.
+The DCIS needs only the three roles above.
+The secret of this client can change the group memberships of every user in the realm: treat it like an admin
+password.
+
+== Step 5: Create groups and users
+
+. Open *Groups* > *Create group* and create the top-level groups `handler`, `commander`, `orga`, `judge`, and `admin`.
+  If you use a parent group, create them below the group that `SSO_ADMIN_GROUP_PARENT` names instead.
 . Open *Users* > *Add user*, enter a *Username* (this becomes `preferred_username`) and select *Create*.
 . Set a password on the *Credentials* tab or connect the realm to your existing identity provider or LDAP.
-. For privileged users open *Groups* > *Join group* and select `orga`, `admin`, `judge`, or `handler`.
+. For users with more roles open *Groups* > *Join group* and select `commander`, `orga`, `judge`, or `admin`.
 
-Players need no group: every signed-in user may create operatives and change their own.
+Every signed-in user is a handler.
+At the first login the DCIS creates the user profile and adds the user to the group `handler` in Keycloak, if the
+admin client of <<admin-client>> is configured.
+Without the admin client, add new users to `handler` yourself, so that their bearer tokens for the REST API carry the
+role as well.
 
-[[reserved-user]]
-== Step 5: Reserve the user name `torganized-play`
+The first request of a user to the REST API also creates the user profile.
+The REST API takes the roles only from the token and never writes a role to Keycloak, not even the group `handler`.
+Add users who use only the REST API to `handler` yourself.
 
-Deleting an operative pseudonymizes it: it is moved to the namespace `torganized-play` ({adr-041}).
-The DCIS never grants this namespace to anybody, not even to a user of that name.
-In addition the name must be taken in Keycloak, so no person can ever sign in under it.
-User names in a realm are unique, so an existing user blocks the name for registration, identity brokering and the
-admin console.
+NOTE: The DCIS ignores a group named `handler`, `commander`, `orga`, `judge`, or `admin` at any other path, for
+example `/some-team/admin`. Such a group grants no role ({adr-056}).
 
-. Open *Users* > *Add user*.
-. Fill in:
-** *Username*: `torganized-play`
-** *Email*: leave empty; *Email verified*: `Off`
-** *First name* `Torganized`, *Last name* `Play` (optional)
-** *Required user actions*: none; *Join groups*: none
-. Select *Create*.
-. On the *Details* tab switch *Enabled* to `Off` and select *Save*.
-  The user can not sign in; the name stays taken.
-. Do not set a password on the *Credentials* tab, do not assign roles or groups and do not link identity providers.
-
-Keep this user as long as the DCIS runs; never delete it.
+After the first login, change the roles of a user in the DCIS: an admin opens the user profile and changes its roles.
+A change in the Keycloak admin console also works, but the DCIS takes it over only at the next login of the user.
 
 [[environment]]
 == Step 6: Environment variables
@@ -205,7 +266,7 @@ Keep this user as long as the DCIS runs; never delete it.
 
 | `SSO_ISSUER`
 | Issuer URL of the realm, for example `https://sso.example.org/realms/delphi-council`.
-  Used for the browser login and for validating bearer tokens.
+  Used for the browser login, for validating bearer tokens, and for the admin client.
 
 | `SSO_CLIENT_ID`
 | Client ID of the browser client, for example `dcis`.
@@ -222,6 +283,22 @@ Set all four.
 A missing `SSO_API_AUDIENCE` does not stop the DCIS from starting, but the REST API then rejects every bearer token
 with `401`.
 
+=== Required for Role Changes
+
+[cols="1,3"]
+|===
+| Variable | Meaning
+
+| `SSO_ADMIN_CLIENT_ID`
+| Client ID of the admin client, for example `dcis-admin` (property `dcis.keycloak-admin.client-id`).
+
+| `SSO_ADMIN_CLIENT_SECRET`
+| Client secret of the admin client (property `dcis.keycloak-admin.client-secret`).
+|===
+
+Without these two values the DCIS starts and signs users in, but it cannot change or reload roles, and it cannot add
+new users to the group `handler`.
+
 === Optional
 
 [cols="1,1,3"]
@@ -231,6 +308,10 @@ with `401`.
 | `SSO_SCOPES` | `openid,profile,email` | Scopes of the browser login.
 | `SSO_GROUP_CLAIM` | `groups` | Claim that holds the groups (see <<groups>>).
 | `SSO_USERNAME_ATTRIBUTE` | `preferred_username` | Claim that names the user in the web UI.
+| `SSO_ADMIN_GROUP_PARENT` | empty | Parent group of the five role groups, for example `delphi-council` for
+  `/delphi-council/handler` (property `dcis.security.role-group-parent`). Empty means top-level groups. The web UI,
+  the REST API, and the admin client use the same value.
+| `SSO_ADMIN_TIMEOUT` | `5s` | Timeout of each call of the admin client (property `dcis.keycloak-admin.timeout`).
 |===
 
 === Kubernetes example
@@ -246,7 +327,9 @@ kubectl create secret generic dcis-sso \
   --from-literal=SSO_ISSUER='https://sso.example.org/realms/delphi-council' \
   --from-literal=SSO_CLIENT_ID='dcis' \
   --from-literal=SSO_CLIENT_SECRET='<browser-client-secret>' \
-  --from-literal=SSO_API_AUDIENCE='dcis-api'
+  --from-literal=SSO_API_AUDIENCE='dcis-api' \
+  --from-literal=SSO_ADMIN_CLIENT_ID='dcis-admin' \
+  --from-literal=SSO_ADMIN_CLIENT_SECRET='<admin-client-secret>'
 ----
 
 [source,yaml]
@@ -268,28 +351,73 @@ spec:
 
 The DCIS reads the files at startup; after changing the Secret, restart the pods.
 
+[[encryption]]
+=== Field encryption key
+
+The DCIS encrypts the email address and the Discord ID of the user profiles in the database ({adr-009}, {adr-056}).
+The key comes from a second mounted Secret below `/etc/dcis/encryption/` (path configurable with
+`dcis.k8s.encryption-path`).
+The `k8s` profile requires this mount; without it the DCIS does not start.
+
+. Create a key of 32 random bytes and keep a copy in your password store:
++
+[source,bash]
+----
+openssl rand -base64 32
+----
+. Create the Secret. The file names are the property names; the key id (here `k1`) is part of the file name.
++
+[source,bash]
+----
+kubectl create secret generic dcis-encryption \
+  --from-literal=dcis.encryption.current-key='k1' \
+  --from-literal=dcis.encryption.keys.k1='<base64-key>'
+----
+. Mount it like the SSO Secret, at `/etc/dcis/encryption`, read-only.
+
+To rotate the key, add a new key (for example `dcis.encryption.keys.k2`), set `dcis.encryption.current-key` to `k2`,
+and restart the pods.
+Keep the old key in the Secret: it still decrypts the values that it encrypted.
+
+WARNING: A lost key makes the values that it encrypted unreadable.
+Back up the keys apart from the database backup.
+Never put a key into source control, an image, or a Helm values file.
+
+Outside Kubernetes, set the same properties as environment variables, for example `DCIS_ENCRYPTION_CURRENTKEY=k1` and
+`DCIS_ENCRYPTION_KEYS_K1=<base64-key>`.
+Without a key the DCIS starts, but it can neither store nor read an email address; the first login of a user then
+creates no profile if the token carries an email address.
+
 == Step 7: Verify the setup
 
 === Tokens
 
-. Open *Clients* > `dcis` > *Client scopes* > *Evaluate*, select a privileged user and open *Generated access token*.
+. Open *Clients* > `dcis` > *Client scopes* > *Evaluate*, select a user with a role group and open *Generated access
+  token*.
 . Check:
 ** `aud` contains `dcis-api`,
-** `groups` contains the group of the user, for example `/orga`,
+** `groups` contains the full path of the group of the user, for example `/orga`,
 ** `preferred_username` is the user name.
 . Open *Generated ID token* and check that `groups` is present there too.
 
 === Browser login
 
-. Open `https://dcis.example.org/operatives/` and sign in with a player.
-  The player can create an operative; it belongs to the namespace of the player.
+. Open `https://dcis.example.org/operative` and sign in with a new user without groups.
+  The user can create an operative; it belongs to the user profile of the user.
+. Open *Users* > the new user > *Groups* in Keycloak.
+  The user is a member of `handler`.
 . Sign in with a member of `orga` in a private window.
-  This user can open and change the operatives of other players.
+  This user can open and change the operatives of other users.
 
-=== Reserved user
+=== Role Changes
 
-* *Users* lists `torganized-play` as disabled.
-* Creating another user `torganized-play` in the admin console fails because the user name already exists.
+. Sign in to the DCIS with a member of `admin`.
+. Open `https://dcis.example.org/user-profile` and open the profile of another user.
+. Change its roles, for example add `COMMANDER`.
+. Open *Users* > that user > *Groups* in Keycloak.
+  The user is a member of `commander`.
+. Stop Keycloak or remove the secret of the admin client, and change the roles again.
+  The DCIS answers that the identity provider is unavailable, and the roles stay unchanged.
 
 === REST API
 
@@ -304,10 +432,13 @@ curl -i -X DELETE -H "Authorization: Bearer <token-of-another-client>" \
 
 The same request with a token of the browser client answers `404` (the operative does not exist), which proves that
 the token was accepted.
+If the user of the token has no user profile yet, this request creates it.
 
 == See also
 
 * xref:for-gamers/dcis-operatives.adoc[] for what players see.
+* xref:for-gamers/dcis-user-profiles.adoc[] for the user profiles and the role changes.
 * xref:for-administrators/api-documentation.adoc[] for the REST API.
 * xref:arc42:08_concepts/data-protection.adoc[Data protection] for pseudonymization.
-* {tr010} for the risk behind the reserved user.
+* {tr010} for the resolved risk that a reserved user `torganized-play` once mitigated. The DCIS no longer needs
+  this user.

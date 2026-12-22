@@ -1,0 +1,105 @@
+= User Profiles in the DCIS
+include::partial$config.adoc[]
+:description: How to view and edit your user profile in the Delphi Council Information System (DCIS), and how judges and admins manage user profiles and roles.
+
+Your user profile is your account in the Delphi Council Information System (DCIS). This page explains how the DCIS
+creates your profile, what you may change, and what other users see. The last section is for judges and admins.
+Technical background: {adr-056}.
+
+== Your Profile
+
+The DCIS creates your profile at your first login; there is no form to create it. If you use the REST API before you
+log in to the web UI, your first request to the API creates the profile.
+
+* The name of the profile is your name at the single sign-on of the Torganized Play, or your user name if the single
+  sign-on has no name for you.
+* The email address comes from the single sign-on as well.
+* Your user name comes from the single sign-on, so you cannot change it in the DCIS. It identifies you in the DCIS
+  and for your uploaded images.
+* Your operatives, your briefings and reports as commander, and your history entries belong to your profile, not to
+  your user name. A new user name at the single sign-on does not change what belongs to you.
+* A new profile is not publicly visible.
+
+The sidebar has the section **User Profiles** with two entries:
+
+* **My Profile** opens your own profile at `https://<dcis-host>/user-profile/me`.
+* **List User Profiles** opens the list at `https://<dcis-host>/user-profile`.
+
+The details page of a profile has two tabs: **Details** and **History**.
+The **History** tab lists the changes of the profile. The DCIS writes its own entries in English, whatever the
+language of the UI.
+
+== Your Roles
+
+Your roles decide what you may do in the DCIS: `HANDLER`, `COMMANDER`, `ORGA`, `JUDGE`, or `ADMIN`.
+Every user is a handler; this role cannot be removed.
+
+The single sign-on assigns your roles. At every login the DCIS copies them into your profile. If an admin changes your
+roles, the change takes effect at your next login. Log out and log in again to use a new role at once.
+
+The REST API uses only the roles of your access token. A request with a new token that carries other roles updates
+your profile as well. The REST API never changes your roles at the single sign-on.
+
+== Editing Your Profile
+
+Open your profile and click **Edit**, or open `https://<dcis-host>/user-profile/<id>/edit`. You may change:
+
+* the name of the profile,
+* whether the profile is publicly visible,
+* your blacklist: the users that you do not want to share a gaming session with.
+
+The edit page has the input **History entry**, which holds the text of the history entry of your change. You may
+replace the default text with your own.
+
+If somebody else saved the profile after you opened it, the DCIS rejects your change with the page **Changed by another
+user**. Open the profile again and make your change again.
+
+== What Others See
+
+* A profile that is active and publicly visible is visible to everyone, without a login.
+* A profile that is not publicly visible is visible only to you, judges, and admins.
+* Your email address and your Discord ID are visible only to you and to admins.
+* Your blacklist is visible only to you, judges, and admins.
+
+== Deactivating and Restoring Your Profile
+
+Click **Deactivate** on your profile and confirm to deactivate it. A deactivated profile is hidden from the list and is not available
+for new gaming sessions. Your operatives and your roles stay.
+
+A deactivated profile is visible only to you, judges, and admins. Click **Restore** on the profile to activate it
+again.
+
+== For Judges and Admins
+
+Judges and admins see and manage every profile, deactivated ones included.
+
+* The list filters by role with the select box **Role** (query parameter `role`, for example
+  `/user-profile?role=commander`).
+* The check box **Include deactivated profiles** (query parameter `includeDeleted=true`) adds the deactivated profiles.
+  Only judges and admins see it and may use it.
+* The buttons **List** and **Tiles** (query parameter `view=tiles`) switch between a table and tiles.
+* Judges and admins edit, deactivate, and restore every profile.
+
+=== Changing Roles
+
+Only an admin changes the roles of a user. The DCIS changes the roles at the single sign-on first and stores them in
+the profile afterwards.
+
+. Open the profile of the user.
+. In the section **Roles**, check the new roles. The box of the role handler cannot be cleared.
+. Optionally, enter the text of the history entry in **History entry**. Empty selects the default text.
+. Click **Change roles**.
+
+The DCIS rejects a change that removes `HANDLER`. An admin also cannot remove `ADMIN` from their own profile. If the
+single sign-on is unavailable, the DCIS shows an error, and the roles stay unchanged.
+
+=== Reloading Roles
+
+Judges and admins may reload the roles of a profile from the single sign-on, for example after a change in the
+Keycloak admin console. Open the profile and click **Reload roles from Keycloak**. If the roles differ, the DCIS stores the roles of the
+single sign-on and writes a history entry.
+
+== Related Pages
+
+* xref:for-gamers/dcis-operatives.adoc[] describes the operatives.
+* xref:for-administrators/dcis-keycloak-setup.adoc[] describes the groups and the admin client in Keycloak.

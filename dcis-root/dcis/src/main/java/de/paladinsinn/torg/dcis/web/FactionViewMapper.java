@@ -16,6 +16,8 @@ import de.paladinsinn.torg.dcis.domain.model.FactionSlug;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.Violation;
 import de.paladinsinn.torg.dcis.support.ViolationMessages;
+import de.paladinsinn.torg.dcis.support.Factions;
+import de.paladinsinn.torg.dcis.web.model.CosmBadge;
 import de.paladinsinn.torg.dcis.web.model.ErrorView;
 import de.paladinsinn.torg.dcis.web.model.FactionDetailView;
 import de.paladinsinn.torg.dcis.web.model.FactionFormInput;
@@ -23,6 +25,7 @@ import de.paladinsinn.torg.dcis.web.model.FactionFormView;
 import de.paladinsinn.torg.dcis.web.model.FactionListView;
 import de.paladinsinn.torg.dcis.web.model.FactionRow;
 import de.paladinsinn.torg.dcis.web.model.Frame;
+import de.paladinsinn.torg.dcis.web.model.Option;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.web.util.UriComponentsBuilder;
@@ -41,6 +44,7 @@ public class FactionViewMapper {
 
     private final MessageLocalizer t;
     private final HistoryQuery history;
+    private final Factions factions;
 
     /**
      * @param faction the faction.
@@ -52,6 +56,10 @@ public class FactionViewMapper {
         return key.equals(translated) ? faction.getName() : translated;
     }
 
+    private CosmBadge cosm(final Faction faction) {
+        return CosmBadge.of(faction.getCosm(), t.label("cosm", faction.getCosm()));
+    }
+
     /**
      * @param frame the layout data.
      * @param page  the factions of the page (zero based).
@@ -60,7 +68,7 @@ public class FactionViewMapper {
     public FactionListView list(final Frame frame, final Page<Faction> page) {
         List<FactionRow> rows = page.content().stream()
                 .map(faction -> new FactionRow(frame.factionPageUrl(faction.getSlug()), faction.getSlug(),
-                        name(faction)))
+                        name(faction), cosm(faction)))
                 .toList();
         int pages = Math.max(page.totalPages(), 1);
         int current = page.page() + 1;
@@ -82,8 +90,8 @@ public class FactionViewMapper {
     public FactionDetailView detail(final Frame frame, final Faction faction, final OperativeCaller caller) {
         String base = frame.factionPageUrl(faction.getSlug());
         return new FactionDetailView(frame, faction.getId().toString(), faction.getSlug(), name(faction),
-                faction.getDescription(), t.date(faction.getCreated()), t.date(faction.getModified()),
-                caller.isPrivileged(), base + "/edit", base + "/delete", base + "/history");
+                faction.getDescription(), cosm(faction), faction.getCosmId().toString(), faction.getSystemName(), t.date(faction.getCreated()),
+                t.date(faction.getModified()), caller.isPrivileged(), base + "/edit", base + "/delete", base + "/history");
     }
 
     /**
@@ -96,21 +104,31 @@ public class FactionViewMapper {
     public FactionFormView form(final Frame frame, final Faction faction, final FactionFormInput input,
                                 final List<String> errors) {
         boolean create = faction == null;
-        FactionFormInput values = input != null ? input : (create ? new FactionFormInput(null, null, null, null)
-                : new FactionFormInput(faction.getSlug(), faction.getName(), faction.getDescription(), null));
+        FactionFormInput values = input != null ? input : (create ? new FactionFormInput(null, null, null, Faction.DEFAULT_COSM, null, null)
+                : new FactionFormInput(faction.getSlug(), faction.getName(), faction.getDescription(),
+                faction.getCosm(), faction.getSystemName(), null));
         // The History entry input starts with the default text of the change (ADR-053).
         String historyEntry = input != null ? input.historyEntry() : history.defaultText(HistoryOwnerType.FACTION,
                 create ? HistoryAction.CREATED : HistoryAction.MODIFIED);
         if (create) {
             return new FactionFormView(frame, true, frame.newFactionUrl(), frame.factionListUrl(), null,
                     values.slug(), FactionSlug.MAX_LENGTH, null, null, values.name(), values.description(),
-                    historyEntry, null, null, errors);
+                    values.cosm(), cosmOptions(values.cosm()), null, null, values.systemName(), historyEntry, null, null,
+                    errors);
         }
         String base = frame.factionPageUrl(faction.getSlug());
         // The slug never changes, so the form shows the stored one even after a submission.
         return new FactionFormView(frame, false, base + "/edit", base, faction.getId().toString(), faction.getSlug(),
                 FactionSlug.MAX_LENGTH, t.date(faction.getCreated()), t.date(faction.getModified()), values.name(),
-                values.description(), historyEntry, base + "/history", base + "/delete", errors);
+                values.description(), faction.getCosm(), List.of(), cosm(faction), faction.getCosmId().toString(),
+                values.systemName(), historyEntry,
+                base + "/history", base + "/delete", errors);
+    }
+
+    private List<Option> cosmOptions(final String selected) {
+        return factions.codexCosms().stream()
+                .map(slug -> new Option(slug, t.label("cosm", slug), slug.equals(selected)))
+                .toList();
     }
 
     /**

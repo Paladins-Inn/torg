@@ -12,9 +12,10 @@ include::partial$wireframes/dcis/history-entries.adoc[]
 | UUID
 | Unique identifier of the history entry
 
-| Creator | {mand}
-| User
-| Link to the user who created the history entry.
+| Creator |
+| UserProfile
+| The user profile of the user who created the history entry ({adr-053}, {adr-056}).
+Empty if the entry belongs to the organisation, for example after the pseudonymization of an operative.
 
 | Type | {mand}
 | Enum: `public`, `private`, `secret`
@@ -23,8 +24,8 @@ include::partial$wireframes/dcis/history-entries.adoc[]
 public::
   Everyone can see this history entry.
 private::
-  Visible to `ADMIN`, `JUDGE`, `ORGA` and the creater of this entry.
-  And to the user controlling the operative this history entry belongs to.
+  Visible to `ADMIN`, `JUDGE`, `ORGA`, the creator of this entry, and the user who controls the data object that
+  this history entry belongs to.
 secret::
     Visible to `ADMIN`, `JUDGE` and `ORGA` only.
 
@@ -33,6 +34,9 @@ secret::
 | Data of the history entry.
 The default texts, for example `Created operative`, are English, whatever the language of the UI ({adr-053}).
 A text that the user enters is stored as written.
+Entries about the registration of operatives for briefings and reports name the operative by ID and not by name,
+for example `Registered operative <id>`.
+The pseudonymisation of an operative does not rewrite these entries.
 
 | Created | {mand}
 | DateTime
@@ -40,7 +44,9 @@ A text that the user enters is stored as written.
 
 | Modified | {mand}
 | DateTime
-| same as `Created` since history entries are immutable and cannot be modified after creation.
+| Same as `Created`, because history entries are immutable.
+The one exception is the pseudonymization of the data object, which removes the creator and the text of the entries
+of the former owner ({adr-053}).
 
 | Deleted |
 | DateTime

@@ -3,6 +3,31 @@ include::partial$config.adoc[]
 
 NOTE: The debriefing of the mission is the commander reporting the results of the mission to the head quarters.
 
+== Building Blocks
+
+The following blocks implement the debrief ({adr-043}, {adr-053}).
+
+.Building blocks
+[cols="<.<4h,<.<12a",options="header",frame="topbot",grid="rows"]
+|===
+| Block | Description
+
+| Domain
+| `Debrief`, `OperativeDebrief`, `DebriefSuccess` (`SUCCESS`, `GOOD`, `OUTSTANDING`), and `DebriefPolicy`.
+
+| Ports
+| Driving ports `DebriefQuery` and `DebriefCommand`, and the driven port `DebriefPersistencePort`. The visibility follows `BriefingVisibility`.
+
+| Service
+| `DebriefService` inherits the faction from the briefing, allows at most one debrief for each briefing, and accepts only operatives with a `CONFIRMED` registration.
+
+| Adapter
+| `JpaDebriefPersistenceAdapter` with the MapStruct mapper `DebriefEntityMapper`.
+
+| Tables
+| `dcis_debrief` and `dcis_operative_debrief`.
+|===
+
 == Features
 
 === Creating a debrief
@@ -154,25 +179,39 @@ xref:attachment$bdd/dcis/debrief-list.feature[Feature File]
 include::attachment$bdd/dcis/debrief-list.feature[lines=7..13,indent=0]
 ----
 
-==== Listing deleted debriefs
+==== Listing deleted debriefs as an orga, judge, or admin
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/debrief-list.feature[lines=16..19,indent=0]
+include::attachment$bdd/dcis/debrief-list.feature[lines=16..20,indent=0]
+----
+
+==== Listing deleted debriefs as a commander
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/debrief-list.feature[lines=23..30,indent=0]
+----
+
+==== Listing deleted debriefs as another user
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/debrief-list.feature[lines=33..36,indent=0]
 ----
 
 ==== Viewing debrief tiles
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/debrief-list.feature[lines=22..29,indent=0]
+include::attachment$bdd/dcis/debrief-list.feature[lines=39..46,indent=0]
 ----
 
 ==== Listing non-public debriefs without permission
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/debrief-list.feature[lines=32..35,indent=0]
+include::attachment$bdd/dcis/debrief-list.feature[lines=49..52,indent=0]
 ----
 
 === Undeleting a debrief
@@ -193,25 +232,32 @@ xref:attachment$bdd/dcis/debrief-undelete.feature[Feature File]
 include::attachment$bdd/dcis/debrief-undelete.feature[lines=7..12,indent=0]
 ----
 
+==== Undeleting a deleted debrief from the narrow list as the commander of its briefing
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/debrief-undelete.feature[lines=15..19,indent=0]
+----
+
 ==== Undeleting a debrief without permission
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/debrief-undelete.feature[lines=15..18,indent=0]
+include::attachment$bdd/dcis/debrief-undelete.feature[lines=22..25,indent=0]
 ----
 
 ==== Undeleting a debrief that does not exist
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/debrief-undelete.feature[lines=21..24,indent=0]
+include::attachment$bdd/dcis/debrief-undelete.feature[lines=28..31,indent=0]
 ----
 
 ==== Undeleting a debrief when the system fails
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/debrief-undelete.feature[lines=27..31,indent=0]
+include::attachment$bdd/dcis/debrief-undelete.feature[lines=34..38,indent=0]
 ----
 
 === Viewing a debrief
@@ -244,4 +290,11 @@ include::attachment$bdd/dcis/debrief-view.feature[lines=14..18,indent=0]
 [source,gherkin]
 ----
 include::attachment$bdd/dcis/debrief-view.feature[lines=21..23,indent=0]
+----
+
+==== Viewing a deleted debrief as a commander
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/debrief-view.feature[lines=26..30,indent=0]
 ----

@@ -71,7 +71,7 @@ class FactionApiPathBindingTest {
     private static final String MEDIA_TYPE = OperativeApiController.MEDIA_TYPE;
     private static final OffsetDateTime NOW = OffsetDateTime.parse("2026-12-21T10:00:00Z");
     private static final String BODY = "{\"slug\":\"changed-slug\",\"name\":\"Synthetic Name\","
-            + "\"description\":\"Synthetic description\",\"historyEntry\":\"Synthetic entry\"}";
+            + "\"description\":\"Synthetic description\",\"cosm\":\"aysle\",\"systemName\":\"Synthetic System\",\"historyEntry\":\"Synthetic entry\"}";
 
     private final FactionQuery query = mock(FactionQuery.class);
     private final FactionCommand command = mock(FactionCommand.class);
@@ -118,7 +118,7 @@ class FactionApiPathBindingTest {
     void everyUuidReachesTheIdMethods() throws Exception {
         for (UUID id : uuids()) {
             when(query.findById(id)).thenReturn(Optional.of(faction(id, "synthetic-faction")));
-            when(command.update(eq(id), anyString(), anyString(), anyString(), any()))
+            when(command.update(eq(id), anyString(), anyString(), anyString(), anyString(), any()))
                     .thenReturn(faction(id, "synthetic-faction"));
 
             mvc.perform(get(BASE + "/" + id).accept(MEDIA_TYPE))
@@ -130,12 +130,13 @@ class FactionApiPathBindingTest {
                     .andExpect(status().isNoContent());
 
             verify(query).findById(id);
-            verify(command).update(eq(id), eq("Synthetic Name"), eq("Synthetic description"), eq("Synthetic entry"),
+            verify(command).update(eq(id), eq("Synthetic Name"), eq("Synthetic description"),
+                    eq("Synthetic System"), eq("Synthetic entry"),
                     eq(new OperativeCaller("orga-member", Set.of("ORGA"))));
             verify(command).delete(id, new OperativeCaller("orga-member", Set.of("ORGA")));
         }
         verify(query, never()).findBySlug(anyString());
-        verify(command, never()).updateBySlug(anyString(), anyString(), anyString(), anyString(), any());
+        verify(command, never()).updateBySlug(anyString(), anyString(), anyString(), anyString(), anyString(), any());
         verify(command, never()).deleteBySlug(anyString(), any());
     }
 
@@ -147,7 +148,7 @@ class FactionApiPathBindingTest {
                 "g3f1c2d4-5e6f-4a7b-8c9d-0e1f2a3b4c5d");
         for (String slug : slugs) {
             when(query.findBySlug(slug)).thenReturn(Optional.of(faction(UUID.randomUUID(), slug)));
-            when(command.updateBySlug(eq(slug), anyString(), anyString(), anyString(), any()))
+            when(command.updateBySlug(eq(slug), anyString(), anyString(), anyString(), anyString(), any()))
                     .thenReturn(faction(UUID.randomUUID(), slug));
 
             mvc.perform(get(BASE + "/" + slug).accept(MEDIA_TYPE))
@@ -162,11 +163,11 @@ class FactionApiPathBindingTest {
 
             verify(query).findBySlug(slug);
             verify(command).updateBySlug(eq(slug), eq("Synthetic Name"), eq("Synthetic description"),
-                    eq("Synthetic entry"), any());
+                    eq("Synthetic System"), eq("Synthetic entry"), any());
             verify(command).deleteBySlug(eq(slug), any());
         }
         verify(query, never()).findById(any());
-        verify(command, never()).update(any(), anyString(), anyString(), anyString(), any());
+        verify(command, never()).update(any(), anyString(), anyString(), anyString(), anyString(), any());
         verify(command, never()).delete(any(), any());
     }
 
@@ -249,7 +250,7 @@ class FactionApiPathBindingTest {
         UUID id = UUID.randomUUID();
         when(query.findById(id)).thenReturn(Optional.empty());
         when(query.findBySlug("gone-faction")).thenReturn(Optional.empty());
-        when(command.update(eq(id), anyString(), anyString(), anyString(), any()))
+        when(command.update(eq(id), anyString(), anyString(), anyString(), anyString(), any()))
                 .thenThrow(new FactionNotFoundException(id));
 
         mvc.perform(get(BASE + "/" + id)).andExpect(status().isNotFound())

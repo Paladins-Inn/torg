@@ -5,6 +5,7 @@
 
 package de.paladinsinn.torg.dcis.api.configuration;
 
+import de.paladinsinn.torg.core.application.image.ImageAccessDeniedException;
 import de.paladinsinn.torg.core.application.image.ImageCaller;
 import de.paladinsinn.torg.core.application.image.ImageCommand;
 import de.paladinsinn.torg.core.application.image.ImagePersistencePort;
@@ -12,13 +13,18 @@ import de.paladinsinn.torg.core.application.image.ImageService;
 import de.paladinsinn.torg.core.domain.image.Image;
 import de.paladinsinn.torg.core.domain.image.ImagePolicy;
 import de.paladinsinn.torg.dcis.application.port.in.HistoryAction;
+import de.paladinsinn.torg.dcis.application.port.in.HistoryOwner;
+import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.out.FactionPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
+import de.paladinsinn.torg.dcis.application.port.out.UserProfilePersistencePort;
 import de.paladinsinn.torg.dcis.application.service.HistoryService;
 import de.paladinsinn.torg.dcis.domain.model.Faction;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
+import de.paladinsinn.torg.dcis.domain.model.UserProfile;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.context.i18n.LocaleContextHolder;
 
@@ -27,6 +33,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.MissingResourceException;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -38,6 +45,8 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class AdaptersTest {
+    /** The id of the synthetic user profile of alice. */
+    private static final UUID ALICE = UUID.fromString("90000000-0000-4000-8000-000000000001");
     @Test
     void catalogDefaultsToTheDelphiCouncilAndCoreEarth() {
         FactionPersistencePort factions = mock(FactionPersistencePort.class);
@@ -52,6 +61,18 @@ class AdaptersTest {
         assertThat(catalog.cosms()).containsExactly("core-earth");
         assertThat(catalog.isKnownFaction("delphi-council")).isTrue();
         assertThat(catalog.isKnownCosm("tharkold")).isFalse();
+        // the cosms of the Torg Codex, in the order of the selection, with their Codex IDs
+        assertThat(catalog.cosmIds()).containsExactly(
+                java.util.Map.entry("core-earth", java.util.UUID.fromString("f56ffdc1-8637-4ebb-835f-4a39e24f21da")),
+                java.util.Map.entry("aysle", java.util.UUID.fromString("6cf031c3-ab0a-4d12-9173-91d74f7c809f")),
+                java.util.Map.entry("cyberpapacy", java.util.UUID.fromString("68e5839e-7687-4b9e-881f-efeb0a8aeed8")),
+                java.util.Map.entry("living-land", java.util.UUID.fromString("07efcfee-4fb5-4b74-bb30-bf71c927e691")),
+                java.util.Map.entry("nile-empire", java.util.UUID.fromString("db0a4833-3c91-46e3-b952-dca689018840")),
+                java.util.Map.entry("orrorsh", java.util.UUID.fromString("af5b89f6-755a-4c5d-bc4b-f0d72251cdd1")),
+                java.util.Map.entry("pan-pacifica", java.util.UUID.fromString("ac0f5890-cfe3-4a06-8b92-3b46d630544d")),
+                java.util.Map.entry("tharkold", java.util.UUID.fromString("59e13c3d-c815-4c40-af50-8b788ecb43ff")));
+        assertThat(catalog.cosmId("tharkold")).contains(java.util.UUID.fromString("59e13c3d-c815-4c40-af50-8b788ecb43ff"));
+        assertThat(catalog.cosmId("universal")).isEmpty();
     }
 
     @Test
@@ -66,6 +87,19 @@ class AdaptersTest {
 
         assertThat(catalog.factions()).containsExactly("a", "b");
         assertThat(catalog.isKnownCosm("x")).isTrue();
+    }
+
+    @Test
+    void catalogNamesTheFactionsByTheirStoredName() {
+        FactionPersistencePort factions = mock(FactionPersistencePort.class);
+        when(factions.findAllActive()).thenReturn(List.of(
+                Faction.builder().id(UUID.randomUUID()).slug("a").name("Alpha Faction").build(),
+                Faction.builder().id(UUID.randomUUID()).slug("b").name("Beta Faction").build()));
+        PersistedCatalogReferenceAdapter catalog =
+                new PersistedCatalogReferenceAdapter(factions, new CatalogProperties());
+
+        assertThat(catalog.factionNames()).containsExactly(
+                java.util.Map.entry("a", "Alpha Faction"), java.util.Map.entry("b", "Beta Faction"));
     }
 
     @Test
@@ -137,6 +171,52 @@ class AdaptersTest {
         }
     }
 
+    @ParameterizedTest
+    @EnumSource(value = HistoryOwnerType.class,
+            names = {"OPERATIVE", "FACTION", "MISSION", "BRIEFING", "DEBRIEF", "REPORT", "NOTE_TO_OPERATIVE"})
+    void everyOwnerTypeWithCodeHasADisplayName(final HistoryOwnerType type) {
+        EnglishHistoryTextAdapter texts = new EnglishHistoryTextAdapter();
+        String key = "history.owner." + type.getSlug();
+
+        assertThat(texts.text(key)).as(key).isNotEqualTo(key).isNotBlank();
+    }
+
+    @ParameterizedTest
+    @EnumSource(HistoryAction.class)
+    void everyActionHasADefaultText(final HistoryAction action) {
+        EnglishHistoryTextAdapter texts = new EnglishHistoryTextAdapter();
+
+        assertThat(texts.text(action.key(), "thing", "id")).as(action.key())
+                .isNotEqualTo(action.key()).isNotBlank();
+    }
+
+    @Test
+    void theDefaultTextsOfTheCampaignObjectsNameTheTypeOrTheOperative() {
+        HistoryService service = new HistoryService(
+                mock(HistoryPersistencePort.class), new EnglishHistoryTextAdapter(), Clock.systemUTC());
+        UUID operative = UUID.fromString("00000000-0000-0000-0000-000000000042");
+        UUID commander = UUID.fromString("90000000-0000-4000-8000-000000000003");
+        OperativeCaller caller = new OperativeCaller("commander1", Set.of("COMMANDER"), commander);
+        HistoryOwner briefing = new HistoryOwner(HistoryOwnerType.BRIEFING, UUID.randomUUID(), commander);
+
+        assertThat(service.defaultText(HistoryOwnerType.MISSION, HistoryAction.CREATED)).isEqualTo("Created mission");
+        assertThat(service.defaultText(HistoryOwnerType.BRIEFING, HistoryAction.MODIFIED))
+                .isEqualTo("Modified briefing");
+        assertThat(service.defaultText(HistoryOwnerType.DEBRIEF, HistoryAction.DELETED)).isEqualTo("Deleted debrief");
+        assertThat(service.defaultText(HistoryOwnerType.REPORT, HistoryAction.RESTORED)).isEqualTo("Restored report");
+        assertThat(service.defaultText(HistoryOwnerType.NOTE_TO_OPERATIVE, HistoryAction.CREATED))
+                .isEqualTo("Created note to operatives");
+        assertThat(List.of(HistoryAction.REGISTERED, HistoryAction.CONFIRMED, HistoryAction.DECLINED,
+                HistoryAction.UNREGISTERED, HistoryAction.DEBRIEFED).stream()
+                .map(action -> service.participationEntryFor(briefing, action, operative, caller).getData()))
+                .containsExactly(
+                        "Registered operative " + operative,
+                        "Confirmed operative " + operative,
+                        "Declined operative " + operative,
+                        "Unregistered operative " + operative,
+                        "Debriefed operative " + operative);
+    }
+
     @Test
     void historyTextsDoNotDependOnTheLocaleOfTheServer() {
         Locale server = Locale.getDefault();
@@ -197,7 +277,7 @@ class AdaptersTest {
         UUID id = UUID.randomUUID();
         when(persistence.findById(id)).thenReturn(Optional.of(imageOf(id, "alice")));
 
-        new ImageBackedPortraitAdapter(imageService(persistence)).delete("/images/" + id, "alice");
+        new ImageBackedPortraitAdapter(imageService(persistence), profiles()).delete("/images/" + id, ALICE);
 
         verify(persistence).deleteById(id);
     }
@@ -208,7 +288,7 @@ class AdaptersTest {
         UUID id = UUID.randomUUID();
         when(persistence.findById(id)).thenReturn(Optional.of(imageOf(id, "bob")));
 
-        new ImageBackedPortraitAdapter(imageService(persistence)).delete("/images/" + id, "alice");
+        new ImageBackedPortraitAdapter(imageService(persistence), profiles()).delete("/images/" + id, ALICE);
 
         verify(persistence, never()).deleteById(any());
     }
@@ -218,18 +298,66 @@ class AdaptersTest {
         ImageCommand images = mock(ImageCommand.class);
         UUID id = UUID.randomUUID();
 
-        new ImageBackedPortraitAdapter(images).delete("/images/" + id, "alice");
+        new ImageBackedPortraitAdapter(images, profiles()).delete("/images/" + id, ALICE);
+
+        // The shared image function knows the owner by the user name of the profile (ADR-042, ADR-056).
+        verify(images).delete(id, new ImageCaller("alice", false));
+    }
+
+    @Test
+    void aRefusedDeletionOfAForeignImageIsSwallowed() {
+        ImageCommand images = mock(ImageCommand.class);
+        UUID id = UUID.randomUUID();
+        org.mockito.Mockito.doThrow(new ImageAccessDeniedException("synthetic: foreign image")).when(images).delete(any(), any());
+
+        org.assertj.core.api.Assertions.assertThatNoException().isThrownBy(
+                () -> new ImageBackedPortraitAdapter(images, profiles()).delete("/images/" + id, ALICE));
 
         verify(images).delete(id, new ImageCaller("alice", false));
     }
 
     @Test
-    void externalPortraitsAreNotOurs() {
+    void portraitsOfOperativesWithoutOwnerOrWithoutProfileAreNotDeleted() {
         ImageCommand images = mock(ImageCommand.class);
+        UserProfilePersistencePort profiles = profiles();
+        UUID id = UUID.randomUUID();
+        ImageBackedPortraitAdapter adapter = new ImageBackedPortraitAdapter(images, profiles);
 
-        new ImageBackedPortraitAdapter(images).delete("https://example.org/a.png", "alice");
+        // An operative of the organisation has no owner.
+        adapter.delete("/images/" + id, null);
+        // The owner has no profile (any more).
+        adapter.delete("/images/" + id, UUID.fromString("90000000-0000-4000-8000-0000000000ff"));
 
         verifyNoInteractions(images);
+        verify(profiles, never()).findById(null);
+    }
+
+    @Test
+    void externalPortraitsAreNotOurs() {
+        ImageCommand images = mock(ImageCommand.class);
+        UserProfilePersistencePort profiles = profiles();
+
+        new ImageBackedPortraitAdapter(images, profiles).delete("https://example.org/a.png", ALICE);
+
+        verifyNoInteractions(images);
+        verify(profiles, never()).findById(any());
+    }
+
+    @Test
+    void thePortraitAdapterNeedsBothPorts() {
+        org.assertj.core.api.Assertions.assertThatNullPointerException()
+                .isThrownBy(() -> new ImageBackedPortraitAdapter(null, profiles()));
+        org.assertj.core.api.Assertions.assertThatNullPointerException()
+                .isThrownBy(() -> new ImageBackedPortraitAdapter(mock(ImageCommand.class), null));
+    }
+
+    /** The persistence of the user profiles with the profile of alice only. */
+    private static UserProfilePersistencePort profiles() {
+        UserProfilePersistencePort profiles = mock(UserProfilePersistencePort.class);
+        when(profiles.findById(any())).thenReturn(Optional.empty());
+        when(profiles.findById(ALICE)).thenReturn(Optional.of(UserProfile.builder().id(ALICE).userName("alice")
+                .name("Alice").build()));
+        return profiles;
     }
 
     private static ImageService imageService(final ImagePersistencePort persistence) {

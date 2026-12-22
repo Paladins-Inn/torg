@@ -8,6 +8,7 @@ package de.paladinsinn.torg.dcis.api.configuration;
 import de.paladinsinn.torg.core.application.image.ImageCommand;
 import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
 import de.paladinsinn.torg.dcis.application.port.out.FactionPersistencePort;
+import de.paladinsinn.torg.dcis.application.port.out.UserProfilePersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePortraitPort;
@@ -102,12 +103,14 @@ public class OperativeConfiguration {
     }
 
     /**
-     * @param images the image use cases of the shared image function.
+     * @param images   the image use cases of the shared image function.
+     * @param profiles the persistence of the user profiles, for the user name of the owner of an operative.
      * @return the adapter removing uploaded portraits.
      */
     @Bean
-    public OperativePortraitPort operativePortraitPort(final ImageCommand images) {
-        return new ImageBackedPortraitAdapter(images);
+    public OperativePortraitPort operativePortraitPort(
+            final ImageCommand images, final UserProfilePersistencePort profiles) {
+        return new ImageBackedPortraitAdapter(images, profiles);
     }
 
     /**
@@ -142,13 +145,15 @@ public class OperativeConfiguration {
 
     /**
      * @param persistence the persistence of the factions.
+     * @param catalog     the known cosms.
      * @param history     the history use cases.
      * @param dcisClock   the clock.
      * @return the faction use cases ({@code FactionQuery}, {@code FactionCommand}, ADR-043).
      */
     @Bean
     public FactionService factionService(
-            final FactionPersistencePort persistence, final HistoryService history, final Clock dcisClock) {
-        return new FactionService(persistence, new FactionNamingPolicy(), history, dcisClock);
+            final FactionPersistencePort persistence, final CatalogReferencePort catalog,
+            final HistoryService history, final Clock dcisClock) {
+        return new FactionService(persistence, new FactionNamingPolicy(), catalog, history, dcisClock);
     }
 }

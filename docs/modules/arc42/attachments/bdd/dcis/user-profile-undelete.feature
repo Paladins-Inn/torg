@@ -3,6 +3,9 @@ Feature: Undeleting a user profile
   I want to reactivate a user profile
   So that it is available for new gaming sessions again
 
+  # Planned (to-do 26): the steps on role-specific profile fields or data are not implemented yet. ADR-056
+  # defines no such fields; the user profile edits only its name, its visibility, and its blacklist.
+  @planned
   Scenario: Undeleting own user profile successfully
     Given a user is logged in
     And the user owns the inactive user profile

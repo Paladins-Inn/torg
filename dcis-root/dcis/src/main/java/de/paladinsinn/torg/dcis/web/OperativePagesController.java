@@ -203,7 +203,7 @@ public class OperativePagesController {
             throw new RejectedFormException(RejectedFormException.Reason.FACTION_CHANGED);
         }
         OperativeCaller caller = callers.from(authentication);
-        return submit(tenant, query.newOperative(tenant, caller.name()), true, input, file, caller, request,
+        return submit(tenant, query.newOperative(tenant, caller.profileId()), true, input, file, caller, request,
                 response, model);
     }
 

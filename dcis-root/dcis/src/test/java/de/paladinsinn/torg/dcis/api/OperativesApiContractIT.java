@@ -8,14 +8,7 @@ package de.paladinsinn.torg.dcis.api;
 import com.jayway.jsonpath.JsonPath;
 import de.paladinsinn.torg.core.test.contract.OpenApiContract;
 import de.paladinsinn.torg.core.test.contract.OpenApiContract.ContractResponse;
-import de.paladinsinn.torg.core.domain.rules.SuccessState;
-import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
-import de.paladinsinn.torg.dcis.application.port.in.OperativeCommand;
-import de.paladinsinn.torg.dcis.application.port.in.OperativeQuery;
 import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
-import de.paladinsinn.torg.dcis.domain.model.Operative;
-import de.paladinsinn.torg.dcis.domain.model.OperativeHistoryEntry;
-import de.paladinsinn.torg.dcis.domain.model.OperativeReportEntry;
 import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import org.junit.jupiter.api.BeforeAll;
@@ -24,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
@@ -36,7 +30,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.Base64;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -50,13 +43,15 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 /**
  * The operatives REST API against its authoritative OpenAPI contract (ADR-006, ADR-043): anonymous readers, players
  * (owner and others) and ORGA, bearer tokens validated by a test decoder, two factions named by the query parameter
- * {@code faction} or by the stored operative.
+ * {@code faction} or by the stored operative. All tokens carry the issuer of the realm {@value #REALM}, so the first
+ * request of a user creates the user profile, whose id decides the ownership (ADR-056).
  */
 class OperativesApiContractIT extends BearerTokenApiTestSupport {
     private static final Path SPECIFICATION = Path.of("src", "test", "resources", "contracts",
             "operatives-api.openapi.yaml").toAbsolutePath().normalize();
     private static final String MEDIA_TYPE = "application/vnd.1.3.6.1.4.1.33132.1.v1+json";
     private static final String BASE = "/api/operative";
+    private static final String REALM = "operatives";
     private static final byte[] PNG = Base64.getDecoder().decode(
             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==");
 
@@ -67,9 +62,7 @@ class OperativesApiContractIT extends BearerTokenApiTestSupport {
     @Autowired
     private HistoryPersistencePort historyEntries;
     @Autowired
-    private OperativeQuery operatives;
-    @Autowired
-    private OperativeCommand operativeCommand;
+    private JdbcTemplate jdbc;
 
     private MockMvc mvc;
     private String alice;
@@ -92,7 +85,18 @@ class OperativesApiContractIT extends BearerTokenApiTestSupport {
 
     private static <B extends AbstractMockHttpServletRequestBuilder<B>> B bearer(
             final B request, final String user, final String group) {
-        return request.header(HttpHeaders.AUTHORIZATION, "Bearer " + user + "_" + group);
+        return request.header(HttpHeaders.AUTHORIZATION, auth(user + "_" + group));
+    }
+
+    /** The header value of a token {@code <user>_<group>} with the issuer of the realm of this test. */
+    private static String auth(final String token) {
+        return "Bearer " + token + "_" + REALM;
+    }
+
+    /** The id of the user profile that the first request of the user created (ADR-056). */
+    private String profileId(final String user) {
+        return jdbc.queryForObject("select id from dcis_user_profile where issuer = ? and subject = ?", UUID.class,
+                ISSUER_PREFIX + REALM, "sub-" + user).toString();
     }
 
     private static String body(final String name) {
@@ -144,9 +148,10 @@ class OperativesApiContractIT extends BearerTokenApiTestSupport {
     void factionsAndCosmsArePublicAndLocalized() throws Exception {
         MockHttpServletResponse factions = call(get("/api/factions").accept(MEDIA_TYPE), 200);
         assertThat((List<String>) JsonPath.read(factions.getContentAsString(), "$[*].slug"))
-                .containsExactly("delphi-council", "other-faction");
+                .containsExactly("delphi-council", "other-faction", "synthetic-faction");
         assertThat((String) JsonPath.read(factions.getContentAsString(), "$[0].name")).isEqualTo("Delphi Council");
         assertThat((String) JsonPath.read(factions.getContentAsString(), "$[1].name")).isEqualTo("Other Faction");
+        assertThat((String) JsonPath.read(factions.getContentAsString(), "$[2].name")).isEqualTo("Synthetic Faction");
 
         MockHttpServletResponse cosms = call(get("/api/cosms").accept(MEDIA_TYPE).header("Accept-Language", "de"), 200);
         assertThat(cosms.getHeader(HttpHeaders.CONTENT_LANGUAGE)).isEqualTo("de");
@@ -190,8 +195,14 @@ class OperativesApiContractIT extends BearerTokenApiTestSupport {
 
         assertThat(anonymous).doesNotContain("\"owner\"").doesNotContain("\"notes\"");
         assertThat(other).doesNotContain("\"owner\"").doesNotContain("\"notes\"");
-        assertThat(owner).contains("\"owner\":\"" + alice + "\"").doesNotContain("\"notes\"");
-        assertThat(privileged).contains("\"owner\":\"" + alice + "\"").contains("\"notes\":\"internal\"");
+        assertThat(anonymous).doesNotContain("\"ownerName\"");
+        assertThat(other).doesNotContain("\"ownerName\"");
+        // The owner is the user profile of alice, named by its id and its name (ADR-056).
+        String aliceProfile = profileId(alice);
+        assertThat(owner).contains("\"owner\":\"" + aliceProfile + "\"").contains("\"ownerName\":\"" + alice + "\"")
+                .doesNotContain("\"notes\"");
+        assertThat(privileged).contains("\"owner\":\"" + aliceProfile + "\"")
+                .contains("\"ownerName\":\"" + alice + "\"").contains("\"notes\":\"internal\"");
         for (String json : List.of(anonymous, owner, other, privileged)) {
             assertThat(json).doesNotContain("money").doesNotContain("faction");
             assertThat((Integer) JsonPath.read(json, "$.xp")).isEqualTo(60);
@@ -286,7 +297,7 @@ class OperativesApiContractIT extends BearerTokenApiTestSupport {
         assertThat(german.getContentType()).startsWith(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
         assertThat(german.getHeader(HttpHeaders.CONTENT_LANGUAGE)).isEqualTo("de");
         String json = german.getContentAsString();
-        assertThat((String) JsonPath.read(json, "$.title")).isEqualTo("Ungültiger Operator");
+        assertThat((String) JsonPath.read(json, "$.title")).isEqualTo("Ungültiger Operativer");
         assertThat((List<String>) JsonPath.read(json, "$.violations[*].code"))
                 .contains("violation.length", "violation.pattern", "violation.unknown-cosm");
         assertThat((List<String>) JsonPath.read(json, "$.violations[*].message"))
@@ -334,7 +345,8 @@ class OperativesApiContractIT extends BearerTokenApiTestSupport {
 
         String privileged = call(bearer(get(url), orga, "orga"), 200).getContentAsString();
         assertThat((String) JsonPath.read(privileged, "$.name")).isEqualTo("pseudonym-" + id.replace("-", ""));
-        assertThat((String) JsonPath.read(privileged, "$.owner")).isEqualTo("torganized-play");
+        // The pseudonymized operative belongs to the organisation: it has no owner (ADR-041, ADR-056).
+        assertThat(privileged).doesNotContain("\"owner\"").doesNotContain("\"ownerName\"");
         assertThat((Boolean) JsonPath.read(privileged, "$.retired")).isTrue();
         assertThat(privileged).doesNotContain("\"description\"").doesNotContain("\"portraitUrl\"");
         // the former owner has no access any more
@@ -439,7 +451,7 @@ class OperativesApiContractIT extends BearerTokenApiTestSupport {
             request.queryParam(query[i], query[i + 1]);
         }
         if (token != null) {
-            request.header(HttpHeaders.AUTHORIZATION, "Bearer " + token);
+            request.header(HttpHeaders.AUTHORIZATION, auth(token));
         }
         return JsonPath.read(call(request, 200).getContentAsString(), "$.content[*].data");
     }
@@ -449,7 +461,7 @@ class OperativesApiContractIT extends BearerTokenApiTestSupport {
         var request = post(BASE + "/" + id + "/history").contentType(MEDIA_TYPE).accept(MEDIA_TYPE)
                 .content("{\"type\":\"" + type + "\",\"data\":\"" + data + "\"}");
         if (token != null) {
-            request.header(HttpHeaders.AUTHORIZATION, "Bearer " + token);
+            request.header(HttpHeaders.AUTHORIZATION, auth(token));
         }
         return call(request, status);
     }
@@ -477,7 +489,9 @@ class OperativesApiContractIT extends BearerTokenApiTestSupport {
                 .containsExactly("Synthetic rename", "Created operative");
         assertThat((Integer) JsonPath.read(page.getContentAsString(), "$.totalElements")).isEqualTo(4);
         assertThat((String) JsonPath.read(page.getContentAsString(), "$.content[0].type")).isEqualTo("public");
-        assertThat((String) JsonPath.read(page.getContentAsString(), "$.content[0].creator")).isEqualTo(alice);
+        assertThat((String) JsonPath.read(page.getContentAsString(), "$.content[0].creator"))
+                .isEqualTo(profileId(alice));
+        assertThat((String) JsonPath.read(page.getContentAsString(), "$.content[0].creatorName")).isEqualTo(alice);
         assertThat(page.getContentAsString()).doesNotContain("\"deleted\"");
         // a too long text stores nothing
         call(bearer(put(url), orga, "orga").contentType(MEDIA_TYPE).content(
@@ -498,12 +512,15 @@ class OperativesApiContractIT extends BearerTokenApiTestSupport {
         call(bearer(delete(url), alice, "player"), 204);
 
         MockHttpServletResponse history = call(get(url + "/history").header(HttpHeaders.AUTHORIZATION,
-                "Bearer orga_orga"), 200);
+                auth("orga_orga")), 200);
         assertThat(history.getContentAsString()).doesNotContain(alice);
         assertThat((List<String>) JsonPath.read(history.getContentAsString(), "$.content[*].data")).containsExactly(
                 "Deleted operative", "judge-secret", "Removed by pseudonymization", "Removed by pseudonymization");
-        assertThat((List<String>) JsonPath.read(history.getContentAsString(), "$.content[*].creator")).containsExactly(
-                "torganized-play", "judge", "torganized-play", "torganized-play");
+        // The entries of the former owner and the deletion belong to the organisation: no creator (ADR-053, ADR-056).
+        assertThat((List<String>) JsonPath.read(history.getContentAsString(), "$.content[*].creatorName"))
+                .containsExactly("judge");
+        assertThat((List<String>) JsonPath.read(history.getContentAsString(), "$.content[*].creator"))
+                .containsExactly(profileId("judge"));
     }
 
     @Test
@@ -518,10 +535,11 @@ class OperativesApiContractIT extends BearerTokenApiTestSupport {
                 alice + "_player", handler + "_handler", "orga_orga", "judge_judge", "admin_admin"}) {
             var request = get(BASE + "/" + id + "/history").accept(MEDIA_TYPE);
             if (token != null) {
-                request.header(HttpHeaders.AUTHORIZATION, "Bearer " + token);
+                request.header(HttpHeaders.AUTHORIZATION, auth(token));
             }
             String json = call(request, 200).getContentAsString();
-            creators = JsonPath.read(json, "$.content[*].creator");
+            creators = JsonPath.read(json, "$.content[*].creatorName");
+            assertThat((List<String>) JsonPath.read(json, "$.content[*].creator")).hasSameSizeAs(creators);
             seen.put(String.valueOf(token), creators);
         }
 
@@ -546,7 +564,11 @@ class OperativesApiContractIT extends BearerTokenApiTestSupport {
         addEntry(id, "orga_orga", "secret", "orga-secret", 201);
         addEntry(id, handler + "_handler", "private", "handler-private", 201);
         MockHttpServletResponse added = addEntry(id, handler + "_handler", "public", "handler-public", 201);
-        assertThat((String) JsonPath.read(added.getContentAsString(), "$.creator")).isEqualTo(handler);
+        assertThat((String) JsonPath.read(added.getContentAsString(), "$.creator")).isEqualTo(profileId(handler));
+        // The list names the creator by the name of the user profile as well (ADR-056).
+        assertThat((List<String>) JsonPath.read(call(bearer(get(BASE + "/" + id + "/history"), handler, "handler"),
+                200).getContentAsString(), "$.content[?(@.data == 'handler-public')].creatorName"))
+                .containsExactly(handler);
 
         // forbidden types and roles
         addEntry(id, "orga_orga", "public", "orga-public", 403);
@@ -555,7 +577,7 @@ class OperativesApiContractIT extends BearerTokenApiTestSupport {
         addEntry(id, null, "public", "anonymous-public", 401);
         addEntry(id, "judge_judge", "supreme", "unknown type", 400);
         addEntry(id, "judge_judge", "public", " ", 422);
-        call(post(BASE + "/" + id + "/history").header(HttpHeaders.AUTHORIZATION, "Bearer judge_judge")
+        call(post(BASE + "/" + id + "/history").header(HttpHeaders.AUTHORIZATION, auth("judge_judge"))
                 .contentType(MEDIA_TYPE).content("{\"data\":\"no type\"}"), 422);
 
         List<String> anonymous = historyOf(id, null);
@@ -584,7 +606,7 @@ class OperativesApiContractIT extends BearerTokenApiTestSupport {
     void deletedEntriesAreShownOnRequestToAdminJudgeAndOrgaOnly() throws Exception {
         String id = create(alice, uniqueName());
         historyEntries.append(HistoryEntry.builder().ownerType(HistoryOwnerType.OPERATIVE).ownerId(UUID.fromString(id))
-                .creator("orga").data("deleted-entry").created(java.time.OffsetDateTime.now())
+                .data("deleted-entry").created(java.time.OffsetDateTime.now())
                 .deleted(java.time.OffsetDateTime.now()).build());
 
         for (String token : new String[] {null, alice + "_player", "orga_orga", "judge_judge"}) {
@@ -592,7 +614,7 @@ class OperativesApiContractIT extends BearerTokenApiTestSupport {
         }
         for (String token : new String[] {"orga_orga", "judge_judge", "admin_admin"}) {
             MockHttpServletResponse page = call(get(BASE + "/" + id + "/history").queryParam("includeDeleted", "true")
-                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + token), 200);
+                    .header(HttpHeaders.AUTHORIZATION, auth(token)), 200);
             assertThat((List<String>) JsonPath.read(page.getContentAsString(), "$.content[*].data"))
                     .contains("deleted-entry", "Created operative");
             assertThat(page.getContentAsString()).contains("\"deleted\"");
@@ -612,87 +634,27 @@ class OperativesApiContractIT extends BearerTokenApiTestSupport {
         call(get(BASE + "/" + id + "/history").queryParam("faction", "delphi-council"), 200);
         addEntry(UUID.randomUUID().toString(), "judge_judge", "public", "nowhere", 404);
         call(post(BASE + "/" + id + "/history").queryParam("faction", "nobody")
-                .header(HttpHeaders.AUTHORIZATION, "Bearer judge_judge").contentType(MEDIA_TYPE)
+                .header(HttpHeaders.AUTHORIZATION, auth("judge_judge")).contentType(MEDIA_TYPE)
                 .content("{\"type\":\"public\",\"data\":\"x\"}"), 404);
     }
 
-    // ---- personnel file: missions and reports ----
+    // ---- the former personnel file ----
 
-    private String withPersonnelFile() throws Exception {
+    @Test
+    void theFormerPersonnelFileOfAnOperativeNoLongerExists() throws Exception {
         String id = create(alice, uniqueName());
-        java.time.OffsetDateTime now = java.time.OffsetDateTime.now(java.time.ZoneOffset.UTC);
-        Operative operative = operatives.findById(UUID.fromString(id)).orElseThrow();
-        operativeCommand.save("delphi-council", operative.toBuilder()
-                .historyEntry(OperativeHistoryEntry.builder().missionName("Synthetic Mission").missionDate(now.minusDays(3))
-                        .success(SuccessState.SUCCESS).report("Synthetic mission text").build())
-                .historyEntry(OperativeHistoryEntry.builder().missionName("Deleted Mission").missionDate(now)
-                        .deleted(now).build())
-                .reportEntry(OperativeReportEntry.builder().reportName("Synthetic Report").reportDate(now.minusDays(1))
-                        .success(SuccessState.GOOD).xp(7).payment(300).report("Synthetic report text").build())
-                .build(), new OperativeCaller("orga", java.util.Set.of("ORGA")));
-        return id;
-    }
+        String path = BASE + "/" + id + "/missions";
 
-    private List<String> personnelFile(final String id, final String token, final String... query) throws Exception {
-        var request = get(BASE + "/" + id + "/missions").accept(MEDIA_TYPE);
-        for (int i = 0; i < query.length; i += 2) {
-            request.queryParam(query[i], query[i + 1]);
+        // The path is no public read any more, so an anonymous caller must authenticate first.
+        mvc.perform(get(path).accept(MEDIA_TYPE)).andExpect(
+                result -> assertThat(result.getResponse().getStatus()).isEqualTo(401));
+        // A signed-in caller finds no resource there, whatever the role.
+        for (String token : new String[] {alice + "_player", "orga_orga", "admin_admin"}) {
+            mvc.perform(get(path).accept(MEDIA_TYPE).header(HttpHeaders.AUTHORIZATION, auth(token)))
+                    .andExpect(result -> assertThat(result.getResponse().getStatus()).as(token).isEqualTo(404));
         }
-        if (token != null) {
-            request.header(HttpHeaders.AUTHORIZATION, "Bearer " + token);
-        }
-        return JsonPath.read(call(request, 200).getContentAsString(), "$.content[*].name");
-    }
-
-    @Test
-    void thePersonnelFileListsMissionsAndReportsTogether() throws Exception {
-        String id = withPersonnelFile();
-
-        MockHttpServletResponse both = call(get(BASE + "/" + id + "/missions").accept(MEDIA_TYPE), 200);
-        String json = both.getContentAsString();
-        assertThat((List<String>) JsonPath.read(json, "$.content[*].name"))
-                .containsExactly("Synthetic Report", "Synthetic Mission");
-        assertThat((List<String>) JsonPath.read(json, "$.content[*].kind")).containsExactly("report", "mission");
-        assertThat((String) JsonPath.read(json, "$.content[0].success")).isEqualTo("good");
-        assertThat((Integer) JsonPath.read(json, "$.content[0].xp")).isEqualTo(7);
-        // the payment is stored (300) but never output, like the money of the operative
-        assertThat((Map<String, Object>) JsonPath.read(json, "$.content[0]")).doesNotContainKeys("payment", "money");
-        assertThat((Map<String, Object>) JsonPath.read(json, "$.content[1]")).doesNotContainKeys("payment", "money");
-        assertThat((Map<String, Object>) JsonPath.read(json, "$")).doesNotContainKeys("payment", "money");
-        assertThat(json).doesNotContain("payment").doesNotContain("money");
-        assertThat((String) JsonPath.read(json, "$.content[0].report")).isEqualTo("Synthetic report text");
-        assertThat(json).doesNotContain("money").doesNotContain("\"deleted\"").doesNotContain(alice);
-
-        assertThat(personnelFile(id, null, "type", "missions")).containsExactly("Synthetic Mission");
-        assertThat(personnelFile(id, null, "type", "reports")).containsExactly("Synthetic Report");
-        assertThat(personnelFile(id, null, "type", " ")).containsExactly("Synthetic Report", "Synthetic Mission");
-        assertThat(personnelFile(id, null, "size", "1", "page", "1")).containsExactly("Synthetic Mission");
-        assertThat(personnelFile(id, alice + "_player")).isEqualTo(personnelFile(id, null));
-        call(get(BASE + "/" + id + "/missions").queryParam("type", "incidents"), 400);
-        call(get(BASE + "/" + id + "/missions").queryParam("size", "0"), 400);
-    }
-
-    @Test
-    void deletedPersonnelFileEntriesAreShownOnRequestToAdminJudgeAndOrgaOnly() throws Exception {
-        String id = withPersonnelFile();
-
-        assertThat(personnelFile(id, "orga_orga")).doesNotContain("Deleted Mission");
-        for (String token : new String[] {"orga_orga", "judge_judge", "admin_admin"}) {
-            assertThat(personnelFile(id, token, "includeDeleted", "true"))
-                    .containsExactly("Deleted Mission", "Synthetic Report", "Synthetic Mission");
-        }
-        call(get(BASE + "/" + id + "/missions").queryParam("includeDeleted", "true"), 403);
-        call(bearer(get(BASE + "/" + id + "/missions"), alice, "player").queryParam("includeDeleted", "true"), 403);
-        call(bearer(get(BASE + "/" + id + "/missions"), "handler1", "handler").queryParam("includeDeleted", "true"),
-                403);
-    }
-
-    @Test
-    void thePersonnelFileOfAMissingOrForeignOperativeIsNotFound() throws Exception {
-        String id = create(alice, uniqueName());
-
-        call(get(BASE + "/" + UUID.randomUUID() + "/missions"), 404);
-        call(get(BASE + "/" + id + "/missions").queryParam("faction", "other-faction"), 404);
-        assertThat(personnelFile(id, null, "faction", "delphi-council")).isEmpty();
+        assertThat(contract.validateResponse(path, "GET", ContractResponse.status(404).build()))
+                .as("the contract no longer lists the path").singleElement().asString()
+                .endsWith("no documented path matches");
     }
 }

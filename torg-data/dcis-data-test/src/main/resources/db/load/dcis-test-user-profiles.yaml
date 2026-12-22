@@ -1,0 +1,67 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Synthetic test data of DCIS (ADR-047): the user profiles (ADR-056) of the invented players test-player-a and
+# test-player-b and of the invented commander test-commander. The operatives, briefings, and reports of the tests name
+# them as owner and commander. Issuer and subjects are invented; the profiles have no email address and no Discord ID.
+# The data contains no real names, no real account names, and no text of protected publications. It is applied after
+# the schema, only to databases of tests.
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-21-003-test-data
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: dcis-data-test-2.0.1
+      comment: Three invented user profiles of two players and one commander (synthetic test data).
+      changes:
+        - insert:
+            tableName: dcis_user_profile
+            columns:
+              - column: {name: id, value: "90000000-0000-4000-8000-000000000001"}
+              - column: {name: version, valueNumeric: 0}
+              - column: {name: created, valueComputed: now()}
+              - column: {name: issuer, value: "https://sso.example.test/realms/synthetic"}
+              - column: {name: subject, value: "a0000000-0000-4000-8000-000000000001"}
+              - column: {name: user_name, value: test-player-a}
+              - column: {name: name, value: Test Player A}
+              - column: {name: publicly_visible, valueBoolean: true}
+        - insert:
+            tableName: dcis_user_profile
+            columns:
+              - column: {name: id, value: "90000000-0000-4000-8000-000000000002"}
+              - column: {name: version, valueNumeric: 0}
+              - column: {name: created, valueComputed: now()}
+              - column: {name: issuer, value: "https://sso.example.test/realms/synthetic"}
+              - column: {name: subject, value: "a0000000-0000-4000-8000-000000000002"}
+              - column: {name: user_name, value: test-player-b}
+              - column: {name: name, value: Test Player B}
+              - column: {name: publicly_visible, valueBoolean: false}
+        - insert:
+            tableName: dcis_user_profile
+            columns:
+              - column: {name: id, value: "90000000-0000-4000-8000-000000000003"}
+              - column: {name: version, valueNumeric: 0}
+              - column: {name: created, valueComputed: now()}
+              - column: {name: issuer, value: "https://sso.example.test/realms/synthetic"}
+              - column: {name: subject, value: "a0000000-0000-4000-8000-000000000003"}
+              - column: {name: user_name, value: test-commander}
+              - column: {name: name, value: Test Commander}
+              - column: {name: publicly_visible, valueBoolean: true}
+        - insert:
+            tableName: dcis_user_profile_role
+            columns:
+              - column: {name: user_profile_id, value: "90000000-0000-4000-8000-000000000001"}
+              - column: {name: role, value: HANDLER}
+        - insert:
+            tableName: dcis_user_profile_role
+            columns:
+              - column: {name: user_profile_id, value: "90000000-0000-4000-8000-000000000002"}
+              - column: {name: role, value: HANDLER}
+        - insert:
+            tableName: dcis_user_profile_role
+            columns:
+              - column: {name: user_profile_id, value: "90000000-0000-4000-8000-000000000003"}
+              - column: {name: role, value: HANDLER}
+        - insert:
+            tableName: dcis_user_profile_role
+            columns:
+              - column: {name: user_profile_id, value: "90000000-0000-4000-8000-000000000003"}
+              - column: {name: role, value: COMMANDER}

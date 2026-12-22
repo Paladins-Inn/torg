@@ -87,8 +87,15 @@ class FactionsApiContractIT extends BearerTokenApiTestSupport {
         return request.header(HttpHeaders.AUTHORIZATION, "Bearer " + user + "_" + group);
     }
 
+    /** A token with the issuer of a realm: its first request creates the user profile of the user (ADR-056). */
+    private static <B extends AbstractMockHttpServletRequestBuilder<B>> B withIdentity(
+            final B request, final String user, final String group) {
+        return request.header(HttpHeaders.AUTHORIZATION, "Bearer " + user + "_" + group + "_factions");
+    }
+
     private static String body(final String slug, final String name) {
-        return "{\"slug\":\"" + slug + "\",\"name\":\"" + name + "\",\"description\":\"Synthetic faction\"}";
+        return "{\"slug\":\"" + slug + "\",\"name\":\"" + name + "\",\"description\":\"Synthetic faction\","
+                + "\"cosm\":\"aysle\",\"systemName\":\"Synthetic System\"}";
     }
 
     /** Performs the request, checks the status and validates the response against the contract. */
@@ -142,6 +149,11 @@ class FactionsApiContractIT extends BearerTokenApiTestSupport {
         assertThat((String) JsonPath.read(bySlug, "$.id")).isEqualTo(SEED_ID);
         assertThat((String) JsonPath.read(bySlug, "$.name")).isEqualTo("Delphi Council");
         assertThat((String) JsonPath.read(bySlug, "$.description")).startsWith("The Delphi Council");
+        assertThat((String) JsonPath.read(bySlug, "$.cosm")).isEqualTo("core-earth");
+        assertThat((String) JsonPath.read(bySlug, "$.cosmId")).isEqualTo("f56ffdc1-8637-4ebb-835f-4a39e24f21da");
+        assertThat(bySlug).doesNotContain("systemName");
+        assertThat((String) JsonPath.read(call(get(BASE + "/other-faction"), 200).getContentAsString(), "$.cosm"))
+                .isEqualTo("tharkold");
 
         MockHttpServletResponse german = call(get(BASE + "/delphi-council").header("Accept-Language", "de"), 200);
         assertThat(german.getHeader(HttpHeaders.CONTENT_LANGUAGE)).isEqualTo("de");
@@ -158,14 +170,19 @@ class FactionsApiContractIT extends BearerTokenApiTestSupport {
         String slug = "contract-" + run;
         String id = create(slug);
         assertThat(listedSlugs()).contains(slug);
+        String createdBody = call(get(BASE + "/" + slug), 200).getContentAsString();
+        assertThat((String) JsonPath.read(createdBody, "$.cosm")).isEqualTo("aysle");
+        assertThat((String) JsonPath.read(createdBody, "$.cosmId")).isEqualTo("6cf031c3-ab0a-4d12-9173-91d74f7c809f");
+        assertThat((String) JsonPath.read(createdBody, "$.systemName")).isEqualTo("Synthetic System");
 
         // A different slug in the body changes nothing: the slug is set at creation and never changes.
         String changed = call(bearer(put(BASE + "/" + id), orga, "orga").contentType(MEDIA_TYPE)
-                .content("{\"slug\":\"moved-" + run + "\",\"name\":\"Renamed " + run + "\","
+                .content("{\"slug\":\"moved-" + run + "\",\"cosm\":\"tharkold\",\"name\":\"Renamed " + run + "\","
                         + "\"historyEntry\":\"Renamed by the contract test\"}"), 200).getContentAsString();
         assertThat((String) JsonPath.read(changed, "$.slug")).isEqualTo(slug);
         assertThat((String) JsonPath.read(changed, "$.name")).isEqualTo("Renamed " + run);
-        assertThat(changed).doesNotContain("\"description\"");
+        assertThat(changed).doesNotContain("\"description\"").doesNotContain("systemName");
+        assertThat((String) JsonPath.read(changed, "$.cosm")).as("the cosm never changes").isEqualTo("aysle");
         call(get(BASE + "/moved-" + run), 404);
 
         String bySlug = call(bearer(put(BASE + "/" + slug), admin, "admin").contentType(MEDIA_TYPE)
@@ -186,6 +203,29 @@ class FactionsApiContractIT extends BearerTokenApiTestSupport {
         call(bearer(delete(BASE + "/" + slug), orga, "orga"), 404);
         assertThat(listedSlugs()).doesNotContain(slug);
         call(bearer(post(BASE), orga, "orga").contentType(MEDIA_TYPE).content(body(slug, "Again")), 409);
+    }
+
+    @Test
+    void aMissingCosmIsCoreEarth() throws Exception {
+        String slug = "default-cosm-" + run;
+        created.add(slug);
+        String body = call(bearer(post(BASE), orga, "orga").contentType(MEDIA_TYPE)
+                .content("{\"slug\":\"" + slug + "\",\"name\":\"Default cosm\"}"), 201).getContentAsString();
+
+        assertThat((String) JsonPath.read(body, "$.cosm")).isEqualTo("core-earth");
+        assertThat((String) JsonPath.read(body, "$.cosmId")).isEqualTo("f56ffdc1-8637-4ebb-835f-4a39e24f21da");
+    }
+
+    @Test
+    void anUnknownCosmIsRejected() throws Exception {
+        String slug = "cosmless-" + run;
+        MockHttpServletResponse unknown = call(bearer(post(BASE), orga, "orga").contentType(MEDIA_TYPE)
+                .content("{\"slug\":\"" + slug + "\",\"name\":\"Atlantis\",\"cosm\":\"atlantis\"}"), 400);
+        assertThat(unknown.getContentAsString()).contains("violation.unknown-cosm");
+        // a cosm of the operatives that the Torg Codex does not know is no cosm of a faction
+        call(bearer(post(BASE), orga, "orga").contentType(MEDIA_TYPE)
+                .content("{\"slug\":\"" + slug + "\",\"name\":\"Universal\",\"cosm\":\"universal\"}"), 400);
+        call(get(BASE + "/" + slug), 404);
     }
 
     @Test
@@ -245,7 +285,8 @@ class FactionsApiContractIT extends BearerTokenApiTestSupport {
     void aFactionWithActiveOperativesCannotBeDeleted() throws Exception {
         String slug = "busy-" + run;
         String id = create(slug);
-        MockHttpServletResponse operative = mvc.perform(bearer(post("/api/operative"), player, "player")
+        // The player owns the operative by the user profile, so the token carries an identity (ADR-056).
+        MockHttpServletResponse operative = mvc.perform(withIdentity(post("/api/operative"), player, "player")
                 .queryParam("faction", slug).contentType(MEDIA_TYPE)
                 .content("{\"name\":\"Op-" + run + "\",\"cosm\":\"core-earth\"}")).andReturn().getResponse();
         assertThat(operative.getStatus()).as(operative.getContentAsString()).isEqualTo(201);
@@ -257,7 +298,7 @@ class FactionsApiContractIT extends BearerTokenApiTestSupport {
         assertThat(listedSlugs()).contains(slug);
 
         // A retired operative is no longer active, so the faction can be deleted.
-        assertThat(mvc.perform(bearer(post("/api/operative/" + operativeId + "/retirement"), player, "player"))
+        assertThat(mvc.perform(withIdentity(post("/api/operative/" + operativeId + "/retirement"), player, "player"))
                 .andReturn().getResponse().getStatus()).isEqualTo(200);
         call(bearer(delete(BASE + "/" + id), orga, "orga"), 204);
     }

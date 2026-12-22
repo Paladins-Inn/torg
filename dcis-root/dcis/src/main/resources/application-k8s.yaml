@@ -5,6 +5,8 @@ spring:
     import:
       - "configtree:${dcis.k8s.database-path:/etc/dcis/database/}"
       - "configtree:${dcis.k8s.sso-path:/etc/dcis/sso/}"
+      # Keys of the field encryption (ADR-009): files dcis.encryption.current-key and dcis.encryption.keys.<key id>.
+      - "configtree:${dcis.k8s.encryption-path:/etc/dcis/encryption/}"
   datasource:
     url: ${jdbc-uri}
     username: ${username}

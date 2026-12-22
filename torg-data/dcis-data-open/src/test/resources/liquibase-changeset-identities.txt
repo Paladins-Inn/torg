@@ -4,3 +4,4 @@
 # DCIS has no open data yet.
 changelog/dcis-data-open-version.yaml|dcis-data-open-version|paladins-inn
 changelog/2026-12-21-001-migrate.yaml|2026-12-21-001-migrate|paladins-inn
+changelog/2026-12-21-002-migrate.yaml|2026-12-21-002-migrate|paladins-inn

@@ -1,13 +1,13 @@
-# Synthetic test data of DCIS (ADR-047): invented operatives of invented players in an invented faction. The data
-# contains no real names, no real account names, and no text of protected publications. It is applied after the
-# schema, only to databases of tests.
+# Synthetic test data of DCIS (ADR-047): invented operatives of invented players in an invented faction. The user
+# profiles of the players (dcis-test-user-profiles.yaml) own them (ADR-056). The data contains no real names, no real
+# account names, and no text of protected publications. It is applied after the schema, only to databases of tests.
 databaseChangeLog:
   - changeSet:
       id: 2026-12-16-001-test-data
       author: paladins-inn
       # Version label (ADR-047): the version of the data module that ships the changeset.
       labels: dcis-data-test-2.0.0
-      comment: Four invented operatives of two invented players and two history entries (synthetic test data).
+      comment: Four invented operatives of two invented players (synthetic test data).
       changes:
         - insert:
             tableName: dcis_operative
@@ -15,7 +15,7 @@ databaseChangeLog:
               - column: {name: id, value: "00000000-0000-4000-8000-000000000001"}
               - column: {name: version, valueNumeric: 0}
               - column: {name: created, valueComputed: now()}
-              - column: {name: namespace, value: test-player-a}
+              - column: {name: owner_profile_id, value: "90000000-0000-4000-8000-000000000001"}
               - column: {name: name, value: Aria Quillon}
               - column: {name: faction_slug, value: synthetic-faction}
               - column: {name: cosm_slug, value: core-earth}
@@ -29,7 +29,7 @@ databaseChangeLog:
               - column: {name: id, value: "00000000-0000-4000-8000-000000000002"}
               - column: {name: version, valueNumeric: 0}
               - column: {name: created, valueComputed: now()}
-              - column: {name: namespace, value: test-player-a}
+              - column: {name: owner_profile_id, value: "90000000-0000-4000-8000-000000000001"}
               - column: {name: name, value: Brom Tallow}
               - column: {name: faction_slug, value: synthetic-faction}
               - column: {name: cosm_slug, value: core-earth}
@@ -43,7 +43,7 @@ databaseChangeLog:
               - column: {name: id, value: "00000000-0000-4000-8000-000000000003"}
               - column: {name: version, valueNumeric: 0}
               - column: {name: created, valueComputed: now()}
-              - column: {name: namespace, value: test-player-b}
+              - column: {name: owner_profile_id, value: "90000000-0000-4000-8000-000000000002"}
               - column: {name: name, value: Cedra Fenn}
               - column: {name: faction_slug, value: synthetic-faction}
               - column: {name: cosm_slug, value: core-earth}
@@ -57,7 +57,7 @@ databaseChangeLog:
               - column: {name: id, value: "00000000-0000-4000-8000-000000000004"}
               - column: {name: version, valueNumeric: 0}
               - column: {name: created, valueComputed: now()}
-              - column: {name: namespace, value: test-player-b}
+              - column: {name: owner_profile_id, value: "90000000-0000-4000-8000-000000000002"}
               - column: {name: name, value: Dorin Vale}
               - column: {name: faction_slug, value: synthetic-faction}
               - column: {name: cosm_slug, value: core-earth}
@@ -65,27 +65,3 @@ databaseChangeLog:
               - column: {name: xp, valueNumeric: 75}
               - column: {name: money, valueNumeric: 125}
               - column: {name: description, value: Invented operative for tests.}
-        - insert:
-            tableName: dcis_operative_history
-            columns:
-              - column: {name: operative_id, value: "00000000-0000-4000-8000-000000000001"}
-              - column: {name: created, valueComputed: now()}
-              - column: {name: mission_uid, value: "10000000-0000-4000-8000-000000000001"}
-              - column: {name: mission_name, value: Synthetic mission one}
-              - column: {name: mission_date, valueComputed: "'2026-01-01T00:00:00Z'::timestamptz"}
-              - column: {name: xp, valueNumeric: 5}
-              - column: {name: payment, valueNumeric: 200}
-              - column: {name: success, value: SUCCESS}
-              - column: {name: report, value: Invented report.}
-        - insert:
-            tableName: dcis_operative_history
-            columns:
-              - column: {name: operative_id, value: "00000000-0000-4000-8000-000000000004"}
-              - column: {name: created, valueComputed: now()}
-              - column: {name: mission_uid, value: "10000000-0000-4000-8000-000000000002"}
-              - column: {name: mission_name, value: Synthetic mission two}
-              - column: {name: mission_date, valueComputed: "'2026-01-01T00:00:00Z'::timestamptz"}
-              - column: {name: xp, valueNumeric: 5}
-              - column: {name: payment, valueNumeric: 200}
-              - column: {name: success, value: SUCCESS}
-              - column: {name: report, value: Invented report.}

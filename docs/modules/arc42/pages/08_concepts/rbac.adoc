@@ -73,14 +73,24 @@ The following roles are defined:
 |===
 | Role | Cardinality | Description
 
-| Player
-| Everyone on the system
-| This is the basic role when logged in.
+| Handler
+| Every user with a user profile
+| This is the base role of every signed-in user (role `HANDLER`).
+A handler owns operatives and registers them for briefings and reports.
 Access is granted to all public data.
+A handler sees briefings, debriefs, and reports in which an operative of the handler is registered, including the commander.
+A handler sees a note to operatives from its `PublishDate` if an active operative belongs to one of the factions of the note.
+Nobody registers for a note to operatives: operatives respond through reports that refer to it.
+The personnel file of an operative is the view on the operative page that lists its briefings and reports in one list, sorted by date.
+It shows an entry only if the reader may see the briefing or report.
 
-| GM
-| Players who are also GMs
-| GMs can manage game sessions and see data of operatives (including their history) when being registered for or applying to a game session.
+| Commander
+| Handlers who are also GMs (Keycloak group `commander`, role `COMMANDER`)
+| Commanders create briefings and hand in reports.
+They confirm or decline registrations of operatives, write the debriefs, and see data of operatives (including their history) when the operatives are registered for their briefings or reports.
+A commander sees notes to operatives from their `PublishDate`.
+A commander lists and restores the own deleted briefings and reports and the deleted debriefs of the own briefings in a narrow view, without the detail pages.
+Only the commander confirms the registration of an operative of another faction.
 
 | Third Party Systems
 | API using systems
@@ -90,6 +100,7 @@ Access is granted to all public data.
 | Torganized Play Organization
 | The Orga organizes the whole system.
 It manages the storyline and handles the mission data.
+Only `ORGA` and `ADMIN` create missions, assign factions to notes to operatives, and change the notes.
 A person with orga access has the ability to see almost any data and block/unblock most data.
 
 | Judge
@@ -97,11 +108,32 @@ A person with orga access has the ability to see almost any data and block/unblo
 | A Judge is an arbiter.
 If there are conflicts that can't be resolved between the parties themself, a judge may be called to decide.
 A judge has access to all data and can block, unblock and delete almost any data to execute on their decision.
+`ORGA`, `JUDGE`, and `ADMIN` read, change, delete, and restore missions, assign their factions, and see unpublished missions.
+They also manage briefings, debriefs, and reports, and see deleted entries with their detail pages ({adr-007}).
+A judge does not create missions.
+The commander exception for deleted entries is a decided exception to {adr-007}: handlers and anonymous users see no deleted entries.
 
 | Admin
 | Torganized Play Organization
 | Full access. Nothing is hidden or impossible for admin level.
 |===
+
+The names of the roles follow the page xref:04_solution_strategy/dcis/roles.adoc[Roles of the DCIS]. Keycloak holds
+each role as a group with the name in lower case: `handler`, `commander`, `orga`, `judge`, and `admin` ({adr-056}).
+
+== Role Assignment in the DCIS
+
+Keycloak assigns the roles of the DCIS; the DCIS stores a copy of them in the user profile ({adr-056}).
+
+* Keycloak leads. At every login of the web UI, the user profile takes the roles of the token plus the base role
+  `HANDLER`. The profile never adds another role that the token does not carry.
+* Only `ADMIN` changes the roles of a user in the DCIS. The DCIS changes the group memberships in Keycloak first,
+  through the Keycloak Admin REST API, and stores the roles in the profile afterwards.
+* `JUDGE` and `ADMIN` may reload the roles of a profile from Keycloak.
+* A changed role takes effect in the session of the user at the next login.
+
+The guide xref:ROOT:for-administrators/dcis-keycloak-setup.adoc[Keycloak setup for the DCIS] describes the groups and
+the admin client.
 
 [#_catalog_editorial_credentials]
 == Catalog editorial credentials

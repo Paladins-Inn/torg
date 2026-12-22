@@ -1,0 +1,25 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Contract step of the ownership by user profile (ADR-056): the user names of owners, commanders, and creators go,
+# because the references to the user profiles of 2026-12-21-011-expand replace them and 2026-12-21-012-migrate filled
+# them. The name of an operative is unique among the operatives of its owner. DCIS has no deployment and no
+# rolling-update requirement, so the contract step ships in the same release as the expand and migrate steps and runs
+# after them (single-deployment exception of constitution IV, ADR-056).
+# Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-21-013-contract
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: dcis-data-schema-2.0.1
+      comment: Drops the user names of owners, commanders, and creators (ADR-056).
+      changes:
+        - dropUniqueConstraint: {tableName: dcis_operative, constraintName: dcis_operative_namespace_name_uk}
+        - dropIndex: {tableName: dcis_operative, indexName: dcis_operative_namespace_idx}
+        - dropColumn: {tableName: dcis_operative, columnName: namespace}
+        - addUniqueConstraint: {tableName: dcis_operative, columnNames: "owner_profile_id, name", constraintName: dcis_operative_owner_name_uk}
+        - dropIndex: {tableName: dcis_briefing, indexName: dcis_briefing_commander_idx}
+        - dropColumn: {tableName: dcis_briefing, columnName: commander}
+        - dropIndex: {tableName: dcis_report, indexName: dcis_report_commander_idx}
+        - dropColumn: {tableName: dcis_report, columnName: commander}
+        - dropColumn: {tableName: history_entry, columnName: creator}

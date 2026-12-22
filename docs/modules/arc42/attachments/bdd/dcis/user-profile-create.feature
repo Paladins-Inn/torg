@@ -1,57 +1,97 @@
-Feature: Creating a user profile
-  As a handler, commander, judge, or admin
-  I want to create my user profile
-  So that I can participate in the campaign with data for my roles
+Feature: Creating a user profile at the login or at the first use of the API
+  As a handler, commander, orga, judge, or admin
+  I want the system to create my user profile when I log in
+  So that I can take part in the campaign without filling in a form
 
-  Scenario: Creating an user profile without a role
-    Given a user is logged in
-    And the user does not have any roles
-    And the user does not have a user profile
-    When the user attempts to create their user profile with valid data
-    Then The user profile is created with role handler
+  Scenario: Creating the user profile at the first login
+    Given a user logs in to the web UI for the first time
+    And no user profile belongs to the issuer and subject of the login
+    When the login starts the session
+    Then the system creates one active user profile for the issuer and subject
+    And the user profile takes the user name, the name, and the email address of the login
+    And the user profile is not publicly visible
+    And the history of the user profile starts with the entry "Created user profile"
 
-  Scenario Outline: Creating a user profile for a role
-    Given a user is logged in
-    And the user has the <role> role
-    And the user does not have a user profile
-    When the user creates their user profile with valid data
-    Then one active user profile is created for the user
-    And the user profile contains common data and fields for the <role> role
-    And creating the user profile does not grant or change roles
+  Scenario Outline: Taking the roles of the login
+    Given a user logs in to the web UI
+    And the token of the login carries the <role> role
+    When the login starts the session
+    Then the user profile has the <role> role and the base role handler
+    And the session has the roles of the token and the base role handler
 
     Examples:
       | role      |
       | handler   |
       | commander |
-      | judge     |
       | orga      |
+      | judge     |
       | admin     |
 
-  Scenario: Creating one user profile for several roles
-    Given a user is logged in
-    And the user is both a handler and a commander
-    And the user does not have a user profile
-    When the user creates their user profile with valid data
-    Then one user profile contains common, handler, and commander data
-    And the user has one shared blacklist of users
+  Scenario: Adding the missing base role at the login
+    Given a user logs in to the web UI
+    And the token of the login does not carry the handler role
+    When the login starts the session
+    Then the user profile and the session have the base role handler
+    And the system adds the user to the group handler at the identity provider
+    And the login writes no other role to the identity provider
 
-  Scenario: Creating a user profile without logging in
+  Scenario: Adding the base role when the identity provider is unavailable
+    Given a user logs in to the web UI
+    And the token of the login does not carry the handler role
+    And the identity provider does not accept the group handler
+    When the login starts the session
+    Then the login succeeds, and the user profile and the session have the base role handler
+    And the next login tries again to add the group handler at the identity provider
+
+  Scenario: Synchronising a known user profile at the login
+    Given a user logs in to the web UI
+    And a user profile belongs to the issuer and subject of the login
+    And the roles or the user name of the login differ from the user profile
+    When the login starts the session
+    Then the user profile takes the roles of the login, the base role handler, and the user name of the login
+    And the name, the email address, the visibility, the blacklist, and the state of the user profile remain unchanged
+    And the history of the user profile records the granted and revoked roles or the new user name
+
+  Scenario: Logging in without a change
+    Given a user logs in to the web UI
+    And the roles and the user name of the login match the user profile of the issuer and subject
+    When the login starts the session
+    Then the user profile remains unchanged
+    And no history entry is written
+
+  Scenario: Logging in with a user name that belongs to another identity
+    Given a user logs in to the web UI
+    And the user name of the login belongs to the user profile of another issuer and subject
+    When the login starts the session
+    Then the login is refused with the error user_name_taken
+    And no user profile is created or changed
+
+  Scenario: Creating a user profile without a login
     Given a user is not logged in
-    When the user attempts to create a user profile
-    Then access is denied and no user profile is created
-
-  Scenario: Creating another user's profile without permission
-    Given a user is logged in
-    And the user is not a judge or admin
-    When the user attempts to create another user's user profile
-    Then access is denied and no user profile is created
-
-  Scenario: Creating a user profile with invalid or duplicate data
-    Given a user is logged in
-    When the user submits invalid data or attempts to create a second user profile
-    Then the user receives an error message and no user profile is created
+    When the user opens the user profile pages
+    Then no user profile is created
+    And the system offers no form that creates a user profile
 
   Scenario: Creating a user profile when the system fails
-    Given a user is logged in
-    When the user creates their user profile and the operation fails
-    Then the user receives an error message and no partial user profile is saved
+    Given a user logs in to the web UI
+    And the system cannot store the user profile
+    When the login starts the session
+    Then the login succeeds with the roles of the token and the base role handler
+    And the next login creates or synchronises the user profile
+
+  Scenario: Creating the user profile at the first use of the API
+    Given a user calls the REST API with a bearer token for the first time
+    And no user profile belongs to the issuer and subject of the token
+    When the system checks the bearer token
+    Then the system creates one active user profile for the issuer and subject
+    And the user profile takes the user name, the name, and the email address of the token
+    And the user profile has the roles of the token and the base role handler
+    And the request has only the roles of the token
+    And the system writes no role to the identity provider
+
+  Scenario: Using the API with a user name that belongs to another identity
+    Given a user calls the REST API with a bearer token
+    And the user name of the token belongs to the user profile of another issuer and subject
+    When the system checks the bearer token
+    Then the request is refused with the error user_name_taken
+    And no user profile is created or changed

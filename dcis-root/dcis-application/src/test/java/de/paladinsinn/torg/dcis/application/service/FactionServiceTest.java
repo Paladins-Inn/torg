@@ -14,6 +14,7 @@ import de.paladinsinn.torg.dcis.application.port.in.HistoryOwner;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidFactionException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
+import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
 import de.paladinsinn.torg.dcis.application.port.out.FactionPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.HistoryTextPort;
@@ -37,6 +38,7 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -57,8 +59,9 @@ class FactionServiceTest {
     private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-12-21T10:15:30Z"), ZoneOffset.UTC);
     private static final OffsetDateTime NOW = OffsetDateTime.now(CLOCK);
     private static final OffsetDateTime EARLIER = NOW.minusDays(10);
-    private static final OperativeCaller ORGA = new OperativeCaller("test-orga", Set.of("ORGA"));
-    private static final OperativeCaller ADMIN = new OperativeCaller("test-admin", Set.of("ADMIN"));
+    private static final OperativeCaller ORGA = new OperativeCaller("test-orga", Set.of("ORGA"), ServiceFixtures.ORGA_ID);
+    private static final OperativeCaller ADMIN = new OperativeCaller("test-admin", Set.of("ADMIN"), ServiceFixtures.ADMIN_ID);
+    private static final UUID THARKOLD = UUID.fromString("59e13c3d-c815-4c40-af50-8b788ecb43ff");
     private static final String UUID_SHAPED_SLUG = "a3f1b2c4-0000-4000-8000-000000000001";
 
     /** Texts as the English bundle has them: "Created faction", "Modified faction", "Deleted faction". */
@@ -71,13 +74,30 @@ class FactionServiceTest {
     @Mock
     private HistoryPersistencePort historyPersistence;
 
+    private final CatalogReferencePort catalog = new CatalogReferencePort() {
+        @Override
+        public List<String> factions() {
+            return List.of("syn-faction");
+        }
+
+        @Override
+        public List<String> cosms() {
+            return List.of("core-earth", "tharkold", "universal");
+        }
+
+        @Override
+        public Map<String, UUID> cosmIds() {
+            return Map.of("core-earth", Faction.DEFAULT_COSM_ID, "tharkold", THARKOLD);
+        }
+    };
+
     private HistoryService history;
     private FactionService service;
 
     @BeforeEach
     void setUp() {
         history = new HistoryService(historyPersistence, TEXTS, CLOCK);
-        service = new FactionService(persistence, new FactionNamingPolicy(), history, CLOCK);
+        service = new FactionService(persistence, new FactionNamingPolicy(), catalog, history, CLOCK);
     }
 
     static Stream<OperativeCaller> unprivilegedCallers() {
@@ -91,10 +111,11 @@ class FactionServiceTest {
     void requiresAllCollaborators() {
         FactionNamingPolicy policy = new FactionNamingPolicy();
 
-        assertThatNullPointerException().isThrownBy(() -> new FactionService(null, policy, history, CLOCK));
-        assertThatNullPointerException().isThrownBy(() -> new FactionService(persistence, null, history, CLOCK));
-        assertThatNullPointerException().isThrownBy(() -> new FactionService(persistence, policy, null, CLOCK));
-        assertThatNullPointerException().isThrownBy(() -> new FactionService(persistence, policy, history, null));
+        assertThatNullPointerException().isThrownBy(() -> new FactionService(null, policy, catalog, history, CLOCK));
+        assertThatNullPointerException().isThrownBy(() -> new FactionService(persistence, null, catalog, history, CLOCK));
+        assertThatNullPointerException().isThrownBy(() -> new FactionService(persistence, policy, null, history, CLOCK));
+        assertThatNullPointerException().isThrownBy(() -> new FactionService(persistence, policy, catalog, null, CLOCK));
+        assertThatNullPointerException().isThrownBy(() -> new FactionService(persistence, policy, catalog, history, null));
     }
 
     @Test
@@ -146,6 +167,7 @@ class FactionServiceTest {
         when(persistence.save(any(), any())).thenAnswer(invocation -> invocation.getArgument(0));
         Faction submitted = Faction.builder()
                 .id(UUID.randomUUID()).slug("syn-faction").name("SYN Faction").description("Synthetic faction.")
+                .cosm("tharkold").cosmId(UUID.randomUUID()).systemName("  SYN System ")
                 .created(EARLIER).deleted(EARLIER)
                 .build();
 
@@ -155,12 +177,15 @@ class FactionServiceTest {
         assertThat(created.getSlug()).isEqualTo("syn-faction");
         assertThat(created.getName()).isEqualTo("SYN Faction");
         assertThat(created.getDescription()).isEqualTo("Synthetic faction.");
+        assertThat(created.getCosm()).isEqualTo("tharkold");
+        assertThat(created.getCosmId()).isEqualTo(THARKOLD);
+        assertThat(created.getSystemName()).isEqualTo("  SYN System ");
         assertThat(created.getCreated()).isEqualTo(NOW);
         assertThat(created.isDeleted()).isFalse();
         HistoryEntry entry = savedEntry(created);
         assertThat(entry.getOwnerType()).isEqualTo(HistoryOwnerType.FACTION);
         assertThat(entry.getOwnerId()).isEqualTo(created.getId());
-        assertThat(entry.getCreator()).isEqualTo("test-orga");
+        assertThat(entry.getCreator()).isEqualTo(ServiceFixtures.ORGA_ID);
         assertThat(entry.getType()).isEqualTo(HistoryType.PUBLIC);
         assertThat(entry.getData()).isEqualTo("Created faction");
     }
@@ -172,7 +197,7 @@ class FactionServiceTest {
         Faction created = service.create(submitted("syn-faction", "SYN Faction"), "  Founded for tests.  ", ADMIN);
 
         assertThat(savedEntry(created).getData()).isEqualTo("Founded for tests.");
-        assertThat(savedEntry(created).getCreator()).isEqualTo("test-admin");
+        assertThat(savedEntry(created).getCreator()).isEqualTo(ServiceFixtures.ADMIN_ID);
     }
 
     @ParameterizedTest
@@ -186,15 +211,45 @@ class FactionServiceTest {
 
     @Test
     void createRejectsInvalidData() {
-        Faction submitted = submitted(UUID_SHAPED_SLUG, " ");
+        Faction submitted = submitted(UUID_SHAPED_SLUG, " ").toBuilder().cosm("Bad Cosm").build();
         String tooLong = "x".repeat(HistoryEntry.MAX_DATA_LENGTH + 1);
 
         assertThatThrownBy(() -> service.create(submitted, tooLong, ORGA))
                 .isInstanceOfSatisfying(InvalidFactionException.class, exception ->
                         assertThat(exception.violationCodes()).extracting(Violation::field, Violation::code)
                                 .containsExactly(tuple("slug", Violation.PATTERN), tuple("name", Violation.REQUIRED),
+                                        tuple("cosm", Violation.SLUG), tuple("cosm", Violation.UNKNOWN_COSM),
                                         tuple("historyEntry", Violation.LENGTH)));
         verify(persistence, never()).save(any(), any());
+    }
+
+    @Test
+    void createRejectsAnUnknownOrMissingCosm() {
+        assertThatThrownBy(() -> service.create(submitted("syn-faction", "SYN Faction").toBuilder()
+                .cosm("atlantis").build(), ORGA))
+                .isInstanceOfSatisfying(InvalidFactionException.class, exception ->
+                        assertThat(exception.violationCodes()).extracting(Violation::field, Violation::code)
+                                .containsExactly(tuple("cosm", Violation.UNKNOWN_COSM)));
+        // a cosm of the Torg Codex without an ID in the catalog is no cosm of a faction
+        assertThatThrownBy(() -> service.create(submitted("syn-faction", "SYN Faction").toBuilder()
+                .cosm("universal").build(), ORGA))
+                .isInstanceOfSatisfying(InvalidFactionException.class, exception ->
+                        assertThat(exception.violationCodes()).extracting(Violation::field, Violation::code)
+                                .containsExactly(tuple("cosm", Violation.UNKNOWN_COSM)));
+        verify(persistence, never()).save(any(), any());
+    }
+
+    @Test
+    void aMissingCosmIsTheDefaultCosmWithItsCodexId() {
+        when(persistence.save(any(), any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        for (String missing : new String[] {null, "", "  "}) {
+            Faction created = service.create(submitted("syn-faction", "SYN Faction").toBuilder().cosm(missing)
+                    .build(), ORGA);
+
+            assertThat(created.getCosm()).as("cosm '%s'", missing).isEqualTo("core-earth");
+            assertThat(created.getCosmId()).isEqualTo(Faction.DEFAULT_COSM_ID);
+        }
     }
 
     @Test
@@ -224,12 +279,14 @@ class FactionServiceTest {
         when(persistence.findById(stored.getId())).thenReturn(Optional.of(stored));
         when(persistence.save(any(), any())).thenAnswer(invocation -> invocation.getArgument(0));
 
-        Faction updated = service.update(stored.getId(), "SYN Renamed", "New text.", null, ORGA);
+        Faction updated = service.update(stored.getId(), "SYN Renamed", "New text.", "New System", null, ORGA);
 
         assertThat(updated.getId()).isEqualTo(stored.getId());
         assertThat(updated.getSlug()).isEqualTo("syn-faction");
         assertThat(updated.getName()).isEqualTo("SYN Renamed");
         assertThat(updated.getDescription()).isEqualTo("New text.");
+        assertThat(updated.getSystemName()).isEqualTo("New System");
+        assertThat(updated.getCosm()).as("the cosm never changes").isEqualTo("tharkold");
         assertThat(updated.getCreated()).isEqualTo(EARLIER);
         assertThat(updated.getModified()).isEqualTo(NOW);
         assertThat(savedEntry(updated).getData()).isEqualTo("Modified faction");
@@ -241,7 +298,7 @@ class FactionServiceTest {
         when(persistence.findBySlug("syn-faction")).thenReturn(Optional.of(stored));
         when(persistence.save(any(), any())).thenAnswer(invocation -> invocation.getArgument(0));
 
-        Faction updated = service.updateBySlug("syn-faction", "SYN Renamed", null, "Renamed for tests.", ADMIN);
+        Faction updated = service.updateBySlug("syn-faction", "SYN Renamed", null, null, "Renamed for tests.", ADMIN);
 
         assertThat(updated.getId()).isEqualTo(stored.getId());
         assertThat(updated.getSlug()).isEqualTo("syn-faction");
@@ -258,15 +315,15 @@ class FactionServiceTest {
         when(persistence.findBySlug("syn-deleted")).thenReturn(Optional.of(deleted));
         when(persistence.findBySlug("syn-unknown")).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.update(deleted.getId(), "X", null, null, ORGA))
+        assertThatThrownBy(() -> service.update(deleted.getId(), "X", null, null, null, ORGA))
                 .isInstanceOfSatisfying(FactionNotFoundException.class, exception ->
                         assertThat(exception.getReference()).isEqualTo(deleted.getId().toString()));
-        assertThatThrownBy(() -> service.update(unknown, "X", null, null, ORGA))
+        assertThatThrownBy(() -> service.update(unknown, "X", null, null, null, ORGA))
                 .isInstanceOf(FactionNotFoundException.class);
-        assertThatThrownBy(() -> service.updateBySlug("syn-deleted", "X", null, null, ORGA))
+        assertThatThrownBy(() -> service.updateBySlug("syn-deleted", "X", null, null, null, ORGA))
                 .isInstanceOfSatisfying(FactionNotFoundException.class, exception ->
                         assertThat(exception.getReference()).isEqualTo("syn-deleted"));
-        assertThatThrownBy(() -> service.updateBySlug("syn-unknown", "X", null, null, ORGA))
+        assertThatThrownBy(() -> service.updateBySlug("syn-unknown", "X", null, null, null, ORGA))
                 .isInstanceOf(FactionNotFoundException.class);
         verify(persistence, never()).save(any(), any());
     }
@@ -276,9 +333,9 @@ class FactionServiceTest {
     void onlyOrgaAndAdminUpdateFactions(final OperativeCaller caller) {
         UUID id = UUID.randomUUID();
 
-        assertThatThrownBy(() -> service.update(id, "X", null, null, caller))
+        assertThatThrownBy(() -> service.update(id, "X", null, null, null, caller))
                 .isInstanceOf(OperativeAccessDeniedException.class);
-        assertThatThrownBy(() -> service.updateBySlug("syn-faction", "X", null, null, caller))
+        assertThatThrownBy(() -> service.updateBySlug("syn-faction", "X", null, null, null, caller))
                 .isInstanceOf(OperativeAccessDeniedException.class);
         verifyNoInteractions(persistence, historyPersistence);
     }
@@ -289,10 +346,10 @@ class FactionServiceTest {
         when(persistence.findById(stored.getId())).thenReturn(Optional.of(stored));
         String tooLong = "x".repeat(HistoryEntry.MAX_DATA_LENGTH + 1);
 
-        assertThatThrownBy(() -> service.update(stored.getId(), null, "D".repeat(5001), tooLong, ORGA))
+        assertThatThrownBy(() -> service.update(stored.getId(), null, "D".repeat(5001), "S".repeat(101), tooLong, ORGA))
                 .isInstanceOfSatisfying(InvalidFactionException.class, exception ->
                         assertThat(exception.violationCodes()).extracting(Violation::field)
-                                .containsExactly("name", "description", "historyEntry"));
+                                .containsExactly("name", "systemName", "description", "historyEntry"));
         verify(persistence, never()).save(any(), any());
     }
 
@@ -316,7 +373,7 @@ class FactionServiceTest {
         assertThat(entry.getValue().getData()).isEqualTo("Deleted faction");
         assertThat(entry.getValue().getOwnerType()).isEqualTo(HistoryOwnerType.FACTION);
         assertThat(entry.getValue().getOwnerId()).isEqualTo(stored.getId());
-        assertThat(entry.getValue().getCreator()).isEqualTo("test-orga");
+        assertThat(entry.getValue().getCreator()).isEqualTo(ServiceFixtures.ORGA_ID);
     }
 
     @Test
@@ -378,12 +435,13 @@ class FactionServiceTest {
     }
 
     private static Faction submitted(final String slug, final String name) {
-        return Faction.builder().slug(slug).name(name).build();
+        return Faction.builder().slug(slug).name(name).cosm("core-earth").cosmId(Faction.DEFAULT_COSM_ID).build();
     }
 
     private static Faction stored(final String slug) {
         return Faction.builder()
                 .id(UUID.randomUUID()).slug(slug).name("SYN Faction").description("Synthetic faction.")
+                .cosm("tharkold").cosmId(THARKOLD)
                 .created(EARLIER).modified(EARLIER)
                 .build();
     }

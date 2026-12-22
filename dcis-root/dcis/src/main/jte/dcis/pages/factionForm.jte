@@ -44,16 +44,33 @@
                        maxlength="${view.slugMaxLength()}" autocapitalize="none" spellcheck="false" aria-describedby="f-slug-help">
                 <div class="form-text" id="f-slug-help">${t.text("factions.slug.hint")}</div>
             </div>
+            <div class="mb-3">
+                <label class="form-label" for="f-cosm">${t.text("factions.cosm")}</label>
+                <select class="form-select" id="f-cosm" name="cosm" required aria-describedby="f-cosm-help">
+                    @for(var option : view.cosms())
+                        <option value="${option.value()}" selected="${option.selected()}">${option.label()}</option>
+                    @endfor
+                </select>
+                <div class="form-text" id="f-cosm-help">${t.text("factions.cosm.hint")}</div>
+            </div>
         @else
             <dl class="row dcis-facts">
                 <dt class="col-sm-3">${t.text("factions.slug")}</dt><dd class="col-sm-9"><code>${view.slug()}</code></dd>
-                <dt class="col-sm-3">${t.text("factions.created")}</dt><dd class="col-sm-9">${view.created()}</dd>
-                <dt class="col-sm-3">${t.text("factions.modified")}</dt><dd class="col-sm-9">${view.modified()}</dd>
+                <dt class="col-sm-3">${t.text("factions.cosm")}</dt><dd class="col-sm-9">@template.dcis.fragments.cosmBadge(cosm = view.cosmBadge())</dd>
+                <dt class="col-sm-3">${t.text("factions.cosm-id")}</dt><dd class="col-sm-9"><code>${view.cosmId()}</code></dd>
+                <dt class="col-sm-3">${t.text("factions.created")}</dt><dd class="col-sm-9">${view.created() == null || view.created().isEmpty() ? t.text("operative.none") : view.created()}</dd>
+                <dt class="col-sm-3">${t.text("factions.modified")}</dt><dd class="col-sm-9">${view.modified() == null || view.modified().isEmpty() ? t.text("operative.none") : view.modified()}</dd>
             </dl>
         @endif
         <div class="mb-3">
             <label class="form-label" for="f-name">${t.text("factions.name")}</label>
             <input class="form-control" id="f-name" name="name" type="text" value="${view.name()}" maxlength="100" required>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="f-system-name">${t.text("factions.system-name")}</label>
+            <input class="form-control" id="f-system-name" name="systemName" type="text" value="${view.systemName()}"
+                   maxlength="100" aria-describedby="f-system-name-help">
+            <div class="form-text" id="f-system-name-help">${t.text("factions.system-name.hint")}</div>
         </div>
         <div class="mb-3">
             <label class="form-label" for="f-description">${t.text("factions.description")}</label>

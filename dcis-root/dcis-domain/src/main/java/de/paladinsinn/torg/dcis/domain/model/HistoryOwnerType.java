@@ -9,8 +9,8 @@ import java.util.Locale;
 
 /**
  * The kinds of DCIS data objects that own a history (ADR-053). The column {@code owner_type} of the table
- * {@code history_entry} stores the name of the constant. Only the operative has code today; the other objects add their
- * code later and use their constant then.
+ * {@code history_entry} stores the name of the constant. Operatives, factions, missions, briefings, and debriefs have
+ * code today; the other objects add their code later and use their constant then.
  */
 public enum HistoryOwnerType {
     /** Operatives. */

@@ -21,6 +21,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
 import java.util.Set;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
@@ -63,19 +64,22 @@ class DcisApplicationIT {
 
     @Test
     void savesAndReadsOperativesThroughTheUseCases() {
-        OperativeCaller player = new OperativeCaller("tester42", Set.of("PLAYER"));
-        Operative created = command.save(query.newOperative("tester42").toBuilder().name("Quin").build(), player);
+        // The synthetic profile test-player-a owns the operative (ADR-056).
+        OperativeCaller player = new OperativeCaller("test-player-a", Set.of("PLAYER"), TestUserProfiles.PLAYER_A);
+        Operative created = command.save(query.newOperative(TestUserProfiles.PLAYER_A).toBuilder()
+                .name("Quin-" + UUID.randomUUID().toString().substring(0, 8)).build(), player);
 
         assertThat(query.findActiveById(created.getId())).isPresent();
 
         Operative retired = command.retire(created, player);
 
         assertThat(query.findActiveById(retired.getId())).isEmpty();
-        // Deleting an operative pseudonymizes it (ADR-041): the record stays, the player is gone.
+        // Deleting an operative pseudonymizes it (ADR-041): the record stays, the player is gone, and the operative
+        // belongs to the organisation (no owner).
         command.delete(retired, player);
         assertThat(query.findById(retired.getId())).get()
-                .extracting(Operative::getNameSpace, Operative::getName)
-                .containsExactly(Operative.PSEUDONYM_NAMESPACE,
+                .extracting(Operative::getOwner, Operative::getName)
+                .containsExactly(null,
                         Operative.PSEUDONYM_PREFIX + retired.getId().toString().replace("-", ""));
     }
 

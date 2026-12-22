@@ -1,0 +1,68 @@
+/*
+ * Copyright (c) 2026 Roland T. Lichti
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+package de.paladinsinn.torg.dcis.web.model;
+
+import java.util.List;
+
+/**
+ * The detail page of a mission.
+ *
+ * @param frame              the layout data.
+ * @param id                 the id of the mission.
+ * @param name               the name.
+ * @param description        the description.
+ * @param start              the localised start.
+ * @param end                the localised end (start plus period).
+ * @param period             the period as ISO 8601 text.
+ * @param published          whether the mission is published.
+ * @param driveThruUrl       the DriveThruRPG URL; may be {@code null}.
+ * @param successCriteria    the criteria of a success.
+ * @param goodSuccessCriteria the criteria of a good success.
+ * @param outstandingSuccessCriteria the criteria of an outstanding success.
+ * @param factions           the localised names of the assigned factions, joined.
+ * @param deleted            whether the mission is deleted.
+ * @param canEdit            whether the reader may change the mission.
+ * @param canAssign          whether the reader may assign factions.
+ * @param canCreateBriefing  whether the reader may create a briefing for the mission.
+ * @param signedIn           whether the reader is signed in; briefings are shown to signed in readers only.
+ * @param briefings          the briefings of the mission.
+ * @param operatives         the confirmed operatives of the mission.
+ * @param commanders         the commanders of the mission.
+ * @param assignableFactions the factions that are not assigned yet.
+ * @param errors             the localised errors of the last action.
+ */
+public record MissionDetailView(
+        Frame frame,
+        String id,
+        String name,
+        String description,
+        String start,
+        String end,
+        String period,
+        boolean published,
+        String driveThruUrl,
+        String successCriteria,
+        String goodSuccessCriteria,
+        String outstandingSuccessCriteria,
+        String factions,
+        boolean deleted,
+        boolean canEdit,
+        boolean canAssign,
+        boolean canCreateBriefing,
+        boolean signedIn,
+        List<BriefingTileView> briefings,
+        List<ParticipantView> operatives,
+        List<Link> commanders,
+        List<Option> assignableFactions,
+        List<String> errors
+) {
+    /**
+     * @return the base URL of the mission, the target of its actions.
+     */
+    public String url() {
+        return frame.missionUrl(id);
+    }
+}

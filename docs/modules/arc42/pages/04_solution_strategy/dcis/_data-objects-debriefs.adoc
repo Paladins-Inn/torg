@@ -4,6 +4,7 @@ include::partial$config.adoc[]
 
 include::partial$wireframes/dcis/debrief-edit.adoc[]
 
+.Data object: Debrief
 [cols="<.<4h,^.<1a,<.<6,<.<9a", options="header", frame="topbot", grid="rows"]
 |===
 | Field | Mand. | Type | Description
@@ -12,9 +13,32 @@ include::partial$wireframes/dcis/debrief-edit.adoc[]
 | UUID
 | Unique identifier of the debrief
 
-| Name | {mand}
-| String
-| Name of the debrief
+| Version | {mand}
+| Integer
+| Version for optimistic locking.
+A change that carries an outdated version fails with a conflict (`ConcurrentChangeException`).
+
+| Briefing | {mand}
+| UUID
+| Reference to the briefing that the debrief belongs to.
+The debrief inherits the faction of the briefing and has no faction of its own.
+A briefing has at most one debrief.
+
+| Success | {mand}
+| Enum `SUCCESS`, `GOOD`, `OUTSTANDING`
+| The success level of the mission.
+
+| Description | {mand}
+| Text
+| A short description of the mission outcome, at most 5000 characters.
+
+| Team |
+| Set<OperativeDebrief>
+| Set of debriefs for every single operative that participated in the mission.
+Only operatives with a `CONFIRMED` registration in the briefing take part.
+
+The debrief is visible to managers (`ORGA`, `JUDGE`, `ADMIN`), the commander of the briefing, and the handlers of
+the operatives with a `CONFIRMED` registration in the briefing.
 
 | Created | {mand}
 | DateTime
@@ -28,11 +52,35 @@ include::partial$wireframes/dcis/debrief-edit.adoc[]
 | DateTime
 | Date and time of the deletion of the debrief.
 Empty as long as the debrief is not deleted.
+Deletion is a soft delete.
+`ORGA`, `JUDGE`, and `ADMIN` see deleted debriefs, including their detail pages ({adr-007}).
+Exception to {adr-007}: a signed-in `COMMANDER` lists the deleted debriefs of the own briefings with `includeDeleted` in a narrow view and restores them.
+The view shows the mission, date, location, status, and the deleted marker, and no debrief text.
+The detail page of a deleted debrief stays with `ORGA`, `JUDGE`, and `ADMIN`.
+Handlers and anonymous users see no deleted debriefs.
 
 | History |
 | Set<HistoryEntry>
-| History of the debrief.
+| History of the debrief ({adr-053}).
 The system adds the first entry, with the text `Created`, when it creates the debrief.
 The field is not mandatory, because the system writes the entry after the debrief itself.
+|===
 
+
+.Data object: Operative Debrief
+[cols="<.<4h,^.<1a,<.<6,<.<9a", options="header", frame="topbot", grid="rows"]
+|===
+| Field | Mand. | Type | Description
+
+| Operative | {mand}
+| Operative
+| The operative that the debrief belongs to, referenced by its ID.
+
+| Description | {mand}
+| Text
+| A short description of the operative's performance in the mission.
+
+| Success | {mand}
+| Enum `SUCCESS`, `GOOD`, `OUTSTANDING`
+| The success level of the operative in the mission.
 |===

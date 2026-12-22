@@ -5,7 +5,7 @@ Feature: create an operative
 
   Scenario: Creating an operative as handler successfully
     Given A user is logged in
-    And there is no operative with the same name in the same fraction
+    And the user has no other operative with the same name
     And there is no operative with the same id
     And the operator data is valid
     When The user creates the operative

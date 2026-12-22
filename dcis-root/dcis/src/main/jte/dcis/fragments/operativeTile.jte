@@ -17,7 +17,7 @@
             @if(tile.retired())<span class="badge text-bg-secondary ms-1">${t.label("status", "retired")}</span>@endif
         </h3>
         <div class="small">${tile.clearance()}</div>
-        <div class="small">${tile.cosm()}</div>
+        <div class="small">@template.dcis.fragments.cosmBadge(cosm = tile.cosm())</div>
         @if(tile.occupation() != null)
             <div class="small text-muted">${tile.occupation()}</div>
         @endif

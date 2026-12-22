@@ -1,0 +1,14 @@
+{
+  "request": {
+    "method": "PUT",
+    "urlPathPattern": "/admin/realms/syn-admin/users/sub-[a-z]+/groups/g-[a-z]+",
+    "headers": {
+      "Authorization": {
+        "equalTo": "Bearer syn-admin-token"
+      }
+    }
+  },
+  "response": {
+    "status": 204
+  }
+}

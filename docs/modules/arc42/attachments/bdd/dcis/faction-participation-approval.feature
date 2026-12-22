@@ -1,5 +1,5 @@
 Feature: Approving participation across factions
-  As the commander of a briefing, note to operatives, or report
+  As the commander of a briefing or report
   I want to see a special faction-mismatch note before approving an operative
   So that I explicitly decide whether an operative from another faction may participate
 
@@ -16,7 +16,6 @@ Feature: Approving participation across factions
     Examples:
       | activity           |
       | briefing           |
-      | note to operatives |
       | report             |
 
   Scenario: Leaving a mismatched registration unapproved
@@ -60,7 +59,5 @@ Feature: Approving participation across factions
       | briefing           | user profile blacklist         |
       | briefing           | arbitration-blocklist          |
       | briefing           | briefing-specific handler block |
-      | note to operatives | user profile blacklist         |
-      | note to operatives | arbitration-blocklist          |
       | report             | user profile blacklist         |
       | report             | arbitration-blocklist          |

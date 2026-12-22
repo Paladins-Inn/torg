@@ -5,26 +5,39 @@
 
 package de.paladinsinn.torg.dcis.application.port.in;
 
-import de.paladinsinn.torg.dcis.domain.model.Operative;
-
 import java.util.Objects;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * The caller of an operative use case.
  *
- * @param name  the principal name; equals the namespace of the caller's operatives.
- * @param roles the roles of the caller without {@code ROLE_} prefix (e.g. {@code PLAYER}, {@code ORGA}).
+ * @param name      the principal name, for messages only; it decides no ownership.
+ * @param roles     the roles of the caller without {@code ROLE_} prefix (e.g. {@code HANDLER}, {@code ORGA}).
+ * @param issuer    the OpenID Connect issuer of the caller; {@code null} if unknown. Together with {@code subject}
+ *                  the immutable identity of the caller, which decides the ownership of a user profile (ADR-056).
+ * @param subject   the OpenID Connect subject of the caller; {@code null} if unknown.
+ * @param profileId the id of the user profile of the caller; {@code null} if the caller has none, for example an
+ *                  anonymous caller or a login whose profile could not be stored. It decides the ownership of
+ *                  operatives, briefings, reports, and history entries (ADR-056).
  */
-public record OperativeCaller(String name, Set<String> roles) {
+public record OperativeCaller(String name, Set<String> roles, String issuer, String subject, UUID profileId) {
     /** Roles that may change every operative. */
     public static final Set<String> PRIVILEGED_ROLES = Set.of("ORGA", "ADMIN");
+    /**
+     * Stands for a caller without a user profile in searches that are restricted to the data of the caller: no user
+     * profile has this id, because the DCIS creates profiles with random ids, so such a search finds nothing.
+     */
+    public static final UUID NO_PROFILE = new UUID(0L, 0L);
 
     /**
      * Validates and normalizes the caller.
      *
-     * @param name  the principal name.
-     * @param roles the roles of the caller.
+     * @param name      the principal name.
+     * @param roles     the roles of the caller.
+     * @param issuer    the OpenID Connect issuer, may be {@code null}.
+     * @param subject   the OpenID Connect subject, may be {@code null}.
+     * @param profileId the id of the user profile of the caller, may be {@code null}.
      */
     public OperativeCaller {
         Objects.requireNonNull(name, "name");
@@ -32,7 +45,39 @@ public record OperativeCaller(String name, Set<String> roles) {
     }
 
     /**
-     * @return the caller for requests without authentication (empty name, no roles).
+     * A caller without a known OpenID Connect identity and without a user profile.
+     *
+     * @param name  the principal name.
+     * @param roles the roles of the caller.
+     */
+    public OperativeCaller(final String name, final Set<String> roles) {
+        this(name, roles, null, null, null);
+    }
+
+    /**
+     * A caller with a user profile but without a known OpenID Connect identity, for example in use cases that decide
+     * by the profile only.
+     *
+     * @param name      the principal name.
+     * @param roles     the roles of the caller.
+     * @param profileId the id of the user profile of the caller.
+     */
+    public OperativeCaller(final String name, final Set<String> roles, final UUID profileId) {
+        this(name, roles, null, null, profileId);
+    }
+
+    /**
+     * @param otherIssuer  an OpenID Connect issuer.
+     * @param otherSubject an OpenID Connect subject.
+     * @return {@code true} if the caller is signed in and has exactly this immutable identity (ADR-056).
+     */
+    public boolean hasIdentity(final String otherIssuer, final String otherSubject) {
+        return !isAnonymous() && issuer != null && subject != null
+                && issuer.equals(otherIssuer) && subject.equals(otherSubject);
+    }
+
+    /**
+     * @return the caller for requests without authentication (empty name, no roles, no profile).
      */
     public static OperativeCaller anonymous() {
         return new OperativeCaller("", Set.of());
@@ -53,13 +98,22 @@ public record OperativeCaller(String name, Set<String> roles) {
     }
 
     /**
-     * Nobody owns the namespace of pseudonymized operatives ({@link Operative#PSEUDONYM_NAMESPACE}), not even a user
-     * of that name: otherwise such a user could read and change every pseudonymized operative (TR-010).
+     * Ownership is decided by the id of the user profile, never by a name (ADR-056). Nobody owns the data of the
+     * organisation ({@code null}), for example a pseudonymized operative (ADR-041).
      *
-     * @param nameSpace the namespace of an operative.
-     * @return {@code true} if the caller owns operatives of this namespace.
+     * @param profile the id of the user profile that owns or controls a data object; {@code null} for the
+     *                organisation.
+     * @return {@code true} if the caller is signed in and has exactly this user profile.
      */
-    public boolean owns(final String nameSpace) {
-        return !isAnonymous() && !Operative.PSEUDONYM_NAMESPACE.equals(nameSpace) && name.equals(nameSpace);
+    public boolean owns(final UUID profile) {
+        return !isAnonymous() && profileId != null && profileId.equals(profile);
+    }
+
+    /**
+     * @return the id of the user profile of the caller for searches restricted to the data of the caller; never
+     *         {@code null}: {@link #NO_PROFILE} for a caller without a profile, which matches nothing.
+     */
+    public UUID viewer() {
+        return isAnonymous() || profileId == null ? NO_PROFILE : profileId;
     }
 }

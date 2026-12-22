@@ -4,6 +4,7 @@ include::partial$config.adoc[]
 
 include::partial$wireframes/dcis/arbitration-edit.adoc[]
 
+.Data object: Arbitration
 [cols="<.<4h,^.<1a,<.<6,<.<9a", options="header", frame="topbot", grid="rows"]
 |===
 | Field | Mand. | Type | Description
@@ -15,6 +16,23 @@ include::partial$wireframes/dcis/arbitration-edit.adoc[]
 | Name | {mand}
 | String
 | Name of the arbitration
+
+| Judge |
+| UserProfile
+| The preciding judge of the arbitration.
+The judge is a user profile with the role `Judge`.
+
+| Parties |
+| Set<ArbitrationParty>
+| Set of user profiles with the role within the arbitration.
+
+| Claim | {mand}
+| Text
+| Statement of claim of the arbitration.
+
+| Judgment |
+| Text
+| The result of the arbitration, i.e. the decision of the arbitrator.
 
 | Created | {mand}
 | DateTime
@@ -34,5 +52,21 @@ Empty as long as the arbitration is not deleted.
 | History of the arbitration.
 The system adds the first entry, with the text `Created`, when it creates the arbitration.
 The field is not mandatory, because the system writes the entry after the arbitration itself.
+
+|===
+
+
+.Data object: Arbitration Parties
+[cols="<.<4h,^.<1a,<.<6,<.<9a", options="header", frame="topbot", grid="rows"]
+|===
+| Field | Mand. | Type | Description
+
+| User | {mand}
+| UserProfile
+| The user profile of the party.
+
+| Role | {mand}
+| Enum `Claimant`, `Respondent`, `Witness`, `Expert`, `Other`
+| The role of the party in the arbitration.
 
 |===

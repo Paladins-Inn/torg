@@ -9,3 +9,10 @@ spring:
   datasource:
     hikari:
       schema: dcis
+
+# Field encryption (ADR-009) with a fixed, synthetic test key; production keys come from a mounted secret.
+dcis:
+  encryption:
+    current-key: test
+    keys:
+      test: AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=

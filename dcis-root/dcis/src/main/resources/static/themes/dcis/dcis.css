@@ -25,6 +25,8 @@
     --dcis-storm-scrim: rgba(9, 13, 20, 0.82);
     --dcis-on-dark: #f2ead8;
     --dcis-rule: rgba(60, 45, 25, 0.32);
+    --dcis-report: #7a5a12;
+    --dcis-paper-subtle: rgba(60, 45, 25, 0.08);
 
     /* Width of an operative tile in the list: a quarter of the former area (half the width and half the height). */
     --dcis-tile-width: 9rem;
@@ -66,6 +68,10 @@ body.dcis-theme {
     --bs-link-hover-color: #ffe1dc;
     --bs-link-hover-color-rgb: 255, 225, 220;
     --bs-border-color: rgba(242, 234, 216, 0.25);
+
+    /* Bootstrap's primary colour is the counter colour of the DCIS, so that no blue shows up on a red theme. */
+    --bs-primary: var(--dcis-accent);
+    --bs-primary-rgb: 179, 38, 30;
 }
 
 @media (max-width: 991.98px) {
@@ -85,6 +91,20 @@ body.dcis-theme {
     --bs-btn-active-color: var(--dcis-on-dark);
     --bs-btn-active-bg: var(--dcis-ink-muted);
     --bs-btn-active-border-color: var(--dcis-ink-muted);
+}
+
+.dcis-theme .btn-outline-primary {
+    --bs-btn-color: var(--dcis-link);
+    --bs-btn-bg: rgba(250, 245, 232, 0.85);
+    --bs-btn-border-color: var(--dcis-accent);
+    --bs-btn-hover-color: var(--dcis-on-dark);
+    --bs-btn-hover-bg: var(--dcis-accent);
+    --bs-btn-hover-border-color: var(--dcis-accent);
+    --bs-btn-active-color: var(--dcis-on-dark);
+    --bs-btn-active-bg: #8f1e18;
+    --bs-btn-active-border-color: #8f1e18;
+    --bs-btn-disabled-color: var(--dcis-link);
+    --bs-btn-disabled-border-color: var(--dcis-accent);
 }
 
 .dcis-theme .btn-primary {
@@ -178,6 +198,7 @@ body.dcis-theme {
 
 .dcis-theme .form-control:focus,
 .dcis-theme .form-select:focus {
+    border-color: var(--dcis-accent);
     background-color: rgba(255, 253, 246, 0.85);
     color: var(--dcis-ink);
 }
@@ -229,6 +250,23 @@ body.dcis-theme {
     text-decoration: none;
 }
 
+/* The brand shows the cosm logo of the selected faction left of the system name. */
+.dcis-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.dcis-brand-logo {
+    width: 2rem;
+    height: 2rem;
+    padding: 0.2rem;
+    border-radius: 50%;
+    /* A light round backdrop: dark logos would vanish on the dark sidebar and top bar otherwise. */
+    background-color: #f6f0e0;
+    object-fit: contain;
+}
+
 /* Left sidebar navigation, lit by the storm texture. */
 .dcis-sidebar {
     width: 100%;
@@ -241,6 +279,15 @@ body.dcis-theme {
     background-position: center;
     color: var(--dcis-on-dark);
     border-right: 3px solid var(--dcis-accent);
+    /* A dark scrollbar: the light default track showed as a white bar between the sidebar and the red edge. */
+    color-scheme: dark;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(242, 234, 216, 0.4) transparent;
+}
+
+.dcis-sidebar nav {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(242, 234, 216, 0.4) transparent;
 }
 
 @media (min-width: 992px) {
@@ -333,13 +380,81 @@ body.dcis-theme {
     white-space: pre-wrap;
 }
 
-/* History table: the date and type columns keep a narrow width, the data column takes the rest. */
-.dcis-history .dcis-col-date {
-    width: 5.5rem;
+/* An empty value shows a dash; the row keeps its height in any case. */
+.dcis-facts dd {
+    min-height: 1.5rem;
 }
 
-.dcis-history .dcis-col-type {
-    width: 5rem;
+/*
+ * History table: fixed layout with explicit widths from the medium breakpoint upwards. The date column is wide enough
+ * for the timestamp in one line, the creator column is about half as wide (long names are shortened, the full name is
+ * in the title attribute), and the data column takes the rest. Narrow screens stack the cells (.dcis-stack).
+ */
+@media (min-width: 768px) {
+    .dcis-history table {
+        table-layout: fixed;
+    }
+
+    .dcis-history .dcis-col-date {
+        width: 11.5rem;
+        white-space: nowrap;
+        padding-right: 0.75rem;
+    }
+
+    .dcis-history .dcis-col-type {
+        width: 5.5rem;
+        padding-left: 0.75rem;
+    }
+
+    .dcis-history .dcis-col-creator {
+        width: 6rem;
+    }
+
+    .dcis-history td.dcis-col-creator {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}
+
+/*
+ * Stacked tables on narrow screens: every row becomes a block, every cell shows its column title from data-label. The
+ * header row stays available to assistive technology.
+ */
+@media (max-width: 767.98px) {
+    .dcis-stack thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+    }
+
+    .dcis-stack,
+    .dcis-stack tbody,
+    .dcis-stack tr,
+    .dcis-stack td {
+        display: block;
+        width: auto;
+    }
+
+    .dcis-stack tr {
+        padding: 0.5rem 0;
+        border-bottom: 1px solid var(--dcis-rule);
+    }
+
+    .dcis-stack td {
+        border: 0;
+        padding: 0.15rem 0;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .dcis-stack td[data-label]::before {
+        content: attr(data-label) ": ";
+        font-weight: 600;
+        color: var(--dcis-ink-muted);
+    }
 }
 
 /* Filter and add form of the history in one row. */
@@ -352,4 +467,103 @@ body.dcis-theme {
         border-left: 1px solid var(--dcis-rule);
         padding-left: 1rem;
     }
+}
+
+/*
+ * Cosm badges (copied from the Torg Codex theme): the colours and the logo of a cosm. The logo is decorative, the cosm
+ * name stays visible as text. The slug to class mapping is in CosmBadge. Logos are served below /themes/ like the
+ * other static resources of the theme.
+ */
+.badge-cosm {
+    display: inline-block;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    line-height: 1.4;
+    padding-top: 0.3em;
+    padding-bottom: 0.3em;
+    padding-left: 34px;
+    /* The logo sits on a light round backdrop: the dark logos would vanish on the dark badge colours otherwise. */
+    background-image: var(--dcis-cosm-logo, none),
+        radial-gradient(circle closest-side, #f6f0e0 92%, rgba(246, 240, 224, 0) 100%);
+    background-repeat: no-repeat;
+    background-position: 8px center, 5px center;
+    background-size: 18px 18px, 24px 24px;
+}
+.badge-cosm-aysle { background-color: #2b5b84; color: #ffffff; --dcis-cosm-logo: url("icons/cosm_aysle.webp"); }
+.badge-cosm-core-earth { background-color: #2e6f40; color: #ffffff; --dcis-cosm-logo: url("icons/cosm_core_earth.webp"); }
+.badge-cosm-cyberpapacy { background-color: #6f2da8; color: #ffffff; --dcis-cosm-logo: url("icons/cosm_cyberpapacy.webp"); }
+.badge-cosm-living-land { background-color: #4f772d; color: #ffffff; --dcis-cosm-logo: url("icons/cosm_living_land.webp"); }
+.badge-cosm-nile-empire { background-color: #b5830e; color: #111111; --dcis-cosm-logo: url("icons/cosm_nile_empire.webp"); }
+.badge-cosm-orrorsh { background-color: #6b1d1d; color: #ffffff; --dcis-cosm-logo: url("icons/cosm_orrorsh.webp"); }
+.badge-cosm-pan-pacifica { background-color: #0d7377; color: #ffffff; --dcis-cosm-logo: url("icons/cosm_pan_pacifica.webp"); }
+.badge-cosm-tharkold { background-color: #3d3d3d; color: #f5b700; --dcis-cosm-logo: url("icons/cosm_tharkold.webp"); }
+/* Cosms without a logo: neutral badge. */
+.badge-cosm-unknown { background-color: #6c757d; color: #ffffff; padding-left: 0.65em; background-image: none; }
+
+/*
+ * Missions, briefings, debriefs, and activity tiles (UI of the briefing pages). Tiles without an image are wider than
+ * the portrait tiles; the participant tile keeps the portrait tile width.
+ */
+.dcis-tile-grid-wide {
+    grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+}
+.dcis-activity-tile .card-body {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.dcis-activity-report { border-left: 4px solid var(--dcis-report); }
+.dcis-theme .badge.dcis-badge-report { background-color: var(--dcis-report); color: #ffffff; }
+.dcis-activity-briefing { border-left: 4px solid var(--dcis-accent); }
+.dcis-over-link {
+    z-index: 2;
+}
+.dcis-team-member { width: var(--dcis-tile-width); }
+.dcis-team-actions form { display: block; }
+.dcis-calendar td { vertical-align: top; min-width: 7rem; height: 5.5rem; }
+.dcis-calendar .dcis-calendar-today { outline: 2px solid var(--dcis-accent); outline-offset: -2px; }
+.dcis-calendar-list .dcis-calendar-today { border-left: 4px solid var(--dcis-accent); }
+.dcis-calendar .dcis-calendar-other { color: var(--dcis-ink-muted); background: var(--dcis-paper-subtle); }
+
+/* --- Reports and notes to operatives --- */
+.dcis-report-grid {
+    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+}
+
+.dcis-note-tile .badge {
+    white-space: normal;
+}
+
+.dcis-note-aside .dcis-tile {
+    max-width: 18rem;
+}
+
+.dcis-team-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+    gap: 1rem;
+    padding: 0;
+}
+
+.dcis-team-member .dcis-participant-tile {
+    width: 100%;
+}
+
+.dcis-team-actions form {
+    display: block;
+}
+
+/* Checkboxes, radio buttons, and switches: Bootstrap fixes its blue, so the counter colour is set here. */
+.dcis-theme .form-check-input:checked,
+.dcis-theme .form-check-input[type="checkbox"]:indeterminate {
+    background-color: var(--dcis-accent);
+    border-color: var(--dcis-accent);
+}
+
+.dcis-theme .form-check-input:focus {
+    border-color: var(--dcis-accent);
+    box-shadow: 0 0 0 0.25rem rgba(179, 38, 30, 0.35);
+}
+
+.dcis-theme .form-switch .form-check-input:focus:not(:checked) {
+    border-color: var(--dcis-accent);
 }

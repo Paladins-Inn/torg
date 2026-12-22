@@ -13,7 +13,6 @@ import org.springframework.http.ResponseCookie;
 import org.springframework.web.servlet.LocaleResolver;
 
 import java.time.Duration;
-import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
@@ -67,33 +66,7 @@ public class TorgLocaleResolver implements LocaleResolver {
      *         matches {@code en-GB}); empty if there is none or the value is malformed
      */
     Optional<Locale> match(String languageRanges) {
-        if (languageRanges == null || languageRanges.isBlank()) {
-            return Optional.empty();
-        }
-        List<Locale.LanguageRange> ranges;
-        try {
-            ranges = Locale.LanguageRange.parse(languageRanges);
-        } catch (IllegalArgumentException malformed) {
-            return Optional.empty();
-        }
-        // In order of the user's preference: the first range that any supported locale satisfies wins.
-        for (var range : ranges) {
-            if (range.getWeight() <= 0 || "*".equals(range.getRange())) {
-                continue;
-            }
-            var single = List.of(range);
-            var exact = Locale.lookup(single, properties.getSupportedLocales());
-            if (exact != null) {
-                return Optional.of(exact);
-            }
-            // en-US is satisfied by en-GB: fall back to any supported variant of the same language
-            var language = new Locale.LanguageRange(range.getRange().split("-")[0]);
-            var broader = Locale.filter(List.of(language), properties.getSupportedLocales());
-            if (!broader.isEmpty()) {
-                return Optional.of(broader.getFirst());
-            }
-        }
-        return Optional.empty();
+        return LocaleMatcher.match(languageRanges, properties.getSupportedLocales());
     }
 
     private Optional<Cookie> cookie(HttpServletRequest request) {

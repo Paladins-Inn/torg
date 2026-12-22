@@ -20,8 +20,6 @@ public interface OperativeEntityMapper {
      * @param entity the entity.
      * @return the domain model.
      */
-    @Mapping(target = "historyEntry", ignore = true) // Lombok @Singular adder; "history" is mapped as a whole
-    @Mapping(target = "reportEntry", ignore = true) // Lombok @Singular adder; "reports" is mapped as a whole
     @Mapping(target = "faction", source = "factionSlug")
     @Mapping(target = "cosm", source = "cosmSlug")
     de.paladinsinn.torg.dcis.domain.model.Operative toDomain(de.paladinsinn.torg.dcis.data.model.Operative entity);
@@ -50,32 +48,4 @@ public interface OperativeEntityMapper {
     @Mapping(target = "cosmSlug", source = "cosm")
     void update(de.paladinsinn.torg.dcis.domain.model.Operative model,
                 @MappingTarget de.paladinsinn.torg.dcis.data.model.Operative entity);
-
-    /**
-     * @param entity the embeddable.
-     * @return the domain model.
-     */
-    de.paladinsinn.torg.dcis.domain.model.OperativeHistoryEntry toDomain(
-            de.paladinsinn.torg.dcis.data.model.OperativeHistoryEntry entity);
-
-    /**
-     * @param model the domain model.
-     * @return the embeddable.
-     */
-    de.paladinsinn.torg.dcis.data.model.OperativeHistoryEntry toEntity(
-            de.paladinsinn.torg.dcis.domain.model.OperativeHistoryEntry model);
-
-    /**
-     * @param entity the embeddable.
-     * @return the domain model.
-     */
-    de.paladinsinn.torg.dcis.domain.model.OperativeReportEntry toDomain(
-            de.paladinsinn.torg.dcis.data.model.OperativeReportEntry entity);
-
-    /**
-     * @param model the domain model.
-     * @return the embeddable.
-     */
-    de.paladinsinn.torg.dcis.data.model.OperativeReportEntry toEntity(
-            de.paladinsinn.torg.dcis.domain.model.OperativeReportEntry model);
 }

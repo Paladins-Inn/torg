@@ -1,0 +1,162 @@
+/*
+ * Copyright (c) 2026 Roland T. Lichti
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+package de.paladinsinn.torg.dcis.web;
+
+import de.paladinsinn.torg.core.i18n.MessageLocalizer;
+import de.paladinsinn.torg.core.i18n.TorgI18nProperties;
+import de.paladinsinn.torg.dcis.application.port.Page;
+import de.paladinsinn.torg.dcis.application.port.in.DeletedEntries;
+import de.paladinsinn.torg.dcis.application.port.in.HistoryAction;
+import de.paladinsinn.torg.dcis.application.port.in.HistoryQuery;
+import de.paladinsinn.torg.dcis.application.port.in.NoteToOperativesFilter;
+import de.paladinsinn.torg.dcis.application.port.in.NoteToOperativesVisibility;
+import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
+import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
+import de.paladinsinn.torg.dcis.domain.model.NoteToOperatives;
+import de.paladinsinn.torg.dcis.support.Factions;
+import de.paladinsinn.torg.dcis.web.model.Frame;
+import de.paladinsinn.torg.dcis.web.model.NoteDetailView;
+import de.paladinsinn.torg.dcis.web.model.NoteFormInput;
+import de.paladinsinn.torg.dcis.web.model.NoteFormView;
+import de.paladinsinn.torg.dcis.web.model.NoteListView;
+import de.paladinsinn.torg.dcis.web.model.NoteTile;
+import de.paladinsinn.torg.dcis.web.model.Option;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+import org.springframework.web.util.UriComponentsBuilder;
+
+import java.util.List;
+import java.util.function.UnaryOperator;
+
+/**
+ * Builds the view models of the pages of the notes to operatives. Every visible text is translated here or in the
+ * templates; faction slugs are never shown raw.
+ */
+@Component
+@RequiredArgsConstructor
+public class NoteViewMapper {
+    /** Notes per list page. */
+    public static final int PAGE_SIZE = 12;
+
+    private final MessageLocalizer t;
+    private final Factions factions;
+    private final TorgI18nProperties properties;
+    private final HistoryQuery history;
+
+    /**
+     * @param ctx  the context path.
+     * @param note the note.
+     * @return the tile of the note.
+     */
+    public NoteTile tile(final String ctx, final NoteToOperatives note) {
+        return new NoteTile(
+                ctx + NotePagesController.LIST + "/" + note.getId(),
+                note.getName(),
+                factionNames(note),
+                t.date(note.getPublishDate()),
+                t.date(note.getStart()) + " – " + t.date(note.getEnd()),
+                note.isDeleted());
+    }
+
+    /**
+     * @param frame  the layout data.
+     * @param filter the active filter.
+     * @param caller the reader.
+     * @param page   the found notes (zero based page).
+     * @return the list page.
+     */
+    public NoteListView list(final Frame frame, final NoteToOperativesFilter filter, final OperativeCaller caller,
+                             final Page<NoteToOperatives> page) {
+        String list = frame.ctx() + NotePagesController.LIST;
+        int pages = Math.max(page.totalPages(), 1);
+        int current = page.page() + 1;
+        return new NoteListView(frame, filter.text(), filter.includeDeleted(),
+                DeletedEntries.mayInclude(caller),
+                NoteToOperativesVisibility.canManage(caller), list + "/new", list,
+                page.content().stream().map(note -> tile(frame.ctx(), note)).toList(), current, pages,
+                page.totalElements(),
+                current > 1 ? pageUrl(list, filter, current - 1) : null,
+                current < pages ? pageUrl(list, filter, current + 1) : null);
+    }
+
+    private static String pageUrl(final String list, final NoteToOperativesFilter filter, final int page) {
+        UriComponentsBuilder builder = UriComponentsBuilder.fromPath(list);
+        if (filter.text() != null) {
+            builder.queryParam("q", "{q}");
+        }
+        if (filter.includeDeleted()) {
+            builder.queryParam("includeDeleted", true);
+        }
+        return builder.queryParam("page", page).encode().buildAndExpand(filter.text()).toUriString();
+    }
+
+    /**
+     * @param frame  the layout data.
+     * @param note   the note.
+     * @param caller the reader; decides which fields and actions are shown.
+     * @param errors the translated errors of an assignment.
+     * @return the detail page.
+     */
+    public NoteDetailView detail(final Frame frame, final NoteToOperatives note, final OperativeCaller caller,
+                                 final List<String> errors) {
+        String base = frame.ctx() + NotePagesController.LIST + "/" + note.getId();
+        boolean manage = NoteToOperativesVisibility.canManage(caller);
+        UnaryOperator<String> label = factions.labels(t);
+        List<Option> assignable = manage && !note.isDeleted()
+                ? factions.all().stream().filter(slug -> !note.isAssignedTo(slug))
+                .map(slug -> new Option(slug, label.apply(slug), false)).toList()
+                : List.of();
+        return new NoteDetailView(frame, note.getId().toString(), note.getName(), factionNames(note),
+                note.getDescription(),
+                NoteToOperativesVisibility.seesAll(caller) ? note.getInternalNote() : null,
+                t.date(note.getPublishDate()), t.date(note.getStart()), t.date(note.getEnd()),
+                String.valueOf(note.getPeriod()), t.date(note.getCreated()), t.date(note.getModified()),
+                note.isDeleted() ? t.date(note.getDeleted()) : null, manage, errors, assignable, base + "/edit",
+                base + "/delete", base + "/restore", base + "/factions", base + "/history", base + "/reports",
+                frame.ctx() + NotePagesController.LIST);
+    }
+
+    /**
+     * @param frame  the layout data.
+     * @param stored the note to edit; {@code null} when creating.
+     * @param input  the submitted values to show again; {@code null} to show the stored ones.
+     * @param draft  the draft of a new note; used when creating without input.
+     * @param errors the translated errors.
+     * @return the create or edit form.
+     */
+    public NoteFormView form(final Frame frame, final NoteToOperatives stored, final NoteFormInput input,
+                             final NoteToOperatives draft, final List<String> errors) {
+        boolean create = stored == null;
+        NoteToOperatives source = create ? draft : stored;
+        NoteFormInput values = input != null ? input : inputOf(source);
+        String historyEntry = input != null ? input.historyEntry() : history.defaultText(
+                HistoryOwnerType.NOTE_TO_OPERATIVE, create ? HistoryAction.CREATED : HistoryAction.MODIFIED);
+        List<String> selected = values.factions() == null ? List.of() : values.factions();
+        UnaryOperator<String> label = factions.labels(t);
+        List<Option> options = factions.all().stream()
+                .map(slug -> new Option(slug, label.apply(slug), selected.contains(slug))).toList();
+        String list = frame.ctx() + NotePagesController.LIST;
+        return new NoteFormView(frame, create,
+                create ? list + "/new" : list + "/" + stored.getId() + "/edit",
+                create ? list : list + "/" + stored.getId(),
+                create ? null : stored.getId().toString(),
+                create || stored.getVersion() == null ? null : stored.getVersion().toString(),
+                values.name(), options, values.description(), values.internalNote(), values.publishDate(),
+                values.start(), values.period(), historyEntry,
+                create ? null : list + "/" + stored.getId() + "/history", errors);
+    }
+
+    private NoteFormInput inputOf(final NoteToOperatives note) {
+        return new NoteFormInput(note.getName(), List.copyOf(note.getFactions()), note.getDescription(),
+                note.getInternalNote(), FormDates.format(note.getPublishDate(), properties.getTimeZone()),
+                FormDates.format(note.getStart(), properties.getTimeZone()), String.valueOf(note.getPeriod()), null,
+                null);
+    }
+
+    private List<String> factionNames(final NoteToOperatives note) {
+        return note.getFactions().stream().sorted().map(factions.labels(t)).toList();
+    }
+}

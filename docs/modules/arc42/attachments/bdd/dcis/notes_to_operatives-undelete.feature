@@ -1,14 +1,14 @@
 Feature: Undeleting a note to operatives
   As an orga or admin
   I want to restore a deleted campaign rumour
-  So that the public can read the notice again
+  So that its readers can see the notice again
 
   Scenario: Undeleting a note successfully
     Given a user is logged in
     And the user is an orga or admin
-    And the public campaign note is deleted
+    And the note is deleted
     When the user undeletes the note
-    Then the note is active again and readable by anonymous and all logged-in users
+    Then the note is active again and visible to the same readers as before
     And its rumour content and faction assignments remain intact
 
   Scenario: Undeleting a note without permission

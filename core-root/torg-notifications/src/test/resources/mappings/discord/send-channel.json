@@ -1,0 +1,4 @@
+{
+  "request": { "method": "POST", "url": "/api/v10/channels/300000000000000003/messages" },
+  "response": { "status": 200, "headers": { "Content-Type": "application/json" }, "bodyFileName": "discord/message.json" }
+}

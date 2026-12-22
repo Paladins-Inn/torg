@@ -1,5 +1,6 @@
 <%-- Copyright (c) 2026 Roland T. Lichti
      SPDX-License-Identifier: AGPL-3.0-or-later --%>
+@import de.paladinsinn.torg.dcis.web.model.Frame
 @param de.paladinsinn.torg.dcis.web.model.Frame frame
 
 !{var t = frame.t();}
@@ -11,7 +12,7 @@
                 data-bs-target="#dcisSidebar" aria-label="${t.text("nav.close")}"></button>
     </div>
     <div class="offcanvas-body d-flex flex-column flex-grow-1 p-3">
-        <a class="dcis-brand d-none d-lg-block mb-3" href="${frame.listUrl()}">${t.text("brand.name")}</a>
+        @template.dcis.fragments.brand(brand = frame.brand(), cssClass = "dcis-brand d-none d-lg-flex mb-3", url = frame.listUrl())
 
         <nav aria-label="${t.text("nav.main")}" class="flex-grow-1 overflow-y-auto">
             <div class="fw-semibold py-2"><i class="bi bi-person me-2"></i>${t.text("nav.operators")}</div>
@@ -25,6 +26,47 @@
                     </li>
                 @endif
             </ul>
+            <div class="fw-semibold py-2"><i class="bi bi-map me-2" aria-hidden="true"></i>${t.text("nav.missions")}</div>
+            <ul class="nav flex-column ms-3">
+                <li class="nav-item">
+                    <a class="nav-link py-1" href="${frame.url(Frame.MISSIONS)}"><i class="bi bi-list me-2" aria-hidden="true"></i>${t.text("nav.missions.list")}</a>
+                </li>
+            </ul>
+            @if(frame.signedIn())
+                <div class="fw-semibold py-2"><i class="bi bi-megaphone me-2" aria-hidden="true"></i>${t.text("nav.briefings")}</div>
+                <ul class="nav flex-column ms-3">
+                    <li class="nav-item">
+                        <a class="nav-link py-1" href="${frame.url(Frame.BRIEFINGS)}"><i class="bi bi-list me-2" aria-hidden="true"></i>${t.text("nav.briefings.list")}</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link py-1" href="${frame.url(Frame.BRIEFINGS + "/calendar")}"><i class="bi bi-calendar3 me-2" aria-hidden="true"></i>${t.text("nav.briefings.calendar")}</a>
+                    </li>
+                </ul>
+                <div class="fw-semibold py-2"><i class="bi bi-journal-check me-2" aria-hidden="true"></i>${t.text("nav.debriefs")}</div>
+                <ul class="nav flex-column ms-3">
+                    <li class="nav-item">
+                        <a class="nav-link py-1" href="${frame.url(Frame.DEBRIEFS)}"><i class="bi bi-list me-2" aria-hidden="true"></i>${t.text("nav.debriefs.list")}</a>
+                    </li>
+                </ul>
+                <div class="fw-semibold py-2"><i class="bi bi-file-earmark-text me-2" aria-hidden="true"></i>${t.text("nav.reports")}</div>
+                <ul class="nav flex-column ms-3">
+                    <li class="nav-item">
+                        <a class="nav-link py-1" href="${frame.url(Frame.REPORTS)}"><i class="bi bi-list me-2" aria-hidden="true"></i>${t.text("nav.reports.list")}</a>
+                    </li>
+                </ul>
+                <div class="fw-semibold py-2"><i class="bi bi-chat-left-text me-2" aria-hidden="true"></i>${t.text("nav.notes")}</div>
+                <ul class="nav flex-column ms-3">
+                    <li class="nav-item">
+                        <a class="nav-link py-1" href="${frame.url(Frame.NOTES_TO_OPERATIVES)}"><i class="bi bi-list me-2" aria-hidden="true"></i>${t.text("nav.notes.list")}</a>
+                    </li>
+                </ul>
+                <div class="fw-semibold py-2"><i class="bi bi-person-gear me-2" aria-hidden="true"></i>${t.text("nav.commanders")}</div>
+                <ul class="nav flex-column ms-3">
+                    <li class="nav-item">
+                        <a class="nav-link py-1" href="${frame.url(Frame.COMMANDER)}"><i class="bi bi-person-circle me-2" aria-hidden="true"></i>${t.text("nav.commanders.own")}</a>
+                    </li>
+                </ul>
+            @endif
             <div class="fw-semibold py-2"><i class="bi bi-flag me-2" aria-hidden="true"></i>${t.text("nav.factions")}</div>
             <ul class="nav flex-column ms-3">
                 <li class="nav-item">
@@ -33,6 +75,18 @@
                 @if(frame.privileged())
                     <li class="nav-item">
                         <a class="nav-link py-1" href="${frame.newFactionUrl()}"><i class="bi bi-plus-lg me-2"></i>${t.text("nav.factions.new")}</a>
+                    </li>
+                @endif
+            </ul>
+            <%-- User profiles (ADR-056): the list is public, the own profile needs a login. --%>
+            <div class="fw-semibold py-2"><i class="bi bi-person-vcard me-2" aria-hidden="true"></i>${t.text("nav.userProfiles")}</div>
+            <ul class="nav flex-column ms-3">
+                <li class="nav-item">
+                    <a class="nav-link py-1" href="${frame.ctx()}/user-profile"><i class="bi bi-list me-2" aria-hidden="true"></i>${t.text("nav.userProfiles.list")}</a>
+                </li>
+                @if(frame.signedIn())
+                    <li class="nav-item">
+                        <a class="nav-link py-1" href="${frame.ctx()}/user-profile/me"><i class="bi bi-person-circle me-2" aria-hidden="true"></i>${t.text("nav.userProfiles.me")}</a>
                     </li>
                 @endif
             </ul>

@@ -1,0 +1,4 @@
+{
+  "request": { "method": "DELETE", "url": "/api/v10/invites/SyntheticCode1" },
+  "response": { "status": 200, "headers": { "Content-Type": "application/json" }, "bodyFileName": "discord/invite.json" }
+}

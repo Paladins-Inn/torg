@@ -14,7 +14,11 @@ class FactionNamingPolicyTest {
     private final FactionNamingPolicy policy = new FactionNamingPolicy();
 
     private static Faction faction(final String slug, final String name, final String description) {
-        return Faction.builder().slug(slug).name(name).description(description).build();
+        return Faction.builder().slug(slug).name(name).description(description).cosm("core-earth").cosmId(Faction.DEFAULT_COSM_ID).build();
+    }
+
+    private static Faction faction(final String cosm, final String systemName) {
+        return Faction.builder().slug("syn-faction").name("SYN Faction").cosm(cosm).cosmId(Faction.DEFAULT_COSM_ID).systemName(systemName).build();
     }
 
     @Test
@@ -73,5 +77,39 @@ class FactionNamingPolicyTest {
                 .containsExactly(
                         tuple("name", Violation.LENGTH, java.util.List.of(1, 100)),
                         tuple("description", Violation.LENGTH, java.util.List.of(0, 5000)));
+    }
+
+    @Test
+    void acceptsCosmsAndSystemNames() {
+        assertThat(policy.violationsOf(faction("living-land", null))).isEmpty();
+        assertThat(policy.violationsOf(faction("pan-pacifica", "S".repeat(FactionNamingPolicy.SYSTEM_NAME_MAX_LENGTH))))
+                .isEmpty();
+    }
+
+    @Test
+    void requiresTheCosm() {
+        for (String cosm : new String[] {null, "", "  "}) {
+            assertThat(policy.violationsOf(faction(cosm, null)))
+                    .extracting(Violation::field, Violation::code)
+                    .as("cosm '%s'", cosm)
+                    .containsExactly(tuple("cosm", Violation.REQUIRED));
+        }
+    }
+
+    @Test
+    void rejectsCosmsThatAreNoSlugs() {
+        assertThat(policy.violationsOf(faction("Living Land", null)))
+                .extracting(Violation::field, Violation::code)
+                .containsExactly(tuple("cosm", Violation.SLUG));
+        assertThat(policy.violationsOf(faction("c".repeat(FactionSlug.MAX_LENGTH + 1), null)))
+                .extracting(Violation::field, Violation::code, Violation::args)
+                .containsExactly(tuple("cosm", Violation.LENGTH, java.util.List.of(1, 63)));
+    }
+
+    @Test
+    void rejectsTooLongSystemNames() {
+        assertThat(policy.violationsOf(faction("core-earth", "S".repeat(FactionNamingPolicy.SYSTEM_NAME_MAX_LENGTH + 1))))
+                .extracting(Violation::field, Violation::code, Violation::args)
+                .containsExactly(tuple("systemName", Violation.LENGTH, java.util.List.of(0, 100)));
     }
 }

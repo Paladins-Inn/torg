@@ -15,7 +15,12 @@
         <meta name="_csrf_header" content="${frame.csrf().headerName()}">
         <meta name="_csrf_parameter" content="${frame.csrf().parameterName()}">
     @endif
-    <title>${title} - ${t.text("brand.name")}</title>
+    <title>${title} - ${frame.brand().name()}</title>
+    @if(frame.brand().logoUrl() != null)
+        <link rel="icon" type="image/webp" href="${frame.brand().logoUrl()}">
+    @else
+        <link rel="icon" href="data:,">
+    @endif
     <link rel="stylesheet" href="${frame.ctx()}/webjars/bootstrap/dist/css/bootstrap.min.css">
     <link rel="stylesheet" href="${frame.ctx()}/webjars/bootstrap-icons/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="${frame.ctx()}/themes/dcis/dcis.css">
@@ -23,7 +28,7 @@
 <body class="dcis-theme">
 <a class="dcis-skip-link visually-hidden-focusable" href="#dcis-main">${t.text("nav.skip")}</a>
 <div class="dcis-top-bar d-flex d-lg-none align-items-center justify-content-between px-3 py-2">
-    <a class="dcis-brand" href="${frame.listUrl()}">${t.text("brand.name")}</a>
+    @template.dcis.fragments.brand(brand = frame.brand(), cssClass = "dcis-brand", url = frame.listUrl())
     <button class="btn btn-outline-light btn-sm" type="button" data-bs-toggle="offcanvas"
             data-bs-target="#dcisSidebar" aria-controls="dcisSidebar" aria-label="${t.text("nav.toggle")}">
         <i class="bi bi-list fs-4"></i>

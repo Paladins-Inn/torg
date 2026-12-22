@@ -1,6 +1,6 @@
 Feature: Registering operatives for faction activities
   As the handler of an operative
-  I want to register my operative for briefings, notes to operatives, or reports
+  I want to register my operative for briefings or reports
   So that participation follows the faction and commander approval rules
 
   Scenario: Registering an operative for a briefing of its faction
@@ -17,13 +17,6 @@ Feature: Registering operatives for faction activities
     When the user joins the operative to the report
     Then the operative is recorded as an operator in the report
 
-  Scenario: Joining a note assigned to the operative's faction
-    Given a user is logged in as the handler of an operative
-    And the operative's faction is one of the note to operatives' assigned factions
-    And the user meets the existing note participation rules
-    When the user joins the operative to the note
-    Then the operative is recorded as an operator for the note
-
   Scenario Outline: Registering an operative for an activity of another faction
     Given a user is logged in as the handler of an operative
     And the operative belongs to a faction not assigned to the <activity>
@@ -37,25 +30,7 @@ Feature: Registering operatives for faction activities
     Examples:
       | activity           |
       | briefing           |
-      | note to operatives |
       | report             |
-
-  Scenario Outline: Joining a note with one of its assigned factions
-    Given a user is logged in as the handler of an operative
-    And the note to operatives has the following assigned factions:
-      | faction |
-      | alpha   |
-      | bravo   |
-    And the operative belongs to faction <operative_faction>
-    And the other participation and blocking checks pass
-    When the user joins the operative to the note
-    Then the operative's faction matches one of the note's assignments
-    And no faction-mismatch note or special cross-faction approval is required
-
-    Examples:
-      | operative_faction |
-      | alpha             |
-      | bravo             |
 
   Scenario: Registering another handler's operative without permission
     Given a user is logged in
@@ -66,7 +41,7 @@ Feature: Registering operatives for faction activities
   Scenario: Joining an activity without an operative faction
     Given a user is logged in as the handler of an operative
     And the operative does not belong to a faction
-    When the user attempts to join the operative to a briefing, note to operatives, or report
+    When the user attempts to join the operative to a briefing or report
     Then the user receives a faction-assignment error and no participation is recorded
 
   Scenario Outline: Registering across factions while a restriction applies
@@ -84,7 +59,5 @@ Feature: Registering operatives for faction activities
       | briefing           | user profile blacklist         |
       | briefing           | arbitration-blocklist          |
       | briefing           | briefing-specific handler block |
-      | note to operatives | user profile blacklist         |
-      | note to operatives | arbitration-blocklist          |
       | report             | user profile blacklist         |
       | report             | arbitration-blocklist          |

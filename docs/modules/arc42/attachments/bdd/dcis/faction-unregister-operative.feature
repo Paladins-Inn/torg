@@ -8,7 +8,7 @@ Feature: Unregistering an operative from a faction
     And the operative belongs to a faction
     When the user unregisters the operative from the faction
     Then the operative no longer belongs to a faction
-    And the operative cannot make new registrations for briefings, notes to operatives, or reports without a faction
+    And the operative cannot make new registrations for briefings or reports without a faction
 
   Scenario: Unregistering another handler's operative without permission
     Given a user is logged in

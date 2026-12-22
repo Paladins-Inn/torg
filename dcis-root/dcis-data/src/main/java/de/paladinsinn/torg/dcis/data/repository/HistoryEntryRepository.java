@@ -22,25 +22,24 @@ import java.util.UUID;
 public interface HistoryEntryRepository extends JpaRepository<HistoryEntry, UUID>,
         JpaSpecificationExecutor<HistoryEntry> {
     /**
-     * The only change of stored entries (ADR-053): the pseudonymization of a data object replaces creator and text of
-     * the entries of the former owner. A bulk update, because the entity maps these columns as not updatable.
+     * The only change of stored entries (ADR-053): the pseudonymization of a data object removes the creator of the
+     * entries of the former owner, so they belong to the organisation, and replaces their text. A bulk update, because
+     * the entity maps these columns as not updatable.
      *
      * @param ownerType     the kind of the data object.
      * @param ownerId       the id of the data object.
-     * @param formerCreator the former namespace.
-     * @param creator       the pseudonym.
+     * @param formerCreator the id of the user profile of the former owner.
      * @param data          the new text.
      * @param modified      the time of the pseudonymization.
      * @return the number of rewritten entries.
      */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
-    @Query("UPDATE HistoryEntry h SET h.creator = :creator, h.data = :data, h.modified = :modified"
+    @Query("UPDATE HistoryEntry h SET h.creator = NULL, h.data = :data, h.modified = :modified"
             + " WHERE h.ownerType = :ownerType AND h.ownerId = :ownerId AND h.creator = :formerCreator")
     int pseudonymize(
             @Param("ownerType") HistoryOwnerType ownerType,
             @Param("ownerId") UUID ownerId,
-            @Param("formerCreator") String formerCreator,
-            @Param("creator") String creator,
+            @Param("formerCreator") UUID formerCreator,
             @Param("data") String data,
             @Param("modified") OffsetDateTime modified);
 }

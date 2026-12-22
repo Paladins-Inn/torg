@@ -12,9 +12,59 @@ include::partial$wireframes/dcis/mission-edit.adoc[]
 | UUID
 | Unique identifier of the mission
 
+| Version | {mand}
+| Integer
+| Version for optimistic locking.
+A change that carries an outdated version fails with a conflict (`ConcurrentChangeException`).
+
 | Name | {mand}
 | String
-| Name of the mission
+| Name of the mission, 1 to 100 characters.
+
+| Description | {mand}
+| Text
+| Description of the mission, at most 5000 characters.
+
+| Factions | {mand}
+| Set<faction-slug>
+| Set of the slugs of the factions that are involved in the mission ({adr-043}).
+The set MUST contain at least one faction when the system creates or changes the mission.
+An empty set fails with a validation error.
+Only `ORGA` and `ADMIN` create missions.
+`ORGA`, `JUDGE`, and `ADMIN` assign factions.
+
+| Start | {mand}
+| DateTime
+| First date the mission is available for play.
+
+| Period | {mand}
+| Period
+| Positive ISO 8601 period of the mission, e.g. `P3M` for a period of 3 months.
+The default is `P3M`.
+
+| Published | {mand}
+| Boolean
+| Whether the mission is published or not.
+The default is `false`.
+Only `ORGA`, `JUDGE`, and `ADMIN` see unpublished missions.
+Everybody sees published missions.
+
+| DriveThruURL |
+| String
+| URL of the publication on DriveThruRPG.
+The URL MUST use `https` and has at most 500 characters.
+
+| SuccessCriteria | {mand}
+| Text
+| Description of the success criteria of the mission, at most 5000 characters.
+
+| GoodSuccessCriteria | {mand}
+| Text
+| Description of the good success criteria of the mission, at most 5000 characters.
+
+| OutstandingSuccessCriteria | {mand}
+| Text
+| Description of the outstanding success criteria of the mission, at most 5000 characters.
 
 | Created | {mand}
 | DateTime
@@ -28,11 +78,20 @@ include::partial$wireframes/dcis/mission-edit.adoc[]
 | DateTime
 | Date and time of the deletion of the mission.
 Empty as long as the mission is not deleted.
+Deletion is a soft delete.
+`ORGA`, `JUDGE`, and `ADMIN` read, change, delete, and restore missions.
+Only they see deleted missions ({adr-007}).
+Deleting a mission that does not exist does nothing.
+Restoring a mission that does not exist fails with not found.
 
 | History |
 | Set<HistoryEntry>
-| History of the mission.
+| History of the mission ({adr-053}).
 The system adds the first entry, with the text `Created`, when it creates the mission.
 The field is not mandatory, because the system writes the entry after the mission itself.
 
+| Briefings |
+| Set<Briefing>
+| Set of briefings that were set up for the mission.
+The system reads the briefings by query and does not load them with the mission.
 |===

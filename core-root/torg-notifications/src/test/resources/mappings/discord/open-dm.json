@@ -1,0 +1,9 @@
+{
+  "request": {
+    "method": "POST",
+    "url": "/api/v10/users/@me/channels",
+    "headers": { "Authorization": { "equalTo": "Bot synthetic-test-token" } },
+    "bodyPatterns": [ { "equalToJson": { "recipient_id": "100000000000000001" } } ]
+  },
+  "response": { "status": 200, "headers": { "Content-Type": "application/json" }, "bodyFileName": "discord/dm-channel.json" }
+}

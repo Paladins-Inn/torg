@@ -46,8 +46,9 @@ with the reader UI stack ({adr-020}, {adr-021}).
 +
 [cols="<.<3h,<.<9a", frame="topbot", grid="rows"]
 |===
-| `dcis-domain` | Framework-free domain model (`Operative`, `OperativeHistoryEntry`) and DCIS rules
-  (`OperativeClearance`, `OperativeNamingPolicy`). Package `de.paladinsinn.torg.dcis.domain`.
+| `dcis-domain` | Framework-free domain model (`Operative`, `Faction`, `Mission`, `Briefing`, `Debrief`, `Report`,
+  `NoteToOperatives`, `HistoryEntry`) and DCIS rules (`OperativeClearance`, `OperativeNamingPolicy`, and the policies of
+  the other data objects). Package `de.paladinsinn.torg.dcis.domain`.
 | `dcis-application` | Framework-free driving ports (`OperativeQuery`, `OperativeCommand`), driven port
   (`OperativePersistencePort`), paging types and the use-case service `OperativeService`
   (`de.paladinsinn.torg.dcis.application`); the Keycloak integration (`KeycloakGroupAuthoritiesMapper`,
@@ -61,16 +62,31 @@ with the reader UI stack ({adr-020}, {adr-021}).
 DCIS also has the data modules of {adr-047}: `dcis-data-schema` (the DCIS schema changelogs and the schema master
 changelog), `dcis-data-test` (synthetic test data), and `dcis-data-open` (open data) in the directory `torg-data/`,
 and `dcis-data-closed` (protected data, in the private repository `torg-data-closed`).
-. **Self-contained system.** DCIS owns its own database (tables `dcis_operative`,
-  `dcis_operative_history`) and shares no database or synchronous API with the Torg Codex (SCS concept). The
-  DCIS is multi-tenant by faction ({adr-043}).
+. **Self-contained system.** DCIS owns its own database (schema `dcis`, {adr-047}) and shares no database or
+  synchronous API with the Torg Codex (SCS concept). The DCIS is multi-tenant by faction ({adr-043}).
+. **Personnel file from participation.** Operatives take part in the campaign through their registrations for
+  briefings and reports (`OperativeParticipant`, `OperativeReportDebrief`) and through the debriefs of their missions
+  (`OperativeDebrief`). The personnel file of an operative is the common list of its briefings and reports on its
+  page (`ActivityQuery`); it has no entries of its own. The former entries `OperativeHistoryEntry` (missions) and
+  `OperativeReportEntry` (incidents) are not part of the model.
+. **Contract in the same release.** The contract changeset `2026-12-21-007-contract` drops the tables
+  `dcis_operative_history` and `dcis_operative_report` in the same release as the expand changeset of the
+  registrations. This is the single-deployment exception of constitution section IV ({adr-011}): DCIS has no
+  deployment and no rolling-update requirement, the downtime of the database update is accepted, and the contract
+  changeset runs after all other schema changesets.
+. **Deleted entries of commanders (exception of {adr-007}).** A signed-in commander lists the own deleted briefings
+  and reports and the deleted debriefs of the own briefings with `includeDeleted=true`, in a narrow list view without
+  team, debrief texts, and note, and restores them. Other callers who are not `ADMIN`, `JUDGE`, or `ORGA` get no
+  deleted entries. Reason: the commander owns these entries and has to find them to restore them. The details of a
+  deleted entry stay visible to `ADMIN`, `JUDGE`, and `ORGA` only.
 . **Bounded contexts.** The systems split the domain into four bounded contexts:
 +
 * **Torg rules kernel** (`torg-domain`): the mechanics and the shared vocabulary of Torg Eternity. It holds no
   catalog, publication, or access rules.
 * **Torg Codex** (`codex-domain`): the catalog entries, the publications, the access rules, the markup pipeline,
   the decks, and the articles. The Torg Codex publishes the rules data; it does not own the rules.
-* **DCIS** (`dcis-domain`): the operatives, their personnel files, and the tenants by faction ({adr-043}).
+* **DCIS** (`dcis-domain`): the operatives, the factions as tenants ({adr-043}), the missions with their briefings
+  and debriefs, the reports, the notes to operatives, and the history of all of them ({adr-053}).
 * **Torgen**: the creation of player characters.
 +
 A context depends on the kernel, never on another context. Rules data such as spells, perks, or races stays with
@@ -115,9 +131,9 @@ its REST API or its events, never through a shared database ({adr-003}).
 * The new modules are verified by ArchUnit (`DcisArchitectureTest`, `DcisDomainPurityArchitectureTest`,
   `TorgDomainPurityArchitectureTest`) and by a JaCoCo gate of 100 % line, branch and method coverage.
 * The legacy bugs are not taken over: retiring persists the retirement, and players can create operatives (with
-  forced namespace and without XP, money, history, and notes). Ownership is checked against the stored operative
-  as well, not only against the submitted namespace, so a player cannot rename a foreign operative by its id.
-  Retiring and deleting require the owner or a privileged caller.
+  their own user profile as forced owner and without XP, money, history, and notes). Ownership is checked against the
+  owner of the stored operative, the ID of a user profile ({adr-056}), not against submitted data, so a player cannot
+  rename a foreign operative by its id. Retiring and deleting require the owner or a privileged caller.
 * The database updater job of {adr-011} migrates the DCIS database. The DCIS application contains no
   `liquibase-core` and does not migrate at startup ({adr-047}).
 * The Torg Codex uses the rules kernel of `torg-domain`. Its persistence model keeps its own `ClearanceLevel` and
@@ -135,6 +151,14 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-22
+| The owner of an operative is the user profile of its handler instead of a namespace ({adr-056}).
+| 2026-12-21
+| Operatives take part through their registrations for briefings and reports and through debriefs; the personnel file
+is the list of the briefings and reports of the operative, and its former entries (`OperativeHistoryEntry`,
+`OperativeReportEntry`) are no longer part of the domain model. The contract of their tables ships in the same release
+(single-deployment exception). A commander lists the own deleted briefings, reports, and debriefs (exception of
+{adr-007}). The DCIS bounded context names missions, briefings, debriefs, reports, and notes to operatives.
 | 2026-12-21
 | Removed statements about the state of the implementation; the ADR records the decision only.
 | 2026-12-17

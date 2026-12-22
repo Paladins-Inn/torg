@@ -1,0 +1,48 @@
+/*
+ * Copyright (c) 2026 Roland T. Lichti
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+package de.paladinsinn.torg.dcis.web.model;
+
+import java.util.List;
+
+/**
+ * The create and edit form of a note to operatives.
+ *
+ * @param frame        the layout data.
+ * @param create       whether a note is created.
+ * @param action       the target of the form.
+ * @param cancelUrl    where Cancel leads.
+ * @param id           the id of the note; {@code null} when creating.
+ * @param version      the version the user opened; {@code null} when creating.
+ * @param name         the name.
+ * @param factions     the factions to select, with the assigned ones selected.
+ * @param description  the description.
+ * @param internalNote the internal note.
+ * @param publishDate  the publish date for the input.
+ * @param start        the start for the input.
+ * @param period       the period as ISO 8601 text.
+ * @param historyEntry the text of the history entry.
+ * @param historyUrl   the history fragment; {@code null} when creating.
+ * @param errors       the translated errors.
+ */
+public record NoteFormView(
+        Frame frame,
+        boolean create,
+        String action,
+        String cancelUrl,
+        String id,
+        String version,
+        String name,
+        List<Option> factions,
+        String description,
+        String internalNote,
+        String publishDate,
+        String start,
+        String period,
+        String historyEntry,
+        String historyUrl,
+        List<String> errors
+) {
+}

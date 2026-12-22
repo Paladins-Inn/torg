@@ -28,6 +28,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class OperativeApiMapperTest {
+    /** The synthetic user profile that owns the operative. */
+    private static final UUID OWNER = UUID.fromString("90000000-0000-4000-8000-000000000001");
     private final OperativeApiMapper mapper = new OperativeApiMapperImpl();
     private final MessageLocalizer t = TestLocalizer.create();
     private final OffsetDateTime now = OffsetDateTime.parse("2026-12-14T10:00:00Z");
@@ -39,7 +41,7 @@ class OperativeApiMapperTest {
         LocaleContextHolder.setLocale(Locale.GERMAN);
         operative = Operative.builder()
                 .id(UUID.randomUUID()).created(now).modified(now)
-                .faction("delphi-council").nameSpace("tester42").name("Jane-Doe")
+                .faction("delphi-council").owner(OWNER).ownerName("Test Player A").name("Jane-Doe")
                 .cosm("core-earth").occupation("Realm Runner").portraitUrl("/images/" + UUID.randomUUID())
                 .xp(60).money(999).description("Experienced").notes("secret")
                 .build();
@@ -74,6 +76,7 @@ class OperativeApiMapperTest {
         OperativeDetailDto dto = mapper.toDetail(operative, as(OperativeCaller.anonymous()));
 
         assertThat(dto.owner()).isNull();
+        assertThat(dto.ownerName()).isNull();
         assertThat(dto.notes()).isNull();
         assertThat(dto.description()).isEqualTo("Experienced");
         assertThat(dto.hired()).isEqualTo(now);
@@ -84,10 +87,26 @@ class OperativeApiMapperTest {
 
     @Test
     void theOwnerSeesTheOwnerButNotTheNotes() {
-        OperativeDetailDto dto = mapper.toDetail(operative, as(new OperativeCaller("tester42", Set.of("PLAYER"))));
+        OperativeDetailDto dto = mapper.toDetail(operative,
+                as(new OperativeCaller("test-player-a", Set.of("PLAYER"), OWNER)));
 
-        assertThat(dto.owner()).isEqualTo("tester42");
+        assertThat(dto.owner()).isEqualTo(OWNER);
+        assertThat(dto.ownerName()).isEqualTo("Test Player A");
         assertThat(dto.notes()).isNull();
+    }
+
+    @Test
+    void anotherPlayerWithTheUserNameOfTheOwnerSeesNoOwner() {
+        // The profile id decides the ownership, never the user name (ADR-056).
+        OperativeDetailDto other = mapper.toDetail(operative, as(new OperativeCaller("test-player-a",
+                Set.of("PLAYER"), UUID.fromString("90000000-0000-4000-8000-000000000002"))));
+        OperativeDetailDto withoutProfile = mapper.toDetail(operative,
+                as(new OperativeCaller("test-player-a", Set.of("PLAYER"))));
+
+        assertThat(other.owner()).isNull();
+        assertThat(other.ownerName()).isNull();
+        assertThat(withoutProfile.owner()).isNull();
+        assertThat(withoutProfile.ownerName()).isNull();
     }
 
     @Test
@@ -95,7 +114,8 @@ class OperativeApiMapperTest {
         Operative retired = operative.retire(java.time.Clock.fixed(now.toInstant(), java.time.ZoneOffset.UTC));
         OperativeDetailDto dto = mapper.toDetail(retired, as(new OperativeCaller("orga", Set.of("ORGA"))));
 
-        assertThat(dto.owner()).isEqualTo("tester42");
+        assertThat(dto.owner()).isEqualTo(OWNER);
+        assertThat(dto.ownerName()).isEqualTo("Test Player A");
         assertThat(dto.notes()).isEqualTo("secret");
         assertThat(dto.retired()).isTrue();
         assertThat(dto.retiredAt()).isEqualTo(now);

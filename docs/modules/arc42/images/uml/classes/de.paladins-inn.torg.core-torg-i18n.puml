@@ -12,8 +12,10 @@ class LanguageParamInterceptor {
 
 class MessageLocalizer {
 	{field} {static} -MISSING : String
+	{field} -explicitLocale : Locale
 	{field} -messages : MessageSource
 	{method} +date ( value : OffsetDateTime ) : String
+	{method} +forLocale ( locale : Locale ) : MessageLocalizer
 	{method} +label ( type : String , slug : String ) : String
 	{method} +languageName ( language : Locale ) : String
 	{method} +languageTag () : String

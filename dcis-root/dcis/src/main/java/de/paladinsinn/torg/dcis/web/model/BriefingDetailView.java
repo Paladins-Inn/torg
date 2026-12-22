@@ -1,0 +1,77 @@
+/*
+ * Copyright (c) 2026 Roland T. Lichti
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+package de.paladinsinn.torg.dcis.web.model;
+
+import java.util.List;
+
+/**
+ * The detail page of a briefing.
+ *
+ * @param frame        the layout data.
+ * @param id           the id of the briefing.
+ * @param missionName  the name of the mission.
+ * @param missionUrl   the page of the mission; {@code null} if the reader may not see the mission.
+ * @param faction      the localised faction of the briefing.
+ * @param date         the localised date.
+ * @param location     the location.
+ * @param commander    the commander; {@code null} if the reader may not see it.
+ * @param commanderUrl the page of the commander.
+ * @param deleted      whether the briefing is deleted.
+ * @param canEdit      whether the reader may change the briefing.
+ * @param team         the registered operatives.
+ * @param myOperatives the operatives of the reader that can be registered.
+ * @param debrief      the debrief; {@code null} if there is none or the reader may not see it.
+ * @param canDebrief   whether the reader may create the debrief.
+ * @param limited      whether the reader sees the narrow view of a handler who may only register an operative.
+ * @param errors       the localised errors of the last action.
+ */
+public record BriefingDetailView(
+        Frame frame,
+        String id,
+        String missionName,
+        String missionUrl,
+        String faction,
+        String date,
+        String location,
+        String commander,
+        String commanderUrl,
+        boolean deleted,
+        boolean canEdit,
+        List<TeamMember> team,
+        List<Option> myOperatives,
+        DebriefSummary debrief,
+        boolean canDebrief,
+        boolean limited,
+        List<String> errors
+) {
+    /**
+     * @return the base URL of the briefing, the target of its actions.
+     */
+    public String url() {
+        return frame.briefingUrl(id);
+    }
+
+    /**
+     * @param tile            the participant tile.
+     * @param operativeId     the id of the operative, a parameter of the actions.
+     * @param canConfirm      whether the reader may confirm the registration.
+     * @param needsAcknowledgement whether the operative belongs to another faction and the commander has to
+     *                        acknowledge that.
+     * @param canDecline      whether the reader may decline the registration.
+     * @param canUnregister   whether the reader may remove the registration.
+     */
+    public record TeamMember(ParticipantView tile, String operativeId, boolean canConfirm,
+                             boolean needsAcknowledgement, boolean canDecline, boolean canUnregister) {
+    }
+
+    /**
+     * @param url     the page of the debrief.
+     * @param success the localised success.
+     * @param deleted whether the debrief is deleted.
+     */
+    public record DebriefSummary(String url, String success, boolean deleted) {
+    }
+}

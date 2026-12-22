@@ -498,53 +498,53 @@ xref:attachment$bdd/dcis/decision-point-assign-activities.feature[Feature File]
 include::attachment$bdd/dcis/decision-point-assign-activities.feature[lines=7..20,indent=0]
 ----
 
-==== Secretly preassigning public rumour notes
+==== Secretly preassigning notes to operatives
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-assign-activities.feature[lines=23..36,indent=0]
+include::attachment$bdd/dcis/decision-point-assign-activities.feature[lines=23..35,indent=0]
 ----
 
 ==== Assigning a mission outside the decision point's faction scope
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-assign-activities.feature[lines=39..43,indent=0]
+include::attachment$bdd/dcis/decision-point-assign-activities.feature[lines=38..42,indent=0]
 ----
 
 ==== Assigning a multi-faction mission with a matching faction
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-assign-activities.feature[lines=46..51,indent=0]
+include::attachment$bdd/dcis/decision-point-assign-activities.feature[lines=45..50,indent=0]
 ----
 
 ==== Assigning activities without permission
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-assign-activities.feature[lines=54..62,indent=0]
+include::attachment$bdd/dcis/decision-point-assign-activities.feature[lines=53..61,indent=0]
 ----
 
 ==== Assigning activities anonymously
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-assign-activities.feature[lines=65..73,indent=0]
+include::attachment$bdd/dcis/decision-point-assign-activities.feature[lines=64..72,indent=0]
 ----
 
 ==== Assigning an unknown activity
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-assign-activities.feature[lines=76..78,indent=0]
+include::attachment$bdd/dcis/decision-point-assign-activities.feature[lines=75..77,indent=0]
 ----
 
 ==== Assigning activities when the system fails
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/decision-point-assign-activities.feature[lines=81..83,indent=0]
+include::attachment$bdd/dcis/decision-point-assign-activities.feature[lines=80..82,indent=0]
 ----
 
 === Reviewing faction outcomes for a decision point

@@ -19,17 +19,17 @@ import java.util.UUID;
  */
 public interface OperativeRepository extends JpaRepository<Operative, UUID>, JpaSpecificationExecutor<Operative> {
     /**
-     * @param nameSpace the namespace (owning player).
-     * @return all operatives of the namespace.
+     * @param owner the id of the user profile that owns the operatives.
+     * @return all operatives of the owner.
      */
-    List<Operative> findByNameSpace(String nameSpace);
+    List<Operative> findByOwner(UUID owner);
 
     /**
-     * @param nameSpace the namespace (owning player).
-     * @param pageable  the requested page.
-     * @return a page of operatives of the namespace.
+     * @param owner    the id of the user profile that owns the operatives.
+     * @param pageable the requested page.
+     * @return a page of operatives of the owner.
      */
-    Page<Operative> findByNameSpace(String nameSpace, Pageable pageable);
+    Page<Operative> findByOwner(UUID owner, Pageable pageable);
 
     /**
      * @param factionSlug the slug of the faction.

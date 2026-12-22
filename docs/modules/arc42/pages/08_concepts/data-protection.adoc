@@ -17,6 +17,19 @@ The `DCIS Users` vertical is used to de-pseudominize the data to the (Issuer, Us
 It will be deleted three years after closing of the account.
 The Account will be *blocked* for everyone but Judges and Admins immediately after closing the account.
 
+=== DCIS User Profiles
+
+The user profile is the DCIS account of a user ({adr-056}): the pair (issuer, subject) of the login and a UUID.
+
+* Issuer and subject are stored unencrypted, as pseudonymous identifiers, like those of the editors below.
+* The email address and the Discord ID are encrypted at rest with the field encryption of {adr-009}: AES-256 in GCM
+  mode, a random IV per value, and a key id in the stored value for key rotation. The keys are deployment secrets
+  ({adr-027}); see xref:ROOT:for-administrators/dcis-keycloak-setup.adoc#encryption[Field encryption key].
+* Only the owner of the profile and `ADMIN` see the email address and the Discord ID. No log contains them.
+* A deactivated profile is a closed account: only its owner, `JUDGE`, and `ADMIN` see it.
+* Operatives, briefings, reports, and history entries reference the ID of the user profile, never the user name.
+  An empty reference means that the data object belongs to the organisation.
+
 == Auditing
 
 There is an audit log of all user actions and information related to the user within the `DCIS Users` vertical.
@@ -221,7 +234,7 @@ A portrait is personal data. It is either an uploaded image (`/images/<uuid>`, o
 with `referrerpolicy="no-referrer"`; uploading is the recommended way.
 Notes of an operative are internal: only ORGA and ADMIN see and change them, they are never part of the anonymous list,
 detail or API responses.
-The owner of an operative is visible only to the owner and to ORGA/ADMIN.
+The owner of an operative is the user profile of its handler. It is visible only to the owner and to ORGA/ADMIN.
 
 
 [[section-user-created-content]]
@@ -234,13 +247,25 @@ An option to delete/block all user created data will be given when closing the a
 
 **Operatives (DCIS, {adr-041}):** deleting an operative pseudonymizes it instead of removing it:
 
-. the namespace becomes `torganized-play`;
+. the owner is removed, so the operative belongs to the organisation;
 . the name becomes `pseudonym-<id without dashes>`;
 . description and portrait are removed, an uploaded image is deleted;
-. the operative is retired; the history and the faction are kept.
+. the operative is retired; the history and the faction are kept;
+. the history entries that the former owner wrote lose their creator and get the text `Removed by pseudonymization`
+  ({adr-053}).
 
-Nobody owns the namespace `torganized-play`: the DCIS never grants it to a caller, and the realm setup reserves the
-user name with a disabled Keycloak user ({tr010}, xref:ROOT:for-administrators/dcis-keycloak-setup.adoc#reserved-user[Keycloak setup]).
+A pseudonymized operative has no owner, so no user name gives access to it. The Keycloak realm needs no reserved user
+for pseudonymized operatives ({tr010}).
+
+**Campaign objects (DCIS):** the commander of a briefing or a report is a user profile, and its name is personal data.
+Only managers (`ORGA`, `JUDGE`, `ADMIN`), the commander, and the handlers of registered operatives see it: of a
+briefing with a registration that is not declined, of a report with a confirmed registration.
+The history of a briefing records registrations with the ID of the operative and not with its name, because the
+pseudonymisation of an operative does not rewrite the history of the briefing.
+The internal note of a note to operatives is visible to `ORGA`, `JUDGE`, and `ADMIN` only.
+The personnel file of an operative lists its briefings and reports in one list, sorted by date.
+It adds no data of its own: each entry follows the visibility rules of its briefing or report, and the file shows the pseudonym of a pseudonymised operative.
+The narrow list of deleted entries for a commander shows no team, debrief text, or note to operatives details.
 
 In case, the created data also belongs to other users accounts (like notes for missions), the data ownership is shared and closing an account will transfer it to the other party involved.
 

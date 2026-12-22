@@ -1,0 +1,1108 @@
+:adr-title: Notification Delivery by Email and Discord
+:adr-state: Accepted
+:adr-date: 2026-12-21
+:adr-expires: ./.
+:adr-author: klenkes74
+:adr-body: klenkes74
+:adr-seq: 055
+:adr-short: ADR-{adr-seq}
+= {adr-short} -- {adr-title}
+include::partial$config.adoc[]
+
+This ADR decides the shared notification delivery of the Torg core modules.
+The first two delivery channels are email over SMTP and Discord.
+It records the options and ratings for the cut of the services and modules, the templating engine, the Discord
+transport, Discord invitations, and the delivery guarantees, and the decision for each question.
+
+[cols="<.<8h,<.<12a", frame="topbot", grid="rows"]
+|===
+| ADR | {adr-short}
+| Title | {adr-title}
+| State | {adr-state}
+| Author | {adr-author}
+| Decision Body | {adr-body}
+| Valid from | {adr-date}
+| Expires | {adr-expires}
+|===
+
+== Context
+
+The Torg Codex, the DCIS, and later Torgen need to inform people outside the browser.
+Examples are an invitation to the Discord server of a faction, a notice to an operative, and a message to the
+members of a faction in their Discord channel.
+No shared function sends such messages.
+The Torg Codex answers Discord interactions through its inbound adapter ({adr-038}).
+That adapter only sends follow-up messages to an interaction; it cannot address a person or a Discord channel on its
+own.
+The toasts of {adr-024} reach only open browser pages.
+
+The following facts shape the analysis:
+
+* The shared application parent already carries `spring-boot-starter-mail` and `spring-boot-starter-mail-test`
+  ({adr-039}). The readiness group of the Torg Codex includes the `mail` health indicator.
+* Spring Boot 4.2 manages Jakarta Mail 2.1.5 and Eclipse Angus Mail 2.0.5 ({spring-boot-email}, {angus-mail}).
+  `JavaMailSender` and `MimeMessageHelper` build `multipart/alternative` messages with a plain-text part and an HTML
+  part.
+* The applications render pages with JTE 3.2.5 ({jte}). Markdown is rendered with flexmark-java and cleaned with the
+  OWASP Java HTML Sanitizer ({adr-010}, {adr-016}, {adr-054}). The Discord adapter of the Torg Codex already converts
+  sanitised HTML into Discord Markdown with flexmark-java and jsoup.
+* `MessageLocalizer` of `torg-i18n` reads the locale of the current request from `LocaleContextHolder`
+  ({adr-044}). A notification that a worker thread renders has no request; it needs the locale of the recipient.
+* The DCIS separates its data by faction ({adr-043}). A faction can have its own sender name, its own branding, and
+  its own Discord server (guild).
+* {adr-051} evaluates GraalVM Native Image. A new core function MUST NOT block that option.
+
+This ADR uses two terms with one meaning each:
+
+* A **delivery channel** is a way to reach a person or a group: email or Discord. A future delivery channel is
+  possible.
+* A **Discord channel** is a text channel in a Discord server. A **direct message (DM)** is a message to one Discord
+  user.
+
+A **notification** is a message that a delivery channel sends. A **toast** is the in-app message of {adr-024}; this
+ADR does not change toasts.
+
+== Decision Drivers
+
+The following table lists the requirements. The column **Source** names the ADR or concept that sets each one.
+
+.Requirements for Notification Delivery
+[cols="<.<1h,<.<6a,<.<3a", options="header", frame="topbot", grid="rows"]
+|===
+| ID | Requirement | Source
+
+| R1
+| A core function with ports and adapters. Core modules MUST NOT depend on any `codex*` or `dcis-*` module.
+| {adr-005}, {adr-033}
+
+| R2
+| Email and Discord are separate services with their own configuration. They use the same API where this is
+  sensible. Channel features, such as an email subject or a Discord embed, are optional extensions of that API.
+| Project owner
+
+| R3
+| One templating engine for all delivery channels, behind a channel-neutral `TemplateRenderer` port. The delivery
+  channels send only rendered results. A second engine only for notifications counts against an option.
+| Project owner
+
+| R4
+| Markdown as the shared source of a message. Each delivery channel gets its own output: HTML and plain text for
+  email, Discord Markdown or an embed for Discord.
+| Project owner, {adr-010}
+
+| R5
+| Escaping that matches each output context: HTML for email, Discord Markdown and mentions for Discord. No value of a
+  placeholder may change the structure of a message.
+| Constitution VI, {adr-016}
+
+| R6
+| Texts in the languages of {adr-044} (en-GB, de, fr, es-ES), chosen by the locale of each recipient.
+| {adr-044}
+
+| R7
+| Sender, branding, Discord server, and Discord channels per faction (tenant).
+| {adr-043}
+
+| R8
+| Discord DMs, messages to Discord channels, and invitations to the Discord server of a faction.
+| Project owner
+
+| R9
+| Asynchronous delivery with retry. The tenant and the security context MUST be passed explicitly and cleared after
+  the work.
+| Constitution II, {adr-023}
+
+| R10
+| Credentials from mounted configuration trees, never from the image.
+| {adr-027}
+
+| R11
+| Logs and metrics without email addresses, Discord user IDs, invitation codes, or message content.
+| {adr-022}, data protection concept
+
+| R12
+| Tests without external services and with 100 % line, branch, and method coverage. SMTP and Discord are simulated.
+| Constitution VIII, {adr-012}, xref:08_concepts/testing.adoc[Testing]
+
+| R13
+| Compatible with a later native build.
+| {adr-051}
+
+| R14
+| Accessible email: a plain-text alternative, the language of the recipient, and semantic HTML.
+| xref:08_concepts/accessability.adoc[Accessibility], {w3c01}
+|===
+
+== Decision
+
+. **One module.** The core module `torg-notifications` in `core-root/` holds the whole function: the API, the
+  service, the templating, and the delivery channels. It is auto-configured via `TorgNotificationsAutoConfiguration`.
+  It MUST NOT depend on any `codex*` or `dcis-*` module and has no persistence.
+. **Separate delivery channels with the same API (S2).** The delivery channels are separate adapters in packages of
+  their own. They implement the same SPI `NotificationChannel` and have their own configuration, error
+  classification, and retry settings. Producers use only the driving port `NotificationCommand`.
+. **One engine (T1).** JTE is the only template engine. A message template writes Markdown; the templating package
+  renders it into the output format of each delivery channel behind the port `TemplateRenderer`. The delivery
+  channel packages MUST NOT use the engine; they send rendered results.
+. **Texts.** Message texts live in the resource bundles and are read through `MessageLocalizer` with the explicit
+  locale of the recipient ({adr-044}). `torg-i18n` offers localisation with an explicit locale for this purpose.
+. **Email (M1).** The email delivery channel sends with `JavaMailSender` and Angus Mail over SMTP.
+. **Discord (D2).** The Discord delivery channel calls the bot REST API `/api/v10` through `RestClient`, without a
+  Discord library and without a gateway connection. It sends DMs and messages to Discord channels.
+. **Invitations (I2).** The Discord package creates one invitation per person: unique, valid for one use, and
+  short-lived. Where the Discord account is linked, the invitation is limited to that user and MAY grant the faction
+  roles.
+. **Delivery (A2).** Delivery is asynchronous, starts after the commit of the producer's transaction, and retries in
+  the process.
+. **Fallback.** For a person with a DM destination and an email destination, the default `DeliveryPolicy` tries the
+  DM first and sends the email only if the DM fails permanently, for example with the Discord error `50007`, or has
+  used up its attempts.
+. **Template parameters.** A message template declares its `TemplateModel` record as the parameter `model` and MAY
+  declare a second parameter `t`, the `MessageLocalizer` with the locale of the recipient. The first block of a
+  message template MUST be a level-one heading; its text is the subject.
+. **Discord output.** The content of Discord code spans and code blocks gets a zero-width space after every backtick,
+  `@`, and `<`, so no fence ends early and no mention forms. A part of a split message closes an open code block, and
+  the next part opens it again.
+. **Discord client.** The Discord client uses HTTP/1.1.
+. **Additional dependencies.** The module also uses `spring-tx` in the `service` package, to start the delivery after
+  the commit; `io.micrometer:context-propagation`, to hand over the observability context to the delivery threads;
+  `angus-mail` directly, to classify SMTP reply codes; and `flexmark-ext-tables`, to parse tables.
+. **Binding sections.** The sections <<template-pipeline>>, <<module-and-ports>>,
+  <<security-and-data-protection>>, and <<tests>> are part of the decision.
+
+== Options
+
+The options are grouped by question.
+Each question has a matrix or a table of pros and cons.
+
+=== Service and Module Cut
+
+The following table compares five ways to cut the services.
+
+.Service Cut Options
+[cols="<.<1h,<.<4a,<.<5a,<.<5a", options="header", frame="topbot", grid="rows"]
+|===
+| Option | Description | Pros | Cons
+
+| S0
+| No shared service. Each application sends its own email and Discord messages.
+| No new module. Each application chooses what it needs.
+| The same code exists several times and drifts apart. Escaping, retry, and data protection are solved several times.
+
+| S1
+| One shared service without a delivery channel SPI: one class sends email and Discord messages.
+| The least code.
+| Every change of one delivery channel touches the other. A new delivery channel changes the service.
+
+| S2
+| Separate delivery channel adapters with the same API within one module `torg-notifications`.
+| One dependency, one auto-configuration, and one artefact to release. Producers use one API. Each delivery channel
+  has its own package, configuration, error classification, and tests.
+| Jakarta Mail, flexmark-java, and JTE come with the module, also for an application that uses only Discord.
+  Properties select the delivery channels; a native build fixes that selection at build time.
+
+| S3
+| Separate delivery channel modules with the same API: an API module, a templating module, and one module for each
+  delivery channel.
+| An application adds only the delivery channels it uses. A delivery channel is selected by its module on the class
+  path.
+| Four modules, four artefacts, and four auto-configurations to maintain.
+
+| S4
+| Separate services with separate APIs.
+| Each delivery channel can model its own features freely.
+| Producers need to know every delivery channel. Templating and retry exist once per delivery channel.
+|===
+
+=== Templating
+
+The project owner sets hard requirements for the engine (R3 to R6).
+The following table screens the candidates.
+Versions and dates were checked on 2026-12-21 against Maven Central and the project pages in the column **Source**.
+
+.Templating Engines
+[cols="<.<2h,<.<2a,<.<2a,<.<4a,<.<2a", options="header", frame="topbot", grid="rows"]
+|===
+| Engine | Version, licence | Spring Boot 4.2 | Notes | Source
+
+| JTE
+| 3.2.5 (2026-11), Apache-2.0
+| `jte-spring-boot-starter-4`
+| Already used. Templates compile to Java classes at build time. `ContentType.Html` escapes by HTML context;
+  `ContentType.Plain` does not escape, but a custom `TemplateOutput` receives every `${}` value through
+  `writeUserContent` and can escape it. i18n through `LocalizationSupport`, implemented by `MessageLocalizer`.
+| {jte}
+
+| Thymeleaf
+| 3.1.7 (2026-11), Apache-2.0
+| Auto-configured
+| The classic choice for Spring mail. HTML and TEXT modes, `#{...}` messages with an explicit locale. Templates are
+  interpreted at runtime with expression languages that use reflection. Only a `thymeleaf-spring6` integration is
+  published.
+| {thymeleaf}, {spring-boot-templates}
+
+| Apache FreeMarker
+| 2.3.35 (2026-08), Apache-2.0
+| Auto-configured
+| Escaping per output format; custom output formats can define their own escaping. Runtime interpretation with
+  reflection-based object wrapping.
+| {freemarker}
+
+| Pebble
+| 4.2.1 (2026-12), BSD-3-Clause
+| Hand wiring
+| Auto-escaping on by default, with pluggable escaping strategies. Template inheritance and an `i18n` function.
+| {pebble}
+
+| JMustache
+| 1.17 (2026-12), BSD-3-Clause
+| Auto-configured (1.16)
+| Logic-less, HTML escaping by default, a pluggable escaper, partials only. No layouts and no built-in i18n.
+| {jmustache}
+
+| Handlebars.java
+| 4.6.1 (2026-12), Apache-2.0
+| Hand wiring
+| Helpers, partials, and HTML escaping. The project parent already pins 4.6.1 because of the path traversal
+  advisory GHSA-r4gv-qr8j-p3pg.
+| {handlebars-java}, {ghsa-handlebars}
+
+| mustache.java
+| 0.9.14 (2024-07), Apache-2.0
+| None
+| No release for more than two years. Screened out.
+| {mustache-java}
+
+| Apache Velocity
+| 2.5 (2026-12), Apache-2.0
+| None; Spring dropped it with Spring Framework 5.0
+| No escaping by default. Reflection-based introspection. Screened out.
+| {velocity}
+
+| Qute
+| 4.0.2 (2026-12), Apache-2.0
+| None
+| Usable without Quarkus, but type-safe templates and message bundles need the Quarkus build. Screened out.
+| {qute}
+
+| Trimou
+| 2.5.1 (2020-08), Apache-2.0
+| None
+| No release for six years. Screened out.
+| {trimou}
+
+| MJML, Maizzle
+| MJML 5.4.1, Maizzle 6.4.4, MIT
+| ./.
+| Node.js build steps that produce an email layout with inlined CSS. They are layout tools, not engines for the
+  content. A Java port of MJML (`mjml-java` 2.0.0) is young and has one maintainer.
+| {mjml}, {mjml-java}, {maizzle}
+
+| Foundation for Emails
+| MIT
+| ./.
+| Archived on 2026-12-18 and no longer maintained. Screened out.
+| {foundation-emails}
+|===
+
+The following options remain after the screening.
+Each option uses Markdown as the shared source where it can, because R4 asks for it.
+
+.Templating Options
+[cols="<.<1h,<.<5a,<.<4a,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Option | Description | Pros | Cons
+
+| T0
+| No engine. Texts come from `MessageSource` and are combined in Java code.
+| No new dependency.
+| No layouts or partials. Every value needs manual escaping for each output. Fails R3 to R5.
+
+| T1
+| JTE as the single engine with Markdown as the shared source. One JTE template per message writes Markdown
+  (`ContentType.Plain`). A `TemplateOutput` escapes every value for Markdown. flexmark-java parses the result once;
+  a renderer per output format follows. Email HTML goes through the OWASP sanitizer into a JTE HTML frame
+  (`ContentType.Html`). Plain text and Discord Markdown are rendered from the same syntax tree.
+| One engine in the system. Typed template parameters fail at compile time. Layouts and partials as in the web UI.
+  i18n through `MessageLocalizer`. Precompiled classes suit a native build.
+| The Markdown escaping, the plain-text renderer, and the Discord renderer are project code. Two JTE content types
+  need two template sets in the build.
+
+| T2
+| Markdown files with placeholders, one file per message and language, like the articles of {adr-054}. A small
+  binder inserts the values into the parsed syntax tree. JTE renders only the frames.
+| Long texts are easy to translate. Values never pass through the Markdown parser.
+| The binder is a second, minimal template mechanism. Texts do not use the resource bundles, so the completeness
+  check of `torg-test-support` does not cover them. No conditions or loops.
+
+| T3
+| JTE without Markdown: one template per message and output format.
+| Known engine and build. Full control of each output.
+| Three sources per message drift apart. The Discord and plain-text templates still need a custom escaping output.
+
+| T4
+| Thymeleaf with Markdown.
+| Mature mail templating with an explicit locale.
+| A second engine next to JTE. Its text mode does not escape for Discord. Runtime interpretation and reflection.
+
+| T5
+| FreeMarker with Markdown and custom output formats for Markdown and Discord.
+| The cleanest model for escaping per output format.
+| A second engine next to JTE. Reflection-based object wrapping.
+
+| T6
+| Pebble with Markdown and custom escaping strategies.
+| Auto-escaping by default and template inheritance.
+| A second engine next to JTE. No Spring Boot integration.
+
+| T7
+| JMustache with Markdown and a custom escaper.
+| Small and logic-less.
+| A second engine next to JTE. No layouts and no i18n of its own.
+
+| T8
+| Handlebars.java with Markdown.
+| Helpers and partials.
+| A second engine next to JTE. No Spring Boot integration and a recent security advisory.
+|===
+
+[[template-pipeline]]
+=== Template Pipeline
+
+The pipeline of T1 is deterministic, like the markup pipeline of {adr-016} and constitution section VI.
+Each step has one input and one output, and no step parses a placeholder value as markup:
+
+. **Select.** The `TemplateRenderer` chooses the template by its id. The locale of the recipient selects the texts;
+  a missing language falls back to en-GB.
+. **Render the source.** JTE renders the Markdown source of the message with typed parameters. The template text is
+  trusted source code. Each `${}` value passes through the Markdown escaping output: every ASCII punctuation
+  character gets a backslash ({common-mark}), so `**`, `<`, `[`, and `@` stay text. Localised texts come from
+  `MessageLocalizer` with the explicit locale; their arguments are escaped in the same way.
+. **Parse.** flexmark-java parses the Markdown once with the CommonMark profile ({flexmark}).
+. **Render per output format.**
+* Email HTML: the flexmark HTML renderer, then the OWASP sanitizer with a mail policy ({owasp-java-html}), then the
+  JTE HTML frame with header, footer, and branding. The frame escapes all values by HTML context. It inserts only the
+  sanitised body without escaping. The frame carries inline styles, so no CSS inliner is needed.
+* Email plain text: a text renderer over the same syntax tree. Links become `text (URL)`.
+* Discord: a Discord renderer over the same syntax tree. It writes only the Markdown that Discord supports, turns
+  tables into code blocks, splits the text at block boundaries into parts of at most 2000 characters, or fills an
+  embed ({discord-messages}).
+. **Header fields.** The email subject and the embed title are rendered as plain text. Control characters, carriage
+  returns, and line feeds are removed, and the length is limited.
+
+Links whose target is a value MUST use a typed link value that allows only `https` and the configured hosts.
+Discord mention syntax in values stays text because of the escaping in step 2. In addition, every Discord message
+disables mention parsing (section <<security-and-data-protection>>).
+
+=== Email Transport
+
+The following table compares the ways to send email.
+
+.Email Transport Options
+[cols="<.<1h,<.<4a,<.<5a,<.<5a", options="header", frame="topbot", grid="rows"]
+|===
+| Option | Description | Pros | Cons
+
+| M1
+| `JavaMailSender` of Spring Boot with Angus Mail over SMTP.
+| Already on the class path through the shared parent. Provider-neutral SMTP. GraalVM reachability metadata exists
+  for Angus Mail and Jakarta Mail.
+| Retry and bounce handling are project code.
+
+| M2
+| A mail library such as Simple Java Mail.
+| Convenient builders.
+| A further dependency without an advantage over `MimeMessageHelper`.
+
+| M3
+| The HTTP API of a mail provider.
+| Delivery events and bounces from the provider.
+| Binds the core to one provider. Needs WireMock contracts per provider.
+|===
+
+Tests use GreenMail 2.1.18 (Apache-2.0) as an in-memory SMTP server on a dynamic port ({greenmail}).
+SubEthaSMTP and its test server Wiser have had no release since 2012.
+A Mailpit container would add a container that a test can replace with GreenMail.
+
+=== Discord Transport
+
+The following table compares the ways to send Discord messages.
+R8 is a gate: an option without DMs and invitations fails it.
+
+.Discord Transport Options
+[cols="<.<1h,<.<4a,<.<5a,<.<5a", options="header", frame="topbot", grid="rows"]
+|===
+| Option | Description | Pros | Cons
+
+| D0
+| No outbound Discord messages beyond the interaction follow-ups of {adr-038}.
+| No work.
+| Fails R8.
+
+| D1
+| Incoming webhooks, one webhook URL per Discord channel ({discord-webhooks}).
+| No bot token needed. Simple POST requests.
+| No DMs and no invitations: fails R8. Each webhook URL is a credential of its own.
+
+| D2
+| The bot REST API (`/api/v10`) through Spring `RestClient`, as in {adr-038}.
+| DMs, Discord channels, embeds, and invitations. No Discord library. Fits a native build. WireMock covers it.
+| Rate-limit buckets, `429` handling, and the request models are project code.
+
+| D3
+| JDA 6.8.0 (Apache-2.0) ({jda}).
+| Complete API with built-in rate-limit handling.
+| Built around the gateway connection. No documented native support. Frequent breaking changes in minor versions.
+  Contradicts the decision of {adr-038} to use no Discord library.
+
+| D4
+| The REST module of Discord4J 3.3.4 (LGPL-3.0) ({discord4j}).
+| Can be used without a gateway connection.
+| Brings Project Reactor into a servlet application. No documented native support. Contradicts {adr-038}.
+|===
+
+Javacord has ceased development, and the webhook client `discord-webhooks` has had no release since 2023.
+No maintained Spring integration for Discord was found.
+
+The bot sends a DM in two calls: `POST /users/@me/channels` with the `recipient_id` opens the DM channel, and
+`POST /channels/{channel.id}/messages` sends the message ({discord-users}, {discord-messages}).
+Discord asks bots not to DM every member of a server and to start DMs from an action of the user.
+A user who shares no server with the bot, has blocked it, or has disabled DMs from server members cannot be reached.
+Discord then answers with the error code `50007`. This is a permanent failure of this destination.
+A message to a Discord channel needs the permission `SEND_MESSAGES` in that channel.
+
+Discord limits the API to 50 requests per second per bot, plus buckets per route ({discord-rate-limits}).
+A `429` answer carries `retry_after` and the header `Retry-After`. More than 10,000 invalid requests (`401`,
+`403`, or `429`) within 10 minutes block the IP address for some time.
+
+=== Discord Invitations
+
+R8 asks for invitations to the Discord server of a faction.
+The following table compares four ways.
+
+.Discord Invitation Options
+[cols="<.<1h,<.<4a,<.<5a,<.<5a", options="header", frame="topbot", grid="rows"]
+|===
+| Option | Description | Pros | Cons
+
+| I0
+| No invitations.
+| No work.
+| Fails R8.
+
+| I1
+| A fixed invitation link per faction in the configuration.
+| No API call and no permission.
+| Anyone who gets the link can join until an administrator revokes it. No roles, no expiry per person, no audit.
+
+| I2
+| An invitation per person through `POST /channels/{channel.id}/invites` ({discord-invites}). The request sets
+  `unique`, `max_uses` `1`, and a short `max_age` (at most `604800` s). For a person with a linked Discord account, it
+  limits the invitation to that user (`target_user_ids`) and MAY grant the faction roles (`role_ids`). The link goes
+  out as a notification by email or DM. `DELETE /invites/+{code}+` revokes it.
+| One use, short validity, and an audit entry per invitation. Roles on join without an OAuth2 flow.
+  Works also for a person without a linked account, by email.
+| The bot needs `CREATE_INSTANT_INVITE`, and `MANAGE_ROLES` for roles. An untargeted link is a bearer link until it
+  is used or expires.
+
+| I3
+| OAuth2 with the scope `guilds.join`: the person authorises the application, and the bot adds the person to the
+  server with `PUT /guilds/{guild.id}/members/{user.id}` and the faction roles ({discord-guild-members},
+  {discord-oauth2}).
+| No link that others can use. The consent is explicit. The same flow can link the Discord account (scope
+  `identify`).
+| An OAuth2 client, a redirect endpoint, and the handling of user access tokens. The bot needs
+  `CREATE_INSTANT_INVITE` and `MANAGE_ROLES`.
+|===
+
+=== Delivery and Retry
+
+The following table compares the delivery guarantees.
+
+.Delivery Options
+[cols="<.<1h,<.<4a,<.<5a,<.<5a", options="header", frame="topbot", grid="rows"]
+|===
+| Option | Description | Pros | Cons
+
+| A1
+| Synchronous delivery in the thread of the producer.
+| Simple. The producer sees the result.
+| A slow SMTP server or a Discord rate limit blocks the request. No retry after the response.
+
+| A2
+| Asynchronous delivery in the process: after the commit of the producer's transaction, a bounded executor delivers
+  and retries with Spring Framework's resilience support ({spring-resilience}), as in {adr-023}.
+| No new infrastructure. Producers do not wait. No notification for a transaction that is rolled back.
+| Notifications that wait for a retry are lost when the pod stops.
+
+| A3
+| A transactional outbox: the producer writes the notification in its own transaction into a table of its system;
+  a scheduler delivers it at least once.
+| Survives restarts. Exactly the committed notifications are sent.
+| A table per system, schema changesets, a cleanup of delivered rows, and personal data at rest.
+
+| A4
+| A RabbitMQ queue per system with a dead-letter queue ({adr-003}).
+| Survives restarts and balances the load over replicas.
+| Needs the `messaging` profile, the broker, and a consumer; the broker then holds personal data.
+|===
+
+== Decision Matrices
+
+The following ratings are provisional engineering judgements, as in {adr-051}.
+Every criterion uses `-5.0` to `+5.0` relative to the reference option, which scores `0.0`.
+A positive rating means an expected improvement; a negative rating means an expected drawback.
+For effort criteria, positive ratings mean less work.
+The **Overall Rating** is the sum of `weight * rating` for all criteria.
+The overall row also shows the sum of the weights.
+A total is not comparable with the total of another matrix.
+A gate is a requirement that an option passes or fails; a high total cannot offset a failed gate.
+Where the decision differs from the rank of a matrix, the decision applies; the text below the matrix gives the
+reason.
+
+[[service-cut-ratings]]
+=== Service Cut Ratings
+
+The reference is S0.
+
+.Service Cut Ratings
+[cols="<.<4h,>.<1m,>.<1,>.<1,>.<1,>.<1,>.<1", options="header", frame="topbot", grid="rows"]
+|===
+| Criterion | Weight | S0 | S1 | S2 | S3 | S4
+| Overall Rating | 12.0 | 0.0 | +11.0 | +30.5 | +46.0 | +13.0
+| Same API for all producers | 2.0 | 0.0 | +3.0 | +5.0 | +5.0 | -1.0
+| Dependencies only for the delivery channels in use | 2.0 | 0.0 | -2.0 | -1.0 | +4.0 | +4.0
+| Native build and auto-configuration | 1.5 | 0.0 | -1.0 | -1.0 | +3.0 | +3.0
+| Configuration, failures, and retry per delivery channel | 1.5 | 0.0 | +1.0 | +4.0 | +4.0 | +4.0
+| One templating for all delivery channels | 1.5 | 0.0 | +4.0 | +5.0 | +5.0 | -2.0
+| Lower implementation and maintenance effort | 1.0 | 0.0 | +2.0 | +3.0 | +1.0 | -1.0
+| Testability per delivery channel | 1.0 | 0.0 | +1.0 | +3.0 | +3.0 | +2.0
+| Extension by further delivery channels | 1.5 | 0.0 | 0.0 | +3.0 | +4.0 | -1.0
+|===
+
+Rank: S3, S2, S4, S1, S0.
+
+The decision body chose S2 over the higher-rated S3.
+It values one module, one auto-configuration, and one artefact to release more than the isolation of dependencies.
+The isolation also gains less than the matrix assumes: the shared parent already puts the mail starter on the class
+path of every application ({adr-039}), and JTE and flexmark-java are already used by the applications.
+S2 keeps the separation of S3 inside the module: one package per delivery channel and an SPI with the same
+signature.
+The cost of S2 is the selection of delivery channels by properties and conditions. Spring ahead-of-time (AOT)
+processing evaluates these conditions at build time ({spring-boot-aot}, {adr-051}). A native build therefore fixes
+the enabled delivery channels; a JVM deployment keeps the selection at startup.
+
+=== Templating Ratings
+
+The reference is T0.
+The gates are R3 to R6: one engine for all delivery channels, the outputs per delivery channel from one source,
+escaping per output context, and i18n through `torg-i18n` with the locale of the recipient.
+A second engine in the system is no gate failure, but the first criterion rates it as a drawback.
+
+.Templating Gates
+[cols="<.<4h,<.<1,<.<1,<.<1,<.<1,<.<1,<.<1,<.<1,<.<1,<.<1", options="header", frame="topbot", grid="rows"]
+|===
+| Gate | T0 | T1 | T2 | T3 | T4 | T5 | T6 | T7 | T8
+| One engine for all delivery channels (R3) | fail | pass | partial | pass | pass | pass | pass | pass | pass
+| Outputs per delivery channel from one source (R4) | fail | pass | pass | partial | pass | pass | pass | pass | pass
+| Escaping per output context (R5) | fail | pass | pass | pass | pass | pass | pass | pass | pass
+| i18n through `torg-i18n` (R6) | pass | pass | partial | pass | partial | partial | partial | partial | partial
+|===
+
+"Partial" for T2 means that the binder is a second template mechanism and that the texts bypass the resource
+bundles. "Partial" for T4 to T8 means that the engine reads the bundles through `MessageSource`, but not through
+`MessageLocalizer`.
+
+.Templating Ratings
+[cols="<.<4h,>.<1m,>.<1,>.<1,>.<1,>.<1,>.<1,>.<1,>.<1,>.<1,>.<1", options="header", frame="topbot", grid="rows"]
+|===
+| Criterion | Weight | T0 | T1 | T2 | T3 | T4 | T5 | T6 | T7 | T8
+| Overall Rating | 12.0 | 0.0 | +47.5 | +36.0 | +28.0 | +5.5 | +9.5 | +7.5 | +4.5 | +1.5
+| One engine in the system | 2.0 | 0.0 | +5.0 | +2.0 | +4.0 | -3.0 | -3.0 | -3.0 | -3.0 | -3.0
+| Markdown as the shared source | 2.0 | 0.0 | +5.0 | +5.0 | -1.0 | +3.0 | +3.0 | +3.0 | +3.0 | +3.0
+| Escaping per output context | 2.0 | 0.0 | +4.0 | +4.0 | +2.0 | +2.0 | +4.0 | +4.0 | +2.0 | +2.0
+| Fit with JTE, flexmark-java, the sanitizer, and `torg-i18n` | 1.5 | 0.0 | +5.0 | +3.0 | +3.0 | -1.0 | -1.0 | -1.0
+  | -1.0 | -1.0
+| Native build and ahead-of-time processing | 1.5 | 0.0 | +3.0 | +3.0 | +4.0 | -2.0 | -2.0 | -2.0 | -1.0 | -2.0
+| Maintenance, licence, and Spring Boot 4 support | 1.0 | 0.0 | +3.0 | +3.0 | +3.0 | +3.0 | +3.0 | +1.0 | +2.0
+  | -1.0
+| Layouts, partials, and typed parameters | 1.0 | 0.0 | +4.0 | +1.0 | +3.0 | +3.0 | +3.0 | +3.0 | +1.0 | +3.0
+| Testability | 0.5 | 0.0 | +3.0 | +3.0 | +2.0 | +2.0 | +2.0 | +2.0 | +2.0 | +2.0
+| Lower added effort and learning | 0.5 | 0.0 | -2.0 | -1.0 | +1.0 | -2.0 | -2.0 | -2.0 | -1.0 | -2.0
+|===
+
+Rank: T1, T2, T3, T5, T6, T4, T7, T8, T0.
+T1 passes all gates. The engines T4 to T8 lose mainly because they add a second engine next to JTE.
+
+=== Discord Transport Ratings
+
+The reference is D0. The gate is R8.
+
+.Discord Transport Ratings
+[cols="<.<4h,>.<1m,>.<1,>.<1,>.<1,>.<1,>.<1", options="header", frame="topbot", grid="rows"]
+|===
+| Criterion | Weight | D0 | D1 | D2 | D3 | D4
+| Gate R8 (DMs, Discord channels, invitations) | ./. | fail | fail | pass | pass | pass
+| Overall Rating | 10.0 | 0.0 | +3.5 | +17.5 | -3.0 | -5.0
+| DMs, Discord channels, and invitations | 2.5 | 0.0 | +1.0 | +5.0 | +5.0 | +5.0
+| Fit with the Discord adapter of {adr-038} | 2.0 | 0.0 | +2.0 | +4.0 | -3.0 | -4.0
+| Native build | 1.5 | 0.0 | 0.0 | 0.0 | -3.0 | -3.0
+| Lower effort for rate limits and retry | 1.0 | 0.0 | -1.0 | -2.0 | -1.0 | -1.0
+| Maintenance and licence | 1.0 | 0.0 | 0.0 | -1.0 | -1.0 | -2.0
+| Testability with WireMock | 1.0 | 0.0 | 0.0 | 0.0 | -2.0 | -2.0
+| Credentials and operations | 1.0 | 0.0 | -2.0 | 0.0 | -1.0 | 0.0
+|===
+
+Rank: D2, D1, D0, D3, D4. Only D2, D3, and D4 pass the gate, and D2 leads them.
+
+=== Discord Invitation Ratings
+
+The reference is I0. The gate is R8.
+
+.Discord Invitation Ratings
+[cols="<.<4h,>.<1m,>.<1,>.<1,>.<1,>.<1", options="header", frame="topbot", grid="rows"]
+|===
+| Criterion | Weight | I0 | I1 | I2 | I3
+| Gate R8 (invitations) | ./. | fail | pass | pass | pass
+| Overall Rating | 10.0 | 0.0 | -2.0 | +12.5 | +9.0
+| Protection against misuse | 2.5 | 0.0 | -2.0 | +3.0 | +4.0
+| Data protection and consent | 2.0 | 0.0 | 0.0 | 0.0 | -1.0
+| Faction roles on join | 1.5 | 0.0 | 0.0 | +3.0 | +4.0
+| Lower effort | 1.5 | 0.0 | -1.0 | -2.0 | -4.0
+| User experience | 1.5 | 0.0 | +3.0 | +3.0 | +2.0
+| Permissions and operations | 1.0 | 0.0 | 0.0 | -1.0 | -2.0
+|===
+
+Rank: I2, I3, I0, I1. I3 needs a decision of its own if the applications link Discord accounts through OAuth2.
+
+[[module-and-ports]]
+== Module and Ports
+
+This section defines the cut of `torg-notifications` and its ports.
+Type names fix the cut; their fields are an outline, not a complete API.
+
+=== Packages
+
+The following table shows the packages of `torg-notifications` below `de.paladinsinn.torg.core.notifications`.
+
+.Packages of torg-notifications
+[cols="<.<2h,<.<7a,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Package | Content | May use
+
+| `api`
+| The request model, the destinations, the delivery results, the driving port `NotificationCommand`, the driven
+  ports `TemplateRenderer` and `NotificationObserver`, and the delivery channel SPI `NotificationChannel`.
+| Java SE only.
+
+| `service`
+| `NotificationService` with the executor, the delivery policy, and the retry.
+| `api`, Spring Core and Context, the transaction synchronisation of `spring-tx`, context-propagation, SLF4J.
+
+| `templates`
+| The JTE engine for notifications, the Markdown escaping output, the renderers for the output formats (email HTML,
+  email plain text, Discord), the mail sanitizer policy, the shared frames and partials, and the adapter of
+  `TemplateRenderer`.
+| `api`, `torg-i18n`, JTE, flexmark-java with `flexmark-ext-tables`, OWASP Java HTML Sanitizer.
+
+| `mail`
+| The email delivery channel `MailNotificationChannel` over `JavaMailSender`.
+| `api`, Jakarta Mail, Angus Mail (SMTP reply codes), Spring mail support.
+
+| `discord`
+| The Discord delivery channel `DiscordNotificationChannel`, the REST client for `/api/v10` with rate-limit handling,
+  and the invitation service behind `DiscordInviteCommand`.
+| `api`, Spring Web (`RestClient`), Jackson.
+
+| `autoconfigure`
+| `TorgNotificationsAutoConfiguration` and the configuration properties. It wires the service, the templating, and
+  each enabled delivery channel.
+| All packages of the module.
+|===
+
+Architecture tests of the module enforce the column **May use**. In particular, `mail` and `discord` MUST NOT use
+each other or `templates`, and `api` stays framework-free.
+The Torg Codex keeps its inbound adapter in `torg-codex` ({adr-038}). Its interaction follow-ups stay there, because
+they are answers to an interaction, not notifications.
+
+The following diagram shows the packages and their dependencies.
+
+.Package Dependencies of torg-notifications
+[plantuml, adr-055-notification-packages]
+----
+@startuml adr-055-notification-packages
+skinparam componentStyle rectangle
+skinparam defaultFontSize 12
+
+package "application (torg-codex, dcis, torgen)" {
+  [producer use case] as producer
+  [message templates\n(JTE, Markdown)] as templates
+}
+
+package "core-root" {
+  package "torg-notifications" {
+    [api\nNotificationCommand, NotificationChannel,\nTemplateRenderer] as api
+    [service\nNotificationService] as service
+    [templates\nJTE, flexmark-java, sanitizer] as tpl
+    [mail\nJavaMailSender] as mail
+    [discord\nRestClient, invitations] as discord
+    [autoconfigure] as auto
+  }
+  [torg-i18n\nMessageLocalizer] as i18n
+}
+
+cloud "SMTP relay" as smtp
+cloud "Discord API v10" as dapi
+
+producer --> api : NotificationCommand
+templates ..> tpl : uses frames and partials
+service --> api
+tpl --> api : implements TemplateRenderer
+tpl --> i18n
+mail --> api : implements NotificationChannel
+discord --> api : implements NotificationChannel
+auto ..> service
+auto ..> tpl
+auto ..> mail
+auto ..> discord
+mail --> smtp
+discord --> dapi
+@enduml
+----
+
+=== Ports and Model
+
+The following diagram outlines the shared API.
+Both delivery channels implement the same SPI with the same signature.
+Channel features are optional extensions: `MailOptions` and `DiscordOptions`.
+A delivery channel ignores the extensions of other delivery channels.
+
+.Notification API
+[plantuml, adr-055-notification-api]
+----
+@startuml adr-055-notification-api
+skinparam defaultFontSize 12
+hide empty members
+
+interface NotificationCommand <<driving port>> {
+  DeliveryReceipt send(NotificationRequest request)
+}
+class NotificationRequest <<record>> {
+  UUID id
+  String tenant
+  String templateId
+  TemplateModel model
+  Recipient recipient
+  List<ChannelOptions> options
+}
+class Recipient <<record>> {
+  Locale locale
+  List<Destination> destinations
+  DeliveryPolicy policy
+}
+interface Destination <<sealed>>
+class EmailDestination <<record>> {
+  String address
+  String displayName
+}
+class DiscordUserDestination <<record>> {
+  String userId
+}
+class DiscordChannelDestination <<record>> {
+  String guildId
+  String channelId
+}
+interface ChannelOptions <<sealed>>
+class MailOptions <<record>> {
+  Optional<EmailDestination> replyTo
+  List<Attachment> attachments
+}
+class DiscordOptions <<record>> {
+  boolean embed
+  boolean linkPreviews
+  Set<String> mentionUserIds
+}
+interface TemplateRenderer <<driven port>> {
+  RenderedNotification render(templateId, locale, model, format, sender)
+}
+interface NotificationChannel <<SPI>> {
+  OutputFormat format()
+  boolean accepts(Destination destination)
+  DeliveryResult deliver(content, destination, sender, options)
+}
+interface DeliveryResult <<sealed>>
+class Delivered <<record>>
+class RetryLater <<record>> {
+  Duration notBefore
+  String reasonCode
+}
+class Rejected <<record>> {
+  String reasonCode
+}
+interface DiscordInviteCommand <<driving port>> {
+  DiscordInvite create(InviteRequest request)
+  void revoke(String tenant, String inviteId)
+}
+
+NotificationRequest --> Recipient
+NotificationRequest --> ChannelOptions
+Recipient --> Destination
+Destination <|.. EmailDestination
+Destination <|.. DiscordUserDestination
+Destination <|.. DiscordChannelDestination
+ChannelOptions <|.. MailOptions
+ChannelOptions <|.. DiscordOptions
+DeliveryResult <|.. Delivered
+DeliveryResult <|.. RetryLater
+DeliveryResult <|.. Rejected
+NotificationChannel ..> DeliveryResult
+NotificationCommand ..> NotificationRequest
+@enduml
+----
+
+The API has these rules:
+
+* **Tenant.** Every request names its tenant, such as a faction slug of the DCIS or the system name of the Torg
+  Codex. A `SenderProfile` per tenant comes from the configuration: sender address and name, reply address,
+  branding, the Discord server, the Discord channels by purpose, and the roles that invitations MAY grant. A
+  destination of the Discord channel type MUST belong to the server of the tenant.
+* **Model.** Each message template declares one typed parameter, a record that implements `TemplateModel`. JTE
+  checks the template against the record at build time.
+* **Policy.** `DeliveryPolicy` decides between delivery to all destinations and delivery to the first destination
+  that succeeds. The default for a person tries the DM first and sends the email only after a permanent failure of
+  the DM.
+* **Output formats.** Each delivery channel names its `OutputFormat`. The `templates` package has one renderer for
+  each format. A future delivery channel adds a format, its renderer, and a package of its own for the transport.
+* **Results.** `send` accepts the request and returns at once. The service reports the outcome of every destination
+  as a Spring event without personal data and to `NotificationObserver` for metrics.
+* **Invitations.** `DiscordInviteCommand` lives in the `discord` package, beside the shared SPI. It creates an
+  invitation for a tenant and a purpose, optionally for one Discord user and with roles from the `SenderProfile`.
+  The producer sends the link with `NotificationCommand`. The producer MUST check that the caller may invite;
+  the service limits the number of invitations per tenant and caller and publishes an audit event without the
+  invitation code. The DCIS can record that event in the history of the operative ({adr-053}).
+
+=== Asynchronous Work and Context
+
+The service follows constitution section II and {adr-023}:
+
+* A producer calls `NotificationCommand` or publishes a `NotificationRequested` event. The service starts the
+  delivery after the commit of the producer's transaction.
+* A bounded executor delivers. Its `TaskDecorator` runs every task with an empty `SecurityContext` and clears it
+  afterwards. The tenant travels in the request, not in a thread-local context. Only the observability context
+  (`sessionId`, `traceId`) is propagated ({adr-022}).
+* Each delivery channel classifies its errors. Email: connection errors, timeouts, and SMTP `4xx` replies are
+  retried; SMTP `5xx` replies and invalid addresses are rejected. Discord: `429` waits for `retry_after`; `5xx` and
+  timeouts are retried with backoff; other `4xx` answers, such as `50007`, are rejected. A `401` stops the Discord
+  delivery channel and reports a technical error.
+* Systems stay self-contained ({adr-003}, xref:08_concepts/scs.adoc[SCS]). Each system delivers its own
+  notifications with its own configuration. An event of another system can trigger a notification in the consumer of
+  the receiving system. There is no central notification deployment.
+
+=== Configuration
+
+The module uses these properties:
+
+* `spring.mail.*` for the SMTP connection, with the credentials from a configuration tree such as
+  `/etc/<application>/mail/` ({adr-027}). SMTP uses TLS, either SMTPS or a required STARTTLS.
+* `torg.notifications.mail.enabled` and `torg.notifications.discord.enabled` select the delivery channels.
+* `torg.notifications.discord.*` for the API base URL and the bot token, the token from a configuration tree. The
+  Torg Codex MAY use the bot of {adr-038}.
+* `torg.notifications.tenants.<tenant>.*` for the sender profiles, including the validity of invitations (at most
+  `604800` s).
+* `torg.notifications.delivery.*` for the executor size, the number of attempts, and the backoff.
+
+AOT processing evaluates the conditions on these properties at build time ({spring-boot-aot}). A native build
+therefore MUST set the `enabled` properties of the delivery channels in its build configuration; changing them at
+runtime has no effect there. A JVM deployment reads them at startup.
+
+[[security-and-data-protection]]
+== Security and Data Protection
+
+The following rules apply to every delivery channel:
+
+* **Header injection.** Subjects and display names contain no carriage return, no line feed, and no other control
+  character. Addresses are parsed strictly, and `MimeMessageHelper` validates them. The API offers no free header
+  map.
+* **HTML.** The rendered Markdown passes the OWASP sanitizer with a mail policy: no scripts, no forms, no event
+  attributes, and links only with `https` and `mailto`. The JTE frame escapes all values. Raw HTML in a message
+  template is not allowed.
+* **Discord.** Every message sets `allowed_mentions` with an empty `parse` list, so `@everyone`, `@here`, roles, and
+  users are not pinged. Only the user IDs in `DiscordOptions` MAY be pinged. Link previews are suppressed with the
+  flag `SUPPRESS_EMBEDS` unless the template asks for them. Values are escaped for Markdown, so they cannot form
+  links, mentions, or formatting.
+* **Invitations.** An invitation code is a bearer credential until it is used or expires. It MUST NOT appear in logs,
+  metrics, or events. Invitations are unique, valid for one use, and short-lived.
+* **Logs and metrics.** Logs name the notification id, the template id, the delivery channel, the attempt, and the
+  outcome. They MUST NOT contain email addresses, Discord user IDs, subjects, content, tokens, or invitation codes
+  ({adr-022}). Metric tags are the delivery channel, the template id, and the outcome; their values are bounded.
+* **Personal data.** Email addresses, Discord user IDs, and the membership in a Discord server are personal data
+  ({gdpr}). The producer decides on the legal basis and on consent; the module does not store recipients.
+  A pseudonymised operative ({adr-041}) loses its Discord link.
+* **Tracking.** Emails contain no tracking pixels and load no remote images. A logo is embedded in the message or
+  left out.
+* **Operations.** SPF, DKIM, and DMARC are configured for the sender domain by the operators of the mail system.
+  They are not part of the code.
+
+Accessible emails are `multipart/alternative` with the plain-text part first and the HTML part last ({rfc2046}).
+The HTML part sets `lang` and `dir` from the locale, uses the headings and lists of the Markdown, marks layout tables
+with `role="presentation"`, and meets the contrast of WCAG AA ({w3c01}). No information is only in an image.
+
+[[tests]]
+== Tests
+
+The tests follow xref:08_concepts/testing.adoc[Testing] and xref:08_concepts/wiremock.adoc[WireMock]:
+
+* The tests of the `templates` package check every output format with fixed expected outputs per locale. They test
+  the escaping with hostile values, such as `<script>`, `**bold**`, `[link](javascript:...)`, `@everyone`, `<@123>`,
+  and line feeds in a subject. They prove that a placeholder value never changes the structure of the output.
+* The tests of the `mail` package send to GreenMail on a dynamic port and check the MIME structure, the headers, and
+  the error classification.
+* The tests of the `discord` package run against WireMock with file-based mappings for opening a DM, sending to a
+  Discord channel, `429` with `Retry-After`, `50007`, `401`, and creating and revoking invitations.
+* Architecture tests check the package rules of section <<module-and-ports>>.
+* The applications test their own message templates and their wiring. They MUST NOT test the functions of
+  `torg-notifications` again (constitution VIII).
+* Test data is synthetic: addresses in the domain `example.org` and invented Discord IDs.
+
+== Open Verification Points
+
+The following points need evidence. They do not change the decision; a negative result needs a change of this ADR.
+
+.Notification Delivery Verification Points
+[cols="<.<1h,<.<6a,<.<6a", options="header", frame="topbot", grid="rows"]
+|===
+| ID | Question | Evidence needed
+
+| U1
+| Does a custom JTE `TemplateOutput` escape every value path of `ContentType.Plain` for Markdown, including
+  `Content` values and localised texts?
+| Tests with hostile values in every expression type.
+
+| U2
+| How does an application precompile Markdown templates (`Plain`) next to its web pages (`Html`), and how does it get
+  the shared partials?
+| A build with two JTE source sets and the copy mechanism of {adr-054}.
+
+| U3
+| Do Angus Mail 2.0.5, flexmark-java, and the Discord request records run in a native build?
+| A native build with GreenMail and WireMock tests ({adr-051}).
+
+| U4
+| Does `greenmail-junit5` work with JUnit 6, which Spring Boot 4.2 manages?
+| A test in the module; otherwise the plain `GreenMail` server in the test lifecycle.
+
+| U5
+| Does a bot that never connected to the gateway send DMs and messages to Discord channels?
+| A check with a test bot and test server.
+
+| U6
+| Which Markdown does Discord render in message content and in embeds?
+| A check against the Discord help article {discord-markdown} and a test server.
+
+| U7
+| Do `target_user_ids` and `role_ids` of invitations work for bots as documented?
+| A check with a test server.
+
+| U8
+| Which SMTP relay is used, with which sending limits?
+| A decision of the operators.
+
+| U9
+| Do the proactive rate-limit headers of Discord (`X-RateLimit-Remaining`, `X-RateLimit-Reset-After`) need handling
+  beyond the `429` answers?
+| Measurements of `429` answers in operation.
+
+| U10
+| Is a retry of a multi-part Discord message, which can send earlier parts twice, acceptable?
+| Feedback from the operation; otherwise a delivery state per part.
+|===
+
+== Rationale
+
+* S2 gives producers one API and keeps the configuration, failures, and retry of each delivery channel apart. One
+  module is simpler to maintain and release than four (see <<service-cut-ratings>>).
+* T1 is the only option that passes all templating gates without a second engine. It reuses JTE, flexmark-java, the
+  sanitizer, and `torg-i18n`, which the project already runs.
+* M1 uses the mail support that the shared parent already provides.
+* D2 is the only Discord option that passes the gate without a library and without a gateway connection, as
+  {adr-038} decided for the inbound side.
+* I2 grants roles without an OAuth2 flow and limits each invitation to one use.
+* A2 needs no new infrastructure. If lost notifications after a restart become unacceptable, A3 is the alternative;
+  the API does not change.
+
+== Consequences
+
+* The module matrix of the constitution (section 1) has a row for `torg-notifications`.
+* `torg-i18n` offers localisation with an explicit locale.
+* Applications that use the templates need a JTE source set with `ContentType.Plain` and the copy step of
+  {adr-054} for the shared partials.
+* Every application that uses the module gets Jakarta Mail, flexmark-java, and the Discord client code, also if it
+  enables only one delivery channel.
+* A native build contains only the delivery channels that its build configuration enables.
+* Applications that deliver asynchronously SHOULD remove the `mail` health indicator from their readiness group. An
+  unreachable SMTP relay then delays notifications instead of taking the pods out of service.
+* The Discord bot needs `SEND_MESSAGES` in the Discord channels of each faction, and `CREATE_INSTANT_INVITE` and
+  `MANAGE_ROLES` for invitations with roles.
+* The project maintains its own Markdown escaping, plain-text renderer, Discord renderer, and Discord rate-limit
+  handling, with full test coverage.
+* The Torg Codex MAY later use the Discord client of the core for its interaction follow-ups. That needs a change of
+  {adr-038}.
+* Toasts ({adr-024}) MAY become a further delivery channel later. That needs a decision of its own.
+* A retry of a multi-part Discord message can send the parts before the failed part twice.
+* The Discord delivery channel handles rate limits only by the `429` answers, not ahead of them.
+* Text copied from a Discord code block contains the zero-width spaces of the neutralisation.
+* The module brings no Micrometer `NotificationObserver`; an application that wants metrics provides one.
+
+== Changelog
+
+The following table lists the changes of this ADR ({adr-001}).
+
+.Changes of ADR-055
+[cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Date | Change
+| 2026-12-21
+| Dependencies and details decided: `spring-tx`, context-propagation, Angus Mail, and `flexmark-ext-tables`; the
+  template parameter `t` and the subject from the first heading; the fallback after used-up DM attempts; the
+  neutralisation of Discord code; the HTTP/1.1 client; the consequences and the points U9 and U10.
+| 2026-12-21
+| Decision accepted: one module `torg-notifications` with separate delivery channel packages behind the same API
+  (S2) instead of four modules; JTE with Markdown (T1), SMTP (M1), the Discord bot REST API (D2), invitations per
+  person (I2), and asynchronous delivery (A2); texts in the resource bundles; DM with email as the fallback.
+| 2026-12-21
+| Proposal created with options and provisional ratings for the service cut, the templating, the Discord transport,
+  Discord invitations, and the delivery.
+|===
+
+== Further Reading
+
+* {adr-003}
+* {adr-005}
+* {adr-010}
+* {adr-016}
+* {adr-022}
+* {adr-023}
+* {adr-024}
+* {adr-027}
+* {adr-033}
+* {adr-038}
+* {adr-039}
+* {adr-043}
+* {adr-044}
+* {adr-051}
+* {adr-054}
+* xref:08_concepts/jte-with-markdown.adoc[JTE with Markdown]
+* xref:08_concepts/internationalization.adoc[Internationalization]
+* xref:08_concepts/testing.adoc[Testing]
+* xref:08_concepts/wiremock.adoc[WireMock]
+* {spring-boot-email}
+* {angus-mail}
+* {greenmail}
+* {jte}
+* {flexmark}
+* {owasp-java-html}
+* {discord-messages}
+* {discord-rate-limits}
+* {discord-invites}
+
+<<<

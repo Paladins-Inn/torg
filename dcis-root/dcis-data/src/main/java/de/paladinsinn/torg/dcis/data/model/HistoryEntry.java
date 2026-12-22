@@ -16,11 +16,13 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Index;
 import jakarta.persistence.Table;
+import lombok.AccessLevel;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.ToString;
+import org.hibernate.annotations.Formula;
 
 import java.time.OffsetDateTime;
 import java.util.UUID;
@@ -57,8 +59,14 @@ public class HistoryEntry {
     @ToString.Include
     private UUID ownerId;
 
-    @Column(name = "creator", length = 100, nullable = false, updatable = false)
-    private String creator;
+    /** The id of the user profile of the creator; {@code null} for the organisation (ADR-053, ADR-056). */
+    @Column(name = "creator_profile_id", updatable = false)
+    private UUID creator;
+
+    /** The name of the user profile of the creator, if it is active; read-only and never stored (ADR-056). */
+    @Formula("(SELECT p.name FROM dcis_user_profile p WHERE p.id = creator_profile_id AND p.deleted IS NULL)")
+    @Setter(AccessLevel.NONE)
+    private String creatorName;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "type", length = 16, nullable = false, updatable = false)

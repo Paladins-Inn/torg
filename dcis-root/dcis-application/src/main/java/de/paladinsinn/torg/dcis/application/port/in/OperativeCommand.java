@@ -18,8 +18,7 @@ public interface OperativeCommand {
      *
      * <p>Only the owner (checked against the submitted and the stored operative) or a privileged caller (ORGA,
      * ADMIN) may save an operative. Players may only change the
-     * name of an existing operative; new operatives of players start without XP, money, missions, reports and
-     * notes.</p>
+     * name of an existing operative; new operatives of players start without XP, money, and notes.</p>
      *
      * @param operative the operative to save.
      * @param caller    the caller saving the operative.
@@ -40,7 +39,7 @@ public interface OperativeCommand {
     Operative retire(Operative operative, OperativeCaller caller);
 
     /**
-     * Deletes an operative by pseudonymizing it (the personnel file is kept); does nothing if it does not exist.
+     * Deletes an operative by pseudonymizing it (its registrations are kept); does nothing if it does not exist.
      *
      * @param operative the operative to delete.
      * @param caller    the caller deleting the operative; must own it or be privileged.
@@ -51,9 +50,9 @@ public interface OperativeCommand {
     /**
      * Saves an operative of a faction.
      *
-     * <p>New operatives get the faction. Existing ones must exist in the faction and keep their stored faction and
-     * namespace. Players may only change name, description, cosm, occupation and portrait; privileged callers
-     * everything else.</p>
+     * <p>New operatives get the faction; a new operative of a player belongs to the user profile of the player.
+     * Existing ones must exist in the faction and keep their stored faction and owner. Players may only change name,
+     * description, cosm, occupation and portrait; privileged callers everything else.</p>
      *
      * @param faction   the faction (tenant) slug.
      * @param operative the operative to save.

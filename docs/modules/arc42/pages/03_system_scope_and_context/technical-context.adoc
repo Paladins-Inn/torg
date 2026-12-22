@@ -16,7 +16,8 @@ The DCIS runs at the context path `/` and is multi-tenant by faction ({adr-043})
 | Interface | Path
 
 | UI (anonymous read, SSO for editing) | `/operative/...`
-| REST API (bearer JWT for writes) | `/api/operative/...`, `/api/faction/...`, `/api/factions`, `/api/cosms`
+| REST API (bearer JWT for writes) | `/api/operative/...`, `/api/faction/...`, `/api/user-profile/...`, `/api/factions`,
+  `/api/cosms`
 | Images | `/images/+{id}+` (read, anonymous); upload `/api/images`
 | Swagger UI | `/swagger-ui.html`
 |===

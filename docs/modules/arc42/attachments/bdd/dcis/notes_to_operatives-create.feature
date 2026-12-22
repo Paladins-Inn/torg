@@ -1,15 +1,16 @@
 Feature: Creating a note to operatives
   As an orga or admin
-  I want to publish a public campaign rumour
-  So that readers can investigate informal hooks in the world's history
+  I want to publish a note to operatives
+  So that handlers and commanders can investigate informal hooks in the world's history
 
-  Scenario: Creating a public note successfully
+  Scenario: Creating a note successfully
     Given a user is logged in
     And the user is an orga or admin
     And the note has a valid title and rumour content
     When the user creates the note without selecting an individual operative
-    Then the note is saved as a public campaign document
-    And anonymous users and logged-in users of every role can read it
+    Then the note is saved with its publish date and an internal note
+    And it is visible to orga, judge, and admin users at once
+    And it is visible to handlers and commanders of its factions only from the publish date
     And the note is not addressed to a specific operative
 
   Scenario: Creating a note without permission
@@ -44,7 +45,7 @@ Feature: Creating a note to operatives
       | alpha   |
       | bravo   |
     Then the note is saved with exactly those faction assignments
-    And the note is public regardless of the reader's faction
+    And the note is visible from the publish date only to handlers with an active operative of those factions and to commanders
 
     Examples:
       | role  |

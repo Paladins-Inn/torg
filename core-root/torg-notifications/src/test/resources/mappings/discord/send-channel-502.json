@@ -1,0 +1,4 @@
+{
+  "request": { "method": "POST", "url": "/api/v10/channels/300000000000000007/messages" },
+  "response": { "status": 502, "headers": { "Content-Type": "text/plain" }, "body": "Bad gateway" }
+}

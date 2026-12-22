@@ -21,3 +21,10 @@ Feature: Viewing a debrief
     Given a user is logged in
     When the user opens a debrief that does not exist
     Then the user receives a not-found message
+
+  Scenario: Viewing a deleted debrief as a commander
+    Given a user is logged in as a commander
+    And the user is not an orga, judge, or admin
+    And the debrief is deleted
+    When the user opens the debrief detail page
+    Then the user receives a not-found message and no debrief data is shown

@@ -11,6 +11,7 @@ import de.paladinsinn.torg.dcis.application.port.in.OperativeFilter;
 import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -26,17 +27,23 @@ public interface OperativePersistencePort {
     Optional<Operative> findById(UUID id);
 
     /**
-     * @param nameSpace the namespace of the operatives.
-     * @return all operatives of the namespace.
+     * @param ids the ids of the operatives.
+     * @return the operatives with these ids, retired ones included, in no particular order.
      */
-    List<Operative> findByNameSpace(String nameSpace);
+    List<Operative> findByIds(Collection<UUID> ids);
 
     /**
-     * @param nameSpace the namespace of the operatives.
-     * @param request   the requested page.
-     * @return a page of operatives of the namespace.
+     * @param owner the id of the user profile that owns the operatives.
+     * @return all operatives of the owner.
      */
-    Page<Operative> findByNameSpace(String nameSpace, PageRequest request);
+    List<Operative> findByOwner(UUID owner);
+
+    /**
+     * @param owner   the id of the user profile that owns the operatives.
+     * @param request   the requested page.
+     * @return a page of operatives of the owner.
+     */
+    Page<Operative> findByOwner(UUID owner, PageRequest request);
 
     /**
      * @param request the requested page.

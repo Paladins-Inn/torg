@@ -7,15 +7,12 @@ package de.paladinsinn.torg.dcis.data.model;
 
 import jakarta.persistence.*;
 import lombok.*;
-import org.hibernate.annotations.Fetch;
-import org.hibernate.annotations.FetchMode;
+import org.hibernate.annotations.Formula;
 import org.hibernate.annotations.SQLRestriction;
 
-import java.time.OffsetDateTime;
-import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * JPA entity of an operative (Storm Knight); mapped to the domain model by the persistence adapter.
@@ -23,7 +20,7 @@ import java.util.Set;
 @Entity
 @Table(
         name = "dcis_operative",
-        uniqueConstraints = @UniqueConstraint(name = "dcis_operative_namespace_name_uk", columnNames = {"namespace", "name"}),
+        uniqueConstraints = @UniqueConstraint(name = "dcis_operative_owner_name_uk", columnNames = {"owner_profile_id", "name"}),
         indexes = @Index(name = "dcis_operative_faction_idx", columnList = "faction_slug")
 )
 @Access(AccessType.FIELD)
@@ -33,9 +30,15 @@ import java.util.Set;
 @EqualsAndHashCode(callSuper = true, onlyExplicitlyIncluded = true)
 @ToString(callSuper = true, onlyExplicitlyIncluded = true)
 public class Operative extends DcisEntity {
-    @Column(name = "namespace", length = 100, nullable = false)
+    /** The id of the user profile that owns the operative; {@code null} for the organisation (ADR-041, ADR-056). */
+    @Column(name = "owner_profile_id")
     @ToString.Include
-    private String nameSpace;
+    private UUID owner;
+
+    /** The name of the owning user profile, if it is active; read-only and never stored (ADR-056). */
+    @Formula("(SELECT p.name FROM dcis_user_profile p WHERE p.id = owner_profile_id AND p.deleted IS NULL)")
+    @Setter(AccessLevel.NONE)
+    private String ownerName;
 
     @Column(name = "name", length = 100, nullable = false)
     @ToString.Include
@@ -65,21 +68,6 @@ public class Operative extends DcisEntity {
     @Column(name = "notes", length = 5000)
     private String notes;
 
-    @ElementCollection(fetch = FetchType.EAGER)
-    @CollectionTable(name = "dcis_operative_history", joinColumns = @JoinColumn(name = "operative_id"))
-    @OrderBy("missionDate ASC")
-    private List<OperativeHistoryEntry> history = new ArrayList<>();
-
-    /**
-     * The reports of the personnel file, the sibling of {@link #history}. Loaded with a select of its own: Hibernate
-     * can not join two eager lists (bags) in one query.
-     */
-    @ElementCollection(fetch = FetchType.EAGER)
-    @Fetch(FetchMode.SELECT)
-    @CollectionTable(name = "dcis_operative_report", joinColumns = @JoinColumn(name = "operative_id"))
-    @OrderBy("reportDate ASC")
-    private List<OperativeReportEntry> reports = new ArrayList<>();
-
     /**
      * The history (audit log) of the operative (ADR-053). Read-only and never loaded with the operative: pages read
      * the history in a query of their own, and the history service writes the entries.
@@ -89,9 +77,4 @@ public class Operative extends DcisEntity {
     @SQLRestriction("owner_type = 'OPERATIVE'")
     private Set<HistoryEntry> historyEntries = new HashSet<>();
 
-    @Override
-    protected void touched(final OffsetDateTime now) {
-        history.forEach(entry -> entry.touch(now));
-        reports.forEach(entry -> entry.touch(now));
-    }
 }

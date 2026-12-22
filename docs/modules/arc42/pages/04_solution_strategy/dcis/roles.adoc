@@ -47,9 +47,24 @@ Orga users and admins privately review faction outcomes, then publish history te
 They may use independent judgement instead of relying on reported outcomes.
 NTO associations remain secret, and only in-scope faction outcomes may inform the rating.
 
-Notes to operatives are public campaign rumour documents, modelled on aviation notices to airmen.
-They are not private notes or messages directed to a specific operative.
-Only orga users and admins may change them.
+Notes to operatives are campaign rumour documents, modelled on aviation notices to airmen.
+They are neither public nor anonymous, and they are not private messages directed to a specific operative.
+Nobody registers for a note to operatives.
+Operatives respond through reports that refer to the note.
+`ORGA`, `JUDGE`, and `ADMIN` always see notes, including their internal notes and before the publish date.
+From the publish date, signed-in handlers with an active operative of one of the factions of the note see it.
+Signed-in commanders see it as well.
+Only orga users and admins change notes and assign their factions.
+
+Only orga users and admins create missions.
+Orga users, judges, and admins read, change, delete, and restore missions and assign factions to them.
+Every mission has at least one faction.
+Only orga users, judges, and admins see unpublished missions.
+
+Commanders list and restore their own deleted briefings and reports, and the deleted debriefs of their briefings, in a narrow list.
+The list shows the name or mission, date, location, status, and the deleted marker, and no team, debrief text, or note to operatives details.
+The detail page of a deleted entry stays with orga users, judges, and admins.
+Handlers and anonymous users see no deleted entries ({adr-007}).
 
 .Public Campaign Use Cases for Anonymous and All Logged-In Users
 [cols="<.<8h,<.<12a",frame="topbot",grid="rows"]
@@ -57,13 +72,9 @@ Only orga users and admins may change them.
 | Use Case | Features
 
 a|
-* Read public campaign rumours as notes to operatives
-* Browse notes as a list or tiles
 * View the shared world history timeline
 * Browse and view active decision points with faction experience points
 |
-* xref:attachment$bdd/dcis/notes_to_operatives-list.feature[List Notes to Operatives and View Tiles]
-* xref:attachment$bdd/dcis/notes_to_operatives-view.feature[View a Note to Operatives]
 * xref:attachment$bdd/dcis/campaign-view.feature[View the Campaign Timeline]
 * xref:attachment$bdd/dcis/decision-point-list.feature[List Decision Points and View Tiles]
 * xref:attachment$bdd/dcis/decision-point-view.feature[View a Decision Point]
@@ -108,9 +119,16 @@ a|
 * xref:attachment$bdd/dcis/user-profile-list.feature[List User Profiles and View Tiles]
 
 a|
-* View public mission information
+* View published missions
 |
 * xref:attachment$bdd/dcis/mission-view.feature[View Mission]
+
+a|
+* Read the notes to operatives of the factions of an active own operative from their publish date
+* Browse these notes as a list or tiles
+|
+* xref:attachment$bdd/dcis/notes_to_operatives-list.feature[List Notes to Operatives and View Tiles]
+* xref:attachment$bdd/dcis/notes_to_operatives-view.feature[View a Note to Operatives]
 
 a|
 * Register own operative for a briefing
@@ -140,7 +158,7 @@ a|
 * xref:attachment$bdd/dcis/faction-transfer-operative.feature[Transfer between Factions]
 
 a|
-* Register own operative for a briefing, note, or report
+* Register own operative for a briefing or report
 * Await commander approval when factions differ
 |
 * xref:attachment$bdd/dcis/faction-participation.feature[Register for Faction Activities]
@@ -189,7 +207,7 @@ a|
 * Register own operative with a faction
 * Unregister own operative from its faction
 * Transfer own operative to another faction
-* Register own operative for a briefing, note, or report
+* Register own operative for a briefing or report
 |
 * xref:attachment$bdd/dcis/faction-register-operative.feature[Register with a Faction]
 * xref:attachment$bdd/dcis/faction-unregister-operative.feature[Unregister from a Faction]
@@ -225,10 +243,28 @@ a|
 * xref:attachment$bdd/dcis/user-profile-undelete.feature[Restore User Profile]
 
 a|
-* Browse mission lists or tiles and view public mission details
+* Browse published missions as a list or tiles and view their details
 |
 * xref:attachment$bdd/dcis/mission-list.feature[List Missions and View Tiles]
 * xref:attachment$bdd/dcis/mission-view.feature[View Mission]
+
+a|
+* Read notes to operatives from their publish date
+* Browse notes as a list or tiles
+|
+* xref:attachment$bdd/dcis/notes_to_operatives-list.feature[List Notes to Operatives and View Tiles]
+* xref:attachment$bdd/dcis/notes_to_operatives-view.feature[View a Note to Operatives]
+
+a|
+* List own deleted briefings and reports, and the deleted debriefs of own briefings, in a narrow view
+* Restore these deleted entries
+|
+* xref:attachment$bdd/dcis/briefing-list.feature[List Deleted Briefings]
+* xref:attachment$bdd/dcis/briefing-undelete.feature[Restore Briefing]
+* xref:attachment$bdd/dcis/report-list.feature[List Deleted Reports]
+* xref:attachment$bdd/dcis/report-undelete.feature[Restore Report]
+* xref:attachment$bdd/dcis/debrief-list.feature[List Deleted Debriefs]
+* xref:attachment$bdd/dcis/debrief-undelete.feature[Restore Debrief]
 
 a|
 * Manage mission briefings
@@ -289,7 +325,7 @@ a|
 * xref:attachment$bdd/dcis/faction-debrief-inheritance.feature[Inherit the Briefing Faction]
 
 a|
-* Approve cross-faction participation in a briefing, note, or report
+* Approve cross-faction participation in a briefing or report
 * Reapprove briefing registrations after operative membership changes
 |
 * xref:attachment$bdd/dcis/faction-participation-approval.feature[Approve Cross-Faction Participation]
@@ -326,7 +362,7 @@ a|
 * xref:attachment$bdd/dcis/mission-list.feature[List Missions and View Tiles]
 
 a|
-* Manage public notes to operatives
+* Manage notes to operatives
 |
 * xref:attachment$bdd/dcis/notes_to_operatives-create.feature[Create a Note to Operatives]
 * xref:attachment$bdd/dcis/notes_to_operatives-view.feature[View a Note to Operatives]
@@ -434,14 +470,21 @@ a|
 * xref:attachment$bdd/dcis/arbitration-assignement.feature[Assign a Judge to an Arbitration]
 
 a|
-* Manage official missions
+* View, edit, delete, and restore official missions, including unpublished ones
+* Assign missions to one or more factions, but not create missions
 |
-* xref:attachment$bdd/dcis/mission-create.feature[Create Mission]
 * xref:attachment$bdd/dcis/mission-view.feature[View Mission]
 * xref:attachment$bdd/dcis/mission-edit.feature[Edit Mission]
 * xref:attachment$bdd/dcis/mission-delete.feature[Delete Mission]
 * xref:attachment$bdd/dcis/mission-undelete.feature[Restore Mission]
 * xref:attachment$bdd/dcis/mission-list.feature[List Missions and View Tiles]
+* xref:attachment$bdd/dcis/faction-assign-mission.feature[Assign Missions to Factions]
+
+a|
+* Read all notes to operatives, including internal notes and notes before their publish date
+|
+* xref:attachment$bdd/dcis/notes_to_operatives-list.feature[List Notes to Operatives and View Tiles]
+* xref:attachment$bdd/dcis/notes_to_operatives-view.feature[View a Note to Operatives]
 
 a|
 * Manage briefings and view the briefing calendar
@@ -532,7 +575,7 @@ a|
 * xref:attachment$bdd/dcis/operative-undelete.feature[Restore Operative]
 
 a|
-* Manage public notes to operatives
+* Manage notes to operatives
 |
 * xref:attachment$bdd/dcis/notes_to_operatives-create.feature[Create a Note to Operatives]
 * xref:attachment$bdd/dcis/notes_to_operatives-view.feature[View a Note to Operatives]

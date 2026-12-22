@@ -11,8 +11,8 @@ import java.time.OffsetDateTime;
 import java.util.UUID;
 
 /**
- * A single operative. {@code owner} is only present for the owner and privileged users, {@code notes} only for
- * privileged users. Money and faction are never part of the API.
+ * A single operative. {@code owner} and {@code ownerName} are only present for the owner and privileged users,
+ * {@code notes} only for privileged users. Money and faction are never part of the API.
  *
  * @param id          the id.
  * @param name        the name.
@@ -26,7 +26,9 @@ import java.util.UUID;
  * @param hired       when the operative was created.
  * @param modified    when the operative was last modified.
  * @param retiredAt   when the operative was retired, if so.
- * @param owner       the player owning the operative; only for the owner and privileged users.
+ * @param owner       the id of the user profile owning the operative; only for the owner and privileged users, and
+ *                    absent for an operative of the organisation.
+ * @param ownerName   the name of the user profile owning the operative; only for the owner and privileged users.
  * @param notes       the internal notes; only for privileged users.
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -43,7 +45,8 @@ public record OperativeDetailDto(
         OffsetDateTime hired,
         OffsetDateTime modified,
         OffsetDateTime retiredAt,
-        String owner,
+        UUID owner,
+        String ownerName,
         String notes
 ) {
 }

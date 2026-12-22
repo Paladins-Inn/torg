@@ -65,6 +65,7 @@ We adopt a **hybrid model** using Keycloak + Spring Security:
 - An entry with a `deleted` timestamp is a deleted entry. Lists, details, counts, and the history of every system hide deleted entries, for every caller.
 - A request MAY ask for deleted entries explicitly with the query parameter `includeDeleted=true` (UI: the checkbox of the filter). Only callers with the role `ADMIN`, `JUDGE`, or `ORGA` get them. Any other caller who sends `includeDeleted=true` gets 403; the UI does not offer the option.
 - A rule that differs from this rule, for example a deleted entry that stays readable for everyone, MUST name {adr-007} in its own ADR as an exception and give the reason.
+- The exceptions are: retired operatives stay readable for everyone ({adr-041}), and a commander lists the own deleted briefings, reports, and debriefs of DCIS ({adr-033}).
 
 == Consequences
 - **Lifecycle management:** We must create/update/delete Keycloak resources in sync with domain objects and store their resource IDs.
@@ -126,6 +127,9 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-21
+| The exceptions to the rule for deleted entries are listed: retired operatives ({adr-041}) and the deleted briefings,
+reports, and debriefs that a commander lists ({adr-033}).
 | 2026-12-21
 | Rule for deleted entries added (decision 6): hidden by default, shown on request to `ADMIN`, `JUDGE`, and `ORGA` only.
 | 2025-10-03

@@ -209,13 +209,14 @@ jobs:
         run_updater
         FIRST=$(applied)
         echo "changesets applied by the first run: ${FIRST}"
-        # baseline, torg-images, version tag of dcis-data-schema, version tag of dcis-data-open (ADR-047)
-        test "${FIRST}" = "4"
+        # schema: baseline, torg-images, 2026-12-21-001 to -007, version tag of dcis-data-schema (10);
+        # open data: 2026-12-21-001-migrate, 2026-12-21-002-migrate, version tag of dcis-data-open (3) (ADR-047)
+        test "${FIRST}" = "13"
         test "$(psql -At -c "SELECT to_regclass('dcis.dcis_operative') IS NOT NULL")" = "t"
-        test "$(psql -At -c "SELECT to_regclass('dcis.dcis_operative_history') IS NOT NULL")" = "t"
+        test "$(psql -At -c "SELECT to_regclass('dcis.dcis_mission') IS NOT NULL")" = "t"
         test "$(psql -At -c "SELECT to_regclass('dcis.torg_image') IS NOT NULL")" = "t"
         test "$(psql -At -c "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public'")" = "0"
-        # DCIS has no open data yet (ADR-047).
+        # The open data holds factions, but no operatives (ADR-047).
         test "$(psql -At -c "SELECT count(*) FROM dcis.dcis_operative")" = "0"
         # The version tags of dcis-data-schema and dcis-data-open (ADR-047).
         test "$(psql -At -c "SELECT count(*) FROM dcis.databasechangelog WHERE tag LIKE 'dcis-data-%'")" = "2"

@@ -76,10 +76,14 @@ different factions must be separated, but a single user may act in several facti
   * Creating a faction with a reserved slug answers 400 with the violation code `violation.reserved`.
   * The rule applies to every data object with a slug. Its reserved slugs are the action paths of its pages.
 . **Data separation** by the column `faction_slug`. Every use-case port takes the tenant explicitly; every query is
-  scoped to it. The application service resolves the tenant from the request (list, creation) or from the stored
+  scoped to it. Missions and notes to operatives are assigned to a set of factions and belong to each of them. A
+  briefing and a report belong to exactly one faction; the faction of a briefing is one of the factions of its
+  mission. A debrief has no faction of its own: it belongs to the faction of its briefing. An operative of another
+  faction may register for a briefing or a report, but only the commander lets it take part, with an explicit
+  approval of the mismatch. The application service resolves the tenant from the request (list, creation) or from the stored
   object (one object). An operative of another faction answers 404 when the request names a different faction, exactly
   like a missing one. The faction is set at creation and is immutable; a transfer workflow is a follow-up.
-. **Roles are global** (PLAYER/GM/JUDGE/ORGA/ADMIN, {adr-007}); the tenant only separates data.
+. **Roles are global** (HANDLER/COMMANDER/ORGA/JUDGE/ADMIN, {adr-007}, {adr-056}); the tenant only separates data.
 . **Authentication per {adr-007}:** the UI uses `oauth2Login` (CSRF on), the API is a stateless OAuth2 resource server
   validating bearer JWTs (`/api/**`, CSRF off, fail-closed with 401 without issuer). Only tokens whose `aud` claim
   contains `SSO_API_AUDIENCE` are accepted, so tokens of the same realm issued for other clients are rejected.
@@ -92,9 +96,9 @@ different factions must be separated, but a single user may act in several facti
 * A faction can be created and retired at run time. The operatives keep the slug in `faction_slug`, and the slug never
   changes, so no migration of operatives is needed. The schema step is an expand step ({adr-004}, {adr-011}).
 * {adr-033} records that the DCIS is tenant-aware; it no longer assumes one tenant.
-* The list of missions and reports of an operative (`GET /api/operative/+{id}+/missions`) is public, like the details of
-  the operative. This includes the `report` text of each entry, which handlers write for the whole campaign. The list
-  never shows `payment`.
+* The briefings and reports of an operative belong to their own factions, which may differ from the faction of the
+  operative. A caller sees only those that the caller may see; they are not public like the details of the
+  operative.
 * A UUID is enough to reach an object of any faction, because the URL no longer carries the tenant. Reading is
   public anyway, and writes check the roles. A request that names a faction (`faction` parameter) still cannot cross
   into another faction.
@@ -113,6 +117,13 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-21
+| The global roles carry the names of the roles page: `HANDLER` and `COMMANDER` replace `PLAYER` and `GM`.
+| 2026-12-21
+| Missions and notes to operatives belong to sets of factions, briefings and reports to exactly one faction, and a
+debrief to the faction of its briefing. Operatives of another faction take part only with the approval of the
+commander. The public list of missions and reports of an operative is replaced by the briefings and reports that the
+caller may see.
 | 2026-12-21
 | The slug `new` is reserved, because the UI uses it as an action path. Reserved slugs apply to every data object with a slug.
 | 2026-12-21

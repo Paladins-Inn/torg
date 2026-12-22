@@ -26,6 +26,36 @@ databaseChangeLog:
       file: 2026-12-21-003-expand.yaml
       relativeToChangelogFile: true
   - include:
+      # Cosm of the factions.
+      file: 2026-12-21-004-expand.yaml
+      relativeToChangelogFile: true
+  - include:
+      # Codex ID of the cosm of the factions.
+      file: 2026-12-21-005-expand.yaml
+      relativeToChangelogFile: true
+  - include:
+      # Missions, briefings, debriefs, reports, and notes to operatives; they replace the personnel file.
+      file: 2026-12-21-006-expand.yaml
+      relativeToChangelogFile: true
+  - include:
+      # Contract: the tables of the former personnel file go (ADR-033).
+      file: 2026-12-21-007-contract.yaml
+      relativeToChangelogFile: true
+  - include:
+      # User profiles with their roles and blacklists (ADR-056).
+      file: 2026-12-21-010-expand.yaml
+      relativeToChangelogFile: true
+  - include:
+      # Ownership by user profile (ADR-056): expand, migrate, and contract in one release (single-deployment exception).
+      file: 2026-12-21-011-expand.yaml
+      relativeToChangelogFile: true
+  - include:
+      file: 2026-12-21-012-migrate.yaml
+      relativeToChangelogFile: true
+  - include:
+      file: 2026-12-21-013-contract.yaml
+      relativeToChangelogFile: true
+  - include:
       # Version tag of dcis-data-schema (ADR-047): always the last changeset of the schema master.
       file: dcis-data-version.yaml
       relativeToChangelogFile: true

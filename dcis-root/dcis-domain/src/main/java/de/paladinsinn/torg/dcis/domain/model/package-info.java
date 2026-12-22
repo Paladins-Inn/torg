@@ -5,6 +5,7 @@
 
 /**
  * Framework-free domain model of the Delphi Council Information System (DCIS): the operatives
- * (Storm Knights) of the Torganized Play and their personnel files.
+ * (Storm Knights) of the Torganized Play, the factions (tenants), the missions with their briefings and debriefs, the
+ * reports, the notes to operatives, and the history of all of them.
  */
 package de.paladinsinn.torg.dcis.domain.model;

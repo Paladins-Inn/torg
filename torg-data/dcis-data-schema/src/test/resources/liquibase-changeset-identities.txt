@@ -7,3 +7,11 @@ changelog/dcis-data-version.yaml|dcis-data-version|paladins-inn
 changelog/2026-12-21-001-expand.yaml|2026-12-21-001-expand|paladins-inn
 changelog/2026-12-21-002-expand.yaml|2026-12-21-002-expand|paladins-inn
 changelog/2026-12-21-003-expand.yaml|2026-12-21-003-expand|paladins-inn
+changelog/2026-12-21-004-expand.yaml|2026-12-21-004-expand|paladins-inn
+changelog/2026-12-21-005-expand.yaml|2026-12-21-005-expand|paladins-inn
+changelog/2026-12-21-006-expand.yaml|2026-12-21-006-expand|paladins-inn
+changelog/2026-12-21-007-contract.yaml|2026-12-21-007-contract|paladins-inn
+changelog/2026-12-21-010-expand.yaml|2026-12-21-010-expand|paladins-inn
+changelog/2026-12-21-011-expand.yaml|2026-12-21-011-expand|paladins-inn
+changelog/2026-12-21-012-migrate.yaml|2026-12-21-012-migrate|paladins-inn
+changelog/2026-12-21-013-contract.yaml|2026-12-21-013-contract|paladins-inn

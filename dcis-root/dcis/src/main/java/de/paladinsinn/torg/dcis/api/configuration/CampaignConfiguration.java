@@ -1,0 +1,249 @@
+/*
+ * Copyright (c) 2026 Roland T. Lichti
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+package de.paladinsinn.torg.dcis.api.configuration;
+
+import de.paladinsinn.torg.dcis.application.port.in.BriefingQuery;
+import de.paladinsinn.torg.dcis.application.port.in.ReportQuery;
+import de.paladinsinn.torg.dcis.application.port.out.BriefingPersistencePort;
+import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
+import de.paladinsinn.torg.dcis.application.port.out.DebriefPersistencePort;
+import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
+import de.paladinsinn.torg.dcis.application.port.out.MissionPersistencePort;
+import de.paladinsinn.torg.dcis.application.port.out.NoteToOperativesPersistencePort;
+import de.paladinsinn.torg.dcis.application.port.out.OperativePersistencePort;
+import de.paladinsinn.torg.dcis.application.port.out.ReportPersistencePort;
+import de.paladinsinn.torg.dcis.application.port.out.UserProfilePersistencePort;
+import de.paladinsinn.torg.dcis.application.service.ActivityService;
+import de.paladinsinn.torg.dcis.application.service.BriefingService;
+import de.paladinsinn.torg.dcis.application.service.DebriefService;
+import de.paladinsinn.torg.dcis.application.service.HistoryService;
+import de.paladinsinn.torg.dcis.application.service.MissionService;
+import de.paladinsinn.torg.dcis.application.service.NoteToOperativesService;
+import de.paladinsinn.torg.dcis.application.service.ReportService;
+import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaBriefingPersistenceAdapter;
+import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaDebriefPersistenceAdapter;
+import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaMissionPersistenceAdapter;
+import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaNoteToOperativesPersistenceAdapter;
+import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaReportPersistenceAdapter;
+import de.paladinsinn.torg.dcis.data.mapper.BriefingEntityMapper;
+import de.paladinsinn.torg.dcis.data.mapper.DebriefEntityMapper;
+import de.paladinsinn.torg.dcis.data.mapper.MissionEntityMapper;
+import de.paladinsinn.torg.dcis.data.mapper.NoteToOperativesEntityMapper;
+import de.paladinsinn.torg.dcis.data.mapper.ReportEntityMapper;
+import de.paladinsinn.torg.dcis.data.repository.BriefingRepository;
+import de.paladinsinn.torg.dcis.data.repository.DebriefRepository;
+import de.paladinsinn.torg.dcis.data.repository.MissionRepository;
+import de.paladinsinn.torg.dcis.data.repository.NoteToOperativesRepository;
+import de.paladinsinn.torg.dcis.data.repository.ReportRepository;
+import de.paladinsinn.torg.dcis.domain.model.BriefingPolicy;
+import de.paladinsinn.torg.dcis.domain.model.DebriefPolicy;
+import de.paladinsinn.torg.dcis.domain.model.MissionPolicy;
+import de.paladinsinn.torg.dcis.domain.model.NoteToOperativesPolicy;
+import de.paladinsinn.torg.dcis.domain.model.ReportPolicy;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+import java.time.Clock;
+
+/**
+ * Wires the framework-free DCIS use cases of the campaign objects with their driven adapters (hexagonal architecture,
+ * ADR-005, ADR-033): missions, briefings with the registrations of the operatives, debriefs, reports, and notes to
+ * operatives. Each service is the only implementation of its query and command port, so both ports stay injectable by
+ * type. The clock, the history use cases, and the reference lists come from {@link OperativeConfiguration}.
+ */
+@Configuration(proxyBeanMethods = false)
+public class CampaignConfiguration {
+    /**
+     * Registered as bean so its {@code @Transactional} methods are proxied.
+     *
+     * @param repository the Spring Data repository.
+     * @param mapper     the entity mapper.
+     * @param history    the persistence of the history entries; joins the transaction of a change.
+     * @return the persistence adapter of the missions.
+     */
+    @Bean
+    public JpaMissionPersistenceAdapter missionPersistenceAdapter(
+            final MissionRepository repository, final MissionEntityMapper mapper,
+            final HistoryPersistencePort history) {
+        return new JpaMissionPersistenceAdapter(repository, mapper, history);
+    }
+
+    /**
+     * Registered as bean so its {@code @Transactional} methods are proxied.
+     *
+     * @param repository the Spring Data repository.
+     * @param mapper     the entity mapper.
+     * @param history    the persistence of the history entries; joins the transaction of a change.
+     * @return the persistence adapter of the briefings and their registrations.
+     */
+    @Bean
+    public JpaBriefingPersistenceAdapter briefingPersistenceAdapter(
+            final BriefingRepository repository, final BriefingEntityMapper mapper,
+            final HistoryPersistencePort history) {
+        return new JpaBriefingPersistenceAdapter(repository, mapper, history);
+    }
+
+    /**
+     * Registered as bean so its {@code @Transactional} methods are proxied.
+     *
+     * @param repository the Spring Data repository.
+     * @param mapper     the entity mapper.
+     * @param history    the persistence of the history entries; joins the transaction of a change.
+     * @return the persistence adapter of the debriefs.
+     */
+    @Bean
+    public JpaDebriefPersistenceAdapter debriefPersistenceAdapter(
+            final DebriefRepository repository, final DebriefEntityMapper mapper,
+            final HistoryPersistencePort history) {
+        return new JpaDebriefPersistenceAdapter(repository, mapper, history);
+    }
+
+    /**
+     * Registered as bean so its {@code @Transactional} methods are proxied.
+     *
+     * @param repository the Spring Data repository.
+     * @param mapper     the entity mapper.
+     * @param history    the persistence of the history entries; joins the transaction of a change.
+     * @return the persistence adapter of the reports.
+     */
+    @Bean
+    public JpaReportPersistenceAdapter reportPersistenceAdapter(
+            final ReportRepository repository, final ReportEntityMapper mapper,
+            final HistoryPersistencePort history) {
+        return new JpaReportPersistenceAdapter(repository, mapper, history);
+    }
+
+    /**
+     * Registered as bean so its {@code @Transactional} methods are proxied.
+     *
+     * @param repository the Spring Data repository.
+     * @param mapper     the entity mapper.
+     * @param history    the persistence of the history entries; joins the transaction of a change.
+     * @return the persistence adapter of the notes to operatives.
+     */
+    @Bean
+    public JpaNoteToOperativesPersistenceAdapter noteToOperativesPersistenceAdapter(
+            final NoteToOperativesRepository repository, final NoteToOperativesEntityMapper mapper,
+            final HistoryPersistencePort history) {
+        return new JpaNoteToOperativesPersistenceAdapter(repository, mapper, history);
+    }
+
+    /**
+     * @param persistence the persistence of the missions.
+     * @param catalog     the known factions.
+     * @param history     the history use cases.
+     * @param dcisClock   the clock.
+     * @return the mission use cases ({@code MissionQuery}, {@code MissionCommand}).
+     */
+    @Bean
+    public MissionService missionService(
+            final MissionPersistencePort persistence,
+            final CatalogReferencePort catalog,
+            final HistoryService history,
+            final Clock dcisClock) {
+        return new MissionService(persistence, catalog, new MissionPolicy(), history, dcisClock);
+    }
+
+    /**
+     * @param persistence the persistence of the briefings.
+     * @param missions    the persistence of the missions.
+     * @param operatives  the persistence of the operatives.
+     * @param debriefs    the persistence of the debriefs.
+     * @param catalog     the known factions.
+     * @param history     the history use cases.
+     * @param dcisClock   the clock.
+     * @return the briefing use cases ({@code BriefingQuery}, {@code BriefingCommand}).
+     */
+    @Bean
+    public BriefingService briefingService(
+            final BriefingPersistencePort persistence,
+            final MissionPersistencePort missions,
+            final OperativePersistencePort operatives,
+            final DebriefPersistencePort debriefs,
+            final CatalogReferencePort catalog,
+            final HistoryService history,
+            final Clock dcisClock) {
+        return new BriefingService(persistence, missions, operatives, debriefs, catalog, new BriefingPolicy(), history,
+                dcisClock);
+    }
+
+    /**
+     * @param persistence the persistence of the debriefs.
+     * @param briefings   the persistence of the briefings.
+     * @param operatives  the persistence of the operatives.
+     * @param catalog     the known factions.
+     * @param history     the history use cases.
+     * @param dcisClock   the clock.
+     * @return the debrief use cases ({@code DebriefQuery}, {@code DebriefCommand}).
+     */
+    @Bean
+    public DebriefService debriefService(
+            final DebriefPersistencePort persistence,
+            final BriefingPersistencePort briefings,
+            final OperativePersistencePort operatives,
+            final CatalogReferencePort catalog,
+            final HistoryService history,
+            final Clock dcisClock) {
+        return new DebriefService(persistence, briefings, operatives, catalog, new DebriefPolicy(), history,
+                dcisClock);
+    }
+
+    /**
+     * @param persistence the persistence of the reports.
+     * @param notes       the persistence of the notes to operatives.
+     * @param operatives  the persistence of the operatives.
+     * @param catalog     the known factions.
+     * @param history     the history use cases.
+     * @param dcisClock   the clock.
+     * @return the report use cases ({@code ReportQuery}, {@code ReportCommand}).
+     */
+    @Bean
+    public ReportService reportService(
+            final ReportPersistencePort persistence,
+            final NoteToOperativesPersistencePort notes,
+            final OperativePersistencePort operatives,
+            final CatalogReferencePort catalog,
+            final HistoryService history,
+            final Clock dcisClock) {
+        return new ReportService(persistence, notes, operatives, catalog, new ReportPolicy(), history, dcisClock);
+    }
+
+    /**
+     * @param persistence the persistence of the notes to operatives.
+     * @param reports     the persistence of the reports.
+     * @param operatives  the persistence of the operatives.
+     * @param catalog     the known factions.
+     * @param history     the history use cases.
+     * @param dcisClock   the clock.
+     * @return the use cases of the notes to operatives ({@code NoteToOperativesQuery},
+     *         {@code NoteToOperativesCommand}).
+     */
+    @Bean
+    public NoteToOperativesService noteToOperativesService(
+            final NoteToOperativesPersistencePort persistence,
+            final ReportPersistencePort reports,
+            final OperativePersistencePort operatives,
+            final CatalogReferencePort catalog,
+            final HistoryService history,
+            final Clock dcisClock) {
+        return new NoteToOperativesService(persistence, reports, operatives, catalog, new NoteToOperativesPolicy(),
+                history, dcisClock);
+    }
+
+    /**
+     * @param briefings the briefing use cases.
+     * @param reports   the report use cases.
+     * @param missions  the persistence of the missions.
+     * @param profiles  the persistence of the user profiles, for the name of a commander.
+     * @return the common list of the briefings and reports of an operative or a commander ({@code ActivityQuery}).
+     */
+    @Bean
+    public ActivityService activityService(
+            final BriefingQuery briefings, final ReportQuery reports, final MissionPersistencePort missions,
+            final UserProfilePersistencePort profiles) {
+        return new ActivityService(briefings, reports, missions, profiles);
+    }
+}

@@ -1,0 +1,8 @@
+{
+  "request": {
+    "method": "POST",
+    "url": "/api/v10/users/@me/channels",
+    "bodyPatterns": [ { "equalToJson": { "recipient_id": "100000000000000007" } } ]
+  },
+  "response": { "status": 400, "headers": { "Content-Type": "application/json" }, "bodyFileName": "discord/error-50035.json" }
+}

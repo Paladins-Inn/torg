@@ -17,6 +17,7 @@ import de.paladinsinn.torg.dcis.application.port.in.HistoryOwner;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidFactionException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
+import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
 import de.paladinsinn.torg.dcis.application.port.out.FactionPersistencePort;
 import de.paladinsinn.torg.dcis.domain.model.Faction;
 import de.paladinsinn.torg.dcis.domain.model.FactionNamingPolicy;
@@ -43,22 +44,26 @@ import java.util.UUID;
 public final class FactionService implements FactionQuery, FactionCommand {
     private final FactionPersistencePort persistence;
     private final FactionNamingPolicy policy;
+    private final CatalogReferencePort catalog;
     private final HistoryService history;
     private final Clock clock;
 
     /**
      * @param persistence the persistence of the factions.
-     * @param policy      the rules for slug, name, and description.
+     * @param policy      the rules for slug, name, cosm, and description.
+     * @param catalog     the known cosms.
      * @param history     the history of the factions (ADR-053).
      * @param clock       the clock for creation, change, and deletion times.
      */
     public FactionService(
             final FactionPersistencePort persistence,
             final FactionNamingPolicy policy,
+            final CatalogReferencePort catalog,
             final HistoryService history,
             final Clock clock) {
         this.persistence = Objects.requireNonNull(persistence, "persistence");
         this.policy = Objects.requireNonNull(policy, "policy");
+        this.catalog = Objects.requireNonNull(catalog, "catalog");
         this.history = Objects.requireNonNull(history, "history");
         this.clock = Objects.requireNonNull(clock, "clock");
     }
@@ -90,8 +95,12 @@ public final class FactionService implements FactionQuery, FactionCommand {
         log.debug("Creating faction. slug={}, caller={}", faction.getSlug(), caller.name());
         authorize(faction.getId(), caller);
 
-        // Only slug, name, and description come from the request; id and timestamps are new.
-        Faction toSave = Faction.newFor(faction.getSlug(), faction.getName(), faction.getDescription(), clock);
+        // Only slug, name, description, cosm, and system name come from the request; id and timestamps are new. A
+        // missing cosm is the default cosm, and the Codex ID always follows from the slug of the cosm.
+        String cosm = faction.getCosm() == null || faction.getCosm().isBlank() ? Faction.DEFAULT_COSM
+                : faction.getCosm();
+        Faction toSave = Faction.newFor(faction.getSlug(), faction.getName(), faction.getDescription(), cosm,
+                catalog.cosmId(cosm).orElse(null), faction.getSystemName(), clock);
         validate(toSave, historyEntry);
         if (persistence.slugExists(toSave.getSlug())) {
             log.info("Faction not created: slug taken. slug={}, caller={}", toSave.getSlug(), caller.name());
@@ -106,27 +115,30 @@ public final class FactionService implements FactionQuery, FactionCommand {
 
     @Override
     public Faction update(
-            final UUID id, final String name, final String description, final String historyEntry,
+            final UUID id, final String name, final String description, final String systemName,
+            final String historyEntry,
             final OperativeCaller caller) {
         log.debug("Changing faction. id={}, caller={}", id, caller.name());
         authorize(id, caller);
-        return change(requireById(id), name, description, historyEntry, caller);
+        return change(requireById(id), name, description, systemName, historyEntry, caller);
     }
 
     @Override
     public Faction updateBySlug(
-            final String slug, final String name, final String description, final String historyEntry,
+            final String slug, final String name, final String description, final String systemName,
+            final String historyEntry,
             final OperativeCaller caller) {
         log.debug("Changing faction. slug={}, caller={}", slug, caller.name());
         authorize(null, caller);
-        return change(requireBySlug(slug), name, description, historyEntry, caller);
+        return change(requireBySlug(slug), name, description, systemName, historyEntry, caller);
     }
 
     private Faction change(
-            final Faction stored, final String name, final String description, final String historyEntry,
+            final Faction stored, final String name, final String description, final String systemName,
+            final String historyEntry,
             final OperativeCaller caller) {
-        // The slug never changes: only name and description are taken from the request (ADR-043).
-        Faction toSave = stored.withDetails(name, description, clock);
+        // The slug never changes: only name, description, and system name are taken from the request; the cosm stays too (ADR-043).
+        Faction toSave = stored.withDetails(name, description, systemName, clock);
         validate(toSave, historyEntry);
 
         Faction result = persistence.save(toSave,
@@ -163,6 +175,9 @@ public final class FactionService implements FactionQuery, FactionCommand {
 
     private void validate(final Faction faction, final String historyEntry) {
         List<Violation> violations = new ArrayList<>(policy.violationsOf(faction));
+        if (faction.getCosmId() == null) {
+            violations.add(Violation.of("cosm", Violation.UNKNOWN_COSM, faction.getCosm()));
+        }
         violations.addAll(history.violationsOf("historyEntry", historyEntry));
         if (!violations.isEmpty()) {
             log.info("Faction not saved: data is invalid. slug={}, errors={}", faction.getSlug(), violations);

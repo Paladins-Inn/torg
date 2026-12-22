@@ -65,13 +65,15 @@ public interface FactionApiMapper {
      * The fields of a new faction; id and times are set by the use case.
      *
      * @param dto the submitted fields.
-     * @return the faction with slug, name, and description.
+     * @return the faction with slug, name, description, cosm, and system name.
      */
     default Faction toFaction(final FactionWriteDto dto) {
         return Faction.builder()
                 .slug(dto.slug())
                 .name(dto.name())
                 .description(dto.description())
+                .cosm(dto.cosm())
+                .systemName(dto.systemName())
                 .build();
     }
 

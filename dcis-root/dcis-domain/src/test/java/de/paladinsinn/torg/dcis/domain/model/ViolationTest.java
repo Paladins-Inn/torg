@@ -30,6 +30,22 @@ class ViolationTest {
     }
 
     @Test
+    void messagesOfTheMissionBriefingAndDebriefRulesAreEnglishTexts() {
+        assertThat(Violation.of("period", Violation.PERIOD).message()).contains("period").contains("P3M");
+        assertThat(Violation.of("driveThruUrl", Violation.URL).message()).contains("driveThruUrl").contains("https");
+        assertThat(Violation.of("mission", Violation.UNKNOWN_MISSION).message()).contains("mission");
+        assertThat(Violation.of("faction", Violation.MISSION_WITHOUT_FACTION).message()).contains("orga or admin");
+        assertThat(Violation.of("faction", Violation.FACTION_NOT_IN_MISSION).message()).contains("not assigned");
+        assertThat(Violation.of("operative", Violation.FACTION_MISMATCH, "syn-other", "syn-faction").message())
+                .contains("syn-other").contains("syn-faction").contains("approve");
+        assertThat(Violation.of("operative", Violation.REGISTRATION_BLOCKED).message()).contains("declined");
+        assertThat(Violation.of("operative", Violation.RETIRED).message()).contains("retired");
+        assertThat(Violation.of("team", Violation.NOT_A_PARTICIPANT).message()).contains("takes no part");
+        assertThat(Violation.of("note", Violation.UNKNOWN_NOTE).message()).contains("note to operatives");
+        assertThat(Violation.of("faction", Violation.FACTION_NOT_IN_NOTE).message()).contains("not assigned");
+    }
+
+    @Test
     void argumentsAreCopiedAndNullBecomesEmpty() {
         List<Object> args = new ArrayList<>(List.of(1));
         Violation violation = new Violation("f", "c", args);

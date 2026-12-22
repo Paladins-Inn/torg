@@ -52,3 +52,5 @@
 :adr-052: xref:arc42:page$09_architecture_decisions/052_combined-application-container.adoc[&uparrow;ADR-052]
 :adr-053: xref:arc42:page$09_architecture_decisions/053_history-of-dcis-data-objects.adoc[&uparrow;ADR-053]
 :adr-054: xref:arc42:page$09_architecture_decisions/054_shared-file-based-articles.adoc[&uparrow;ADR-054]
+:adr-055: xref:arc42:page$09_architecture_decisions/055_notification-delivery-by-email-and-discord.adoc[&uparrow;ADR-055]
+:adr-056: xref:arc42:page$09_architecture_decisions/056_dcis-user-profiles-and-role-synchronisation.adoc[&uparrow;ADR-056]

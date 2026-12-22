@@ -22,14 +22,16 @@ class HistoryEntryTest {
     @Test
     void newEntriesAreImmutableAndPublicByDefault() {
         UUID owner = UUID.randomUUID();
+        UUID creator = UUID.randomUUID();
 
-        HistoryEntry entry = HistoryEntry.of(HistoryOwnerType.OPERATIVE, owner, "tester42", HistoryType.PRIVATE,
+        HistoryEntry entry = HistoryEntry.of(HistoryOwnerType.OPERATIVE, owner, creator, HistoryType.PRIVATE,
                 "Synthetic note", CLOCK);
 
         assertThat(entry.getId()).isNotNull();
         assertThat(entry.getOwnerType()).isEqualTo(HistoryOwnerType.OPERATIVE);
         assertThat(entry.getOwnerId()).isEqualTo(owner);
-        assertThat(entry.getCreator()).isEqualTo("tester42");
+        assertThat(entry.getCreator()).isEqualTo(creator);
+        assertThat(entry.getCreatorName()).isNull();
         assertThat(entry.getType()).isEqualTo(HistoryType.PRIVATE);
         assertThat(entry.getData()).isEqualTo("Synthetic note");
         assertThat(entry.getCreated()).isEqualTo(OffsetDateTime.now(CLOCK));
@@ -64,5 +66,19 @@ class HistoryEntryTest {
         assertThat(HistoryOwnerType.values()).hasSize(14);
         assertThat(HistoryOwnerType.OPERATIVE.getSlug()).isEqualTo("operative");
         assertThat(HistoryOwnerType.NOTE_TO_OPERATIVE.getSlug()).isEqualTo("note-to-operative");
+    }
+
+    @Test
+    void aReaderWhoMayNotSeeTheCreatorGetsTheEntryWithoutIt() {
+        HistoryEntry entry = HistoryEntry.of(HistoryOwnerType.REPORT, UUID.randomUUID(), UUID.randomUUID(),
+                HistoryType.PUBLIC, "Synthetic note", CLOCK).toBuilder().creatorName("Synthetic Creator").build();
+
+        HistoryEntry hidden = entry.withoutCreator();
+
+        assertThat(hidden.getCreator()).isNull();
+        assertThat(hidden.getCreatorName()).isNull();
+        assertThat(hidden.getData()).isEqualTo("Synthetic note");
+        assertThat(hidden).isEqualTo(entry);
+        assertThat(entry.getCreatorName()).isEqualTo("Synthetic Creator");
     }
 }

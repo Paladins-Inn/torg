@@ -1,0 +1,520 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Authoritative OpenAPI contract of the DCIS user profile resource (ADR-006, ADR-007, ADR-008, ADR-053, ADR-056).
+openapi: 3.0.3
+info:
+  title: DCIS User Profiles API
+  version: 1.0.0
+  description: >-
+    The user profiles of the Delphi Council Information System (ADR-056). A user profile is the account of a user. The
+    OpenID Connect login of the web UI and the first request with a bearer token create it; there is no endpoint that
+    creates a profile. A bearer token synchronizes the profile like a login of the web UI, but writes no role to the
+    identity provider. Profiles are global:
+    they belong to no faction, so no endpoint takes the parameter faction. The pair of issuer and subject of the token
+    decides who owns a profile, never the user name. An active, publicly visible profile is visible to everyone,
+    anonymous callers included. The owner, JUDGE, and ADMIN see and manage every profile, deactivated ones included;
+    ORGA has no rights on the profiles of other users. Only ADMIN changes roles; JUDGE and ADMIN reload them from the
+    identity provider. Reading is public; every other request needs a bearer token of the realm (JWT, stateless).
+    Bodies use the versioned media type application/vnd.1.3.6.1.4.1.33132.1.v1+json (IANA PEN 33132), and errors are
+    RFC 9457 problem details (application/problem+json). Error texts are translated according to the Accept-Language
+    header; role names and violation codes are language neutral.
+servers:
+  - url: /
+paths:
+  /api/user-profile:
+    get:
+      operationId: listUserProfiles
+      tags: [user-profiles]
+      summary: >-
+        Lists the user profiles that the caller may see, ordered by name. Public. Anonymous callers see the active,
+        publicly visible profiles; signed-in users see their own active profile as well; JUDGE and ADMIN see every
+        active profile.
+      parameters:
+        - $ref: '#/components/parameters/AcceptLanguage'
+        - name: role
+          in: query
+          required: false
+          description: Only profiles with this role. An unknown role answers 400.
+          schema: {$ref: '#/components/schemas/UserRole'}
+        - name: includeDeleted
+          in: query
+          required: false
+          description: >-
+            Also lists deactivated profiles. Only JUDGE and ADMIN may ask for them; every other caller gets 403. This
+            differs from ADR-007, which also lets ORGA see deleted entries: a deactivated profile is a blocked account
+            (ADR-056).
+          schema: {type: boolean, default: false}
+        - {name: page, in: query, required: false, description: Zero based page., schema: {type: integer, minimum: 0, default: 0}}
+        - {name: size, in: query, required: false, description: 'Page size, at most 100.', schema: {type: integer, minimum: 1, default: 20}}
+      responses:
+        '200':
+          description: One page of user profiles.
+          content:
+            application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+              schema: {$ref: '#/components/schemas/UserProfilePage'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '403': {$ref: '#/components/responses/DeletedForbidden'}
+  /api/user-profile/me:
+    get:
+      operationId: getOwnUserProfile
+      tags: [user-profiles]
+      summary: >-
+        Reads the own profile of the caller, deactivated or not. Needs a bearer token. The request creates the profile
+        if the user has none yet; a user whose profile could not be stored gets 404.
+      parameters:
+        - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: The own profile.
+          content:
+            application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+              schema: {$ref: '#/components/schemas/UserProfileDetail'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /api/user-profile/{id}:
+    get:
+      operationId: getUserProfile
+      tags: [user-profiles]
+      summary: >-
+        Reads a user profile. Public. Email address and Discord ID are present for the owner and ADMIN only, issuer
+        and subject for ADMIN only, and the blacklist for the owner, JUDGE, and ADMIN only.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: The profile.
+          content:
+            application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+              schema: {$ref: '#/components/schemas/UserProfileDetail'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '403': {$ref: '#/components/responses/NotVisible'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    put:
+      operationId: updateUserProfile
+      tags: [user-profiles]
+      summary: >-
+        Changes name, visibility, and blacklist of a profile. The body replaces all three. Identity, email address,
+        Discord ID, and roles never change with it. Needs a bearer token of the owner, a JUDGE, or an ADMIN.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+            schema: {$ref: '#/components/schemas/UserProfileWrite'}
+      responses:
+        '200':
+          description: The changed profile.
+          content:
+            application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+              schema: {$ref: '#/components/schemas/UserProfileDetail'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/ConcurrentChange'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+    delete:
+      operationId: deactivateUserProfile
+      tags: [user-profiles]
+      summary: >-
+        Deactivates a profile (soft delete); its data, roles, and blacklist stay. A profile that does not exist or is
+        deactivated already answers 204 as well, without a change. Needs a bearer token of the owner, a JUDGE, or an
+        ADMIN.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '204':
+          description: The profile is deactivated, or it does not exist.
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /api/user-profile/{id}/restore:
+    post:
+      operationId: restoreUserProfile
+      tags: [user-profiles]
+      summary: >-
+        Activates a deactivated profile again; its data, roles, and blacklist stay. An active profile stays unchanged.
+        Needs a bearer token of the owner, a JUDGE, or an ADMIN.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: The active profile.
+          content:
+            application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+              schema: {$ref: '#/components/schemas/UserProfileDetail'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /api/user-profile/{id}/roles:
+    put:
+      operationId: changeUserProfileRoles
+      tags: [user-profiles]
+      summary: >-
+        Sets the roles of a profile. The identity provider changes first and the profile afterwards. If the identity
+        provider fails, nothing changes, and the request answers 503. A request without a change of the roles answers
+        200 and does not call the identity provider. Needs a bearer token of an ADMIN.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+            schema: {$ref: '#/components/schemas/UserProfileRolesWrite'}
+      responses:
+        '200':
+          description: The profile with its new roles.
+          content:
+            application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+              schema: {$ref: '#/components/schemas/UserProfileDetail'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/ConcurrentChange'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+        '503': {$ref: '#/components/responses/IdentityProviderUnavailable'}
+  /api/user-profile/{id}/roles/reload:
+    post:
+      operationId: reloadUserProfileRoles
+      tags: [user-profiles]
+      summary: >-
+        Reads the roles of the user from the identity provider and stores them in the profile, always with the base
+        role HANDLER. Needs a bearer token of a JUDGE or an ADMIN.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: The profile with the roles of the identity provider.
+          content:
+            application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+              schema: {$ref: '#/components/schemas/UserProfileDetail'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '503': {$ref: '#/components/responses/IdentityProviderUnavailable'}
+  /api/user-profile/{id}/history:
+    get:
+      operationId: listUserProfileHistory
+      tags: [history]
+      summary: >-
+        Lists the history entries of a user profile that the caller may read, newest first (ADR-053). Public for
+        profiles that the caller may see. Everyone who sees the profile reads the public entries; ADMIN, JUDGE, ORGA,
+        the creator of an entry, and the owner of the profile read the private ones. The owner is decided by issuer
+        and subject of the token, never by the user name; ADMIN, JUDGE, and ORGA read the
+        secret ones.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/AcceptLanguage'
+        - name: type
+          in: query
+          required: false
+          description: Only entries of this type.
+          schema: {$ref: '#/components/schemas/HistoryType'}
+        - $ref: '#/components/parameters/IncludeDeletedEntries'
+        - {name: page, in: query, required: false, description: Zero based page., schema: {type: integer, minimum: 0, default: 0}}
+        - {name: size, in: query, required: false, description: 'Page size, at most 100.', schema: {type: integer, minimum: 1, default: 20}}
+      responses:
+        '200':
+          description: One page of history entries.
+          content:
+            application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+              schema: {$ref: '#/components/schemas/HistoryPage'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '403': {$ref: '#/components/responses/NotVisible'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: addUserProfileHistoryEntry
+      tags: [history]
+      summary: >-
+        Adds a manual history entry to a profile that the caller may see; the caller is its creator. JUDGE and ADMIN
+        add every type, ORGA private and secret entries, HANDLER public and private entries; everyone else gets 403.
+        Needs a bearer token.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+            schema: {$ref: '#/components/schemas/HistoryEntryWrite'}
+      responses:
+        '201':
+          description: The entry is stored.
+          content:
+            application/vnd.1.3.6.1.4.1.33132.1.v1+json:
+              schema: {$ref: '#/components/schemas/HistoryEntry'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+components:
+  parameters:
+    AcceptLanguage:
+      name: Accept-Language
+      in: header
+      required: false
+      description: Language of the error texts (en-GB, de, fr, es-ES).
+      schema: {type: string}
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
+    IncludeDeletedEntries:
+      name: includeDeleted
+      in: query
+      required: false
+      description: >-
+        Also lists deleted history entries. Only ADMIN, JUDGE, and ORGA may ask for them; every other caller gets 403
+        (ADR-007).
+      schema: {type: boolean, default: false}
+  responses:
+    BadRequest:
+      description: Malformed input, for example an id that is no UUID, an unknown role, or an illegal page.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    Unauthorized:
+      description: No valid bearer token. No body.
+    Forbidden:
+      description: >-
+        The caller may not do this with the profile: the caller is neither its owner nor a JUDGE or an ADMIN, only an
+        ADMIN changes roles, only a JUDGE or an ADMIN reloads them, or the caller may not add a history entry of this
+        type.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    NotVisible:
+      description: >-
+        The caller may not see the profile: it is not publicly visible or deactivated, and the caller is neither its
+        owner nor a JUDGE or an ADMIN. A request for deleted history entries of a caller who is not ADMIN, JUDGE, or
+        ORGA answers 403 as well.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    DeletedForbidden:
+      description: The request asks for deactivated profiles, and the caller is neither JUDGE nor ADMIN.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    NotFound:
+      description: The profile does not exist.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    ConcurrentChange:
+      description: >-
+        The profile changed since the caller read it: the version of the request is not the stored version. Read the
+        profile again and repeat the change.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    Unprocessable:
+      description: >-
+        The data violates the rules of the profile. Codes: violation.required and violation.length (name or history
+        entry), violation.blacklist-self (the profile blocks itself), violation.unknown-user (the blacklist names a
+        profile that does not exist or that the caller may not see), violation.base-role-required (the roles lack HANDLER), and
+        violation.own-admin-role (an ADMIN removes ADMIN from their own profile).
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    IdentityProviderUnavailable:
+      description: >-
+        The identity provider could not read or change the roles, or no admin client is configured. Nothing has
+        changed.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+  schemas:
+    UserRole:
+      type: string
+      enum: [HANDLER, COMMANDER, ORGA, JUDGE, ADMIN]
+    UserProfileSummary:
+      type: object
+      additionalProperties: false
+      required: [id, name, roles, publiclyVisible, deleted]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        roles:
+          type: array
+          description: The roles in the order HANDLER, COMMANDER, ORGA, JUDGE, ADMIN; always with HANDLER.
+          items: {$ref: '#/components/schemas/UserRole'}
+        publiclyVisible: {type: boolean}
+        deleted: {type: boolean, description: Whether the profile is deactivated.}
+        deletedAt: {type: string, format: date-time, description: When the profile was deactivated. Only present for deactivated profiles.}
+    BlacklistedProfile:
+      type: object
+      additionalProperties: false
+      required: [id]
+      properties:
+        id: {type: string, format: uuid}
+        name:
+          type: string
+          description: >-
+            The name of the blocked profile. Absent if the caller may not see the blocked profile; such entries follow
+            the named ones, ordered by id.
+    UserProfileDetail:
+      type: object
+      additionalProperties: false
+      required: [id, version, name, userName, publiclyVisible, roles, created, modified, deleted]
+      properties:
+        id: {type: string, format: uuid}
+        version:
+          type: integer
+          description: The stored version. A change sends it back, so that a concurrent change answers 409.
+        name: {type: string}
+        userName: {type: string, description: The user name of the login; unique among the user profiles.}
+        publiclyVisible: {type: boolean}
+        roles:
+          type: array
+          description: The roles in the order HANDLER, COMMANDER, ORGA, JUDGE, ADMIN; always with HANDLER.
+          items: {$ref: '#/components/schemas/UserRole'}
+        created: {type: string, format: date-time}
+        modified: {type: string, format: date-time}
+        deleted: {type: boolean, description: Whether the profile is deactivated.}
+        deletedAt: {type: string, format: date-time, description: When the profile was deactivated. Only present for deactivated profiles.}
+        email: {type: string, description: The email address. Only present for the owner and ADMIN.}
+        discordId: {type: string, description: The Discord ID. Only present for the owner and ADMIN.}
+        issuer: {type: string, description: The OpenID Connect issuer of the user. Only present for ADMIN.}
+        subject: {type: string, description: The OpenID Connect subject of the user. Only present for ADMIN.}
+        blacklist:
+          type: array
+          description: >-
+            The profiles that the user does not want to share a gaming session with: first the profiles that the caller
+            may see, ordered by name, then the others without name. Only present for the owner, JUDGE, and ADMIN.
+          items: {$ref: '#/components/schemas/BlacklistedProfile'}
+    UserProfilePage:
+      type: object
+      additionalProperties: false
+      required: [content, page, size, totalElements, totalPages]
+      properties:
+        content:
+          type: array
+          items: {$ref: '#/components/schemas/UserProfileSummary'}
+        page: {type: integer}
+        size: {type: integer}
+        totalElements: {type: integer, format: int64}
+        totalPages: {type: integer}
+    UserProfileWrite:
+      type: object
+      additionalProperties: false
+      required: [name, publiclyVisible]
+      properties:
+        version:
+          type: integer
+          description: >-
+            The version that the caller read. If it is not the stored version, the request answers 409. Absent skips
+            the check.
+        name: {type: string, minLength: 1, maxLength: 100}
+        publiclyVisible: {type: boolean, description: Whether everyone may see the profile.}
+        blacklist:
+          type: array
+          description: >-
+            The ids of the profiles that the user does not want to share a gaming session with. The list replaces the
+            stored blacklist; absent or empty clears it. An id of a profile that the caller may not see counts as
+            unknown (violation.unknown-user), unless the profile is on the stored blacklist already.
+          items: {type: string, format: uuid}
+        historyEntry:
+          type: string
+          maxLength: 5000
+          description: >-
+            Text of the history entry of the change (ADR-053). Absent or blank selects the default text Modified user
+            profile.
+    UserProfileRolesWrite:
+      type: object
+      additionalProperties: false
+      required: [roles]
+      properties:
+        version:
+          type: integer
+          description: >-
+            The version that the caller read. If it is not the stored version, the request answers 409. Absent skips
+            the check.
+        roles:
+          type: array
+          description: The new roles. They MUST contain HANDLER. An unknown role answers 400.
+          items: {$ref: '#/components/schemas/UserRole'}
+        historyEntry:
+          type: string
+          maxLength: 5000
+          description: >-
+            Text of the history entry of the change (ADR-053). Absent or blank selects the default text Changed roles:
+            granted <roles>; revoked <roles>.
+    HistoryType:
+      type: string
+      enum: [public, private, secret]
+    HistoryEntry:
+      type: object
+      additionalProperties: false
+      required: [id, type, data, created, modified]
+      properties:
+        id: {type: string, format: uuid}
+        type: {$ref: '#/components/schemas/HistoryType'}
+        creator:
+          type: string
+          format: uuid
+          description: >-
+            The id of the user profile of the user who wrote the entry. Only present for ADMIN, JUDGE, ORGA, the user
+            who controls the data object, and the creator of the entry, and absent for an entry of the organisation.
+        creatorName:
+          type: string
+          description: The name of the user profile of the creator, with the same visibility as creator.
+        data: {type: string, description: The text of the entry; a default text is always English.}
+        created: {type: string, format: date-time}
+        modified:
+          type: string
+          format: date-time
+          description: Equal to created, unless the pseudonymization of the data object rewrote the entry.
+        deleted: {type: string, format: date-time, description: Only present for deleted entries.}
+    HistoryPage:
+      type: object
+      additionalProperties: false
+      required: [content, page, size, totalElements, totalPages]
+      properties:
+        content:
+          type: array
+          items: {$ref: '#/components/schemas/HistoryEntry'}
+        page: {type: integer}
+        size: {type: integer}
+        totalElements: {type: integer, format: int64}
+        totalPages: {type: integer}
+    HistoryEntryWrite:
+      type: object
+      additionalProperties: false
+      required: [type, data]
+      properties:
+        type: {$ref: '#/components/schemas/HistoryType'}
+        data: {type: string, description: 'The text of the entry, at most 5000 characters.'}
+    Problem:
+      type: object
+      required: [status, title]
+      properties:
+        type: {type: string}
+        title: {type: string}
+        status: {type: integer}
+        detail: {type: string}
+        instance: {type: string}
+        violations:
+          type: array
+          items: {$ref: '#/components/schemas/Violation'}
+    Violation:
+      type: object
+      additionalProperties: false
+      required: [field, code, message]
+      properties:
+        field: {type: string}
+        code: {type: string}
+        message: {type: string}

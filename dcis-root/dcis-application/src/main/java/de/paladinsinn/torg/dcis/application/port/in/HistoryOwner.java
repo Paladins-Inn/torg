@@ -5,9 +5,14 @@
 
 package de.paladinsinn.torg.dcis.application.port.in;
 
+import de.paladinsinn.torg.dcis.domain.model.Briefing;
+import de.paladinsinn.torg.dcis.domain.model.Debrief;
 import de.paladinsinn.torg.dcis.domain.model.Faction;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
+import de.paladinsinn.torg.dcis.domain.model.Mission;
+import de.paladinsinn.torg.dcis.domain.model.NoteToOperatives;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
+import de.paladinsinn.torg.dcis.domain.model.Report;
 
 import java.util.Objects;
 import java.util.UUID;
@@ -17,10 +22,10 @@ import java.util.UUID;
  *
  * @param type       the kind of the data object.
  * @param id         the id of the data object.
- * @param controller the user who controls the data object (for an operative: its namespace); may see its private
- *                   entries. {@code null} if nobody controls it.
+ * @param controller the id of the user profile that controls the data object (for an operative: its owner); may see
+ *                   its private entries. {@code null} if nobody controls it.
  */
-public record HistoryOwner(HistoryOwnerType type, UUID id, String controller) {
+public record HistoryOwner(HistoryOwnerType type, UUID id, UUID controller) {
     /**
      * Validates the owner.
      *
@@ -35,10 +40,10 @@ public record HistoryOwner(HistoryOwnerType type, UUID id, String controller) {
 
     /**
      * @param operative the operative.
-     * @return the operative as owner of its history; the player of its namespace controls it.
+     * @return the operative as owner of its history; the user profile that owns the operative controls it.
      */
     public static HistoryOwner of(final Operative operative) {
-        return new HistoryOwner(HistoryOwnerType.OPERATIVE, operative.getId(), operative.getNameSpace());
+        return new HistoryOwner(HistoryOwnerType.OPERATIVE, operative.getId(), operative.getOwner());
     }
 
     /**
@@ -50,5 +55,52 @@ public record HistoryOwner(HistoryOwnerType type, UUID id, String controller) {
      */
     public static HistoryOwner of(final Faction faction) {
         return new HistoryOwner(HistoryOwnerType.FACTION, faction.getId(), null);
+    }
+
+    /**
+     * Nobody controls a mission: {@code ORGA}, {@code JUDGE}, and {@code ADMIN} manage missions, and they read every
+     * entry anyway (ADR-053).
+     *
+     * @param mission the mission.
+     * @return the mission as owner of its history; nobody controls it.
+     */
+    public static HistoryOwner of(final Mission mission) {
+        return new HistoryOwner(HistoryOwnerType.MISSION, mission.getId(), null);
+    }
+
+    /**
+     * @param briefing the briefing.
+     * @return the briefing as owner of its history; its commander controls it.
+     */
+    public static HistoryOwner of(final Briefing briefing) {
+        return new HistoryOwner(HistoryOwnerType.BRIEFING, briefing.getId(), briefing.getCommander());
+    }
+
+    /**
+     * Nobody controls a note to operatives: {@code ORGA} and {@code ADMIN} change notes, and they read every entry
+     * anyway (ADR-053).
+     *
+     * @param note the note.
+     * @return the note as owner of its history; nobody controls it.
+     */
+    public static HistoryOwner of(final NoteToOperatives note) {
+        return new HistoryOwner(HistoryOwnerType.NOTE_TO_OPERATIVE, note.getId(), null);
+    }
+
+    /**
+     * @param report the report.
+     * @return the report as owner of its history; its commander controls it.
+     */
+    public static HistoryOwner of(final Report report) {
+        return new HistoryOwner(HistoryOwnerType.REPORT, report.getId(), report.getCommander());
+    }
+
+    /**
+     * @param debrief  the debrief.
+     * @param briefing the briefing of the debrief.
+     * @return the debrief as owner of its history; the commander of its briefing controls it.
+     */
+    public static HistoryOwner of(final Debrief debrief, final Briefing briefing) {
+        return new HistoryOwner(HistoryOwnerType.DEBRIEF, debrief.getId(), briefing.getCommander());
     }
 }

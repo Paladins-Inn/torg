@@ -3,6 +3,10 @@ include::partial$config.adoc[]
 
 NOTE: A commander is the person leading missions and doing the debriefings. You may know this person as GM running the game tables.
 
+The role `COMMANDER` (Keycloak group `commander`) creates briefings and hands in reports.
+`BriefingVisibility` and `ReportVisibility` decide what a commander sees and changes.
+The page of a commander lists briefings and reports together, sorted by date, from `ActivityQuery`.
+
 == Features
 
 The xref:05_building_block_view/level3/dcis/user-profile.adoc[user profile] holds commander data and the shared user blacklist.

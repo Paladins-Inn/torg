@@ -29,7 +29,8 @@ public final class HistoryEntrySpecifications {
      * @param ownerType      the kind of the data object.
      * @param ownerId        the id of the data object.
      * @param types          the types whose entries are all returned; may be empty.
-     * @param privateCreator additionally the {@code private} entries of this creator; {@code null} for none.
+     * @param privateCreator additionally the {@code private} entries of this creator (the id of a user profile);
+     *                       {@code null} for none.
      * @param includeDeleted whether deleted entries are returned too.
      * @return the specification; it matches nothing if neither types nor a creator are given.
      */
@@ -37,7 +38,7 @@ public final class HistoryEntrySpecifications {
             final HistoryOwnerType ownerType,
             final UUID ownerId,
             final Set<HistoryType> types,
-            final String privateCreator,
+            final UUID privateCreator,
             final boolean includeDeleted) {
         return (root, query, cb) -> {
             List<Predicate> readable = new ArrayList<>();

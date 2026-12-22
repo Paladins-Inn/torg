@@ -3,6 +3,9 @@ Feature: Editing a user profile
   I want to edit a user profile and its shared blacklist
   So that role-specific data stays current and incompatible users are not scheduled together
 
+  # Planned (to-do 26): the role-specific profile fields are not implemented yet. ADR-056 defines no such fields;
+  # the user profile edits only its name, its visibility, and its blacklist.
+  @planned
   Scenario Outline: Editing a user profile for a role
     Given a user is logged in
     And the user owns the user profile
@@ -19,6 +22,9 @@ Feature: Editing a user profile
       | orga      |
       | admin     |
 
+  # Planned (to-do 26): the role-specific profile fields are not implemented yet. ADR-056 defines no such fields;
+  # the user profile edits only its name, its visibility, and its blacklist.
+  @planned
   Scenario: Editing another user's profile as a judge or admin
     Given a user is logged in
     And the user is a judge or admin
@@ -32,6 +38,9 @@ Feature: Editing a user profile
     When the user attempts to edit the user profile or its blacklist
     Then access is denied and the user profile remains unchanged
 
+  # Planned (to-do 26): the role-specific profile fields are not implemented yet. ADR-056 defines no such fields;
+  # the user profile edits only its name, its visibility, and its blacklist.
+  @planned
   Scenario: Editing fields for a role the profile owner does not have
     Given a user is logged in
     And the user owns the user profile or is a judge or admin
@@ -45,8 +54,9 @@ Feature: Editing a user profile
     And the user owns the user profile or is a judge or admin
     And the saved user profile has changed since the user opened it
     When the user saves their changes
-    Then the user receives a conflict notification showing the intervening changes
-    And no changes are overwritten without the user's confirmation
+    Then the changes are rejected and the user receives a conflict message
+    And the saved user profile remains unchanged
+    And the user opens the user profile again to see the intervening changes before repeating their own
 
   Scenario Outline: Adding a user to the shared blacklist
     Given a user is logged in
@@ -77,8 +87,8 @@ Feature: Editing a user profile
     Given a user is logged in
     And the user owns the user profile
     And the user's roles have changed at the identity provider
-    When the user opens the user profile editor
-    Then the editor shows fields for the user's current roles
+    When the user logs in to the web UI again
+    Then the user profile takes the roles of the identity provider and the base role handler
     And the common data and shared user blacklist remain unchanged
 
   Scenario: Editing a user profile when the system fails

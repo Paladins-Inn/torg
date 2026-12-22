@@ -1,0 +1,38 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Codex ID of the cosm of a faction (ADR-043, ADR-047). The cosm is an entity of the Torg Codex, and DCIS does not
+# maintain it; the faction stores the slug and the ID of the Codex cosm, so that a later asynchronous data link to the
+# Torg Codex finds it. Expand step only (ADR-004, ADR-011): the column has the default ID of core-earth, like the cosm
+# column of 2026-12-21-004-expand, and the statement below sets the ID of the other cosms of the Torg Codex for rows
+# that exist already. The schema holds no data.
+# Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-21-005-expand
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: dcis-data-schema-2.0.1
+      comment: Adds the Codex ID of the cosm to the factions of DCIS (ADR-043).
+      changes:
+        - addColumn:
+            tableName: dcis_faction
+            columns:
+              - column:
+                  name: cosm_id
+                  type: uuid
+                  defaultValueComputed: "'f56ffdc1-8637-4ebb-835f-4a39e24f21da'::uuid"
+                  remarks: The ID of the cosm in the Torg Codex; set at creation together with the cosm, never changed.
+                  constraints:
+                    nullable: false
+        - sql:
+            comment: Backfill - the Codex ID that belongs to the cosm slug of a faction.
+            sql: >-
+              UPDATE dcis_faction SET cosm_id = CASE cosm
+              WHEN 'living-land' THEN '07efcfee-4fb5-4b74-bb30-bf71c927e691'::uuid
+              WHEN 'aysle' THEN '6cf031c3-ab0a-4d12-9173-91d74f7c809f'::uuid
+              WHEN 'tharkold' THEN '59e13c3d-c815-4c40-af50-8b788ecb43ff'::uuid
+              WHEN 'cyberpapacy' THEN '68e5839e-7687-4b9e-881f-efeb0a8aeed8'::uuid
+              WHEN 'pan-pacifica' THEN 'ac0f5890-cfe3-4a06-8b92-3b46d630544d'::uuid
+              WHEN 'orrorsh' THEN 'af5b89f6-755a-4c5d-bc4b-f0d72251cdd1'::uuid
+              WHEN 'nile-empire' THEN 'db0a4833-3c91-46e3-b952-dca689018840'::uuid
+              ELSE cosm_id END

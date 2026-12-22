@@ -235,7 +235,7 @@ include::attachment$bdd/dcis/faction-transfer-operative.feature[lines=43..47,ind
 
 [quote]
 ____
-As an orga or admin
+As an orga, judge, or admin
 I want to assign a mission to one or more factions
 So that commanders can offer the mission to those factions
 ____
@@ -253,28 +253,28 @@ include::attachment$bdd/dcis/faction-assign-mission.feature[lines=7..10,indent=0
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/faction-assign-mission.feature[lines=13..33,indent=0]
+include::attachment$bdd/dcis/faction-assign-mission.feature[lines=13..34,indent=0]
 ----
 
 ==== Assigning a mission without permission
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/faction-assign-mission.feature[lines=36..39,indent=0]
+include::attachment$bdd/dcis/faction-assign-mission.feature[lines=37..40,indent=0]
 ----
 
 ==== Assigning a mission with an unknown faction in the list
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/faction-assign-mission.feature[lines=42..49,indent=0]
+include::attachment$bdd/dcis/faction-assign-mission.feature[lines=43..50,indent=0]
 ----
 
 ==== Assigning a mission when the system fails
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/faction-assign-mission.feature[lines=52..54,indent=0]
+include::attachment$bdd/dcis/faction-assign-mission.feature[lines=53..55,indent=0]
 ----
 
 === Assigning notes to operatives to factions
@@ -438,7 +438,7 @@ include::attachment$bdd/dcis/faction-debrief-inheritance.feature[lines=20..22,in
 [quote]
 ____
 As the handler of an operative
-I want to register my operative for briefings, notes to operatives, or reports
+I want to register my operative for briefings or reports
 So that participation follows the faction and commander approval rules
 ____
 
@@ -458,53 +458,39 @@ include::attachment$bdd/dcis/faction-participation.feature[lines=7..11,indent=0]
 include::attachment$bdd/dcis/faction-participation.feature[lines=14..18,indent=0]
 ----
 
-==== Joining a note assigned to the operative's faction
-
-[source,gherkin]
-----
-include::attachment$bdd/dcis/faction-participation.feature[lines=21..25,indent=0]
-----
-
 ==== Registering an operative for an activity of another faction
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/faction-participation.feature[lines=28..41,indent=0]
-----
-
-==== Joining a note with one of its assigned factions
-
-[source,gherkin]
-----
-include::attachment$bdd/dcis/faction-participation.feature[lines=44..58,indent=0]
+include::attachment$bdd/dcis/faction-participation.feature[lines=21..33,indent=0]
 ----
 
 ==== Registering another handler's operative without permission
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/faction-participation.feature[lines=61..64,indent=0]
+include::attachment$bdd/dcis/faction-participation.feature[lines=36..39,indent=0]
 ----
 
 ==== Joining an activity without an operative faction
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/faction-participation.feature[lines=67..70,indent=0]
+include::attachment$bdd/dcis/faction-participation.feature[lines=42..45,indent=0]
 ----
 
 ==== Registering across factions while a restriction applies
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/faction-participation.feature[lines=73..90,indent=0]
+include::attachment$bdd/dcis/faction-participation.feature[lines=48..63,indent=0]
 ----
 
 === Approving participation across factions
 
 [quote]
 ____
-As the commander of a briefing, note to operatives, or report
+As the commander of a briefing or report
 I want to see a special faction-mismatch note before approving an operative
 So that I explicitly decide whether an operative from another faction may participate
 ____
@@ -515,42 +501,42 @@ xref:attachment$bdd/dcis/faction-participation-approval.feature[Feature File]
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/faction-participation-approval.feature[lines=7..20,indent=0]
+include::attachment$bdd/dcis/faction-participation-approval.feature[lines=7..19,indent=0]
 ----
 
 ==== Leaving a mismatched registration unapproved
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/faction-participation-approval.feature[lines=23..26,indent=0]
+include::attachment$bdd/dcis/faction-participation-approval.feature[lines=22..25,indent=0]
 ----
 
 ==== Approving without the faction-mismatch note
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/faction-participation-approval.feature[lines=29..32,indent=0]
+include::attachment$bdd/dcis/faction-participation-approval.feature[lines=28..31,indent=0]
 ----
 
 ==== Approving a mismatched registration without being its commander
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/faction-participation-approval.feature[lines=35..38,indent=0]
+include::attachment$bdd/dcis/faction-participation-approval.feature[lines=34..37,indent=0]
 ----
 
 ==== Approving a mismatched registration when the system fails
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/faction-participation-approval.feature[lines=41..44,indent=0]
+include::attachment$bdd/dcis/faction-participation-approval.feature[lines=40..43,indent=0]
 ----
 
 ==== Rechecking restrictions before cross-faction approval
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/faction-participation-approval.feature[lines=47..66,indent=0]
+include::attachment$bdd/dcis/faction-participation-approval.feature[lines=46..63,indent=0]
 ----
 
 === Reapproving briefing registrations after a faction transfer

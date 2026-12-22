@@ -11,6 +11,7 @@ package de.paladinsinn.torg.dcis.web.model;
  * @param url  the detail page, addressed by the slug.
  * @param slug the slug.
  * @param name the display name.
+ * @param cosm the cosm as badge.
  */
-public record FactionRow(String url, String slug, String name) {
+public record FactionRow(String url, String slug, String name, CosmBadge cosm) {
 }

@@ -14,16 +14,22 @@ import org.springframework.security.oauth2.jwt.BadJwtException;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 
+import java.util.Arrays;
 import java.util.List;
 
 /**
  * The shared context of the REST API contract tests (ADR-050): the default configuration plus a bearer token decoder
  * that needs no identity provider. A token has the form {@code <user>_<group>}, for example {@code alice_player} or
- * {@code orga_orga}; the group becomes the role exactly as with Keycloak. All subclasses share one cached context.
+ * {@code orga_orga}; the group becomes the top-level group {@code /<group>} and the role exactly as with Keycloak. A
+ * token {@code <user>_<group>_<realm>} also carries an issuer, for the owners of user profiles (ADR-056). All
+ * subclasses share one cached context.
  */
 @SpringBootTest
 @Import({TestcontainersConfiguration.class, BearerTokenApiTestSupport.Tokens.class})
 public abstract class BearerTokenApiTestSupport {
+    /** The issuer of a token {@code <user>_<group>_<realm>} is this prefix plus the realm (ADR-056). */
+    public static final String ISSUER_PREFIX = "https://sso.test.invalid/realms/";
+
     /** Bearer tokens have the form {@code <user>_<group>}; the decoder validates them without an identity provider. */
     @TestConfiguration(proxyBeanMethods = false)
     static class Tokens {
@@ -31,11 +37,20 @@ public abstract class BearerTokenApiTestSupport {
         JwtDecoder jwtDecoder() {
             return token -> {
                 String[] parts = token.split("_");
-                if (parts.length != 2) {
+                if (parts.length != 2 && parts.length != 3) {
                     throw new BadJwtException("not a test token");
                 }
-                return Jwt.withTokenValue(token).header("alg", "none").subject("sub-" + parts[0])
-                        .claim("preferred_username", parts[0]).claim("groups", List.of(parts[1])).build();
+                // Several groups are joined with "+", for example <user>_handler+commander_<realm>.
+                Jwt.Builder jwt = Jwt.withTokenValue(token).header("alg", "none").subject("sub-" + parts[0])
+                        .claim("preferred_username", parts[0]).claim("groups",
+                                Arrays.stream(parts[1].split("\\+")).map(group -> "/" + group).toList());
+                // User profiles (ADR-056): a token <user>_<group>_<realm> also carries the issuer ISSUER_PREFIX +
+                // <realm>, so that the caller owns the profile of (issuer, sub-<user>). Tokens of two parts carry no
+                // issuer, as before.
+                if (parts.length == 3) {
+                    jwt.issuer(ISSUER_PREFIX + parts[2]);
+                }
+                return jwt.build();
             };
         }
     }

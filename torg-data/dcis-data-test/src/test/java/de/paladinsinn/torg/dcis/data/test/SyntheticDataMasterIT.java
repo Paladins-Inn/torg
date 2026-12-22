@@ -59,9 +59,13 @@ class SyntheticDataMasterIT {
 
             List<String> files = strings(connection, "SELECT filename FROM databasechangelog ORDER BY orderexecuted");
             assertThat(files.getLast()).isEqualTo("db/changelog/dcis-data-test-version.yaml");
-            assertThat(files.get(files.size() - 2)).isEqualTo("db/load/dcis-test-operatives.yaml");
+            // the campaign data names the operatives, so it comes after them
+            assertThat(files.get(files.size() - 2)).isEqualTo("db/load/dcis-test-campaign.yaml");
+            assertThat(files.get(files.size() - 3)).isEqualTo("db/load/dcis-test-operatives.yaml");
+            // the user profiles come before the operatives, briefings, and reports they own (ADR-056)
+            assertThat(files.get(files.size() - 4)).isEqualTo("db/load/dcis-test-user-profiles.yaml");
             // the factions come before the operatives, which name their faction
-            assertThat(files.get(files.size() - 3)).isEqualTo("db/load/dcis-test-factions.yaml");
+            assertThat(files.get(files.size() - 5)).isEqualTo("db/load/dcis-test-factions.yaml");
             assertThat(strings(connection, "SELECT labels FROM databasechangelog WHERE id = '2026-12-21-001-test-data'"))
                     .containsExactly("dcis-data-test-2.0.1");
             assertThat(strings(connection, "SELECT table_schema FROM information_schema.tables"
@@ -71,14 +75,34 @@ class SyntheticDataMasterIT {
             assertThat(strings(connection, "SELECT tag FROM databasechangelog WHERE tag IS NOT NULL ORDER BY orderexecuted").getLast())
                     .matches("dcis-data-test-\\d+\\.\\d+\\.\\d+(-SNAPSHOT)?");
             assertThat(strings(connection, "SELECT count(*) FROM dcis_operative")).containsExactly("4");
-            assertThat(strings(connection, "SELECT count(*) FROM dcis_operative_history")).containsExactly("2");
+            // the user profiles own the operatives and command the briefing and the report (ADR-056)
+            assertThat(strings(connection, "SELECT p.user_name || '|' || count(o.id) FROM dcis_user_profile p"
+                    + " LEFT JOIN dcis_operative o ON o.owner_profile_id = p.id GROUP BY p.user_name"
+                    + " ORDER BY p.user_name")).containsExactly("test-commander|0", "test-player-a|2", "test-player-b|2");
+            assertThat(strings(connection, "SELECT p.user_name FROM dcis_briefing b"
+                    + " JOIN dcis_user_profile p ON p.id = b.commander_profile_id")).containsExactly("test-commander");
+            assertThat(strings(connection, "SELECT p.user_name FROM dcis_report r"
+                    + " JOIN dcis_user_profile p ON p.id = r.commander_profile_id")).containsExactly("test-commander");
+            // the former personnel file is dropped by the schema (ADR-033)
+            assertThat(strings(connection, "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'dcis'"
+                    + " AND table_name IN ('dcis_operative_history', 'dcis_operative_report')")).containsExactly("0");
+            assertThat(strings(connection, "SELECT count(*) FROM dcis_mission")).containsExactly("1");
+            assertThat(strings(connection, "SELECT status FROM dcis_briefing_participant ORDER BY status"))
+                    .containsExactly("CONFIRMED", "TENTATIVE");
+            assertThat(strings(connection, "SELECT success FROM dcis_operative_debrief")).containsExactly("OUTSTANDING");
+            assertThat(strings(connection, "SELECT r.name || '|' || n.name FROM dcis_report r"
+                    + " JOIN dcis_note_to_operatives n ON n.id = r.note_id")).containsExactly("SYN Report|SYN Rumour");
             assertThat(strings(connection, "SELECT DISTINCT faction_slug FROM dcis_operative"))
                     .containsExactly("synthetic-faction");
-            // the seed faction of the open data and one invented faction (ADR-043); synthetic-faction of the
-            // operatives stays unknown, as a faction that the table does not know
+            // the seed faction of the open data and two invented factions (ADR-043); the operatives belong to
+            // synthetic-faction
             assertThat(strings(connection, "SELECT slug || '|' || name || '|' || (deleted IS NULL) FROM dcis_faction"
                     + " ORDER BY slug")).containsExactly("delphi-council|Delphi Council|true",
-                    "other-faction|Other Faction|true");
+                    "other-faction|Other Faction|true", "synthetic-faction|Synthetic Faction|true");
+            assertThat(strings(connection, "SELECT slug || '|' || cosm || '|' || cosm_id FROM dcis_faction ORDER BY slug"))
+                    .containsExactly("delphi-council|core-earth|f56ffdc1-8637-4ebb-835f-4a39e24f21da",
+                            "other-faction|tharkold|59e13c3d-c815-4c40-af50-8b788ecb43ff",
+                            "synthetic-faction|core-earth|f56ffdc1-8637-4ebb-835f-4a39e24f21da");
             assertThat(strings(connection, "SELECT description FROM dcis_faction WHERE slug = 'delphi-council'"))
                     .containsExactly("The Delphi Council is a Core-Earth organization. It organizes the resistance"
                             + " against the invaders.");

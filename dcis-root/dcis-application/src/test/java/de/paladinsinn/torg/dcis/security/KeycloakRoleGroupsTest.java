@@ -1,0 +1,67 @@
+/*
+ * Copyright (c) 2026 Roland T. Lichti
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+package de.paladinsinn.torg.dcis.security;
+
+import de.paladinsinn.torg.dcis.domain.model.UserRole;
+import org.junit.jupiter.api.Test;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.oauth2.core.user.OAuth2UserAuthority;
+
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * The strict mode of the group mapping (ADR-056): a group named like a role of a user profile counts only at its exact
+ * path, so a group {@code admin} below another group grants nothing.
+ */
+class KeycloakRoleGroupsTest {
+    private static List<String> roles(final KeycloakGroupAuthoritiesMapper mapper, final Object groups) {
+        Collection<? extends GrantedAuthority> result = mapper.mapAuthorities(
+                List.of(new OAuth2UserAuthority(Map.of("sub", "syn", "groups", groups))));
+        return result.stream().map(GrantedAuthority::getAuthority).filter(a -> a.startsWith("ROLE_")).sorted()
+                .toList();
+    }
+
+    @Test
+    void topLevelRoleGroupsCountAndNestedOnesAreIgnored() {
+        KeycloakGroupAuthoritiesMapper strict = new KeycloakGroupAuthoritiesMapper("groups", null);
+
+        assertThat(roles(strict, List.of("/admin", "/orga", "/team/judge", "/x/y/commander", "/team/player")))
+                .containsExactly("ROLE_ADMIN", "ROLE_ORGA", "ROLE_PLAYER");
+        assertThat(roles(strict, List.of("orga", "admin", " judge ", "player")))
+                .as("a name without path never grants a role, other groups keep their rule")
+                .containsExactly("ROLE_PLAYER");
+    }
+
+    @Test
+    void aConfiguredParentIsTheOnlyPlaceOfTheRoleGroups() {
+        KeycloakGroupAuthoritiesMapper strict = new KeycloakGroupAuthoritiesMapper("groups", "/delphi-council/");
+
+        assertThat(roles(strict, List.of("/delphi-council/admin", "/admin", "/other/judge", "/Delphi-Council/Orga",
+                "delphi-council/judge")))
+                .containsExactly("ROLE_ADMIN", "ROLE_ORGA");
+    }
+
+    @Test
+    void theLenientModeKeepsTheRuleOfTheLastSegment() {
+        assertThat(roles(new KeycloakGroupAuthoritiesMapper("groups"), List.of("/team/admin")))
+                .containsExactly("ROLE_ADMIN");
+    }
+
+    @Test
+    void thePathOfARoleGroupFollowsTheParent() {
+        assertThat(KeycloakGroupAuthoritiesMapper.rolePath(null, UserRole.ADMIN)).isEqualTo("/admin");
+        assertThat(KeycloakGroupAuthoritiesMapper.rolePath(" ", UserRole.HANDLER)).isEqualTo("/handler");
+        assertThat(KeycloakGroupAuthoritiesMapper.rolePath("/dcis/", UserRole.JUDGE)).isEqualTo("/dcis/judge");
+        assertThat(KeycloakGroupAuthoritiesMapper.roleOf("", " /commander ")).contains(UserRole.COMMANDER);
+        assertThat(KeycloakGroupAuthoritiesMapper.roleOf("", "commander")).isEmpty();
+        assertThat(KeycloakGroupAuthoritiesMapper.roleOf("", "/team/commander")).isEmpty();
+        assertThat(KeycloakGroupAuthoritiesMapper.roleOf("", "/player")).isEmpty();
+    }
+}

@@ -24,7 +24,7 @@ public final class OperativeVisibility {
      * @return {@code true} for the owner and privileged callers.
      */
     public static boolean canEdit(final Operative operative, final OperativeCaller caller) {
-        return caller.isPrivileged() || caller.owns(operative.getNameSpace());
+        return caller.isPrivileged() || caller.owns(operative.getOwner());
     }
 
     /**

@@ -1,0 +1,469 @@
+/*
+ * Copyright (c) 2026 Roland T. Lichti
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+package de.paladinsinn.torg.dcis.application.service;
+
+import de.paladinsinn.torg.dcis.application.port.Page;
+import de.paladinsinn.torg.dcis.application.port.PageRequest;
+import de.paladinsinn.torg.dcis.application.port.in.BlacklistEntry;
+import de.paladinsinn.torg.dcis.application.port.in.ConcurrentChangeException;
+import de.paladinsinn.torg.dcis.application.port.in.HistoryAction;
+import de.paladinsinn.torg.dcis.application.port.in.IdentityProviderUnavailableException;
+import de.paladinsinn.torg.dcis.application.port.in.InvalidUserProfileException;
+import de.paladinsinn.torg.dcis.application.port.in.LoginIdentity;
+import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedException;
+import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
+import de.paladinsinn.torg.dcis.application.port.in.SignedIn;
+import de.paladinsinn.torg.dcis.application.port.in.UserNameTakenException;
+import de.paladinsinn.torg.dcis.application.port.in.UserProfileChanges;
+import de.paladinsinn.torg.dcis.application.port.in.UserProfileCommand;
+import de.paladinsinn.torg.dcis.application.port.in.UserProfileFilter;
+import de.paladinsinn.torg.dcis.application.port.in.UserProfileLogin;
+import de.paladinsinn.torg.dcis.application.port.in.UserProfileNotFoundException;
+import de.paladinsinn.torg.dcis.application.port.in.UserProfileQuery;
+import de.paladinsinn.torg.dcis.application.port.in.UserProfileVisibility;
+import de.paladinsinn.torg.dcis.application.port.out.IdentityProviderRolePort;
+import de.paladinsinn.torg.dcis.application.port.out.UserProfilePersistencePort;
+import de.paladinsinn.torg.dcis.application.port.out.UserProfileSearch;
+import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
+import de.paladinsinn.torg.dcis.domain.model.UserProfile;
+import de.paladinsinn.torg.dcis.domain.model.UserProfilePolicy;
+import de.paladinsinn.torg.dcis.domain.model.UserRole;
+import de.paladinsinn.torg.dcis.domain.model.Violation;
+import lombok.extern.slf4j.Slf4j;
+
+import java.time.Clock;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.EnumSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+/**
+ * Use cases of the user profiles (ADR-056): reading and editing profiles, deactivating and restoring them, the
+ * synchronization of the roles at the login, and the change of the roles at the identity provider.
+ *
+ * <p>The identity provider (Keycloak) leads the roles: the login copies the roles of the token into the profile, and a
+ * change of the roles goes to the identity provider first and to the profile afterwards. Every change writes its
+ * history entry in the transaction of the change (ADR-053). Logs carry ids and role names only, never names, email
+ * addresses, or the OpenID Connect identity (data protection concept).</p>
+ *
+ * @author klenkes74
+ * @since 2.0.1
+ */
+@Slf4j
+public final class UserProfileService implements UserProfileQuery, UserProfileCommand, UserProfileLogin {
+    /** The default text of the history entry of a change of the roles; arguments: granted and revoked roles. */
+    static final String ROLES_CHANGED = "Changed roles: granted %s; revoked %s";
+    /** The text of the history entry of a synchronization at the login; arguments: granted and revoked roles. */
+    static final String ROLES_SYNCHRONIZED = "Synchronised roles with the identity provider: granted %s; revoked %s";
+    /** The text of the history entry of a reload of the roles; arguments: granted and revoked roles. */
+    static final String ROLES_RELOADED = "Reloaded roles from the identity provider: granted %s; revoked %s";
+    /** The text of the history entry when the identity provider renamed the user. */
+    static final String USER_NAME_CHANGED = "Took the user name of the identity provider";
+
+    private static final Comparator<UserProfile> BY_NAME = Comparator.comparing(
+            (UserProfile profile) -> Objects.requireNonNullElse(profile.getName(), ""), String.CASE_INSENSITIVE_ORDER)
+            .thenComparing(UserProfile::getId);
+
+    private final UserProfilePersistencePort persistence;
+    private final IdentityProviderRolePort identityProvider;
+    private final UserProfilePolicy policy;
+    private final HistoryService history;
+    private final Clock clock;
+
+    /**
+     * @param persistence      the persistence of the profiles.
+     * @param identityProvider the roles at the identity provider.
+     * @param policy           the rules of a profile.
+     * @param history          the history of the profiles (ADR-053).
+     * @param clock            the clock for creation, change, and deletion times.
+     */
+    public UserProfileService(
+            final UserProfilePersistencePort persistence,
+            final IdentityProviderRolePort identityProvider,
+            final UserProfilePolicy policy,
+            final HistoryService history,
+            final Clock clock) {
+        this.persistence = Objects.requireNonNull(persistence, "persistence");
+        this.identityProvider = Objects.requireNonNull(identityProvider, "identityProvider");
+        this.policy = Objects.requireNonNull(policy, "policy");
+        this.history = Objects.requireNonNull(history, "history");
+        this.clock = Objects.requireNonNull(clock, "clock");
+    }
+
+    @Override
+    public UserProfile get(final UUID id, final OperativeCaller caller) {
+        UserProfile result = require(id);
+        if (!UserProfileVisibility.sees(caller, result)) {
+            log.info("User profile denied: not visible to the caller. profile={}", id);
+            throw new OperativeAccessDeniedException(caller.name(), id);
+        }
+        return result;
+    }
+
+    @Override
+    public Optional<UserProfile> findOwn(final OperativeCaller caller) {
+        if (caller.isAnonymous() || caller.issuer() == null || caller.subject() == null) {
+            return Optional.empty();
+        }
+        return persistence.findByIdentity(caller.issuer(), caller.subject());
+    }
+
+    @Override
+    public Page<UserProfile> list(final UserProfileFilter filter, final PageRequest request,
+                                  final OperativeCaller caller) {
+        boolean everyone = UserProfileVisibility.managesAll(caller);
+        if (filter.includeDeleted() && !UserProfileVisibility.listsDeleted(caller)) {
+            log.info("User profile list denied: deactivated profiles requested. caller={}", caller.name());
+            throw new OperativeAccessDeniedException(caller.name(), null);
+        }
+        UserProfileSearch search = new UserProfileSearch(filter.role(), everyone, caller.issuer(), caller.subject(),
+                filter.includeDeleted());
+        Page<UserProfile> result = persistence.find(search, request);
+        log.debug("Loaded page of user profiles. role={}, everyone={}, includeDeleted={}, page={}/{}, total={}",
+                filter.role(), everyone, filter.includeDeleted(), result.page(), result.totalPages(),
+                result.totalElements());
+        return result;
+    }
+
+    @Override
+    public List<BlacklistEntry> blacklisted(final UUID id, final OperativeCaller caller) {
+        UserProfile profile = requireManaged(id, caller);
+        return entries(persistence.findAllById(profile.getBlacklist()), caller);
+    }
+
+    @Override
+    public List<BlacklistEntry> blacklistCandidates(final UUID id, final OperativeCaller caller) {
+        UserProfile profile = requireManaged(id, caller);
+        Map<UUID, UserProfile> result = new LinkedHashMap<>();
+        persistence.findAll(new UserProfileSearch(null, UserProfileVisibility.managesAll(caller), caller.issuer(),
+                        caller.subject(), false))
+                .forEach(candidate -> result.put(candidate.getId(), candidate));
+        persistence.findAllById(profile.getBlacklist()).forEach(blocked -> result.put(blocked.getId(), blocked));
+        result.remove(id);
+        return entries(result.values(), caller);
+    }
+
+    /**
+     * Names only the profiles the caller may see; the others carry their id only and follow at the end, ordered by id,
+     * so not even their position reveals their name (ADR-056).
+     */
+    private static List<BlacklistEntry> entries(final Collection<UserProfile> profiles, final OperativeCaller caller) {
+        List<BlacklistEntry> visible = sorted(profiles.stream()
+                .filter(profile -> UserProfileVisibility.sees(caller, profile)).toList()).stream()
+                .map(profile -> new BlacklistEntry(profile.getId(), profile.getName())).toList();
+        List<BlacklistEntry> hidden = profiles.stream()
+                .filter(profile -> !UserProfileVisibility.sees(caller, profile))
+                .map(profile -> new BlacklistEntry(profile.getId(), null))
+                .sorted(Comparator.comparing(BlacklistEntry::id)).toList();
+        List<BlacklistEntry> result = new ArrayList<>(visible);
+        result.addAll(hidden);
+        return List.copyOf(result);
+    }
+
+    @Override
+    public UserProfile update(
+            final UUID id, final UserProfileChanges changes, final String historyEntry, final OperativeCaller caller) {
+        log.debug("Changing user profile. profile={}, caller={}", id, caller.name());
+        UserProfile stored = requireManaged(id, caller);
+        checkVersion(stored, changes.version());
+
+        UserProfile toSave = stored.withDetails(changes.name(), changes.publiclyVisible(), changes.blacklist(), clock);
+        List<Violation> violations = new ArrayList<>(policy.violationsOf(toSave));
+        // Only profiles the caller may see, or that are blocked already, count as known: any other id is rejected like
+        // an unknown one, so the answer never reveals a profile the caller may not see (ADR-056).
+        Set<UUID> known = persistence.findAllById(toSave.getBlacklist()).stream()
+                .filter(blocked -> UserProfileVisibility.sees(caller, blocked)
+                        || stored.getBlacklist().contains(blocked.getId()))
+                .map(UserProfile::getId)
+                .collect(Collectors.toSet());
+        toSave.getBlacklist().stream().filter(blocked -> !known.contains(blocked)).sorted()
+                .forEach(blocked -> violations.add(Violation.of("blacklist", UserProfilePolicy.UNKNOWN_USER, blocked)));
+        violations.addAll(history.violationsOf("historyEntry", historyEntry));
+        reject(id, violations);
+
+        UserProfile result = persistence.save(toSave,
+                history.entryFor(UserProfileQuery.historyOwner(toSave), HistoryAction.MODIFIED, historyEntry, caller));
+        log.info("User profile changed. profile={}, caller={}", id, caller.name());
+        return result;
+    }
+
+    @Override
+    public void delete(final UUID id, final OperativeCaller caller) {
+        log.debug("Deactivating user profile. profile={}, caller={}", id, caller.name());
+        Optional<UserProfile> stored = persistence.findById(id);
+        if (stored.isEmpty()) {
+            log.info("User profile not deactivated: it does not exist. profile={}", id);
+            return;
+        }
+        authorizeManage(stored.get(), caller);
+        if (stored.get().isDeleted()) {
+            return;
+        }
+        persistence.save(stored.get().delete(clock), history.entryFor(UserProfileQuery.historyOwner(stored.get()),
+                HistoryAction.DELETED, null, caller));
+        log.info("User profile deactivated. profile={}, caller={}", id, caller.name());
+    }
+
+    @Override
+    public UserProfile restore(final UUID id, final OperativeCaller caller) {
+        log.debug("Restoring user profile. profile={}, caller={}", id, caller.name());
+        UserProfile stored = requireManaged(id, caller);
+        if (!stored.isDeleted()) {
+            return stored;
+        }
+        UserProfile result = persistence.save(stored.restore(clock), history.entryFor(
+                UserProfileQuery.historyOwner(stored), HistoryAction.RESTORED, null, caller));
+        log.info("User profile restored. profile={}, caller={}", id, caller.name());
+        return result;
+    }
+
+    @Override
+    public UserProfile changeRoles(
+            final UUID id, final Set<UserRole> roles, final Integer version, final String historyEntry,
+            final OperativeCaller caller) {
+        log.debug("Changing roles of user profile. profile={}, roles={}, caller={}", id, roles, caller.name());
+        if (!UserProfileVisibility.changesRoles(caller)) {
+            log.info("Role change denied: the caller is no admin. profile={}, caller={}", id, caller.name());
+            throw new OperativeAccessDeniedException(caller.name(), id);
+        }
+        UserProfile stored = require(id);
+        checkVersion(stored, version);
+
+        List<Violation> violations = new ArrayList<>(policy.violationsOfRoles(roles));
+        if (UserProfileVisibility.owns(caller, stored) && stored.hasRole(UserRole.ADMIN)
+                && (roles == null || !roles.contains(UserRole.ADMIN))) {
+            violations.add(Violation.of("roles", UserProfilePolicy.OWN_ADMIN_ROLE));
+        }
+        violations.addAll(history.violationsOf("historyEntry", historyEntry));
+        reject(id, violations);
+
+        Set<UserRole> granted = difference(roles, stored.getRoles());
+        Set<UserRole> revoked = difference(stored.getRoles(), roles);
+        if (granted.isEmpty() && revoked.isEmpty()) {
+            log.debug("Roles of user profile unchanged. profile={}", id);
+            return stored;
+        }
+
+        // The identity provider leads (ADR-056): change it first. If it fails, nothing has changed.
+        Set<UserRole> before = identityProvider.replaceRoles(stored.getSubject(), roles);
+        UserProfile toSave = stored.withRoles(roles, clock);
+        String text = historyEntry == null || historyEntry.isBlank()
+                ? ROLES_CHANGED.formatted(names(granted), names(revoked)) : historyEntry;
+        try {
+            UserProfile result = persistence.save(toSave, history.entryFor(UserProfileQuery.historyOwner(toSave),
+                    HistoryAction.MODIFIED, text, caller));
+            log.info("Roles of user profile changed. profile={}, granted={}, revoked={}, caller={}",
+                    id, granted, revoked, caller.name());
+            return result;
+        } catch (RuntimeException failure) {
+            compensate(id, stored.getSubject(), before);
+            throw failure;
+        }
+    }
+
+    @Override
+    public UserProfile reloadRoles(final UUID id, final OperativeCaller caller) {
+        log.debug("Reloading roles of user profile. profile={}, caller={}", id, caller.name());
+        if (!UserProfileVisibility.reloadsRoles(caller)) {
+            log.info("Role reload denied: the caller is neither judge nor admin. profile={}, caller={}",
+                    id, caller.name());
+            throw new OperativeAccessDeniedException(caller.name(), id);
+        }
+        UserProfile stored = require(id);
+        Set<UserRole> roles = withBase(identityProvider.roles(stored.getSubject()));
+        Set<UserRole> granted = difference(roles, stored.getRoles());
+        Set<UserRole> revoked = difference(stored.getRoles(), roles);
+        if (granted.isEmpty() && revoked.isEmpty()) {
+            log.debug("Roles of user profile already match the identity provider. profile={}", id);
+            return stored;
+        }
+        UserProfile toSave = stored.withRoles(roles, clock);
+        UserProfile result = persistence.save(toSave, history.entryFor(UserProfileQuery.historyOwner(toSave),
+                HistoryAction.MODIFIED, ROLES_RELOADED.formatted(names(granted), names(revoked)), caller));
+        log.info("Roles of user profile reloaded. profile={}, granted={}, revoked={}, caller={}",
+                id, granted, revoked, caller.name());
+        return result;
+    }
+
+    @Override
+    public SignedIn signIn(final LoginIdentity identity) {
+        return signIn(identity, true);
+    }
+
+    @Override
+    public SignedIn signInWithBearerToken(final LoginIdentity identity) {
+        return signIn(identity, false);
+    }
+
+    private SignedIn signIn(final LoginIdentity identity, final boolean grantsBaseRole) {
+        Set<UserRole> roles = UserRole.withBase(identity.roles());
+        Optional<UserProfile> stored = persistence.findByIdentity(identity.issuer(), identity.subject());
+        requireFreeUserName(identity);
+
+        UUID profileId;
+        if (stored.isEmpty()) {
+            UserProfile created = UserProfile.newFor(identity.issuer(), identity.subject(), identity.userName(),
+                    limit(identity.name(), UserProfilePolicy.NAME_MAX_LENGTH),
+                    fits(identity.email(), UserProfilePolicy.EMAIL_MAX_LENGTH), roles, clock);
+            created = persistence.save(created, history.entryFor(UserProfileQuery.historyOwner(created),
+                    HistoryAction.CREATED, null, self(identity, roles, created.getId())));
+            profileId = created.getId();
+            log.info("User profile created at sign-in. profile={}, roles={}, bearerToken={}",
+                    profileId, roles, !grantsBaseRole);
+        } else {
+            profileId = stored.get().getId();
+            synchronize(stored.get(), identity.userName(), roles, self(identity, roles, profileId));
+        }
+
+        if (grantsBaseRole && identity.roles().stream().map(UserRole::of).flatMap(Optional::stream)
+                .noneMatch(UserRole.BASE::equals)) {
+            grantBaseRole(identity.subject());
+        }
+        return new SignedIn(profileId, roles);
+    }
+
+    /** The user who signs in writes the history entries of the sign-in. */
+    private static OperativeCaller self(final LoginIdentity identity, final Set<UserRole> roles, final UUID profileId) {
+        return new OperativeCaller(identity.userName(), roleNames(roles), identity.issuer(), identity.subject(),
+                profileId);
+    }
+
+    /** The user name is unique: another identity never takes it over (ADR-056). */
+    private void requireFreeUserName(final LoginIdentity identity) {
+        Optional<UserProfile> holder = persistence.findByUserName(identity.userName());
+        if (holder.isPresent() && !(identity.issuer().equals(holder.get().getIssuer())
+                && identity.subject().equals(holder.get().getSubject()))) {
+            log.warn("Login refused: the user name belongs to the profile of another identity. profile={}",
+                    holder.get().getId());
+            throw new UserNameTakenException();
+        }
+    }
+
+    private void synchronize(
+            final UserProfile stored, final String userName, final Set<UserRole> roles, final OperativeCaller self) {
+        Set<UserRole> granted = difference(roles, stored.getRoles());
+        Set<UserRole> revoked = difference(stored.getRoles(), roles);
+        boolean renamed = !userName.equals(stored.getUserName());
+        if (granted.isEmpty() && revoked.isEmpty() && !renamed) {
+            log.debug("User profile in sync with the login. profile={}", stored.getId());
+            return;
+        }
+
+        UserProfile toSave = renamed ? stored.withUserName(userName, clock) : stored;
+        String text = USER_NAME_CHANGED;
+        if (!granted.isEmpty() || !revoked.isEmpty()) {
+            toSave = toSave.withRoles(roles, clock);
+            text = ROLES_SYNCHRONIZED.formatted(names(granted), names(revoked));
+        }
+        persistence.save(toSave, history.entryFor(UserProfileQuery.historyOwner(toSave), HistoryAction.MODIFIED, text,
+                self));
+        log.info("User profile synchronized at login. profile={}, granted={}, revoked={}, renamed={}",
+                stored.getId(), granted, revoked, renamed);
+    }
+
+    /**
+     * Every profile is a handler; the identity provider learns it, so bearer tokens of the API carry it too. The login
+     * only adds the missing base role and never writes other roles (ADR-056).
+     */
+    private void grantBaseRole(final String subject) {
+        try {
+            identityProvider.grant(subject, UserRole.BASE);
+            log.info("Base role granted at the identity provider. role={}", UserRole.BASE);
+        } catch (IdentityProviderUnavailableException unavailable) {
+            log.warn("Base role not granted at the identity provider; the next login tries again. reason={}",
+                    unavailable.getMessage());
+        }
+    }
+
+    private void compensate(final UUID id, final String subject, final Set<UserRole> before) {
+        try {
+            identityProvider.replaceRoles(subject, before);
+            log.warn("Role change set back at the identity provider: the profile could not be stored. profile={}", id);
+        } catch (IdentityProviderUnavailableException unavailable) {
+            log.error("Role change not set back at the identity provider; reload the roles of the profile. "
+                    + "profile={}, reason={}", id, unavailable.getMessage());
+        }
+    }
+
+    private UserProfile require(final UUID id) {
+        return persistence.findById(id).orElseThrow(() -> {
+            log.info("User profile not found. profile={}", id);
+            return new UserProfileNotFoundException(id);
+        });
+    }
+
+    private UserProfile requireManaged(final UUID id, final OperativeCaller caller) {
+        UserProfile result = require(id);
+        authorizeManage(result, caller);
+        return result;
+    }
+
+    private static void authorizeManage(final UserProfile profile, final OperativeCaller caller) {
+        if (!UserProfileVisibility.manages(caller, profile)) {
+            log.info("User profile change denied: the caller neither owns nor manages it. profile={}, caller={}",
+                    profile.getId(), caller.name());
+            throw new OperativeAccessDeniedException(caller.name(), profile.getId());
+        }
+    }
+
+    private static void checkVersion(final UserProfile stored, final Integer version) {
+        if (version != null && !version.equals(stored.getVersion())) {
+            log.info("User profile not changed: changed concurrently. profile={}, expected={}, actual={}",
+                    stored.getId(), version, stored.getVersion());
+            throw new ConcurrentChangeException(HistoryOwnerType.USER_PROFILE, stored.getId(), version,
+                    stored.getVersion());
+        }
+    }
+
+    private static void reject(final UUID id, final List<Violation> violations) {
+        if (!violations.isEmpty()) {
+            log.info("User profile not saved: data is invalid. profile={}, errors={}", id, violations);
+            throw new InvalidUserProfileException(violations);
+        }
+    }
+
+    private static Set<UserRole> withBase(final Set<UserRole> roles) {
+        Set<UserRole> result = EnumSet.of(UserRole.BASE);
+        result.addAll(roles);
+        return result;
+    }
+
+    /** Both sets are never {@code null}: the roles of a change are validated before, those of a profile never are. */
+    private static Set<UserRole> difference(final Set<UserRole> minuend, final Set<UserRole> subtrahend) {
+        Set<UserRole> result = EnumSet.noneOf(UserRole.class);
+        result.addAll(minuend);
+        result.removeAll(subtrahend);
+        return result;
+    }
+
+    private static String names(final Set<UserRole> roles) {
+        return roles.isEmpty() ? "none" : roles.stream().map(UserRole::name).collect(Collectors.joining(", "));
+    }
+
+    private static Set<String> roleNames(final Set<UserRole> roles) {
+        return roles.stream().map(UserRole::name).collect(Collectors.toUnmodifiableSet());
+    }
+
+    private static List<UserProfile> sorted(final Collection<UserProfile> profiles) {
+        return profiles.stream().sorted(BY_NAME).toList();
+    }
+
+    private static String limit(final String value, final int maxLength) {
+        return value == null || value.length() <= maxLength ? value : value.substring(0, maxLength);
+    }
+
+    private static String fits(final String value, final int maxLength) {
+        return value == null || value.length() <= maxLength ? value : null;
+    }
+}

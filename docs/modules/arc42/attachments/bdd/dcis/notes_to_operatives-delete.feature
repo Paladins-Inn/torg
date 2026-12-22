@@ -1,12 +1,12 @@
 Feature: Deleting a note to operatives
   As an orga or admin
-  I want to delete a public campaign rumour
+  I want to delete a note to operatives
   So that it is no longer available as an active notice
 
   Scenario: Deleting a note successfully
     Given a user is logged in
     And the user is an orga or admin
-    And the note is an active public campaign document
+    And the note is active
     When the user deletes the note
     Then the note is marked as deleted and excluded from the active note list
     And its rumour content and faction assignments are retained for restoration
@@ -31,5 +31,5 @@ Feature: Deleting a note to operatives
 
   Scenario: Deleting a note anonymously
     Given a user is not logged in
-    When the user attempts to delete a public note
+    When the user attempts to delete a note
     Then authentication is required and the note remains active

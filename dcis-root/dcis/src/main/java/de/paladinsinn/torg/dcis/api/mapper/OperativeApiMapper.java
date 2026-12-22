@@ -49,7 +49,9 @@ public interface OperativeApiMapper {
     @Mapping(target = "hired", source = "created")
     @Mapping(target = "retiredAt", source = "deleted")
     @Mapping(target = "owner",
-            expression = "java(OperativeVisibility.canSeeOwner(operative, ctx.caller()) ? operative.getNameSpace() : null)")
+            expression = "java(OperativeVisibility.canSeeOwner(operative, ctx.caller()) ? operative.getOwner() : null)")
+    @Mapping(target = "ownerName",
+            expression = "java(OperativeVisibility.canSeeOwner(operative, ctx.caller()) ? operative.getOwnerName() : null)")
     @Mapping(target = "notes",
             expression = "java(OperativeVisibility.canSeeNotes(operative, ctx.caller()) ? operative.getNotes() : null)")
     OperativeDetailDto toDetail(Operative operative, @Context ApiContext ctx);

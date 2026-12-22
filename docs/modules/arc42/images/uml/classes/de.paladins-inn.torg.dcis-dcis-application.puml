@@ -1,10 +1,281 @@
 @startuml
 
+class Activity {
+	{field} -crossFaction : boolean
+	{field} -date : OffsetDateTime
+	{field} -deleted : OffsetDateTime
+	{field} -faction : String
+	{field} -id : UUID
+	{field} -location : String
+	{field} -name : String
+	{field} -status : ParticipationStatus
+	{field} -success : String
+	{method} +crossFaction () : boolean
+	{method} +date () : OffsetDateTime
+	{method} +deleted () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +faction () : String
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +location () : String
+	{method} +name () : String
+	{method} +status () : ParticipationStatus
+	{method} +success () : String
+	{method} +toString () : String
+	{method} +type () : ActivityType
+}
+
+
+interface ActivityQuery {
+	{method}  {abstract} +activitiesOfCommander ( faction : String , commander : UUID , request : PageRequest , caller : OperativeCaller ) : Page
+	{method}  {abstract} +activitiesOfCommander ( faction : String , commander : UUID , includeDeleted : boolean , request : PageRequest , caller : OperativeCaller ) : Page
+	{method}  {abstract} +activitiesOfOperative ( operative : UUID , requestedFaction : String , includeDeleted : boolean , request : PageRequest , caller : OperativeCaller ) : Page
+	{method}  {abstract} +commanderName ( commander : UUID , caller : OperativeCaller ) : Optional
+}
+
+
+class ActivityService {
+	{field} {static} ~CHUNK : int
+	{field} {static} -LATEST_FIRST : Comparator
+	{field} {static} -log : Logger
+	{method} +activitiesOfCommander ( faction : String , commander : UUID , request : PageRequest , caller : OperativeCaller ) : Page
+	{method} +activitiesOfCommander ( faction : String , commander : UUID , includeDeleted : boolean , request : PageRequest , caller : OperativeCaller ) : Page
+	{method} +activitiesOfOperative ( operative : UUID , requestedFaction : String , includeDeleted : boolean , request : PageRequest , caller : OperativeCaller ) : Page
+	{method} +commanderName ( commander : UUID , caller : OperativeCaller ) : Optional
+	{method}  {static} -page ( all : List , request : PageRequest ) : Page
+	{method}  {static} ~readAll ( source : IntFunction ) : List
+}
+
+
+enum ActivityType {
+	{field} +BRIEFING
+	{field} +REPORT
+}
+
+
+class BearerTokenProfileResolver {
+	{field} {static} +DEFAULT_CAPACITY : int
+	{field} {static} -INITIAL_TABLE_SIZE : int
+	{field} {static} -LOAD_FACTOR : float
+	{field} {static} -log : Logger
+	{method} +resolve ( identity : LoginIdentity ) : Optional
+}
+
+
+class BlacklistEntry {
+	{field} -id : UUID
+	{field} -name : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +name () : String
+	{method} +toString () : String
+}
+
+
+interface BriefingCommand {
+	{method}  {abstract} +confirm ( requestedFaction : String , briefing : UUID , operative : UUID , factionMismatchAcknowledged : boolean , caller : OperativeCaller ) : Briefing
+	{method}  {abstract} +create ( briefing : Briefing , historyEntry : String , caller : OperativeCaller ) : Briefing
+	{method}  {abstract} +decline ( requestedFaction : String , briefing : UUID , operative : UUID , caller : OperativeCaller ) : Briefing
+	{method}  {abstract} +delete ( requestedFaction : String , id : UUID , caller : OperativeCaller ) : void
+	{method}  {abstract} +register ( requestedFaction : String , briefing : UUID , operative : UUID , caller : OperativeCaller ) : Briefing
+	{method}  {abstract} +restore ( requestedFaction : String , id : UUID , caller : OperativeCaller ) : Briefing
+	{method}  {abstract} +unregister ( requestedFaction : String , briefing : UUID , operative : UUID , caller : OperativeCaller ) : Briefing
+	{method}  {abstract} +update ( requestedFaction : String , id : UUID , changes : Briefing , historyEntry : String , caller : OperativeCaller ) : Briefing
+}
+
+
+class BriefingFilter {
+	{field} -commander : UUID
+	{field} -from : OffsetDateTime
+	{field} -includeDeleted : boolean
+	{field} -mission : UUID
+	{field} -to : OffsetDateTime
+	{method}  {static} +all () : BriefingFilter
+	{method}  {static} +between ( from : OffsetDateTime , to : OffsetDateTime ) : BriefingFilter
+	{method} +commander () : UUID
+	{method} +equals ( o : Object ) : boolean
+	{method} +from () : OffsetDateTime
+	{method} +hashCode () : int
+	{method} +includeDeleted () : boolean
+	{method} +mission () : UUID
+	{method}  {static} +ofCommander ( commander : UUID ) : BriefingFilter
+	{method}  {static} +ofMission ( mission : UUID ) : BriefingFilter
+	{method} +to () : OffsetDateTime
+	{method} +toString () : String
+}
+
+
+class BriefingNotFoundException {
+	{field} {static} -serialVersionUID : long
+}
+
+
+interface BriefingPersistencePort {
+	{method}  {abstract} +findById ( id : UUID ) : Optional
+	{method}  {abstract} +findByMission ( mission : UUID , faction : String , viewer : UUID ) : List
+	{method}  {abstract} +findByParticipant ( operative : UUID , includeDeleted : boolean , viewer : UUID , request : PageRequest ) : Page
+	{method}  {abstract} +save ( briefing : Briefing , entry : HistoryEntry ) : Briefing
+	{method}  {abstract} +search ( faction : String , filter : BriefingFilter , viewer : UUID , request : PageRequest ) : Page
+}
+
+
+interface BriefingQuery {
+	{method}  {abstract} +briefingsOfOperative ( operative : UUID , requestedFaction : String , includeDeleted : boolean , request : PageRequest , caller : OperativeCaller ) : Page
+	{method}  {abstract} +commandersOfMission ( mission : UUID , faction : String , caller : OperativeCaller ) : List
+	{method}  {abstract} +findByIdForRequest ( id : UUID , requestedFaction : String , includeDeleted : boolean , caller : OperativeCaller ) : Optional
+	{method}  {abstract} +findForRegistration ( briefing : UUID , requestedFaction : String , caller : OperativeCaller ) : Optional
+	{method}  {abstract} +mayRegister ( requestedFaction : String , briefing : UUID , operative : UUID , caller : OperativeCaller ) : boolean
+	{method}  {abstract} +operativesOfMission ( mission : UUID , faction : String , caller : OperativeCaller ) : List
+	{method}  {abstract} +participants ( briefing : UUID , requestedFaction : String , caller : OperativeCaller ) : List
+	{method}  {abstract} +participants ( briefing : UUID , requestedFaction : String , includeDeleted : boolean , caller : OperativeCaller ) : List
+	{method}  {abstract} +search ( faction : String , filter : BriefingFilter , request : PageRequest , caller : OperativeCaller ) : Page
+}
+
+
+class BriefingService {
+	{field} -clock : Clock
+	{field} {static} -log : Logger
+	{field} -policy : BriefingPolicy
+	{method}  {static} -authorizeEdit ( briefing : Briefing , caller : OperativeCaller ) : void
+	{method} -briefingsOfMission ( mission : UUID , faction : String , caller : OperativeCaller ) : List
+	{method} +briefingsOfOperative ( operative : UUID , requestedFaction : String , includeDeleted : boolean , request : PageRequest , caller : OperativeCaller ) : Page
+	{method} -change ( stored : Briefing , participant : OperativeParticipant , action : HistoryAction , caller : OperativeCaller ) : Briefing
+	{method}  {static} -commanderOf ( briefing : Briefing ) : ProfileName
+	{method} +commandersOfMission ( mission : UUID , faction : String , caller : OperativeCaller ) : List
+	{method} +confirm ( requestedFaction : String , briefing : UUID , operative : UUID , factionMismatchAcknowledged : boolean , caller : OperativeCaller ) : Briefing
+	{method} +create ( briefing : Briefing , historyEntry : String , caller : OperativeCaller ) : Briefing
+	{method} +decline ( requestedFaction : String , briefing : UUID , operative : UUID , caller : OperativeCaller ) : Briefing
+	{method} +delete ( requestedFaction : String , id : UUID , caller : OperativeCaller ) : void
+	{method} -factionViolations ( briefing : Briefing , mission : Mission ) : List
+	{method} +findByIdForRequest ( id : UUID , requestedFaction : String , includeDeleted : boolean , caller : OperativeCaller ) : Optional
+	{method} +findForRegistration ( briefing : UUID , requestedFaction : String , caller : OperativeCaller ) : Optional
+	{method}  {static} -handles ( briefing : Briefing , team : Map , caller : OperativeCaller ) : boolean
+	{method}  {static} -handlesOperator ( briefing : Briefing , operators : Map , caller : OperativeCaller ) : boolean
+	{method} -hasActiveOperative ( caller : OperativeCaller ) : boolean
+	{method}  {static} -invalid ( briefing : Briefing , violations : Violation[] ) : InvalidBriefingException
+	{method}  {static} -listViewOfDeleted ( briefing : Briefing ) : Briefing
+	{method} +mayRegister ( requestedFaction : String , briefing : UUID , operative : UUID , caller : OperativeCaller ) : boolean
+	{method}  {static} -notFound ( requestedFaction : String , id : UUID ) : BriefingNotFoundException
+	{method} -operativesOf ( ids : Collection ) : Map
+	{method} -operativesOf ( briefings : List ) : Map
+	{method} +operativesOfMission ( mission : UUID , faction : String , caller : OperativeCaller ) : List
+	{method} +participants ( briefing : UUID , requestedFaction : String , caller : OperativeCaller ) : List
+	{method} +participants ( briefing : UUID , requestedFaction : String , includeDeleted : boolean , caller : OperativeCaller ) : List
+	{method} +register ( requestedFaction : String , briefing : UUID , operative : UUID , caller : OperativeCaller ) : Briefing
+	{method} -requireActive ( requestedFaction : String , id : UUID ) : Briefing
+	{method} -requireKnown ( faction : String ) : void
+	{method} -requireOperative ( operative : UUID ) : Operative
+	{method}  {static} ~requireOwnCommander ( commander : UUID , caller : OperativeCaller ) : void
+	{method}  {static} -requireParticipant ( briefing : Briefing , operative : UUID ) : OperativeParticipant
+	{method}  {static} -requireSignedIn ( caller : OperativeCaller ) : void
+	{method} +restore ( requestedFaction : String , id : UUID , caller : OperativeCaller ) : Briefing
+	{method} +search ( faction : String , filter : BriefingFilter , request : PageRequest , caller : OperativeCaller ) : Page
+	{method} -stored ( requestedFaction : String , id : UUID ) : Optional
+	{method}  {static} ~tile ( operative : Operative , status : ParticipationStatus , faction : String ) : ParticipantTile
+	{method} +unregister ( requestedFaction : String , briefing : UUID , operative : UUID , caller : OperativeCaller ) : Briefing
+	{method} +update ( requestedFaction : String , id : UUID , changes : Briefing , historyEntry : String , caller : OperativeCaller ) : Briefing
+	{method} -validate ( briefing : Briefing , violations : List , historyEntry : String ) : void
+	{method} -visible ( briefing : Briefing , caller : OperativeCaller ) : Optional
+	{method} -withTentativeMismatches ( stored : Briefing , changed : Briefing ) : Briefing
+	{method}  {static} -withVisibleCommander ( briefing : Briefing , handles : boolean , caller : OperativeCaller ) : Briefing
+}
+
+
+class BriefingVisibility {
+	{field} {static} +COMMANDER_ROLE : String
+	{method}  {static} +canConfirm ( briefing : Briefing , crossFaction : boolean , caller : OperativeCaller ) : boolean
+	{method}  {static} +canCreate ( caller : OperativeCaller ) : boolean
+	{method}  {static} +canEdit ( briefing : Briefing , caller : OperativeCaller ) : boolean
+	{method}  {static} +canRead ( briefing : Briefing , mission : Mission , handlesParticipant : boolean , caller : OperativeCaller ) : boolean
+	{method}  {static} +canReadDebrief ( briefing : Briefing , handlesOperator : boolean , caller : OperativeCaller ) : boolean
+	{method}  {static} +canRegister ( briefing : Briefing , operative : Operative , caller : OperativeCaller ) : boolean
+	{method}  {static} +canSeeCommander ( briefing : Briefing , handlesParticipant : boolean , caller : OperativeCaller ) : boolean
+}
+
+
 interface CatalogReferencePort {
+	{method} +cosmId ( slug : String ) : Optional
+	{method} +cosmIds () : Map
 	{method}  {abstract} +cosms () : List
+	{method} +factionNames () : Map
 	{method}  {abstract} +factions () : List
 	{method} +isKnownCosm ( slug : String ) : boolean
 	{method} +isKnownFaction ( slug : String ) : boolean
+}
+
+
+class ConcurrentChangeException {
+	{field} -id : UUID
+	{field} {static} -serialVersionUID : long
+	{field} -type : HistoryOwnerType
+}
+
+
+interface DebriefCommand {
+	{method}  {abstract} +create ( requestedFaction : String , briefing : UUID , debrief : Debrief , historyEntry : String , caller : OperativeCaller ) : Debrief
+	{method}  {abstract} +delete ( requestedFaction : String , id : UUID , caller : OperativeCaller ) : void
+	{method}  {abstract} +restore ( requestedFaction : String , id : UUID , caller : OperativeCaller ) : Debrief
+	{method}  {abstract} +update ( requestedFaction : String , id : UUID , changes : Debrief , historyEntry : String , caller : OperativeCaller ) : Debrief
+}
+
+
+class DebriefExistsException {
+	{field} {static} -serialVersionUID : long
+}
+
+
+class DebriefFilter {
+	{field} -includeDeleted : boolean
+	{field} -mission : UUID
+	{method}  {static} +all () : DebriefFilter
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +includeDeleted () : boolean
+	{method} +mission () : UUID
+	{method} +toString () : String
+}
+
+
+class DebriefNotFoundException {
+	{field} {static} -serialVersionUID : long
+}
+
+
+interface DebriefPersistencePort {
+	{method}  {abstract} +findByBriefing ( briefing : UUID ) : Optional
+	{method}  {abstract} +findByBriefings ( briefings : Collection ) : List
+	{method}  {abstract} +findById ( id : UUID ) : Optional
+	{method}  {abstract} +save ( debrief : Debrief , entry : HistoryEntry ) : Debrief
+	{method}  {abstract} +search ( faction : String , filter : DebriefFilter , viewer : UUID , request : PageRequest ) : Page
+}
+
+
+interface DebriefQuery {
+	{method}  {abstract} +findByBriefing ( briefing : UUID , requestedFaction : String , caller : OperativeCaller ) : Optional
+	{method}  {abstract} +findByIdForRequest ( id : UUID , requestedFaction : String , includeDeleted : boolean , caller : OperativeCaller ) : Optional
+	{method}  {abstract} +search ( faction : String , filter : DebriefFilter , request : PageRequest , caller : OperativeCaller ) : Page
+}
+
+
+class DebriefService {
+	{field} -clock : Clock
+	{field} {static} -log : Logger
+	{field} -policy : DebriefPolicy
+	{method}  {static} -authorizeEdit ( briefing : Briefing , debrief : UUID , caller : OperativeCaller ) : void
+	{method} -briefingOf ( briefing : UUID , requestedFaction : String ) : Optional
+	{method} +create ( requestedFaction : String , briefing : UUID , debrief : Debrief , historyEntry : String , caller : OperativeCaller ) : Debrief
+	{method} +delete ( requestedFaction : String , id : UUID , caller : OperativeCaller ) : void
+	{method} +findByBriefing ( briefing : UUID , requestedFaction : String , caller : OperativeCaller ) : Optional
+	{method} +findByIdForRequest ( id : UUID , requestedFaction : String , includeDeleted : boolean , caller : OperativeCaller ) : Optional
+	{method} -handlesOperator ( briefing : Briefing , caller : OperativeCaller ) : boolean
+	{method}  {static} -notFound ( requestedFaction : String , id : UUID ) : DebriefNotFoundException
+	{method} +restore ( requestedFaction : String , id : UUID , caller : OperativeCaller ) : Debrief
+	{method} +search ( faction : String , filter : DebriefFilter , request : PageRequest , caller : OperativeCaller ) : Page
+	{method} -stored ( requestedFaction : String , id : UUID ) : Optional
+	{method} +update ( requestedFaction : String , id : UUID , changes : Debrief , historyEntry : String , caller : OperativeCaller ) : Debrief
+	{method} -validate ( debrief : Debrief , briefing : Briefing , historyEntry : String ) : void
+	{method} -visible ( debrief : Debrief , requestedFaction : String , caller : OperativeCaller ) : boolean
 }
 
 
@@ -12,6 +283,7 @@ class DeletedEntries {
 	{field} {static} +ROLES : Set
 	{method}  {static} +mayInclude ( caller : OperativeCaller ) : boolean
 	{method}  {static} +require ( includeDeleted : boolean , caller : OperativeCaller , objectId : UUID ) : boolean
+	{method}  {static} +requireOwnOrManager ( includeDeleted : boolean , caller : OperativeCaller ) : boolean
 }
 
 
@@ -20,8 +292,8 @@ interface FactionCommand {
 	{method}  {abstract} +create ( faction : Faction , historyEntry : String , caller : OperativeCaller ) : Faction
 	{method}  {abstract} +delete ( id : UUID , caller : OperativeCaller ) : void
 	{method}  {abstract} +deleteBySlug ( slug : String , caller : OperativeCaller ) : void
-	{method}  {abstract} +update ( id : UUID , name : String , description : String , historyEntry : String , caller : OperativeCaller ) : Faction
-	{method}  {abstract} +updateBySlug ( slug : String , name : String , description : String , historyEntry : String , caller : OperativeCaller ) : Faction
+	{method}  {abstract} +update ( id : UUID , name : String , description : String , systemName : String , historyEntry : String , caller : OperativeCaller ) : Faction
+	{method}  {abstract} +updateBySlug ( slug : String , name : String , description : String , systemName : String , historyEntry : String , caller : OperativeCaller ) : Faction
 }
 
 
@@ -61,7 +333,7 @@ class FactionService {
 	{field} {static} -log : Logger
 	{field} -policy : FactionNamingPolicy
 	{method}  {static} -authorize ( id : UUID , caller : OperativeCaller ) : void
-	{method} -change ( stored : Faction , name : String , description : String , historyEntry : String , caller : OperativeCaller ) : Faction
+	{method} -change ( stored : Faction , name : String , description : String , systemName : String , historyEntry : String , caller : OperativeCaller ) : Faction
 	{method} +create ( faction : Faction , historyEntry : String , caller : OperativeCaller ) : Faction
 	{method} +delete ( id : UUID , caller : OperativeCaller ) : void
 	{method} +deleteBySlug ( slug : String , caller : OperativeCaller ) : void
@@ -71,8 +343,8 @@ class FactionService {
 	{method} -remove ( stored : Faction , caller : OperativeCaller ) : void
 	{method} -requireById ( id : UUID ) : Faction
 	{method} -requireBySlug ( slug : String ) : Faction
-	{method} +update ( id : UUID , name : String , description : String , historyEntry : String , caller : OperativeCaller ) : Faction
-	{method} +updateBySlug ( slug : String , name : String , description : String , historyEntry : String , caller : OperativeCaller ) : Faction
+	{method} +update ( id : UUID , name : String , description : String , systemName : String , historyEntry : String , caller : OperativeCaller ) : Faction
+	{method} +updateBySlug ( slug : String , name : String , description : String , systemName : String , historyEntry : String , caller : OperativeCaller ) : Faction
 	{method} -validate ( faction : Faction , historyEntry : String ) : void
 }
 
@@ -84,10 +356,16 @@ class FactionSlugTakenException {
 
 
 enum HistoryAction {
+	{field} +CONFIRMED
 	{field} +CREATED
+	{field} +DEBRIEFED
+	{field} +DECLINED
 	{field} +DELETED
 	{field} +MODIFIED
+	{field} +REGISTERED
+	{field} +RESTORED
 	{field} +RETIRED
+	{field} +UNREGISTERED
 }
 
 
@@ -97,15 +375,20 @@ interface HistoryCommand {
 
 
 class HistoryOwner {
-	{field} -controller : String
+	{field} -controller : UUID
 	{field} -id : UUID
 	{field} -type : HistoryOwnerType
-	{method} +controller () : String
+	{method} +controller () : UUID
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
 	{method} +id () : UUID
+	{method}  {static} +of ( briefing : Briefing ) : HistoryOwner
 	{method}  {static} +of ( faction : Faction ) : HistoryOwner
+	{method}  {static} +of ( mission : Mission ) : HistoryOwner
+	{method}  {static} +of ( note : NoteToOperatives ) : HistoryOwner
 	{method}  {static} +of ( operative : Operative ) : HistoryOwner
+	{method}  {static} +of ( report : Report ) : HistoryOwner
+	{method}  {static} +of ( debrief : Debrief , briefing : Briefing ) : HistoryOwner
 	{method} +toString () : String
 	{method} +type () : HistoryOwnerType
 }
@@ -113,22 +396,20 @@ class HistoryOwner {
 
 interface HistoryPersistencePort {
 	{method}  {abstract} +append ( entry : HistoryEntry ) : HistoryEntry
-	{method}  {abstract} +find ( ownerType : HistoryOwnerType , ownerId : UUID , types : Set , privateCreator : String , includeDeleted : boolean , request : PageRequest ) : Page
+	{method}  {abstract} +find ( ownerType : HistoryOwnerType , ownerId : UUID , types : Set , privateCreator : UUID , includeDeleted : boolean , request : PageRequest ) : Page
 	{method}  {abstract} +pseudonymize ( pseudonymization : HistoryPseudonymization ) : int
 }
 
 
 class HistoryPseudonymization {
-	{field} -creator : String
 	{field} -data : String
-	{field} -formerCreator : String
+	{field} -formerCreator : UUID
 	{field} -modified : OffsetDateTime
 	{field} -ownerId : UUID
 	{field} -ownerType : HistoryOwnerType
-	{method} +creator () : String
 	{method} +data () : String
 	{method} +equals ( o : Object ) : boolean
-	{method} +formerCreator () : String
+	{method} +formerCreator () : UUID
 	{method} +hashCode () : int
 	{method} +modified () : OffsetDateTime
 	{method} +ownerId () : UUID
@@ -155,7 +436,8 @@ class HistoryService {
 	{method} +entryFor ( owner : HistoryOwner , action : HistoryAction , text : String , caller : OperativeCaller ) : HistoryEntry
 	{method} +history ( owner : HistoryOwner , type : HistoryType , includeDeleted : boolean , request : PageRequest , caller : OperativeCaller ) : Page
 	{method}  {static} -isCreator ( caller : OperativeCaller , entry : HistoryEntry ) : boolean
-	{method} +pseudonymizationOf ( owner : HistoryOwner , pseudonym : String , caller : OperativeCaller ) : Pseudonymization
+	{method} +participationEntryFor ( owner : HistoryOwner , action : HistoryAction , operative : UUID , caller : OperativeCaller ) : HistoryEntry
+	{method} +pseudonymizationOf ( owner : HistoryOwner , caller : OperativeCaller ) : Pseudonymization
 	{method}  {static} -readsAll ( caller : OperativeCaller ) : boolean
 	{method} +violationsOf ( field : String , text : String ) : List
 }
@@ -163,6 +445,36 @@ class HistoryService {
 
 interface HistoryTextPort {
 	{method}  {abstract} +text ( key : String , arguments : Object[] ) : String
+}
+
+
+interface IdentityProviderRolePort {
+	{method}  {abstract} +grant ( subject : String , role : UserRole ) : void
+	{method}  {abstract} +replaceRoles ( subject : String , roles : Set ) : Set
+	{method}  {abstract} +roles ( subject : String ) : Set
+}
+
+
+class IdentityProviderUnavailableException {
+	{field} {static} -serialVersionUID : long
+}
+
+
+class InvalidBriefingException {
+	{field} {static} -serialVersionUID : long
+}
+
+
+abstract class InvalidDataException {
+	{field} {static} -serialVersionUID : long
+	{field} -violationCodes : List
+	{field} -violations : List
+	{method} +violationCodes () : List
+}
+
+
+class InvalidDebriefException {
+	{field} {static} -serialVersionUID : long
 }
 
 
@@ -175,6 +487,16 @@ class InvalidFactionException {
 }
 
 
+class InvalidMissionException {
+	{field} {static} -serialVersionUID : long
+}
+
+
+class InvalidNoteToOperativesException {
+	{field} {static} -serialVersionUID : long
+}
+
+
 class InvalidOperativeException {
 	{field} {static} -serialVersionUID : long
 	{field} -violationCodes : List
@@ -184,20 +506,192 @@ class InvalidOperativeException {
 }
 
 
+class InvalidReportException {
+	{field} {static} -serialVersionUID : long
+}
+
+
+class InvalidUserProfileException {
+	{field} {static} -serialVersionUID : long
+}
+
+
 class KeycloakGroupAuthoritiesMapper {
 	{field} {static} +DEFAULT_GROUP_CLAIM : String
 	{field} {static} +ROLE_PREFIX : String
 	{field} -groupClaim : String
 	{field} {static} -log : Logger
+	{field} -roleGroupParent : String
 	{method}  {static} -groups ( claim : Object ) : List
 	{method} +mapAuthorities ( authorities : Collection ) : Collection
-	{method}  {static} -toRole ( group : String ) : String
+	{method}  {static} -normalizedParent ( parent : String ) : String
+	{method}  {static} +roleOf ( roleGroupParent : String , group : String ) : Optional
+	{method}  {static} +rolePath ( roleGroupParent : String , role : UserRole ) : String
+	{method} -toRole ( group : String ) : String
 }
 
 
-enum Kind {
-	{field} +MISSION
-	{field} +REPORT
+class LoginIdentity {
+	{field} -email : String
+	{field} -issuer : String
+	{field} -name : String
+	{field} -roles : Set
+	{field} -subject : String
+	{field} -userName : String
+	{method} +email () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +issuer () : String
+	{method} +name () : String
+	{method} +roles () : Set
+	{method} +subject () : String
+	{method} +toString () : String
+	{method} +userName () : String
+}
+
+
+interface MissionCommand {
+	{method}  {abstract} +assignFactions ( requestedFaction : String , id : UUID , factions : Set , caller : OperativeCaller ) : Mission
+	{method}  {abstract} +create ( mission : Mission , historyEntry : String , caller : OperativeCaller ) : Mission
+	{method}  {abstract} +delete ( requestedFaction : String , id : UUID , caller : OperativeCaller ) : void
+	{method}  {abstract} +restore ( requestedFaction : String , id : UUID , caller : OperativeCaller ) : Mission
+	{method}  {abstract} +update ( requestedFaction : String , id : UUID , changes : Mission , historyEntry : String , caller : OperativeCaller ) : Mission
+}
+
+
+class MissionFilter {
+	{field} -includeDeleted : boolean
+	{field} -text : String
+	{method}  {static} +all () : MissionFilter
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +includeDeleted () : boolean
+	{method} +text () : String
+	{method} +toString () : String
+}
+
+
+class MissionNotFoundException {
+	{field} {static} -serialVersionUID : long
+}
+
+
+interface MissionPersistencePort {
+	{method}  {abstract} +findById ( id : UUID ) : Optional
+	{method}  {abstract} +findByIds ( ids : Collection ) : List
+	{method}  {abstract} +save ( mission : Mission , entry : HistoryEntry ) : Mission
+	{method}  {abstract} +search ( faction : String , filter : MissionFilter , publishedOnly : boolean , request : PageRequest ) : Page
+}
+
+
+interface MissionQuery {
+	{method}  {abstract} +findByIdForRequest ( id : UUID , requestedFaction : String , includeDeleted : boolean , caller : OperativeCaller ) : Optional
+	{method}  {abstract} +newMission ( faction : String ) : Mission
+	{method}  {abstract} +search ( faction : String , filter : MissionFilter , request : PageRequest , caller : OperativeCaller ) : Page
+}
+
+
+class MissionService {
+	{field} -clock : Clock
+	{field} {static} -log : Logger
+	{field} -policy : MissionPolicy
+	{method} +assignFactions ( requestedFaction : String , id : UUID , factions : Set , caller : OperativeCaller ) : Mission
+	{method}  {static} -authorizeFactions ( id : UUID , caller : OperativeCaller ) : void
+	{method}  {static} -authorizeManager ( id : UUID , caller : OperativeCaller ) : void
+	{method} +create ( mission : Mission , historyEntry : String , caller : OperativeCaller ) : Mission
+	{method} +delete ( requestedFaction : String , id : UUID , caller : OperativeCaller ) : void
+	{method} +findByIdForRequest ( id : UUID , requestedFaction : String , includeDeleted : boolean , caller : OperativeCaller ) : Optional
+	{method} -inFaction ( mission : Mission , requestedFaction : String ) : boolean
+	{method} +newMission ( faction : String ) : Mission
+	{method}  {static} -notFound ( requestedFaction : String , id : UUID ) : MissionNotFoundException
+	{method} -requireActive ( requestedFaction : String , id : UUID ) : Mission
+	{method} -requireKnown ( faction : String ) : void
+	{method} +restore ( requestedFaction : String , id : UUID , caller : OperativeCaller ) : Mission
+	{method} +search ( faction : String , filter : MissionFilter , request : PageRequest , caller : OperativeCaller ) : Page
+	{method} -stored ( requestedFaction : String , id : UUID ) : Optional
+	{method} +update ( requestedFaction : String , id : UUID , changes : Mission , historyEntry : String , caller : OperativeCaller ) : Mission
+	{method} -validate ( mission : Mission , historyEntry : String ) : void
+}
+
+
+class MissionVisibility {
+	{field} {static} +MANAGER_ROLES : Set
+	{method}  {static} +canAssignFactions ( caller : OperativeCaller ) : boolean
+	{method}  {static} +canCreate ( caller : OperativeCaller ) : boolean
+	{method}  {static} +canManage ( caller : OperativeCaller ) : boolean
+	{method}  {static} +canRead ( mission : Mission , caller : OperativeCaller ) : boolean
+}
+
+
+interface NoteToOperativesCommand {
+	{method}  {abstract} +assignFactions ( requestedFaction : String , id : UUID , factions : Set , caller : OperativeCaller ) : NoteToOperatives
+	{method}  {abstract} +create ( note : NoteToOperatives , historyEntry : String , caller : OperativeCaller ) : NoteToOperatives
+	{method}  {abstract} +delete ( requestedFaction : String , id : UUID , caller : OperativeCaller ) : void
+	{method}  {abstract} +restore ( requestedFaction : String , id : UUID , caller : OperativeCaller ) : NoteToOperatives
+	{method}  {abstract} +update ( requestedFaction : String , id : UUID , changes : NoteToOperatives , historyEntry : String , caller : OperativeCaller ) : NoteToOperatives
+}
+
+
+class NoteToOperativesFilter {
+	{field} -includeDeleted : boolean
+	{field} -text : String
+	{method}  {static} +all () : NoteToOperativesFilter
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +includeDeleted () : boolean
+	{method} +text () : String
+	{method} +toString () : String
+}
+
+
+class NoteToOperativesNotFoundException {
+	{field} {static} -serialVersionUID : long
+}
+
+
+interface NoteToOperativesPersistencePort {
+	{method}  {abstract} +findById ( id : UUID ) : Optional
+	{method}  {abstract} +save ( note : NoteToOperatives , entry : HistoryEntry ) : NoteToOperatives
+	{method}  {abstract} +search ( faction : String , filter : NoteToOperativesFilter , publishedBefore : OffsetDateTime , request : PageRequest ) : Page
+}
+
+
+interface NoteToOperativesQuery {
+	{method}  {abstract} +findByIdForRequest ( id : UUID , requestedFaction : String , includeDeleted : boolean , caller : OperativeCaller ) : Optional
+	{method}  {abstract} +newNote ( faction : String ) : NoteToOperatives
+	{method}  {abstract} +reportsOfNote ( note : UUID , requestedFaction : String , includeDeleted : boolean , request : PageRequest , caller : OperativeCaller ) : Page
+	{method}  {abstract} +search ( faction : String , filter : NoteToOperativesFilter , request : PageRequest , caller : OperativeCaller ) : Page
+}
+
+
+class NoteToOperativesService {
+	{field} -clock : Clock
+	{field} {static} -log : Logger
+	{field} -policy : NoteToOperativesPolicy
+	{method} +assignFactions ( requestedFaction : String , id : UUID , factions : Set , caller : OperativeCaller ) : NoteToOperatives
+	{method}  {static} -authorize ( id : UUID , caller : OperativeCaller ) : void
+	{method} +create ( note : NoteToOperatives , historyEntry : String , caller : OperativeCaller ) : NoteToOperatives
+	{method} +delete ( requestedFaction : String , id : UUID , caller : OperativeCaller ) : void
+	{method} +findByIdForRequest ( id : UUID , requestedFaction : String , includeDeleted : boolean , caller : OperativeCaller ) : Optional
+	{method}  {static} ~handledFactions ( caller : OperativeCaller , operatives : OperativePersistencePort ) : Set
+	{method} +newNote ( faction : String ) : NoteToOperatives
+	{method}  {static} -notFound ( requestedFaction : String , id : UUID ) : NoteToOperativesNotFoundException
+	{method} +reportsOfNote ( note : UUID , requestedFaction : String , includeDeleted : boolean , request : PageRequest , caller : OperativeCaller ) : Page
+	{method} -requireActive ( requestedFaction : String , id : UUID ) : NoteToOperatives
+	{method} +restore ( requestedFaction : String , id : UUID , caller : OperativeCaller ) : NoteToOperatives
+	{method} +search ( faction : String , filter : NoteToOperativesFilter , request : PageRequest , caller : OperativeCaller ) : Page
+	{method} -stored ( requestedFaction : String , id : UUID ) : Optional
+	{method} +update ( requestedFaction : String , id : UUID , changes : NoteToOperatives , historyEntry : String , caller : OperativeCaller ) : NoteToOperatives
+	{method} -validate ( note : NoteToOperatives , historyEntry : String ) : void
+	{method}  {static} ~visible ( note : NoteToOperatives , caller : OperativeCaller , operatives : OperativePersistencePort , clock : Clock ) : Optional
+	{method}  {static} -withVisibleInternalNote ( note : NoteToOperatives , caller : OperativeCaller ) : NoteToOperatives
+}
+
+
+class NoteToOperativesVisibility {
+	{method}  {static} +canManage ( caller : OperativeCaller ) : boolean
+	{method}  {static} +canRead ( note : NoteToOperatives , handledFactions : Collection , caller : OperativeCaller , clock : Clock ) : boolean
+	{method}  {static} +seesAll ( caller : OperativeCaller ) : boolean
 }
 
 
@@ -206,19 +700,55 @@ class OperativeAccessDeniedException {
 }
 
 
+class OperativeBriefing {
+	{field} -briefing : UUID
+	{field} -crossFaction : boolean
+	{field} -date : OffsetDateTime
+	{field} -deleted : OffsetDateTime
+	{field} -faction : String
+	{field} -location : String
+	{field} -mission : UUID
+	{field} -missionName : String
+	{field} -status : ParticipationStatus
+	{field} -success : DebriefSuccess
+	{method} +briefing () : UUID
+	{method} +crossFaction () : boolean
+	{method} +date () : OffsetDateTime
+	{method} +deleted () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +faction () : String
+	{method} +hashCode () : int
+	{method} +location () : String
+	{method} +mission () : UUID
+	{method} +missionName () : String
+	{method} +status () : ParticipationStatus
+	{method} +success () : DebriefSuccess
+	{method} +toString () : String
+}
+
+
 class OperativeCaller {
+	{field} {static} +NO_PROFILE : UUID
 	{field} {static} +PRIVILEGED_ROLES : Set
+	{field} -issuer : String
 	{field} -name : String
+	{field} -profileId : UUID
 	{field} -roles : Set
+	{field} -subject : String
 	{method}  {static} +anonymous () : OperativeCaller
 	{method} +equals ( o : Object ) : boolean
+	{method} +hasIdentity ( otherIssuer : String , otherSubject : String ) : boolean
 	{method} +hashCode () : int
 	{method} +isAnonymous () : boolean
 	{method} +isPrivileged () : boolean
+	{method} +issuer () : String
 	{method} +name () : String
-	{method} +owns ( nameSpace : String ) : boolean
+	{method} +owns ( profile : UUID ) : boolean
+	{method} +profileId () : UUID
 	{method} +roles () : Set
+	{method} +subject () : String
 	{method} +toString () : String
+	{method} +viewer () : UUID
 }
 
 
@@ -263,8 +793,9 @@ interface OperativePersistencePort {
 	{method}  {abstract} +deleteById ( id : UUID ) : void
 	{method}  {abstract} +findAll ( request : PageRequest ) : Page
 	{method}  {abstract} +findById ( id : UUID ) : Optional
-	{method}  {abstract} +findByNameSpace ( nameSpace : String ) : List
-	{method}  {abstract} +findByNameSpace ( nameSpace : String , request : PageRequest ) : Page
+	{method}  {abstract} +findByIds ( ids : Collection ) : List
+	{method}  {abstract} +findByOwner ( owner : UUID ) : List
+	{method}  {abstract} +findByOwner ( owner : UUID , request : PageRequest ) : Page
 	{method}  {abstract} +pseudonymize ( operative : Operative , entry : HistoryEntry , pseudonymization : HistoryPseudonymization ) : Operative
 	{method}  {abstract} +save ( operative : Operative ) : Operative
 	{method}  {abstract} +save ( operative : Operative , entry : HistoryEntry ) : Operative
@@ -273,7 +804,7 @@ interface OperativePersistencePort {
 
 
 interface OperativePortraitPort {
-	{method}  {abstract} +delete ( url : String , owner : String ) : void
+	{method}  {abstract} +delete ( url : String , owner : UUID ) : void
 }
 
 
@@ -283,12 +814,36 @@ interface OperativeQuery {
 	{method}  {abstract} +findById ( id : UUID ) : Optional
 	{method}  {abstract} +findById ( faction : String , id : UUID ) : Optional
 	{method}  {abstract} +findByIdForRequest ( id : UUID , requestedFaction : String ) : Optional
-	{method}  {abstract} +findByOwner ( owner : String ) : List
-	{method}  {abstract} +findByOwner ( owner : String , request : PageRequest ) : Page
-	{method}  {abstract} +newOperative ( owner : String ) : Operative
-	{method}  {abstract} +newOperative ( faction : String , owner : String ) : Operative
-	{method}  {abstract} +personnelFile ( id : UUID , requestedFaction : String , kind : Kind , includeDeleted : boolean , request : PageRequest , caller : OperativeCaller ) : Page
+	{method}  {abstract} +findByOwner ( owner : UUID ) : List
+	{method}  {abstract} +findByOwner ( owner : UUID , request : PageRequest ) : Page
+	{method}  {abstract} +newOperative ( owner : UUID ) : Operative
+	{method}  {abstract} +newOperative ( faction : String , owner : UUID ) : Operative
 	{method}  {abstract} +search ( faction : String , filter : OperativeFilter , request : PageRequest ) : Page
+}
+
+
+class OperativeReport {
+	{field} -crossFaction : boolean
+	{field} -date : OffsetDateTime
+	{field} -deleted : OffsetDateTime
+	{field} -faction : String
+	{field} -name : String
+	{field} -report : UUID
+	{field} -reportSuccess : ReportSuccess
+	{field} -status : ParticipationStatus
+	{field} -success : ReportSuccess
+	{method} +crossFaction () : boolean
+	{method} +date () : OffsetDateTime
+	{method} +deleted () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +faction () : String
+	{method} +hashCode () : int
+	{method} +name () : String
+	{method} +report () : UUID
+	{method} +reportSuccess () : ReportSuccess
+	{method} +status () : ParticipationStatus
+	{method} +success () : ReportSuccess
+	{method} +toString () : String
 }
 
 
@@ -305,11 +860,10 @@ class OperativeService {
 	{method} +findById ( id : UUID ) : Optional
 	{method} +findById ( faction : String , id : UUID ) : Optional
 	{method} +findByIdForRequest ( id : UUID , requestedFaction : String ) : Optional
-	{method} +findByOwner ( owner : String ) : List
-	{method} +findByOwner ( owner : String , request : PageRequest ) : Page
-	{method} +newOperative ( owner : String ) : Operative
-	{method} +newOperative ( faction : String , owner : String ) : Operative
-	{method} +personnelFile ( id : UUID , requestedFaction : String , kind : Kind , includeDeleted : boolean , request : PageRequest , caller : OperativeCaller ) : Page
+	{method} +findByOwner ( owner : UUID ) : List
+	{method} +findByOwner ( owner : UUID , request : PageRequest ) : Page
+	{method} +newOperative ( owner : UUID ) : Operative
+	{method} +newOperative ( faction : String , owner : UUID ) : Operative
 	{method}  {static} -playerUpdate ( operative : Operative , stored : Operative ) : Operative
 	{method}  {static} -privilegedUpdate ( operative : Operative , stored : Operative ) : Operative
 	{method} +pseudonymize ( faction : String , id : UUID , caller : OperativeCaller ) : Operative
@@ -364,32 +918,41 @@ class PageRequest {
 }
 
 
-class PersonnelFileEntry {
-	{field} {static} +NEWEST_FIRST : Comparator
-	{field} -created : OffsetDateTime
-	{field} -date : OffsetDateTime
-	{field} -deleted : OffsetDateTime
-	{field} -modified : OffsetDateTime
+class ParticipantTile {
+	{field} -clearance : ClearanceLevel
+	{field} -cosm : String
+	{field} -crossFaction : boolean
+	{field} -faction : String
 	{field} -name : String
-	{field} -report : String
-	{field} -success : SuccessState
-	{field} -uid : UUID
-	{field} -xp : long
-	{method} +created () : OffsetDateTime
-	{method} +date () : OffsetDateTime
-	{method} +deleted () : OffsetDateTime
+	{field} -occupation : String
+	{field} -operative : UUID
+	{field} -portraitUrl : String
+	{field} -retired : boolean
+	{field} -status : ParticipationStatus
+	{method} +clearance () : ClearanceLevel
+	{method} +cosm () : String
+	{method} +crossFaction () : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +faction () : String
+	{method} +hashCode () : int
+	{method} +name () : String
+	{method} +occupation () : String
+	{method} +operative () : UUID
+	{method} +portraitUrl () : String
+	{method} +retired () : boolean
+	{method} +status () : ParticipationStatus
+	{method} +toString () : String
+}
+
+
+class ProfileName {
+	{field} -id : UUID
+	{field} -name : String
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
-	{method} +kind () : Kind
-	{method} +modified () : OffsetDateTime
+	{method} +id () : UUID
 	{method} +name () : String
-	{method}  {static} +of ( mission : OperativeHistoryEntry ) : PersonnelFileEntry
-	{method}  {static} +of ( report : OperativeReportEntry ) : PersonnelFileEntry
-	{method} +report () : String
-	{method} +success () : SuccessState
 	{method} +toString () : String
-	{method} +uid () : UUID
-	{method} +xp () : long
 }
 
 
@@ -403,13 +966,341 @@ class Pseudonymization {
 }
 
 
+class RegistrationView {
+	{field} -date : OffsetDateTime
+	{field} -faction : String
+	{field} -id : UUID
+	{field} -location : String
+	{field} -name : String
+	{method} +commander () : ProfileName
+	{method} +date () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +faction () : String
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +location () : String
+	{method} +name () : String
+	{method} +toString () : String
+	{method} +type () : ActivityType
+}
+
+
+interface ReportCommand {
+	{method}  {abstract} +confirm ( requestedFaction : String , report : UUID , operative : UUID , factionMismatchAcknowledged : boolean , caller : OperativeCaller ) : Report
+	{method}  {abstract} +create ( report : Report , historyEntry : String , caller : OperativeCaller ) : Report
+	{method}  {abstract} +debrief ( requestedFaction : String , report : UUID , operative : UUID , description : String , success : ReportSuccess , caller : OperativeCaller ) : Report
+	{method}  {abstract} +decline ( requestedFaction : String , report : UUID , operative : UUID , caller : OperativeCaller ) : Report
+	{method}  {abstract} +delete ( requestedFaction : String , id : UUID , caller : OperativeCaller ) : void
+	{method}  {abstract} +register ( requestedFaction : String , report : UUID , operative : UUID , caller : OperativeCaller ) : Report
+	{method}  {abstract} +restore ( requestedFaction : String , id : UUID , caller : OperativeCaller ) : Report
+	{method}  {abstract} +unregister ( requestedFaction : String , report : UUID , operative : UUID , caller : OperativeCaller ) : Report
+	{method}  {abstract} +update ( requestedFaction : String , id : UUID , changes : Report , historyEntry : String , caller : OperativeCaller ) : Report
+}
+
+
+class ReportFilter {
+	{field} -commander : UUID
+	{field} -from : OffsetDateTime
+	{field} -includeDeleted : boolean
+	{field} -to : OffsetDateTime
+	{method}  {static} +all () : ReportFilter
+	{method} +commander () : UUID
+	{method} +equals ( o : Object ) : boolean
+	{method} +from () : OffsetDateTime
+	{method} +hashCode () : int
+	{method} +includeDeleted () : boolean
+	{method}  {static} +ofCommander ( commander : UUID ) : ReportFilter
+	{method} +to () : OffsetDateTime
+	{method} +toString () : String
+}
+
+
+class ReportNotFoundException {
+	{field} {static} -serialVersionUID : long
+}
+
+
+interface ReportPersistencePort {
+	{method}  {abstract} +findById ( id : UUID ) : Optional
+	{method}  {abstract} +findByNote ( note : UUID , includeDeleted : boolean , viewer : UUID , request : PageRequest ) : Page
+	{method}  {abstract} +findByParticipant ( operative : UUID , includeDeleted : boolean , viewer : UUID , request : PageRequest ) : Page
+	{method}  {abstract} +save ( report : Report , entry : HistoryEntry ) : Report
+	{method}  {abstract} +search ( faction : String , filter : ReportFilter , viewer : UUID , request : PageRequest ) : Page
+}
+
+
+interface ReportQuery {
+	{method}  {abstract} +findByIdForRequest ( id : UUID , requestedFaction : String , includeDeleted : boolean , caller : OperativeCaller ) : Optional
+	{method}  {abstract} +findForRegistration ( report : UUID , requestedFaction : String , caller : OperativeCaller ) : Optional
+	{method}  {abstract} +mayRegister ( requestedFaction : String , report : UUID , operative : UUID , caller : OperativeCaller ) : boolean
+	{method}  {abstract} +noteOfReport ( report : UUID , requestedFaction : String , caller : OperativeCaller ) : Optional
+	{method}  {abstract} +noteOfReport ( report : UUID , requestedFaction : String , includeDeleted : boolean , caller : OperativeCaller ) : Optional
+	{method}  {abstract} +participants ( report : UUID , requestedFaction : String , caller : OperativeCaller ) : List
+	{method}  {abstract} +participants ( report : UUID , requestedFaction : String , includeDeleted : boolean , caller : OperativeCaller ) : List
+	{method}  {abstract} +reportsOfOperative ( operative : UUID , requestedFaction : String , includeDeleted : boolean , request : PageRequest , caller : OperativeCaller ) : Page
+	{method}  {abstract} +search ( faction : String , filter : ReportFilter , request : PageRequest , caller : OperativeCaller ) : Page
+}
+
+
+class ReportService {
+	{field} -clock : Clock
+	{field} {static} -log : Logger
+	{field} -policy : ReportPolicy
+	{method}  {static} -authorizeEdit ( report : Report , caller : OperativeCaller ) : void
+	{method} -change ( stored : Report , member : OperativeReportDebrief , action : HistoryAction , caller : OperativeCaller ) : Report
+	{method} +confirm ( requestedFaction : String , report : UUID , operative : UUID , factionMismatchAcknowledged : boolean , caller : OperativeCaller ) : Report
+	{method} +create ( report : Report , historyEntry : String , caller : OperativeCaller ) : Report
+	{method} +debrief ( requestedFaction : String , report : UUID , operative : UUID , description : String , success : ReportSuccess , caller : OperativeCaller ) : Report
+	{method} +decline ( requestedFaction : String , report : UUID , operative : UUID , caller : OperativeCaller ) : Report
+	{method} +delete ( requestedFaction : String , id : UUID , caller : OperativeCaller ) : void
+	{method} +findByIdForRequest ( id : UUID , requestedFaction : String , includeDeleted : boolean , caller : OperativeCaller ) : Optional
+	{method} +findForRegistration ( report : UUID , requestedFaction : String , caller : OperativeCaller ) : Optional
+	{method} -forCaller ( report : Report , operative : UUID , caller : OperativeCaller ) : Report
+	{method}  {static} -handles ( report : Report , team : Map , caller : OperativeCaller ) : boolean
+	{method} -hasActiveOperative ( caller : OperativeCaller ) : boolean
+	{method}  {static} -invalid ( report : Report , violations : Violation[] ) : InvalidReportException
+	{method} +mayRegister ( requestedFaction : String , report : UUID , operative : UUID , caller : OperativeCaller ) : boolean
+	{method}  {static} -notFound ( requestedFaction : String , id : UUID ) : ReportNotFoundException
+	{method} +noteOfReport ( report : UUID , requestedFaction : String , caller : OperativeCaller ) : Optional
+	{method} +noteOfReport ( report : UUID , requestedFaction : String , includeDeleted : boolean , caller : OperativeCaller ) : Optional
+	{method} -operativesOf ( reports : List ) : Map
+	{method} +participants ( report : UUID , requestedFaction : String , caller : OperativeCaller ) : List
+	{method} +participants ( report : UUID , requestedFaction : String , includeDeleted : boolean , caller : OperativeCaller ) : List
+	{method} +register ( requestedFaction : String , report : UUID , operative : UUID , caller : OperativeCaller ) : Report
+	{method} +reportsOfOperative ( operative : UUID , requestedFaction : String , includeDeleted : boolean , request : PageRequest , caller : OperativeCaller ) : Page
+	{method} -requireActive ( requestedFaction : String , id : UUID ) : Report
+	{method}  {static} -requireMember ( report : Report , operative : UUID ) : OperativeReportDebrief
+	{method} -requireOperative ( operative : UUID ) : Operative
+	{method} +restore ( requestedFaction : String , id : UUID , caller : OperativeCaller ) : Report
+	{method} +search ( faction : String , filter : ReportFilter , request : PageRequest , caller : OperativeCaller ) : Page
+	{method} -stored ( requestedFaction : String , id : UUID ) : Optional
+	{method} +unregister ( requestedFaction : String , report : UUID , operative : UUID , caller : OperativeCaller ) : Report
+	{method} +update ( requestedFaction : String , id : UUID , changes : Report , historyEntry : String , caller : OperativeCaller ) : Report
+	{method} -validate ( report : Report , historyEntry : String , caller : OperativeCaller ) : void
+	{method} -withTentativeMismatches ( stored : Report , changed : Report ) : Report
+}
+
+
+class ReportVisibility {
+	{method}  {static} +canConfirm ( report : Report , crossFaction : boolean , caller : OperativeCaller ) : boolean
+	{method}  {static} +canEdit ( report : Report , caller : OperativeCaller ) : boolean
+	{method}  {static} +canRead ( report : Report , handlesOperator : boolean , caller : OperativeCaller ) : boolean
+	{method}  {static} +canRegister ( report : Report , operative : Operative , caller : OperativeCaller ) : boolean
+}
+
+
+class SignedIn {
+	{field} -profileId : UUID
+	{field} -roles : Set
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +profileId () : UUID
+	{method} +roles () : Set
+	{method} +toString () : String
+}
+
+
 class UnknownFactionException {
 	{field} {static} -serialVersionUID : long
 }
 
 
+class UserNameTakenException {
+	{field} {static} -serialVersionUID : long
+}
 
 
+class UserProfileAuthority {
+	{field} {static} +AUTHORITY : String
+	{field} -profileId : UUID
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +profileId () : UUID
+	{method} +toString () : String
+}
+
+
+class UserProfileChanges {
+	{field} -blacklist : Set
+	{field} -name : String
+	{field} -publiclyVisible : boolean
+	{field} -version : Integer
+	{method} +blacklist () : Set
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +name () : String
+	{method} +publiclyVisible () : boolean
+	{method} +toString () : String
+	{method} +version () : Integer
+}
+
+
+interface UserProfileCommand {
+	{method}  {abstract} +changeRoles ( id : UUID , roles : Set , version : Integer , historyEntry : String , caller : OperativeCaller ) : UserProfile
+	{method}  {abstract} +delete ( id : UUID , caller : OperativeCaller ) : void
+	{method}  {abstract} +reloadRoles ( id : UUID , caller : OperativeCaller ) : UserProfile
+	{method}  {abstract} +restore ( id : UUID , caller : OperativeCaller ) : UserProfile
+	{method}  {abstract} +update ( id : UUID , changes : UserProfileChanges , historyEntry : String , caller : OperativeCaller ) : UserProfile
+}
+
+
+class UserProfileFilter {
+	{field} -includeDeleted : boolean
+	{field} -role : UserRole
+	{method}  {static} +all () : UserProfileFilter
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +includeDeleted () : boolean
+	{method} +role () : UserRole
+	{method} +toString () : String
+}
+
+
+interface UserProfileLogin {
+	{method}  {abstract} +signIn ( identity : LoginIdentity ) : SignedIn
+	{method}  {abstract} +signInWithBearerToken ( identity : LoginIdentity ) : SignedIn
+}
+
+
+class UserProfileNotFoundException {
+	{field} {static} -serialVersionUID : long
+}
+
+
+interface UserProfilePersistencePort {
+	{method}  {abstract} +find ( search : UserProfileSearch , request : PageRequest ) : Page
+	{method}  {abstract} +findAll ( search : UserProfileSearch ) : List
+	{method}  {abstract} +findAllById ( ids : Collection ) : List
+	{method}  {abstract} +findById ( id : UUID ) : Optional
+	{method}  {abstract} +findByIdentity ( issuer : String , subject : String ) : Optional
+	{method}  {abstract} +findByUserName ( userName : String ) : Optional
+	{method}  {abstract} +save ( profile : UserProfile , entry : HistoryEntry ) : UserProfile
+}
+
+
+interface UserProfileQuery {
+	{method}  {abstract} +blacklistCandidates ( id : UUID , caller : OperativeCaller ) : List
+	{method}  {abstract} +blacklisted ( id : UUID , caller : OperativeCaller ) : List
+	{method}  {abstract} +findOwn ( caller : OperativeCaller ) : Optional
+	{method}  {abstract} +get ( id : UUID , caller : OperativeCaller ) : UserProfile
+	{method}  {static} +historyOwner ( profile : UserProfile ) : HistoryOwner
+	{method}  {static} +historyOwner ( profile : UserProfile , reader : OperativeCaller ) : HistoryOwner
+	{method}  {abstract} +list ( filter : UserProfileFilter , request : PageRequest , caller : OperativeCaller ) : Page
+}
+
+
+class UserProfileSearch {
+	{field} -everyone : boolean
+	{field} -includeDeleted : boolean
+	{field} -ownIssuer : String
+	{field} -ownSubject : String
+	{field} -role : UserRole
+	{method} +equals ( o : Object ) : boolean
+	{method} +everyone () : boolean
+	{method} +hashCode () : int
+	{method} +includeDeleted () : boolean
+	{method} +ownIssuer () : String
+	{method} +ownSubject () : String
+	{method} +role () : UserRole
+	{method} +toString () : String
+}
+
+
+class UserProfileService {
+	{field} {static} -BY_NAME : Comparator
+	{field} {static} ~ROLES_CHANGED : String
+	{field} {static} ~ROLES_RELOADED : String
+	{field} {static} ~ROLES_SYNCHRONIZED : String
+	{field} {static} ~USER_NAME_CHANGED : String
+	{field} -clock : Clock
+	{field} {static} -log : Logger
+	{field} -policy : UserProfilePolicy
+	{method}  {static} -authorizeManage ( profile : UserProfile , caller : OperativeCaller ) : void
+	{method} +blacklistCandidates ( id : UUID , caller : OperativeCaller ) : List
+	{method} +blacklisted ( id : UUID , caller : OperativeCaller ) : List
+	{method} +changeRoles ( id : UUID , roles : Set , version : Integer , historyEntry : String , caller : OperativeCaller ) : UserProfile
+	{method}  {static} -checkVersion ( stored : UserProfile , version : Integer ) : void
+	{method} -compensate ( id : UUID , subject : String , before : Set ) : void
+	{method} +delete ( id : UUID , caller : OperativeCaller ) : void
+	{method}  {static} -difference ( minuend : Set , subtrahend : Set ) : Set
+	{method}  {static} -entries ( profiles : Collection , caller : OperativeCaller ) : List
+	{method} +findOwn ( caller : OperativeCaller ) : Optional
+	{method}  {static} -fits ( value : String , maxLength : int ) : String
+	{method} +get ( id : UUID , caller : OperativeCaller ) : UserProfile
+	{method} -grantBaseRole ( subject : String ) : void
+	{method}  {static} -limit ( value : String , maxLength : int ) : String
+	{method} +list ( filter : UserProfileFilter , request : PageRequest , caller : OperativeCaller ) : Page
+	{method}  {static} -names ( roles : Set ) : String
+	{method}  {static} -reject ( id : UUID , violations : List ) : void
+	{method} +reloadRoles ( id : UUID , caller : OperativeCaller ) : UserProfile
+	{method} -require ( id : UUID ) : UserProfile
+	{method} -requireFreeUserName ( identity : LoginIdentity ) : void
+	{method} -requireManaged ( id : UUID , caller : OperativeCaller ) : UserProfile
+	{method} +restore ( id : UUID , caller : OperativeCaller ) : UserProfile
+	{method}  {static} -roleNames ( roles : Set ) : Set
+	{method}  {static} -self ( identity : LoginIdentity , roles : Set , profileId : UUID ) : OperativeCaller
+	{method} +signIn ( identity : LoginIdentity ) : SignedIn
+	{method} -signIn ( identity : LoginIdentity , grantsBaseRole : boolean ) : SignedIn
+	{method} +signInWithBearerToken ( identity : LoginIdentity ) : SignedIn
+	{method}  {static} -sorted ( profiles : Collection ) : List
+	{method} -synchronize ( stored : UserProfile , userName : String , roles : Set , self : OperativeCaller ) : void
+	{method} +update ( id : UUID , changes : UserProfileChanges , historyEntry : String , caller : OperativeCaller ) : UserProfile
+	{method}  {static} -withBase ( roles : Set ) : Set
+}
+
+
+class UserProfileSyncAuthoritiesMapper {
+	{field} {static} +USER_NAME_TAKEN : String
+	{field} {static} -log : Logger
+	{field} -userNameAttribute : String
+	{method}  {static} -claim ( token : OidcIdToken , info : OidcUserInfo , name : String ) : String
+	{method} -identity ( authority : OidcUserAuthority , roles : Set ) : LoginIdentity
+	{method} +mapAuthorities ( authorities : Collection ) : Collection
+	{method}  {static} -roleNames ( authorities : Collection ) : Set
+}
+
+
+class UserProfileVisibility {
+	{field} {static} +ADMIN : String
+	{field} {static} +MANAGERS : Set
+	{method}  {static} +changesRoles ( caller : OperativeCaller ) : boolean
+	{method}  {static} +listsDeleted ( caller : OperativeCaller ) : boolean
+	{method}  {static} +manages ( caller : OperativeCaller , profile : UserProfile ) : boolean
+	{method}  {static} +managesAll ( caller : OperativeCaller ) : boolean
+	{method}  {static} +owns ( caller : OperativeCaller , profile : UserProfile ) : boolean
+	{method}  {static} +reloadsRoles ( caller : OperativeCaller ) : boolean
+	{method}  {static} +sees ( caller : OperativeCaller , profile : UserProfile ) : boolean
+	{method}  {static} +seesContact ( caller : OperativeCaller , profile : UserProfile ) : boolean
+	{method}  {static} +seesIdentity ( caller : OperativeCaller ) : boolean
+}
+
+
+
+
+Activity *--  ActivityType : type
+ActivityService *--  BriefingQuery : briefings
+ActivityService *--  MissionPersistencePort : missions
+ActivityService *--  ReportQuery : reports
+ActivityService *--  UserProfilePersistencePort : profiles
+ActivityService ..|>  ActivityQuery
+BearerTokenProfileResolver "1" o-- "0..*"  LoginIdentity : known
+BearerTokenProfileResolver *--  UserProfileLogin : login
+BriefingService *--  BriefingPersistencePort : persistence
+BriefingService *--  CatalogReferencePort : catalog
+BriefingService *--  DebriefPersistencePort : debriefs
+BriefingService *--  HistoryService : history
+BriefingService *--  MissionPersistencePort : missions
+BriefingService *--  OperativePersistencePort : operatives
+BriefingService ..|>  BriefingCommand
+BriefingService ..|>  BriefingQuery
+DebriefService *--  BriefingPersistencePort : briefings
+DebriefService *--  CatalogReferencePort : catalog
+DebriefService *--  DebriefPersistencePort : persistence
+DebriefService *--  HistoryService : history
+DebriefService *--  OperativePersistencePort : operatives
+DebriefService ..|>  DebriefCommand
+DebriefService ..|>  DebriefQuery
+FactionService *--  CatalogReferencePort : catalog
 FactionService *--  FactionPersistencePort : persistence
 FactionService *--  HistoryService : history
 FactionService ..|>  FactionCommand
@@ -418,14 +1309,48 @@ HistoryService *--  HistoryPersistencePort : persistence
 HistoryService *--  HistoryTextPort : texts
 HistoryService ..|>  HistoryCommand
 HistoryService ..|>  HistoryQuery
+InvalidBriefingException --|>  InvalidDataException
+InvalidDebriefException --|>  InvalidDataException
+InvalidMissionException --|>  InvalidDataException
+InvalidNoteToOperativesException --|>  InvalidDataException
+InvalidReportException --|>  InvalidDataException
+InvalidUserProfileException --|>  InvalidDataException
+MissionService *--  CatalogReferencePort : catalog
+MissionService *--  HistoryService : history
+MissionService *--  MissionPersistencePort : persistence
+MissionService ..|>  MissionCommand
+MissionService ..|>  MissionQuery
+NoteToOperativesService *--  CatalogReferencePort : catalog
+NoteToOperativesService *--  HistoryService : history
+NoteToOperativesService *--  NoteToOperativesPersistencePort : persistence
+NoteToOperativesService *--  OperativePersistencePort : operatives
+NoteToOperativesService *--  ReportPersistencePort : reports
+NoteToOperativesService ..|>  NoteToOperativesCommand
+NoteToOperativesService ..|>  NoteToOperativesQuery
 OperativeService *--  CatalogReferencePort : catalog
 OperativeService *--  HistoryService : history
 OperativeService *--  OperativePersistencePort : persistence
 OperativeService *--  OperativePortraitPort : portraits
 OperativeService ..|>  OperativeCommand
 OperativeService ..|>  OperativeQuery
-PersonnelFileEntry *--  Kind : kind
 Pseudonymization *--  HistoryPseudonymization : rewrite
+RegistrationView *--  ActivityType : type
+RegistrationView *--  ProfileName : commander
+ReportService *--  CatalogReferencePort : catalog
+ReportService *--  HistoryService : history
+ReportService *--  NoteToOperativesPersistencePort : notes
+ReportService *--  OperativePersistencePort : operatives
+ReportService *--  ReportPersistencePort : persistence
+ReportService ..|>  ReportCommand
+ReportService ..|>  ReportQuery
+UserProfileService *--  HistoryService : history
+UserProfileService *--  IdentityProviderRolePort : identityProvider
+UserProfileService *--  UserProfilePersistencePort : persistence
+UserProfileService ..|>  UserProfileCommand
+UserProfileService ..|>  UserProfileLogin
+UserProfileService ..|>  UserProfileQuery
+UserProfileSyncAuthoritiesMapper *--  KeycloakGroupAuthoritiesMapper : groups
+UserProfileSyncAuthoritiesMapper *--  UserProfileLogin : login
 
 hide methods
 

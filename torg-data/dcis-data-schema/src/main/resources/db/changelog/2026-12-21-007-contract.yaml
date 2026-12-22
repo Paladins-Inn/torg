@@ -1,0 +1,20 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Contract step of the replacement of the personnel file (ADR-033): the registrations for briefings and reports of
+# 2026-12-21-006-expand replace the missions (dcis_operative_history) and the incidents (dcis_operative_report) of the
+# operatives, and no application uses these tables. Dropping a table drops its constraints and indexes. DCIS has no
+# deployment and no rolling-update requirement, so the contract step ships in the same release as the expand step and
+# runs after all other schema changesets (single-deployment exception of constitution IV, ADR-033).
+# Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-21-007-contract
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: dcis-data-schema-2.0.1
+      comment: Drops the tables of the former personnel file of the operatives (missions and incidents).
+      changes:
+        - dropTable:
+            tableName: dcis_operative_history
+        - dropTable:
+            tableName: dcis_operative_report

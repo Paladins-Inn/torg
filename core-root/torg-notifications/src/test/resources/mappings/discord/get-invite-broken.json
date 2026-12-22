@@ -1,0 +1,4 @@
+{
+  "request": { "method": "GET", "url": "/api/v10/invites/GetBrokenCode" },
+  "response": { "status": 500, "headers": { "Content-Type": "application/json" }, "bodyFileName": "discord/error-500.json" }
+}

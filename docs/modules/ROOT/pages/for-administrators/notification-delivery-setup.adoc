@@ -1,0 +1,211 @@
+= Setting Up the Notification Delivery
+include::partial$config.adoc[]
+:description: Operations guide to configure the shared notification delivery of {system} by email and Discord.
+
+The core module `torg-notifications` delivers notifications by email and by Discord ({adr-055}).
+An application that uses the module sends a notification once; the module renders it in the language of the
+recipient and delivers it asynchronously with retry.
+This guide describes the properties, the secrets, the switches of the delivery channels, and the limits of a native
+build.
+
+IMPORTANT: Both delivery channels are off by default.
+An application without `torg.notifications.mail.enabled` and `torg.notifications.discord.enabled` delivers nothing
+and reports every destination with the outcome `UNSUPPORTED`.
+
+== Overview
+
+[cols="1,2",options="header"]
+|===
+| Item | Value
+
+| Email
+| SMTP through `JavaMailSender` and Angus Mail ({spring-boot-email}), switch `torg.notifications.mail.enabled`
+
+| Discord
+| Bot REST API `/api/v10` without a gateway connection, switch `torg.notifications.discord.enabled`
+
+| Secrets
+| `spring.mail.password` and `torg.notifications.discord.token`, both from configuration trees ({adr-027})
+
+| Sender profiles
+| `torg.notifications.tenants.<tenant>.*`, one per tenant, such as a faction of the DCIS
+|===
+
+== Switch the Delivery Channels
+
+Set the switches in the configuration of the application:
+
+[source,yaml]
+----
+torg:
+  notifications:
+    mail:
+      enabled: true
+    discord:
+      enabled: true
+----
+
+A JVM deployment reads the switches at startup.
+A native build evaluates them during the ahead-of-time processing ({adr-051}).
+A native build therefore MUST set the switches in its build configuration; changing them at runtime has no effect
+there.
+
+== Configure Email
+
+The SMTP connection uses the standard properties `spring.mail.*`.
+Use TLS: either SMTPS or a required STARTTLS.
+
+[source,yaml]
+----
+spring:
+  mail:
+    host: smtp.example.org
+    port: 587
+    username: notifications@example.org
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+      mail.smtp.starttls.required: true
+      mail.smtp.connectiontimeout: 10000
+      mail.smtp.timeout: 10000
+      mail.smtp.writetimeout: 10000
+  config:
+    import: optional:configtree:/etc/<application>/mail/
+----
+
+Put the password into the file `/etc/<application>/mail/spring.mail.password`.
+Every file name is the property name, and the file content is the value.
+
+The sender address of each tenant needs SPF, DKIM, and DMARC records for its domain.
+The operators of the mail system configure them; the module does not.
+
+The module retries connection errors, timeouts, and SMTP `4xx` replies.
+It rejects SMTP `5xx` replies, failed authentication, and invalid addresses.
+A failed authentication writes an `ERROR` log entry.
+
+NOTE: An application that delivers asynchronously SHOULD remove the health indicator `mail` from its readiness group
+({adr-055}).
+The Torg Codex has done so: an unreachable mail server no longer takes its pods out of service.
+
+== Configure Discord
+
+The Discord delivery channel uses a bot token.
+The Torg Codex MAY use the bot of xref:for-administrators/discord-bot-setup.adoc[].
+
+[source,yaml]
+----
+torg:
+  notifications:
+    discord:
+      enabled: true
+      base-url: https://discord.com/api/v10
+      timeout: 10s
+      invites-per-caller: 10
+      invite-window: 1h
+spring:
+  config:
+    import: optional:configtree:/etc/<application>/notifications/
+----
+
+Put the token into the file `/etc/<application>/notifications/torg.notifications.discord.token`.
+The application does not start if the Discord delivery channel is on and the token is missing.
+
+Give the bot these permissions in the Discord server of each tenant:
+
+* `SEND_MESSAGES` in every Discord channel of the sender profile.
+* `CREATE_INSTANT_INVITE` in the Discord channels that invitations use.
+* `MANAGE_ROLES` if invitations grant roles. The role of the bot MUST be above the roles it grants.
+
+A Discord user can receive a DM only if the user shares a server with the bot and allows DMs from its members.
+Otherwise Discord answers with the error `50007`; the module then sends the email if the person has one.
+
+The module waits for the `retry_after` of a `429` answer ({discord-rate-limits}) and retries `5xx` answers.
+A `401` answer stops the Discord delivery channel until the application restarts with a valid token, and writes an
+`ERROR` log entry.
+
+== Configure the Sender Profiles
+
+Each tenant has one sender profile.
+A notification of an unknown tenant fails with the reason `unknown-tenant`.
+
+[source,yaml]
+----
+torg:
+  notifications:
+    tenants:
+      faction-a:
+        display-name: Faction A
+        email-address: noreply@example.org
+        reply-to: orga@example.org
+        accent-colour: "#1f4e79"
+        footer: Delphi Council Information System
+        guild-id: "200000000000000002"
+        discord-channels:
+          welcome: "300000000000000003"
+          briefings: "300000000000000004"
+        invite-role-ids:
+        - "400000000000000004"
+        invite-max-age: 24h
+----
+
+[cols="1,3",options="header"]
+|===
+| Property | Meaning
+
+| `display-name` | The sender name in the email header and the brand name in the email frame
+| `email-address` | The sender address; without it the tenant cannot send email
+| `reply-to` | The reply address, optional
+| `accent-colour` | The accent bar of the email frame as `#rrggbb`
+| `footer` | A footer line of the emails, optional
+| `guild-id` | The Discord server of the tenant
+| `discord-channels` | The Discord channels by purpose; only these channels receive messages and invitations
+| `invite-role-ids` | The roles that invitations MAY grant
+| `invite-max-age` | The validity of invitations, at most `604800` s (seven days)
+|===
+
+The module sends messages only to the Discord channels of the profile in the server of the tenant.
+It revokes only invitations to these channels.
+
+== Configure the Templates and the Delivery
+
+The application provides its message templates.
+A native build needs them precompiled with `ContentType.Plain` into the package that
+`torg.notifications.templates.package-name` names.
+
+[cols="1,1,3",options="header"]
+|===
+| Property | Default | Meaning
+
+| `torg.notifications.templates.precompiled` | `true` | Uses the precompiled message templates; `false` compiles them
+at runtime from the class path (development and tests on the JVM only)
+| `torg.notifications.templates.package-name` | `gg.jte.generated.notifications` | The package of the precompiled
+message templates
+| `torg.notifications.templates.source-root` | `notifications-jte` | The class path root for the runtime compilation
+| `torg.notifications.templates.link-hosts` | empty | The hosts that links MAY point to; empty allows every `https`
+host
+| `torg.notifications.delivery.threads` | `2` | The threads of the delivery executor
+| `torg.notifications.delivery.max-attempts` | `5` | The attempts per destination
+| `torg.notifications.delivery.initial-backoff` | `10s` | The wait before the second attempt
+| `torg.notifications.delivery.multiplier` | `2.0` | The factor of each further wait
+| `torg.notifications.delivery.max-backoff` | `10m` | The longest wait from the backoff
+|===
+
+Notifications that wait for a retry are lost when the pod stops ({adr-055}, option A2).
+
+== Logs and Data Protection
+
+Logs name the notification id, the template id, the delivery channel, the attempt, and the outcome.
+They contain no email addresses, Discord user ids, subjects, content, tokens, or invitation codes.
+A destination that used up its attempts or a notification that could not be prepared writes a `WARN` log entry.
+
+The audit events of the invitations name the tenant, the purpose, the caller, and the validity, but never the
+invitation code.
+
+== Native Build
+
+The following points of {adr-055} are not verified yet:
+
+* Angus Mail, flexmark-java, and the JSON bodies of the Discord client in a native executable (U3).
+* Delivery to DMs and Discord channels by a bot without a gateway connection (U5).
+* The Markdown that Discord renders in messages and embeds (U6).
+* `target_user_ids` and `role_ids` of invitations (U7).

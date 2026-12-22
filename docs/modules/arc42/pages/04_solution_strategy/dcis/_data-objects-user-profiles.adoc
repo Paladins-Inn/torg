@@ -4,8 +4,8 @@ include::partial$config.adoc[]
 
 include::partial$wireframes/dcis/user-profile-edit.adoc[]
 
-The user profile is the central representation of an user in the system.
-It contains all inforamtion about the user relevant to the system.
+The user profile is the central representation of a user in the system.
+It contains all information about the user relevant to the system.
 It may be used as handler, commander, judge or orga in the system, depending on the roles assigned to the profile.
 
 [cols="<.<4h,^.<1a,<.<6,<.<9a", options="header", frame="topbot", grid="rows"]
@@ -15,6 +15,15 @@ It may be used as handler, commander, judge or orga in the system, depending on 
 | ID | {mand}
 | UUID
 | Unique identifier of the user profile
+
+| User name | {mand}
+| String
+| The `preferred_username` of the OIDC login.
+It is unique, because it identifies the user in the DCIS and in the shared image function ({adr-042}).
+The system takes it from the token at every login and at every changed token of the REST API.
+Ownership never depends on it: operatives, briefings, reports, and history entries reference the ID of the user
+profile ({adr-056}).
+It is visible to everyone who may see the user profile.
 
 | Name | {mand}
 | String
@@ -38,6 +47,7 @@ Per default, this field is taken from the OIDC token during first registration.
 The user may edit it, but it needs to be validated by sending a confirmation email to the new address that needs to be confirmed (either by replying to the email or clicking on a link provided for the confirmation.
 
 It is only displayed to the user this profile belongs to and to a user with role `ADMIN`.
+It is stored encrypted ({adr-009}).
 
 | Discord ID |
 | String
@@ -45,17 +55,32 @@ It is only displayed to the user this profile belongs to and to a user with role
 
 It needs registered via using Discord Oauth2 to log into the application.
 It can be changed but needs to be verified by sending a configuration message via discord to the user that has to be confirmed by the user by replying to the message.
+It is stored encrypted ({adr-009}) and only displayed to the user this profile belongs to and to a user with role
+`ADMIN`.
+
+| Publicly visible | {mand}
+| Boolean
+| Whether everyone, anonymous users included, may see the active user profile.
+The default is `false`.
+
+| Blacklist |
+| Set<UserProfile>
+| The users that the user does not want to share a gaming session with.
+It is only displayed to the user this profile belongs to and to users with the role `JUDGE` or `ADMIN`.
 
 | Arbitrations |
 | List<Arbitration>
 | A selection of arbitrations that the user is involved in as party.
 
 | Roles | {mand}
-| List<Role>
-| Roles the user has in the application.
-Everytime the user logs in, as they are taken from the OIDC token.
+| Set<Role>
+| Roles the user has in the application: `HANDLER`, `COMMANDER`, `ORGA`, `JUDGE`, or `ADMIN`.
+Keycloak leads the roles: at every login, the system takes them from the OIDC token.
+The roles always contain the base role `HANDLER`, which nobody can remove.
 
-A user with role `ADMIN` or `JUDGE` may reload the roles from the keycloak api.
+Only a user with the role `ADMIN` changes the roles; the system changes them in Keycloak first and in the profile
+afterwards.
+A user with the role `ADMIN` or `JUDGE` may reload the roles from Keycloak.
 
 | Created | {mand}
 | DateTime
@@ -69,11 +94,27 @@ A user with role `ADMIN` or `JUDGE` may reload the roles from the keycloak api.
 | DateTime
 | Date and time of the deletion of the user profile.
 Empty as long as the user profile is not deleted.
+Deleting deactivates the user profile; restoring activates it again.
 
 | History |
 | Set<HistoryEntry>
 | History of the user profile: changes, notifications sent, etc.
-The system adds the first entry, with the text `Created`, when it creates the user profile.
+The system adds the first entry, with the text `Created user profile`, when it creates the user profile at the first
+login.
 The field is not mandatory, because the system writes the entry after the user profile itself.
 
 |===
+
+== User Profile Rules
+
+* The system creates the user profile at the first login of the user in the web UI or at the first request of the
+  user to the REST API; there is no form that creates it. The pair of issuer and subject identifies the profile and
+  decides who owns it ({adr-056}).
+* The REST API takes the roles of a request only from its token and writes no roles to Keycloak.
+* The user profile is outside the tenant: it is global, like the roles ({adr-043}).
+* An active, publicly visible user profile is visible to everyone. The owner, `JUDGE`, and `ADMIN` see and manage
+  every user profile, deactivated ones included. `ORGA` has no rights on the user profiles of other users.
+* Only `JUDGE` and `ADMIN` may list deactivated user profiles. This is an exception to {adr-007}, which {adr-056}
+  explains.
+* The database tables are `dcis_user_profile`, `dcis_user_profile_role`, and `dcis_user_profile_blacklist`.
+* The history of the user profile follows {adr-053}.

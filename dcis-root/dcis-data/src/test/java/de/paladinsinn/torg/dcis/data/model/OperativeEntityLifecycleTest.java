@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Test;
 
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -20,15 +19,12 @@ class OperativeEntityLifecycleTest {
 
     @Test
     void persistingAssignsIdAndTimestamps() {
-        OperativeHistoryEntry entry = new OperativeHistoryEntry();
         Operative operative = new Operative();
-        operative.setHistory(new ArrayList<>(List.of(entry)));
 
         operative.prePersist();
 
         assertThat(operative.getId()).isNotNull();
         assertThat(operative.getCreated()).isNotNull().isEqualTo(operative.getModified());
-        assertThat(entry.getCreated()).isNotNull().isEqualTo(entry.getModified());
     }
 
     @Test
@@ -47,35 +43,35 @@ class OperativeEntityLifecycleTest {
 
     @Test
     void updatingTouchesModificationButKeepsCreation() {
-        OperativeHistoryEntry entry = new OperativeHistoryEntry();
-        entry.setCreated(PAST);
         Operative operative = new Operative();
         operative.setCreated(PAST);
-        operative.setHistory(new ArrayList<>(List.of(entry)));
 
         operative.preUpdate();
 
         assertThat(operative.getCreated()).isEqualTo(PAST);
         assertThat(operative.getModified()).isAfter(PAST);
-        assertThat(entry.getCreated()).isEqualTo(PAST);
-        assertThat(entry.getModified()).isAfter(PAST);
     }
 
     @Test
-    void persistingAndUpdatingTouchTheReportsLikeTheMissions() {
-        OperativeReportEntry entry = new OperativeReportEntry();
-        Operative operative = new Operative();
-        operative.setReports(new ArrayList<>(List.of(entry)));
+    void theCampaignEntitiesGetIdAndTimestampsLikeTheOperative() {
+        List<DcisEntity> entities = List.of(new Mission(), new Briefing(), new Debrief(), new Report(),
+                new NoteToOperatives());
 
-        operative.prePersist();
+        entities.forEach(DcisEntity::prePersist);
 
-        assertThat(entry.getCreated()).isNotNull().isEqualTo(entry.getModified());
+        assertThat(entities).allSatisfy(entity -> {
+            assertThat(entity.getId()).isNotNull();
+            assertThat(entity.getCreated()).isNotNull().isEqualTo(entity.getModified());
+            assertThat(entity.getDeleted()).isNull();
+        });
 
-        entry.setCreated(PAST);
-        operative.preUpdate();
+        entities.forEach(entity -> entity.setCreated(PAST));
+        entities.forEach(DcisEntity::preUpdate);
 
-        assertThat(entry.getCreated()).isEqualTo(PAST);
-        assertThat(entry.getModified()).isAfter(PAST);
+        assertThat(entities).allSatisfy(entity -> {
+            assertThat(entity.getCreated()).isEqualTo(PAST);
+            assertThat(entity.getModified()).isAfter(PAST);
+        });
     }
 
     @Test

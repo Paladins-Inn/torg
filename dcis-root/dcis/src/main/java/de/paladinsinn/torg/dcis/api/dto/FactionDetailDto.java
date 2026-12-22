@@ -17,6 +17,9 @@ import java.util.UUID;
  * @param slug        the slug; set at creation and never changed.
  * @param name        the display name: the translation of the catalog bundle, else the stored name.
  * @param description the description, if set.
+ * @param cosm        the slug of the cosm, as used in the Torg Codex; set at creation and never changed.
+ * @param cosmId      the ID of the cosm in the Torg Codex; set with the cosm and never changed.
+ * @param systemName  the system name shown in the UI while the faction is selected, if set.
  * @param created     when the faction was created.
  * @param modified    when the faction was last modified.
  */
@@ -26,6 +29,9 @@ public record FactionDetailDto(
         String slug,
         String name,
         String description,
+        String cosm,
+        UUID cosmId,
+        String systemName,
         OffsetDateTime created,
         OffsetDateTime modified
 ) {

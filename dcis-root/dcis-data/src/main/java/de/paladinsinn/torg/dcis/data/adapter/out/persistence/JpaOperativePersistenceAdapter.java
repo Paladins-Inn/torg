@@ -21,6 +21,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -57,13 +58,18 @@ public class JpaOperativePersistenceAdapter implements OperativePersistencePort 
     }
 
     @Override
-    public List<Operative> findByNameSpace(final String nameSpace) {
-        return repository.findByNameSpace(nameSpace).stream().map(mapper::toDomain).toList();
+    public List<Operative> findByIds(final Collection<UUID> ids) {
+        return repository.findAllById(ids).stream().map(mapper::toDomain).toList();
     }
 
     @Override
-    public Page<Operative> findByNameSpace(final String nameSpace, final PageRequest request) {
-        return toPage(repository.findByNameSpace(nameSpace, toPageable(request)), request);
+    public List<Operative> findByOwner(final UUID owner) {
+        return repository.findByOwner(owner).stream().map(mapper::toDomain).toList();
+    }
+
+    @Override
+    public Page<Operative> findByOwner(final UUID owner, final PageRequest request) {
+        return toPage(repository.findByOwner(owner, toPageable(request)), request);
     }
 
     @Override
@@ -110,7 +116,7 @@ public class JpaOperativePersistenceAdapter implements OperativePersistencePort 
     @Transactional
     public Operative pseudonymize(
             final Operative operative, final HistoryEntry entry, final HistoryPseudonymization pseudonymization) {
-        // One transaction: the entries of the former owner lose the namespace together with the operative (ADR-053).
+        // One transaction: the entries of the former owner lose their creator together with the operative (ADR-053).
         history.pseudonymize(pseudonymization);
         return save(operative, entry);
     }

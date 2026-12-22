@@ -315,7 +315,8 @@ their build or their artefacts
 | `spring-boot-starter-parent`
 | `codex-root` and `dcis-root` (the applications `torg-codex` and `dcis`)
 
-| `core-root` (`torg-domain`, `torg-application`, `torg-content`, `torg-i18n`, `torg-observability`)
+| `core-root` (`torg-domain`, `torg-application`, `torg-content`, `torg-i18n`, `torg-observability`,
+`torg-notifications`)
 | `core-root`
 | `codex-root` and `dcis-root`; a change of the `torg-content` changelog also needs a schema release of
 `codex-data-schema` and `dcis-data-schema`, because their schema images bundle it

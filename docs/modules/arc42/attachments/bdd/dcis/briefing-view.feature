@@ -22,3 +22,10 @@ Feature: Viewing a briefing
     And the user is an orga, judge, or admin
     When the user opens a briefing that does not exist
     Then the user receives a not-found message
+
+  Scenario: Viewing a deleted briefing as a commander
+    Given a user is logged in as a commander
+    And the user is not an orga, judge, or admin
+    And the briefing is deleted
+    When the user opens the briefing detail page
+    Then the user receives a not-found message and no briefing data is shown

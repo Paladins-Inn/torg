@@ -11,7 +11,10 @@ package de.paladinsinn.torg.dcis.web.model;
  * @param slug         the slug; only used when creating, because the slug never changes.
  * @param name         the name.
  * @param description  the description.
+ * @param cosm         the slug of the cosm; only used when creating, because the cosm never changes.
+ * @param systemName   the system name shown in the UI while the faction is selected; blank for the default.
  * @param historyEntry the text of the history entry of the change; blank for the default text (ADR-053).
  */
-public record FactionFormInput(String slug, String name, String description, String historyEntry) {
+public record FactionFormInput(String slug, String name, String description, String cosm, String systemName,
+                               String historyEntry) {
 }

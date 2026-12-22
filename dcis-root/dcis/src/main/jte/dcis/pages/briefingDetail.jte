@@ -1,0 +1,155 @@
+<%-- Copyright (c) 2026 Roland T. Lichti
+     SPDX-License-Identifier: AGPL-3.0-or-later --%>
+@param de.paladinsinn.torg.dcis.web.model.BriefingDetailView view
+
+!{var t = view.frame().t();}
+!{var csrf = view.frame().csrf();}
+@template.dcis.layout.page(frame = view.frame(), title = view.missionName(), content = @`
+    <div class="d-flex flex-wrap align-items-baseline gap-3 mb-4">
+        <h1 class="h4 mb-0"><i class="bi bi-megaphone me-2" aria-hidden="true"></i>${t.text("briefing.heading", view.missionName())}</h1>
+        <span class="dcis-id"><span class="text-muted">${t.text("operative.id")}</span> <code>${view.id()}</code></span>
+        @if(view.deleted())<span class="badge text-bg-secondary">${t.text("activity.deleted")}</span>@endif
+    </div>
+    @template.dcis.fragments.errors(errors = view.errors(), t = t)
+
+    <ul class="nav nav-tabs mb-4" id="dcis-detail-tabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="dcis-tab-details" data-bs-toggle="tab" data-bs-target="#dcis-pane-details"
+                    type="button" role="tab" aria-controls="dcis-pane-details" aria-selected="true">${t.text("detail.tab.details")}</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="dcis-tab-team" data-bs-toggle="tab" data-bs-target="#dcis-pane-team"
+                    type="button" role="tab" aria-controls="dcis-pane-team" aria-selected="false">${t.text("briefing.tab.operatives")}</button>
+        </li>
+        @if(!view.limited())
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="dcis-tab-history" data-bs-toggle="tab" data-bs-target="#dcis-pane-history"
+                    type="button" role="tab" aria-controls="dcis-pane-history" aria-selected="false"
+                    hx-get="${view.url()}/history" hx-trigger="click once" hx-target="#dcis-history-slot"
+                    hx-swap="innerHTML">${t.text("detail.tab.history")}</button>
+        </li>
+        @endif
+    </ul>
+
+    <div class="tab-content">
+    <div class="tab-pane fade show active" id="dcis-pane-details" role="tabpanel" aria-labelledby="dcis-tab-details" tabindex="0">
+        <dl class="row dcis-facts">
+            <dt class="col-sm-3">${t.text("briefing.mission")}</dt>
+            <dd class="col-sm-9">@if(view.missionUrl() != null)<a href="${view.missionUrl()}">${view.missionName()}</a>@else${view.missionName()}@endif</dd>
+            <dt class="col-sm-3">${t.text("briefing.date")}</dt><dd class="col-sm-9">${view.date()}</dd>
+            <dt class="col-sm-3">${t.text("briefing.location")}</dt><dd class="col-sm-9">${view.location()}</dd>
+            <dt class="col-sm-3">${t.text("field.faction")}</dt><dd class="col-sm-9">${view.faction()}</dd>
+            @if(view.commander() != null)
+                <dt class="col-sm-3">${t.text("briefing.commander")}</dt>
+                <dd class="col-sm-9"><a href="${view.commanderUrl()}">${view.commander()}</a></dd>
+            @endif
+        </dl>
+
+        @if(!view.limited())
+        <section class="mb-4" aria-labelledby="briefing-debrief">
+            <h2 class="h5" id="briefing-debrief">${t.text("briefing.debrief")}</h2>
+            @if(view.debrief() != null)
+                <p>
+                    <a href="${view.debrief().url()}"><i class="bi bi-journal-check me-1" aria-hidden="true"></i>${t.text("briefing.debrief.open")}</a>
+                    @if(view.debrief().success() != null) - ${t.text("activity.success", view.debrief().success())}@endif
+                    @if(view.debrief().deleted()) <span class="badge text-bg-secondary">${t.text("activity.deleted")}</span>@endif
+                </p>
+            @elseif(view.canDebrief())
+                <a class="btn btn-outline-primary" href="${view.url()}/debrief/new"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>${t.text("debrief.action.new")}</a>
+            @else
+                <p class="text-muted">${t.text("briefing.debrief.none")}</p>
+            @endif
+        </section>
+        @endif
+
+        <div class="d-flex flex-wrap gap-2 mb-4">
+            @if(view.canEdit() && !view.deleted())
+                <a class="btn btn-primary" href="${view.url()}/edit"><i class="bi bi-pencil me-1" aria-hidden="true"></i>${t.text("action.edit")}</a>
+                <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#dcis-delete-modal">
+                    <i class="bi bi-trash me-1" aria-hidden="true"></i>${t.text("action.delete")}
+                </button>
+            @endif
+            @if(view.canEdit() && view.deleted())
+                <form method="post" action="${view.url()}/restore">
+                    @if(csrf != null)<input type="hidden" name="${csrf.parameterName()}" value="${csrf.token()}">@endif
+                    <button type="submit" class="btn btn-outline-primary"><i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>${t.text("action.restore")}</button>
+                </form>
+            @endif
+        </div>
+    </div>
+
+    <div class="tab-pane fade" id="dcis-pane-team" role="tabpanel" aria-labelledby="dcis-tab-team" tabindex="0">
+        <h2 class="h5">${t.text("briefing.tab.operatives")}</h2>
+        @if(view.team().isEmpty())
+            <p class="text-muted">${t.text("briefing.team.empty")}</p>
+        @else
+            <div class="d-flex flex-wrap gap-4 mb-4">
+                @for(var member : view.team())
+                    <div class="dcis-team-member">
+                        @template.dcis.fragments.participantTile(tile = member.tile(), t = t)
+                        <div class="dcis-team-actions d-flex flex-column gap-1 mt-2">
+                            @if(member.canConfirm())
+                                <form method="post" action="${view.url()}/confirm">
+                                    @if(csrf != null)<input type="hidden" name="${csrf.parameterName()}" value="${csrf.token()}">@endif
+                                    <input type="hidden" name="operative" value="${member.operativeId()}">
+                                    @if(member.needsAcknowledgement())
+                                        <div class="form-check small mb-1">
+                                            <input class="form-check-input" type="checkbox" name="acknowledged" value="true" id="ack-${member.operativeId()}" required>
+                                            <label class="form-check-label" for="ack-${member.operativeId()}">${t.text("briefing.confirm.acknowledge", member.tile().factionLabel(), view.faction())}</label>
+                                        </div>
+                                    @endif
+                                    <button type="submit" class="btn btn-sm btn-success w-100"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>${t.text("briefing.action.confirm")}</button>
+                                </form>
+                            @endif
+                            @if(member.canDecline())
+                                <form method="post" action="${view.url()}/decline">
+                                    @if(csrf != null)<input type="hidden" name="${csrf.parameterName()}" value="${csrf.token()}">@endif
+                                    <input type="hidden" name="operative" value="${member.operativeId()}">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger w-100"><i class="bi bi-x-lg me-1" aria-hidden="true"></i>${t.text("briefing.action.decline")}</button>
+                                </form>
+                            @endif
+                            @if(member.canUnregister())
+                                <form method="post" action="${view.url()}/unregister">
+                                    @if(csrf != null)<input type="hidden" name="${csrf.parameterName()}" value="${csrf.token()}">@endif
+                                    <input type="hidden" name="operative" value="${member.operativeId()}">
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary w-100"><i class="bi bi-person-dash me-1" aria-hidden="true"></i>${t.text("briefing.action.unregister")}</button>
+                                </form>
+                            @endif
+                        </div>
+                    </div>
+                @endfor
+            </div>
+        @endif
+
+        @if(!view.myOperatives().isEmpty())
+            <section aria-labelledby="briefing-register">
+                <h2 class="h5" id="briefing-register">${t.text("briefing.register.heading")}</h2>
+                <p class="small text-muted">${t.text("briefing.register.hint")}</p>
+                <form method="post" action="${view.url()}/register" class="d-flex flex-wrap gap-2 align-items-end">
+                    @if(csrf != null)<input type="hidden" name="${csrf.parameterName()}" value="${csrf.token()}">@endif
+                    <div>
+                        <label class="form-label" for="register-operative">${t.text("briefing.register.operative")}</label>
+                        <select class="form-select" id="register-operative" name="operative" required>
+                            @for(var option : view.myOperatives())
+                                <option value="${option.value()}">${option.label()}</option>
+                            @endfor
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-person-plus me-1" aria-hidden="true"></i>${t.text("briefing.action.register")}</button>
+                </form>
+            </section>
+        @endif
+    </div>
+    @if(!view.limited())
+    <div class="tab-pane fade" id="dcis-pane-history" role="tabpanel" aria-labelledby="dcis-tab-history" tabindex="0">
+        <div id="dcis-history-slot" aria-live="polite"></div>
+    </div>
+    @endif
+    </div>
+
+    @if(view.canEdit() && !view.deleted())
+        @template.dcis.fragments.confirmModal(modalId = "dcis-delete-modal", action = view.url() + "/delete", csrf = csrf,
+            title = t.text("briefing.confirm.delete.title"), text = t.text("briefing.confirm.delete.text"),
+            confirm = t.text("action.delete"), cancel = t.text("action.cancel"), danger = true)
+    @endif
+`)

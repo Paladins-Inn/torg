@@ -1,0 +1,686 @@
+/*
+ * Copyright (c) 2026 Roland T. Lichti
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+package de.paladinsinn.torg.dcis.application.service;
+
+import de.paladinsinn.torg.dcis.application.port.Page;
+import de.paladinsinn.torg.dcis.application.port.PageRequest;
+import de.paladinsinn.torg.dcis.application.port.in.ActivityType;
+import de.paladinsinn.torg.dcis.application.port.in.BriefingCommand;
+import de.paladinsinn.torg.dcis.application.port.in.BriefingFilter;
+import de.paladinsinn.torg.dcis.application.port.in.BriefingNotFoundException;
+import de.paladinsinn.torg.dcis.application.port.in.BriefingQuery;
+import de.paladinsinn.torg.dcis.application.port.in.BriefingVisibility;
+import de.paladinsinn.torg.dcis.application.port.in.ConcurrentChangeException;
+import de.paladinsinn.torg.dcis.application.port.in.DeletedEntries;
+import de.paladinsinn.torg.dcis.application.port.in.HistoryAction;
+import de.paladinsinn.torg.dcis.application.port.in.HistoryOwner;
+import de.paladinsinn.torg.dcis.application.port.in.InvalidBriefingException;
+import de.paladinsinn.torg.dcis.application.port.in.MissionVisibility;
+import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedException;
+import de.paladinsinn.torg.dcis.application.port.in.OperativeBriefing;
+import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
+import de.paladinsinn.torg.dcis.application.port.in.OperativeNotFoundException;
+import de.paladinsinn.torg.dcis.application.port.in.ParticipantTile;
+import de.paladinsinn.torg.dcis.application.port.in.ProfileName;
+import de.paladinsinn.torg.dcis.application.port.in.RegistrationView;
+import de.paladinsinn.torg.dcis.application.port.in.UnknownFactionException;
+import de.paladinsinn.torg.dcis.application.port.out.BriefingPersistencePort;
+import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
+import de.paladinsinn.torg.dcis.application.port.out.DebriefPersistencePort;
+import de.paladinsinn.torg.dcis.application.port.out.MissionPersistencePort;
+import de.paladinsinn.torg.dcis.application.port.out.OperativePersistencePort;
+import de.paladinsinn.torg.dcis.domain.model.Briefing;
+import de.paladinsinn.torg.dcis.domain.model.BriefingPolicy;
+import de.paladinsinn.torg.dcis.domain.model.Debrief;
+import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
+import de.paladinsinn.torg.dcis.domain.model.Mission;
+import de.paladinsinn.torg.dcis.domain.model.Operative;
+import de.paladinsinn.torg.dcis.domain.model.OperativeDebrief;
+import de.paladinsinn.torg.dcis.domain.model.OperativeParticipant;
+import de.paladinsinn.torg.dcis.domain.model.ParticipationStatus;
+import de.paladinsinn.torg.dcis.domain.model.Violation;
+import lombok.extern.slf4j.Slf4j;
+
+import java.time.Clock;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+/**
+ * Use cases for reading and changing briefings and the registrations of operatives ({@link BriefingVisibility}). A
+ * briefing belongs to exactly one faction (tenant, ADR-043) of its mission. Every change, also of a registration,
+ * writes its history entry in the transaction of the change (ADR-053).
+ *
+ * @author klenkes74
+ * @since 2.0.1
+ */
+@Slf4j
+public final class BriefingService implements BriefingQuery, BriefingCommand {
+    private final BriefingPersistencePort persistence;
+    private final MissionPersistencePort missions;
+    private final OperativePersistencePort operatives;
+    private final DebriefPersistencePort debriefs;
+    private final CatalogReferencePort catalog;
+    private final BriefingPolicy policy;
+    private final HistoryService history;
+    private final Clock clock;
+
+    /**
+     * @param persistence the persistence of the briefings.
+     * @param missions    the persistence of the missions.
+     * @param operatives  the persistence of the operatives.
+     * @param debriefs    the persistence of the debriefs.
+     * @param catalog     the known factions.
+     * @param policy      the rules for the data of a briefing.
+     * @param history     the history of the briefings (ADR-053).
+     * @param clock       the clock for creation, change, and deletion times.
+     */
+    @SuppressWarnings("java:S107") // the collaborators of the use cases; a parameter object would only hide them
+    public BriefingService(
+            final BriefingPersistencePort persistence,
+            final MissionPersistencePort missions,
+            final OperativePersistencePort operatives,
+            final DebriefPersistencePort debriefs,
+            final CatalogReferencePort catalog,
+            final BriefingPolicy policy,
+            final HistoryService history,
+            final Clock clock) {
+        this.persistence = Objects.requireNonNull(persistence, "persistence");
+        this.missions = Objects.requireNonNull(missions, "missions");
+        this.operatives = Objects.requireNonNull(operatives, "operatives");
+        this.debriefs = Objects.requireNonNull(debriefs, "debriefs");
+        this.catalog = Objects.requireNonNull(catalog, "catalog");
+        this.policy = Objects.requireNonNull(policy, "policy");
+        this.history = Objects.requireNonNull(history, "history");
+        this.clock = Objects.requireNonNull(clock, "clock");
+    }
+
+    // ---- reading ----
+
+    @Override
+    public Optional<Briefing> findByIdForRequest(
+            final UUID id, final String requestedFaction, final boolean includeDeleted, final OperativeCaller caller) {
+        boolean deleted = DeletedEntries.require(includeDeleted, caller, id);
+        Optional<Briefing> result = stored(requestedFaction, id)
+                .filter(briefing -> deleted || !briefing.isDeleted())
+                .flatMap(briefing -> visible(briefing, caller));
+        log.debug("Resolved briefing of the request. briefing={}, requestedFaction={}, found={}",
+                id, requestedFaction, result.isPresent());
+        return result;
+    }
+
+    @Override
+    public Page<Briefing> search(
+            final String faction, final BriefingFilter filter, final PageRequest request,
+            final OperativeCaller caller) {
+        requireSignedIn(caller);
+        requireKnown(faction);
+        DeletedEntries.requireOwnOrManager(filter.includeDeleted(), caller);
+        requireOwnCommander(filter.commander(), caller);
+        UUID viewer = MissionVisibility.canManage(caller) ? null : caller.viewer();
+        Page<Briefing> page = persistence.search(faction, filter, viewer, request);
+        log.debug("Searched briefings. faction={}, viewer={}, page={}/{}, total={}",
+                faction, viewer, page.page(), page.totalPages(), page.totalElements());
+
+        Map<UUID, Operative> team = operativesOf(page.content());
+        return page.map(briefing -> viewer != null && briefing.isDeleted()
+                ? listViewOfDeleted(briefing)
+                : withVisibleCommander(briefing, handles(briefing, team, caller), caller));
+    }
+
+    /**
+     * The narrow list view of a deleted briefing for its commander (exception of ADR-007): mission, faction, date,
+     * location, commander, and the deletion time, without team.
+     */
+    private static Briefing listViewOfDeleted(final Briefing briefing) {
+        return briefing.toBuilder().clearTeam().build();
+    }
+
+    @Override
+    public Page<OperativeBriefing> briefingsOfOperative(
+            final UUID operative, final String requestedFaction, final boolean includeDeleted,
+            final PageRequest request, final OperativeCaller caller) {
+        Operative owner = operatives.findById(operative)
+                .filter(found -> catalog.isKnownFaction(found.getFaction()))
+                .filter(found -> requestedFaction == null || requestedFaction.equals(found.getFaction()))
+                .orElseThrow(() -> new OperativeNotFoundException(requestedFaction, operative));
+        boolean deleted = DeletedEntries.require(includeDeleted, caller, operative);
+        if (caller.isAnonymous()) {
+            log.debug("Briefings of an operative are not shown to anonymous callers. operative={}", operative);
+            return new Page<>(List.of(), request.page(), request.size(), 0);
+        }
+
+        UUID viewer = MissionVisibility.canManage(caller) || caller.owns(owner.getOwner()) ? null : caller.viewer();
+        Page<Briefing> page = persistence.findByParticipant(operative, deleted, viewer, request);
+        List<UUID> briefingIds = page.content().stream().map(Briefing::getId).toList();
+        Map<UUID, Mission> missionsById = missions.findByIds(
+                        page.content().stream().map(Briefing::getMission).distinct().toList()).stream()
+                .collect(Collectors.toMap(Mission::getId, Function.identity()));
+        Map<UUID, Debrief> debriefsByBriefing = debriefs.findByBriefings(briefingIds).stream()
+                .filter(debrief -> !debrief.isDeleted())
+                .collect(Collectors.toMap(Debrief::getBriefing, Function.identity()));
+        log.debug("Loaded briefings of an operative. operative={}, viewer={}, total={}",
+                operative, viewer, page.totalElements());
+        // The success of the debrief is shown only to callers who may read the debrief (BriefingVisibility).
+        Map<UUID, Operative> operators = viewer == null ? Map.of() : operativesOf(page.content());
+
+        return page.map(briefing -> {
+            Optional<Debrief> debrief = Optional.ofNullable(debriefsByBriefing.get(briefing.getId()))
+                    .filter(found -> viewer == null || BriefingVisibility.canReadDebrief(briefing,
+                            handlesOperator(briefing, operators, caller), caller));
+            Mission mission = missionsById.get(briefing.getMission());
+            return new OperativeBriefing(
+                    briefing.getId(),
+                    briefing.getMission(),
+                    mission != null ? mission.getName() : null,
+                    briefing.getFaction(),
+                    briefing.getDate(),
+                    briefing.getLocation(),
+                    briefing.participant(operative).map(OperativeParticipant::getStatus).orElse(null),
+                    !owner.getFaction().equals(briefing.getFaction()),
+                    debrief.flatMap(found -> found.of(operative))
+                            .map(OperativeDebrief::getSuccess)
+                            .orElse(null),
+                    briefing.getDeleted());
+        });
+    }
+
+    @Override
+    public List<ParticipantTile> participants(
+            final UUID briefing, final String requestedFaction, final OperativeCaller caller) {
+        return participants(briefing, requestedFaction, false, caller);
+    }
+
+    @Override
+    public List<ParticipantTile> participants(
+            final UUID briefing, final String requestedFaction, final boolean includeDeleted,
+            final OperativeCaller caller) {
+        Briefing found = findByIdForRequest(briefing, requestedFaction, includeDeleted, caller)
+                .orElseThrow(() -> notFound(requestedFaction, briefing));
+        Map<UUID, Operative> team = operativesOf(List.of(found));
+        return found.getTeam().stream()
+                .filter(participant -> team.containsKey(participant.getOperative()))
+                .map(participant -> tile(team.get(participant.getOperative()), participant.getStatus(),
+                        found.getFaction()))
+                .toList();
+    }
+
+    @Override
+    public List<ParticipantTile> operativesOfMission(
+            final UUID mission, final String faction, final OperativeCaller caller) {
+        List<Briefing> found = briefingsOfMission(mission, faction, caller);
+        Map<UUID, Operative> team = operativesOf(found);
+        List<ParticipantTile> result = found.stream()
+                .flatMap(briefing -> briefing.getTeam().stream()
+                        .filter(participant -> participant.getStatus() == ParticipationStatus.CONFIRMED)
+                        .filter(participant -> team.containsKey(participant.getOperative()))
+                        .map(participant -> tile(team.get(participant.getOperative()), participant.getStatus(),
+                                briefing.getFaction())))
+                .collect(Collectors.toMap(ParticipantTile::operative, Function.identity(), (first, second) -> first))
+                .values().stream()
+                .sorted(Comparator.comparing(ParticipantTile::name).thenComparing(ParticipantTile::operative))
+                .toList();
+        log.debug("Loaded operatives of a mission. mission={}, faction={}, count={}", mission, faction, result.size());
+        return result;
+    }
+
+    @Override
+    public List<ProfileName> commandersOfMission(
+            final UUID mission, final String faction, final OperativeCaller caller) {
+        List<Briefing> found = briefingsOfMission(mission, faction, caller);
+        Map<UUID, Operative> team = operativesOf(found);
+        return found.stream()
+                .filter(briefing -> BriefingVisibility.canSeeCommander(briefing, handles(briefing, team, caller),
+                        caller))
+                .filter(briefing -> briefing.getCommander() != null)
+                .map(briefing -> new ProfileName(briefing.getCommander(), briefing.getCommanderName()))
+                .distinct()
+                .sorted(Comparator.comparing((ProfileName commander) -> Objects.requireNonNullElse(commander.name(), ""),
+                        String.CASE_INSENSITIVE_ORDER).thenComparing(ProfileName::id))
+                .toList();
+    }
+
+    private List<Briefing> briefingsOfMission(final UUID mission, final String faction, final OperativeCaller caller) {
+        if (caller.isAnonymous()) {
+            return List.of();
+        }
+        UUID viewer = MissionVisibility.canManage(caller) ? null : caller.viewer();
+        return persistence.findByMission(mission, faction, viewer);
+    }
+
+    static ParticipantTile tile(
+            final Operative operative, final ParticipationStatus status, final String faction) {
+        return new ParticipantTile(operative.getId(), operative.getName(), operative.getFaction(),
+                operative.getCosm(), operative.getOccupation(), operative.getPortraitUrl(),
+                operative.getClearance(), status, !operative.getFaction().equals(faction), operative.isRetired());
+    }
+
+    @Override
+    public Optional<RegistrationView> findForRegistration(
+            final UUID briefing, final String requestedFaction, final OperativeCaller caller) {
+        if (caller.isAnonymous()) {
+            return Optional.empty();
+        }
+        return stored(requestedFaction, briefing)
+                .filter(found -> !found.isDeleted())
+                .flatMap(found -> {
+                    // The view of a handler is the briefing as the handler sees it, so the commander stays masked.
+                    Optional<Briefing> shown = BriefingVisibility.canEdit(found, caller) ? Optional.of(found)
+                            : hasActiveOperative(caller) ? visible(found, caller) : Optional.empty();
+                    return shown.map(view -> new RegistrationView(ActivityType.BRIEFING, view.getId(),
+                            missions.findById(view.getMission()).map(Mission::getName).orElse(null),
+                            view.getFaction(), view.getDate(), view.getLocation(), commanderOf(view)));
+                });
+    }
+
+    @Override
+    public boolean mayRegister(
+            final String requestedFaction, final UUID briefing, final UUID operative, final OperativeCaller caller) {
+        Optional<Briefing> found = stored(requestedFaction, briefing).filter(stored -> !stored.isDeleted());
+        Optional<Operative> registrant = operatives.findById(operative);
+        if (found.isEmpty() || registrant.isEmpty() || registrant.get().isRetired()) {
+            return false;
+        }
+        boolean editor = BriefingVisibility.canEdit(found.get(), caller);
+        if (!editor && visible(found.get(), caller).isEmpty()) {
+            return false;
+        }
+        Optional<OperativeParticipant> existing = found.get().participant(operative);
+        return BriefingVisibility.canRegister(found.get(), registrant.get(), caller)
+                && (existing.isEmpty() || (editor && existing.get().getStatus() == ParticipationStatus.DECLINED));
+    }
+
+    /** {@code true} if the caller owns an operative that is not retired. */
+    private boolean hasActiveOperative(final OperativeCaller caller) {
+        return operatives.findByOwner(caller.viewer()).stream()
+                .anyMatch(operative -> !operative.isRetired() && caller.owns(operative.getOwner()));
+    }
+
+    // ---- changing ----
+
+    @Override
+    public Briefing create(final Briefing briefing, final String historyEntry, final OperativeCaller caller) {
+        log.debug("Creating briefing. mission={}, faction={}, caller={}",
+                briefing.getMission(), briefing.getFaction(), caller.name());
+        if (!BriefingVisibility.canCreate(caller)) {
+            log.info("Briefing not created: the caller is no commander. caller={}", caller.name());
+            throw new OperativeAccessDeniedException(caller.name(), briefing.getId());
+        }
+
+        if (caller.profileId() == null) {
+            // The commander of a briefing is a user profile (ADR-056); a caller without one cannot command it.
+            log.info("Briefing not created: the caller has no user profile.");
+            throw new OperativeAccessDeniedException(caller.name(), briefing.getId());
+        }
+
+        Briefing toSave = briefing.asNew(caller.profileId(), clock);
+        Optional<Mission> mission = Optional.ofNullable(toSave.getMission())
+                .flatMap(missions::findById)
+                .filter(found -> !found.isDeleted())
+                .filter(found -> MissionVisibility.canRead(found, caller));
+        List<Violation> violations = new ArrayList<>(policy.violationsOf(toSave));
+        if (toSave.getMission() != null && mission.isEmpty()) {
+            violations.add(Violation.of("mission", Violation.UNKNOWN_MISSION));
+        }
+        mission.ifPresent(found -> violations.addAll(factionViolations(toSave, found)));
+        validate(toSave, violations, historyEntry);
+
+        Briefing result = persistence.save(toSave,
+                history.entryFor(HistoryOwner.of(toSave), HistoryAction.CREATED, historyEntry, caller));
+        log.info("Briefing created. briefing={}, mission={}, faction={}, caller={}",
+                result.getId(), result.getMission(), result.getFaction(), caller.name());
+        return result;
+    }
+
+    @Override
+    public Briefing update(
+            final String requestedFaction, final UUID id, final Briefing changes, final String historyEntry,
+            final OperativeCaller caller) {
+        log.debug("Changing briefing. briefing={}, caller={}", id, caller.name());
+        Briefing stored = requireActive(requestedFaction, id);
+        authorizeEdit(stored, caller);
+        if (changes.getVersion() != null && !changes.getVersion().equals(stored.getVersion())) {
+            log.info("Briefing not changed: changed by another user. briefing={}, expected={}, actual={}",
+                    id, changes.getVersion(), stored.getVersion());
+            throw new ConcurrentChangeException(HistoryOwnerType.BRIEFING, id, changes.getVersion(),
+                    stored.getVersion());
+        }
+
+        Briefing toSave = withTentativeMismatches(stored, stored.withDetailsOf(changes, clock));
+        List<Violation> violations = new ArrayList<>(policy.violationsOf(toSave));
+        missions.findById(toSave.getMission())
+                .ifPresent(mission -> violations.addAll(factionViolations(toSave, mission)));
+        validate(toSave, violations, historyEntry);
+
+        Briefing result = persistence.save(toSave,
+                history.entryFor(HistoryOwner.of(toSave), HistoryAction.MODIFIED, historyEntry, caller));
+        log.info("Briefing changed. briefing={}, caller={}", id, caller.name());
+        return result;
+    }
+
+    @Override
+    public void delete(final String requestedFaction, final UUID id, final OperativeCaller caller) {
+        log.debug("Deleting briefing. briefing={}, caller={}", id, caller.name());
+        Optional<Briefing> stored = stored(requestedFaction, id);
+        if (stored.isEmpty()) {
+            log.info("Briefing not deleted: not found. briefing={}", id);
+            return;
+        }
+        authorizeEdit(stored.get(), caller);
+        if (stored.get().isDeleted()) {
+            return;
+        }
+
+        persistence.save(stored.get().delete(clock),
+                history.entryFor(HistoryOwner.of(stored.get()), HistoryAction.DELETED, null, caller));
+        log.info("Briefing deleted. briefing={}, caller={}", id, caller.name());
+    }
+
+    @Override
+    public Briefing restore(final String requestedFaction, final UUID id, final OperativeCaller caller) {
+        log.debug("Restoring briefing. briefing={}, caller={}", id, caller.name());
+        Briefing stored = stored(requestedFaction, id).orElseThrow(() -> notFound(requestedFaction, id));
+        authorizeEdit(stored, caller);
+        if (!stored.isDeleted()) {
+            return stored;
+        }
+
+        Briefing result = persistence.save(stored.restore(clock),
+                history.entryFor(HistoryOwner.of(stored), HistoryAction.RESTORED, null, caller));
+        log.info("Briefing restored. briefing={}, caller={}", id, caller.name());
+        return result;
+    }
+
+    @Override
+    public Briefing register(
+            final String requestedFaction, final UUID briefing, final UUID operative, final OperativeCaller caller) {
+        log.debug("Registering operative. briefing={}, operative={}, caller={}", briefing, operative, caller.name());
+        Briefing stored = requireActive(requestedFaction, briefing);
+        boolean editor = BriefingVisibility.canEdit(stored, caller);
+        if (!editor && visible(stored, caller).isEmpty()) {
+            // A handler sees the briefings of published missions only; any other briefing looks like a missing one.
+            throw notFound(requestedFaction, briefing);
+        }
+        Operative registrant = requireOperative(operative);
+        if (!BriefingVisibility.canRegister(stored, registrant, caller)) {
+            log.info("Registration denied: not the handler of the operative. caller={}, operative={}",
+                    caller.name(), operative);
+            throw new OperativeAccessDeniedException(caller.name(), operative);
+        }
+        if (registrant.isRetired()) {
+            throw invalid(stored, Violation.of("operative", Violation.RETIRED));
+        }
+
+        Optional<OperativeParticipant> existing = stored.participant(operative);
+        if (existing.filter(participant -> participant.getStatus() != ParticipationStatus.DECLINED).isPresent()) {
+            log.debug("Operative is registered already. briefing={}, operative={}", briefing, operative);
+            return stored;
+        }
+        if (existing.isPresent() && !editor) {
+            throw invalid(stored, Violation.of("operative", Violation.REGISTRATION_BLOCKED));
+        }
+
+        return change(stored, OperativeParticipant.tentative(operative), HistoryAction.REGISTERED, caller);
+    }
+
+    @Override
+    public Briefing confirm(
+            final String requestedFaction, final UUID briefing, final UUID operative,
+            final boolean factionMismatchAcknowledged, final OperativeCaller caller) {
+        log.debug("Confirming registration. briefing={}, operative={}, caller={}", briefing, operative, caller.name());
+        Briefing stored = requireActive(requestedFaction, briefing);
+        OperativeParticipant participant = requireParticipant(stored, operative);
+        Operative registrant = requireOperative(operative);
+        boolean crossFaction = !registrant.getFaction().equals(stored.getFaction());
+        if (!BriefingVisibility.canConfirm(stored, crossFaction, caller)) {
+            log.info("Confirmation denied. caller={}, briefing={}, operative={}, crossFaction={}",
+                    caller.name(), briefing, operative, crossFaction);
+            throw new OperativeAccessDeniedException(caller.name(), briefing);
+        }
+        if (crossFaction && !factionMismatchAcknowledged) {
+            throw invalid(stored, Violation.of("operative", Violation.FACTION_MISMATCH,
+                    registrant.getFaction(), stored.getFaction()));
+        }
+        if (participant.getStatus() == ParticipationStatus.CONFIRMED) {
+            return stored;
+        }
+
+        return change(stored, participant.withStatus(ParticipationStatus.CONFIRMED), HistoryAction.CONFIRMED, caller);
+    }
+
+    @Override
+    public Briefing decline(
+            final String requestedFaction, final UUID briefing, final UUID operative, final OperativeCaller caller) {
+        log.debug("Declining registration. briefing={}, operative={}, caller={}", briefing, operative, caller.name());
+        Briefing stored = requireActive(requestedFaction, briefing);
+        OperativeParticipant participant = requireParticipant(stored, operative);
+        authorizeEdit(stored, caller);
+        if (participant.getStatus() == ParticipationStatus.DECLINED) {
+            return stored;
+        }
+
+        return change(stored, participant.withStatus(ParticipationStatus.DECLINED), HistoryAction.DECLINED, caller);
+    }
+
+    @Override
+    public Briefing unregister(
+            final String requestedFaction, final UUID briefing, final UUID operative, final OperativeCaller caller) {
+        log.debug("Removing registration. briefing={}, operative={}, caller={}", briefing, operative, caller.name());
+        Briefing stored = requireActive(requestedFaction, briefing);
+        OperativeParticipant participant = requireParticipant(stored, operative);
+        Operative registrant = requireOperative(operative);
+        if (!BriefingVisibility.canRegister(stored, registrant, caller)) {
+            log.info("Removal denied: not the handler of the operative. caller={}, operative={}",
+                    caller.name(), operative);
+            throw new OperativeAccessDeniedException(caller.name(), operative);
+        }
+        if (participant.getStatus() == ParticipationStatus.DECLINED && !BriefingVisibility.canEdit(stored, caller)) {
+            // The handler can not lift the block of the commander by removing the declined registration.
+            throw invalid(stored, Violation.of("operative", Violation.REGISTRATION_BLOCKED));
+        }
+
+        Briefing result = persistence.save(stored.withoutParticipant(operative, clock),
+                history.participationEntryFor(HistoryOwner.of(stored), HistoryAction.UNREGISTERED, operative, caller));
+        log.info("Registration removed. briefing={}, operative={}, caller={}", briefing, operative, caller.name());
+        // A handler without another registered operative no longer sees the commander.
+        return withVisibleCommander(result, handles(result, operativesOf(List.of(result)), caller), caller);
+    }
+
+    // ---- helpers ----
+
+    private Briefing change(final Briefing stored, final OperativeParticipant participant, final HistoryAction action,
+                            final OperativeCaller caller) {
+        Briefing result = persistence.save(stored.withParticipant(participant, clock),
+                history.participationEntryFor(HistoryOwner.of(stored), action, participant.getOperative(), caller));
+        log.info("Registration changed. briefing={}, operative={}, status={}, caller={}",
+                stored.getId(), participant.getOperative(), participant.getStatus(), caller.name());
+        return result;
+    }
+
+    /**
+     * A change of the faction must not bypass the faction rule: the confirmed registrations of operatives of another
+     * faction than the new one become tentative again, and only the commander confirms them anew.
+     */
+    private Briefing withTentativeMismatches(final Briefing stored, final Briefing changed) {
+        if (Objects.equals(stored.getFaction(), changed.getFaction())) {
+            return changed;
+        }
+        Map<UUID, Operative> team = operativesOf(List.of(changed));
+        Briefing result = changed;
+        for (OperativeParticipant participant : changed.getTeam()) {
+            Operative operative = team.get(participant.getOperative());
+            if (participant.getStatus() == ParticipationStatus.CONFIRMED && operative != null
+                    && !operative.getFaction().equals(changed.getFaction())) {
+                log.info("Confirmation reset by a change of the faction. briefing={}, operative={}",
+                        changed.getId(), participant.getOperative());
+                result = result.withParticipant(participant.withStatus(ParticipationStatus.TENTATIVE), clock);
+            }
+        }
+        return result;
+    }
+
+    /**
+     * The briefing as the caller may see it: empty if the caller may not see it at all, without commander if the
+     * caller may see the briefing but not its commander.
+     */
+    private Optional<Briefing> visible(final Briefing briefing, final OperativeCaller caller) {
+        boolean handles = handles(briefing, operativesOf(List.of(briefing)), caller);
+        return missions.findById(briefing.getMission())
+                .filter(mission -> BriefingVisibility.canRead(briefing, mission, handles, caller))
+                .map(mission -> withVisibleCommander(briefing, handles, caller));
+    }
+
+    /** The commander as the registration view names it; {@code null} if the briefing shows none. */
+    private static ProfileName commanderOf(final Briefing briefing) {
+        return briefing.getCommander() == null ? null
+                : new ProfileName(briefing.getCommander(), briefing.getCommanderName());
+    }
+
+    private static Briefing withVisibleCommander(
+            final Briefing briefing, final boolean handles, final OperativeCaller caller) {
+        return BriefingVisibility.canSeeCommander(briefing, handles, caller)
+                ? briefing
+                : briefing.toBuilder().commander(null).commanderName(null).build();
+    }
+
+    /**
+     * {@code true} if the caller owns one of the operatives registered for the briefing. A declined registration
+     * grants nothing.
+     */
+    private static boolean handles(
+            final Briefing briefing, final Map<UUID, Operative> team, final OperativeCaller caller) {
+        return briefing.getTeam().stream()
+                .filter(participant -> participant.getStatus() != ParticipationStatus.DECLINED)
+                .map(participant -> team.get(participant.getOperative()))
+                .filter(Objects::nonNull)
+                .anyMatch(operative -> caller.owns(operative.getOwner()));
+    }
+
+    /**
+     * {@code true} if the caller owns an operative that took part: with a confirmed registration for the briefing (the
+     * rule of the debrief use cases). The debrief only names confirmed operatives.
+     */
+    private static boolean handlesOperator(final Briefing briefing, final Map<UUID, Operative> operators,
+                                           final OperativeCaller caller) {
+        return briefing.getTeam().stream()
+                .filter(participant -> participant.getStatus() == ParticipationStatus.CONFIRMED)
+                .map(OperativeParticipant::getOperative)
+                .map(operators::get)
+                .filter(Objects::nonNull)
+                .anyMatch(operator -> caller.owns(operator.getOwner()));
+    }
+
+    private Map<UUID, Operative> operativesOf(final List<Briefing> briefings) {
+        return operativesOf(briefings.stream()
+                .flatMap(briefing -> briefing.getTeam().stream())
+                .map(OperativeParticipant::getOperative)
+                .distinct()
+                .toList());
+    }
+
+    private Map<UUID, Operative> operativesOf(final java.util.Collection<UUID> ids) {
+        if (ids.isEmpty()) {
+            return Map.of();
+        }
+        return operatives.findByIds(ids).stream().collect(Collectors.toMap(Operative::getId, Function.identity()));
+    }
+
+    /** The faction rule of a briefing: exactly one of the factions of its mission, and a known one. */
+    private List<Violation> factionViolations(final Briefing briefing, final Mission mission) {
+        String faction = briefing.getFaction();
+        if (mission.getFactions().isEmpty()) {
+            return List.of(Violation.of("faction", Violation.MISSION_WITHOUT_FACTION));
+        }
+        if (faction == null || faction.isBlank()) {
+            return List.of();
+        }
+        if (!catalog.isKnownFaction(faction)) {
+            return List.of(Violation.of("faction", Violation.UNKNOWN_FACTION, faction));
+        }
+        if (!mission.isAssignedTo(faction)) {
+            return List.of(Violation.of("faction", Violation.FACTION_NOT_IN_MISSION,
+                    String.join(", ", mission.getFactions().stream().sorted().toList())));
+        }
+        return List.of();
+    }
+
+    private void validate(final Briefing briefing, final List<Violation> violations, final String historyEntry) {
+        violations.addAll(history.violationsOf("historyEntry", historyEntry));
+        if (!violations.isEmpty()) {
+            throw invalid(briefing, violations.toArray(Violation[]::new));
+        }
+    }
+
+    private static InvalidBriefingException invalid(final Briefing briefing, final Violation... violations) {
+        log.info("Briefing not saved: data is invalid. briefing={}, errors={}", briefing.getId(), List.of(violations));
+        return new InvalidBriefingException(List.of(violations));
+    }
+
+    /** The stored briefing, deleted ones included; empty for an unknown faction or another faction of the request. */
+    private Optional<Briefing> stored(final String requestedFaction, final UUID id) {
+        return persistence.findById(id)
+                .filter(briefing -> catalog.isKnownFaction(briefing.getFaction()))
+                .filter(briefing -> requestedFaction == null || requestedFaction.equals(briefing.getFaction()));
+    }
+
+    private Briefing requireActive(final String requestedFaction, final UUID id) {
+        return stored(requestedFaction, id).filter(briefing -> !briefing.isDeleted())
+                .orElseThrow(() -> notFound(requestedFaction, id));
+    }
+
+    private Operative requireOperative(final UUID operative) {
+        return operatives.findById(operative).orElseThrow(() -> {
+            log.info("Operative not found. operative={}", operative);
+            return new OperativeNotFoundException(null, operative);
+        });
+    }
+
+    private static OperativeParticipant requireParticipant(final Briefing briefing, final UUID operative) {
+        return briefing.participant(operative)
+                .orElseThrow(() -> invalid(briefing, Violation.of("operative", Violation.NOT_A_PARTICIPANT)));
+    }
+
+    private static BriefingNotFoundException notFound(final String requestedFaction, final UUID id) {
+        log.info("Briefing not found. faction={}, briefing={}", requestedFaction, id);
+        return new BriefingNotFoundException(requestedFaction, id);
+    }
+
+    private void requireKnown(final String faction) {
+        if (!catalog.isKnownFaction(faction)) {
+            log.info("Briefings not searched: unknown faction. faction={}", faction);
+            throw new UnknownFactionException(faction);
+        }
+    }
+
+    /** Only the managers and the commander themself list the briefings of a commander: the commander is personal. */
+    static void requireOwnCommander(final UUID commander, final OperativeCaller caller) {
+        if (commander != null && !MissionVisibility.canManage(caller) && !caller.owns(commander)) {
+            log.info("Search denied: the caller names another commander. caller={}", caller.name());
+            throw new OperativeAccessDeniedException(caller.name(), null);
+        }
+    }
+
+    private static void requireSignedIn(final OperativeCaller caller) {
+        if (caller.isAnonymous()) {
+            log.info("Briefings not searched: the caller is anonymous.");
+            throw new OperativeAccessDeniedException(caller.name(), null);
+        }
+    }
+
+    private static void authorizeEdit(final Briefing briefing, final OperativeCaller caller) {
+        if (!BriefingVisibility.canEdit(briefing, caller)) {
+            log.info("Briefing change denied: neither commander nor manager. caller={}, briefing={}",
+                    caller.name(), briefing.getId());
+            throw new OperativeAccessDeniedException(caller.name(), briefing.getId());
+        }
+    }
+}

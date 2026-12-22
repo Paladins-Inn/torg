@@ -1,0 +1,118 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Synthetic test data of DCIS (ADR-047): one invented mission with one briefing, its debrief, one note to operatives,
+# and one report that answers the note. The user profile of the invented commander test-commander leads the briefing
+# and hands in the report; the operatives of the operatives file take part. The data contains no real names, no real
+# account names, and no text of protected publications. It is applied after the schema, only to databases of tests.
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-21-002-test-data
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: dcis-data-test-2.0.1
+      comment: One mission, briefing, debrief, note to operatives, and report (synthetic test data).
+      changes:
+        - insert:
+            tableName: dcis_mission
+            columns:
+              - column: {name: id, value: "30000000-0000-4000-8000-000000000001"}
+              - column: {name: version, valueNumeric: 0}
+              - column: {name: created, valueComputed: now()}
+              - column: {name: modified, valueComputed: now()}
+              - column: {name: name, value: SYN Mission}
+              - column: {name: description, value: Invented mission for tests.}
+              - column: {name: start_date, valueComputed: "'2026-01-01T00:00:00Z'::timestamptz"}
+              - column: {name: period, value: P3M}
+              - column: {name: published, valueBoolean: true}
+              - column: {name: success_criteria, value: Invented success.}
+              - column: {name: good_success_criteria, value: Invented good success.}
+              - column: {name: outstanding_success_criteria, value: Invented outstanding success.}
+        - insert:
+            tableName: dcis_mission_faction
+            columns:
+              - column: {name: mission_id, value: "30000000-0000-4000-8000-000000000001"}
+              - column: {name: faction_slug, value: delphi-council}
+        - insert:
+            tableName: dcis_mission_faction
+            columns:
+              - column: {name: mission_id, value: "30000000-0000-4000-8000-000000000001"}
+              - column: {name: faction_slug, value: other-faction}
+        - insert:
+            tableName: dcis_briefing
+            columns:
+              - column: {name: id, value: "40000000-0000-4000-8000-000000000001"}
+              - column: {name: version, valueNumeric: 0}
+              - column: {name: created, valueComputed: now()}
+              - column: {name: modified, valueComputed: now()}
+              - column: {name: mission_id, value: "30000000-0000-4000-8000-000000000001"}
+              - column: {name: faction_slug, value: delphi-council}
+              - column: {name: commander_profile_id, value: "90000000-0000-4000-8000-000000000003"}
+              - column: {name: session_date, valueComputed: "'2026-02-01T18:00:00Z'::timestamptz"}
+              - column: {name: location, value: Invented table 1}
+        - insert:
+            tableName: dcis_briefing_participant
+            columns:
+              - column: {name: briefing_id, value: "40000000-0000-4000-8000-000000000001"}
+              - column: {name: operative_id, value: "00000000-0000-4000-8000-000000000001"}
+              - column: {name: status, value: CONFIRMED}
+        - insert:
+            tableName: dcis_briefing_participant
+            columns:
+              - column: {name: briefing_id, value: "40000000-0000-4000-8000-000000000001"}
+              - column: {name: operative_id, value: "00000000-0000-4000-8000-000000000003"}
+              - column: {name: status, value: TENTATIVE}
+        - insert:
+            tableName: dcis_debrief
+            columns:
+              - column: {name: id, value: "50000000-0000-4000-8000-000000000001"}
+              - column: {name: version, valueNumeric: 0}
+              - column: {name: created, valueComputed: now()}
+              - column: {name: modified, valueComputed: now()}
+              - column: {name: briefing_id, value: "40000000-0000-4000-8000-000000000001"}
+              - column: {name: success, value: GOOD}
+              - column: {name: description, value: Invented outcome.}
+        - insert:
+            tableName: dcis_operative_debrief
+            columns:
+              - column: {name: debrief_id, value: "50000000-0000-4000-8000-000000000001"}
+              - column: {name: operative_id, value: "00000000-0000-4000-8000-000000000001"}
+              - column: {name: description, value: Invented performance.}
+              - column: {name: success, value: OUTSTANDING}
+        - insert:
+            tableName: dcis_note_to_operatives
+            columns:
+              - column: {name: id, value: "60000000-0000-4000-8000-000000000001"}
+              - column: {name: version, valueNumeric: 0}
+              - column: {name: created, valueComputed: now()}
+              - column: {name: modified, valueComputed: now()}
+              - column: {name: name, value: SYN Rumour}
+              - column: {name: description, value: Invented rumour.}
+              - column: {name: internal_note, value: Invented internal note.}
+              - column: {name: publish_date, valueComputed: "'2026-01-01T00:00:00Z'::timestamptz"}
+              - column: {name: start_date, valueComputed: "'2026-01-01T00:00:00Z'::timestamptz"}
+              - column: {name: period, value: P1M}
+        - insert:
+            tableName: dcis_note_to_operatives_faction
+            columns:
+              - column: {name: note_id, value: "60000000-0000-4000-8000-000000000001"}
+              - column: {name: faction_slug, value: delphi-council}
+        - insert:
+            tableName: dcis_report
+            columns:
+              - column: {name: id, value: "70000000-0000-4000-8000-000000000001"}
+              - column: {name: version, valueNumeric: 0}
+              - column: {name: created, valueComputed: now()}
+              - column: {name: modified, valueComputed: now()}
+              - column: {name: name, value: SYN Report}
+              - column: {name: commander_profile_id, value: "90000000-0000-4000-8000-000000000003"}
+              - column: {name: faction_slug, value: delphi-council}
+              - column: {name: note_id, value: "60000000-0000-4000-8000-000000000001"}
+              - column: {name: report_date, valueComputed: "'2026-01-15T20:00:00Z'::timestamptz"}
+              - column: {name: success, value: FAILED}
+        - insert:
+            tableName: dcis_report_participant
+            columns:
+              - column: {name: report_id, value: "70000000-0000-4000-8000-000000000001"}
+              - column: {name: operative_id, value: "00000000-0000-4000-8000-000000000002"}
+              - column: {name: status, value: CONFIRMED}
+              - column: {name: description, value: Invented performance.}
+              - column: {name: success, value: SUCCESS}

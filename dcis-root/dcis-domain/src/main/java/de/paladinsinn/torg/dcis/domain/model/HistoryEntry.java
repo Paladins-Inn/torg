@@ -19,8 +19,7 @@ import java.util.UUID;
 /**
  * One entry of the history (audit log) of a DCIS data object (ADR-053). Entries are immutable: {@code modified}
  * always equals {@code created}. The only exception is the pseudonymization of the data object, which the persistence
- * applies to the stored entries of the former owner; the domain model never changes an entry. Not to be confused with
- * {@link OperativeHistoryEntry}, the link of an operative to a mission.
+ * applies to the stored entries of the former owner; the domain model never changes an entry.
  *
  * @author klenkes74
  * @since 2.0.1
@@ -45,8 +44,16 @@ public final class HistoryEntry {
     private final HistoryOwnerType ownerType;
     /** The id of the data object the entry belongs to. */
     private final UUID ownerId;
-    /** The name of the user who wrote the entry. */
-    private final String creator;
+    /**
+     * The id of the user profile of the user who wrote the entry; {@code null} if the entry belongs to the
+     * organisation, for example after a pseudonymization, or if the reader may not see the creator (ADR-053).
+     */
+    private final UUID creator;
+    /**
+     * The name of the user profile of the creator, for display only; filled when the entry is read and never stored
+     * with the entry. {@code null} if the entry has no creator, the reader may not see it, or the name is unknown.
+     */
+    private final String creatorName;
     @Builder.Default
     private final HistoryType type = HistoryType.PUBLIC;
     /** The text of the entry: a default text in English, or the text the user wrote, as written. */
@@ -62,7 +69,8 @@ public final class HistoryEntry {
      *
      * @param ownerType the kind of the data object.
      * @param ownerId   the id of the data object.
-     * @param creator   the name of the user who writes the entry.
+     * @param creator   the id of the user profile of the user who writes the entry; {@code null} for the
+     *                  organisation.
      * @param type      the type of the entry.
      * @param data      the text of the entry.
      * @param clock     the clock to read the creation time from.
@@ -71,7 +79,7 @@ public final class HistoryEntry {
     public static HistoryEntry of(
             final HistoryOwnerType ownerType,
             final UUID ownerId,
-            final String creator,
+            final UUID creator,
             final HistoryType type,
             final String data,
             final Clock clock) {
@@ -83,6 +91,15 @@ public final class HistoryEntry {
                 .data(data)
                 .created(OffsetDateTime.now(clock))
                 .build();
+    }
+
+    /**
+     * The creator is personal data (ADR-053): a reader who may not see it gets the entry without creator.
+     *
+     * @return a copy of this entry without creator and creator name.
+     */
+    public HistoryEntry withoutCreator() {
+        return toBuilder().creator(null).creatorName(null).build();
     }
 
     /**

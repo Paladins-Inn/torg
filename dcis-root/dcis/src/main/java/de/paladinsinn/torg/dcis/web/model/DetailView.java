@@ -11,7 +11,7 @@ package de.paladinsinn.torg.dcis.web.model;
  * @param frame       the layout data.
  * @param id          the operative id.
  * @param name        the name.
- * @param cosm        the cosm display name.
+ * @param cosm        the cosm as badge.
  * @param occupation  the occupation, {@code null} for none.
  * @param xp          the XP with the clearance, e.g. "10 (α - Alpha)".
  * @param status      the status display name.
@@ -19,7 +19,8 @@ package de.paladinsinn.torg.dcis.web.model;
  * @param modified    when the operative was last modified.
  * @param retiredAt   when the operative was retired, empty for none.
  * @param description the public description, {@code null} for none.
- * @param owner       the player; only for the owner and privileged users.
+ * @param owner       the name of the user profile that owns the operative, or the organisation; only for the owner
+ *                    and privileged users.
  * @param notes       the internal notes; only for privileged users.
  * @param portraitSrc the portrait source, {@code null} for none.
  * @param canEdit     whether the viewer may edit the operative.
@@ -30,7 +31,7 @@ public record DetailView(
         Frame frame,
         String id,
         String name,
-        String cosm,
+        CosmBadge cosm,
         String occupation,
         String xp,
         String status,

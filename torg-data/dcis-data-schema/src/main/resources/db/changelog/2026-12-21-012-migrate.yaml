@@ -1,0 +1,36 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Migrate step of the ownership by user profile (ADR-056): every user name that is the user name of a user profile
+# becomes the reference to that profile. A user name without a profile is pseudonymized: the reference stays empty, so
+# the data object belongs to the organisation (ADR-041); the contract step drops the user name. The former namespace
+# of pseudonymized operatives, torganized-play, belongs to nobody and is never mapped. There are no placeholder
+# profiles. Runs after 2026-12-21-011-expand and before 2026-12-21-013-contract.
+# Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-21-012-migrate
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: dcis-data-schema-2.0.1
+      comment: Maps the user names of owners, commanders, and creators to their user profiles (ADR-056).
+      changes:
+        - sql:
+            comment: The owners of the operatives.
+            sql: >-
+              UPDATE dcis_operative SET owner_profile_id = p.id FROM dcis_user_profile p
+              WHERE p.user_name = dcis_operative.namespace AND dcis_operative.namespace <> 'torganized-play'
+        - sql:
+            comment: The commanders of the briefings.
+            sql: >-
+              UPDATE dcis_briefing SET commander_profile_id = p.id FROM dcis_user_profile p
+              WHERE p.user_name = dcis_briefing.commander AND dcis_briefing.commander <> 'torganized-play'
+        - sql:
+            comment: The commanders of the reports.
+            sql: >-
+              UPDATE dcis_report SET commander_profile_id = p.id FROM dcis_user_profile p
+              WHERE p.user_name = dcis_report.commander AND dcis_report.commander <> 'torganized-play'
+        - sql:
+            comment: The creators of the history entries.
+            sql: >-
+              UPDATE history_entry SET creator_profile_id = p.id FROM dcis_user_profile p
+              WHERE p.user_name = history_entry.creator AND history_entry.creator <> 'torganized-play'

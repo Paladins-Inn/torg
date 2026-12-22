@@ -1,0 +1,4 @@
+{
+  "request": { "method": "POST", "url": "/api/v10/channels/500000000000000009/messages" },
+  "response": { "status": 403, "headers": { "Content-Type": "application/json" }, "bodyFileName": "discord/error-50007.json" }
+}

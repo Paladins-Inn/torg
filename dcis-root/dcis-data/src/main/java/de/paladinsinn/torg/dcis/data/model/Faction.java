@@ -23,6 +23,7 @@ import org.hibernate.annotations.SQLRestriction;
 
 import java.util.HashSet;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * JPA entity of a faction (tenant, ADR-043); mapped to the domain model by the persistence adapter. Equality uses the
@@ -47,6 +48,16 @@ public class Faction extends DcisEntity {
     @Column(name = "name", length = 100, nullable = false)
     @ToString.Include
     private String name;
+
+    @Column(name = "cosm", length = 63, nullable = false, updatable = false)
+    @ToString.Include
+    private String cosm;
+
+    @Column(name = "cosm_id", nullable = false, updatable = false)
+    private UUID cosmId;
+
+    @Column(name = "system_name", length = 100)
+    private String systemName;
 
     @Column(name = "description", length = 5000)
     private String description;

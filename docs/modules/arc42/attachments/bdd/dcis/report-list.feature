@@ -12,11 +12,28 @@ Feature: Listing reports
     And each entry contains permitted report data
     And management actions appear only for the report's owner or an orga, judge, or admin
 
-  Scenario: Listing deleted reports
+  Scenario: Listing deleted reports as an orga, judge, or admin
     Given a user is logged in
     And the user is an orga, judge, or admin
     When the user requests the report list including deleted entries
-    Then the list includes permitted active and deleted reports
+    Then the list includes active and deleted reports with all permitted data
+    And each deleted entry offers a detail page and a restoration action
+
+  Scenario: Listing deleted reports as a commander
+    Given a user is logged in as a commander
+    And the user is not an orga, judge, or admin
+    And the user is the commander of reports that are deleted
+    When the user requests the report list including deleted entries
+    Then the list includes those deleted reports in a narrow view
+    And each entry shows only the name or mission, date, location, status, and the deleted marker
+    And no team, no debrief texts, and no note to operatives details are shown
+    And each entry offers a restoration action but no detail page
+
+  Scenario: Listing deleted reports as another user
+    Given a user is logged in or not logged in
+    And the user is neither an orga, a judge, an admin, nor a commander with deleted reports of their own
+    When the user requests the report list including deleted entries
+    Then no deleted report is listed
 
   Scenario: Viewing report tiles
     Given a user is logged in

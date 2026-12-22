@@ -8,6 +8,8 @@ package de.paladinsinn.torg.dcis.web;
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.in.HistoryAction;
+import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
+import de.paladinsinn.torg.dcis.support.Factions;
 import de.paladinsinn.torg.dcis.application.port.in.HistoryQuery;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidFactionException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
@@ -16,7 +18,10 @@ import de.paladinsinn.torg.dcis.domain.model.FactionSlug;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.Violation;
 import de.paladinsinn.torg.dcis.support.TestLocalizer;
+import de.paladinsinn.torg.dcis.web.model.Brand;
+import de.paladinsinn.torg.dcis.web.model.CosmBadge;
 import de.paladinsinn.torg.dcis.web.model.ErrorView;
+import de.paladinsinn.torg.dcis.web.model.Option;
 import de.paladinsinn.torg.dcis.web.model.FactionDetailView;
 import de.paladinsinn.torg.dcis.web.model.FactionFormInput;
 import de.paladinsinn.torg.dcis.web.model.FactionFormView;
@@ -36,6 +41,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.groups.Tuple.tuple;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -44,11 +50,31 @@ import static org.mockito.Mockito.when;
  * fallback, paging, the URLs by slug, and the form values.
  */
 class FactionViewMapperTest {
+    private static final UUID THARKOLD = UUID.fromString("59e13c3d-c815-4c40-af50-8b788ecb43ff");
     private static final OffsetDateTime CREATED = OffsetDateTime.of(2026, 12, 1, 10, 30, 0, 0, ZoneOffset.UTC);
     private static final OffsetDateTime MODIFIED = OffsetDateTime.of(2026, 12, 2, 18, 12, 0, 0, ZoneOffset.UTC);
 
     private final MessageLocalizer t = TestLocalizer.create();
     private final HistoryQuery history = mock(HistoryQuery.class);
+    private final CatalogReferencePort catalog = new CatalogReferencePort() {
+        @Override
+        public List<String> factions() {
+            return List.of("delphi-council");
+        }
+
+        @Override
+        public List<String> cosms() {
+            return List.of("core-earth", "tharkold", "universal");
+        }
+
+        @Override
+        public java.util.Map<String, UUID> cosmIds() {
+            java.util.Map<String, UUID> ids = new java.util.LinkedHashMap<>();
+            ids.put("core-earth", Faction.DEFAULT_COSM_ID);
+            ids.put("tharkold", THARKOLD);
+            return ids;
+        }
+    };
     private FactionViewMapper mapper;
     private Frame frame;
 
@@ -57,8 +83,8 @@ class FactionViewMapperTest {
         LocaleContextHolder.setLocale(Locale.UK);
         when(history.defaultText(HistoryOwnerType.FACTION, HistoryAction.CREATED)).thenReturn("Created faction");
         when(history.defaultText(HistoryOwnerType.FACTION, HistoryAction.MODIFIED)).thenReturn("Modified faction");
-        mapper = new FactionViewMapper(t, history);
-        frame = new Frame(t, "/ctx", "delphi-council", List.of(), List.of(), true, true, "orga", null,
+        mapper = new FactionViewMapper(t, history, new Factions(catalog, "delphi-council"));
+        frame = new Frame(t, "/ctx", "delphi-council", new Brand("DCIS", null), List.of(), List.of(), true, true, "orga", null,
                 "/ctx/factions", List.of());
     }
 
@@ -69,7 +95,8 @@ class FactionViewMapperTest {
 
     private static Faction faction(final String slug, final String name) {
         return Faction.builder().id(UUID.fromString("a3f10000-0000-4000-8000-000000000001")).slug(slug).name(name)
-                .description("Invented description.").created(CREATED).modified(MODIFIED).build();
+                .description("Invented description.").cosm("tharkold").cosmId(THARKOLD)
+                .systemName("Invented System").created(CREATED).modified(MODIFIED).build();
     }
 
     @Test
@@ -89,8 +116,10 @@ class FactionViewMapperTest {
 
         FactionListView first = mapper.list(frame, new Page<>(factions, 0, 2, 5));
         assertThat(first.rows()).containsExactly(
-                new FactionRow("/ctx/factions/delphi-council", "delphi-council", "Delphi Council"),
-                new FactionRow("/ctx/factions/invented-order", "invented-order", "Invented Order"));
+                new FactionRow("/ctx/factions/delphi-council", "delphi-council", "Delphi Council",
+                        CosmBadge.of("tharkold", "Tharkold")),
+                new FactionRow("/ctx/factions/invented-order", "invented-order", "Invented Order",
+                        CosmBadge.of("tharkold", "Tharkold")));
         assertThat(first.page()).isEqualTo(1);
         assertThat(first.pages()).isEqualTo(3);
         assertThat(first.total()).isEqualTo(5);
@@ -116,6 +145,9 @@ class FactionViewMapperTest {
         assertThat(privileged.slug()).isEqualTo("invented-order");
         assertThat(privileged.name()).isEqualTo("Invented Order");
         assertThat(privileged.description()).isEqualTo("Invented description.");
+        assertThat(privileged.cosm()).isEqualTo(CosmBadge.of("tharkold", "Tharkold"));
+        assertThat(privileged.cosmId()).isEqualTo(THARKOLD.toString());
+        assertThat(privileged.systemName()).isEqualTo("Invented System");
         assertThat(privileged.created()).isEqualTo(t.date(CREATED));
         assertThat(privileged.modified()).isEqualTo(t.date(MODIFIED));
         assertThat(privileged.canEdit()).isTrue();
@@ -142,6 +174,13 @@ class FactionViewMapperTest {
         assertThat(view.modified()).isNull();
         assertThat(view.name()).isNull();
         assertThat(view.description()).isNull();
+        // the default cosm is preselected; "universal" has no Codex ID and is no choice
+        assertThat(view.cosm()).isEqualTo("core-earth");
+        assertThat(view.systemName()).isNull();
+        assertThat(view.cosmBadge()).isNull();
+        assertThat(view.cosmId()).isNull();
+        assertThat(view.cosms()).extracting(Option::value, Option::label, Option::selected)
+                .containsExactly(tuple("core-earth", "Core Earth", true), tuple("tharkold", "Tharkold", false));
         assertThat(view.historyEntry()).isEqualTo("Created faction");
         assertThat(view.historyUrl()).isNull();
         assertThat(view.deleteUrl()).isNull();
@@ -152,13 +191,17 @@ class FactionViewMapperTest {
 
     @Test
     void theCreateFormShowsTheSubmittedValuesAgain() {
-        FactionFormInput input = new FactionFormInput("A-b", "Invented", "Text", "My entry");
+        FactionFormInput input = new FactionFormInput("A-b", "Invented", "Text", "tharkold", "Own System", "My entry");
 
         FactionFormView view = mapper.form(frame, null, input, List.of("error"));
 
         assertThat(view.slug()).isEqualTo("A-b");
         assertThat(view.name()).isEqualTo("Invented");
         assertThat(view.description()).isEqualTo("Text");
+        assertThat(view.cosm()).isEqualTo("tharkold");
+        assertThat(view.systemName()).isEqualTo("Own System");
+        assertThat(view.cosms()).extracting(Option::value, Option::selected)
+                .containsExactly(tuple("core-earth", false), tuple("tharkold", true));
         assertThat(view.historyEntry()).isEqualTo("My entry");
         assertThat(view.errors()).containsExactly("error");
     }
@@ -177,16 +220,24 @@ class FactionViewMapperTest {
         assertThat(stored.modified()).isEqualTo(t.date(MODIFIED));
         assertThat(stored.name()).isEqualTo("Invented Order");
         assertThat(stored.description()).isEqualTo("Invented description.");
+        assertThat(stored.cosm()).isEqualTo("tharkold");
+        assertThat(stored.cosmBadge()).isEqualTo(CosmBadge.of("tharkold", "Tharkold"));
+        assertThat(stored.cosms()).isEmpty();
+        assertThat(stored.cosmId()).isEqualTo(THARKOLD.toString());
+        assertThat(stored.systemName()).isEqualTo("Invented System");
         assertThat(stored.historyEntry()).isEqualTo("Modified faction");
         assertThat(stored.historyUrl()).isEqualTo("/ctx/factions/invented-order/history");
         assertThat(stored.deleteUrl()).isEqualTo("/ctx/factions/invented-order/delete");
 
         FactionFormView submitted = mapper.form(frame, faction,
-                new FactionFormInput("ignored-slug", "", "Changed", "Changed it"), List.of("error"));
+                new FactionFormInput("ignored-slug", "", "Changed", "core-earth", "Changed System", "Changed it"), List.of("error"));
         // The slug never changes, so the form shows the stored one.
         assertThat(submitted.slug()).isEqualTo("invented-order");
         assertThat(submitted.name()).isEmpty();
         assertThat(submitted.description()).isEqualTo("Changed");
+        // The cosm never changes either.
+        assertThat(submitted.cosm()).isEqualTo("tharkold");
+        assertThat(submitted.systemName()).isEqualTo("Changed System");
         assertThat(submitted.historyEntry()).isEqualTo("Changed it");
     }
 

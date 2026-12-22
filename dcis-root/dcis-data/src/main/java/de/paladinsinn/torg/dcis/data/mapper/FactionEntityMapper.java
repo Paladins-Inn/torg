@@ -31,7 +31,7 @@ public interface FactionEntityMapper {
     de.paladinsinn.torg.dcis.data.model.Faction toEntity(de.paladinsinn.torg.dcis.domain.model.Faction model);
 
     /**
-     * Transfers the domain state into an already persisted entity; id, version, creation time, and slug are kept.
+     * Transfers the domain state into an already persisted entity; id, version, creation time, slug, and cosm are kept.
      *
      * @param model  the domain model.
      * @param entity the persisted entity.
@@ -40,6 +40,8 @@ public interface FactionEntityMapper {
     @Mapping(target = "version", ignore = true)
     @Mapping(target = "created", ignore = true)
     @Mapping(target = "slug", ignore = true) // the slug never changes (ADR-043)
+    @Mapping(target = "cosm", ignore = true) // the cosm never changes
+    @Mapping(target = "cosmId", ignore = true) // neither does its ID
     @Mapping(target = "historyEntries", ignore = true) // written by the history service, never loaded (ADR-053)
     void update(de.paladinsinn.torg.dcis.domain.model.Faction model,
                 @MappingTarget de.paladinsinn.torg.dcis.data.model.Faction entity);

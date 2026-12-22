@@ -109,7 +109,7 @@ class FactionApiIdentityIT {
     }
 
     private static String body(final String slug, final String name) {
-        return "{\"slug\":\"" + slug + "\",\"name\":\"" + name + "\"}";
+        return "{\"slug\":\"" + slug + "\",\"name\":\"" + name + "\",\"cosm\":\"core-earth\"}";
     }
 
     @Test

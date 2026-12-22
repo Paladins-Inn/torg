@@ -14,12 +14,15 @@ import de.paladinsinn.torg.dcis.application.port.in.HistoryQuery;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeFilter;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeVisibility;
+import de.paladinsinn.torg.dcis.application.port.in.FactionQuery;
 import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.HistoryType;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
 import de.paladinsinn.torg.dcis.support.Factions;
 import de.paladinsinn.torg.dcis.support.PortraitUrls;
+import de.paladinsinn.torg.dcis.web.model.Brand;
+import de.paladinsinn.torg.dcis.web.model.CosmBadge;
 import de.paladinsinn.torg.dcis.web.model.CsrfViewModel;
 import de.paladinsinn.torg.dcis.web.model.DetailView;
 import de.paladinsinn.torg.dcis.web.model.ErrorView;
@@ -40,6 +43,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
+import java.util.function.UnaryOperator;
 
 /**
  * Builds the view models of the pages. Every visible text is translated here or in the templates through the
@@ -56,6 +60,7 @@ public class DcisViewMapper {
 
     private final MessageLocalizer t;
     private final Factions factions;
+    private final FactionQuery factionQuery;
     private final HistoryQuery history;
 
     /**
@@ -65,8 +70,9 @@ public class DcisViewMapper {
      * @return the layout data.
      */
     public Frame frame(final HttpServletRequest request, final OperativeCaller caller, final String faction) {
+        UnaryOperator<String> label = factions.labels(t);
         List<Option> factionOptions = factions.all().stream()
-                .map(slug -> new Option(slug, t.label("faction", slug), slug.equals(faction)))
+                .map(slug -> new Option(slug, label.apply(slug), slug.equals(faction)))
                 .toList();
         List<Option> languages = t.supportedLocales().stream()
                 .map(locale -> new Option(locale.toLanguageTag(), t.languageName(locale),
@@ -79,7 +85,9 @@ public class DcisViewMapper {
                 .flatMap(entry -> Arrays.stream(entry.getValue()).map(value -> new Option(entry.getKey(), value, false)))
                 .toList()
                 : List.of();
-        return new Frame(t, request.getContextPath(), faction, factionOptions, languages, !caller.isAnonymous(),
+        Brand brand = Brand.of(factionQuery.findBySlug(faction).orElse(null), t.text("brand.name"),
+                request.getContextPath());
+        return new Frame(t, request.getContextPath(), faction, brand, factionOptions, languages, !caller.isAnonymous(),
                 caller.isPrivileged(), caller.name(), caller.isAnonymous() ? null : CsrfViewModel.fromRequest(request),
                 request.getRequestURI(), kept);
     }
@@ -104,7 +112,7 @@ public class DcisViewMapper {
                         operative.getName(),
                         PortraitUrls.resolve(operative.getPortraitUrl(), frame.ctx()),
                         clearanceLabel(operative.getClearance()),
-                        t.label("cosm", operative.getCosm()),
+                        CosmBadge.of(operative.getCosm(), t.label("cosm", operative.getCosm())),
                         operative.getOccupation(),
                         operative.isRetired()))
                 .toList();
@@ -135,6 +143,21 @@ public class DcisViewMapper {
     }
 
     /**
+     * The owner as the pages show it: the name of the user profile that owns the operative, the organisation for an
+     * operative without owner (ADR-041), and a dash if the name of the profile is unknown, for example of a
+     * deactivated profile (ADR-056).
+     *
+     * @param operative the operative.
+     * @return the text of the owner.
+     */
+    private String ownerOf(final Operative operative) {
+        if (operative.getOwner() == null) {
+            return t.text("operative.organisation");
+        }
+        return operative.getOwnerName() == null ? t.text("operative.none") : operative.getOwnerName();
+    }
+
+    /**
      * @param frame    the layout data.
      * @param operative the operative.
      * @param caller   the viewer; decides which fields are shown.
@@ -143,11 +166,12 @@ public class DcisViewMapper {
     public DetailView detail(final Frame frame, final Operative operative, final OperativeCaller caller) {
         String base = frame.operativeUrl(operative.getId());
         return new DetailView(frame, operative.getId().toString(), operative.getName(),
-                t.label("cosm", operative.getCosm()), operative.getOccupation(), xp(operative),
+                CosmBadge.of(operative.getCosm(), t.label("cosm", operative.getCosm())), operative.getOccupation(),
+                xp(operative),
                 status(operative), t.date(operative.getCreated()), t.date(operative.getModified()),
                 operative.isRetired() ? t.date(operative.getDeleted()) : t.text("operative.none"),
                 operative.getDescription(),
-                OperativeVisibility.canSeeOwner(operative, caller) ? operative.getNameSpace() : null,
+                OperativeVisibility.canSeeOwner(operative, caller) ? ownerOf(operative) : null,
                 OperativeVisibility.canSeeNotes(operative, caller) ? operative.getNotes() : null,
                 PortraitUrls.resolve(operative.getPortraitUrl(), frame.ctx()),
                 OperativeVisibility.canEdit(operative, caller), base + "/edit", base + "/history");
@@ -175,7 +199,7 @@ public class DcisViewMapper {
                 create ? frame.newUrl() : frame.operativeUrl(operative.getId()) + "/edit",
                 create ? frame.listUrl() : frame.operativeUrl(operative.getId()),
                 create ? null : operative.getId().toString(),
-                create ? null : operative.getNameSpace(),
+                create ? null : ownerOf(operative),
                 create ? null : status(operative),
                 create ? null : t.date(operative.getCreated()),
                 create ? null : t.date(operative.getModified()),
@@ -231,7 +255,7 @@ public class DcisViewMapper {
                 .forEach(type -> types.add(new Option(type.getSlug(), typeLabel(type), type == filter)));
         List<HistoryRow> rows = entries.content().stream()
                 .map(entry -> new HistoryRow(t.date(entry.getCreated()), typeLabel(entry.getType()),
-                        entry.getCreator() == null ? NO_CREATOR : entry.getCreator(), entry.getData(),
+                        entry.getCreatorName() == null ? NO_CREATOR : entry.getCreatorName(), entry.getData(),
                         entry.getDeleted() != null))
                 .toList();
         int pages = Math.max(entries.totalPages(), 1);

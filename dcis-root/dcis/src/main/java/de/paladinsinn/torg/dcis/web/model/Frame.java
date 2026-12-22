@@ -7,7 +7,9 @@ package de.paladinsinn.torg.dcis.web.model;
 
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 
+
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Everything the layout (page frame and sidebar) of every page needs.
@@ -16,6 +18,7 @@ import java.util.List;
  * @param ctx         the context path, prefixed to every absolute URL.
  * @param faction     the faction (tenant) of the page: the one selected in the session, or the faction of the shown
  *                    operative.
+ * @param brand       the system name and the cosm logo of the faction.
  * @param factions    the faction select box.
  * @param languages   the language select box.
  * @param signedIn    whether a user is signed in.
@@ -29,6 +32,7 @@ public record Frame(
         MessageLocalizer t,
         String ctx,
         String faction,
+        Brand brand,
         List<Option> factions,
         List<Option> languages,
         boolean signedIn,
@@ -42,6 +46,18 @@ public record Frame(
     public static final String OPERATIVES = "/operative";
     /** The path of the faction pages (ADR-043). */
     public static final String FACTIONS = "/factions";
+    /** The path of the mission pages. */
+    public static final String MISSIONS = "/missions";
+    /** The path of the briefing pages. */
+    public static final String BRIEFINGS = "/briefings";
+    /** The path of the debrief pages. */
+    public static final String DEBRIEFS = "/debriefs";
+    /** The path of the report pages. */
+    public static final String REPORTS = "/reports";
+    /** The path of the pages of the notes to operatives. */
+    public static final String NOTES_TO_OPERATIVES = "/notes-to-operatives";
+    /** The path of the commander pages; a commander is a user profile, named by its id (ADR-056). */
+    public static final String COMMANDER = "/commander";
 
     /**
      * @return the list page; it shows the faction selected in the session.
@@ -92,5 +108,45 @@ public record Frame(
      */
     public String factionPageUrl(final String slug) {
         return ctx + FACTIONS + "/" + slug;
+    }
+
+    /**
+     * @param path one of the path constants of this record.
+     * @return the absolute URL of the path below the context path.
+     */
+    public String url(final String path) {
+        return ctx + path;
+    }
+
+    /**
+     * @param id the id of the mission.
+     * @return the detail page of the mission.
+     */
+    public String missionUrl(final Object id) {
+        return ctx + MISSIONS + "/" + id;
+    }
+
+    /**
+     * @param id the id of the briefing.
+     * @return the detail page of the briefing.
+     */
+    public String briefingUrl(final Object id) {
+        return ctx + BRIEFINGS + "/" + id;
+    }
+
+    /**
+     * @param id the id of the debrief.
+     * @return the detail page of the debrief.
+     */
+    public String debriefUrl(final Object id) {
+        return ctx + DEBRIEFS + "/" + id;
+    }
+
+    /**
+     * @param commander the id of the user profile of the commander.
+     * @return the page of the commander.
+     */
+    public String commanderUrl(final UUID commander) {
+        return ctx + COMMANDER + "/" + commander;
     }
 }

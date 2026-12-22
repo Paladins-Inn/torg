@@ -19,16 +19,15 @@ Feature: Assigning activities to an upcoming decision point
       | orga  |
       | admin |
 
-  Scenario Outline: Secretly preassigning public rumour notes
+  Scenario Outline: Secretly preassigning notes to operatives
     Given a user is logged in with only the <role> role
-    And an upcoming unrated decision point and public rumour notes exist
+    And an upcoming unrated decision point and notes to operatives exist
     When the user assigns the following notes to the decision point:
       | note   |
       | first  |
       | second |
     Then the assignments are saved and visible only to orga users and admins
-    And the notes remain public rumour documents
-    And their associations are absent from public decision point and note lists, tiles, and details
+    And their associations are absent from the decision point and note lists, tiles, and details for all other users
 
     Examples:
       | role  |

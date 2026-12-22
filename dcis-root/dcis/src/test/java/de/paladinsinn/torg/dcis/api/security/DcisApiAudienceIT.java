@@ -106,13 +106,15 @@ class DcisApiAudienceIT {
 
     private static String token(final List<String> audience) throws Exception {
         Instant now = Instant.now();
+        // Every token has an identity of its own: a user name belongs to one identity only (ADR-056).
+        String subject = UUID.randomUUID().toString();
         JWTClaimsSet claims = new JWTClaimsSet.Builder()
                 .issuer(issuer)
-                .subject(UUID.randomUUID().toString())
+                .subject(subject)
                 .audience(audience)
                 .issueTime(Date.from(now.minusSeconds(30)))
                 .expirationTime(Date.from(now.plusSeconds(300)))
-                .claim("preferred_username", "orga-member")
+                .claim("preferred_username", "audience-" + subject)
                 .claim("groups", List.of("/orga"))
                 .build();
         SignedJWT jwt = new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256).keyID("test").build(), claims);

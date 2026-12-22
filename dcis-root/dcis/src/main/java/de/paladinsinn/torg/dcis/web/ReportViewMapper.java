@@ -1,0 +1,328 @@
+/*
+ * Copyright (c) 2026 Roland T. Lichti
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+package de.paladinsinn.torg.dcis.web;
+
+import de.paladinsinn.torg.core.i18n.MessageLocalizer;
+import de.paladinsinn.torg.core.i18n.TorgI18nProperties;
+import de.paladinsinn.torg.dcis.application.port.Page;
+import de.paladinsinn.torg.dcis.application.port.in.BriefingVisibility;
+import de.paladinsinn.torg.dcis.application.port.in.HistoryAction;
+import de.paladinsinn.torg.dcis.application.port.in.HistoryQuery;
+import de.paladinsinn.torg.dcis.application.port.in.MissionVisibility;
+import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
+import de.paladinsinn.torg.dcis.application.port.in.ParticipantTile;
+import de.paladinsinn.torg.dcis.application.port.in.RegistrationView;
+import de.paladinsinn.torg.dcis.application.port.in.ReportFilter;
+import de.paladinsinn.torg.dcis.application.port.in.ReportVisibility;
+import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
+import de.paladinsinn.torg.dcis.domain.model.NoteToOperatives;
+import de.paladinsinn.torg.dcis.domain.model.Operative;
+import de.paladinsinn.torg.dcis.domain.model.OperativeReportDebrief;
+import de.paladinsinn.torg.dcis.domain.model.ParticipationStatus;
+import de.paladinsinn.torg.dcis.domain.model.Report;
+import de.paladinsinn.torg.dcis.domain.model.ReportSuccess;
+import de.paladinsinn.torg.dcis.support.Factions;
+import de.paladinsinn.torg.dcis.web.model.Frame;
+import de.paladinsinn.torg.dcis.web.model.NoteReportsView;
+import de.paladinsinn.torg.dcis.web.model.Option;
+import de.paladinsinn.torg.dcis.web.model.ReportEntry;
+import de.paladinsinn.torg.dcis.web.model.ReportDetailView;
+import de.paladinsinn.torg.dcis.web.model.ReportFormInput;
+import de.paladinsinn.torg.dcis.web.model.ReportFormView;
+import de.paladinsinn.torg.dcis.web.model.ReportListView;
+import de.paladinsinn.torg.dcis.web.model.ReportRegistrationView;
+import de.paladinsinn.torg.dcis.web.model.ActivityView;
+import de.paladinsinn.torg.dcis.web.model.TeamMemberView;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+import org.springframework.web.util.UriComponentsBuilder;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.UnaryOperator;
+import java.util.stream.Collectors;
+
+/**
+ * Builds the view models of the pages of the reports. Every visible text is translated here or in the templates;
+ * slugs and enum values are never shown raw.
+ */
+@Component
+@RequiredArgsConstructor
+public class ReportViewMapper {
+    /** Reports per list page. */
+    public static final int PAGE_SIZE = 12;
+
+    private final MessageLocalizer t;
+    private final Factions factions;
+    private final TorgI18nProperties properties;
+    private final HistoryQuery history;
+    private final NoteViewMapper notes;
+    private final TileViewMapper tileMapper;
+
+    /**
+     * @param frame     the layout data.
+     * @param commander the id of the user profile of the commander; {@code null} if the reader may not see it or the
+     *                  report belongs to the organisation.
+     * @return the page of the commander; {@code null} if there is no commander to show.
+     */
+    static String commanderUrl(final Frame frame, final UUID commander) {
+        return commander == null ? null : frame.commanderUrl(commander);
+    }
+
+    /**
+     * @param frame  the layout data.
+     * @param report the report.
+     * @return the tile of the report: without image, marked as report.
+     */
+    public ActivityView tile(final Frame frame, final Report report) {
+        return new ActivityView("report", t.text("activity.type.report"),
+                frame.url(Frame.REPORTS + "/" + report.getId()), report.getName(), t.date(report.getDate()), null,
+                null, null, successLabel(report.getSuccess()), factionLabel(report.getFaction()), false,
+                report.isDeleted());
+    }
+
+    /**
+     * @param frame  the layout data.
+     * @param filter     the active filter.
+     * @param commanders the options of the commander filter; empty if the reader may not filter by commander.
+     * @param caller     the reader.
+     * @param page       the found reports (zero based page).
+     * @return the list page.
+     */
+    public ReportListView list(final Frame frame, final ReportFilter filter, final List<Option> commanders,
+                               final OperativeCaller caller, final Page<Report> page) {
+        String list = frame.ctx() + ReportPagesController.LIST;
+        int pages = Math.max(page.totalPages(), 1);
+        int current = page.page() + 1;
+        return new ReportListView(frame, commanders,
+                FormDates.dayOf(filter.from(), properties.getTimeZone()),
+                FormDates.dayOf(filter.to(), properties.getTimeZone()), filter.includeDeleted(),
+                MissionVisibility.canManage(caller), BriefingVisibility.canCreate(caller),
+                BriefingVisibility.canCreate(caller), list + "/new", list,
+                page.content().stream().map(report -> new ReportEntry(tile(frame, report),
+                        report.isDeleted() && ReportVisibility.canEdit(report, caller))).toList(), current, pages,
+                page.totalElements(),
+                current > 1 ? pageUrl(list, filter, current - 1) : null,
+                current < pages ? pageUrl(list, filter, current + 1) : null);
+    }
+
+    private String pageUrl(final String list, final ReportFilter filter, final int page) {
+        UriComponentsBuilder builder = UriComponentsBuilder.fromPath(list);
+        if (filter.commander() != null) {
+            builder.queryParam("commander", "{commander}");
+        }
+        if (filter.from() != null) {
+            builder.queryParam("from", FormDates.dayOf(filter.from(), properties.getTimeZone()));
+        }
+        if (filter.to() != null) {
+            builder.queryParam("to", FormDates.dayOf(filter.to(), properties.getTimeZone()));
+        }
+        if (filter.includeDeleted()) {
+            builder.queryParam("includeDeleted", true);
+        }
+        return builder.queryParam("page", page).encode().buildAndExpand(filter.commander()).toUriString();
+    }
+
+    /**
+     * @param frame          the layout data.
+     * @param url            the URL of the fragment, context path included.
+     * @param includeDeleted whether deleted reports are listed.
+     * @param caller         the reader.
+     * @param page           the reports of the note (zero based page).
+     * @return the Reports tab of a note.
+     */
+    public NoteReportsView noteReports(final Frame frame, final String url, final boolean includeDeleted,
+                                       final OperativeCaller caller, final Page<Report> page) {
+        int pages = Math.max(page.totalPages(), 1);
+        int current = page.page() + 1;
+        String suffix = includeDeleted ? "&includeDeleted=true" : "";
+        return new NoteReportsView(t, url, frame.csrf(), includeDeleted, BriefingVisibility.canCreate(caller),
+                page.content().stream().map(report -> new ReportEntry(tile(frame, report),
+                        report.isDeleted() && ReportVisibility.canEdit(report, caller))).toList(), current, pages,
+                current > 1 ? url + "?page=" + (current - 1) + suffix : null,
+                current < pages ? url + "?page=" + (current + 1) + suffix : null);
+    }
+
+    /**
+     * @param frame        the layout data.
+     * @param report       the report.
+     * @param participants the tiles of the registered operatives; empty for a deleted report.
+     * @param note         the note the report answers, if the reader may see it.
+     * @param own          the operatives of the reader.
+     * @param caller       the reader; decides which actions are shown.
+     * @param activeTab    the tab to show.
+     * @param errors       the translated errors of a team action.
+     * @return the detail page.
+     */
+    @SuppressWarnings("java:S107") // the data of one page; a parameter object would only hide it
+    public ReportDetailView detail(final Frame frame, final Report report, final List<ParticipantTile> participants,
+                                   final Optional<NoteToOperatives> note, final List<Operative> own,
+                                   final OperativeCaller caller, final String activeTab, final List<String> errors) {
+        String base = frame.ctx() + ReportPagesController.LIST + "/" + report.getId();
+        boolean edit = ReportVisibility.canEdit(report, caller);
+        boolean active = !report.isDeleted();
+        Set<UUID> ownIds = own.stream().map(Operative::getId).collect(Collectors.toSet());
+        List<TeamMemberView> team = participants.stream()
+                .map(tile -> member(frame, report, tile, ownIds, edit && active, active, caller, base)).toList();
+        Set<UUID> registered = report.getTeam().stream().map(OperativeReportDebrief::getOperative)
+                .collect(Collectors.toSet());
+        List<Option> registerable = active
+                ? own.stream().filter(operative -> !operative.isRetired() && !registered.contains(operative.getId()))
+                .map(operative -> new Option(operative.getId().toString(), operative.getName(), false)).toList()
+                : List.of();
+        return new ReportDetailView(frame, report.getId().toString(), report.getName(),
+                BriefingViewMapper.commanderLabel(t, report.getCommander(), report.getCommanderName()),
+                commanderUrl(frame, report.getCommander()), factionLabel(report.getFaction()),
+                t.date(report.getDate()), successLabel(report.getSuccess()), successClass(report.getSuccess()),
+                t.date(report.getCreated()), t.date(report.getModified()),
+                report.isDeleted() ? t.date(report.getDeleted()) : null,
+                note.map(found -> notes.tile(frame.ctx(), found)).orElse(null), team, registerable, edit,
+                activeTab, errors, base + "/edit", base + "/delete", base + "/restore", base + "/team",
+                base + "/history", frame.ctx() + ReportPagesController.LIST);
+    }
+
+    @SuppressWarnings("java:S107") // the data of one tile; a parameter object would only hide it
+    private TeamMemberView member(final Frame frame, final Report report, final ParticipantTile tile,
+                                  final Set<UUID> ownIds, final boolean editActive, final boolean active,
+                                  final OperativeCaller caller, final String base) {
+        OperativeReportDebrief debrief = report.member(tile.operative()).orElseThrow();
+        boolean own = ownIds.contains(tile.operative());
+        ParticipationStatus status = tile.status();
+        boolean confirmed = status == ParticipationStatus.CONFIRMED;
+        boolean debriefVisible = confirmed && (ReportVisibility.canEdit(report, caller) || own);
+        ReportSuccess stored = debrief.getSuccess();
+        return new TeamMemberView(tile.operative().toString(), tileMapper.participant(frame, tile),
+                tileMapper.statusLabel(status),
+                tile.crossFaction() ? t.text("reports.team.mismatch", factionLabel(tile.faction()),
+                        factionLabel(report.getFaction())) : null,
+                active && !confirmed && ReportVisibility.canConfirm(report, tile.crossFaction(), caller),
+                editActive && status != ParticipationStatus.DECLINED,
+                active && (editActive || (own && status != ParticipationStatus.DECLINED)),
+                editActive && confirmed, debriefVisible,
+                debriefVisible ? debrief.getDescription() : null,
+                debriefVisible && stored != null ? successLabel(stored) : null,
+                successOptions(stored), base + "/team/" + tile.operative());
+    }
+
+    /**
+     * The narrow page of a report that the reader may not read: name, faction, date, and the commander if visible,
+     * with the registration of the own operatives.
+     *
+     * @param frame      the layout data.
+     * @param found      the narrow view of the report.
+     * @param own        the active operatives of the reader.
+     * @param registerable the ids of the own operatives that can be registered now.
+     * @param errors     the translated errors of a registration.
+     * @return the registration page.
+     */
+    public ReportRegistrationView registration(final Frame frame, final RegistrationView found,
+                                               final List<Operative> own, final Set<UUID> registerable,
+                                               final List<String> errors) {
+        String base = frame.ctx() + ReportPagesController.LIST + "/" + found.id();
+        List<Option> free = own.stream().filter(op -> registerable.contains(op.getId()))
+                .map(op -> new Option(op.getId().toString(), op.getName(), false)).toList();
+        List<Option> taken = own.stream().filter(op -> !registerable.contains(op.getId()))
+                .map(op -> new Option(op.getId().toString(), op.getName(), false)).toList();
+        return new ReportRegistrationView(frame, found.id().toString(), found.name(),
+                factionLabel(found.faction()), t.date(found.date()),
+                found.commander() == null ? null
+                        : BriefingViewMapper.commanderLabel(t, found.commander().id(), found.commander().name()),
+                found.commander() == null ? null : commanderUrl(frame, found.commander().id()), free, taken,
+                base + "/team", errors,
+                frame.ctx() + ReportPagesController.LIST);
+    }
+
+    /**
+     * @param frame  the layout data.
+     * @param stored the report to edit; {@code null} when handing in a new one.
+     * @param input  the submitted values to show again; {@code null} to show the stored ones.
+     * @param notes  the notes to answer.
+     * @param caller the user.
+     * @param callerName the name of the user profile of the caller, shown as commander of a new report.
+     * @param errors the translated errors.
+     * @return the create or edit form.
+     */
+    public ReportFormView form(final Frame frame, final Report stored, final ReportFormInput input,
+                               final List<NoteToOperatives> notes, final OperativeCaller caller,
+                               final String callerName, final List<String> errors) {
+        boolean create = stored == null;
+        ReportFormInput values = input != null ? input : (create ? defaults(frame.faction()) : inputOf(stored));
+        String historyEntry = input != null ? input.historyEntry() : history.defaultText(HistoryOwnerType.REPORT,
+                create ? HistoryAction.CREATED : HistoryAction.MODIFIED);
+        UnaryOperator<String> label = factions.labels(t);
+        List<Option> factionOptions = factions.all().stream()
+                .map(slug -> new Option(slug, label.apply(slug), slug.equals(values.factionSlug()))).toList();
+        List<Option> noteOptions = new ArrayList<>();
+        noteOptions.add(new Option("", t.text("reports.form.note.none"), values.note() == null
+                || values.note().isBlank()));
+        notes.forEach(note -> noteOptions.add(new Option(note.getId().toString(), note.getName(),
+                note.getId().toString().equals(values.note()))));
+        // A new report gets the reader as commander; the reader sees the own name (ADR-056).
+        UUID commanderId = create ? caller.profileId() : stored.getCommander();
+        String commander = create ? callerName
+                : BriefingViewMapper.commanderLabel(t, stored.getCommander(), stored.getCommanderName());
+        String list = frame.ctx() + ReportPagesController.LIST;
+        return new ReportFormView(frame, create, create ? list + "/new" : list + "/" + stored.getId() + "/edit",
+                create ? list : list + "/" + stored.getId(),
+                create ? null : stored.getId().toString(),
+                create || stored.getVersion() == null ? null : stored.getVersion().toString(),
+                commander, commanderUrl(frame, commanderId), values.name(), factionOptions, noteOptions,
+                values.date(), successOptions(successOf(values.success())), historyEntry,
+                create ? null : list + "/" + stored.getId() + "/history", errors);
+    }
+
+    /**
+     * @param faction the faction of the session.
+     * @return the default values of the form to hand in a report: now, in the faction.
+     */
+    public ReportFormInput defaults(final String faction) {
+        return new ReportFormInput(null, faction, null,
+                FormDates.format(java.time.OffsetDateTime.now(), properties.getTimeZone()),
+                ReportSuccess.SUCCESS.name(), null, null);
+    }
+
+    private ReportFormInput inputOf(final Report report) {
+        return new ReportFormInput(report.getName(), report.getFaction(),
+                report.getNote() == null ? null : report.getNote().toString(),
+                FormDates.format(report.getDate(), properties.getTimeZone()), report.getSuccess().name(), null, null);
+    }
+
+    /**
+     * @param value the submitted success state.
+     * @return the state; {@code null} if the value names none.
+     */
+    public static ReportSuccess successOf(final String value) {
+        return Arrays.stream(ReportSuccess.values()).filter(success -> success.name().equals(value)).findFirst()
+                .orElse(null);
+    }
+
+    private List<Option> successOptions(final ReportSuccess selected) {
+        return Arrays.stream(ReportSuccess.values())
+                .map(success -> new Option(success.name(), successLabel(success), success == selected)).toList();
+    }
+
+    private String successLabel(final ReportSuccess success) {
+        return t.label("success", success.name().toLowerCase(Locale.ROOT));
+    }
+
+    private static String successClass(final ReportSuccess success) {
+        return switch (success) {
+            case FAILED -> "text-bg-danger";
+            case SUCCESS -> "text-bg-success";
+            case GOOD -> "text-bg-info";
+            case OUTSTANDING -> "text-bg-primary";
+        };
+    }
+
+    private String factionLabel(final String slug) {
+        return factions.labels(t).apply(slug);
+    }
+}

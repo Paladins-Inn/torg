@@ -11,6 +11,13 @@ Feature: Undeleting a debrief
     Then the debrief is active again and appears in the permitted active list
     And its link to the mission is preserved
 
+  Scenario: Undeleting a deleted debrief from the narrow list as the commander of its briefing
+    Given a user is logged in as a commander
+    And the user is not an orga, judge, or admin
+    And the user commands the briefing of the debrief and the debrief is deleted
+    When the user restores the debrief from the narrow list of deleted debriefs
+    Then the debrief is active again
+
   Scenario: Undeleting a debrief without permission
     Given a user is logged in
     And the user is not the commander of the mission, an orga, a judge, or an admin

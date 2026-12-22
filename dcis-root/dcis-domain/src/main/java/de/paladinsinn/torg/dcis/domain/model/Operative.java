@@ -11,19 +11,17 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
-import lombok.Singular;
 import lombok.ToString;
 
 import java.time.Clock;
 import java.time.OffsetDateTime;
-import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 /**
  * Operative -- the Storm Knights (PCs) of the Torganized Play.
  *
- * <p>Immutable; state changes return modified copies.</p>
+ * <p>Immutable; state changes return modified copies. The briefings and reports of an operative are read in queries of
+ * their own and are not part of this object, like its history (ADR-053).</p>
  *
  * @author klenkes74
  * @since 1.0.0
@@ -32,14 +30,12 @@ import java.util.UUID;
 @Builder(toBuilder = true)
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 @EqualsAndHashCode(of = "id")
-@ToString(of = {"id", "faction", "nameSpace", "name", "cosm", "xp", "money", "deleted"})
+@ToString(of = {"id", "faction", "owner", "name", "cosm", "xp", "money", "deleted"})
 public final class Operative {
     /** Slug of Core Earth; the default cosm of new operatives. */
     public static final String CORE_EARTH = "core-earth";
     /** Slug of the Delphi Council; the default faction (tenant) of operatives. */
     public static final String DEFAULT_FACTION = "delphi-council";
-    /** The namespace of pseudonymized operatives. */
-    public static final String PSEUDONYM_NAMESPACE = "torganized-play";
     /** The name prefix of pseudonymized operatives. */
     public static final String PSEUDONYM_PREFIX = "pseudonym-";
 
@@ -52,9 +48,17 @@ public final class Operative {
     /** The faction (tenant) slug this operative belongs to; set at creation and never changed. */
     @Builder.Default
     private final String faction = DEFAULT_FACTION;
-    /** The namespace (owning player) this operative belongs to. */
-    private final String nameSpace;
-    /** The name of the operative. Needs to be unique within the namespace. */
+    /**
+     * The id of the user profile of the handler (player) who owns the operative; {@code null} if the operative belongs
+     * to the organisation, for example after its pseudonymization (ADR-041).
+     */
+    private final UUID owner;
+    /**
+     * The name of the user profile that owns the operative, for display only; filled when the operative is read and
+     * never stored with the operative. {@code null} if nobody owns the operative or the name is unknown.
+     */
+    private final String ownerName;
+    /** The name of the operative. Needs to be unique among the operatives of its owner. */
     private final String name;
 
     /** The slug of the cosm this operative is from. */
@@ -74,39 +78,31 @@ public final class Operative {
     /** Delphi Council internal notes relating to the operative. */
     private final String notes;
 
-    /** The personnel file of the operative (immutable, built by Lombok's {@code @Singular}). */
-    @Singular("historyEntry")
-    private final List<OperativeHistoryEntry> history;
-
-    /** The reports of the personnel file (immutable, built by Lombok's {@code @Singular}). */
-    @Singular("reportEntry")
-    private final List<OperativeReportEntry> reports;
-
     /**
-     * Creates a new, not yet persisted operative for the given namespace.
+     * Creates a new, not yet persisted operative of the given owner.
      *
-     * @param nameSpace the namespace (owning player).
-     * @param clock     the clock to read the creation time from.
+     * @param owner the id of the user profile that owns the operative.
+     * @param clock the clock to read the creation time from.
      * @return a new operative with a fresh id.
      */
-    public static Operative newFor(final String nameSpace, final Clock clock) {
-        return newFor(DEFAULT_FACTION, nameSpace, clock);
+    public static Operative newFor(final UUID owner, final Clock clock) {
+        return newFor(DEFAULT_FACTION, owner, clock);
     }
 
     /**
-     * Creates a new, not yet persisted operative for the given faction and namespace.
+     * Creates a new, not yet persisted operative of the given faction and owner.
      *
-     * @param faction   the faction (tenant) slug.
-     * @param nameSpace the namespace (owning player).
-     * @param clock     the clock to read the creation time from.
+     * @param faction the faction (tenant) slug.
+     * @param owner   the id of the user profile that owns the operative.
+     * @param clock   the clock to read the creation time from.
      * @return a new operative with a fresh id.
      */
-    public static Operative newFor(final String faction, final String nameSpace, final Clock clock) {
+    public static Operative newFor(final String faction, final UUID owner, final Clock clock) {
         OffsetDateTime now = OffsetDateTime.now(clock);
         return Operative.builder()
                 .id(UUID.randomUUID())
                 .faction(faction)
-                .nameSpace(nameSpace)
+                .owner(owner)
                 .created(now)
                 .modified(now)
                 .build();
@@ -117,40 +113,6 @@ public final class Operative {
      */
     public ClearanceLevel getClearance() {
         return OperativeClearance.forXp(xp);
-    }
-
-    /**
-     * @return the number of missions this operative has been on.
-     */
-    public int getNoOfMissions() {
-        return history.size();
-    }
-
-    /**
-     * @return the date of the last mission in the personnel file, if any.
-     */
-    public Optional<OffsetDateTime> lastMissionDate() {
-        if (history.isEmpty()) {
-            return Optional.empty();
-        }
-        return Optional.ofNullable(history.getLast().getMissionDate());
-    }
-
-    /**
-     * @return the number of reports in the personnel file.
-     */
-    public int getNoOfReports() {
-        return reports.size();
-    }
-
-    /**
-     * @return the date of the last report in the personnel file, if any.
-     */
-    public Optional<OffsetDateTime> lastReportDate() {
-        if (reports.isEmpty()) {
-            return Optional.empty();
-        }
-        return Optional.ofNullable(reports.getLast().getReportDate());
     }
 
     /**
@@ -175,8 +137,17 @@ public final class Operative {
     }
 
     /**
-     * Pseudonymizes (and retires) the operative: the namespace and name are replaced, description and portrait are
-     * dropped. Faction, cosm, occupation, XP, money, notes and the personnel file (missions and reports) are kept.
+     * @param profile the id of a user profile; {@code null} for a caller without a profile.
+     * @return {@code true} if the user profile owns the operative. Nobody owns an operative of the organisation.
+     */
+    public boolean isOwnedBy(final UUID profile) {
+        return owner != null && owner.equals(profile);
+    }
+
+    /**
+     * Pseudonymizes (and retires) the operative: the owner is removed, so the operative belongs to the organisation,
+     * the name is replaced, description and portrait are dropped (ADR-041). Faction, cosm, occupation, XP, money, and
+     * notes are kept, and so are its registrations for briefings and reports, which refer to the operative by its id.
      *
      * @param clock the clock to read the time from.
      * @return the pseudonymized copy of this operative.
@@ -184,7 +155,8 @@ public final class Operative {
     public Operative pseudonymize(final Clock clock) {
         OffsetDateTime now = OffsetDateTime.now(clock);
         return toBuilder()
-                .nameSpace(PSEUDONYM_NAMESPACE)
+                .owner(null)
+                .ownerName(null)
                 .name(PSEUDONYM_PREFIX + id.toString().replace("-", ""))
                 .description(null)
                 .portraitUrl(null)

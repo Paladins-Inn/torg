@@ -25,13 +25,44 @@ They lead to the separate xref:05_building_block_view/level3/dcis/arbitration.ad
 An end event closes this flow path; it does not delete the mission or other registrations.
 The diagram shows the main path and does not replace the role checks in the feature files.
 
+Only `ORGA` and `ADMIN` create missions.
+`ORGA`, `JUDGE`, and `ADMIN` read, change, delete, and restore missions, and assign factions to them.
+Every mission has at least one faction.
+Only `ORGA`, `JUDGE`, and `ADMIN` see unpublished missions.
+Everybody sees published missions.
+
+== Building Blocks
+
+The following blocks implement the mission ({adr-043}, {adr-053}). Briefings are read by query and are not part of the mission.
+
+.Building blocks
+[cols="<.<4h,<.<12a",options="header",frame="topbot",grid="rows"]
+|===
+| Block | Description
+
+| Domain
+| `Mission` (framework-free) and `MissionPolicy` (validation of the name, the lengths, the period, and the `https` URL).
+
+| Ports
+| Driving ports `MissionQuery` and `MissionCommand`, the rule class `MissionVisibility`, and the driven port `MissionPersistencePort`.
+
+| Service
+| `MissionService` checks the roles, creates missions (`ORGA` and `ADMIN` only), assigns factions (`ORGA`, `JUDGE`, and `ADMIN`), keeps at least one faction on every mission, writes the history, and detects concurrent changes.
+
+| Adapter
+| `JpaMissionPersistenceAdapter` with the MapStruct mapper `MissionEntityMapper`.
+
+| Tables
+| `dcis_mission` and `dcis_mission_faction`.
+|===
+
 == Features
 
 === Creating a mission
 
 [quote]
 ____
-As an orga, judge, or admin
+As an orga or admin
 I want to create an official mission
 So that headquarters can coordinate the operation
 ____
@@ -42,42 +73,49 @@ xref:attachment$bdd/dcis/mission-create.feature[Feature File]
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/mission-create.feature[lines=7..11,indent=0]
+include::attachment$bdd/dcis/mission-create.feature[lines=7..12,indent=0]
 ----
 
 ==== Creating a mission without permission
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/mission-create.feature[lines=14..17,indent=0]
+include::attachment$bdd/dcis/mission-create.feature[lines=15..18,indent=0]
 ----
 
 ==== Creating a mission with invalid or duplicate data
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/mission-create.feature[lines=20..23,indent=0]
+include::attachment$bdd/dcis/mission-create.feature[lines=21..24,indent=0]
 ----
 
 ==== Creating a mission when the system fails
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/mission-create.feature[lines=26..29,indent=0]
+include::attachment$bdd/dcis/mission-create.feature[lines=27..30,indent=0]
 ----
 
 ==== Creating a mission with faction assignments as an orga or admin
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/mission-create.feature[lines=32..44,indent=0]
+include::attachment$bdd/dcis/mission-create.feature[lines=33..45,indent=0]
 ----
 
-==== Creating a mission with faction assignments without orga or admin permission
+==== Creating a mission as a judge or another user without orga or admin permission
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/mission-create.feature[lines=47..56,indent=0]
+include::attachment$bdd/dcis/mission-create.feature[lines=48..58,indent=0]
+----
+
+==== Creating a mission without a faction
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-create.feature[lines=61..72,indent=0]
 ----
 
 === Deleting a mission
@@ -158,18 +196,25 @@ include::attachment$bdd/dcis/mission-edit.feature[lines=19..24,indent=0]
 include::attachment$bdd/dcis/mission-edit.feature[lines=27..30,indent=0]
 ----
 
-==== Changing mission faction assignments as an orga or admin
+==== Changing mission faction assignments as an orga, judge, or admin
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/mission-edit.feature[lines=33..44,indent=0]
+include::attachment$bdd/dcis/mission-edit.feature[lines=33..45,indent=0]
 ----
 
-==== Changing mission faction assignments without orga or admin permission
+==== Changing mission faction assignments without orga, judge, or admin permission
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/mission-edit.feature[lines=47..58,indent=0]
+include::attachment$bdd/dcis/mission-edit.feature[lines=48..59,indent=0]
+----
+
+==== Removing all factions from a mission
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-edit.feature[lines=62..74,indent=0]
 ----
 
 === Listing missions
@@ -190,25 +235,32 @@ xref:attachment$bdd/dcis/mission-list.feature[Feature File]
 include::attachment$bdd/dcis/mission-list.feature[lines=7..10,indent=0]
 ----
 
-==== Listing missions when logged in
+==== Listing missions when logged in without a management role
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/mission-list.feature[lines=13..16,indent=0]
+include::attachment$bdd/dcis/mission-list.feature[lines=13..17,indent=0]
+----
+
+==== Listing missions as an orga, judge, or admin
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/mission-list.feature[lines=20..24,indent=0]
 ----
 
 ==== Listing deleted missions
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/mission-list.feature[lines=19..22,indent=0]
+include::attachment$bdd/dcis/mission-list.feature[lines=27..30,indent=0]
 ----
 
 ==== Viewing mission tiles
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/mission-list.feature[lines=25..29,indent=0]
+include::attachment$bdd/dcis/mission-list.feature[lines=33..38,indent=0]
 ----
 
 === Undeleting a mission
@@ -268,18 +320,18 @@ xref:attachment$bdd/dcis/mission-view.feature[Feature File]
 include::attachment$bdd/dcis/mission-view.feature[lines=7..10,indent=0]
 ----
 
-==== Viewing a mission when logged in
+==== Viewing a mission as an orga, judge, or admin
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/mission-view.feature[lines=13..16,indent=0]
+include::attachment$bdd/dcis/mission-view.feature[lines=13..17,indent=0]
 ----
 
-==== Viewing a non-public mission without permission
+==== Viewing an unpublished mission without permission
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/mission-view.feature[lines=19..23,indent=0]
+include::attachment$bdd/dcis/mission-view.feature[lines=20..23,indent=0]
 ----
 
 ==== Viewing a mission that does not exist

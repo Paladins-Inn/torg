@@ -1,19 +1,50 @@
 = Level 3: Notes to Operatives
 include::partial$config.adoc[]
 
-Notes to operatives are public campaign rumour documents, modelled on aviation notices to airmen.
-They share informal information about the world's history with a wider audience.
+Notes to operatives are campaign rumour documents, modelled on aviation notices to airmen.
+They share informal information about the world's history with the handlers of the factions of the note.
 They are neither private notes nor messages addressed to a specific operative.
 Unlike formal missions, they offer vague hooks that commanders and operatives may investigate.
 Results may be handed in as xref:05_building_block_view/level3/dcis/report.adoc[Reports] to headquarters.
 
-Anonymous users and logged-in users of every role may read active notes without an operative or activity registration.
+`ORGA`, `JUDGE`, and `ADMIN` always see notes and their internal notes.
+From the publish date, signed-in handlers with an active operative of one of the factions of the note see it.
+Signed-in commanders see it as well.
 Only orga users and admins may create, modify, delete, restore, or change the faction assignments of notes.
-Participation approval for an investigation is separate from reading its public rumour document.
+Participation approval for an investigation is separate from reading its rumour document.
 Orga users and admins may secretly preassign notes to upcoming unrated
 xref:05_building_block_view/level3/dcis/campaign.adoc[Decision Points].
 Neither the public note nor the public decision point reveals this association.
 These features specify planned workflows, not changes to the current runtime.
+
+== Building Blocks
+
+The following blocks implement the note to operatives ({adr-043}, {adr-053}).
+
+.Building blocks
+[cols="<.<4h,<.<12a",options="header",frame="topbot",grid="rows"]
+|===
+| Block | Description
+
+| Domain
+| `NoteToOperatives` and `NoteToOperativesPolicy`.
+
+| Ports
+| Driving ports `NoteToOperativesQuery` and `NoteToOperativesCommand`, the rule class `NoteToOperativesVisibility`, and the driven port `NoteToOperativesPersistencePort`.
+
+| Service
+| `NoteToOperativesService` checks the roles, assigns factions (`ORGA` and `ADMIN` only), hides the internal note from other roles, and writes the history.
+
+| Adapter
+| `JpaNoteToOperativesPersistenceAdapter` with the MapStruct mapper `NoteToOperativesEntityMapper`.
+
+| Tables
+| `dcis_note_to_operatives` and `dcis_note_to_operatives_faction`.
+
+| Web UI
+| `NotePagesController` (list, detail, create, edit, assign to further factions, delete, restore, and the fragment of the Reports tab), `ReportsHistoryPagesController` (history fragment, {adr-053}), `ReportsPagesExceptionHandler`, the view mapper `NoteViewMapper`, and the templates `noteList`, `noteDetail`, and `noteForm` with the fragments `noteResults`, `noteTile`, and `noteReports`.
+The note is visible to the handlers of the assigned factions, to commanders, and to managers; only `ORGA` and `ADMIN` change it, and the internal note is shown to managers only.
+|===
 
 == Features
 
@@ -22,59 +53,59 @@ These features specify planned workflows, not changes to the current runtime.
 [quote]
 ____
 As an orga or admin
-I want to publish a public campaign rumour
-So that readers can investigate informal hooks in the world's history
+I want to publish a note to operatives
+So that handlers and commanders can investigate informal hooks in the world's history
 ____
 
 xref:attachment$bdd/dcis/notes_to_operatives-create.feature[Feature File]
 
-==== Creating a public note successfully
+==== Creating a note successfully
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/notes_to_operatives-create.feature[lines=7..13,indent=0]
+include::attachment$bdd/dcis/notes_to_operatives-create.feature[lines=7..14,indent=0]
 ----
 
 ==== Creating a note without permission
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/notes_to_operatives-create.feature[lines=16..19,indent=0]
+include::attachment$bdd/dcis/notes_to_operatives-create.feature[lines=17..20,indent=0]
 ----
 
 ==== Creating a note anonymously
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/notes_to_operatives-create.feature[lines=22..24,indent=0]
+include::attachment$bdd/dcis/notes_to_operatives-create.feature[lines=23..25,indent=0]
 ----
 
 ==== Creating a note with invalid data
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/notes_to_operatives-create.feature[lines=27..30,indent=0]
+include::attachment$bdd/dcis/notes_to_operatives-create.feature[lines=28..31,indent=0]
 ----
 
 ==== Creating a note when the system fails
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/notes_to_operatives-create.feature[lines=33..36,indent=0]
+include::attachment$bdd/dcis/notes_to_operatives-create.feature[lines=34..37,indent=0]
 ----
 
 ==== Creating a note with explicit faction assignments as an orga or admin
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/notes_to_operatives-create.feature[lines=39..52,indent=0]
+include::attachment$bdd/dcis/notes_to_operatives-create.feature[lines=40..53,indent=0]
 ----
 
 ==== Creating a note with explicit faction assignments without orga or admin permission
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/notes_to_operatives-create.feature[lines=55..60,indent=0]
+include::attachment$bdd/dcis/notes_to_operatives-create.feature[lines=56..61,indent=0]
 ----
 
 === Deleting a note to operatives
@@ -82,7 +113,7 @@ include::attachment$bdd/dcis/notes_to_operatives-create.feature[lines=55..60,ind
 [quote]
 ____
 As an orga or admin
-I want to delete a public campaign rumour
+I want to delete a note to operatives
 So that it is no longer available as an active notice
 ____
 
@@ -128,13 +159,13 @@ include::attachment$bdd/dcis/notes_to_operatives-delete.feature[lines=33..35,ind
 [quote]
 ____
 As an orga or admin
-I want to edit a public campaign rumour
+I want to edit a note to operatives
 So that its informal world history information stays current
 ____
 
 xref:attachment$bdd/dcis/notes_to_operatives-edit.feature[Feature File]
 
-==== Editing a public note successfully
+==== Editing a note successfully
 
 [source,gherkin]
 ----
@@ -173,36 +204,22 @@ include::attachment$bdd/dcis/notes_to_operatives-edit.feature[lines=34..47,inden
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/notes_to_operatives-edit.feature[lines=50..57,indent=0]
-----
-
-==== Registering an operative from another faction for a note
-
-[source,gherkin]
-----
-include::attachment$bdd/dcis/notes_to_operatives-edit.feature[lines=60..65,indent=0]
-----
-
-==== Approving a note registration from another faction
-
-[source,gherkin]
-----
-include::attachment$bdd/dcis/notes_to_operatives-edit.feature[lines=68..74,indent=0]
+include::attachment$bdd/dcis/notes_to_operatives-edit.feature[lines=50..62,indent=0]
 ----
 
 ==== Editing a note anonymously
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/notes_to_operatives-edit.feature[lines=77..79,indent=0]
+include::attachment$bdd/dcis/notes_to_operatives-edit.feature[lines=65..67,indent=0]
 ----
 
 === Listing notes to operatives
 
 [quote]
 ____
-As an anonymous or logged-in user
-I want to browse public campaign rumours as a list or tiles
+As an orga, judge, admin, handler, or commander
+I want to browse the notes to operatives that I may see as a list or tiles
 So that I can discover informal hooks in the world's history
 ____
 
@@ -212,56 +229,77 @@ xref:attachment$bdd/dcis/notes_to_operatives-list.feature[Feature File]
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/notes_to_operatives-list.feature[lines=7..11,indent=0]
+include::attachment$bdd/dcis/notes_to_operatives-list.feature[lines=7..9,indent=0]
 ----
 
-==== Browsing notes with any logged-in role
-
-[source,gherkin]
-----
-include::attachment$bdd/dcis/notes_to_operatives-list.feature[lines=14..32,indent=0]
-----
-
-==== Viewing note tiles anonymously
+==== Browsing notes as a manager
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/notes_to_operatives-list.feature[lines=35..39,indent=0]
+include::attachment$bdd/dcis/notes_to_operatives-list.feature[lines=12..26,indent=0]
 ----
 
-==== Listing deleted notes for management
+==== Browsing notes as a handler
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/notes_to_operatives-list.feature[lines=29..39,indent=0]
+----
+
+==== Browsing notes as a handler without a fitting operative
 
 [source,gherkin]
 ----
 include::attachment$bdd/dcis/notes_to_operatives-list.feature[lines=42..50,indent=0]
 ----
 
-==== Excluding deleted notes from public browsing
+==== Browsing notes as a commander
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/notes_to_operatives-list.feature[lines=53..56,indent=0]
+include::attachment$bdd/dcis/notes_to_operatives-list.feature[lines=53..62,indent=0]
+----
+
+==== Browsing notes as a user without further role
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/notes_to_operatives-list.feature[lines=65..67,indent=0]
+----
+
+==== Listing deleted notes for management
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/notes_to_operatives-list.feature[lines=70..79,indent=0]
+----
+
+==== Excluding deleted notes from browsing without management permission
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/notes_to_operatives-list.feature[lines=82..85,indent=0]
 ----
 
 ==== Browsing notes without revealing secret decision point associations
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/notes_to_operatives-list.feature[lines=59..62,indent=0]
+include::attachment$bdd/dcis/notes_to_operatives-list.feature[lines=88..91,indent=0]
 ----
 
 ==== Listing notes when none exist
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/notes_to_operatives-list.feature[lines=65..68,indent=0]
+include::attachment$bdd/dcis/notes_to_operatives-list.feature[lines=94..97,indent=0]
 ----
 
 ==== Listing notes when the system fails
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/notes_to_operatives-list.feature[lines=71..73,indent=0]
+include::attachment$bdd/dcis/notes_to_operatives-list.feature[lines=100..102,indent=0]
 ----
 
 === Undeleting a note to operatives
@@ -270,7 +308,7 @@ include::attachment$bdd/dcis/notes_to_operatives-list.feature[lines=71..73,inden
 ____
 As an orga or admin
 I want to restore a deleted campaign rumour
-So that the public can read the notice again
+So that its readers can see the notice again
 ____
 
 xref:attachment$bdd/dcis/notes_to_operatives-undelete.feature[Feature File]
@@ -314,8 +352,8 @@ include::attachment$bdd/dcis/notes_to_operatives-undelete.feature[lines=33..35,i
 
 [quote]
 ____
-As an anonymous or logged-in user
-I want to read a public campaign rumour
+As an orga, judge, admin, handler, or commander
+I want to read a note to operatives that I may see
 So that I can investigate informal information about the world's history
 ____
 
@@ -325,54 +363,96 @@ xref:attachment$bdd/dcis/notes_to_operatives-view.feature[Feature File]
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/notes_to_operatives-view.feature[lines=7..11,indent=0]
+include::attachment$bdd/dcis/notes_to_operatives-view.feature[lines=7..10,indent=0]
 ----
 
-==== Viewing a note with any logged-in role
-
-[source,gherkin]
-----
-include::attachment$bdd/dcis/notes_to_operatives-view.feature[lines=14..27,indent=0]
-----
-
-==== Reading without an operative or activity registration
+==== Viewing a note as a manager
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/notes_to_operatives-view.feature[lines=30..33,indent=0]
+include::attachment$bdd/dcis/notes_to_operatives-view.feature[lines=13..24,indent=0]
+----
+
+==== Viewing a note as a handler of an assigned faction
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/notes_to_operatives-view.feature[lines=27..32,indent=0]
+----
+
+==== Viewing a note as a handler before its publish date
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/notes_to_operatives-view.feature[lines=35..39,indent=0]
+----
+
+==== Viewing a note as a handler without an operative of its factions
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/notes_to_operatives-view.feature[lines=42..45,indent=0]
+----
+
+==== Viewing a note as a commander
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/notes_to_operatives-view.feature[lines=48..52,indent=0]
+----
+
+==== Viewing a note as a commander before its publish date
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/notes_to_operatives-view.feature[lines=55..58,indent=0]
+----
+
+==== Viewing a note as a user without further role
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/notes_to_operatives-view.feature[lines=61..63,indent=0]
 ----
 
 ==== Viewing a note that does not exist
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/notes_to_operatives-view.feature[lines=36..38,indent=0]
+include::attachment$bdd/dcis/notes_to_operatives-view.feature[lines=66..68,indent=0]
 ----
 
 ==== Reading a note without revealing its decision point associations
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/notes_to_operatives-view.feature[lines=41..45,indent=0]
+include::attachment$bdd/dcis/notes_to_operatives-view.feature[lines=71..76,indent=0]
 ----
 
 ==== Viewing a deleted note without management permission
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/notes_to_operatives-view.feature[lines=48..51,indent=0]
+include::attachment$bdd/dcis/notes_to_operatives-view.feature[lines=79..82,indent=0]
 ----
 
 ==== Viewing a deleted note for restoration
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/notes_to_operatives-view.feature[lines=54..63,indent=0]
+include::attachment$bdd/dcis/notes_to_operatives-view.feature[lines=85..95,indent=0]
 ----
 
 ==== Viewing a note when the system fails
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/notes_to_operatives-view.feature[lines=66..68,indent=0]
+include::attachment$bdd/dcis/notes_to_operatives-view.feature[lines=98..100,indent=0]
+----
+
+==== Listing the reports of a note including deleted reports
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/notes_to_operatives-view.feature[lines=103..109,indent=0]
 ----

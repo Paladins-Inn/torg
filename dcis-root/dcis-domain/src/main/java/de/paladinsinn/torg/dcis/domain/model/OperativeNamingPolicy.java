@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.regex.Pattern;
 
 /**
- * DCIS rule for the namespace and name of an operative.
+ * DCIS rule for the name of an operative.
  *
  * <p>Both must be 3 to 100 characters long and match {@value #NAME_PATTERN} (carried over unchanged from the
  * former bean validation constraints of the persistence entity; validated in the use case per constitution §I).</p>
@@ -19,11 +19,11 @@ import java.util.regex.Pattern;
  * @since 1.0.0
  */
 public final class OperativeNamingPolicy {
-    /** The pattern namespace and name have to match. */
+    /** The pattern the name has to match. */
     public static final String NAME_PATTERN = "^[a-zA-Z][-a-zA-Z0-9]{1,61}(.[a-zA-Z][-a-zA-Z0-9]{1,61}){0,4}$";
-    /** Minimum length of namespace and name. */
+    /** Minimum length of the name. */
     public static final int MIN_LENGTH = 3;
-    /** Maximum length of namespace and name. */
+    /** Maximum length of the name. */
     public static final int MAX_LENGTH = 100;
 
     private static final Pattern PATTERN = Pattern.compile(NAME_PATTERN);
@@ -42,7 +42,6 @@ public final class OperativeNamingPolicy {
      */
     public List<Violation> violationsOf(final Operative operative) {
         List<Violation> result = new ArrayList<>();
-        check("nameSpace", operative.getNameSpace(), result);
         check("name", operative.getName(), result);
         return List.copyOf(result);
     }

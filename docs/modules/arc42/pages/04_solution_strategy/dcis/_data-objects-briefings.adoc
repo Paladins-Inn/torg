@@ -4,6 +4,7 @@ include::partial$config.adoc[]
 
 include::partial$wireframes/dcis/briefing-edit.adoc[]
 
+.Data object: Briefing
 [cols="<.<4h,^.<1a,<.<6,<.<9a", options="header", frame="topbot", grid="rows"]
 |===
 | Field | Mand. | Type | Description
@@ -12,9 +13,58 @@ include::partial$wireframes/dcis/briefing-edit.adoc[]
 | UUID
 | Unique identifier of the briefing
 
-| Name | {mand}
+| Version | {mand}
+| Integer
+| Version for optimistic locking.
+A change that carries an outdated version fails with a conflict (`ConcurrentChangeException`).
+
+| Mission | {mand}
+| UUID
+| Reference to the mission that the briefing belongs to.
+
+| Faction | {mand}
+| faction-slug
+| The one faction that runs the briefing.
+It MUST be a faction of the mission.
+The faction is the tenant of the briefing ({adr-043}).
+
+| Commander |
+| UserProfile
+| The user profile of the commander that created the briefing ({adr-056}).
+This is the GM for the gaming table.
+Empty if the briefing belongs to the organisation.
+The debrief of the briefing has the same commander.
+
+The commander is personal data.
+Only managers (`ORGA`, `JUDGE`, `ADMIN`), the commander, and the handlers of operatives with a registration that is
+not declined see it.
+
+| Team |
+| Set<OperativeParticipant>
+| Set of operatives that registered for the briefing.
+An operative has at most one entry.
+
+The history of the briefing audits changes to the team.
+Its entries read `Registered operative <id>`, `Confirmed operative <id>`, `Declined operative <id>`, and
+`Unregistered operative <id>`.
+
+| Date | {mand}
+| DateTime
+| Date and time of the gaming table.
+
+When created normally in the future.
+
+| Location | {mand}
 | String
-| Name of the briefing
+| Location of the gaming table, 1 to 200 characters.
+
+| Debrief |
+| Debrief
+| The debrief that belongs to the briefing.
+A briefing has at most one debrief.
+The system reads the debrief by query and does not load it with the briefing.
+
+Only set when the mission has been completed.
 
 | Created | {mand}
 | DateTime
@@ -28,11 +78,42 @@ include::partial$wireframes/dcis/briefing-edit.adoc[]
 | DateTime
 | Date and time of the deletion of the briefing.
 Empty as long as the briefing is not deleted.
+Deletion is a soft delete.
+`ORGA`, `JUDGE`, and `ADMIN` see deleted briefings, including their detail pages ({adr-007}).
+Exception to {adr-007}: a signed-in `COMMANDER` lists the own deleted briefings with `includeDeleted` in a narrow view and restores them.
+The view shows the mission, date, location, status, and the deleted marker, and no team, debrief text, or note to operatives details.
+The detail page of a deleted briefing stays with `ORGA`, `JUDGE`, and `ADMIN`.
+Handlers and anonymous users see no deleted briefings.
 
 | History |
 | Set<HistoryEntry>
-| History of the briefing.
+| History of the briefing ({adr-053}).
 The system adds the first entry, with the text `Created`, when it creates the briefing.
 The field is not mandatory, because the system writes the entry after the briefing itself.
-
 |===
+
+.Data Object: Operative Participant
+[cols="<.<4h,^.<1a,<.<6,<.<9a", options="header", frame="topbot", grid="rows"]
+|===
+| Field | Mand. | Type | Description
+
+| Operative | {mand}
+| Operative
+| The operative, referenced by its ID.
+
+| Status | {mand}
+| Enum `TENTATIVE`, `CONFIRMED`, `DECLINED`
+| The status of the operative's participation in the briefing.
+|===
+
+The following rules apply to the registration of operatives:
+
+* A registration always starts as `TENTATIVE`.
+  The handler (owner) of the operative, the commander, or a manager registers the operative.
+* The commander or a manager (`ORGA`, `JUDGE`, `ADMIN`) confirms or declines a registration.
+* For an operative of another faction, only the commander confirms the registration.
+  The commander MUST explicitly confirm the faction mismatch.
+* A declined registration blocks a new registration and the removal of the registration by the handler.
+* A change of the faction of the briefing sets confirmed registrations of operatives of other factions back to
+  `TENTATIVE`.
+* An operative with the status `retired` cannot register.

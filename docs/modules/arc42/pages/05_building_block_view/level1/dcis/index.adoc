@@ -77,11 +77,13 @@ The following table describes the DCIS aggregator, its bill of materials (BOM), 
 | Maven
 
 | **dcis-domain**
-| Framework-independent domain model: `Operative` (immutable; `retire(Clock)` returns a copy),
-  `OperativeHistoryEntry` (personnel file), and the DCIS rules `OperativeClearance` (XP to `ClearanceLevel`),
+| Framework-independent domain model: `Operative` (immutable; `retire(Clock)` returns a copy), `Faction`,
+  `Mission`, `NoteToOperatives`, `Briefing` with `OperativeParticipant`, `Debrief` with `OperativeDebrief`, `Report`
+  with `OperativeReportDebrief`, `HistoryEntry`, and the DCIS rules `OperativeClearance` (XP to `ClearanceLevel`),
   `OperativeNamingPolicy` (naming rules), and `OperativeProfilePolicy` (profile validation).
   It uses `ClearanceLevel` and `SuccessState` from the Torg rules kernel in
   `torg-domain` and no module of the Torg Codex ({adr-033}). An operative stores the cosm only as a slug.
+  The user profile is `UserProfile` with the roles `UserRole` and the rules `UserProfilePolicy` ({adr-056}).
 | Java 25, Lombok
 
 | **dcis-application**
@@ -90,11 +92,19 @@ The following table describes the DCIS aggregator, its bill of materials (BOM), 
   paging types (`Page`, `PageRequest`), and the use-case service `OperativeService` (ownership check, protection of
   player data, naming rules). The integration package `de.paladinsinn.torg.dcis.security` maps the Keycloak groups
   to `ROLE_<GROUP>`. It translates the authentication into an `OperativeCaller`.
+  The user profiles have the driving ports `UserProfileQuery`, `UserProfileCommand`, and `UserProfileLogin`, the
+  driven ports `UserProfilePersistencePort` and `IdentityProviderRolePort`, and the service `UserProfileService`.
+  `UserProfileSyncAuthoritiesMapper` in the integration package synchronises the user profile at the login, and
+  `BearerTokenProfileResolver` resolves it for requests of the REST API ({adr-056}).
 | Java 25, Spring Security
 
 | **dcis-data**
-| JPA entities for the tables `dcis_operative` and `dcis_operative_history`, a Spring Data repository,
-  a MapStruct mapper, and `JpaOperativePersistenceAdapter` (transaction boundary for write access).
+| JPA entities for the tables of the operatives, factions, missions, briefings, debriefs, reports, notes to operatives,
+  and history entries (for example `dcis_mission`, `dcis_briefing`, `dcis_report`, and `dcis_operative_history`),
+  Spring Data repositories, MapStruct mappers, and the persistence adapters `Jpa*PersistenceAdapter`
+  (transaction boundary for write access).
+  `JpaUserProfilePersistenceAdapter` stores the user profiles in `dcis_user_profile`, `dcis_user_profile_role`, and
+  `dcis_user_profile_blacklist`.
   It holds no changelogs and no data
   ({adr-047}).
 | Java 25, Spring Data JPA, MapStruct, PostgreSQL
@@ -119,5 +129,8 @@ The following table describes the DCIS aggregator, its bill of materials (BOM), 
   (`DcisSecurityConfig`). The security uses OIDC login through the profile `sso` and responds with `401` without an
   identity provider (IdP). It provides the multi-tenant web UI and the REST API ({adr-041}, {adr-043}).
   It uses the shared image, localisation, and observability modules from `core-root`.
+  `KeycloakAdminRoleAdapter` changes the role groups in Keycloak through the Admin REST API, and
+  `UserProfilePagesController` and `UserProfileApiController` provide the user profiles in the UI and in the REST API
+  ({adr-056}).
 | Java 25, Spring Boot 4, Spring Security, JTE, Bootstrap 5, htmx
 |===

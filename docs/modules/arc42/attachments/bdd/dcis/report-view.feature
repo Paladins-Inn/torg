@@ -21,3 +21,10 @@ Feature: Viewing a report
     Given a user is logged in
     When the user opens a report that does not exist
     Then the user receives a not-found message
+
+  Scenario: Viewing a deleted report as a commander
+    Given a user is logged in as a commander
+    And the user is not an orga, judge, or admin
+    And the report is deleted
+    When the user opens the report detail page
+    Then the user receives a not-found message and no report data is shown

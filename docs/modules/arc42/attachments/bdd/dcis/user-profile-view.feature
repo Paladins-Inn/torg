@@ -3,6 +3,9 @@ Feature: Viewing a user profile
   I want to view a user profile
   So that I can see common data and data for the profile owner's roles
 
+  # Planned (to-do 26): the steps on role-specific profile fields or data are not implemented yet. ADR-056
+  # defines no such fields; the user profile edits only its name, its visibility, and its blacklist.
+  @planned
   Scenario: Viewing a user profile anonymously
     Given a user is not logged in
     And the user profile is marked as publicly visible
@@ -10,6 +13,9 @@ Feature: Viewing a user profile
     Then the page shows public common data and public data for the profile owner's roles
     And no user blacklist or management actions are shown
 
+  # Planned (to-do 26): the steps on role-specific profile fields or data are not implemented yet. ADR-056
+  # defines no such fields; the user profile edits only its name, its visibility, and its blacklist.
+  @planned
   Scenario Outline: Viewing own user profile for a role
     Given a user is logged in
     And the user owns the user profile
@@ -27,6 +33,9 @@ Feature: Viewing a user profile
       | orga      |
       | admin     |
 
+  # Planned (to-do 26): the steps on role-specific profile fields or data are not implemented yet. ADR-056
+  # defines no such fields; the user profile edits only its name, its visibility, and its blacklist.
+  @planned
   Scenario: Viewing another user's profile as a judge or admin
     Given a user is logged in
     And the user is a judge or admin

@@ -6,14 +6,18 @@
 package de.paladinsinn.torg.dcis.api.controller;
 
 import de.paladinsinn.torg.core.i18n.MessageLocalizer;
+import de.paladinsinn.torg.dcis.application.port.in.ConcurrentChangeException;
 import de.paladinsinn.torg.dcis.application.port.in.FactionInUseException;
 import de.paladinsinn.torg.dcis.application.port.in.FactionNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.FactionSlugTakenException;
+import de.paladinsinn.torg.dcis.application.port.in.IdentityProviderUnavailableException;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidFactionException;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidOperativeException;
+import de.paladinsinn.torg.dcis.application.port.in.InvalidUserProfileException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.UnknownFactionException;
+import de.paladinsinn.torg.dcis.application.port.in.UserProfileNotFoundException;
 import de.paladinsinn.torg.dcis.domain.model.Violation;
 import de.paladinsinn.torg.dcis.support.ViolationMessages;
 import lombok.RequiredArgsConstructor;
@@ -36,7 +40,9 @@ import java.util.Map;
  */
 @Slf4j
 @RestControllerAdvice(assignableTypes = {OperativeApiController.class, OperativeHistoryApiController.class,
-        OperativePersonnelFileApiController.class, CatalogReferenceApiController.class, FactionApiController.class})
+        CatalogReferenceApiController.class, FactionApiController.class,
+        // The user profile resource (ADR-056).
+        UserProfileApiController.class, UserProfileHistoryApiController.class})
 @RequiredArgsConstructor
 public class ApiExceptionHandler {
     private final MessageLocalizer t;
@@ -115,6 +121,54 @@ public class ApiExceptionHandler {
         log.debug("API request malformed. reason={}", exception.getMessage());
         return respond(problem(HttpStatus.BAD_REQUEST, "bad-request"));
     }
+
+    // --- User profiles (ADR-056) -------------------------------------------------------------------------------------
+
+    /**
+     * The rules of a user profile are rules of the content, like those of an operative, not of the syntax.
+     *
+     * @param exception the violated rules of a user profile.
+     * @return 422 with the localized violations.
+     */
+    @ExceptionHandler(InvalidUserProfileException.class)
+    public ResponseEntity<ProblemDetail> invalidUserProfile(final InvalidUserProfileException exception) {
+        log.debug("API user profile invalid. reason={}", exception.getMessage());
+        return respond(withViolations(problem(HttpStatus.UNPROCESSABLE_CONTENT, "invalid-user-profile"),
+                exception.violationCodes()));
+    }
+
+    /**
+     * @param exception the unknown user profile, or the missing own profile of the caller.
+     * @return 404.
+     */
+    @ExceptionHandler(UserProfileNotFoundException.class)
+    public ResponseEntity<ProblemDetail> userProfileNotFound(final UserProfileNotFoundException exception) {
+        log.debug("API user profile not found. reason={}", exception.getMessage());
+        return respond(problem(HttpStatus.NOT_FOUND, "user-profile-not-found"));
+    }
+
+    /**
+     * @param exception the change of an outdated version.
+     * @return 409.
+     */
+    @ExceptionHandler(ConcurrentChangeException.class)
+    public ResponseEntity<ProblemDetail> concurrentChange(final ConcurrentChangeException exception) {
+        log.info("API concurrent change. type={}, id={}", exception.getType(), exception.getId());
+        return respond(problem(HttpStatus.CONFLICT, "concurrent-change"));
+    }
+
+    /**
+     * @param exception the failed call of the identity provider; nothing has changed.
+     * @return 503.
+     */
+    @ExceptionHandler(IdentityProviderUnavailableException.class)
+    public ResponseEntity<ProblemDetail> identityProviderUnavailable(
+            final IdentityProviderUnavailableException exception) {
+        log.warn("API identity provider unavailable. reason={}", exception.getMessage());
+        return respond(problem(HttpStatus.SERVICE_UNAVAILABLE, "identity-provider-unavailable"));
+    }
+
+    // --- End of the user profiles ----------------------------------------------------------------------------------
 
     private ProblemDetail withViolations(final ProblemDetail problem, final List<Violation> codes) {
         List<Map<String, Object>> violations = codes.stream()

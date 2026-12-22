@@ -5,12 +5,15 @@
 
 package de.paladinsinn.torg.dcis.support;
 
+import de.paladinsinn.torg.core.i18n.MessageLocalizer;
 import de.paladinsinn.torg.dcis.application.port.in.UnknownFactionException;
 import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Map;
+import java.util.function.UnaryOperator;
 
 /**
  * Resolves the tenant (faction) of a request (ADR-043): a slug named by a request must be one of the known factions
@@ -71,10 +74,37 @@ public class Factions {
     }
 
     /**
+     * The display names of the factions: the translation {@code faction.<slug>} of the bundles, else the name stored
+     * with the faction (the name that the faction list shows), else the humanised slug.
+     *
+     * @param t the localizer of the current language.
+     * @return the function from a faction slug to its display name; it reads the stored names once.
+     */
+    public UnaryOperator<String> labels(final MessageLocalizer t) {
+        Map<String, String> names = catalog.factionNames();
+        return slug -> {
+            String key = "faction." + slug;
+            String translated = t.lookup(key);
+            if (!key.equals(translated)) {
+                return translated;
+            }
+            String name = names.get(slug);
+            return name != null ? name : t.label("faction", slug);
+        };
+    }
+
+    /**
      * @return the slugs of all configured cosms.
      */
     public List<String> cosms() {
         return catalog.cosms();
+    }
+
+    /**
+     * @return the slugs of the cosms of the Torg Codex that a faction may have, in the order of the selection.
+     */
+    public List<String> codexCosms() {
+        return List.copyOf(catalog.cosmIds().keySet());
     }
 
     /**

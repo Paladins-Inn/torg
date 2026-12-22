@@ -14,6 +14,14 @@
             <button class="nav-link active" id="dcis-tab-details" data-bs-toggle="tab" data-bs-target="#dcis-pane-details"
                     type="button" role="tab" aria-controls="dcis-pane-details" aria-selected="true">${t.text("detail.tab.details")}</button>
         </li>
+        @if(view.frame().signedIn())
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="dcis-tab-briefings" data-bs-toggle="tab" data-bs-target="#dcis-pane-briefings"
+                        type="button" role="tab" aria-controls="dcis-pane-briefings" aria-selected="false"
+                        hx-get="${view.frame().operativeUrl(view.id())}/briefings" hx-trigger="click once"
+                        hx-target="#dcis-briefings-slot" hx-swap="innerHTML">${t.text("detail.tab.briefings")}</button>
+            </li>
+        @endif
         <li class="nav-item" role="presentation">
             <button class="nav-link" id="dcis-tab-history" data-bs-toggle="tab" data-bs-target="#dcis-pane-history"
                     type="button" role="tab" aria-controls="dcis-pane-history" aria-selected="false"
@@ -40,12 +48,12 @@
                 @if(view.owner() != null)
                     <dt class="col-sm-4">${t.text("operative.player")}</dt><dd class="col-sm-8">${view.owner()}</dd>
                 @endif
-                <dt class="col-sm-4">${t.text("operative.cosm")}</dt><dd class="col-sm-8">${view.cosm()}</dd>
-                <dt class="col-sm-4">${t.text("operative.occupation")}</dt><dd class="col-sm-8">${view.occupation() == null ? "" : view.occupation()}</dd>
+                <dt class="col-sm-4">${t.text("operative.cosm")}</dt><dd class="col-sm-8">@template.dcis.fragments.cosmBadge(cosm = view.cosm())</dd>
+                <dt class="col-sm-4">${t.text("operative.occupation")}</dt><dd class="col-sm-8">${view.occupation() == null || view.occupation().isBlank() ? t.text("operative.none") : view.occupation()}</dd>
                 <dt class="col-sm-4">${t.text("operative.xp")}</dt><dd class="col-sm-8">${view.xp()}</dd>
                 <dt class="col-sm-4">${t.text("operative.status")}</dt><dd class="col-sm-8">${view.status()}</dd>
-                <dt class="col-sm-4">${t.text("operative.hired")}</dt><dd class="col-sm-8">${view.hired()}</dd>
-                <dt class="col-sm-4">${t.text("operative.modified")}</dt><dd class="col-sm-8">${view.modified()}</dd>
+                <dt class="col-sm-4">${t.text("operative.hired")}</dt><dd class="col-sm-8">${view.hired() == null || view.hired().isEmpty() ? t.text("operative.none") : view.hired()}</dd>
+                <dt class="col-sm-4">${t.text("operative.modified")}</dt><dd class="col-sm-8">${view.modified() == null || view.modified().isEmpty() ? t.text("operative.none") : view.modified()}</dd>
                 <dt class="col-sm-4">${t.text("operative.retired")}</dt><dd class="col-sm-8">${view.retiredAt()}</dd>
             </dl>
             @if(view.canEdit())
@@ -67,6 +75,11 @@
         </section>
     @endif
     </div>
+    @if(view.frame().signedIn())
+        <div class="tab-pane fade" id="dcis-pane-briefings" role="tabpanel" aria-labelledby="dcis-tab-briefings" tabindex="0">
+            <div id="dcis-briefings-slot" aria-live="polite"></div>
+        </div>
+    @endif
     <div class="tab-pane fade" id="dcis-pane-history" role="tabpanel" aria-labelledby="dcis-tab-history" tabindex="0">
         <div id="dcis-history-slot" aria-live="polite"></div>
     </div>

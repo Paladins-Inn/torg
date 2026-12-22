@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "DELETE",
+    "urlPath": "/admin/realms/syn-admin/users/sub-broken/groups/g-handler",
+    "headers": {
+      "Authorization": {
+        "equalTo": "Bearer syn-admin-token"
+      }
+    }
+  },
+  "response": {
+    "status": 503
+  },
+  "priority": 1
+}

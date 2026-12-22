@@ -4,6 +4,7 @@ include::partial$config.adoc[]
 
 include::partial$wireframes/dcis/report-edit.adoc[]
 
+.Data object: Report
 [cols="<.<4h,^.<1a,<.<6,<.<9a", options="header", frame="topbot", grid="rows"]
 |===
 | Field | Mand. | Type | Description
@@ -12,9 +13,48 @@ include::partial$wireframes/dcis/report-edit.adoc[]
 | UUID
 | Unique identifier of the report
 
+| Version | {mand}
+| Integer
+| Version for optimistic locking.
+A change that carries an outdated version fails with a conflict (`ConcurrentChangeException`).
+
 | Name | {mand}
 | String
-| Name of the report
+| Name of the report, 1 to 100 characters.
+
+| Commander |
+| UserProfile
+| The user profile of the commander who created the report, the owner of the report ({adr-056}).
+Empty if the report belongs to the organisation.
+The commander is personal data and follows the visibility of the report.
+
+| Faction | {mand}
+| faction-slug
+| The one known faction that the report belongs to.
+The faction is the tenant of the report ({adr-043}).
+
+| NTO |
+| Note-to-Operative
+| When this report is a response to a note to operatives, this field references that note.
+The faction of the report MUST be a faction of the note.
+The note MUST be visible to the commander.
+
+| Date | {mand}
+| DateTime
+| Date and time of the report
+
+| SuccessState | {mand}
+| Enum `FAILED`, `SUCCESS`, `GOOD`, `OUTSTANDING`
+| Success state of the report
+
+| Team |
+| Set<OperativeReportDebrief>
+| Set of operative report debriefs for every single operative that participated in the mission.
+
+Reports are not public.
+Managers (`ORGA`, `JUDGE`, `ADMIN`), the commander, and the handlers of operatives with a `CONFIRMED` registration
+see a report.
+A handler registers an operative without seeing the report; a tentative or declined registration grants no access.
 
 | Created | {mand}
 | DateTime
@@ -28,11 +68,45 @@ include::partial$wireframes/dcis/report-edit.adoc[]
 | DateTime
 | Date and time of the deletion of the report.
 Empty as long as the report is not deleted.
+Deletion is a soft delete.
+`ORGA`, `JUDGE`, and `ADMIN` see deleted reports, including their detail pages ({adr-007}).
+Exception to {adr-007}: a signed-in `COMMANDER` lists the own deleted reports with `includeDeleted` in a narrow view and restores them.
+The view shows the name, date, location, status, and the deleted marker, and no team, debrief text, or note to operatives details.
+The detail page of a deleted report stays with `ORGA`, `JUDGE`, and `ADMIN`.
+Handlers and anonymous users see no deleted reports.
 
 | History |
 | Set<HistoryEntry>
-| History of the report.
+| History of the report ({adr-053}).
 The system adds the first entry, with the text `Created`, when it creates the report.
 The field is not mandatory, because the system writes the entry after the report itself.
 
+|===
+
+
+.Data object: Operative Report Debrief
+[cols="<.<4h,^.<1a,<.<6,<.<9a", options="header", frame="topbot", grid="rows"]
+|===
+| Field | Mand. | Type | Description
+
+| Operative | {mand}
+| Operative
+| The operative that the debrief belongs to, referenced by its ID.
+An operative has at most one entry in a report.
+
+| Status | {mand}
+| Enum `TENTATIVE`, `CONFIRMED`, `DECLINED`
+| The status of the operative's participation in the report.
+The registration rules are the same as for the <<data-objects-briefings,briefing>>.
+
+| Description |
+| Text
+| A short description of the operative's performance in the mission, at most 5000 characters.
+Empty until the commander writes the debrief of the operative.
+
+| Success |
+| Enum `FAILED`, `SUCCESS`, `GOOD`, `OUTSTANDING`
+| The success level of the operative in the mission.
+Empty until the commander writes the debrief of the operative.
+The debrief of an operative requires both fields and a `CONFIRMED` registration.
 |===

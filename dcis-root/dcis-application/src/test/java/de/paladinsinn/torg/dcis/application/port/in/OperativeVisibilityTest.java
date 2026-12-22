@@ -9,13 +9,16 @@ import de.paladinsinn.torg.dcis.domain.model.Operative;
 import org.junit.jupiter.api.Test;
 
 import java.util.Set;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 class OperativeVisibilityTest {
-    private static final Operative OPERATIVE = Operative.builder().nameSpace("tester42").name("Quin").build();
-    private static final OperativeCaller OWNER = new OperativeCaller("tester42", Set.of("PLAYER"));
-    private static final OperativeCaller OTHER = new OperativeCaller("other", Set.of("PLAYER"));
+    private static final UUID OWNER_PROFILE = UUID.fromString("00000000-0000-4000-8000-0000000000a1");
+    private static final Operative OPERATIVE = Operative.builder().owner(OWNER_PROFILE).name("Quin").build();
+    private static final OperativeCaller OWNER = new OperativeCaller("tester42", Set.of("PLAYER"), OWNER_PROFILE);
+    private static final OperativeCaller OTHER =
+            new OperativeCaller("other", Set.of("PLAYER"), UUID.fromString("00000000-0000-4000-8000-0000000000b2"));
     private static final OperativeCaller ORGA = new OperativeCaller("orga", Set.of("ORGA"));
 
     @Test

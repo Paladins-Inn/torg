@@ -9,7 +9,11 @@ import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
 import de.paladinsinn.torg.dcis.application.port.out.FactionPersistencePort;
 import de.paladinsinn.torg.dcis.domain.model.Faction;
 
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import java.util.Objects;
 
 /**
@@ -32,6 +36,18 @@ public class PersistedCatalogReferenceAdapter implements CatalogReferencePort {
     @Override
     public List<String> factions() {
         return factions.findAllActive().stream().map(Faction::getSlug).toList();
+    }
+
+    @Override
+    public Map<String, String> factionNames() {
+        Map<String, String> names = new LinkedHashMap<>();
+        factions.findAllActive().forEach(faction -> names.put(faction.getSlug(), faction.getName()));
+        return Collections.unmodifiableMap(names);
+    }
+
+    @Override
+    public Map<String, UUID> cosmIds() {
+        return Collections.unmodifiableMap(new LinkedHashMap<>(properties.getCosmIds()));
     }
 
     @Override

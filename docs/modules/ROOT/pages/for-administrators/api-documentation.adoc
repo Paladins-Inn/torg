@@ -41,8 +41,9 @@ without it. An unknown faction answers `404`. A call for one object by its ID ta
 | List (summary: id, name, cosm with slug and name, occupation, clearance, xp, portraitUrl, retired)
 
 | `GET /api/operative/+{id}+` | anonymous
-| Detail with description and hired/modified/retired. `owner` only for the owner and ORGA/ADMIN, `notes` only for
-  ORGA/ADMIN, never `money`.
+| Detail with description and hired/modified/retired. `owner` (the ID of the user profile) and `ownerName` (its name)
+  only for the owner and ORGA/ADMIN, `notes` only for ORGA/ADMIN, never `money`. A pseudonymized operative has no
+  owner.
 
 | `POST /api/operative?faction` | login | Create; `201` with `Location`
 | `PUT /api/operative/+{id}+` | login | Update
@@ -51,17 +52,13 @@ without it. An unknown faction answers `404`. A call for one object by its ID ta
 
 | `GET /api/operative/+{id}+/history?type&includeDeleted&page&size` | anonymous
 | History (audit log) of the operative, newest first. Entries of the types `private` and `secret` are visible only to
-  the roles of {adr-053}. The `creator` is shown only to `ADMIN`, `JUDGE`, `ORGA`, the owner, and the creator of the
-  entry. `includeDeleted=true` answers `403` for all other callers ({adr-007}).
+  the roles of {adr-053}. The `creator` (the ID of the user profile) and `creatorName` (its name) are shown only to
+  `ADMIN`, `JUDGE`, `ORGA`, the owner, and the creator of the entry. An entry of the organisation has no creator.
+  `includeDeleted=true` answers `403` for all other callers ({adr-007}).
 
 | `POST /api/operative/+{id}+/history` | login
 | Add a history entry (`type`, `data`). `JUDGE` and `ADMIN` may add every type, `ORGA` `private` and `secret`,
   `HANDLER` `public` and `private`. Other users get `403`.
-
-| `GET /api/operative/+{id}+/missions?type&includeDeleted&page&size` | anonymous
-| Missions and reports of the operative in one list, newest first. `type` is `missions` or `reports`; without it the
-  list holds both. Each item has `kind`, `uid`, `name`, `date`, `xp`, `success`, and `report`. It never shows `payment`
-  or `money`. `includeDeleted=true` answers `403` for callers other than `ADMIN`, `JUDGE`, and `ORGA`.
 |===
 
 === Factions
@@ -74,14 +71,15 @@ the slug of the faction on the same path.
 | Method and path | Access | Purpose
 
 | `GET /api/faction?page&size` | anonymous
-| Page of the factions that are not deleted, ordered by slug (`content` with `slug` and `name`, `page`, `size`,
+| Page of the factions that are not deleted, ordered by slug (`content` with `slug`, `name`, and `cosm`, `page`, `size`,
   `totalElements`, `totalPages`); at most 100 per page
-| `GET /api/faction/+{id}+` | anonymous | Detail by UUID or slug (`id`, `slug`, `name`, `description`, `created`, `modified`)
+| `GET /api/faction/+{id}+` | anonymous | Detail by UUID or slug (`id`, `slug`, `name`, `description`, `cosm`, `cosmId`, `systemName`, `created`, `modified`)
 | `POST /api/faction` | `Orga`, `Admin`
-| Create from `slug`, `name`, `description`, and `historyEntry`; `201` with a `Location` that ends in
+| Create from `slug`, `name`, `description`, `cosm`, `systemName`, and `historyEntry`; `201` with a `Location` that ends in
   `/api/faction/<slug>`
 | `PUT /api/faction/+{id}+` | `Orga`, `Admin`
-| Replace `name` and `description`, with `historyEntry`; the slug stays, and a `slug` in the body is ignored
+| Replace `name`, `description`, and `systemName`, with `historyEntry`; slug and cosm stay, and a `slug` or `cosm` in
+  the body is ignored
 | `DELETE /api/faction/+{id}+` | `Orga`, `Admin` | Soft delete; `204`
 |===
 
@@ -91,6 +89,9 @@ the slug of the faction on the same path.
 * The slug `new` is reserved, because the UI uses it as the path of the create form. It is never a slug
   ({adr-043}).
 * The slug is set at creation. It never changes, and no other faction reuses it, deleted ones included.
+* The cosm is the slug of a cosm of the Torg Codex. A missing or blank cosm at creation is `core-earth`. The cosm never
+  changes, and the response shows its Codex ID in `cosmId`. A cosm that the Torg Codex does not know answers `400` with
+  the violation code `violation.unknown-cosm`.
 * A value that is neither a UUID nor a slug answers `404`. This includes `/api/faction/new`.
 * An invalid slug at creation answers `400`, as does a missing name. For the reserved slug `new`, the violation has
   the code `violation.reserved`. An unknown or deleted faction answers `404`. A slug that exists answers `409`.
@@ -98,6 +99,52 @@ the slug of the faction on the same path.
 * Anonymous callers get `401` on the write calls, and other roles get `403`.
 * The `name` in the answers is the translation of the catalog in the language of the request. A faction without a
   translation shows its stored name.
+
+=== User Profiles
+
+A user profile is the account of a user ({adr-056}). The login of the web UI or the first request of the user to the
+API creates it. Every API request with a bearer token creates or synchronises the profile of its user; a token whose
+user name belongs to another identity answers `401` with the error `user_name_taken`. The API takes the roles only
+from the token and writes no role to Keycloak. Profiles are outside the tenant, so no call takes `faction`. The pair
+of issuer (`iss`) and subject (`sub`) of the token decides who owns a profile, never the user name. The ID of the
+profile decides who owns operatives and who commands briefings and reports.
+
+[cols="2,1,3"]
+|===
+| Method and path | Access | Purpose
+
+| `GET /api/user-profile?role&includeDeleted&page&size` | anonymous
+| Page of the profiles that the caller may see, ordered by name (`id`, `name`, `roles`, `publiclyVisible`, `deleted`,
+  `deletedAt`); at most 100 per page. Anonymous callers see the active, publicly visible profiles, signed-in users their
+  own active profile as well, and `JUDGE` and `ADMIN` every active profile. `includeDeleted=true` is for `JUDGE` and
+  `ADMIN` only; all other callers get `403`, `ORGA` included ({adr-056}).
+| `GET /api/user-profile/me` | login | The own profile; `404` if the DCIS could not store the profile of the user
+| `GET /api/user-profile/+{id}+` | anonymous
+| Detail with `version`, `userName`, `created`, and `modified`. `email` and `discordId` only for the owner and `ADMIN`,
+  `issuer` and `subject` only for `ADMIN`, and `blacklist` (`id` and `name`) only for the owner, `JUDGE`, and `ADMIN`.
+  A blocked profile that the caller may not see has no `name`.
+  A profile that is not public or deactivated answers `403` for all other callers.
+| `PUT /api/user-profile/+{id}+` | owner, `Judge`, `Admin`
+| Replace `name`, `publiclyVisible`, and `blacklist`, with `version` and `historyEntry`
+| `DELETE /api/user-profile/+{id}+` | owner, `Judge`, `Admin`
+| Deactivate (soft delete); `204`, also for a profile that does not exist
+| `POST /api/user-profile/+{id}+/restore` | owner, `Judge`, `Admin` | Activate again
+| `PUT /api/user-profile/+{id}+/roles` | `Admin` | Set the `roles`, with `version` and `historyEntry`
+| `POST /api/user-profile/+{id}+/roles/reload` | `Judge`, `Admin` | Read the roles from Keycloak
+| `GET /api/user-profile/+{id}+/history?type&includeDeleted&page&size` | anonymous
+| History of a profile that the caller may see; the rules of the operative history apply, and the owner of the profile
+  reads its `private` entries
+| `POST /api/user-profile/+{id}+/history` | login | Add a history entry, as for operatives
+|===
+
+* A `version` that is not the stored version answers `409`. A body without `version` skips the check.
+* A rule violation answers `422` with violation codes, as for operatives: `violation.required` and `violation.length`,
+  `violation.blacklist-self`, `violation.unknown-user` (also for a profile that the caller may not see, unless it is
+  blocked already), `violation.base-role-required` (the roles lack `HANDLER`), and
+  `violation.own-admin-role` (an admin removes `ADMIN` from their own profile). An unknown role answers `400`.
+* A change or a reload of roles answers `503` if Keycloak fails or no admin client is configured. Nothing changes then.
+  A change that keeps the roles does not call Keycloak.
+* `ORGA` has no rights on the profiles of other users.
 
 Outside the tenant: `GET /api/factions` (faction list, read from the same table) and `GET /api/cosms` (cosm list) are
 anonymous; `POST /api/images` (image upload, multipart part `file`) needs a login. Images are read with
@@ -112,7 +159,7 @@ anonymous; `POST /api/images` (image upload, multipart part `file`) needs a logi
   Keycloak setup, including the audience mapper, is described in xref:for-administrators/dcis-keycloak-setup.adoc[].
   Roles come from the Keycloak groups of the token.
 * Media type: `application/vnd.1.3.6.1.4.1.33132.1.v1+json`.
-* Errors are `application/problem+json` (RFC 9457) with `400/422`, `403`, `404`, and `409`.
+* Errors are `application/problem+json` (RFC 9457) with `400/422`, `403`, `404`, `409`, and `503`.
 * Texts are localised from the `Accept-Language` header (en-GB, de, fr, es-ES); the response carries `Content-Language`.
   Slugs and violation codes are language neutral.
 

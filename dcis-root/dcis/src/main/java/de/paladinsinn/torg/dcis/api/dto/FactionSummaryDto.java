@@ -10,6 +10,7 @@ package de.paladinsinn.torg.dcis.api.dto;
  *
  * @param slug the slug, for example {@code delphi-council}.
  * @param name the display name: the translation of the catalog bundle, else the stored name.
+ * @param cosm the slug of the cosm.
  */
-public record FactionSummaryDto(String slug, String name) {
+public record FactionSummaryDto(String slug, String name, String cosm) {
 }

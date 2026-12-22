@@ -1,0 +1,49 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Open data of DCIS (ADR-047): the factions of the High Lords of the seven invading cosms. A faction (tenant, ADR-043)
+# has the slug of its cosm and describes the organization of the High Lord in own words. The factions are no protected
+# intellectual property, so they are open data.
+# Applied changesets are immutable: never edit this file or its load file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-21-002-migrate
+      author: paladins-inn
+      # Version label (ADR-047): the version of dcis-data-open that ships the changeset.
+      labels: dcis-data-open-2.0.1
+      comment: Loads the factions of the High Lords of the cosms (ADR-043).
+      changes:
+        - loadData:
+            tableName: dcis_faction
+            file: ../load/open/dcis_cosm_faction.csv
+            relativeToChangelogFile: true
+            separator: ','
+            quotchar: '"'
+            encoding: UTF-8
+            columns:
+              - column:
+                  name: id
+                  type: UUID
+              - column:
+                  name: version
+                  type: NUMERIC
+              - column:
+                  name: created
+                  type: COMPUTED
+              - column:
+                  name: modified
+                  type: COMPUTED
+              - column:
+                  name: slug
+                  type: STRING
+              - column:
+                  name: name
+                  type: STRING
+              - column:
+                  name: description
+                  type: STRING
+              - column:
+                  name: cosm
+                  type: STRING
+              - column:
+                  name: cosm_id
+                  type: UUID

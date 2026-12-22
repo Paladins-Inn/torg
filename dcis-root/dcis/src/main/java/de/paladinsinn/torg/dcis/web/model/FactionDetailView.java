@@ -13,6 +13,9 @@ package de.paladinsinn.torg.dcis.web.model;
  * @param slug        the slug.
  * @param name        the display name.
  * @param description the description, {@code null} for none.
+ * @param cosm        the cosm as badge.
+ * @param cosmId      the ID of the cosm in the Torg Codex.
+ * @param systemName  the system name that the faction sets, {@code null} for the default.
  * @param created     when the faction was created.
  * @param modified    when the faction was last modified.
  * @param canEdit     whether the viewer may edit and delete the faction (ORGA, ADMIN).
@@ -26,6 +29,9 @@ public record FactionDetailView(
         String slug,
         String name,
         String description,
+        CosmBadge cosm,
+        String cosmId,
+        String systemName,
         String created,
         String modified,
         boolean canEdit,

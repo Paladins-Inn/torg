@@ -37,7 +37,9 @@ class TestMasterOrderGuardTest {
 
         assertThat(test.subList(schema.size(), test.size()))
                 .containsExactly("db/load/dcis-test-factions.yaml|2026-12-21-001-test-data",
+                        "db/load/dcis-test-user-profiles.yaml|2026-12-21-003-test-data",
                         "db/load/dcis-test-operatives.yaml|2026-12-16-001-test-data",
+                        "db/load/dcis-test-campaign.yaml|2026-12-21-002-test-data",
                         "db/changelog/dcis-data-test-version.yaml|dcis-data-test-version");
     }
 }
