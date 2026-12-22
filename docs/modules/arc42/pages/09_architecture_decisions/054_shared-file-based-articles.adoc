@@ -68,7 +68,8 @@ drift apart, and so would the templates that show an article.
   copies the source from the module and does not unpack the JAR, because Maven cannot unpack a reactor artifact before
   the phase `package`.
 . **Views are observable per application.** `ArticleViewObserver` stays a port. The Torg Codex keeps its counter
-  `torg.codex.article.views` ({adr-045}); the DCIS reports no views at first.
+  `torg.codex.article.views` ({adr-045}), and the DCIS counts them as `torg.dcis.article.views`; both tag the counter
+  with the slug and record no caller.
 . **Shared articles.** An article that holds for all applications lives once in `torg-content`, in its directory
   `articles/`, and the applications find it through `classpath*:articles/*.md` like their own files. The privacy
   policy `data-protection` and the terms of service `terms-of-service` of the Torg Platform, which name all services,
@@ -110,6 +111,8 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-22
+| The DCIS counts the article views like the Torg Codex.
 | 2026-12-22
 | Shared articles in `torg-content` and the flags for the language of the article page.
 | 2026-12-22

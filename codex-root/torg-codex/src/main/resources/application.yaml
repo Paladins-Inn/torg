@@ -164,8 +164,6 @@ management:
         enabled: false
   tracing:
     export:
-      otlp:
-        enabled: false
       enabled: false
   endpoint:
     health:

@@ -99,11 +99,45 @@ springdoc:
     - /api/**
 
 management:
+  observations:
+    annotations:
+      enabled: true
   # SLO histogram buckets for the latency alerts of the observability concept (2 s warning for every request).
   metrics:
     distribution:
       slo:
         http.server.requests: 2s, 3s
+  # Prometheus pulls the metrics; nothing is pushed over OTLP. The generic switch of the tracing export keeps the
+  # trace ids for the log correlation (torg-observability) and exports no spans.
+  otlp:
+    metrics:
+      export:
+        enabled: false
+  logging:
+    export:
+      otlp:
+        enabled: false
+  tracing:
+    export:
+      enabled: false
+  endpoint:
+    health:
+      group:
+        liveness:
+          include:
+            - livenessState
+        readiness:
+          include:
+            - readinessState
+            - db
+      probes:
+        enabled: true
+      validate-group-membership: false
+      cache:
+        time-to-live: 5s
+    info:
+      cache:
+        time-to-live: 5s
   endpoints:
     web:
       exposure:
@@ -111,10 +145,6 @@ management:
           - health
           - info
           - prometheus
-  endpoint:
-    health:
-      probes:
-        enabled: true
 
 logging:
   structured:
