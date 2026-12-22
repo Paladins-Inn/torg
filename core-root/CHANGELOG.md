@@ -60,8 +60,8 @@ from the Conventional Commits (ADR-048). The entries up to the first automated r
   `spring-cloud-contract-maven-plugin` as a build extension, which brought its own Apache HttpClient into the class
   realms of Maven. The parent now binds the goals `generateTests`, `convert`, and `generateStubs` through an
   execution. The goals keep their phases, and the generated stubs do not change. This fault blocked the container
-  workflows of `torg-codex` and `dcis` together with their version step (see `codex-root/CHANGELOG.md` and
-  `dcis-root/CHANGELOG.md`).
+  workflows of `torg-codex` and `dcis` together with their version step (see the changelogs of `torg-codex` and
+  `dcis` in their `articles/changelog.md`).
 * `./mvnw clean install` now writes every module to `~/.m2/repository`, also a module that the build cache restores
   (ADR-036). Before, a restored module skipped `install:install` like all its other plugins. `~/.m2/repository`
   then kept an older JAR file or POM, and a build outside the reactor, such as the private repository `torg-data-closed`,

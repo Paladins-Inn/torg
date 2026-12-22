@@ -97,7 +97,7 @@ class CodexArticleControllerTest {
                 .andReturn().getResponse().getContentAsString();
 
         assertThat(html).contains("<title>Changelog - Torg Codex</title>", "<h1 class=\"h2 mb-0\">Changelog</h1>",
-                        "Version 1.3.1 (2026-12-15)")
+                        "1.3.1 (2026-12-15)")
                 .doesNotContain("title: \"Changelog\"", "id: " + CHANGELOG, "<hr");
     }
 
@@ -111,7 +111,7 @@ class CodexArticleControllerTest {
         // inherits the light-on-marble body colors, so the rendered prose would be dark on dark blue.
         assertThat(article).startsWith("<article class=\"codex-article card ")
                 .contains("<div class=\"card-body", "<h1 class=\"h2 mb-0\">Changelog</h1>",
-                        "<div class=\"codex-prose\">", "Version 1.3.1 (2026-12-15)");
+                        "<div class=\"codex-prose\">", "1.3.1 (2026-12-15)");
     }
 
     @Test
@@ -182,7 +182,7 @@ class CodexArticleControllerTest {
                 .perform(get("/api/articles/" + CHANGELOG)).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString());
         assertThat(changelog).containsEntry("name", "Changelog").containsEntry("publications", List.of());
-        assertThat(String.valueOf(changelog.get("text"))).contains("<h2>Version 1.3.1 (2026-12-15)</h2>")
+        assertThat(String.valueOf(changelog.get("text"))).contains("<h2>1.3.1 (2026-12-15)</h2>")
                 .doesNotContain("title:");
         mockMvc.perform(get("/api/articles/" + UUID.randomUUID())).andExpect(status().isNotFound());
     }

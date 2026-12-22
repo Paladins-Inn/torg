@@ -223,8 +223,8 @@ version, changelog, and tags such as `codex/v1.5.0`. Between releases, the versi
 
 Change a shared build setting (test setup, coverage gate, Checkstyle, versions of third-party libraries) in both
 `torg-parent` and `spring-boot-starter-parent`. Do not change versions or the module changelogs by hand. This includes
-the reader changelog `codex-root/torg-codex/src/main/resources/articles/changelog.md`: release-please writes the
-changelogs (constitution, section 7).
+the changelog articles `articles/changelog.md` of `torg-codex` and `dcis`: release-please writes the changelogs
+(constitution, section 7).
 
 ### How to contribute - the Process
 
