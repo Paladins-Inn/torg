@@ -19,6 +19,8 @@ import java.util.List;
  * @param mayIncludeDeleted whether the reader may list and restore deleted activities.
  * @param csrf              the CSRF token of the reader for the restore actions; {@code null} for anonymous readers.
  * @param paging            the paging of the list.
+ * @param calendarUrl       the URL of the calendar of the briefings of the list; {@code null} if the list offers none,
+ *                          for example a list of reports.
  */
 public record ActivityListView(
         String url,
@@ -28,6 +30,7 @@ public record ActivityListView(
         boolean includeDeleted,
         boolean mayIncludeDeleted,
         CsrfViewModel csrf,
-        Paging paging
+        Paging paging,
+        String calendarUrl
 ) {
 }

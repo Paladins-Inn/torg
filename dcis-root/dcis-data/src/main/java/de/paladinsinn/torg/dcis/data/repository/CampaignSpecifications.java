@@ -83,8 +83,33 @@ public final class CampaignSpecifications {
             range(predicates, builder, root.get("date"), filter.from(), filter.to());
             activeOrCommanded(predicates, builder, root, filter.includeDeleted(), viewer);
             briefingViewer(predicates, query, builder, root, viewer);
+            if (filter.openPlacesOnly()) {
+                openPlaces(predicates, query, builder, root);
+            }
             return builder.and(predicates.toArray(Predicate[]::new));
         };
+    }
+
+    /**
+     * The briefings of {@link #briefings(String, BriefingFilter, UUID)} without a viewer, restricted to the briefings
+     * of published missions that are not deleted: the briefings anybody may see, for the bulletin board.
+     *
+     * @param faction the faction (tenant) slug of the briefings.
+     * @param filter  the search criteria.
+     * @return the specification.
+     */
+    public static Specification<Briefing> briefingsOfPublishedMissions(
+            final String faction, final BriefingFilter filter) {
+        Specification<Briefing> published = (root, query, builder) -> {
+            Subquery<UUID> mission = query.subquery(UUID.class);
+            Root<Mission> found = mission.from(Mission.class);
+            mission.select(found.get("id")).where(
+                    builder.equal(found.get("id"), root.get("mission")),
+                    builder.isTrue(found.get("published")),
+                    builder.isNull(found.get("deleted")));
+            return builder.exists(mission);
+        };
+        return briefings(faction, filter, null).and(published);
     }
 
     /**
@@ -251,6 +276,23 @@ public final class CampaignSpecifications {
     }
 
     // ---- shared parts ----
+
+    /**
+     * The briefings with open places: the operatives sought minus the reserved places exceed the confirmed
+     * registrations, which a correlated subquery counts.
+     */
+    private static void openPlaces(final List<Predicate> predicates, final AbstractQuery<?> query,
+                                   final CriteriaBuilder builder, final Root<Briefing> root) {
+        Subquery<Long> confirmed = query.subquery(Long.class);
+        Root<Briefing> briefing = confirmed.from(Briefing.class);
+        Join<Object, Object> team = briefing.join("team");
+        confirmed.select(builder.count(team.get("operative"))).where(
+                builder.equal(briefing.get("id"), root.get("id")),
+                builder.equal(team.get("status"), ParticipationStatus.CONFIRMED));
+        Expression<Integer> places = builder.diff(root.<Integer>get("maxOperatives"),
+                root.<Integer>get("reservedPlaces"));
+        predicates.add(builder.greaterThan(places.as(Long.class), confirmed));
+    }
 
     /**
      * The commander, the briefings of published missions, and the briefings that an operative of the viewer is

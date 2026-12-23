@@ -236,7 +236,7 @@ class OperativeWebIT {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("href=\"" + url + "/edit\"")))
                 .andExpect(content().string(containsString(alice)))
-                .andExpect(content().string(containsString("Register New Operative")))
+                .andExpect(content().string(containsString("href=\"/briefings\"")))
                 .andExpect(content().string(containsString("Log out")))
                 .andExpect(content().string(containsString("name=\"_csrf\"")))
                 .andExpect(content().string(not(containsString("secret-notes"))));
@@ -292,15 +292,15 @@ class OperativeWebIT {
 
     @Test
     void theFactionSwitchLeadsToTheOtherTenant() throws Exception {
-        mvc.perform(get("/")).andExpect(status().is3xxRedirection()).andExpect(redirectedUrl(LIST));
+        // the root is the home page; the faction switch starts from any page
+        mvc.perform(get("/")).andExpect(status().isOk());
         MockHttpSession session = new MockHttpSession();
         mvc.perform(post("/faction").session(session).with(login(alice, "PLAYER")).with(csrf())
                         .param("faction", "other-faction"))
                 .andExpect(status().isSeeOther()).andExpect(redirectedUrl(LIST));
         mvc.perform(post("/faction").session(session).with(login(alice, "PLAYER")).with(csrf())
                         .param("faction", "nobody"))
-                .andExpect(status().isNotFound())
-                .andExpect(content().string(containsString("Not found")));
+                .andExpect(Notices.notFound());
 
         mvc.perform(get(LIST).session(session).with(login(alice, "PLAYER")))
                 .andExpect(status().isOk())
@@ -315,12 +315,11 @@ class OperativeWebIT {
         Operative operative = persist(alice, uniqueName());
 
         mvc.perform(get(OPERATIVE + operative.getId()).queryParam("faction", "other-faction"))
-                .andExpect(status().isNotFound());
-        mvc.perform(get(OPERATIVE + UUID.randomUUID())).andExpect(status().isNotFound())
-                .andExpect(content().string(containsString("The faction or the operative does not exist.")));
+                .andExpect(Notices.notFound());
+        mvc.perform(get(OPERATIVE + UUID.randomUUID())).andExpect(Notices.notFound());
         mvc.perform(get(OPERATIVE + operative.getId() + "/edit").queryParam("faction", "other-faction")
                         .with(login(alice, "PLAYER")))
-                .andExpect(status().isNotFound());
+                .andExpect(Notices.notFound());
     }
 
     @Test
@@ -352,13 +351,11 @@ class OperativeWebIT {
         Operative operative = persist(alice, uniqueName());
 
         for (String path : new String[] {OPERATIVE + "new", OPERATIVE + operative.getId() + "/edit"}) {
-            mvc.perform(get(path)).andExpect(status().is3xxRedirection())
-                    .andExpect(redirectedUrl("/oauth2/authorization/sso"));
+            mvc.perform(get(path)).andExpect(Notices.loginRequired());
         }
         for (String path : new String[] {OPERATIVE + "new", OPERATIVE + operative.getId() + "/edit",
                 OPERATIVE + operative.getId() + "/retire", OPERATIVE + operative.getId() + "/pseudonymize"}) {
-            mvc.perform(post(path).with(csrf())).andExpect(status().is3xxRedirection())
-                    .andExpect(redirectedUrl("/oauth2/authorization/sso"));
+            mvc.perform(post(path).with(csrf())).andExpect(Notices.loginRequired());
         }
     }
 
@@ -526,12 +523,12 @@ class OperativeWebIT {
                 .andExpect(status().isForbidden());
         mvc.perform(post(OPERATIVE + UUID.randomUUID() + "/edit").with(login(bob, "PLAYER")).with(csrf())
                         .param("name", "Ghost-Writer"))
-                .andExpect(status().isNotFound());
+                .andExpect(Notices.notFound());
         mvc.perform(post(OPERATIVE + UUID.randomUUID() + "/retire").with(login(bob, "PLAYER")).with(csrf()))
-                .andExpect(status().isNotFound());
+                .andExpect(Notices.notFound());
         mvc.perform(post(OPERATIVE + UUID.randomUUID() + "/pseudonymize").param("faction", "nobody")
                         .with(login(bob, "PLAYER")).with(csrf()))
-                .andExpect(status().isNotFound());
+                .andExpect(Notices.notFound());
     }
 
     @Test
@@ -568,7 +565,10 @@ class OperativeWebIT {
     void theErrorPageIsLocalized() throws Exception {
         ResultActions result = mvc.perform(get(OPERATIVE + UUID.randomUUID()).queryParam("lang", "de"));
 
-        result.andExpect(status().isNotFound()).andExpect(content().string(containsString("Nicht gefunden")));
+        // a missing operative leads to the home page, which names the reason in the language of the session
+        result.andExpect(Notices.notFound());
+        mvc.perform(get("/").queryParam("notice", "not-found").queryParam("lang", "de"))
+                .andExpect(content().string(containsString("Die angefragte Seite gibt es nicht.")));
     }
 
     // ---- faction (tenant) of the session and of the operative, ADR-043 ----
@@ -714,14 +714,13 @@ class OperativeWebIT {
 
         // a request naming another faction looks like one for a missing operative
         for (String faction : new String[] {"delphi-council", "nobody"}) {
-            mvc.perform(get(url).queryParam("faction", faction)).andExpect(status().isNotFound())
-                    .andExpect(content().string(containsString("The faction or the operative does not exist.")));
+            mvc.perform(get(url).queryParam("faction", faction)).andExpect(Notices.notFound());
             mvc.perform(post(url + "/edit").param("faction", faction).with(login(alice, "PLAYER")).with(csrf())
-                    .param("name", "Moved-Away")).andExpect(status().isNotFound());
+                    .param("name", "Moved-Away")).andExpect(Notices.notFound());
             mvc.perform(post(url + "/retire").param("faction", faction).with(login(alice, "PLAYER")).with(csrf()))
-                    .andExpect(status().isNotFound());
+                    .andExpect(Notices.notFound());
             mvc.perform(post(url + "/pseudonymize").param("faction", faction).with(login(alice, "PLAYER"))
-                    .with(csrf())).andExpect(status().isNotFound());
+                    .with(csrf())).andExpect(Notices.notFound());
         }
         assertThat(query.findById(operative.getId()).orElseThrow())
                 .extracting(Operative::getName, Operative::isRetired).containsExactly(operative.getName(), false);
@@ -759,7 +758,7 @@ class OperativeWebIT {
         assertThat(before).contains(nameOf(prefix, "delphi-council")).doesNotContain(nameOf(prefix, "other-faction"));
         assertThat(after).contains(nameOf(prefix, "other-faction")).doesNotContain(nameOf(prefix, "delphi-council"));
 
-        mvc.perform(post("/faction").session(session).param("faction", "nobody")).andExpect(status().isNotFound());
+        mvc.perform(post("/faction").session(session).param("faction", "nobody")).andExpect(Notices.notFound());
         mvc.perform(get(LIST).session(session).queryParam("q", prefix))
                 .andExpect(content().string(containsString(nameOf(prefix, "other-faction"))));
     }
@@ -771,7 +770,7 @@ class OperativeWebIT {
         // anonymous writes still need a login
         mvc.perform(post(OPERATIVE + "new").param("name", uniqueName())).andExpect(status().isForbidden());
         mvc.perform(post(OPERATIVE + "new").with(csrf()).param("name", uniqueName()))
-                .andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/oauth2/authorization/sso"));
+                .andExpect(Notices.loginRequired());
         // every other POST still needs the token, also for signed in users
         mvc.perform(post(OPERATIVE + "new").with(login(alice, "PLAYER")).param("name", uniqueName()))
                 .andExpect(status().isForbidden());
@@ -920,7 +919,7 @@ class OperativeWebIT {
         mvc.perform(get(historyUrl(operative)).queryParam("includeDeleted", "true")).andExpect(status().isForbidden());
         mvc.perform(get(historyUrl(operative)).queryParam("includeDeleted", "true").with(login(alice, "PLAYER")))
                 .andExpect(status().isForbidden());
-        mvc.perform(get(historyUrl(operative)).queryParam("faction", "other-faction")).andExpect(status().isNotFound());
+        mvc.perform(get(historyUrl(operative)).queryParam("faction", "other-faction")).andExpect(Notices.notFound());
     }
 
     @Test
@@ -943,7 +942,7 @@ class OperativeWebIT {
                         .param("type", "public").param("data", "Mine"))
                 .andExpect(status().isForbidden());
         mvc.perform(post(historyUrl(operative)).with(csrf()).param("type", "public").param("data", "Anonymous"))
-                .andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/oauth2/authorization/sso"));
+                .andExpect(Notices.loginRequired());
         mvc.perform(post(historyUrl(operative)).with(login(judge, "JUDGE")).param("type", "public")
                 .param("data", "No token")).andExpect(status().isForbidden());
     }

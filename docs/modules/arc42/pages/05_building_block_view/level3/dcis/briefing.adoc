@@ -20,13 +20,13 @@ The commander is stored as the ID of a user profile ({adr-056}).
 | Block | Description
 
 | Domain
-| `Briefing`, `OperativeParticipant`, `ParticipationStatus` (`TENTATIVE`, `CONFIRMED`, `DECLINED`), and `BriefingPolicy`.
+| `Briefing` (with `maxOperatives`, `reservedPlaces`, and the derived open places), `OperativeParticipant`, `ParticipationStatus` (`TENTATIVE`, `CONFIRMED`, `DECLINED`), and `BriefingPolicy`.
 
 | Ports
-| Driving ports `BriefingQuery` and `BriefingCommand`, the rule class `BriefingVisibility`, the common list entry `Activity` with `ActivityQuery`, and the driven port `BriefingPersistencePort`.
+| Driving ports `BriefingQuery` and `BriefingCommand`, the rule class `BriefingVisibility`, the common list entry `Activity` with `ActivityQuery` (also with ranged methods for the calendar), the public read port `BulletinBoardQuery`, and the driven port `BriefingPersistencePort`.
 
 | Service
-| `BriefingService` checks the faction of the briefing against its mission, applies the registration rules, writes the history entries of the team changes, and resets confirmed registrations of other factions when the faction changes. `ActivityService` builds the common list of briefings and reports.
+| `BriefingService` checks the faction of the briefing against its mission, applies the registration rules and the rules of the places, writes the history entries of the team changes, and resets confirmed registrations of other factions when the faction changes. `BriefingCommand.add` lets the commander or a manager add an operative as a confirmed participant. `ActivityService` builds the common list of briefings and reports. `BulletinBoardService` builds the teasers of the active notes to operatives and of the briefings with open places for the home page.
 
 | Adapter
 | `JpaBriefingPersistenceAdapter` with the MapStruct mapper `BriefingEntityMapper`.
@@ -34,6 +34,23 @@ The commander is stored as the ID of a user profile ({adr-056}).
 | Tables
 | `dcis_briefing` and `dcis_briefing_participant`.
 |===
+
+== Places and Direct Addition
+
+A briefing seeks `maxOperatives` operatives (1 to 99, default 5) and keeps `reservedPlaces` of them (0 to the maximum,
+default 0) for operatives that the commander adds personally. Only confirmed participants occupy a place. The open
+places are the maximum, minus the reserved places, minus the confirmed participants. A full briefing rejects
+registrations and confirmations with the violation `violation.briefing-full`.
+
+The commander or a manager adds an operative with `BriefingCommand.add`. The operative is confirmed at once, the
+addition uses up a reserved place if there is one, and the history entry reads `Added operative <id>`. Only the
+commander adds an operative of another faction. The query `BriefingQuery.addableOperatives` feeds the picker of the
+detail page. The schema changeset `2026-12-23-001-expand` adds the columns `max_operatives` and `reserved_places` with
+defaults ({adr-004}).
+
+The public read port `BulletinBoardQuery` lists the briefings with open places of a faction as teasers without
+internal fields. The location is part of a teaser, and the web adapter shows it only to signed-in visitors. The home
+page uses the port; see xref:05_building_block_view/level3/dcis/web-home.adoc[].
 
 == Choosing the Mission by Date
 
@@ -90,6 +107,13 @@ include::attachment$bdd/dcis/briefing-calendar.feature[lines=28..31,indent=0]
 [source,gherkin]
 ----
 include::attachment$bdd/dcis/briefing-calendar.feature[lines=34..37,indent=0]
+----
+
+==== Switching between the list and the calendar
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/briefing-calendar.feature[lines=39..45,indent=0]
 ----
 
 === Creating a briefing
@@ -157,6 +181,115 @@ include::attachment$bdd/dcis/briefing-create.feature[lines=66..72,indent=0]
 [source,gherkin]
 ----
 include::attachment$bdd/dcis/briefing-create.feature[lines=75..78,indent=0]
+----
+
+=== Adding an operative to a briefing
+
+[quote]
+____
+As the commander of a briefing, orga, judge, or admin
+I want to add an operative directly to the team
+So that I can fill reserved places without a registration
+____
+
+xref:attachment$bdd/dcis/briefing-add.feature[Feature File]
+
+==== Adding an operative as the commander
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/briefing-add.feature[lines=6..12,indent=0]
+----
+
+==== Adding an operative without a reserved place
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/briefing-add.feature[lines=14..19,indent=0]
+----
+
+==== Adding an operative of another faction
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/briefing-add.feature[lines=21..24,indent=0]
+----
+
+==== Adding an operative of another faction as a manager
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/briefing-add.feature[lines=26..29,indent=0]
+----
+
+==== Adding an operative as a manager
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/briefing-add.feature[lines=31..34,indent=0]
+----
+
+==== Adding an operative without permission
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/briefing-add.feature[lines=36..40,indent=0]
+----
+
+==== Adding an operative to a full briefing
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/briefing-add.feature[lines=42..47,indent=0]
+----
+
+==== Adding a retired operative
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/briefing-add.feature[lines=49..52,indent=0]
+----
+
+==== Offering the operatives that can be added
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/briefing-add.feature[lines=54..58,indent=0]
+----
+
+==== Registering for a full briefing
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/briefing-add.feature[lines=60..65,indent=0]
+----
+
+==== Confirming a registration for a full briefing
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/briefing-add.feature[lines=67..73,indent=0]
+----
+
+==== Counting only confirmed participants as open places
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/briefing-add.feature[lines=75..78,indent=0]
+----
+
+==== Creating a briefing with the default places
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/briefing-create.feature[lines=80..85,indent=0]
+----
+
+==== Creating a briefing with places outside the allowed range
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/briefing-create.feature[lines=87..98,indent=0]
 ----
 
 === Deleting a briefing
@@ -389,6 +522,20 @@ include::attachment$bdd/dcis/briefing-edit.feature[lines=234..238,indent=0]
 [source,gherkin]
 ----
 include::attachment$bdd/dcis/briefing-edit.feature[lines=241..244,indent=0]
+----
+
+==== Changing the places of a briefing
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/briefing-edit.feature[lines=246..251,indent=0]
+----
+
+==== Changing the places of a briefing to invalid values
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/briefing-edit.feature[lines=253..257,indent=0]
 ----
 
 === Listing briefings

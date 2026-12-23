@@ -90,13 +90,16 @@ class DcisApplicationIT {
 
     @Test
     void theRootAndTheListArePublic() throws Exception {
-        mvc.perform(get("/")).andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/operative"));
+        // the root is the home page (ADR-043), no longer a redirect to the list of the operatives
+        mvc.perform(get("/")).andExpect(status().isOk());
         mvc.perform(get("/operative")).andExpect(status().isOk());
     }
 
     @Test
     void everythingThatChangesDataIsDeniedWithoutIdentityProvider() throws Exception {
-        mvc.perform(get("/operative/new")).andExpect(status().isUnauthorized());
+        // without an identity provider, a page that needs a login leads to the home page too; the API answers 401
+        mvc.perform(get("/operative/new")).andExpect(status().isSeeOther())
+                .andExpect(redirectedUrl("/?notice=login-required"));
         mvc.perform(get("/api/operative")).andExpect(status().isOk());
         mvc.perform(post("/api/operative").contentType("application/json").content("{}"))
                 .andExpect(status().isUnauthorized());

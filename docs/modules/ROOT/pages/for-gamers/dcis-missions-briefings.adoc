@@ -9,9 +9,37 @@ xref:for-gamers/dcis-operatives.adoc[Operatives in the DCIS].
 
 == Navigation
 
-The sidebar has an entry for each area: *Missions*, *Briefings*, *Debriefs*, *Reports*, and *Notes to Operatives*. An
-area with only one page links directly to it. Everybody sees the missions. The other areas need a login. Your
-briefings and reports as a commander are on the tabs *Missions* and *Reports* of your user profile.
+The sidebar lists, in this order: *Notes to Operatives*, *Missions*, *Briefings*, *Operatives*, *Factions*, and
+*User Profiles*. Everybody sees the missions, the operatives, the factions, and the user profile list. *Notes to
+Operatives* and *Briefings* need a login. The logo at the top leads to the home page.
+
+The sidebar has no entries for debriefs and reports, and none for creating objects. You reach a debrief from its
+briefing, and your reports and briefings as a commander on the tabs *Reports* and *Missions* of your user profile. The
+create buttons sit in the title bar of each list, at the right.
+
+[#home]
+== Home Page
+
+The home page (`https://<dcis-host>/`) is open to everybody. It shows an introduction, if there is one, and a bulletin
+board of the faction that you selected in the sidebar. The bulletin board has two parts:
+
+* *Active Notes to Operatives*: the notes that are active today, as small tiles.
+* *Briefings with Open Places*: the upcoming briefings that still have a free place, as tiles or as a calendar of the
+  current month. Use the buttons *List* and *Calendar* at the top right of the part to switch.
+
+Visitors that are not logged in see no location of a briefing. Log in to see it and to open the details of a note or a
+briefing. A link to such a page leads you to the home page first, with a notification and a login button. After the
+login, you return to the page that you wanted.
+
+=== Notifications
+
+The home page can show one notification at the top:
+
+* *You need to log in to open this page.* The page that you asked for needs a login. Click the button to log in.
+* *The page you asked for does not exist.* The address is wrong, the object does not exist, or you may not see it. This
+  also happens when you open an unknown article.
+
+Close the notification with the button at its right.
 
 [#lists]
 == Lists, Tiles, and Create Buttons
@@ -60,8 +88,11 @@ reloads only the list of the tab. The month buttons of the briefing calendar are
 * *List Briefings* (`/briefings`) shows tiles. The filter *Only my briefings as commander* limits the list to yours.
 * *Briefing Calendar* (`/briefings/calendar`) shows one month. Use the buttons to change the month. Each entry links to
   the briefing.
+* The buttons *List* and *Calendar* in the title bar switch between the two views. You find the same switch on the
+  tab *Briefings* of a mission, on the tab *Missions* of a commander, on the personnel file of an operative, and on the
+  home page. The calendar of a personnel file shows briefings only.
 * Commanders, ORGA, JUDGE, and ADMIN create briefings: choose the mission, exactly one faction of the mission, the date,
-  and the location. The creator becomes the commander. The form offers only the missions that have not ended at the date of the briefing, or today without a date; the
+  the location, the number of operatives sought, and the reserved places. The creator becomes the commander. The form offers only the missions that have not ended at the date of the briefing, or today without a date; the
   choice follows the date when you change it. A chosen mission stays chosen while it is offered. If you move the date
   of a briefing after the end of its mission, the DCIS rejects the change.
   The chosen mission appears as a tile at the right of the fields (below them on a narrow screen), and the tile
@@ -70,11 +101,34 @@ reloads only the list of the tab. The month buttons of the briefing calendar are
 * The tab *Operatives* of the detail page shows the registered operatives with portrait and the status *Tentative*,
   *Confirmed*, or *Declined*. The status is always written out; the colour only supports it.
 
+=== Places and reserved places
+
+A briefing seeks 1 to 99 operatives (**Operatives sought**, default 5). The commander can keep some of these places
+for operatives that the commander adds personally (**Reserved places**, default 0, at most the number sought).
+
+* The **open places** are the operatives sought, minus the reserved places, minus the confirmed operatives. Only
+  confirmed operatives take a place. Tentative registrations do not.
+* The tile and the detail page of a briefing show the open places. The home page lists only briefings with open places.
+* A full briefing takes no new registration and no confirmation. The page shows a message instead.
+
+=== Adding an operative
+
+The commander and the managers (`ORGA`, `JUDGE`, `ADMIN`) add an operative without a registration:
+
+1. Open the tab *Operatives* of the briefing.
+2. Choose an operative in the picker *Add an operative* and click *Add operative*.
+3. The operative is confirmed at once. If the briefing has a reserved place, the addition uses it up. Otherwise the
+   briefing needs an open place.
+
+The picker offers the operatives of the faction of the briefing. Only the commander adds an operative of another
+faction. A retired operative cannot be added. The history of the briefing records the addition.
+
 === Registering operatives
 
 1. Open the tab *Operatives* of the briefing.
-2. Choose one of your operatives and click *Register operative*. The registration is *Tentative*.
-3. The commander (or a manager) clicks *Confirm* or *Decline*.
+2. Choose one of your operatives and click *Register operative*. The registration is *Tentative*. A full briefing
+   rejects the registration.
+3. The commander (or a manager) clicks *Confirm* or *Decline*. A full briefing cannot confirm further operatives.
 4. You can remove your registration with *Unregister*, unless the commander declined it.
 
 An operative of another faction than the briefing is marked with a note. Only the commander of the briefing can confirm

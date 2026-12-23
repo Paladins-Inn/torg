@@ -100,6 +100,9 @@ class BriefingModelPortTest {
                 .isEqualTo(new BriefingFilter(null, COMMANDER, null, null, false));
         assertThat(BriefingFilter.between(DATE, DATE.plusDays(7)))
                 .isEqualTo(new BriefingFilter(null, null, DATE, DATE.plusDays(7), false));
+        assertThat(BriefingFilter.all().openPlacesOnly()).isFalse();
+        assertThat(BriefingFilter.withOpenPlacesFrom(DATE))
+                .isEqualTo(new BriefingFilter(null, null, DATE, null, false, true));
     }
 
     // ---- exceptions ----

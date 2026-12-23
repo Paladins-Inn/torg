@@ -526,6 +526,17 @@ body.dcis-theme.dcis-cosm-tharkold {
     font-size: 0.9rem;
 }
 
+/* The title bar: the title (and the ID) on the left, the buttons right-aligned, also when they wrap onto a line of
+   their own. The ID stays next to the title, the buttons take the free space. */
+.dcis-page-actions {
+    margin-left: auto;
+    justify-content: flex-end;
+}
+
+.dcis-page-header .dcis-id {
+    margin-left: 0;
+}
+
 .dcis-text {
     white-space: pre-wrap;
 }

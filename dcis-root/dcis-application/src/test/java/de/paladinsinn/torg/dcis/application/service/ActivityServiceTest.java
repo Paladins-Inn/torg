@@ -336,4 +336,63 @@ class ActivityServiceTest {
                 .isInstanceOf(OperativeAccessDeniedException.class);
         verifyNoInteractions(briefings, reports);
     }
+
+    @Test
+    void theBriefingsOfAnOperativeInARangeAreTheActiveOnesOfTheRangeEarliestFirst() {
+        UUID operative = UUID.randomUUID();
+        UUID low = UUID.fromString("00000000-0000-4000-8000-000000000001");
+        UUID high = UUID.fromString("00000000-0000-4000-8000-000000000002");
+        OperativeBriefing undated = briefing(UUID.randomUUID(), null);
+        List<OperativeBriefing> all = List.of(briefing(UUID.randomUUID(), LATER), briefing(high, NOW),
+                briefing(UUID.randomUUID(), EARLIER.minusDays(1)), briefing(low, NOW), briefing(UUID.randomUUID(),
+                        EARLIER), undated);
+        when(briefings.briefingsOfOperative(operative, ALPHA, false, FIRST_CHUNK, PLAYER_A))
+                .thenReturn(new Page<>(all, 0, CHUNK, all.size()));
+
+        List<Activity> result = service.briefingsOfOperative(operative, ALPHA, EARLIER, LATER, PLAYER_A);
+
+        // the start is part of the range, the end is not
+        assertThat(result).hasSize(3);
+        assertThat(result).extracting(Activity::type).containsOnly(ActivityType.BRIEFING);
+        assertThat(result).extracting(Activity::date).containsExactly(EARLIER, NOW, NOW);
+        assertThat(result.subList(1, 3)).extracting(Activity::id).containsExactly(low, high);
+        verifyNoInteractions(reports);
+    }
+
+    @Test
+    void theBriefingsOfAnOperativeInARangeKeepTheSuccessOfTheDebrief() {
+        UUID operative = UUID.randomUUID();
+        OperativeBriefing debriefed = new OperativeBriefing(UUID.randomUUID(), UUID.randomUUID(), "SYN Mission",
+                ALPHA, NOW, "SYN location", ParticipationStatus.CONFIRMED, false, DebriefSuccess.GOOD, null);
+        when(briefings.briefingsOfOperative(operative, null, false, FIRST_CHUNK, PLAYER_A))
+                .thenReturn(new Page<>(List.of(debriefed), 0, CHUNK, 1));
+
+        assertThat(service.briefingsOfOperative(operative, null, EARLIER, LATER, PLAYER_A))
+                .extracting(Activity::success).containsExactly("GOOD");
+    }
+
+    @Test
+    void theBriefingsOfACommanderInARangeAreSearchedInTheRangeEarliestFirst() {
+        Briefing later = Briefing.builder().id(UUID.randomUUID()).mission(UUID.randomUUID()).faction(ALPHA)
+                .commander(COMMANDER_ID).date(NOW).build();
+        Briefing earlier = Briefing.builder().id(UUID.randomUUID()).mission(UUID.randomUUID()).faction(ALPHA)
+                .commander(COMMANDER_ID).date(EARLIER).build();
+        BriefingFilter range = new BriefingFilter(null, COMMANDER_ID, EARLIER, LATER, false);
+        when(briefings.search(ALPHA, range, FIRST_CHUNK, COMMANDER))
+                .thenReturn(new Page<>(List.of(later, earlier), 0, CHUNK, 2));
+        when(missions.findByIds(any())).thenReturn(List.of());
+
+        List<Activity> result = service.briefingsOfCommander(ALPHA, COMMANDER_ID, EARLIER, LATER, COMMANDER);
+
+        assertThat(result).hasSize(2);
+        assertThat(result).extracting(Activity::id).containsExactly(earlier.getId(), later.getId());
+        verifyNoInteractions(reports);
+    }
+
+    @Test
+    void anonymousCallersListNoBriefingsOfACommanderInARange() {
+        assertThatThrownBy(() -> service.briefingsOfCommander(ALPHA, COMMANDER_ID, EARLIER, LATER, ANONYMOUS))
+                .isInstanceOf(OperativeAccessDeniedException.class);
+        verifyNoInteractions(briefings, reports, missions);
+    }
 }

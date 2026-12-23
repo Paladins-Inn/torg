@@ -58,6 +58,16 @@ public class JpaBriefingPersistenceAdapter implements BriefingPersistencePort {
     }
 
     @Override
+    public Page<Briefing> searchOfPublishedMissions(final String faction, final BriefingFilter filter,
+                                                    final PageRequest request) {
+        BriefingFilter active = new BriefingFilter(filter.mission(), filter.commander(), filter.from(), filter.to(),
+                false, filter.openPlacesOnly());
+        return CampaignPersistenceSupport.page(repository.findAll(
+                CampaignSpecifications.briefingsOfPublishedMissions(faction, active),
+                CampaignPersistenceSupport.pageable(request, EARLIEST_FIRST)), request, mapper::toDomain);
+    }
+
+    @Override
     public Page<Briefing> findByParticipant(final UUID operative, final boolean includeDeleted, final UUID viewer,
                                             final PageRequest request) {
         return CampaignPersistenceSupport.page(repository.findAll(

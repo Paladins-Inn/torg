@@ -83,6 +83,9 @@ any catalog text and is censored through the current user's `Censor` (`<IF:...>`
   with the same parser and merges them in memory. The merge is ephemeral: nothing is written to the classpath, the
   database, or the directory. Without the property or the directory, only the articles of the classpath are served.
   Duplicate slugs or ids across both sources fail loudly at startup, as within one source.
+. **Articles of other systems.** The DCIS follows the same method with its own data image `dcis-data-closed`. It reads
+  the directory of `torg.articles.location` ({adr-054}), and the build of its closed image checks the closed
+  articles against the articles of the application.
 . **Duplicate check at build time.** Image layers replace files of the same name silently. The build of the closed
   data image therefore checks the closed articles against the open articles (file names, slugs, and ids) and fails
   on a duplicate.
@@ -111,6 +114,8 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-23
+| The DCIS keeps its protected articles in `dcis-data-closed` and reads them from the directory of `torg.articles.location` ({adr-054}).
 | 2026-12-21
 | The code that reads and shows articles is shared with the DCIS and Torgen ({adr-054}). `torg-content` replaces `ClassPathArticleRepository` and the parser of `torg-codex`; the property `torg.codex.articles.location` stays as an alias.
 | 2026-12-21

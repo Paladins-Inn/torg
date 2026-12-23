@@ -21,6 +21,8 @@ import java.util.List;
  * @param factions     the factions to choose from.
  * @param date         the date as value of a date-time field.
  * @param location     the location.
+ * @param maxOperatives  the number of operatives the briefing seeks.
+ * @param reservedPlaces the places kept for operatives the commander adds.
  * @param historyEntry the text of the history entry.
  * @param historyUrl   the history fragment; {@code null} when creating.
  * @param errors       the localised errors.
@@ -37,6 +39,8 @@ public record BriefingFormView(
         List<Option> factions,
         String date,
         String location,
+        String maxOperatives,
+        String reservedPlaces,
         String historyEntry,
         String historyUrl,
         List<String> errors

@@ -9,7 +9,8 @@ Technical background: {adr-020}, {adr-021}, {adr-043}, {adr-053}.
 
 == Reports
 
-Open **Reports** in the sidebar.
+Open the list at `https://<dcis-host>/reports`. The sidebar has no entry for reports. You also reach your reports from the
+tab **Reports** of your user profile and from the personnel file of an operative.
 The list shows the reports of the selected faction as tiles, each marked as a report. A report with a title image shows it at the top of the tile.
 Filter by first and last day; managers (**ORGA**, **JUDGE**, **ADMIN**) also filter by commander.
 The commander filter takes the ID of the user profile of the commander. It accepts only profiles that you may see;

@@ -1,7 +1,14 @@
 ' Copyright (c) 2026 Roland T. Lichti
 ' SPDX-License-Identifier: AGPL-3.0-or-later
 ' Wireframe: DCIS - Briefings (edit)
-' Placeholder: the wireframe is not drawn yet.
+'
+' Source of truth for the implementation:
+'   dcis-root/dcis/src/main/jte/dcis/pages/briefingForm.jte
+'   dcis-root/dcis/src/main/jte/dcis/layout/{page,sidebar,footer}.jte
+'
+' State shown: desktop (Bootstrap >= lg, sidebar always visible), signed in as commander, existing briefing.
+' The related mission tile at the right of the fields is not drawn.
+' Icons: PlantUML uses OpenIconic (<&name>); the real page uses Bootstrap Icons (bi-*).
 @startsalt
 title DCIS - Briefings (edit)
 {+
@@ -9,11 +16,20 @@ title DCIS - Briefings (edit)
 !include arc42:image$wireframes/dcis/fragments/sidebar.iuml
 } | {
   {
-    <b><size:14><&pencil> Edit Briefing</size></b> | [<&clock> History] | . | . | <i>ID: 550e8400-e29b-41d4-a716-446655440000</i>
+    <b><size:14><&pencil> Edit Briefing</size></b> | . | . | [<&clock> History] | <i>ID: 550e8400-e29b-41d4-a716-446655440000</i>
   }
   .
   {
+    Mission | ^Mission of the faction^
+    Faction | ^Delphi Council^
+    Date | "2026-12-30 18:00"
+    Location | "Game shop, Hamburg                    "
+    Operatives sought | "5 " | <i>1 to 99</i>
+    Reserved places | "0 " | <i>0 to the operatives sought</i>
     History entry | "Modified briefing                    "
+  }
+  {
+    [Save] | [Cancel]
   }
   !include arc42:image$wireframes/dcis/fragments/footer.iuml
 }

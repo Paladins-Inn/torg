@@ -190,6 +190,11 @@ torg:
   images:
     # The image upload endpoint of the shared image function lives below /api (bearer token, ADR-042).
     upload-path: /api/images
+  articles:
+    # Directory with further articles besides classpath*:articles/*.md, as a Spring resource location; in the cluster
+    # the mounted data image: file:/data/articles/ (ADR-047, ADR-054). It holds the article "home" of the home page.
+    # Empty or missing directory: only the articles of the class path, and the home page shows no article.
+    location: ${DCIS_ARTICLES_LOCATION:}
 
 # The default tenant (faction) and the cosms known to the DCIS (ADR-043). The factions themselves live in the table
 # dcis_faction. Display names are translated in the catalog bundles (i18n/catalog*.properties).

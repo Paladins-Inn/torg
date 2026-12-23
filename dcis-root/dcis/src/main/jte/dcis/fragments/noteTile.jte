@@ -1,7 +1,8 @@
 <%-- Copyright (c) 2026 Roland T. Lichti
      SPDX-License-Identifier: AGPL-3.0-or-later --%>
-<%-- A note to operatives as tile, marked by an envelope icon and a text badge: the list of the notes and the tile beside
-     the facts of a report and the report form. The title image is shown only when the note has one. --%>
+<%-- A note to operatives as tile, marked by an envelope icon and a text badge: the list of the notes, the tile beside
+     the facts of a report and the report form, and the bulletin board of the home page. The title image and the
+     publish date are shown only when the tile has them. --%>
 @param de.paladinsinn.torg.dcis.web.model.NoteTile tile
 @param de.paladinsinn.torg.core.i18n.MessageLocalizer t
 
@@ -13,7 +14,9 @@
             @if(tile.deleted())<span class="badge text-bg-secondary ms-1">${t.text("activity.deleted")}</span>@endif
         </div>
         <h3 class="h6 card-title mb-1"><a class="stretched-link text-decoration-none" href="${tile.url()}">${tile.name()}</a></h3>
-        <div class="small">${t.text("nto.tile.published", tile.published())}</div>
+        @if(tile.published() != null)
+            <div class="small">${t.text("nto.tile.published", tile.published())}</div>
+        @endif
         <div class="small text-muted">${tile.validity()}</div>
         <div class="small mt-1">
             @for(var faction : tile.factions())

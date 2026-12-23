@@ -14,6 +14,7 @@ import de.paladinsinn.torg.dcis.application.port.in.InvalidBriefingException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeBriefing;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
+import de.paladinsinn.torg.dcis.application.port.in.OperativeFilter;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.ActivityType;
 import de.paladinsinn.torg.dcis.application.port.in.ParticipantTile;
@@ -47,6 +48,7 @@ import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -1085,6 +1087,163 @@ class BriefingServiceTest {
         Briefing result = service.unregister(ALPHA, declined.getId(), opA.getId(), COMMANDER);
         assertThat(result.getTeam()).isEmpty();
         assertThat(result.getCommander()).isEqualTo(COMMANDER_ID);
+    }
+
+    // ---- places ----
+
+    @Test
+    void aFullBriefingTakesNoRegistrationButKeepsExistingOnes() {
+        Briefing full = stored(briefing(published, participant(opA2, ParticipationStatus.CONFIRMED),
+                participant(opB, ParticipationStatus.TENTATIVE)).toBuilder().maxOperatives(1).build());
+
+        assertThat(violations(() -> service.register(ALPHA, full.getId(), opA.getId(), PLAYER_A)))
+                .containsExactly(tuple("operative", Violation.BRIEFING_FULL));
+        assertThat(violations(() -> service.register(ALPHA, full.getId(), opA.getId(), COMMANDER)))
+                .containsExactly(tuple("operative", Violation.BRIEFING_FULL));
+        assertThat(service.register(ALPHA, full.getId(), opB.getId(), PLAYER_B)).isSameAs(full);
+        assertThat(service.mayRegister(ALPHA, full.getId(), opA.getId(), PLAYER_A)).isFalse();
+        verify(persistence, never()).save(any(), any());
+    }
+
+    @Test
+    void reservedPlacesAreNoOpenPlacesForRegistrations() {
+        Briefing reserved = stored(briefing(published).toBuilder().maxOperatives(2).reservedPlaces(2).build());
+
+        assertThat(violations(() -> service.register(ALPHA, reserved.getId(), opA.getId(), PLAYER_A)))
+                .containsExactly(tuple("operative", Violation.BRIEFING_FULL));
+        assertThat(service.mayRegister(ALPHA, reserved.getId(), opA.getId(), PLAYER_A)).isFalse();
+    }
+
+    @Test
+    void aFullBriefingTakesNoNewConfirmationButAConfirmedRegistrationStays() {
+        Briefing full = stored(briefing(published, participant(opA2, ParticipationStatus.CONFIRMED),
+                participant(opA, ParticipationStatus.TENTATIVE)).toBuilder().maxOperatives(2).reservedPlaces(1)
+                .build());
+
+        assertThat(violations(() -> service.confirm(ALPHA, full.getId(), opA.getId(), false, COMMANDER)))
+                .containsExactly(tuple("operative", Violation.BRIEFING_FULL));
+        assertThat(service.confirm(ALPHA, full.getId(), opA2.getId(), false, COMMANDER)).isSameAs(full);
+        verify(persistence, never()).save(any(), any());
+    }
+
+    @Test
+    void theLastOpenPlaceIsTakenByOneConfirmation() {
+        Briefing stored = stored(briefing(published, participant(opA, ParticipationStatus.TENTATIVE))
+                .toBuilder().maxOperatives(1).build());
+
+        Briefing confirmed = service.confirm(ALPHA, stored.getId(), opA.getId(), false, COMMANDER);
+
+        assertThat(confirmed.isFull()).isTrue();
+        assertThat(confirmed.openPlaces()).isZero();
+    }
+
+    @Test
+    void theCommanderAddsAnOperativeToAReservedPlace() {
+        Briefing stored = stored(briefing(published, participant(opA2, ParticipationStatus.CONFIRMED))
+                .toBuilder().maxOperatives(2).reservedPlaces(1).build());
+
+        Briefing result = service.add(ALPHA, stored.getId(), opA.getId(), COMMANDER);
+
+        assertThat(result.participant(opA.getId())).get().extracting(OperativeParticipant::getStatus)
+                .isEqualTo(ParticipationStatus.CONFIRMED);
+        assertThat(result.getReservedPlaces()).isZero();
+        assertThat(result.confirmedCount()).isEqualTo(2);
+        HistoryEntry entry = savedEntry();
+        assertThat(entry.getData()).isEqualTo("Added operative " + opA.getId());
+        assertThat(entry.getCreator()).isEqualTo(COMMANDER_ID);
+    }
+
+    @Test
+    void editorsAddOperativesToOpenPlacesAndConfirmTentativeOrDeclinedRegistrations() {
+        Briefing tentative = stored(briefing(published, participant(opA, ParticipationStatus.TENTATIVE)));
+        Briefing declined = stored(briefing(published, participant(opA, ParticipationStatus.DECLINED)));
+
+        Briefing byJudge = service.add(ALPHA, tentative.getId(), opA.getId(), JUDGE);
+        Briefing byCommander = service.add(ALPHA, declined.getId(), opA.getId(), COMMANDER);
+
+        assertThat(List.of(byJudge, byCommander)).allSatisfy(result -> {
+            assertThat(result.getTeam()).hasSize(1);
+            assertThat(result.participant(opA.getId())).get().extracting(OperativeParticipant::getStatus)
+                    .isEqualTo(ParticipationStatus.CONFIRMED);
+            assertThat(result.getReservedPlaces()).isZero();
+            assertThat(result.openPlaces()).isEqualTo(4);
+        });
+    }
+
+    @Test
+    void noOperativeIsAddedBeyondTheOpenAndReservedPlaces() {
+        Briefing full = stored(briefing(published, participant(opA2, ParticipationStatus.CONFIRMED))
+                .toBuilder().maxOperatives(1).build());
+        Briefing taken = stored(briefing(published, participant(opA, ParticipationStatus.CONFIRMED))
+                .toBuilder().maxOperatives(1).build());
+
+        assertThat(violations(() -> service.add(ALPHA, full.getId(), opA.getId(), COMMANDER)))
+                .containsExactly(tuple("operative", Violation.BRIEFING_FULL));
+        assertThat(service.add(ALPHA, taken.getId(), opA.getId(), COMMANDER)).as("takes part already")
+                .isSameAs(taken);
+        verify(persistence, never()).save(any(), any());
+    }
+
+    @Test
+    void onlyEditorsAddOperativesAndOnlyTheCommanderOperativesOfOtherFactions() {
+        Briefing stored = stored(briefing(published).toBuilder().reservedPlaces(1).build());
+        Briefing deleted = stored(briefing(published).delete(CLOCK));
+        Operative retired = known(operative(PLAYER_A_ID, ALPHA).retire(CLOCK));
+
+        assertThatThrownBy(() -> service.add(ALPHA, stored.getId(), opA.getId(), PLAYER_A))
+                .isInstanceOf(OperativeAccessDeniedException.class);
+        assertThatThrownBy(() -> service.add(ALPHA, stored.getId(), opA.getId(), OTHER_COMMANDER))
+                .isInstanceOf(OperativeAccessDeniedException.class);
+        assertThatThrownBy(() -> service.add(ALPHA, stored.getId(), opB.getId(), ORGA))
+                .isInstanceOf(OperativeAccessDeniedException.class);
+        assertThatThrownBy(() -> service.add(ALPHA, stored.getId(), UUID.randomUUID(), COMMANDER))
+                .isInstanceOf(OperativeNotFoundException.class);
+        assertThatThrownBy(() -> service.add(ALPHA, deleted.getId(), opA.getId(), COMMANDER))
+                .isInstanceOf(BriefingNotFoundException.class);
+        assertThatThrownBy(() -> service.add(BETA, stored.getId(), opA.getId(), COMMANDER))
+                .isInstanceOf(BriefingNotFoundException.class);
+        assertThat(violations(() -> service.add(ALPHA, stored.getId(), retired.getId(), COMMANDER)))
+                .containsExactly(tuple("operative", Violation.RETIRED));
+        verify(persistence, never()).save(any(), any());
+
+        Briefing crossFaction = service.add(ALPHA, stored.getId(), opB.getId(), COMMANDER);
+        assertThat(crossFaction.participant(opB.getId())).get().extracting(OperativeParticipant::getStatus)
+                .isEqualTo(ParticipationStatus.CONFIRMED);
+    }
+
+    @Test
+    void theAddableOperativesAreTheActiveOnesOfTheFactionWithoutConfirmation() {
+        List<Operative> faction = new java.util.ArrayList<>();
+        for (int index = 0; index < 150; index++) {
+            faction.add(operative(UUID.randomUUID(), ALPHA));
+        }
+        faction.sort(Comparator.comparing(Operative::getName).thenComparing(Operative::getId));
+        when(operatives.search(eq(ALPHA), eq(OperativeFilter.all()), any())).thenAnswer(call -> {
+            PageRequest request = call.getArgument(2);
+            int from = Math.min(request.page() * request.size(), faction.size());
+            int to = Math.min(from + request.size(), faction.size());
+            return new Page<>(faction.subList(from, to), request.page(), request.size(), faction.size());
+        });
+        Briefing briefing = stored(briefing(published,
+                participant(faction.get(0), ParticipationStatus.CONFIRMED),
+                participant(faction.get(1), ParticipationStatus.TENTATIVE),
+                participant(faction.get(120), ParticipationStatus.CONFIRMED)));
+
+        assertThat(service.addableOperatives(briefing.getId(), ALPHA, COMMANDER)).hasSize(148);
+        assertThat(service.addableOperatives(briefing.getId(), null, ADMIN)).hasSize(148);
+    }
+
+    @Test
+    void onlyEditorsGetTheAddableOperativesOfActiveBriefings() {
+        Briefing briefing = stored(briefing(published));
+        Briefing deleted = stored(briefing(published).delete(CLOCK));
+
+        assertThat(service.addableOperatives(briefing.getId(), ALPHA, PLAYER_A)).isEmpty();
+        assertThat(service.addableOperatives(briefing.getId(), ALPHA, ANONYMOUS)).isEmpty();
+        assertThat(service.addableOperatives(briefing.getId(), BETA, COMMANDER)).isEmpty();
+        assertThat(service.addableOperatives(deleted.getId(), ALPHA, COMMANDER)).isEmpty();
+        assertThat(service.addableOperatives(UUID.randomUUID(), ALPHA, COMMANDER)).isEmpty();
+        verify(operatives, never()).search(any(), any(), any());
     }
 
     // ---- helpers ----

@@ -67,6 +67,14 @@ public class Briefing extends DcisEntity {
     @Column(name = "location", length = 200, nullable = false)
     private String location;
 
+    /** The number of operatives the briefing seeks. */
+    @Column(name = "max_operatives", nullable = false)
+    private int maxOperatives;
+
+    /** The places the commander reserves for operatives the commander adds personally. */
+    @Column(name = "reserved_places", nullable = false)
+    private int reservedPlaces;
+
     /** The registrations of the operatives. */
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "dcis_briefing_participant", joinColumns = @JoinColumn(name = "briefing_id"))

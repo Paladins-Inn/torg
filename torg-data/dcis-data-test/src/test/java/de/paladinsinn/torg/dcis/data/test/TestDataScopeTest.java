@@ -19,11 +19,12 @@ import java.util.regex.Pattern;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Scope check of the synthetic test data (ADR-047, testing concept): fixed counts, invented owners, and no real
- * account names or personal data.
+ * Scope check of the synthetic test data (ADR-047, testing concept): fixed counts, invented owners, the synthetic
+ * article of the home page, and no real account names or personal data.
  */
 class TestDataScopeTest {
     private static final Path DB = Path.of("src", "main", "resources", "db");
+    private static final Path ARTICLES = Path.of("src", "main", "resources", "articles");
     private static final Path DATA = DB.resolve("load").resolve("dcis-test-operatives.yaml");
     private static final Path FACTIONS = DB.resolve("load").resolve("dcis-test-factions.yaml");
     private static final Path PROFILES = DB.resolve("load").resolve("dcis-test-user-profiles.yaml");
@@ -117,6 +118,18 @@ class TestDataScopeTest {
                 assertThat(FORBIDDEN).as(file.toString()).noneMatch(content::contains);
             }
         }
+    }
+
+    @Test
+    void holdsOnlyTheSyntheticArticleOfTheHomePageWithoutRealNames() throws IOException {
+        try (var stream = Files.list(ARTICLES)) {
+            assertThat(stream.map(path -> path.getFileName().toString()).toList()).containsExactly("home.md");
+        }
+        String content = Files.readString(ARTICLES.resolve("home.md"));
+
+        // the front matter of a file-based article (ADR-054) and a synthetic text
+        assertThat(content).startsWith("---\n").contains("\nid: ").contains("\ntitle: ").contains("Synthetic");
+        assertThat(FORBIDDEN).noneMatch(content.toLowerCase(Locale.ROOT)::contains);
     }
 
     private static int count(final String text, final String regex) {

@@ -5,7 +5,7 @@
 !{var t = view.frame().t();}
 @template.dcis.layout.page(frame = view.frame(), title = t.text("debrief.list.title"), content = @`
     <%-- No create button: a debrief is written from its briefing (briefing detail page). --%>
-    <div class="dcis-page-header d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <div class="dcis-page-header d-flex flex-wrap align-items-center gap-3 mb-4">
         <h1 class="h4 mb-0"><i class="bi bi-journal-check me-2" aria-hidden="true"></i>${t.text("debrief.list.heading")}</h1>
     </div>
     @if(view.mayIncludeDeleted())

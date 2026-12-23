@@ -20,6 +20,7 @@ import org.springframework.security.oauth2.client.registration.ClientRegistratio
 import org.springframework.security.oauth2.client.registration.InMemoryClientRegistrationRepository;
 import org.springframework.security.oauth2.core.AuthorizationGrantType;
 import org.springframework.security.oauth2.core.user.OAuth2UserAuthority;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
@@ -31,6 +32,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oidcLogin;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.startsWith;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -56,8 +61,27 @@ class DcisSsoSecurityIT {
 
     @Test
     void anonymousUsersAreRedirectedToTheLoginForEverythingThatChangesData() throws Exception {
-        mvc.perform(get("/operative/new")).andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/oauth2/authorization/sso"));
+        // the home page names the reason and offers the login; the requested page is saved for the return
+        MockHttpSession session = new MockHttpSession();
+        mvc.perform(get("/operative/new").session(session)).andExpect(status().isSeeOther())
+                .andExpect(redirectedUrl("/?notice=login-required"));
+        assertThat(session.getAttribute("SPRING_SECURITY_SAVED_REQUEST")).isNotNull();
+        mvc.perform(get("/").queryParam("notice", "login-required").session(session))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("href=\"/oauth2/authorization/sso\"")));
+        // the login itself still starts at the identity provider
+        mvc.perform(get("/oauth2/authorization/sso").session(session)).andExpect(status().is3xxRedirection())
+                .andExpect(header().string("Location", startsWith("https://sso.example.invalid/auth")));
+    }
+
+    @Test
+    void fragmentsAndResourcesAreNotSavedForTheReturnAfterTheLogin() throws Exception {
+        MockHttpSession session = new MockHttpSession();
+        mvc.perform(get("/operative/new").header("HX-Request", "true").session(session))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().string("HX-Redirect", "/?notice=login-required"));
+        mvc.perform(get("/css/missing.css").session(session)).andExpect(status().isUnauthorized());
+        assertThat(session.getAttribute("SPRING_SECURITY_SAVED_REQUEST")).isNull();
     }
 
     @Test

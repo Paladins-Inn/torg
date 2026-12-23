@@ -4,11 +4,13 @@
 
 !{var t = view.frame().t();}
 @template.dcis.layout.page(frame = view.frame(), title = t.text("nto.list.title"), content = @`
-    <div class="dcis-page-header d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <div class="dcis-page-header d-flex flex-wrap align-items-center gap-3 mb-4">
         <h1 class="h4 mb-0"><i class="bi bi-envelope-paper me-2" aria-hidden="true"></i>${t.text("nto.list.title")}</h1>
-        @if(view.canCreate())
-            <a class="btn btn-primary" href="${view.newUrl()}"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>${t.text("nto.action.new")}</a>
-        @endif
+        <div class="dcis-page-actions ms-auto d-flex flex-wrap gap-2">
+            @if(view.canCreate())
+                <a class="btn btn-primary" href="${view.newUrl()}"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>${t.text("nto.action.new")}</a>
+            @endif
+        </div>
     </div>
 
     <form method="get" action="${view.listUrl()}" class="dcis-filter row g-2 align-items-end mb-4"

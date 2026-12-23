@@ -11,7 +11,9 @@ import java.util.List;
 /**
  * DCIS rule for the data of a briefing.
  *
- * <p>Mission, faction, and date are mandatory. The location has 1 to {@value #LOCATION_MAX_LENGTH} characters. The
+ * <p>Mission, faction, and date are mandatory. The location has 1 to {@value #LOCATION_MAX_LENGTH} characters. A
+ * briefing seeks {@value #MAX_OPERATIVES_MIN} to {@value #MAX_OPERATIVES_MAX} operatives and reserves 0 to that number
+ * of places. The
  * commander is optional: a briefing without commander belongs to the organisation; the use case makes the caller the
  * commander of a new briefing. Whether the mission exists and whether the faction is one of the factions of the
  * mission is checked by the use case. Validated in the use case per constitution §I.</p>
@@ -22,6 +24,10 @@ import java.util.List;
 public class BriefingPolicy {
     /** Maximum length of the location. */
     public static final int LOCATION_MAX_LENGTH = 200;
+    /** The least number of operatives a briefing seeks. */
+    public static final int MAX_OPERATIVES_MIN = 1;
+    /** The greatest number of operatives a briefing seeks. */
+    public static final int MAX_OPERATIVES_MAX = 99;
 
     /**
      * @param briefing the briefing to check.
@@ -43,6 +49,12 @@ public class BriefingPolicy {
             result.add(Violation.of("location", Violation.REQUIRED));
         } else if (location.length() > LOCATION_MAX_LENGTH) {
             result.add(Violation.of("location", Violation.LENGTH, 1, LOCATION_MAX_LENGTH));
+        }
+        int maxOperatives = briefing.getMaxOperatives();
+        if (maxOperatives < MAX_OPERATIVES_MIN || maxOperatives > MAX_OPERATIVES_MAX) {
+            result.add(Violation.of("maxOperatives", Violation.RANGE, MAX_OPERATIVES_MIN, MAX_OPERATIVES_MAX));
+        } else if (briefing.getReservedPlaces() < 0 || briefing.getReservedPlaces() > maxOperatives) {
+            result.add(Violation.of("reservedPlaces", Violation.RANGE, 0, maxOperatives));
         }
         return List.copyOf(result);
     }

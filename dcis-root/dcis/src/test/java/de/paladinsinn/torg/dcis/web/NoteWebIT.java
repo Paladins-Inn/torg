@@ -151,9 +151,9 @@ class NoteWebIT {
                 .name("Op-" + handler).build(), users.get(handler).caller("PLAYER"));
         String id = create(name, OTHER);
 
-        mvc.perform(get(LIST + "/" + id).with(login(handler, "PLAYER"))).andExpect(status().isNotFound());
+        mvc.perform(get(LIST + "/" + id).with(login(handler, "PLAYER"))).andExpect(Notices.notFound());
         mvc.perform(get(LIST + "/" + id + "/reports").with(login(handler, "PLAYER")))
-                .andExpect(status().isNotFound());
+                .andExpect(Notices.notFound());
 
         mvc.perform(post(LIST + "/" + id + "/factions").with(login("notes-orga", "ORGA")).with(csrf())
                         .param("factions", HOME))
@@ -172,8 +172,7 @@ class NoteWebIT {
                 .andExpect(status().isForbidden());
         mvc.perform(get(LIST).with(login("nobody" + handler, "PLAYER"))).andExpect(status().isForbidden());
         mvc.perform(get(LIST + "/" + UUID.randomUUID()).with(login("notes-orga", "ORGA")))
-                .andExpect(status().isNotFound())
-                .andExpect(content().string(containsString("href=\"/notes-to-operatives\"")));
+                .andExpect(Notices.notFound());
     }
 
     @Test
@@ -217,7 +216,7 @@ class NoteWebIT {
         mvc.perform(get(url).queryParam("includeDeleted", "true").with(login("notes-orga", "ORGA")))
                 .andExpect(content().string(containsString(name)));
         mvc.perform(get(url).queryParam("includeDeleted", "true").with(login(handler, "PLAYER")))
-                .andExpect(status().isNotFound());
+                .andExpect(Notices.notFound());
 
         mvc.perform(post("/reports/" + reportId + "/restore").with(login(commander, "COMMANDER")).with(csrf()))
                 .andExpect(status().isSeeOther());

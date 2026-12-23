@@ -17,6 +17,8 @@ package de.paladinsinn.torg.dcis.web.model;
  * @param commanderUrl the page of the commander; {@code null} if the commander is hidden.
  * @param factionLabel the localised faction of the briefing.
  * @param deleted      whether the briefing is deleted.
+ * @param openPlaces   the open places of the briefing; {@code null} if the tile does not know them, like the tile of
+ *                     an activity of an operative.
  */
 public record BriefingTileView(
         String url,
@@ -26,7 +28,8 @@ public record BriefingTileView(
         String commander,
         String commanderUrl,
         String factionLabel,
-        boolean deleted
+        boolean deleted,
+        Integer openPlaces
 ) {
     /**
      * @param activity a briefing as activity of an operative or a commander.
@@ -34,6 +37,6 @@ public record BriefingTileView(
      */
     public static BriefingTileView of(final ActivityView activity) {
         return new BriefingTileView(activity.url(), activity.name(), activity.date(), activity.location(), null, null,
-                activity.factionLabel(), activity.deleted());
+                activity.factionLabel(), activity.deleted(), null);
     }
 }

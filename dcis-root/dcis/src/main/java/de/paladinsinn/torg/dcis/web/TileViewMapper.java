@@ -94,7 +94,8 @@ public class TileViewMapper {
                 BriefingViewMapper.commanderLabel(t, commander, briefing.getCommanderName()),
                 commander == null ? null : frame.commanderUrl(commander),
                 t.label("faction", briefing.getFaction()),
-                briefing.isDeleted());
+                briefing.isDeleted(),
+                briefing.openPlaces());
     }
 
     /**

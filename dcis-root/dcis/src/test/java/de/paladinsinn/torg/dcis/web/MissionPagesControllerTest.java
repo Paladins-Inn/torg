@@ -26,6 +26,9 @@ import de.paladinsinn.torg.dcis.security.OperativeCallerFactory;
 import de.paladinsinn.torg.dcis.support.TestLocalizer;
 import de.paladinsinn.torg.dcis.support.ViolationMessages;
 import de.paladinsinn.torg.dcis.web.model.BriefingTileView;
+import de.paladinsinn.torg.dcis.web.model.CalendarSectionView;
+import de.paladinsinn.torg.dcis.web.model.CalendarView;
+import de.paladinsinn.torg.dcis.web.model.MissionBriefingsView;
 import de.paladinsinn.torg.dcis.web.model.Frame;
 import de.paladinsinn.torg.dcis.web.model.Link;
 import de.paladinsinn.torg.dcis.web.model.MissionDetailView;
@@ -43,8 +46,15 @@ import org.springframework.security.core.Authentication;
 import org.springframework.ui.ConcurrentModel;
 import org.springframework.web.servlet.View;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.Period;
+import java.time.YearMonth;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.util.Map;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
@@ -81,9 +91,10 @@ class MissionPagesControllerTest {
     private final BriefingViewMapper mapper = mock(BriefingViewMapper.class);
     private final TileViewMapper tiles = mock(TileViewMapper.class);
     private final FormDates dates = mock(FormDates.class);
+    private final Clock clock = Clock.fixed(Instant.parse("2026-12-21T10:00:00Z"), ZoneOffset.UTC);
     private final MissionPagesController controller = new MissionPagesController(missions, command, briefings,
             callers, selection, views, mapper, tiles, dates, TestLocalizer.create(),
-            new ImageFields(mock(ImageCommand.class), TestLocalizer.create()));
+            new ImageFields(mock(ImageCommand.class), TestLocalizer.create()), new CalendarMonths(dates, clock));
     private final Authentication auth = mock(Authentication.class);
     private final MockHttpServletRequest request = new MockHttpServletRequest();
     private final MockHttpServletResponse response = new MockHttpServletResponse();
@@ -181,8 +192,8 @@ class MissionPagesControllerTest {
                 .thenReturn(new Page<>(List.of(early), 0, 50, 1));
         when(briefings.search("b", BriefingFilter.ofMission(ID), related, caller))
                 .thenReturn(new Page<>(List.of(late), 0, 50, 1));
-        BriefingTileView earlyTile = new BriefingTileView("u1", "n", "2026-01-01", "l", null, null, "a", false);
-        BriefingTileView lateTile = new BriefingTileView("u2", "n", "2026-02-01", "l", null, null, "b", false);
+        BriefingTileView earlyTile = new BriefingTileView("u1", "n", "2026-01-01", "l", null, null, "a", false, 2);
+        BriefingTileView lateTile = new BriefingTileView("u2", "n", "2026-02-01", "l", null, null, "b", false, 2);
         when(tiles.briefing(frame, early, "Operation Test")).thenReturn(earlyTile);
         when(tiles.briefing(frame, late, "Operation Test")).thenReturn(lateTile);
         UUID own = UUID.randomUUID();
@@ -488,6 +499,72 @@ class MissionPagesControllerTest {
         assertThat(response.getStatus()).isEqualTo(422);
         verify(mapper).missionDetail(frame, mission, caller, List.of(), List.of(), List.of(),
                 List.of(ViolationMessages.message(violation, TestLocalizer.create())));
+    }
+
+    // ---- the Briefings tab ----
+
+    @Test
+    void theBriefingsTabListsTheBriefingsOfAllFactionsLatestFirst() {
+        OperativeCaller caller = as("PLAYER");
+        Mission mission = mission("a", "b");
+        Briefing early = Briefing.builder().id(UUID.randomUUID()).build();
+        Briefing late = Briefing.builder().id(UUID.randomUUID()).build();
+        PageRequest related = new PageRequest(0, 50);
+        when(missions.findByIdForRequest(ID, null, false, caller)).thenReturn(Optional.of(mission));
+        when(briefings.search("a", BriefingFilter.ofMission(ID), related, caller))
+                .thenReturn(new Page<>(List.of(early), 0, 50, 1));
+        when(briefings.search("b", BriefingFilter.ofMission(ID), related, caller))
+                .thenReturn(new Page<>(List.of(late), 0, 50, 1));
+        BriefingTileView earlyTile = new BriefingTileView("u1", "n", "2026-01-01", "l", null, null, "a", false, 2);
+        BriefingTileView lateTile = new BriefingTileView("u2", "n", "2026-02-01", "l", null, null, "b", false, 2);
+        when(tiles.briefing(frame, early, "Operation Test")).thenReturn(earlyTile);
+        when(tiles.briefing(frame, late, "Operation Test")).thenReturn(lateTile);
+        MissionBriefingsView list = mock(MissionBriefingsView.class);
+        when(mapper.missionBriefings(frame, ID, List.of(lateTile, earlyTile))).thenReturn(list);
+
+        String view = controller.briefings(ID, null, "list", "2026-03", auth, request, model);
+
+        assertThat(view).isEqualTo("dcis/fragments/missionBriefings");
+        assertThat(model.getAttribute("view")).isSameAs(list);
+        controller.briefings(ID, null, null, null, auth, request, new ConcurrentModel());
+        verify(mapper, org.mockito.Mockito.times(2)).missionBriefings(frame, ID, List.of(lateTile, earlyTile));
+    }
+
+    @Test
+    void theBriefingsTabShowsTheCalendarOfTheMonthOfAllFactions() {
+        OperativeCaller caller = as("PLAYER");
+        Mission mission = mission("a", "b");
+        Briefing first = Briefing.builder().id(UUID.randomUUID()).build();
+        Briefing second = Briefing.builder().id(UUID.randomUUID()).build();
+        when(dates.zone()).thenReturn(ZoneId.of("UTC"));
+        when(missions.findByIdForRequest(ID, "a", false, caller)).thenReturn(Optional.of(mission));
+        BriefingFilter march = new BriefingFilter(ID, null, OffsetDateTime.parse("2026-03-01T00:00:00Z"),
+                OffsetDateTime.parse("2026-04-01T00:00:00Z"), false);
+        when(briefings.search("a", march, new PageRequest(0, 200), caller))
+                .thenReturn(new Page<>(List.of(first), 0, 200, 1));
+        when(briefings.search("b", march, new PageRequest(0, 200), caller))
+                .thenReturn(new Page<>(List.of(second), 0, 200, 1));
+        CalendarView calendar = mock(CalendarView.class);
+        CalendarSectionView section = mock(CalendarSectionView.class);
+        String url = "/ctx/missions/" + ID + "/briefings?view=calendar";
+        when(mapper.calendar(frame, YearMonth.of(2026, 3), LocalDate.of(2026, 12, 21), List.of(first, second),
+                Map.of(ID, "Operation Test"), url)).thenReturn(calendar);
+        when(mapper.missionCalendar(frame, ID, calendar)).thenReturn(section);
+
+        String view = controller.briefings(ID, "a", "calendar", "2026-03", auth, request, model);
+
+        assertThat(view).isEqualTo("dcis/fragments/calendarResults");
+        assertThat(model.getAttribute("view")).isSameAs(section);
+    }
+
+    @Test
+    void theBriefingsTabOfAnUnknownMissionIsNotFound() {
+        OperativeCaller caller = as("PLAYER");
+        when(missions.findByIdForRequest(ID, null, false, caller)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> controller.briefings(ID, null, "calendar", null, auth, request, model))
+                .isInstanceOf(MissionNotFoundException.class);
+        verifyNoInteractions(briefings);
     }
 
     private static ParticipantTile tile(final UUID id) {

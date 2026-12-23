@@ -20,7 +20,7 @@
        (ADR-047, ADR-048). -->
   <version>2.1.1-SNAPSHOT</version>
   <name>dcis-data-test</name>
-  <description>Synthetic test data of DCIS and the test master changelog (ADR-047). Test scope only; it contains no code.</description>
+  <description>Synthetic test data of DCIS, the test master changelog, and the synthetic article of the home page (ADR-047, ADR-054). Test scope only; it contains no code.</description>
 
   <properties>
     <!-- Version of the schema that this test data is written for; release-please updates it with each release of

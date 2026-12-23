@@ -65,7 +65,8 @@ class DcisMigrationIT {
                             "2026-12-21-003-expand", "2026-12-21-004-expand", "2026-12-21-005-expand",
                             "2026-12-21-006-expand", "2026-12-21-007-contract", "2026-12-21-010-expand",
                             "2026-12-21-011-expand", "2026-12-21-012-migrate", "2026-12-21-013-contract",
-                            "2026-12-22-001-expand", "2026-12-22-002-expand", "dcis-data-version");
+                            "2026-12-22-001-expand", "2026-12-22-002-expand", "2026-12-23-001-expand",
+                            "dcis-data-version");
             assertThat(strings(connection, "SELECT table_name FROM information_schema.tables"
                     + " WHERE table_schema = 'dcis' AND table_name LIKE 'dcis_%' ORDER BY table_name"))
                     .containsExactly("dcis_briefing", "dcis_briefing_participant", "dcis_debrief", "dcis_faction",
@@ -151,7 +152,7 @@ class DcisMigrationIT {
                     "outstanding_success_criteria", "image_url");
             assertThat(columns(connection, "dcis_briefing")).containsExactly(
                     "id", "version", "created", "modified", "deleted", "mission_id", "faction_slug",
-                    "session_date", "location", "commander_profile_id");
+                    "session_date", "location", "commander_profile_id", "max_operatives", "reserved_places");
             assertThat(columns(connection, "dcis_briefing_participant"))
                     .containsExactly("briefing_id", "operative_id", "status");
             assertThat(columns(connection, "dcis_debrief")).containsExactly(
@@ -195,8 +196,11 @@ class DcisMigrationIT {
                 statement.execute("INSERT INTO dcis_report_participant (report_id, operative_id) VALUES ('" + report
                         + "', '" + operative + "')");
             }
-            // defaults: unpublished missions, tentative registrations
+            // defaults: unpublished missions, tentative registrations, briefings for five operatives without reserved
+            // places
             assertThat(strings(connection, "SELECT published::text FROM dcis_mission")).containsExactly("false");
+            assertThat(strings(connection, "SELECT max_operatives || '/' || reserved_places FROM dcis_briefing"))
+                    .containsExactly("5/0");
             assertThat(strings(connection, "SELECT status FROM dcis_briefing_participant"))
                     .containsExactly("TENTATIVE");
             assertThat(strings(connection, "SELECT status FROM dcis_report_participant")).containsExactly("TENTATIVE");

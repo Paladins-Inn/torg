@@ -10,12 +10,17 @@ Operatives and factions use the same pattern.
 |===
 | Class | Responsibility
 
+| HomePagesController
+| `/`: the public home page (see xref:05_building_block_view/level3/dcis/web-home.adoc[]).
+
 | MissionPagesController
 | `/missions`: list, detail, create, edit, delete, restore, and assignment of factions. Published missions are public.
+The tab *Briefings* of the detail page loads `GET /missions/<id>/briefings?view=list|calendar&month=<yyyy-MM>`.
 
 | BriefingPagesController
-| `/briefings`: list, calendar, detail with team, create, edit, delete, restore, and the registration actions
-`register`, `confirm`, `decline`, and `unregister`.
+| `/briefings`: list, calendar, detail with team and places, create, edit, delete, restore, the registration actions
+`register`, `confirm`, `decline`, and `unregister`, and `POST /briefings/<id>/add`, which adds an operative that an
+editor picked.
 
 | DebriefPagesController
 | `/debriefs` and `/briefings/<id>/debrief/new`: list, detail, create, edit, delete, and restore.
@@ -23,7 +28,8 @@ Operatives and factions use the same pattern.
 | ActivityPagesController
 | The tab *Briefings* of an operative (`/operative/<id>/briefings`) and the tabs *Missions* and *Reports* of a user
 profile (`/user-profile/<profile id>/briefings` and `/user-profile/<profile id>/reports`). Each tab loads its fragment
-when the user clicks it for the first time.
+when the user clicks it for the first time. The tabs *Personnel file* and *Missions* also load the calendar with
+`?view=calendar&month=<yyyy-MM>`.
 
 | HandlerPagesController
 | The operatives of the Handler tab of a user profile (`/user-profile/<profile id>/operatives`), in the selected
@@ -39,7 +45,8 @@ not make on a visible profile answers 403.
 | The History fragments of missions, briefings, and debriefs (ADR-053).
 
 | BriefingPagesExceptionHandler
-| 404, 403, and 409 pages of the controllers above.
+| 403 and 409 pages of the controllers above. An unknown or invisible object leads to the home page with the notice
+`not-found` ({adr-043}).
 |===
 
 Controllers only map HTTP to the driving ports (`MissionQuery`, `BriefingCommand`, and the others); the use cases
@@ -90,9 +97,32 @@ shows one object of a faction or a page below it (`/operative/<id>`, `/missions/
 old faction, so the switch leads to the list of its type instead. Lists, the calendar, the create forms, user profiles,
 articles, and faction pages stay.
 
+=== Navigation
+
+The sidebar lists, in this order, *Notes to Operatives* (signed in), *Missions*, *Briefings* (signed in), *Operatives*,
+*Factions*, and *User Profiles*. The logo leads to the home page. *Debriefs* and *Reports* have no sidebar entry; the
+user reaches them from the briefing, the personnel file, and the tabs of the user profile. The sidebar has no create
+entries: the create buttons sit in the title bar of the lists. All buttons of a title bar are right-aligned in the
+container `dcis-page-actions`.
+
+=== List and Calendar Switch
+
+Wherever briefings are listed, a switch in the title bar leads between the list and the calendar: the page `/briefings`
+and `/briefings/calendar`, the tab *Briefings* of a mission, the tab *Missions* of a commander, the personnel file of an
+operative (briefings only in the calendar), and the home page. The fragment `viewToggle` renders the switch. Inside a
+tab, HTMX swaps the shown view in place ({adr-021}); without JavaScript, the switch is a plain link. The calendar shows
+one month and has month buttons, which are no pager. The ranged methods of `ActivityQuery` feed the calendars.
+
+=== Places and the Picker
+
+The briefing form has the fields *Operatives sought* and *Reserved places*. The detail page and the tile show the open
+places. Editors (the commander and the managers) see a picker below the team: it lists the operatives that
+`BriefingQuery.addableOperatives` returns, and *Add operative* posts to `POST /briefings/<id>/add`. The briefing page
+shows a note when the briefing is full.
+
 === Create Buttons
 
-Every list page shows a create button (icon and text, right-aligned in the page header) if the signed-in user may
+Every list page shows a create button (icon and text, right-aligned in the title bar) if the signed-in user may
 create the object: operatives (every signed-in user), missions, notes to operatives, and factions (`ORGA`, `ADMIN`),
 and briefings and reports (commanders). The debrief list has none, because a debrief belongs to its briefing, and the
 user profile list has none, because the first login creates the profile.

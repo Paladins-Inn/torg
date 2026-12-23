@@ -29,6 +29,8 @@ public enum HistoryAction {
     DECLINED,
     /** The registration of an operative was removed: {@code Unregistered operative <id>}. */
     UNREGISTERED,
+    /** The commander added an operative personally, with a confirmed registration: {@code Added operative <id>}. */
+    ADDED,
     /** The debrief of an operative of a report was written: {@code Debriefed operative <id>}. */
     DEBRIEFED;
 

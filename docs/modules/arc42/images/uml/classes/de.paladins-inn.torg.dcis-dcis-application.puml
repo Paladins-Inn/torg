@@ -30,7 +30,9 @@ interface ActivityQuery {
 	{method}  {abstract} +activitiesOfCommander ( faction : String , commander : UUID , request : PageRequest , caller : OperativeCaller ) : Page
 	{method}  {abstract} +activitiesOfCommander ( faction : String , commander : UUID , includeDeleted : boolean , request : PageRequest , caller : OperativeCaller ) : Page
 	{method}  {abstract} +activitiesOfOperative ( operative : UUID , requestedFaction : String , includeDeleted : boolean , request : PageRequest , caller : OperativeCaller ) : Page
+	{method}  {abstract} +briefingsOfCommander ( faction : String , commander : UUID , from : OffsetDateTime , to : OffsetDateTime , caller : OperativeCaller ) : List
 	{method}  {abstract} +briefingsOfCommander ( faction : String , commander : UUID , includeDeleted : boolean , request : PageRequest , caller : OperativeCaller ) : Page
+	{method}  {abstract} +briefingsOfOperative ( operative : UUID , requestedFaction : String , from : OffsetDateTime , to : OffsetDateTime , caller : OperativeCaller ) : List
 	{method}  {abstract} +commanderName ( commander : UUID , caller : OperativeCaller ) : Optional
 	{method}  {abstract} +reportsOfCommander ( faction : String , commander : UUID , includeDeleted : boolean , request : PageRequest , caller : OperativeCaller ) : Page
 }
@@ -38,12 +40,16 @@ interface ActivityQuery {
 
 class ActivityService {
 	{field} {static} ~CHUNK : int
+	{field} {static} -EARLIEST_FIRST : Comparator
 	{field} {static} -LATEST_FIRST : Comparator
 	{field} {static} -log : Logger
 	{method} +activitiesOfCommander ( faction : String , commander : UUID , request : PageRequest , caller : OperativeCaller ) : Page
 	{method} +activitiesOfCommander ( faction : String , commander : UUID , includeDeleted : boolean , request : PageRequest , caller : OperativeCaller ) : Page
 	{method} +activitiesOfOperative ( operative : UUID , requestedFaction : String , includeDeleted : boolean , request : PageRequest , caller : OperativeCaller ) : Page
+	{method} +briefingsOfCommander ( faction : String , commander : UUID , from : OffsetDateTime , to : OffsetDateTime , caller : OperativeCaller ) : List
 	{method} +briefingsOfCommander ( faction : String , commander : UUID , includeDeleted : boolean , request : PageRequest , caller : OperativeCaller ) : Page
+	{method} +briefingsOfOperative ( operative : UUID , requestedFaction : String , from : OffsetDateTime , to : OffsetDateTime , caller : OperativeCaller ) : List
+	{method} -commandedBriefings ( faction : String , filter : BriefingFilter , caller : OperativeCaller ) : List
 	{method} -commandedBriefings ( faction : String , commander : UUID , includeDeleted : boolean , caller : OperativeCaller ) : List
 	{method} -commandedReports ( faction : String , commander : UUID , includeDeleted : boolean , caller : OperativeCaller ) : List
 	{method} +commanderName ( commander : UUID , caller : OperativeCaller ) : Optional
@@ -81,6 +87,7 @@ class BlacklistEntry {
 
 
 interface BriefingCommand {
+	{method}  {abstract} +add ( requestedFaction : String , briefing : UUID , operative : UUID , caller : OperativeCaller ) : Briefing
 	{method}  {abstract} +confirm ( requestedFaction : String , briefing : UUID , operative : UUID , factionMismatchAcknowledged : boolean , caller : OperativeCaller ) : Briefing
 	{method}  {abstract} +create ( briefing : Briefing , historyEntry : String , caller : OperativeCaller ) : Briefing
 	{method}  {abstract} +decline ( requestedFaction : String , briefing : UUID , operative : UUID , caller : OperativeCaller ) : Briefing
@@ -97,6 +104,7 @@ class BriefingFilter {
 	{field} -from : OffsetDateTime
 	{field} -includeDeleted : boolean
 	{field} -mission : UUID
+	{field} -openPlacesOnly : boolean
 	{field} -to : OffsetDateTime
 	{method}  {static} +all () : BriefingFilter
 	{method}  {static} +between ( from : OffsetDateTime , to : OffsetDateTime ) : BriefingFilter
@@ -108,8 +116,10 @@ class BriefingFilter {
 	{method} +mission () : UUID
 	{method}  {static} +ofCommander ( commander : UUID ) : BriefingFilter
 	{method}  {static} +ofMission ( mission : UUID ) : BriefingFilter
+	{method} +openPlacesOnly () : boolean
 	{method} +to () : OffsetDateTime
 	{method} +toString () : String
+	{method}  {static} +withOpenPlacesFrom ( from : OffsetDateTime ) : BriefingFilter
 }
 
 
@@ -124,10 +134,12 @@ interface BriefingPersistencePort {
 	{method}  {abstract} +findByParticipant ( operative : UUID , includeDeleted : boolean , viewer : UUID , request : PageRequest ) : Page
 	{method}  {abstract} +save ( briefing : Briefing , entry : HistoryEntry ) : Briefing
 	{method}  {abstract} +search ( faction : String , filter : BriefingFilter , viewer : UUID , request : PageRequest ) : Page
+	{method}  {abstract} +searchOfPublishedMissions ( faction : String , filter : BriefingFilter , request : PageRequest ) : Page
 }
 
 
 interface BriefingQuery {
+	{method}  {abstract} +addableOperatives ( briefing : UUID , requestedFaction : String , caller : OperativeCaller ) : List
 	{method}  {abstract} +briefingsOfOperative ( operative : UUID , requestedFaction : String , includeDeleted : boolean , request : PageRequest , caller : OperativeCaller ) : Page
 	{method}  {abstract} +commandersOfMission ( mission : UUID , faction : String , caller : OperativeCaller ) : List
 	{method}  {abstract} +findByIdForRequest ( id : UUID , requestedFaction : String , includeDeleted : boolean , caller : OperativeCaller ) : Optional
@@ -144,6 +156,8 @@ class BriefingService {
 	{field} -clock : Clock
 	{field} {static} -log : Logger
 	{field} -policy : BriefingPolicy
+	{method} +add ( requestedFaction : String , briefing : UUID , operative : UUID , caller : OperativeCaller ) : Briefing
+	{method} +addableOperatives ( briefing : UUID , requestedFaction : String , caller : OperativeCaller ) : List
 	{method}  {static} -authorizeEdit ( briefing : Briefing , caller : OperativeCaller ) : void
 	{method} -briefingsOfMission ( mission : UUID , faction : String , caller : OperativeCaller ) : List
 	{method} +briefingsOfOperative ( operative : UUID , requestedFaction : String , includeDeleted : boolean , request : PageRequest , caller : OperativeCaller ) : Page
@@ -173,6 +187,7 @@ class BriefingService {
 	{method} +register ( requestedFaction : String , briefing : UUID , operative : UUID , caller : OperativeCaller ) : Briefing
 	{method} -requireActive ( requestedFaction : String , id : UUID ) : Briefing
 	{method} -requireKnown ( faction : String ) : void
+	{method}  {static} -requireOpenPlace ( briefing : Briefing ) : void
 	{method} -requireOperative ( operative : UUID ) : Operative
 	{method}  {static} ~requireOwnCommander ( commander : UUID , caller : OperativeCaller ) : void
 	{method}  {static} -requireParticipant ( briefing : Briefing , operative : UUID ) : OperativeParticipant
@@ -190,6 +205,23 @@ class BriefingService {
 }
 
 
+class BriefingTeaser {
+	{field} -date : OffsetDateTime
+	{field} -id : UUID
+	{field} -location : String
+	{field} -missionName : String
+	{field} -openPlaces : int
+	{method} +date () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +location () : String
+	{method} +missionName () : String
+	{method} +openPlaces () : int
+	{method} +toString () : String
+}
+
+
 class BriefingVisibility {
 	{field} {static} +COMMANDER_ROLE : String
 	{method}  {static} +canConfirm ( briefing : Briefing , crossFaction : boolean , caller : OperativeCaller ) : boolean
@@ -199,6 +231,22 @@ class BriefingVisibility {
 	{method}  {static} +canReadDebrief ( briefing : Briefing , handlesOperator : boolean , caller : OperativeCaller ) : boolean
 	{method}  {static} +canRegister ( briefing : Briefing , operative : Operative , caller : OperativeCaller ) : boolean
 	{method}  {static} +canSeeCommander ( briefing : Briefing , handlesParticipant : boolean , caller : OperativeCaller ) : boolean
+}
+
+
+interface BulletinBoardQuery {
+	{method}  {abstract} +activeNotes ( faction : String , at : OffsetDateTime ) : List
+	{method}  {abstract} +openBriefings ( faction : String , from : OffsetDateTime , request : PageRequest , caller : OperativeCaller ) : Page
+}
+
+
+class BulletinBoardService {
+	{field} -clock : Clock
+	{field} {static} -log : Logger
+	{method} +activeNotes ( faction : String , at : OffsetDateTime ) : List
+	{method} +openBriefings ( faction : String , from : OffsetDateTime , request : PageRequest , caller : OperativeCaller ) : Page
+	{method} -requireKnown ( faction : String ) : void
+	{method}  {static} -teaser ( note : NoteToOperatives ) : NoteTeaser
 }
 
 
@@ -364,6 +412,7 @@ class FactionSlugTakenException {
 
 
 enum HistoryAction {
+	{field} +ADDED
 	{field} +CONFIRMED
 	{field} +CREATED
 	{field} +DEBRIEFED
@@ -635,6 +684,23 @@ class MissionVisibility {
 	{method}  {static} +canCreate ( caller : OperativeCaller ) : boolean
 	{method}  {static} +canManage ( caller : OperativeCaller ) : boolean
 	{method}  {static} +canRead ( mission : Mission , caller : OperativeCaller ) : boolean
+}
+
+
+class NoteTeaser {
+	{field} -end : OffsetDateTime
+	{field} -id : UUID
+	{field} -imageUrl : String
+	{field} -name : String
+	{field} -start : OffsetDateTime
+	{method} +end () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : UUID
+	{method} +imageUrl () : String
+	{method} +name () : String
+	{method} +start () : OffsetDateTime
+	{method} +toString () : String
 }
 
 
@@ -1349,6 +1415,11 @@ BriefingService *--  MissionPersistencePort : missions
 BriefingService *--  OperativePersistencePort : operatives
 BriefingService ..|>  BriefingCommand
 BriefingService ..|>  BriefingQuery
+BulletinBoardService *--  BriefingPersistencePort : briefings
+BulletinBoardService *--  CatalogReferencePort : catalog
+BulletinBoardService *--  MissionPersistencePort : missions
+BulletinBoardService *--  NoteToOperativesPersistencePort : notes
+BulletinBoardService ..|>  BulletinBoardQuery
 DebriefService *--  BriefingPersistencePort : briefings
 DebriefService *--  CatalogReferencePort : catalog
 DebriefService *--  DebriefPersistencePort : persistence

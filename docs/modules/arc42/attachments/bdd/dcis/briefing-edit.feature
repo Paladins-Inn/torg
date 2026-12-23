@@ -242,3 +242,16 @@ Feature: Editing a briefing
     And the user commands the briefing
     When the user changes the date of the briefing to a date at which its mission has ended
     Then the user receives a validation error that the mission has ended and the briefing remains unchanged
+
+  Scenario: Changing the places of a briefing
+    Given a user is logged in
+    And the user is the commander of the briefing or is an orga, judge, or admin
+    When the user changes the number of operatives sought and the number of reserved places to valid values
+    Then the changes are saved
+    And the open places are the operatives sought, minus the reserved places, minus the confirmed participants
+
+  Scenario: Changing the places of a briefing to invalid values
+    Given a user is logged in
+    And the user is the commander of the briefing or is an orga, judge, or admin
+    When the user saves 0 or more than 99 operatives sought, or more reserved places than operatives sought
+    Then the user receives a validation error at the invalid field and the briefing remains unchanged

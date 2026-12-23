@@ -6,20 +6,22 @@
 !{var csrf = view.frame().csrf();}
 !{var heading = view.create() ? t.text("factions.form.new.heading") : t.text("factions.form.edit.heading");}
 @template.dcis.layout.page(frame = view.frame(), title = heading, content = @`
-    <div class="d-flex flex-wrap align-items-center gap-3 mb-4">
+    <div class="dcis-page-header d-flex flex-wrap align-items-center gap-3 mb-4">
         <h1 class="h4 mb-0">
             <i class="bi ${view.create() ? "bi-plus-lg" : "bi-pencil"} me-2" aria-hidden="true"></i>${heading}
         </h1>
-        @if(view.historyUrl() != null)
-            <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal"
-                    data-bs-target="#dcis-history-modal" hx-get="${view.historyUrl()}"
-                    hx-target="#dcis-history-modal-body" hx-swap="innerHTML">
-                <i class="bi bi-clock me-1" aria-hidden="true"></i>${t.text("history.heading")}
-            </button>
-        @endif
         @if(!view.create())
             <span class="dcis-id"><span class="text-muted">${t.text("factions.id")}</span> <code>${view.id()}</code></span>
         @endif
+        <div class="dcis-page-actions ms-auto d-flex flex-wrap gap-2">
+            @if(view.historyUrl() != null)
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal"
+                        data-bs-target="#dcis-history-modal" hx-get="${view.historyUrl()}"
+                        hx-target="#dcis-history-modal-body" hx-swap="innerHTML">
+                    <i class="bi bi-clock me-1" aria-hidden="true"></i>${t.text("history.heading")}
+                </button>
+            @endif
+        </div>
     </div>
 
     @if(!view.errors().isEmpty())

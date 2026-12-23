@@ -14,6 +14,8 @@ import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.in.UserProfileNotFoundException;
 import de.paladinsinn.torg.dcis.security.OperativeCallerFactory;
 import de.paladinsinn.torg.dcis.web.model.ActivityListView;
+import de.paladinsinn.torg.dcis.web.model.CalendarSectionView;
+import de.paladinsinn.torg.dcis.web.model.CalendarView;
 import de.paladinsinn.torg.dcis.web.model.Frame;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -21,6 +23,13 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.security.core.Authentication;
 import org.springframework.ui.ConcurrentModel;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.time.YearMonth;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -29,6 +38,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -46,8 +56,10 @@ class ActivityPagesControllerTest {
     private final FactionSelection selection = mock(FactionSelection.class);
     private final DcisViewMapper views = mock(DcisViewMapper.class);
     private final BriefingViewMapper mapper = mock(BriefingViewMapper.class);
+    private final FormDates dates = mock(FormDates.class);
+    private final Clock clock = Clock.fixed(Instant.parse("2026-12-21T10:00:00Z"), ZoneOffset.UTC);
     private final ActivityPagesController controller = new ActivityPagesController(activities, callers, selection,
-            views, mapper);
+            views, mapper, new CalendarMonths(dates, clock));
     private final Authentication auth = mock(Authentication.class);
     private final MockHttpServletRequest request = new MockHttpServletRequest();
     private final ConcurrentModel model = new ConcurrentModel();
@@ -62,6 +74,7 @@ class ActivityPagesControllerTest {
         when(callers.from(auth)).thenReturn(caller);
         when(selection.current(request)).thenReturn("f");
         when(views.frame(any(), any(), any())).thenReturn(frame);
+        when(dates.zone()).thenReturn(ZoneId.of("UTC"));
     }
 
     @Test
@@ -82,7 +95,7 @@ class ActivityPagesControllerTest {
                 .thenReturn(found);
         when(activities.commanderName(BOB, caller)).thenReturn(Optional.of("Bob Builder"));
         when(mapper.activities(frame, "/ctx/user-profile/" + BOB + "/briefings", "dcis-commander-briefings", found,
-                false, true)).thenReturn(list);
+                false, true, true)).thenReturn(list);
 
         String view = controller.ofCommanderBriefings(BOB, false, 1, auth, request, model);
 
@@ -130,6 +143,58 @@ class ActivityPagesControllerTest {
         assertThatThrownBy(() -> controller.ofCommanderBriefings(BOB, false, 1, auth, request, model))
                 .isInstanceOf(UserProfileNotFoundException.class);
         assertThatThrownBy(() -> controller.ofCommanderReports(BOB, false, 1, auth, request, model))
+                .isInstanceOf(UserProfileNotFoundException.class);
+        assertThat(model.getAttribute("view")).isNull();
+    }
+
+    @Test
+    void theBriefingsTabOfAnOperativeShowsTheCalendarOfTheMonth() {
+        List<Activity> month = List.of();
+        when(activities.briefingsOfOperative(ID, "f", OffsetDateTime.parse("2026-03-01T00:00:00Z"),
+                OffsetDateTime.parse("2026-04-01T00:00:00Z"), caller)).thenReturn(month);
+        CalendarView calendar = mock(CalendarView.class);
+        CalendarSectionView section = mock(CalendarSectionView.class);
+        String url = "/ctx/operative/" + ID + "/briefings";
+        when(mapper.activityCalendar(frame, YearMonth.of(2026, 3), LocalDate.of(2026, 12, 21), month,
+                url + "?view=calendar")).thenReturn(calendar);
+        when(mapper.calendarSection("dcis-activities", url, calendar)).thenReturn(section);
+
+        String view = controller.ofOperativeCalendar(ID, "f", "2026-03", auth, request, model);
+
+        assertThat(view).isEqualTo("dcis/fragments/calendarResults");
+        assertThat(model.getAttribute("view")).isSameAs(section);
+    }
+
+    @Test
+    void theMissionsTabOfACommanderShowsTheCalendarOfTheCurrentMonthForAMissingMonth() {
+        List<Activity> month = List.of();
+        when(activities.briefingsOfCommander("f", BOB, OffsetDateTime.parse("2026-12-01T00:00:00Z"),
+                OffsetDateTime.parse("2027-01-01T00:00:00Z"), caller)).thenReturn(month);
+        when(activities.commanderName(BOB, caller)).thenReturn(Optional.of("Bob Builder"));
+        CalendarView calendar = mock(CalendarView.class);
+        CalendarSectionView section = mock(CalendarSectionView.class);
+        String url = "/ctx/user-profile/" + BOB + "/briefings";
+        when(mapper.activityCalendar(frame, YearMonth.of(2026, 12), LocalDate.of(2026, 12, 21), month,
+                url + "?view=calendar")).thenReturn(calendar);
+        when(mapper.calendarSection("dcis-commander-briefings", url, calendar)).thenReturn(section);
+
+        String view = controller.ofCommanderCalendar(BOB, null, auth, request, model);
+
+        assertThat(view).isEqualTo("dcis/fragments/calendarResults");
+        assertThat(model.getAttribute("view")).isSameAs(section);
+    }
+
+    @Test
+    void theCalendarOfAnUnknownOrHiddenCommanderIsNotFound() {
+        when(activities.briefingsOfCommander(eq("f"), eq(BOB), any(), any(), eq(caller))).thenReturn(List.of());
+        when(activities.commanderName(BOB, caller)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> controller.ofCommanderCalendar(BOB, "2026-03", auth, request, model))
+                .isInstanceOf(UserProfileNotFoundException.class);
+
+        when(activities.briefingsOfCommander(eq("f"), eq(BOB), any(), any(), eq(caller)))
+                .thenThrow(new OperativeAccessDeniedException("alice", null));
+        assertThatThrownBy(() -> controller.ofCommanderCalendar(BOB, "2026-03", auth, request, model))
                 .isInstanceOf(UserProfileNotFoundException.class);
         assertThat(model.getAttribute("view")).isNull();
     }

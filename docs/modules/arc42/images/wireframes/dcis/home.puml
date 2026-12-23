@@ -1,0 +1,45 @@
+' Copyright (c) 2026 Roland T. Lichti
+' SPDX-License-Identifier: AGPL-3.0-or-later
+' Wireframe: DCIS - Home Page (anonymous)
+'
+' Source of truth for the implementation:
+'   dcis-root/dcis/src/main/jte/dcis/pages/home.jte  (briefings: dcis/fragments/homeBriefings.jte)
+'   dcis-root/dcis/src/main/jte/dcis/layout/{page,sidebar,footer}.jte
+'
+' State shown: desktop (Bootstrap >= lg, sidebar always visible), anonymous visitor, with the notification
+' login-required (from a redirect to /?notice=login-required). The notification is absent on a plain visit.
+' Icons: PlantUML uses OpenIconic (<&name>); the real page uses Bootstrap Icons (bi-*).
+@startsalt
+title DCIS - Home Page (desktop, anonymous)
+{+
+{
+!include arc42:image$wireframes/dcis/fragments/sidebar-anonymous.iuml
+} | {
+  {+
+    <&info> You need to log in to open this page. | [Log in] | [<&x>]
+  }
+  {
+    <b><size:14><&home> Bulletin Board</size></b>
+  }
+  {+
+    Article "home" (omitted when the article is missing)
+  }
+  <i>Log in to read the notes and the briefings and to register your operatives.
+  .
+  {
+    <b><size:12><&envelope-closed> Active Notes to Operatives</size></b>
+    {+
+      Note teaser | Note teaser
+    }
+  }
+  .
+  {
+    <b><size:12><&bullhorn> Briefings with Open Places</size></b> | . | . | [<&list> List] | [<&calendar> Calendar]
+    {+
+      Briefing teaser (date, mission, open places; location only when signed in)
+    }
+  }
+  !include arc42:image$wireframes/dcis/fragments/footer.iuml
+}
+}
+@endsalt

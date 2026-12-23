@@ -83,6 +83,7 @@ final class ServiceFixtures {
             Map.entry("history.default.confirmed", "Confirmed operative {1}"),
             Map.entry("history.default.declined", "Declined operative {1}"),
             Map.entry("history.default.unregistered", "Unregistered operative {1}"),
+            Map.entry("history.default.added", "Added operative {1}"),
             Map.entry("history.default.debriefed", "Debriefed operative {1}"));
 
     static final HistoryTextPort TEXTS = (key, arguments) -> MessageFormat.format(BUNDLE.get(key), arguments);

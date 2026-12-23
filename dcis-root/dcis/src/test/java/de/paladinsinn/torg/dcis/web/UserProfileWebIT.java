@@ -152,13 +152,12 @@ class UserProfileWebIT {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("id=\"dcis-history\"")));
         // A profile the viewer may not see answers like an unknown one, and so does every part of it.
-        mvc.perform(get(LIST + "/" + hidden.getId())).andExpect(status().isNotFound())
-                .andExpect(content().string(containsString("href=\"/user-profile\"")))
+        mvc.perform(get(LIST + "/" + hidden.getId())).andExpect(Notices.notFound())
                 .andExpect(content().string(not(containsString(hidden.getName()))));
-        mvc.perform(get(LIST + "/" + hidden.getId() + "/history")).andExpect(status().isNotFound());
+        mvc.perform(get(LIST + "/" + hidden.getId() + "/history")).andExpect(Notices.notFound());
         mvc.perform(get(LIST + "/" + hidden.getId() + "/operatives").with(as(name("stranger"))))
-                .andExpect(status().isNotFound());
-        mvc.perform(get(LIST + "/" + UUID.randomUUID())).andExpect(status().isNotFound());
+                .andExpect(Notices.notFound());
+        mvc.perform(get(LIST + "/" + UUID.randomUUID())).andExpect(Notices.notFound());
     }
 
     @Test
@@ -181,7 +180,7 @@ class UserProfileWebIT {
                 .andExpect(content().string(containsString(
                         "action=\"/user-profile/" + profile.getId() + "/own-roles\"")))
                 .andExpect(content().string(not(containsString("/roles/reload"))));
-        mvc.perform(get(LIST + "/me").with(as(name("nobody")))).andExpect(status().isNotFound());
+        mvc.perform(get(LIST + "/me").with(as(name("nobody")))).andExpect(Notices.notFound());
         mvc.perform(get(LIST + "/me")).andExpect(status().is3xxRedirection());
     }
 
@@ -205,7 +204,7 @@ class UserProfileWebIT {
                 .andExpect(content().string(containsString("/edit")));
         // ORGA does not manage profiles: a private profile is hidden from it like an unknown one.
         mvc.perform(get(LIST + "/" + profile.getId()).with(as(name("orga"), "ORGA")))
-                .andExpect(status().isNotFound());
+                .andExpect(Notices.notFound());
     }
 
     @Test
@@ -270,7 +269,7 @@ class UserProfileWebIT {
 
         mvc.perform(post(url + "/delete").with(as(owner)).with(csrf()))
                 .andExpect(status().isSeeOther()).andExpect(redirectedUrl(url));
-        mvc.perform(get(url)).andExpect(status().isNotFound());
+        mvc.perform(get(url)).andExpect(Notices.notFound());
         mvc.perform(get(url).with(as(owner)))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString(url + "/restore")));
@@ -313,7 +312,7 @@ class UserProfileWebIT {
                 .andExpect(status().isServiceUnavailable());
         // ORGA may not see the private target, so the reload answers like an unknown profile.
         mvc.perform(post(LIST + "/" + target.getId() + "/roles/reload").with(as(name("orga"), "ORGA")).with(csrf()))
-                .andExpect(status().isNotFound());
+                .andExpect(Notices.notFound());
         assertThat(query.findOwn(caller(target.getUserName())).orElseThrow().getRoles())
                 .containsExactly(UserRole.HANDLER);
     }

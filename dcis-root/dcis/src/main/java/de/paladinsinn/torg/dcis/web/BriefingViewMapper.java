@@ -32,6 +32,7 @@ import de.paladinsinn.torg.dcis.web.model.BriefingFormInput;
 import de.paladinsinn.torg.dcis.web.model.BriefingFormView;
 import de.paladinsinn.torg.dcis.web.model.BriefingListView;
 import de.paladinsinn.torg.dcis.web.model.BriefingTileView;
+import de.paladinsinn.torg.dcis.web.model.CalendarSectionView;
 import de.paladinsinn.torg.dcis.web.model.CalendarView;
 import de.paladinsinn.torg.dcis.web.model.DebriefDetailView;
 import de.paladinsinn.torg.dcis.web.model.DebriefFormInput;
@@ -39,6 +40,7 @@ import de.paladinsinn.torg.dcis.web.model.DebriefFormView;
 import de.paladinsinn.torg.dcis.web.model.DebriefListView;
 import de.paladinsinn.torg.dcis.web.model.Frame;
 import de.paladinsinn.torg.dcis.web.model.Link;
+import de.paladinsinn.torg.dcis.web.model.MissionBriefingsView;
 import de.paladinsinn.torg.dcis.web.model.MissionDetailView;
 import de.paladinsinn.torg.dcis.web.model.MissionFormInput;
 import de.paladinsinn.torg.dcis.web.model.MissionFormView;
@@ -80,6 +82,12 @@ public class BriefingViewMapper {
     /** Entries per list page. */
     public static final int PAGE_SIZE = 12;
     private static final int DAYS_PER_WEEK = 7;
+    /** The HTML id of the briefings and reports in the Briefings tab of an operative. */
+    static final String OPERATIVE_ACTIVITIES = "dcis-activities";
+    /** The query that asks an embedded list of briefings for its calendar. */
+    public static final String CALENDAR_VIEW = "?view=calendar";
+    /** The HTML id of the briefings in the Briefings tab of a mission. */
+    static final String MISSION_BRIEFINGS = "dcis-mission-briefings";
 
     private static final String CHOOSE = "";
 
@@ -214,8 +222,40 @@ public class BriefingViewMapper {
                 factionNames(mission.getFactions()), mission.isDeleted(),
                 MissionVisibility.canManage(caller), assign,
                 BriefingVisibility.canCreate(caller) && !mission.isDeleted() && !mission.getFactions().isEmpty(),
-                !caller.isAnonymous(), briefings, operatives, commanders, assignable, errors,
-                PortraitUrls.resolve(mission.getImageUrl(), frame.ctx()));
+                !caller.isAnonymous(), missionBriefings(frame, mission.getId(), briefings), operatives, commanders,
+                assignable, errors, PortraitUrls.resolve(mission.getImageUrl(), frame.ctx()));
+    }
+
+    /**
+     * @param frame   the layout data.
+     * @param mission the id of the mission.
+     * @param tiles   the briefings of the mission, the latest first.
+     * @return the list of the briefings in the Briefings tab of the mission, with the switch to the calendar.
+     */
+    public MissionBriefingsView missionBriefings(final Frame frame, final UUID mission,
+                                                 final List<BriefingTileView> tiles) {
+        String url = missionBriefingsUrl(frame, mission);
+        return new MissionBriefingsView(MISSION_BRIEFINGS, t, url, url + CALENDAR_VIEW, tiles);
+    }
+
+    /**
+     * @param frame    the layout data.
+     * @param mission  the id of the mission.
+     * @param calendar the calendar of the briefings of the mission in one month.
+     * @return the calendar in the Briefings tab of the mission, with the switch to the list.
+     */
+    public CalendarSectionView missionCalendar(final Frame frame, final UUID mission, final CalendarView calendar) {
+        String url = missionBriefingsUrl(frame, mission);
+        return new CalendarSectionView(MISSION_BRIEFINGS, url, url + CALENDAR_VIEW, calendar);
+    }
+
+    /**
+     * @param frame   the layout data.
+     * @param mission the id of the mission.
+     * @return the URL of the briefings of the mission in its Briefings tab.
+     */
+    public static String missionBriefingsUrl(final Frame frame, final UUID mission) {
+        return frame.missionUrl(mission) + "/briefings";
     }
 
     /**
@@ -298,6 +338,7 @@ public class BriefingViewMapper {
      * @param missionName the name of the mission; {@code null} if the reader may not see it.
      * @param team        the participants.
      * @param mine        the operatives of the reader, active ones only.
+     * @param addable     the operatives the reader may add to the briefing; empty for readers who may not.
      * @param debrief     the debrief the reader may see.
      * @param caller      the reader.
      * @param errors      the localised errors of the last action.
@@ -305,6 +346,7 @@ public class BriefingViewMapper {
      */
     public BriefingDetailView briefingDetail(final Frame frame, final Briefing briefing, final String missionName,
                                              final List<ParticipantTile> team, final List<Operative> mine,
+                                             final List<Operative> addable,
                                              final Optional<Debrief> debrief, final OperativeCaller caller,
                                              final List<String> errors) {
         boolean editor = BriefingVisibility.canEdit(briefing, caller);
@@ -333,9 +375,13 @@ public class BriefingViewMapper {
                 missionName == null ? t.text("briefing.mission.unknown") : missionName,
                 missionName == null ? null : frame.missionUrl(briefing.getMission()),
                 factionLabel(briefing.getFaction()), t.date(briefing.getDate()), briefing.getLocation(),
+                briefing.getMaxOperatives(), briefing.getReservedPlaces(), briefing.openPlaces(), briefing.isFull(),
                 commanderLabel(t, commander, briefing.getCommanderName()),
                 commander == null ? null : frame.commanderUrl(commander),
                 briefing.isDeleted(), editor, members, options,
+                !active ? List.<Option>of() : addable.stream()
+                        .map(operative -> new Option(operative.getId().toString(), operative.getName(), false))
+                        .toList(),
                 debrief.map(found -> new BriefingDetailView.DebriefSummary(frame.debriefUrl(found.getId()),
                         successLabel(found.getSuccess()), found.isDeleted())).orElse(null),
                 active && editor && debrief.isEmpty(), false, errors);
@@ -355,12 +401,13 @@ public class BriefingViewMapper {
         ProfileName commander = registration.commander();
         return new BriefingDetailView(frame, registration.id().toString(), registration.name(), null,
                 factionLabel(registration.faction()), t.date(registration.date()), registration.location(),
+                null, null, null, false,
                 commander == null ? null : commanderLabel(t, commander.id(), commander.name()),
                 commander == null ? null : frame.commanderUrl(commander.id()),
                 false, false, List.of(),
                 myOperatives.stream().map(operative -> new Option(operative.getId().toString(), operative.getName(),
                         false)).toList(),
-                null, false, true, errors);
+                List.of(), null, false, true, errors);
     }
 
     /**
@@ -382,17 +429,20 @@ public class BriefingViewMapper {
                 create ? null : briefing.getId().toString(), values.version(), missions,
                 missionName == null ? t.text("briefing.mission.unknown") : missionName,
                 factionOptions(values.faction() == null ? Set.of() : Set.of(values.faction())),
-                values.date(), values.location(),
+                values.date(), values.location(), values.maxOperatives(), values.reservedPlaces(),
                 input != null ? input.historyEntry() : defaultHistory(HistoryOwnerType.BRIEFING, create),
                 create ? null : base + "/history", errors);
     }
 
     private BriefingFormInput stored(final Briefing briefing, final String defaultFaction) {
         if (briefing == null) {
-            return new BriefingFormInput(null, defaultFaction, null, null, null, null);
+            return new BriefingFormInput(null, defaultFaction, null, null,
+                    String.valueOf(Briefing.DEFAULT_MAX_OPERATIVES), "0", null, null);
         }
         return new BriefingFormInput(briefing.getMission().toString(), briefing.getFaction(),
-                dates.format(briefing.getDate()), briefing.getLocation(), null, briefing.getVersion());
+                dates.format(briefing.getDate()), briefing.getLocation(),
+                String.valueOf(briefing.getMaxOperatives()), String.valueOf(briefing.getReservedPlaces()), null,
+                briefing.getVersion());
     }
 
     /**
@@ -401,38 +451,98 @@ public class BriefingViewMapper {
      * @param today        today.
      * @param briefings    the briefings of the month.
      * @param missionNames the names of the missions by id.
-     * @return the calendar of the month, Monday first.
+     * @return the calendar of the briefing pages, Monday first.
      */
     public CalendarView calendar(final Frame frame, final YearMonth month, final LocalDate today,
                                  final List<Briefing> briefings, final Map<UUID, String> missionNames) {
+        return calendar(frame, month, today, briefings, missionNames, frame.url(Frame.BRIEFINGS + "/calendar"));
+    }
+
+    /**
+     * @param frame        the layout data.
+     * @param month        the shown month.
+     * @param today        today.
+     * @param briefings    the briefings of the month.
+     * @param missionNames the names of the missions by id.
+     * @param url          the URL of the calendar without the month; it may carry a query.
+     * @return the calendar of the briefings, Monday first.
+     */
+    public CalendarView calendar(final Frame frame, final YearMonth month, final LocalDate today,
+                                 final List<Briefing> briefings, final Map<UUID, String> missionNames,
+                                 final String url) {
+        return calendar(frame, month, today, briefings.stream()
+                .map(briefing -> new CalendarView.Entry(briefing.getDate(), entryLabel(
+                        missionNames.get(briefing.getMission()), briefing.isDeleted()),
+                        frame.briefingUrl(briefing.getId())))
+                .toList(), url);
+    }
+
+    /**
+     * @param frame      the layout data.
+     * @param month      the shown month.
+     * @param today      today.
+     * @param activities the briefings of the month, as activities of an operative or a commander.
+     * @param url        the URL of the calendar without the month; it may carry a query.
+     * @return the calendar of the briefings, Monday first.
+     */
+    public CalendarView activityCalendar(final Frame frame, final YearMonth month, final LocalDate today,
+                                         final List<Activity> activities, final String url) {
+        return calendar(frame, month, today, activities.stream()
+                .map(activity -> new CalendarView.Entry(activity.date(),
+                        entryLabel(activity.name(), activity.deleted() != null), frame.briefingUrl(activity.id())))
+                .toList(), url);
+    }
+
+    /**
+     * The calendar of a month with any entries, for example briefings: the whole weeks of the month, Monday first.
+     * Every entry is shown on its day in the time zone of the UI; entries of other months are left out.
+     *
+     * @param frame   the layout data.
+     * @param month   the shown month.
+     * @param today   today.
+     * @param entries the entries; their order does not matter.
+     * @param url     the URL of the calendar without the month; it may carry a query. The links to the previous,
+     *                the next, and the current month add the parameter {@code month}.
+     * @return the calendar of the month.
+     */
+    public CalendarView calendar(final Frame frame, final YearMonth month, final LocalDate today,
+                                 final List<CalendarView.Entry> entries, final String url) {
         ZoneId zone = dates.zone();
         Map<LocalDate, List<Link>> byDay = new LinkedHashMap<>();
-        briefings.stream().sorted(Comparator.comparing(Briefing::getDate)).forEach(briefing ->
-                byDay.computeIfAbsent(briefing.getDate().atZoneSameInstant(zone).toLocalDate(),
-                        day -> new ArrayList<>()).add(new Link(frame.briefingUrl(briefing.getId()),
-                        missionNames.getOrDefault(briefing.getMission(), t.text("briefing.mission.unknown"))
-                                + (briefing.isDeleted() ? " (" + t.text("activity.deleted") + ")" : ""))));
+        entries.stream().sorted(Comparator.comparing(CalendarView.Entry::date)).forEach(entry ->
+                byDay.computeIfAbsent(entry.date().atZoneSameInstant(zone).toLocalDate(), day -> new ArrayList<>())
+                        .add(new Link(entry.url(), entry.label())));
         LocalDate first = month.atDay(1);
         LocalDate day = first.minusDays(first.getDayOfWeek().getValue() - 1L);
         List<CalendarView.Week> weeks = new ArrayList<>();
         while (!day.isAfter(month.atEndOfMonth())) {
             List<CalendarView.Day> days = new ArrayList<>();
             for (int i = 0; i < DAYS_PER_WEEK; i++) {
-                days.add(new CalendarView.Day(day.getDayOfMonth(), !YearMonth.from(day).equals(month),
-                        day.equals(today), byDay.getOrDefault(day, List.of())));
+                boolean other = !YearMonth.from(day).equals(month);
+                days.add(new CalendarView.Day(day.getDayOfMonth(), other, day.equals(today),
+                        other ? List.of() : byDay.getOrDefault(day, List.of())));
                 day = day.plusDays(1);
             }
             weeks.add(new CalendarView.Week(days));
         }
-        String base = frame.url(Frame.BRIEFINGS + "/calendar");
         List<String> weekdays = new ArrayList<>();
         for (DayOfWeek weekday : DayOfWeek.values()) {
             weekdays.add(weekday.getDisplayName(TextStyle.SHORT, t.locale()));
         }
         return new CalendarView(frame,
                 month.getMonth().getDisplayName(TextStyle.FULL_STANDALONE, t.locale()) + " " + month.getYear(),
-                base + "?month=" + month.minusMonths(1), base + "?month=" + month.plusMonths(1),
-                base + "?month=" + YearMonth.from(today), weekdays, weeks);
+                monthUrl(url, month.minusMonths(1)), monthUrl(url, month.plusMonths(1)),
+                monthUrl(url, YearMonth.from(today)), weekdays, weeks);
+    }
+
+    /** The label of a briefing in a calendar: the name of its mission, marked if the briefing is deleted. */
+    private String entryLabel(final String missionName, final boolean deleted) {
+        return (missionName == null ? t.text("briefing.mission.unknown") : missionName)
+                + (deleted ? " (" + t.text("activity.deleted") + ")" : "");
+    }
+
+    private static String monthUrl(final String url, final YearMonth month) {
+        return UriComponentsBuilder.fromUriString(url).replaceQueryParam("month", month).build().toUriString();
     }
 
     // ---- debriefs ----
@@ -546,7 +656,7 @@ public class BriefingViewMapper {
      */
     public ActivityListView activities(final Frame frame, final String url, final Page<Activity> page,
                                        final boolean deleted, final boolean mayIncludeDeleted) {
-        return activities(frame, url, "dcis-activities", page, deleted, mayIncludeDeleted);
+        return activities(frame, url, OPERATIVE_ACTIVITIES, page, deleted, mayIncludeDeleted, true);
     }
 
     /**
@@ -561,9 +671,35 @@ public class BriefingViewMapper {
     public ActivityListView activities(final Frame frame, final String url, final String id,
                                        final Page<Activity> page, final boolean deleted,
                                        final boolean mayIncludeDeleted) {
+        return activities(frame, url, id, page, deleted, mayIncludeDeleted, false);
+    }
+
+    /**
+     * @param frame             the layout data.
+     * @param url               the URL of the list, target of the paging.
+     * @param id                the HTML id of the list, unique on a page with several lists.
+     * @param page              the found activities (zero based page).
+     * @param deleted           whether deleted activities are listed.
+     * @param mayIncludeDeleted whether the reader may list and restore deleted activities.
+     * @param calendar          whether the list offers the switch to the calendar of its briefings.
+     * @return the list of tiles of briefings and reports.
+     */
+    public ActivityListView activities(final Frame frame, final String url, final String id,
+                                       final Page<Activity> page, final boolean deleted,
+                                       final boolean mayIncludeDeleted, final boolean calendar) {
         return new ActivityListView(url, id, t, page.content().stream().map(entry -> tiles.activity(frame, entry)).toList(),
                 deleted, mayIncludeDeleted, frame.csrf(),
-                paging(page, number -> pageUrl(url, deleted, Map.of(), number)));
+                paging(page, number -> pageUrl(url, deleted, Map.of(), number)), calendar ? url + CALENDAR_VIEW : null);
+    }
+
+    /**
+     * @param id       the HTML id of the list, the same as of its list view.
+     * @param url      the URL of the list view.
+     * @param calendar the calendar of the briefings in one month.
+     * @return the calendar of an embedded list of briefings, with the switch to the list.
+     */
+    public CalendarSectionView calendarSection(final String id, final String url, final CalendarView calendar) {
+        return new CalendarSectionView(id, url, url + CALENDAR_VIEW, calendar);
     }
 
     /**

@@ -13,7 +13,6 @@ import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.security.OperativeCallerFactory;
 import de.paladinsinn.torg.dcis.support.TestLocalizer;
 import de.paladinsinn.torg.dcis.web.model.ArticleView;
-import de.paladinsinn.torg.dcis.web.model.ErrorView;
 import de.paladinsinn.torg.dcis.web.model.Brand;
 import de.paladinsinn.torg.dcis.web.model.Frame;
 import jakarta.servlet.http.HttpServletRequest;
@@ -93,15 +92,14 @@ class ArticlePagesControllerTest {
     }
 
     @Test
-    void anUnknownArticleAnswersNotFound() {
+    void anUnknownArticleLeadsToTheHomePageWithANotification() {
         when(articles.viewBySlug("missing", Locale.ENGLISH)).thenReturn(Optional.empty());
-        ErrorView error = new ErrorView(frame, "error.article-not-found.title", "error.article-not-found.text", "/");
-        when(views.error(frame, "error.article-not-found.title", "error.article-not-found.text")).thenReturn(error);
 
         String page = controller.article("missing", Locale.ENGLISH, null, request, response, model);
 
-        assertThat(page).isEqualTo("dcis/pages/error");
-        assertThat(response.getStatus()).isEqualTo(404);
-        assertThat(model.getAttribute("view")).isSameAs(error);
+        assertThat(page).isNull();
+        assertThat(response.getStatus()).isEqualTo(303);
+        assertThat(response.getHeader("Location")).isEqualTo("/?notice=not-found");
+        assertThat(model.getAttribute("view")).isNull();
     }
 }

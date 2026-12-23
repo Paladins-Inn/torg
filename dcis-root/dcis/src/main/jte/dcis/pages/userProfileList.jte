@@ -6,13 +6,15 @@
 !{var t = view.frame().t();}
 @template.dcis.layout.page(frame = view.frame(), title = t.text("userProfiles.list.heading"), content = @`
     <%-- No create button: a user profile is created at the first login (ADR-056). --%>
-    <div class="dcis-page-header d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <div class="dcis-page-header d-flex flex-wrap align-items-center gap-3 mb-4">
         <h1 class="h4 mb-0"><i class="bi bi-person-vcard me-2" aria-hidden="true"></i>${t.text("userProfiles.list.heading")}</h1>
-        <div class="btn-group btn-group-sm" role="group" aria-label="${t.text("userProfiles.view.label")}">
-            <a class="btn btn-outline-secondary ${view.tiles() ? "" : "active"}" href="${view.listUrl()}"
-               aria-current="${view.tiles() ? "false" : "page"}"><i class="bi bi-list me-1" aria-hidden="true"></i>${t.text("userProfiles.view.list")}</a>
-            <a class="btn btn-outline-secondary ${view.tiles() ? "active" : ""}" href="${view.tilesUrl()}"
-               aria-current="${view.tiles() ? "page" : "false"}"><i class="bi bi-grid me-1" aria-hidden="true"></i>${t.text("userProfiles.view.tiles")}</a>
+        <div class="dcis-page-actions ms-auto d-flex flex-wrap gap-2">
+            <div class="btn-group btn-group-sm" role="group" aria-label="${t.text("userProfiles.view.label")}">
+                <a class="btn btn-outline-secondary ${view.tiles() ? "" : "active"}" href="${view.listUrl()}"
+                   aria-current="${view.tiles() ? "false" : "page"}"><i class="bi bi-list me-1" aria-hidden="true"></i>${t.text("userProfiles.view.list")}</a>
+                <a class="btn btn-outline-secondary ${view.tiles() ? "active" : ""}" href="${view.tilesUrl()}"
+                   aria-current="${view.tiles() ? "page" : "false"}"><i class="bi bi-grid me-1" aria-hidden="true"></i>${t.text("userProfiles.view.tiles")}</a>
+            </div>
         </div>
     </div>
 

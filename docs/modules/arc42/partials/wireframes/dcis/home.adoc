@@ -1,0 +1,19 @@
+.Wireframe of the home page in the {dcis} module.
+[plantuml, home-wireframe]
+----
+include::image$wireframes/dcis/home.puml[]
+----
+
+Public page::
+* The page is public. It shows the article `home`, the active notes to operatives, and the briefings with open places of
+  the selected faction as teasers.
+* The location of a briefing appears only for signed-in visitors. The links of the teasers lead to pages that need a
+  login.
+* The bulletin board has no REST endpoint.
+
+Notification::
+* The notification appears after a redirect with `?notice=login-required` or `?notice=not-found`. It names the reason
+  and, for `login-required`, offers **Log in**.
+
+Presentation::
+* **List** and **Calendar** switch the briefings between the list and the calendar of the current month.

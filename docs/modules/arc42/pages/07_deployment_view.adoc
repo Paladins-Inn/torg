@@ -301,6 +301,11 @@ After it, the following applies to every system `<system>`, today `codex` and `d
   `/data/articles/`. Every pod of `torg-codex` mounts one data image as a read-only image volume and reads the assets
   and the articles directly from it ({adr-046}, {adr-045}). A volume mount hides the content of the container image
   at that path and does not merge, so a pod with the open image has no gated assets and no protected articles.
+* For DCIS, the data image `dcis-data-closed` ships the protected articles, such as `home`, below `/data/articles/`.
+  The DCIS pod mounts the data image as a read-only image volume at `/data` and sets
+  `DCIS_ARTICLES_LOCATION=file:/data/articles/`, which fills the property `torg.articles.location`
+  ({adr-054}, {adr-047}). The DCIS shows the home page without the article `home` if the directory or the article is
+  missing.
 * Each system has a PostgreSQL schema of its own: `codex` for the Torg Codex and `dcis` for DCIS. The job sets
   `LIQUIBASE_DEFAULT_SCHEMA` to this schema, so the tables of the system and the Liquibase tables
   `DATABASECHANGELOG` and `DATABASECHANGELOGLOCK` go there. Nothing goes to `public`.

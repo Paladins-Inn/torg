@@ -28,6 +28,8 @@ import de.paladinsinn.torg.dcis.support.Factions;
 import de.paladinsinn.torg.dcis.support.TestLocalizer;
 import de.paladinsinn.torg.dcis.web.model.ActivityListView;
 import de.paladinsinn.torg.dcis.web.model.ActivityView;
+import de.paladinsinn.torg.dcis.web.model.CalendarSectionView;
+import de.paladinsinn.torg.dcis.web.model.MissionBriefingsView;
 import de.paladinsinn.torg.dcis.web.model.Brand;
 import de.paladinsinn.torg.dcis.web.model.BriefingDetailView;
 import de.paladinsinn.torg.dcis.web.model.BriefingFormInput;
@@ -413,7 +415,7 @@ class BriefingViewMapperTest {
         List<String> errors = List.of("error");
 
         BriefingDetailView view = mapper.briefingDetail(frame, briefing().build(), "Invented Mission", team,
-                List.of(), Optional.of(debrief), COMMANDER, errors);
+                List.of(), List.of(), Optional.of(debrief), COMMANDER, errors);
 
         assertThat(view.frame()).isSameAs(frame);
         assertThat(view.id()).isEqualTo(BRIEFING_ID.toString());
@@ -428,6 +430,11 @@ class BriefingViewMapperTest {
         assertThat(view.canEdit()).isTrue();
         assertThat(view.url()).isEqualTo("/ctx/briefings/" + BRIEFING_ID);
         assertThat(view.errors()).isSameAs(errors);
+        assertThat(view.maxOperatives()).isEqualTo(Briefing.DEFAULT_MAX_OPERATIVES);
+        assertThat(view.reservedPlaces()).isZero();
+        assertThat(view.openPlaces()).isEqualTo(Briefing.DEFAULT_MAX_OPERATIVES);
+        assertThat(view.full()).isFalse();
+        assertThat(view.addable()).isEmpty();
         assertThat(view.team().stream().map(member -> member.tile().name()).toList())
                 .containsExactly("Alpha", "Bravo", "Charlie");
         assertThat(view.team()).extracting(BriefingDetailView.TeamMember::operativeId,
@@ -443,13 +450,32 @@ class BriefingViewMapperTest {
     }
 
     @Test
+    void theBriefingDetailShowsThePlacesAndOffersTheAddableOperativesOfALiveBriefingOnly() {
+        Briefing full = briefing().maxOperatives(3).reservedPlaces(3).build();
+        List<Operative> addable = List.of(operative(ALPHA, "Alpha", false));
+
+        BriefingDetailView view = mapper.briefingDetail(frame, full, "M", List.of(), List.of(), addable,
+                Optional.empty(), COMMANDER, List.of());
+        BriefingDetailView deleted = mapper.briefingDetail(frame, full.toBuilder().deleted(START).build(), "M",
+                List.of(), List.of(), addable, Optional.empty(), COMMANDER, List.of());
+
+        assertThat(view.maxOperatives()).isEqualTo(3);
+        assertThat(view.reservedPlaces()).isEqualTo(3);
+        assertThat(view.openPlaces()).isZero();
+        assertThat(view.full()).isTrue();
+        assertThat(view.addable()).extracting(Option::value, Option::label)
+                .containsExactly(tuple(ALPHA.toString(), "Alpha"));
+        assertThat(deleted.addable()).isEmpty();
+    }
+
+    @Test
     void aManagerWhoIsNoCommanderCannotConfirmForeignOperatives() {
         List<ParticipantTile> team = List.of(
                 tile(ALPHA, "Alpha", ParticipationStatus.TENTATIVE, false),
                 tile(BRAVO, "Bravo", ParticipationStatus.TENTATIVE, true));
 
         BriefingDetailView view = mapper.briefingDetail(frame, briefing().build(), "Invented Mission", team,
-                List.of(), Optional.empty(), JUDGE, List.of());
+                List.of(), List.of(), Optional.empty(), JUDGE, List.of());
 
         assertThat(view.canEdit()).isTrue();
         assertThat(view.team()).extracting(BriefingDetailView.TeamMember::canConfirm).containsExactly(true, false);
@@ -467,7 +493,7 @@ class BriefingViewMapperTest {
                 operative(DELTA, "Delta", false), operative(ECHO, "Echo", true));
 
         BriefingDetailView view = mapper.briefingDetail(frame, briefing().build(), "Invented Mission", team, mine,
-                Optional.empty(), PLAYER, List.of());
+                List.of(), Optional.empty(), PLAYER, List.of());
 
         assertThat(view.canEdit()).isFalse();
         assertThat(view.canDebrief()).isFalse();
@@ -483,8 +509,8 @@ class BriefingViewMapperTest {
         List<ParticipantTile> team = List.of(tile(ALPHA, "Alpha", ParticipationStatus.TENTATIVE, false));
         Briefing noCommander = briefing().commander(null).build();
 
-        BriefingDetailView view = mapper.briefingDetail(frame, noCommander, null, team, List.of(), Optional.empty(),
-                ANONYMOUS, List.of());
+        BriefingDetailView view = mapper.briefingDetail(frame, noCommander, null, team, List.of(), List.of(),
+                Optional.empty(), ANONYMOUS, List.of());
 
         assertThat(view.missionName()).isEqualTo(t.text("briefing.mission.unknown"));
         assertThat(view.missionUrl()).isNull();
@@ -498,7 +524,7 @@ class BriefingViewMapperTest {
 
         // A commander whose name is unknown, for example of a deactivated profile, shows a dash (ADR-056).
         BriefingDetailView unnamed = mapper.briefingDetail(frame, briefing().commanderName(null).build(), "M",
-                List.of(), List.of(), Optional.empty(), ANONYMOUS, List.of());
+                List.of(), List.of(), List.of(), Optional.empty(), ANONYMOUS, List.of());
         assertThat(unnamed.commander()).isEqualTo(t.text("operative.none"));
         assertThat(unnamed.commanderUrl()).isEqualTo("/ctx/user-profile/" + CMD + "?tab=briefings");
     }
@@ -509,7 +535,8 @@ class BriefingViewMapperTest {
         Debrief deletedDebrief = Debrief.builder().id(DEBRIEF_ID).briefing(BRIEFING_ID).deleted(START).build();
 
         BriefingDetailView view = mapper.briefingDetail(frame, briefing().deleted(START).build(), "Invented Mission",
-                team, List.of(operative(DELTA, "Delta", false)), Optional.of(deletedDebrief), ORGA, List.of());
+                team, List.of(operative(DELTA, "Delta", false)), List.of(), Optional.of(deletedDebrief), ORGA,
+                List.of());
 
         assertThat(view.deleted()).isTrue();
         assertThat(view.canEdit()).isTrue();
@@ -522,7 +549,7 @@ class BriefingViewMapperTest {
         assertThat(view.canDebrief()).isFalse();
 
         BriefingDetailView noDebrief = mapper.briefingDetail(frame, briefing().deleted(START).build(), "M", team,
-                List.of(), Optional.empty(), ORGA, List.of());
+                List.of(), List.of(), Optional.empty(), ORGA, List.of());
         assertThat(noDebrief.canDebrief()).isFalse();
     }
 
@@ -546,6 +573,17 @@ class BriefingViewMapperTest {
         assertThat(view.historyEntry()).isEqualTo("BRIEFING/CREATED");
         assertThat(view.historyUrl()).isNull();
         assertThat(view.errors()).containsExactly("error");
+        assertThat(view.maxOperatives()).isEqualTo("5");
+        assertThat(view.reservedPlaces()).isEqualTo("0");
+    }
+
+    @Test
+    void theBriefingEditFormShowsTheStoredPlaces() {
+        BriefingFormView view = mapper.briefingForm(frame, briefing().maxOperatives(7).reservedPlaces(2).build(),
+                null, List.of(), "M", List.of());
+
+        assertThat(view.maxOperatives()).isEqualTo("7");
+        assertThat(view.reservedPlaces()).isEqualTo("2");
     }
 
     @Test
@@ -570,7 +608,7 @@ class BriefingViewMapperTest {
     @Test
     void theBriefingFormShowsSubmittedValuesAgain() {
         BriefingFormInput input = new BriefingFormInput(MISSION_ID.toString(), null, "2026-05-01T20:00", "Elsewhere",
-                "My entry", 9);
+                "5", "0", "My entry", 9);
 
         BriefingFormView view = mapper.briefingForm(frame, briefing().build(), input, List.of(), "M", List.of());
 
@@ -580,7 +618,7 @@ class BriefingViewMapperTest {
         assertThat(view.location()).isEqualTo("Elsewhere");
         assertThat(view.historyEntry()).isEqualTo("My entry");
 
-        BriefingFormInput withFaction = new BriefingFormInput(null, "invented-order", null, null, null, null);
+        BriefingFormInput withFaction = new BriefingFormInput(null, "invented-order", null, null, "5", "0", null, null);
         assertThat(mapper.briefingForm(frame, null, withFaction, List.of(), null, List.of()).factions())
                 .extracting(Option::selected).containsExactly(false, true);
     }
@@ -634,6 +672,78 @@ class BriefingViewMapperTest {
         assertThat(friday.entries()).extracting(Link::label).containsExactly(
                 t.text("briefing.mission.unknown") + " (" + t.text("activity.deleted") + ")");
         assertThat(view.weeks().get(1).days()).allSatisfy(day -> assertThat(day.entries()).isEmpty());
+    }
+
+    @Test
+    void aCalendarOfAnyEntriesKeepsTheQueryOfItsUrlAndLeavesOutOtherMonths() {
+        CalendarView.Entry inMonth = new CalendarView.Entry(START, "Invented entry", "/ctx/x/1");
+        // 28 February is shown in the first week of March, but belongs to another month
+        CalendarView.Entry before = new CalendarView.Entry(OffsetDateTime.of(2026, 2, 28, 12, 0, 0, 0,
+                ZoneOffset.UTC), "Earlier entry", "/ctx/x/2");
+
+        CalendarView view = mapper.calendar(frame, YearMonth.of(2026, 3), LocalDate.of(2026, 12, 21),
+                List.of(inMonth, before), "/ctx/missions/m/briefings?view=calendar");
+
+        assertThat(view.previousUrl()).isEqualTo("/ctx/missions/m/briefings?view=calendar&month=2026-02");
+        assertThat(view.nextUrl()).isEqualTo("/ctx/missions/m/briefings?view=calendar&month=2026-04");
+        assertThat(view.todayUrl()).isEqualTo("/ctx/missions/m/briefings?view=calendar&month=2026-12");
+        long entries = view.weeks().stream().flatMap(week -> week.days().stream())
+                .mapToLong(day -> day.entries().size()).sum();
+        assertThat(entries).isEqualTo(1);
+        assertThat(view.weeks().get(0).days().get(5).entries()).isEmpty();
+        assertThat(view.weeks().get(2).days().get(5).entries()).extracting(Link::url).containsExactly("/ctx/x/1");
+        assertThat(view.weeks()).allSatisfy(week -> assertThat(week.days()).noneMatch(CalendarView.Day::today));
+    }
+
+    @Test
+    void aCalendarOfBriefingsTakesTheUrlOfItsList() {
+        Briefing briefing = briefing().date(START).build();
+
+        CalendarView view = mapper.calendar(frame, YearMonth.of(2026, 3), LocalDate.of(2026, 3, 1),
+                List.of(briefing), Map.of(MISSION_ID, "Invented Mission"), "/ctx/missions/m/briefings?view=calendar");
+
+        assertThat(view.nextUrl()).isEqualTo("/ctx/missions/m/briefings?view=calendar&month=2026-04");
+        assertThat(view.weeks().get(2).days().get(5).entries()).extracting(Link::label)
+                .containsExactly("Invented Mission");
+    }
+
+    @Test
+    void theCalendarOfActivitiesLinksTheBriefingsAndMarksDeletedOnes() {
+        Activity active = new Activity(ActivityType.BRIEFING, BRIEFING_ID, "Invented Mission", "delphi-council",
+                START, null, null, false, null, null);
+        Activity deleted = new Activity(ActivityType.BRIEFING, ALPHA, null, "delphi-council",
+                START.plusDays(1), null, null, false, null, START);
+
+        CalendarView view = mapper.activityCalendar(frame, YearMonth.of(2026, 3), LocalDate.of(2026, 3, 1),
+                List.of(deleted, active), "/ctx/operative/o/briefings?view=calendar");
+
+        assertThat(view.previousUrl()).isEqualTo("/ctx/operative/o/briefings?view=calendar&month=2026-02");
+        assertThat(view.weeks().get(2).days().get(5).entries()).extracting(Link::url, Link::label)
+                .containsExactly(tuple("/ctx/briefings/" + BRIEFING_ID, "Invented Mission"));
+        assertThat(view.weeks().get(2).days().get(6).entries()).extracting(Link::url, Link::label)
+                .containsExactly(tuple("/ctx/briefings/" + ALPHA,
+                        t.text("briefing.mission.unknown") + " (" + t.text("activity.deleted") + ")"));
+    }
+
+    @Test
+    void theBriefingsOfAMissionSwitchBetweenListAndCalendarInTheirOwnElement() {
+        UUID id = MISSION_ID;
+        CalendarView calendar = mapper.calendar(frame, YearMonth.of(2026, 3), LocalDate.of(2026, 3, 1),
+                List.<CalendarView.Entry>of(), "/ctx/missions/" + id + "/briefings?view=calendar");
+
+        MissionBriefingsView list = mapper.missionBriefings(frame, id, List.of());
+        CalendarSectionView section = mapper.missionCalendar(frame, id, calendar);
+
+        assertThat(list.id()).isEqualTo("dcis-mission-briefings").isEqualTo(section.id());
+        assertThat(list.t()).isSameAs(t);
+        assertThat(list.tiles()).isEmpty();
+        assertThat(list.listUrl()).isEqualTo("/ctx/missions/" + id + "/briefings").isEqualTo(section.listUrl());
+        assertThat(list.calendarUrl()).isEqualTo("/ctx/missions/" + id + "/briefings?view=calendar")
+                .isEqualTo(section.calendarUrl());
+        assertThat(section.calendar()).isSameAs(calendar);
+        assertThat(mapper.calendarSection("dcis-activities", "/ctx/operative/o/briefings", calendar))
+                .isEqualTo(new CalendarSectionView("dcis-activities", "/ctx/operative/o/briefings",
+                        "/ctx/operative/o/briefings?view=calendar", calendar));
     }
 
     // ---- debriefs ----
@@ -834,6 +944,17 @@ class BriefingViewMapperTest {
     }
 
     @Test
+    void onlyAListOfBriefingsOffersItsCalendar() {
+        // the Briefings tab of an operative and the Missions tab of a commander, but not the Reports tab
+        assertThat(mapper.activities(frame, "/ctx/x", page(List.of(), 0, 0), false, false).calendarUrl())
+                .isEqualTo("/ctx/x?view=calendar");
+        assertThat(mapper.activities(frame, "/ctx/y", "dcis-commander-briefings", page(List.of(), 0, 0), false,
+                true, true).calendarUrl()).isEqualTo("/ctx/y?view=calendar");
+        assertThat(mapper.activities(frame, "/ctx/z", "dcis-commander-reports", page(List.of(), 0, 0), false, true)
+                .calendarUrl()).isNull();
+    }
+
+    @Test
     void aListOfActivitiesCarriesItsOwnId() {
         assertThat(mapper.activities(frame, "/ctx/x", page(List.of(), 0, 0), false, true).id())
                 .isEqualTo("dcis-activities");
@@ -859,6 +980,11 @@ class BriefingViewMapperTest {
         assertThat(view.canEdit()).isFalse();
         assertThat(view.canDebrief()).isFalse();
         assertThat(view.myOperatives()).extracting(Option::label).containsExactly("Mine");
+        assertThat(view.addable()).isEmpty();
+        assertThat(view.maxOperatives()).isNull();
+        assertThat(view.reservedPlaces()).isNull();
+        assertThat(view.openPlaces()).isNull();
+        assertThat(view.full()).isFalse();
         assertThat(view.errors()).containsExactly("error");
     }
 

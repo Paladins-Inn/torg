@@ -18,7 +18,8 @@ import java.util.List;
  * {@code violation.registration-blocked}, {@code violation.retired}, {@code violation.not-a-participant},
  * {@code violation.unknown-note}, {@code violation.faction-not-in-note}, {@code violation.image-url},
  * {@code violation.image-foreign},
- * {@code violation.mission-ended}, {@code violation.note-not-active}.</p>
+ * {@code violation.mission-ended}, {@code violation.note-not-active}, {@code violation.range} (args min, max),
+ * {@code violation.briefing-full}.</p>
  *
  * @param field the name of the field violating the rule.
  * @param code  the stable violation code.
@@ -76,6 +77,10 @@ public record Violation(String field, String code, List<Object> args) {
     public static final String MISSION_ENDED = "violation.mission-ended";
     /** The note to operatives is not active on the day of the report. */
     public static final String NOTE_NOT_ACTIVE = "violation.note-not-active";
+    /** The number is out of range (args min, max). */
+    public static final String RANGE = "violation.range";
+    /** The briefing has no open place for another registration or confirmation. */
+    public static final String BRIEFING_FULL = "violation.briefing-full";
 
     /**
      * Normalizes the arguments.
@@ -128,6 +133,8 @@ public record Violation(String field, String code, List<Object> args) {
             case FACTION_NOT_IN_NOTE -> field + ": The faction is not assigned to the note to operatives.";
             case MISSION_ENDED -> field + ": The mission has ended at the date of the briefing.";
             case NOTE_NOT_ACTIVE -> field + ": The note to operatives is not active on the day of the report.";
+            case RANGE -> field + ": The value must be between " + args.get(0) + " and " + args.get(1) + ".";
+            case BRIEFING_FULL -> field + ": The briefing has no open place.";
             default -> field + ": " + code;
         };
     }

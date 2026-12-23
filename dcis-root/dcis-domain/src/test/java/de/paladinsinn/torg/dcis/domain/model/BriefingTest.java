@@ -137,4 +137,63 @@ class BriefingTest {
         assertThat(declined.toString()).contains("DECLINED");
         assertThat(ParticipationStatus.valueOf("CONFIRMED")).isEqualTo(ParticipationStatus.CONFIRMED);
     }
+
+    @Test
+    void aNewBriefingSeeksFiveOperativesWithoutReservedPlacesAndTheDetailsChangeBoth() {
+        Briefing stored = draft().asNew(COMMANDER, CLOCK);
+        Briefing changes = draft().toBuilder().maxOperatives(8).reservedPlaces(3).build();
+
+        Briefing changed = stored.withDetailsOf(changes, LATER);
+
+        assertThat(stored.getMaxOperatives()).isEqualTo(Briefing.DEFAULT_MAX_OPERATIVES).isEqualTo(5);
+        assertThat(stored.getReservedPlaces()).isZero();
+        assertThat(changed.getMaxOperatives()).isEqualTo(8);
+        assertThat(changed.getReservedPlaces()).isEqualTo(3);
+    }
+
+    @Test
+    void onlyConfirmedRegistrationsAndReservedPlacesOccupyPlaces() {
+        Briefing briefing = draft().toBuilder().maxOperatives(4).reservedPlaces(1).build()
+                .withParticipant(OperativeParticipant.tentative(ALPHA), CLOCK)
+                .withParticipant(OperativeParticipant.tentative(BRAVO).withStatus(ParticipationStatus.DECLINED),
+                        CLOCK)
+                .withParticipant(OperativeParticipant.tentative(UUID.randomUUID())
+                        .withStatus(ParticipationStatus.CONFIRMED), CLOCK);
+
+        assertThat(briefing.confirmedCount()).isEqualTo(1);
+        assertThat(briefing.openPlaces()).isEqualTo(2);
+        assertThat(briefing.isFull()).isFalse();
+
+        Briefing full = briefing.withParticipant(
+                OperativeParticipant.tentative(ALPHA).withStatus(ParticipationStatus.CONFIRMED), CLOCK)
+                .withParticipant(OperativeParticipant.tentative(UUID.randomUUID())
+                        .withStatus(ParticipationStatus.CONFIRMED), CLOCK);
+        assertThat(full.confirmedCount()).isEqualTo(3);
+        assertThat(full.openPlaces()).isZero();
+        assertThat(full.isFull()).isTrue();
+
+        Briefing overbooked = full.toBuilder().maxOperatives(2).build();
+        assertThat(overbooked.openPlaces()).as("never negative").isZero();
+        assertThat(overbooked.isFull()).isTrue();
+    }
+
+    @Test
+    void anAddedOperativeIsConfirmedAndUsesUpOneReservedPlace() {
+        Briefing briefing = draft().toBuilder().maxOperatives(3).reservedPlaces(1).build()
+                .withParticipant(OperativeParticipant.tentative(ALPHA), CLOCK);
+
+        Briefing upgraded = briefing.withAddedParticipant(ALPHA, LATER);
+        Briefing added = upgraded.withAddedParticipant(BRAVO, CLOCK);
+
+        assertThat(upgraded.participant(ALPHA)).map(OperativeParticipant::getStatus)
+                .contains(ParticipationStatus.CONFIRMED);
+        assertThat(upgraded.getTeam()).hasSize(1);
+        assertThat(upgraded.getReservedPlaces()).isZero();
+        assertThat(upgraded.getModified()).isEqualTo(OffsetDateTime.now(LATER));
+        assertThat(added.participant(BRAVO)).map(OperativeParticipant::getStatus)
+                .contains(ParticipationStatus.CONFIRMED);
+        assertThat(added.getReservedPlaces()).as("never negative").isZero();
+        assertThat(added.confirmedCount()).isEqualTo(2);
+        assertThat(added.openPlaces()).isEqualTo(1);
+    }
 }

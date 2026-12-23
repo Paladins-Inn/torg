@@ -26,8 +26,9 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.ui.Model;
 
 /**
- * The error pages of the mission, briefing, debrief, activity, and history pages: 404 for objects that do not exist or
- * are not visible, 403 for denied access, and 409 for a concurrent change.
+ * The error pages of the mission, briefing, debrief, activity, and history pages: an object that does not exist or is
+ * not visible leads to the home page with the notification {@code not-found}; denied access answers 403, and a
+ * concurrent change 409.
  */
 @Slf4j
 @ControllerAdvice(assignableTypes = {MissionPagesController.class, BriefingPagesController.class,
@@ -46,7 +47,7 @@ public class BriefingPagesExceptionHandler {
      * @param request        the request.
      * @param response       the response.
      * @param model          the model.
-     * @return the 404 page.
+     * @return {@code null}: the response leads to the home page with the notification {@code not-found}.
      */
     @ExceptionHandler({UnknownFactionException.class, MissionNotFoundException.class,
             BriefingNotFoundException.class, DebriefNotFoundException.class, OperativeNotFoundException.class,
@@ -57,8 +58,7 @@ public class BriefingPagesExceptionHandler {
             final HttpServletRequest request,
             final HttpServletResponse response,
             final Model model) {
-        return render(HttpStatus.NOT_FOUND, "error.not-found.title", "error.not-found.text", authentication,
-                request, response, model);
+        return NoticeRedirects.notFound(request, response);
     }
 
     /**

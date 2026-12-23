@@ -17,12 +17,17 @@ import java.util.List;
  * @param faction      the localised faction of the briefing.
  * @param date         the localised date.
  * @param location     the location.
+ * @param maxOperatives  the number of operatives the briefing seeks; {@code null} in the narrow view.
+ * @param reservedPlaces the places kept for operatives the commander adds; {@code null} in the narrow view.
+ * @param openPlaces   the places that registrations of handlers can still take; {@code null} in the narrow view.
+ * @param full         whether the briefing takes no further registration.
  * @param commander    the commander; {@code null} if the reader may not see it.
  * @param commanderUrl the page of the commander.
  * @param deleted      whether the briefing is deleted.
  * @param canEdit      whether the reader may change the briefing.
  * @param team         the registered operatives.
  * @param myOperatives the operatives of the reader that can be registered.
+ * @param addable      the operatives the reader may add as commander or manager; empty for other readers.
  * @param debrief      the debrief; {@code null} if there is none or the reader may not see it.
  * @param canDebrief   whether the reader may create the debrief.
  * @param limited      whether the reader sees the narrow view of a handler who may only register an operative.
@@ -36,12 +41,17 @@ public record BriefingDetailView(
         String faction,
         String date,
         String location,
+        Integer maxOperatives,
+        Integer reservedPlaces,
+        Integer openPlaces,
+        boolean full,
         String commander,
         String commanderUrl,
         boolean deleted,
         boolean canEdit,
         List<TeamMember> team,
         List<Option> myOperatives,
+        List<Option> addable,
         DebriefSummary debrief,
         boolean canDebrief,
         boolean limited,

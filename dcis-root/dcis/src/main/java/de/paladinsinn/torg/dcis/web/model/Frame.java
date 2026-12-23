@@ -27,6 +27,8 @@ import java.util.UUID;
  * @param csrf        the CSRF token; only for signed in users, so anonymous browsing creates no session.
  * @param currentUrl  the URL of the current page, target of the language switch.
  * @param keptParams  the query parameters preserved by the language switch.
+ * @param notice      the notification that the page shows, for example after a redirect to the home page;
+ *                    {@code null} for none.
  */
 public record Frame(
         MessageLocalizer t,
@@ -40,8 +42,11 @@ public record Frame(
         String userName,
         CsrfViewModel csrf,
         String currentUrl,
-        List<Option> keptParams
+        List<Option> keptParams,
+        Notice notice
 ) {
+    /** The path of the home page. */
+    public static final String HOME = "/";
     /** The path of the operative pages; the tenant is never part of a URL (ADR-043). */
     public static final String OPERATIVES = "/operative";
     /** The path of the faction pages (ADR-043). */
@@ -58,6 +63,46 @@ public record Frame(
     public static final String NOTES_TO_OPERATIVES = "/notes-to-operatives";
     /** The path of the user profile pages; a commander and a handler are user profiles, named by id (ADR-056). */
     public static final String USER_PROFILES = "/user-profile";
+
+    /**
+     * The layout data of a page without a notification.
+     *
+     * @param t          the localizer for every visible text.
+     * @param ctx        the context path, prefixed to every absolute URL.
+     * @param faction    the faction (tenant) of the page.
+     * @param brand      the system name and the cosm logo of the faction.
+     * @param factions   the faction select box.
+     * @param languages  the language select box.
+     * @param signedIn   whether a user is signed in.
+     * @param privileged whether the user may change every data object, factions included (ORGA, ADMIN).
+     * @param userName   the name of the signed in user.
+     * @param csrf       the CSRF token; only for signed in users.
+     * @param currentUrl the URL of the current page, target of the language switch.
+     * @param keptParams the query parameters preserved by the language switch.
+     */
+    // Explicit constructor: it is a record overload that fills the omitted notification with null.
+    public Frame(final MessageLocalizer t, final String ctx, final String faction, final Brand brand,
+                 final List<Option> factions, final List<Option> languages, final boolean signedIn,
+                 final boolean privileged, final String userName, final CsrfViewModel csrf, final String currentUrl,
+                 final List<Option> keptParams) {
+        this(t, ctx, faction, brand, factions, languages, signedIn, privileged, userName, csrf, currentUrl, keptParams,
+                null);
+    }
+
+    /**
+     * @return the home page, the target of the logo.
+     */
+    public String homeUrl() {
+        return url(HOME);
+    }
+
+    /**
+     * @return the start of the login with the identity provider, offered by the sidebar and by the notification
+     *         {@link Notice#LOGIN_REQUIRED}.
+     */
+    public String loginUrl() {
+        return ctx + "/oauth2/authorization/sso";
+    }
 
     /**
      * @return the list page; it shows the faction selected in the session.

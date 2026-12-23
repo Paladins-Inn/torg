@@ -77,7 +77,7 @@ public interface BriefingCommand {
     /**
      * Registers an operative for a briefing; the registration is tentative, also for an operative of another faction.
      * A registration that exists already stays unchanged. A declined registration only the commander or a manager
-     * registers again.
+     * registers again. A full briefing ({@code Briefing#isFull()}) takes no new registration.
      *
      * @param requestedFaction the faction (tenant) slug named by the request; {@code null} if the request names none.
      * @param briefing         the id of the briefing.
@@ -88,13 +88,15 @@ public interface BriefingCommand {
      *                                        the caller may not see it.
      * @throws OperativeNotFoundException     if the operative does not exist.
      * @throws OperativeAccessDeniedException if the caller may not register the operative.
-     * @throws InvalidBriefingException       if the operative is retired or its registration was declined.
+     * @throws InvalidBriefingException       if the operative is retired, its registration was declined, or the
+     *                                        briefing is full.
      */
     Briefing register(String requestedFaction, UUID briefing, UUID operative, OperativeCaller caller);
 
     /**
-     * Confirms the registration of an operative: the operative takes part. The registration of an operative of
-     * another faction only the commander confirms, and only with the explicit approval of the faction mismatch.
+     * Confirms the registration of an operative: the operative takes part and occupies a place. The registration of
+     * an operative of another faction only the commander confirms, and only with the explicit approval of the faction
+     * mismatch. A full briefing takes no new confirmation; a confirmed registration stays unchanged.
      *
      * @param requestedFaction            the faction (tenant) slug named by the request; {@code null} if it names
      *                                    none.
@@ -108,11 +110,32 @@ public interface BriefingCommand {
      * @throws BriefingNotFoundException      if the briefing does not exist, is deleted, or belongs to another faction.
      * @throws OperativeNotFoundException     if the operative does not exist.
      * @throws OperativeAccessDeniedException if the caller may not confirm the registration.
-     * @throws InvalidBriefingException       if the operative is not registered, or the faction mismatch is not
-     *                                        approved.
+     * @throws InvalidBriefingException       if the operative is not registered, the faction mismatch is not approved,
+     *                                        or the briefing is full.
      */
     Briefing confirm(String requestedFaction, UUID briefing, UUID operative, boolean factionMismatchAcknowledged,
                      OperativeCaller caller);
+
+    /**
+     * Adds an operative personally, the way of the commander to fill a place: the operative gets a confirmed
+     * registration, also over an existing tentative or declined one, and uses up one reserved place if there is one.
+     * Without a reserved place, the briefing needs an open place. An operative of another faction only the commander
+     * adds; choosing it is the approval of the faction mismatch. An operative with a confirmed registration stays
+     * unchanged.
+     *
+     * @param requestedFaction the faction (tenant) slug named by the request; {@code null} if the request names none.
+     * @param briefing         the id of the briefing.
+     * @param operative        the id of the operative.
+     * @param caller           the caller; the commander or, for an operative of the faction of the briefing, a
+     *                         manager.
+     * @return the changed briefing.
+     * @throws BriefingNotFoundException      if the briefing does not exist, is deleted, or belongs to another faction.
+     * @throws OperativeAccessDeniedException if the caller may not add the operative.
+     * @throws OperativeNotFoundException     if the operative does not exist.
+     * @throws InvalidBriefingException       if the operative is retired, or the briefing has neither a reserved nor an
+     *                                        open place.
+     */
+    Briefing add(String requestedFaction, UUID briefing, UUID operative, OperativeCaller caller);
 
     /**
      * Declines the registration of an operative: the operative does not take part, and its handler cannot register it

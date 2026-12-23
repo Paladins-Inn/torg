@@ -44,4 +44,20 @@ class BriefingPolicyTest {
                 .containsExactly(Violation.of("location", Violation.LENGTH, 1, 200));
         assertThat(policy.violationsOf(briefing.toBuilder().location("l".repeat(200)).build())).isEmpty();
     }
+
+    @Test
+    void aBriefingSeeksOneToNinetyNineOperativesAndReservesAtMostAllOfThem() {
+        Briefing briefing = BriefingTest.draft();
+
+        assertThat(policy.violationsOf(briefing.toBuilder().maxOperatives(0).build()))
+                .containsExactly(Violation.of("maxOperatives", Violation.RANGE, 1, 99));
+        assertThat(policy.violationsOf(briefing.toBuilder().maxOperatives(100).reservedPlaces(-1).build()))
+                .containsExactly(Violation.of("maxOperatives", Violation.RANGE, 1, 99));
+        assertThat(policy.violationsOf(briefing.toBuilder().maxOperatives(1).build())).isEmpty();
+        assertThat(policy.violationsOf(briefing.toBuilder().maxOperatives(99).reservedPlaces(99).build())).isEmpty();
+        assertThat(policy.violationsOf(briefing.toBuilder().reservedPlaces(-1).build()))
+                .containsExactly(Violation.of("reservedPlaces", Violation.RANGE, 0, 5));
+        assertThat(policy.violationsOf(briefing.toBuilder().maxOperatives(4).reservedPlaces(5).build()))
+                .containsExactly(Violation.of("reservedPlaces", Violation.RANGE, 0, 4));
+    }
 }

@@ -1,16 +1,27 @@
 <%-- Copyright (c) 2026 Roland T. Lichti
      SPDX-License-Identifier: AGPL-3.0-or-later --%>
 <%-- The briefings and reports of an operative or a commander as tiles without an image. Paging loads this fragment with
-     HTMX; without JavaScript the links of the commander page still work. --%>
+     HTMX; without JavaScript the links of the commander page still work. A list of briefings offers the switch to its
+     calendar. --%>
 @param de.paladinsinn.torg.dcis.web.model.ActivityListView view
 
 !{var t = view.t();}
 <div id="${view.id()}">
-    @if(view.mayIncludeDeleted())
-        <a class="btn btn-sm btn-outline-secondary mb-3" href="${view.url() + "?includeDeleted=" + !view.includeDeleted()}"
-           hx-get="${view.url() + "?includeDeleted=" + !view.includeDeleted()}" hx-target="#${view.id()}" hx-swap="outerHTML">
-            ${view.includeDeleted() ? t.text("filter.hide-deleted") : t.text("filter.include-deleted")}
-        </a>
+    @if(view.mayIncludeDeleted() || view.calendarUrl() != null)
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+            @if(view.mayIncludeDeleted())
+                <a class="btn btn-sm btn-outline-secondary" href="${view.url() + "?includeDeleted=" + !view.includeDeleted()}"
+                   hx-get="${view.url() + "?includeDeleted=" + !view.includeDeleted()}" hx-target="#${view.id()}" hx-swap="outerHTML">
+                    ${view.includeDeleted() ? t.text("filter.hide-deleted") : t.text("filter.include-deleted")}
+                </a>
+            @endif
+            @if(view.calendarUrl() != null)
+                <div class="ms-auto">
+                    @template.dcis.fragments.viewToggle(t = t, calendar = false, listUrl = view.url(),
+                        calendarUrl = view.calendarUrl(), hxTarget = "#" + view.id())
+                </div>
+            @endif
+        </div>
     @endif
     @if(view.tiles().isEmpty())
         <p class="text-muted">${t.text("activity.empty")}</p>

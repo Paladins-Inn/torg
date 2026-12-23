@@ -10,6 +10,8 @@ import de.paladinsinn.torg.dcis.security.KeycloakGroupAuthoritiesMapper;
 import de.paladinsinn.torg.dcis.security.OperativeCallerFactory;
 import de.paladinsinn.torg.dcis.security.BearerTokenProfileResolver;
 import de.paladinsinn.torg.dcis.security.UserProfileSyncAuthoritiesMapper;
+import de.paladinsinn.torg.dcis.web.LoginRequiredEntryPoint;
+import de.paladinsinn.torg.dcis.web.PageRequests;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
@@ -28,6 +30,8 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
+import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
+import org.springframework.security.web.savedrequest.RequestCache;
 import org.springframework.security.web.csrf.XorCsrfTokenRequestAttributeHandler;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.util.matcher.RequestMatcher;
@@ -36,7 +40,8 @@ import org.springframework.security.web.util.matcher.RequestMatcher;
  * Security of the DCIS (ADR-007, ADR-043): the REST API under {@code /api/**} is a stateless OAuth2 resource server
  * validating bearer JWTs, the UI uses the OIDC login with CSRF protection. Reading operatives and factions is public,
  * every write needs a login, and only {@code ORGA} and {@code ADMIN} write factions. Without an identity provider the
- * DCIS fails closed: everything that is not public is denied.
+ * DCIS fails closed: everything that is not public is denied. A page of the UI that needs a login leads to the home
+ * page with a notification ({@link LoginRequiredEntryPoint}); the REST API answers 401.
  */
 @Slf4j
 @Configuration(proxyBeanMethods = false)
@@ -189,16 +194,31 @@ public class DcisSecurityConfig {
                         .requestMatchers(HttpMethod.GET, PUBLIC_PAGES).permitAll()
                         .anyRequest().authenticated());
 
+        // A page that needs a login leads to the home page with a notification that offers the login, with and without
+        // an identity provider; other requests answer 401. The explicit entry point also replaces the redirect of
+        // oauth2Login to the identity provider. Only page requests are saved, so the login returns to a page and never
+        // to a fragment of HTMX or a static resource.
+        http.exceptionHandling(exceptions -> exceptions.authenticationEntryPoint(new LoginRequiredEntryPoint()))
+                .requestCache(cache -> cache.requestCache(savedPages()));
+
         if (registrations.getIfAvailable() != null) {
             log.info("OIDC login enabled.");
             http.oauth2Login(login -> login.userInfoEndpoint(userInfo -> userInfo.userAuthoritiesMapper(mapper)))
                     .logout(logout -> logout.logoutSuccessUrl("/"));
         } else {
             log.warn("No OIDC client registration configured; DCIS denies all non-public requests.");
-            http.exceptionHandling(exceptions ->
-                    exceptions.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)));
         }
 
         return http.build();
+    }
+
+    /**
+     * @return the cache of the request that needed a login: a GET request of a page, without HTMX.
+     */
+    static RequestCache savedPages() {
+        HttpSessionRequestCache cache = new HttpSessionRequestCache();
+        cache.setRequestMatcher(request -> HttpMethod.GET.matches(request.getMethod())
+                && PageRequests.isPage(request) && !PageRequests.isHtmx(request));
+        return cache;
     }
 }

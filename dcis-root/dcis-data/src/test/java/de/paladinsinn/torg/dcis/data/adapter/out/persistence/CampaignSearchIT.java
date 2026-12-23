@@ -178,6 +178,42 @@ class CampaignSearchIT extends DcisPersistenceTestSupport {
         assertThat(second.totalElements()).isEqualTo(4);
     }
 
+    /**
+     * Only confirmed registrations and reserved places occupy places: f1 (full, one confirmed of one), f2 (one open
+     * place of two, one reserved, a tentative and a declined registration), f3 (no open place: one confirmed and two
+     * reserved of three), f4 (draft mission, five open places), f5 (deleted, open places), f6 (open places, before the
+     * bulletin board), and f7 (open places, deleted published mission).
+     */
+    @Test
+    void searchesTheBriefingsWithOpenPlacesAndTheBriefingsOfPublishedMissions() {
+        Mission published = save(mission("Syn Published", day(0), true, ALPHA));
+        Mission draft = save(mission("Syn Draft", day(0), false, ALPHA));
+        Mission gone = save(mission("Syn Gone", day(0), true, ALPHA).delete(CLOCK));
+        Briefing f1 = save(briefing(published.getId(), ALPHA, COMMANDER, day(1),
+                registration(operativeA, ParticipationStatus.CONFIRMED)).toBuilder().maxOperatives(1).build());
+        Briefing f2 = save(briefing(published.getId(), ALPHA, COMMANDER, day(2),
+                registration(operativeB, ParticipationStatus.TENTATIVE),
+                registration(operativeC, ParticipationStatus.DECLINED))
+                .toBuilder().maxOperatives(2).reservedPlaces(1).build());
+        Briefing f3 = save(briefing(published.getId(), ALPHA, COMMANDER, day(3),
+                registration(operativeA, ParticipationStatus.CONFIRMED))
+                .toBuilder().maxOperatives(3).reservedPlaces(2).build());
+        Briefing f4 = save(briefing(draft.getId(), ALPHA, COMMANDER, day(4)));
+        save(briefing(published.getId(), ALPHA, COMMANDER, day(5)).delete(CLOCK));
+        Briefing f6 = save(briefing(published.getId(), ALPHA, COMMANDER, day(0)));
+        Briefing f7 = save(briefing(gone.getId(), ALPHA, COMMANDER, day(6)));
+        BriefingFilter openPlaces = new BriefingFilter(null, null, null, null, false, true);
+
+        assertThat(briefingIds(ALPHA, openPlaces, null))
+                .containsExactly(f6.getId(), f2.getId(), f4.getId(), f7.getId());
+        assertThat(briefingIds(ALPHA, BriefingFilter.all(), null)).hasSize(6);
+        assertThat(publicIds(BriefingFilter.withOpenPlacesFrom(day(1)))).containsExactly(f2.getId());
+        assertThat(publicIds(openPlaces)).containsExactly(f6.getId(), f2.getId());
+        assertThat(publicIds(new BriefingFilter(null, null, null, null, true, false)))
+                .as("never deleted briefings").containsExactly(f6.getId(), f1.getId(), f2.getId(), f3.getId());
+        assertThat(briefings.searchOfPublishedMissions(BETA, BriefingFilter.all(), ALL).content()).isEmpty();
+    }
+
     @Test
     void aViewerSeesTheBriefingsHeCommandsOfPublishedMissionsAndOfHisRegisteredOperatives() {
         Briefings world = briefingWorld();
@@ -509,6 +545,11 @@ class CampaignSearchIT extends DcisPersistenceTestSupport {
 
     private List<UUID> briefingIds(final String faction, final BriefingFilter filter, final UUID viewer) {
         return briefings.search(faction, filter, viewer, ALL).content().stream().map(Briefing::getId).toList();
+    }
+
+    private List<UUID> publicIds(final BriefingFilter filter) {
+        return briefings.searchOfPublishedMissions(ALPHA, filter, ALL).content().stream().map(Briefing::getId)
+                .toList();
     }
 
     private List<UUID> debriefIds(final String faction, final DebriefFilter filter, final UUID viewer) {

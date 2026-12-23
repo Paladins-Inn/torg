@@ -56,6 +56,10 @@ public class ActivityService implements ActivityQuery {
             .comparing(Activity::date, Comparator.nullsFirst(Comparator.<OffsetDateTime>naturalOrder())).reversed()
             .thenComparing(Activity::id);
 
+    /** The earliest date first, for the calendars; then by id. The entries of a range all have a date. */
+    private static final Comparator<Activity> EARLIEST_FIRST = Comparator.comparing(Activity::date)
+            .thenComparing(Activity::id);
+
     @NonNull
     private final BriefingQuery briefings;
     @NonNull
@@ -112,6 +116,34 @@ public class ActivityService implements ActivityQuery {
     }
 
     @Override
+    public List<Activity> briefingsOfOperative(
+            final UUID operative, final String requestedFaction, final OffsetDateTime from, final OffsetDateTime to,
+            final OperativeCaller caller) {
+        List<Activity> result = readAll(page -> briefings.briefingsOfOperative(operative, requestedFaction, false,
+                        new PageRequest(page, CHUNK), caller)).stream()
+                .filter(entry -> entry.date() != null && !entry.date().isBefore(from) && entry.date().isBefore(to))
+                .map(entry -> new Activity(ActivityType.BRIEFING, entry.briefing(), entry.missionName(),
+                        entry.faction(), entry.date(), entry.location(), entry.status(), entry.crossFaction(),
+                        entry.success() != null ? entry.success().name() : null, entry.deleted()))
+                .sorted(EARLIEST_FIRST)
+                .toList();
+        log.debug("Loaded briefings of an operative in a range. operative={}, from={}, to={}, total={}", operative,
+                from, to, result.size());
+        return result;
+    }
+
+    @Override
+    public List<Activity> briefingsOfCommander(
+            final String faction, final UUID commander, final OffsetDateTime from, final OffsetDateTime to,
+            final OperativeCaller caller) {
+        List<Activity> result = commandedBriefings(faction, new BriefingFilter(null, commander, from, to, false),
+                caller).stream().sorted(EARLIEST_FIRST).toList();
+        log.debug("Loaded briefings of a commander in a range. faction={}, from={}, to={}, total={}", faction, from,
+                to, result.size());
+        return result;
+    }
+
+    @Override
     public Page<Activity> reportsOfCommander(
             final String faction, final UUID commander, final boolean includeDeleted, final PageRequest request,
             final OperativeCaller caller) {
@@ -122,9 +154,14 @@ public class ActivityService implements ActivityQuery {
 
     private List<Activity> commandedBriefings(
             final String faction, final UUID commander, final boolean includeDeleted, final OperativeCaller caller) {
+        return commandedBriefings(faction, new BriefingFilter(null, commander, null, null, includeDeleted), caller);
+    }
+
+    private List<Activity> commandedBriefings(
+            final String faction, final BriefingFilter filter, final OperativeCaller caller) {
         requireSignedIn(caller);
-        List<Briefing> commanded = readAll(page -> briefings.search(faction,
-                new BriefingFilter(null, commander, null, null, includeDeleted), new PageRequest(page, CHUNK), caller));
+        List<Briefing> commanded = readAll(page -> briefings.search(faction, filter, new PageRequest(page, CHUNK),
+                caller));
         Map<UUID, Mission> missionsById = missions.findByIds(
                         commanded.stream().map(Briefing::getMission).distinct().toList()).stream()
                 .collect(Collectors.toMap(Mission::getId, Function.identity()));

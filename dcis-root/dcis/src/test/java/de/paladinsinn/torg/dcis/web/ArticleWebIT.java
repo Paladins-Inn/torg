@@ -69,7 +69,7 @@ class ArticleWebIT {
     @Test
     void anUnknownArticleAnswersNotFound() throws Exception {
         mockMvc.perform(get("/articles/no-such-article").locale(Locale.ENGLISH))
-                .andExpect(status().isNotFound());
+                .andExpect(Notices.notFound());
     }
 
     @Test

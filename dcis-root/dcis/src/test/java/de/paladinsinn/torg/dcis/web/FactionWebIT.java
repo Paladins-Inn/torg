@@ -172,10 +172,8 @@ class FactionWebIT {
 
         for (String unknown : new String[] {"a3f10000-0000-4000-8000-000000000099", "no-such-faction"}) {
             mvc.perform(get(LIST + "/" + unknown))
-                    .andExpect(status().isNotFound())
-                    .andExpect(content().string(containsString("The faction does not exist.")))
-                    .andExpect(content().string(containsString("href=\"/factions\"")));
-            mvc.perform(get(LIST + "/" + unknown + "/history")).andExpect(status().isNotFound());
+                    .andExpect(Notices.notFound());
+            mvc.perform(get(LIST + "/" + unknown + "/history")).andExpect(Notices.notFound());
         }
     }
 
@@ -238,9 +236,9 @@ class FactionWebIT {
         mvc.perform(post(LIST + "/" + slug + "/delete").with(login("orga", "ORGA")).with(csrf()))
                 .andExpect(status().isSeeOther())
                 .andExpect(redirectedUrl(LIST));
-        mvc.perform(get(LIST + "/" + slug)).andExpect(status().isNotFound());
+        mvc.perform(get(LIST + "/" + slug)).andExpect(Notices.notFound());
         mvc.perform(post(LIST + "/" + slug + "/delete").with(login("orga", "ORGA")).with(csrf()))
-                .andExpect(status().isNotFound());
+                .andExpect(Notices.notFound());
         mvc.perform(get(LIST)).andExpect(content().string(not(containsString(slug))));
     }
 
@@ -349,10 +347,10 @@ class FactionWebIT {
 
         // The pages below /factions/new are no pages of a faction.
         for (String path : new String[] {LIST + "/new/edit", LIST + "/new/history"}) {
-            mvc.perform(get(path).with(login("orga", "ORGA"))).andExpect(status().isNotFound());
+            mvc.perform(get(path).with(login("orga", "ORGA"))).andExpect(Notices.notFound());
         }
         mvc.perform(post(LIST + "/new/delete").with(login("orga", "ORGA")).with(csrf()))
-                .andExpect(status().isNotFound());
+                .andExpect(Notices.notFound());
     }
 
     @Test
@@ -391,13 +389,11 @@ class FactionWebIT {
         String bySlug = LIST + "/" + faction.getSlug();
 
         for (String path : new String[] {LIST + "/new", bySlug + "/edit"}) {
-            mvc.perform(get(path)).andExpect(status().is3xxRedirection())
-                    .andExpect(redirectedUrl("/oauth2/authorization/sso"));
+            mvc.perform(get(path)).andExpect(Notices.loginRequired());
         }
         for (String path : new String[] {LIST + "/new", bySlug + "/edit", bySlug + "/delete",
                 bySlug + "/history"}) {
-            mvc.perform(post(path).with(csrf())).andExpect(status().is3xxRedirection())
-                    .andExpect(redirectedUrl("/oauth2/authorization/sso"));
+            mvc.perform(post(path).with(csrf())).andExpect(Notices.loginRequired());
             mvc.perform(post(path).with(login("orga", "ORGA"))).andExpect(status().isForbidden());
         }
     }

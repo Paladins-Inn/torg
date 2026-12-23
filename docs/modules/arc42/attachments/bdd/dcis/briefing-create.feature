@@ -76,3 +76,23 @@ Feature: Creating a briefing
     And the user is a commander
     When the user creates a briefing of a mission that has ended at the date of the briefing
     Then the user receives a validation error that the mission has ended and no briefing is created
+
+  Scenario: Creating a briefing with the default places
+    Given a user is logged in
+    And the user is a commander
+    When the user creates a briefing and leaves the places unchanged
+    Then the briefing seeks 5 operatives
+    And the briefing has 0 reserved places
+
+  Scenario Outline: Creating a briefing with places outside the allowed range
+    Given a user is logged in
+    And the user is a commander
+    When the user creates a briefing that seeks <operatives> operatives and reserves <reserved> places
+    Then the user receives a validation error at the invalid field and no briefing is created
+
+    Examples:
+      | operatives | reserved |
+      | 0          | 0        |
+      | 100        | 0        |
+      | 4          | 5        |
+      | 4          | -1       |

@@ -1,11 +1,13 @@
 @startuml
 
 class ActivityListView {
+	{field} -calendarUrl : String
 	{field} -id : String
 	{field} -includeDeleted : boolean
 	{field} -mayIncludeDeleted : boolean
 	{field} -t : MessageLocalizer
 	{field} -url : String
+	{method} +calendarUrl () : String
 	{method} +csrf () : CsrfViewModel
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
@@ -21,15 +23,20 @@ class ActivityListView {
 
 
 class ActivityPagesController {
+	{field} {static} -CALENDAR : String
+	{field} {static} -CALENDAR_FRAGMENT : String
 	{field} {static} -COMMANDER_BRIEFINGS : String
+	{field} {static} -COMMANDER_BRIEFINGS_ID : String
 	{field} {static} -COMMANDER_REPORTS : String
 	{field} {static} -FRAGMENT : String
 	{field} {static} -OPERATIVE : String
 	{field} -activities : ActivityQuery
 	{field} -callers : OperativeCallerFactory
 	{method} +ofCommanderBriefings ( id : UUID , includeDeleted : boolean , page : int , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
+	{method} +ofCommanderCalendar ( id : UUID , month : String , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
 	{method} +ofCommanderReports ( id : UUID , includeDeleted : boolean , page : int , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
 	{method} +ofOperative ( id : UUID , faction : String , includeDeleted : boolean , page : int , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
+	{method} +ofOperativeCalendar ( id : UUID , faction : String , month : String , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
 }
 
 
@@ -102,7 +109,6 @@ class ApiExceptionHandler {
 class ArticlePagesController {
 	{field} {static} +ARTICLES : String
 	{field} {static} -VIEW : String
-	{field} {static} -VIEW_ERROR : String
 	{field} -articles : ArticleQuery
 	{field} -callers : OperativeCallerFactory
 	{field} -renderer : ArticleRenderer
@@ -169,11 +175,16 @@ class BriefingDetailView {
 	{field} -deleted : boolean
 	{field} -errors : List
 	{field} -faction : String
+	{field} -full : boolean
 	{field} -id : String
 	{field} -limited : boolean
 	{field} -location : String
+	{field} -maxOperatives : Integer
 	{field} -missionName : String
 	{field} -missionUrl : String
+	{field} -openPlaces : Integer
+	{field} -reservedPlaces : Integer
+	{method} +addable () : List
 	{method} +canDebrief () : boolean
 	{method} +canEdit () : boolean
 	{method} +commander () : String
@@ -185,13 +196,17 @@ class BriefingDetailView {
 	{method} +errors () : List
 	{method} +faction () : String
 	{method} +frame () : Frame
+	{method} +full () : boolean
 	{method} +hashCode () : int
 	{method} +id () : String
 	{method} +limited () : boolean
 	{method} +location () : String
+	{method} +maxOperatives () : Integer
 	{method} +missionName () : String
 	{method} +missionUrl () : String
 	{method} +myOperatives () : List
+	{method} +openPlaces () : Integer
+	{method} +reservedPlaces () : Integer
 	{method} +team () : List
 	{method} +toString () : String
 	{method} +url () : String
@@ -203,7 +218,9 @@ class BriefingFormInput {
 	{field} -faction : String
 	{field} -historyEntry : String
 	{field} -location : String
+	{field} -maxOperatives : String
 	{field} -mission : String
+	{field} -reservedPlaces : String
 	{field} -version : Integer
 	{method} +date () : String
 	{method} +equals ( o : Object ) : boolean
@@ -211,7 +228,9 @@ class BriefingFormInput {
 	{method} +hashCode () : int
 	{method} +historyEntry () : String
 	{method} +location () : String
+	{method} +maxOperatives () : String
 	{method} +mission () : String
+	{method} +reservedPlaces () : String
 	{method} +toString () : String
 	{method} +version () : Integer
 }
@@ -227,7 +246,9 @@ class BriefingFormView {
 	{field} -historyUrl : String
 	{field} -id : String
 	{field} -location : String
+	{field} -maxOperatives : String
 	{field} -missionName : String
+	{field} -reservedPlaces : String
 	{field} -version : Integer
 	{method} +action () : String
 	{method} +cancelUrl () : String
@@ -242,8 +263,10 @@ class BriefingFormView {
 	{method} +historyUrl () : String
 	{method} +id () : String
 	{method} +location () : String
+	{method} +maxOperatives () : String
 	{method} +missionName () : String
 	{method} +missions () : List
+	{method} +reservedPlaces () : String
 	{method} +toString () : String
 	{method} +version () : Integer
 }
@@ -297,12 +320,12 @@ class BriefingPagesController {
 	{field} {static} -VIEW_RELATED : String
 	{field} -briefings : BriefingQuery
 	{field} -callers : OperativeCallerFactory
-	{field} -clock : Clock
 	{field} -command : BriefingCommand
 	{field} -debriefs : DebriefQuery
 	{field} -missions : MissionQuery
 	{field} -operatives : OperativeQuery
 	{field} -t : MessageLocalizer
+	{method} +add ( id : UUID , faction : String , operative : String , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 	{method} +calendar ( month : String , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
 	{method} -change ( id : UUID , faction : String , operative : String , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model , change : Change ) : String
 	{method} +confirm ( id : UUID , faction : String , operative : String , acknowledged : boolean , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
@@ -320,7 +343,7 @@ class BriefingPagesController {
 	{method} +missionOptions ( date : String , mission : String , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
 	{method} +missionTile ( mission : String , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
 	{method} +newForm ( mission : String , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
-	{method}  {static} -parse ( month : String , fallback : YearMonth ) : YearMonth
+	{method} -number ( field : String , value : String , errors : List ) : Optional
 	{method} +register ( id : UUID , faction : String , operative : String , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 	{method} -registrable ( briefing : UUID , requestedFaction : String , caller : OperativeCaller ) : List
 	{method} -related ( frame : Frame , mission : UUID , caller : OperativeCaller ) : RelatedTileView
@@ -372,6 +395,7 @@ class BriefingTileView {
 	{field} -factionLabel : String
 	{field} -location : String
 	{field} -name : String
+	{field} -openPlaces : Integer
 	{field} -url : String
 	{method} +commander () : String
 	{method} +commanderUrl () : String
@@ -383,45 +407,82 @@ class BriefingTileView {
 	{method} +location () : String
 	{method} +name () : String
 	{method}  {static} +of ( activity : ActivityView ) : BriefingTileView
+	{method} +openPlaces () : Integer
 	{method} +toString () : String
 	{method} +url () : String
 }
 
 
 class BriefingViewMapper {
+	{field} {static} +CALENDAR_VIEW : String
 	{field} {static} -CHOOSE : String
 	{field} {static} -DAYS_PER_WEEK : int
+	{field} {static} ~MISSION_BRIEFINGS : String
+	{field} {static} ~OPERATIVE_ACTIVITIES : String
 	{field} {static} +PAGE_SIZE : int
 	{field} -history : HistoryQuery
 	{field} -t : MessageLocalizer
 	{method} +activities ( frame : Frame , url : String , page : Page , deleted : boolean , mayIncludeDeleted : boolean ) : ActivityListView
 	{method} +activities ( frame : Frame , url : String , id : String , page : Page , deleted : boolean , mayIncludeDeleted : boolean ) : ActivityListView
-	{method} +briefingDetail ( frame : Frame , briefing : Briefing , missionName : String , team : List , mine : List , debrief : Optional , caller : OperativeCaller , errors : List ) : BriefingDetailView
+	{method} +activities ( frame : Frame , url : String , id : String , page : Page , deleted : boolean , mayIncludeDeleted : boolean , calendar : boolean ) : ActivityListView
+	{method} +activityCalendar ( frame : Frame , month : YearMonth , today : LocalDate , activities : List , url : String ) : CalendarView
+	{method} +briefingDetail ( frame : Frame , briefing : Briefing , missionName : String , team : List , mine : List , addable : List , debrief : Optional , caller : OperativeCaller , errors : List ) : BriefingDetailView
 	{method} +briefingForm ( frame : Frame , briefing : Briefing , input : BriefingFormInput , missions : List , missionName : String , errors : List ) : BriefingFormView
 	{method} +briefingList ( frame : Frame , mine : boolean , deleted : boolean , caller : OperativeCaller , page : Page , missionNames : Map ) : BriefingListView
 	{method} -briefingName ( briefing : Briefing , missionName : String ) : String
 	{method} +briefingRegistration ( frame : Frame , registration : RegistrationView , myOperatives : List , errors : List ) : BriefingDetailView
 	{method} +briefingTiles ( frame : Frame , briefings : List , missionNames : Map ) : List
 	{method} +calendar ( frame : Frame , month : YearMonth , today : LocalDate , briefings : List , missionNames : Map ) : CalendarView
+	{method} +calendar ( frame : Frame , month : YearMonth , today : LocalDate , entries : List , url : String ) : CalendarView
+	{method} +calendar ( frame : Frame , month : YearMonth , today : LocalDate , briefings : List , missionNames : Map , url : String ) : CalendarView
+	{method} +calendarSection ( id : String , url : String , calendar : CalendarView ) : CalendarSectionView
 	{method}  {static} ~commanderLabel ( t : MessageLocalizer , commander : UUID , name : String ) : String
 	{method} +debriefDetail ( frame : Frame , debrief : Debrief , briefing : Briefing , missionName : String , operatives : Map , caller : OperativeCaller , errors : List ) : DebriefDetailView
 	{method} +debriefForm ( frame : Frame , briefing : Briefing , missionName : String , debrief : Debrief , input : DebriefFormInput , team : List , errors : List ) : DebriefFormView
 	{method} +debriefList ( frame : Frame , deleted : boolean , caller : OperativeCaller , page : Page , briefings : Map , missionNames : Map ) : DebriefListView
 	{method} -defaultHistory ( type : HistoryOwnerType , create : boolean ) : String
 	{method} -entry ( frame : Frame , entry : OperativeDebrief , who : Operative ) : Entry
+	{method} -entryLabel ( missionName : String , deleted : boolean ) : String
 	{method} -factionLabel ( slug : String ) : String
 	{method} -factionNames ( slugs : Set ) : String
 	{method} -factionOptions ( selected : Set ) : List
+	{method} +missionBriefings ( frame : Frame , mission : UUID , tiles : List ) : MissionBriefingsView
+	{method}  {static} +missionBriefingsUrl ( frame : Frame , mission : UUID ) : String
+	{method} +missionCalendar ( frame : Frame , mission : UUID , calendar : CalendarView ) : CalendarSectionView
 	{method} +missionDetail ( frame : Frame , mission : Mission , caller : OperativeCaller , briefings : List , operatives : List , commanders : List , errors : List ) : MissionDetailView
 	{method} +missionForm ( frame : Frame , mission : Mission , create : boolean , input : MissionFormInput , caller : OperativeCaller , errors : List ) : MissionFormView
 	{method} +missionList ( frame : Frame , text : String , deleted : boolean , page : Page , caller : OperativeCaller ) : MissionListView
 	{method} +missionTile ( frame : Frame , mission : Mission ) : MissionTileView
+	{method}  {static} -monthUrl ( url : String , month : YearMonth ) : String
 	{method}  {static} +pageUrl ( path : String , deleted : boolean , extra : Map , page : int ) : String
 	{method} +paging ( page : Page , urlOf : IntFunction ) : Paging
 	{method} -stored ( mission : Mission ) : MissionFormInput
 	{method} -stored ( briefing : Briefing , defaultFaction : String ) : BriefingFormInput
 	{method} -successLabel ( success : DebriefSuccess ) : String
 	{method} -successOptions ( selected : String ) : List
+}
+
+
+class CalendarMonths {
+	{field} -clock : Clock
+	{method} +end ( month : YearMonth ) : OffsetDateTime
+	{method} +shown ( month : String ) : YearMonth
+	{method} +start ( month : YearMonth ) : OffsetDateTime
+	{method} +today () : LocalDate
+}
+
+
+class CalendarSectionView {
+	{field} -calendarUrl : String
+	{field} -id : String
+	{field} -listUrl : String
+	{method} +calendar () : CalendarView
+	{method} +calendarUrl () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : String
+	{method} +listUrl () : String
+	{method} +toString () : String
 }
 
 
@@ -448,6 +509,7 @@ class CampaignConfiguration {
 	{method} +activityService ( briefings : BriefingQuery , reports : ReportQuery , missions : MissionPersistencePort , profiles : UserProfilePersistencePort ) : ActivityService
 	{method} +briefingPersistenceAdapter ( repository : BriefingRepository , mapper : BriefingEntityMapper , history : HistoryPersistencePort ) : JpaBriefingPersistenceAdapter
 	{method} +briefingService ( persistence : BriefingPersistencePort , missions : MissionPersistencePort , operatives : OperativePersistencePort , debriefs : DebriefPersistencePort , catalog : CatalogReferencePort , history : HistoryService , dcisClock : Clock ) : BriefingService
+	{method} +bulletinBoardService ( notes : NoteToOperativesPersistencePort , briefings : BriefingPersistencePort , missions : MissionPersistencePort , catalog : CatalogReferencePort , dcisClock : Clock ) : BulletinBoardService
 	{method} +debriefPersistenceAdapter ( repository : DebriefRepository , mapper : DebriefEntityMapper , history : HistoryPersistencePort ) : JpaDebriefPersistenceAdapter
 	{method} +debriefService ( persistence : DebriefPersistencePort , briefings : BriefingPersistencePort , operatives : OperativePersistencePort , catalog : CatalogReferencePort , history : HistoryService , dcisClock : Clock ) : DebriefService
 	{method} +imageReferencePort ( operatives : OperativeRepository , missions : MissionRepository , reports : ReportRepository , notes : NoteToOperativesRepository ) : ImageReferencePort
@@ -618,6 +680,7 @@ class DcisSecurityConfig {
 	{method} +keycloakGroupAuthoritiesMapper ( groupClaim : String , roleGroupParent : String ) : KeycloakGroupAuthoritiesMapper
 	{method} +keycloakGroupJwtAuthenticationConverter ( mapper : KeycloakGroupAuthoritiesMapper , profiles : ObjectProvider ) : KeycloakGroupJwtAuthenticationConverter
 	{method} +operativeCallerFactory () : OperativeCallerFactory
+	{method}  {static} ~savedPages () : RequestCache
 }
 
 
@@ -830,6 +893,19 @@ class EnglishHistoryTextAdapter {
 	{field} {static} +TEXTS : String
 	{field} -texts : ResourceBundle
 	{method} +text ( key : String , arguments : Object[] ) : String
+}
+
+
+class Entry {
+	{field} -date : OffsetDateTime
+	{field} -label : String
+	{field} -url : String
+	{method} +date () : OffsetDateTime
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +label () : String
+	{method} +toString () : String
+	{method} +url () : String
 }
 
 
@@ -1293,6 +1369,7 @@ class Frame {
 	{field} {static} +BRIEFINGS : String
 	{field} {static} +DEBRIEFS : String
 	{field} {static} +FACTIONS : String
+	{field} {static} +HOME : String
 	{field} {static} +MISSIONS : String
 	{field} {static} +NOTES_TO_OPERATIVES : String
 	{field} {static} +OPERATIVES : String
@@ -1319,12 +1396,15 @@ class Frame {
 	{method} +factionUrl () : String
 	{method} +factions () : List
 	{method} +hashCode () : int
+	{method} +homeUrl () : String
 	{method} +keptParams () : List
 	{method} +languages () : List
 	{method} +listUrl () : String
+	{method} +loginUrl () : String
 	{method} +missionUrl ( id : Object ) : String
 	{method} +newFactionUrl () : String
 	{method} +newUrl () : String
+	{method} +notice () : Notice
 	{method} +operativeUrl ( id : Object ) : String
 	{method} +privileged () : boolean
 	{method} +profileBriefingsUrl ( profile : UUID ) : String
@@ -1456,6 +1536,65 @@ class HistoryView {
 }
 
 
+class HomeBriefingsView {
+	{field} -calendarUrl : String
+	{field} -id : String
+	{field} -listUrl : String
+	{field} -t : MessageLocalizer
+	{method} +calendarUrl () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : String
+	{method} +listUrl () : String
+	{method} +paging () : Paging
+	{method} +t () : MessageLocalizer
+	{method} +tiles () : List
+	{method} +toString () : String
+}
+
+
+class HomePagesController {
+	{field} {static} ~ARTICLE : String
+	{field} {static} -CALENDAR : String
+	{field} {static} -CALENDAR_LIMIT : int
+	{field} {static} -HX_REQUEST : String
+	{field} {static} -VIEW : String
+	{field} {static} -VIEW_CALENDAR : String
+	{field} {static} -VIEW_LIST : String
+	{field} -articles : ArticleQuery
+	{field} -board : BulletinBoardQuery
+	{field} -callers : OperativeCallerFactory
+	{field} -renderer : ArticleRenderer
+	{method} +home ( view : String , month : String , page : int , locale : Locale , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+}
+
+
+class HomeView {
+	{field} -articleHtml : String
+	{field} -articleTitle : String
+	{method} +articleHtml () : String
+	{method} +articleTitle () : String
+	{method} +briefings () : HomeBriefingsView
+	{method} +calendar () : CalendarSectionView
+	{method} +equals ( o : Object ) : boolean
+	{method} +frame () : Frame
+	{method} +hashCode () : int
+	{method} +notes () : List
+	{method} +toString () : String
+}
+
+
+class HomeViewMapper {
+	{field} {static} ~BRIEFINGS : String
+	{field} -t : MessageLocalizer
+	{method} +briefingCalendar ( frame : Frame , month : YearMonth , today : LocalDate , teasers : List ) : CalendarSectionView
+	{method} +briefingList ( frame : Frame , page : Page ) : HomeBriefingsView
+	{method} -missionName ( teaser : BriefingTeaser ) : String
+	{method} +notes ( frame : Frame , teasers : List ) : List
+	{method} -tile ( frame : Frame , teaser : BriefingTeaser ) : BriefingTileView
+}
+
+
 class Image {
 	{field} -uploaded : UUID
 	{field} -url : String
@@ -1575,6 +1714,11 @@ class ListView {
 }
 
 
+class LoginRequiredEntryPoint {
+	{method} +commence ( request : HttpServletRequest , response : HttpServletResponse , authException : AuthenticationException ) : void
+}
+
+
 class Member {
 	{field} -description : String
 	{field} -name : String
@@ -1585,6 +1729,22 @@ class Member {
 	{method} +name () : String
 	{method} +operativeId () : String
 	{method} +successes () : List
+	{method} +toString () : String
+}
+
+
+class MissionBriefingsView {
+	{field} -calendarUrl : String
+	{field} -id : String
+	{field} -listUrl : String
+	{field} -t : MessageLocalizer
+	{method} +calendarUrl () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +id () : String
+	{method} +listUrl () : String
+	{method} +t () : MessageLocalizer
+	{method} +tiles () : List
 	{method} +toString () : String
 }
 
@@ -1610,7 +1770,7 @@ class MissionDetailView {
 	{field} -start : String
 	{field} -successCriteria : String
 	{method} +assignableFactions () : List
-	{method} +briefings () : List
+	{method} +briefings () : MissionBriefingsView
 	{method} +canAssign () : boolean
 	{method} +canCreateBriefing () : boolean
 	{method} +canEdit () : boolean
@@ -1746,11 +1906,16 @@ class MissionListView {
 
 
 class MissionPagesController {
+	{field} {static} -BRIEFINGS : String
+	{field} {static} -CALENDAR : String
+	{field} {static} -CALENDAR_LIMIT : int
 	{field} {static} -DETAIL : String
 	{field} {static} -EDIT : String
 	{field} {static} -LIST : String
 	{field} {static} -NEW : String
 	{field} {static} -RELATED_LIMIT : int
+	{field} {static} -VIEW_BRIEFINGS : String
+	{field} {static} -VIEW_CALENDAR : String
 	{field} {static} -VIEW_DETAIL : String
 	{field} {static} -VIEW_FORM : String
 	{field} -briefings : BriefingQuery
@@ -1759,6 +1924,8 @@ class MissionPagesController {
 	{field} -missions : MissionQuery
 	{field} -t : MessageLocalizer
 	{method} +assignFactions ( id : UUID , faction : String , factions : List , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+	{method} -briefingTiles ( frame : Frame , mission : Mission , caller : OperativeCaller ) : List
+	{method} +briefings ( id : UUID , faction : String , view : String , month : String , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
 	{method} +create ( input : MissionFormInput , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 	{method} +delete ( id : UUID , faction : String , authentication : Authentication , request : HttpServletRequest ) : String
 	{method} +detail ( id : UUID , faction : String , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
@@ -1794,6 +1961,11 @@ class MissionTileView {
 	{method} +start () : String
 	{method} +toString () : String
 	{method} +url () : String
+}
+
+
+class NotFoundPagesAdvice {
+	{method} +unknownPath ( exception : Exception , request : HttpServletRequest , response : HttpServletResponse ) : String
 }
 
 
@@ -2032,6 +2204,20 @@ class NoteViewMapper {
 }
 
 
+enum Notice {
+	{field} +LOGIN_REQUIRED
+	{field} +NOT_FOUND
+}
+
+
+class NoticeRedirects {
+	{field} {static} +HX_REDIRECT : String
+	{field} {static} -log : Logger
+	{method}  {static} +notFound ( request : HttpServletRequest , response : HttpServletResponse ) : String
+	{method}  {static} +send ( request : HttpServletRequest , response : HttpServletResponse , notice : Notice , status : HttpStatus ) : void
+}
+
+
 class OperativeApiController {
 	{field} {static} ~MAX_PAGE_SIZE : int
 	{field} {static} +MEDIA_TYPE : String
@@ -2208,7 +2394,6 @@ class OperativePagesController {
 	{method}  {static} -redirect ( request : HttpServletRequest , path : String ) : String
 	{method} -require ( id : UUID , faction : String ) : Operative
 	{method} +retire ( id : UUID , faction : String , authentication : Authentication , request : HttpServletRequest ) : String
-	{method} +root ( request : HttpServletRequest ) : String
 	{method} +selectFaction ( faction : String , returnTo : String , request : HttpServletRequest ) : String
 	{method} -submit ( faction : String , base : Operative , create : boolean , input : OperativeFormInput , file : MultipartFile , remove : boolean , caller : OperativeCaller , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 }
@@ -2301,6 +2486,14 @@ class OwnRolesView {
 	{method} +resignation () : List
 	{method} +roles () : List
 	{method} +toString () : String
+}
+
+
+class PageRequests {
+	{field} {static} -HX_REQUEST : String
+	{field} {static} -OTHER : List
+	{method}  {static} +isHtmx ( request : HttpServletRequest ) : boolean
+	{method}  {static} +isPage ( request : HttpServletRequest ) : boolean
 }
 
 
@@ -3340,11 +3533,13 @@ ActivityListView "1" o-- "0..*"  ActivityView : tiles
 ActivityListView *--  CsrfViewModel : csrf
 ActivityListView *--  Paging : paging
 ActivityPagesController *--  BriefingViewMapper : mapper
+ActivityPagesController *--  CalendarMonths : months
 ActivityPagesController *--  DcisViewMapper : views
 ActivityPagesController *--  FactionSelection : selection
 ArticlePagesController *--  DcisViewMapper : views
 ArticlePagesController *--  FactionSelection : selection
 ArticleView *--  Frame : frame
+BriefingDetailView "1" o-- "0..*"  Option : addable
 BriefingDetailView "1" o-- "0..*"  Option : myOperatives
 BriefingDetailView "1" o-- "0..*"  TeamMember : team
 BriefingDetailView *--  DebriefSummary : debrief
@@ -3357,6 +3552,7 @@ BriefingListView *--  Frame : frame
 BriefingListView *--  Paging : paging
 BriefingPageDto "1" o-- "0..*"  BriefingSummaryDto : content
 BriefingPagesController *--  BriefingViewMapper : mapper
+BriefingPagesController *--  CalendarMonths : months
 BriefingPagesController *--  DcisViewMapper : views
 BriefingPagesController *--  FactionSelection : selection
 BriefingPagesController *--  FormDates : dates
@@ -3365,6 +3561,8 @@ BriefingPagesExceptionHandler *--  FactionSelection : selection
 BriefingViewMapper *--  Factions : factions
 BriefingViewMapper *--  FormDates : dates
 BriefingViewMapper *--  TileViewMapper : tiles
+CalendarMonths *--  FormDates : dates
+CalendarSectionView *--  CalendarView : calendar
 CalendarView "1" o-- "0..*"  Week : weeks
 CalendarView *--  Frame : frame
 CatalogReferenceApiController *--  Factions : factions
@@ -3415,6 +3613,7 @@ Frame "1" o-- "0..*"  Option : keptParams
 Frame "1" o-- "0..*"  Option : languages
 Frame *--  Brand : brand
 Frame *--  CsrfViewModel : csrf
+Frame *--  Notice : notice
 HandlerPagesController *--  DcisViewMapper : views
 HandlerPagesController *--  FactionSelection : selection
 HistoryApiMapperImpl ..|>  HistoryApiMapper
@@ -3424,23 +3623,36 @@ HistoryView "1" o-- "0..*"  Option : addTypes
 HistoryView "1" o-- "0..*"  Option : types
 HistoryView *--  CsrfViewModel : csrf
 HistoryView *--  Paging : paging
+HomeBriefingsView "1" o-- "0..*"  BriefingTileView : tiles
+HomeBriefingsView *--  Paging : paging
+HomePagesController *--  CalendarMonths : months
+HomePagesController *--  DcisViewMapper : views
+HomePagesController *--  FactionSelection : selection
+HomePagesController *--  HomeViewMapper : mapper
+HomeView "1" o-- "0..*"  NoteTile : notes
+HomeView *--  CalendarSectionView : calendar
+HomeView *--  Frame : frame
+HomeView *--  HomeBriefingsView : briefings
+HomeViewMapper *--  BriefingViewMapper : briefings
 ListView "1" o-- "0..*"  Option : clearances
 ListView "1" o-- "0..*"  Option : cosms
 ListView "1" o-- "0..*"  Tile : tiles
 ListView *--  Frame : frame
 ListView *--  Paging : paging
 Member "1" o-- "0..*"  Option : successes
-MissionDetailView "1" o-- "0..*"  BriefingTileView : briefings
+MissionBriefingsView "1" o-- "0..*"  BriefingTileView : tiles
 MissionDetailView "1" o-- "0..*"  Link : commanders
 MissionDetailView "1" o-- "0..*"  Option : assignableFactions
 MissionDetailView "1" o-- "0..*"  ParticipantView : operatives
 MissionDetailView *--  Frame : frame
+MissionDetailView *--  MissionBriefingsView : briefings
 MissionFormView "1" o-- "0..*"  Option : factions
 MissionFormView *--  Frame : frame
 MissionListView "1" o-- "0..*"  MissionTileView : rows
 MissionListView *--  Frame : frame
 MissionListView *--  Paging : paging
 MissionPagesController *--  BriefingViewMapper : mapper
+MissionPagesController *--  CalendarMonths : months
 MissionPagesController *--  DcisViewMapper : views
 MissionPagesController *--  FactionSelection : selection
 MissionPagesController *--  FormDates : dates

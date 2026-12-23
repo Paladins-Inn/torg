@@ -25,7 +25,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 
 /**
  * Renders the error pages of the report and note pages. A report or note that the reader may not see, or that belongs
- * to another faction, looks exactly like a missing one (multi-tenancy concept: no existence leak).
+ * to another faction, looks exactly like a missing one (multi-tenancy concept: no existence leak): both lead to the home
+ * page with the notification {@code not-found}.
  */
 @Slf4j
 @ControllerAdvice(assignableTypes = {ReportPagesController.class, NotePagesController.class,
@@ -44,7 +45,7 @@ public class ReportsPagesExceptionHandler {
      * @param request        the request.
      * @param response       the response.
      * @param model          the model.
-     * @return the 404 page.
+     * @return {@code null}: the response leads to the home page with the notification {@code not-found}.
      */
     @ExceptionHandler({UnknownFactionException.class, ReportNotFoundException.class,
             NoteToOperativesNotFoundException.class, OperativeNotFoundException.class})
@@ -54,8 +55,7 @@ public class ReportsPagesExceptionHandler {
             final HttpServletRequest request,
             final HttpServletResponse response,
             final Model model) {
-        return render(HttpStatus.NOT_FOUND, "error.not-found.title", "reports.error.not-found.text", authentication,
-                request, response, model);
+        return NoticeRedirects.notFound(request, response);
     }
 
     /**

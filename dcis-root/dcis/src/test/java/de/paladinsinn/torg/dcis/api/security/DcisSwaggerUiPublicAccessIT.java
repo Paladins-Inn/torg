@@ -58,6 +58,8 @@ class DcisSwaggerUiPublicAccessIT {
 
     @Test
     void otherPathsStillNeedAuthentication() throws Exception {
-        mvc.perform(get("/operative/new")).andExpect(status().isUnauthorized());
+        // a page that needs a login leads to the home page, which names the reason
+        mvc.perform(get("/operative/new")).andExpect(status().isSeeOther())
+                .andExpect(redirectedUrl("/?notice=login-required"));
     }
 }

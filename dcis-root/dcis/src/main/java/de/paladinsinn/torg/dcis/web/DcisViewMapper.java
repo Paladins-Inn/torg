@@ -28,6 +28,7 @@ import de.paladinsinn.torg.dcis.web.model.DetailView;
 import de.paladinsinn.torg.dcis.web.model.ErrorView;
 import de.paladinsinn.torg.dcis.web.model.FormView;
 import de.paladinsinn.torg.dcis.web.model.Frame;
+import de.paladinsinn.torg.dcis.web.model.Notice;
 import de.paladinsinn.torg.dcis.web.model.HistoryRow;
 import de.paladinsinn.torg.dcis.web.model.HistoryView;
 import de.paladinsinn.torg.dcis.web.model.ListView;
@@ -83,7 +84,8 @@ public class DcisViewMapper {
         // The language switch is a GET form: it keeps the query of a GET page, but never echoes a posted form.
         List<Option> kept = "GET".equals(request.getMethod())
                 ? request.getParameterMap().entrySet().stream()
-                .filter(entry -> !"lang".equals(entry.getKey()))
+                // The notification belongs to the redirect that led here; a language switch does not repeat it.
+                .filter(entry -> !"lang".equals(entry.getKey()) && !Notice.PARAMETER.equals(entry.getKey()))
                 .flatMap(entry -> Arrays.stream(entry.getValue()).map(value -> new Option(entry.getKey(), value, false)))
                 .toList()
                 : List.of();
@@ -91,7 +93,7 @@ public class DcisViewMapper {
                 request.getContextPath());
         return new Frame(t, request.getContextPath(), faction, brand, factionOptions, languages, !caller.isAnonymous(),
                 caller.isPrivileged(), caller.name(), caller.isAnonymous() ? null : CsrfViewModel.fromRequest(request),
-                request.getRequestURI(), kept);
+                request.getRequestURI(), kept, Notice.of(request.getParameter(Notice.PARAMETER)).orElse(null));
     }
 
     /**

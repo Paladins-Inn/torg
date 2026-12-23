@@ -9,11 +9,13 @@ import de.paladinsinn.torg.dcis.TestSsoRegistration;
 import de.paladinsinn.torg.dcis.TestUserProfiles;
 import de.paladinsinn.torg.dcis.TestUserProfiles.TestUser;
 import de.paladinsinn.torg.dcis.TestcontainersConfiguration;
+import de.paladinsinn.torg.dcis.application.port.in.BriefingQuery;
 import de.paladinsinn.torg.dcis.application.port.in.MissionCommand;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCommand;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeQuery;
 import de.paladinsinn.torg.dcis.application.port.in.UserProfileLogin;
+import de.paladinsinn.torg.dcis.domain.model.Briefing;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -27,6 +29,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
 import java.util.Set;
+import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -64,6 +67,8 @@ class MissionBriefingWebIT {
     private OperativeCommand operatives;
     @Autowired
     private OperativeQuery operativeQuery;
+    @Autowired
+    private BriefingQuery briefingQuery;
     @Autowired
     private UserProfileLogin profileLogin;
 
@@ -127,17 +132,18 @@ class MissionBriefingWebIT {
         mvc.perform(get("/missions/" + MISSION_ID + "/history"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("id=\"dcis-history\"")));
-        mvc.perform(get("/missions/30000000-0000-4000-8000-0000000000ff")).andExpect(status().isNotFound());
+        mvc.perform(get("/missions/30000000-0000-4000-8000-0000000000ff")).andExpect(Notices.notFound());
     }
 
     @Test
     void everythingButTheMissionsNeedsALogin() throws Exception {
         for (String path : new String[] {"/briefings", "/briefings/calendar", "/briefings/" + BRIEFING_ID,
                 "/debriefs", "/user-profile/" + TestUserProfiles.COMMANDER + "/briefings",
-                "/user-profile/" + TestUserProfiles.COMMANDER + "/reports", "/user-profile/me", "/missions/new"}) {
-            mvc.perform(get(path)).andExpect(status().is3xxRedirection());
+                "/user-profile/" + TestUserProfiles.COMMANDER + "/reports", "/user-profile/me", "/missions/new",
+                "/missions/" + MISSION_ID + "/briefings", "/operative/" + TestUserProfiles.COMMANDER + "/briefings"}) {
+            mvc.perform(get(path)).andExpect(Notices.loginRequired());
         }
-        mvc.perform(post("/missions/" + MISSION_ID + "/delete").with(csrf())).andExpect(status().is3xxRedirection());
+        mvc.perform(post("/missions/" + MISSION_ID + "/delete").with(csrf())).andExpect(Notices.loginRequired());
     }
 
     @Test
@@ -186,7 +192,7 @@ class MissionBriefingWebIT {
 
             mvc.perform(post("/missions/" + id + "/delete").with(login("it-orga", "ORGA")).with(csrf()))
                     .andExpect(status().isSeeOther());
-            mvc.perform(get("/missions/" + id)).andExpect(status().isNotFound());
+            mvc.perform(get("/missions/" + id)).andExpect(Notices.notFound());
             mvc.perform(get("/missions/" + id).with(login("it-orga", "ORGA")))
                     .andExpect(status().isOk())
                     .andExpect(content().string(containsString("/restore")));
@@ -216,7 +222,8 @@ class MissionBriefingWebIT {
         // The synthetic mission runs from 2026-01-01 for three months; a briefing must lie before its end.
         MvcResult created = mvc.perform(post("/briefings/new").with(login("it-commander", "COMMANDER")).with(csrf())
                         .param("mission", MISSION_ID).param("faction", "delphi-council")
-                        .param("date", "2026-02-01T19:00").param("location", "Invented table 9"))
+                        .param("date", "2026-02-01T19:00").param("location", "Invented table 9")
+                        .param("maxOperatives", "5").param("reservedPlaces", "0"))
                 .andExpect(status().isSeeOther())
                 .andReturn();
         String id = idOf(created);
@@ -243,7 +250,8 @@ class MissionBriefingWebIT {
                 .andExpect(content().string(containsString("Changing the faction")));
         mvc.perform(post(briefing + "/edit").with(login("it-commander", "COMMANDER")).with(csrf())
                         .param("version", "0").param("faction", "delphi-council").param("date", "2026-02-01T19:30")
-                        .param("location", "Invented table 10"))
+                        .param("location", "Invented table 10")
+                        .param("maxOperatives", "5").param("reservedPlaces", "0"))
                 .andExpect(status().isSeeOther());
 
         // handlers register their operatives; the briefing is open to them because the mission is published
@@ -292,11 +300,52 @@ class MissionBriefingWebIT {
         mvc.perform(get("/operative/" + home).with(login("it-player-a", "PLAYER")))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("hx-get=\"/operative/" + home + "/briefings\"")));
+        // every list of briefings switches to its calendar: the operative, the mission, and the commander
+        mvc.perform(get("/operative/" + home + "/briefings").with(login("it-player-a", "PLAYER")))
+                .andExpect(content().string(containsString("href=\"/operative/" + home + "/briefings?view=calendar\"")));
+        mvc.perform(get("/operative/" + home + "/briefings").with(login("it-player-a", "PLAYER"))
+                        .queryParam("view", "calendar").queryParam("month", "2026-02"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("id=\"dcis-activities\"")))
+                .andExpect(content().string(containsString("dcis-calendar")))
+                .andExpect(content().string(containsString(briefing)))
+                .andExpect(content().string(containsString("month=2026-03")))
+                .andExpect(content().string(not(containsString("<html"))));
+        mvc.perform(get("/operative/" + home + "/briefings").with(login("it-player-a", "PLAYER"))
+                        .queryParam("view", "calendar").queryParam("month", "2026-04"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString(briefing))));
+        mvc.perform(get("/missions/" + MISSION_ID).with(login("it-commander", "COMMANDER")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("id=\"dcis-mission-briefings\"")))
+                .andExpect(content().string(containsString("hx-get=\"/missions/" + MISSION_ID
+                        + "/briefings?view=calendar\"")))
+                .andExpect(content().string(containsString(briefing)));
+        mvc.perform(get("/missions/" + MISSION_ID + "/briefings").with(login("it-commander", "COMMANDER"))
+                        .queryParam("view", "calendar").queryParam("month", "2026-02"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("id=\"dcis-mission-briefings\"")))
+                .andExpect(content().string(containsString("aria-current=\"page\"")))
+                .andExpect(content().string(containsString(briefing)))
+                .andExpect(content().string(not(containsString("<html"))));
+        mvc.perform(get("/missions/" + MISSION_ID + "/briefings").with(login("it-commander", "COMMANDER")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("dcis-tile-grid")))
+                .andExpect(content().string(containsString(briefing)));
+        mvc.perform(get(commanderBriefings("it-commander")).with(login("it-commander", "COMMANDER"))
+                        .queryParam("view", "calendar").queryParam("month", "2026-02"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("id=\"dcis-commander-briefings\"")))
+                .andExpect(content().string(containsString(briefing)));
+        mvc.perform(get(commanderBriefings("it-commander")).with(login("test-player-a", "PLAYER"))
+                        .queryParam("view", "calendar"))
+                .andExpect(Notices.notFound());
         mvc.perform(get("/operative/" + home).queryParam("lang", "en"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(not(containsString("dcis-tab-briefings"))));
+        // an unknown action is an unknown page: it leads to the home page, which names the reason
         mvc.perform(post(briefing + "/unknown-action").with(login("it-commander", "COMMANDER")).with(csrf()))
-                .andExpect(status().is4xxClientError());
+                .andExpect(Notices.notFound());
 
         mvc.perform(get(briefing + "/debrief/new").with(login("it-commander", "COMMANDER")))
                 .andExpect(status().isOk())
@@ -344,7 +393,7 @@ class MissionBriefingWebIT {
         mvc.perform(get(commanderPage("it-commander")).with(login("test-player-a", "PLAYER")))
                 .andExpect(content().string(not(containsString("dcis-tab-briefings"))));
         mvc.perform(get(commanderBriefings("it-commander")).with(login("test-player-a", "PLAYER")))
-                .andExpect(status().isNotFound());
+                .andExpect(Notices.notFound());
 
         mvc.perform(post(briefing + "/delete").with(login("it-commander", "COMMANDER")).with(csrf()))
                 .andExpect(status().isSeeOther());
@@ -371,23 +420,25 @@ class MissionBriefingWebIT {
             String own = operative("delphi-council", "it-player-c", "Ica Solo").getId().toString();
             MvcResult created = mvc.perform(post("/briefings/new").with(login("it-commander", "COMMANDER")).with(csrf())
                             .param("mission", missionId).param("faction", "delphi-council")
-                            .param("date", "2027-03-20T19:00").param("location", "Invented table 7"))
+                            .param("date", "2027-03-20T19:00").param("location", "Invented table 7")
+                            .param("maxOperatives", "5").param("reservedPlaces", "0"))
                     .andReturn();
             if (created.getResponse().getStatus() != 303) {
                 // the commander may not read an unpublished mission; an orga creates the briefing instead
                 created = mvc.perform(post("/briefings/new").with(login("it-orga", "ORGA")).with(csrf())
                                 .param("mission", missionId).param("faction", "delphi-council")
-                                .param("date", "2027-03-20T19:00").param("location", "Invented table 7"))
+                                .param("date", "2027-03-20T19:00").param("location", "Invented table 7")
+                            .param("maxOperatives", "5").param("reservedPlaces", "0"))
                         .andExpect(status().isSeeOther())
                         .andReturn();
             }
             String briefing = "/briefings/" + idOf(created);
 
             // a handler neither reads nor registers for a briefing of an unpublished mission
-            mvc.perform(get(briefing).with(login("it-player-c", "PLAYER"))).andExpect(status().isNotFound());
+            mvc.perform(get(briefing).with(login("it-player-c", "PLAYER"))).andExpect(Notices.notFound());
             mvc.perform(post(briefing + "/register").with(login("it-player-c", "PLAYER")).with(csrf())
                             .param("operative", own))
-                    .andExpect(status().isNotFound());
+                    .andExpect(Notices.notFound());
             mvc.perform(get(briefing).with(login("it-orga", "ORGA"))).andExpect(status().isOk());
         } finally {
             missions.delete(null, java.util.UUID.fromString(missionId), ORGA);
@@ -433,7 +484,8 @@ class MissionBriefingWebIT {
     void aCommanderRestoresTheOwnDeletedBriefingFromTheList() throws Exception {
         MvcResult created = mvc.perform(post("/briefings/new").with(login("it-commander", "COMMANDER")).with(csrf())
                         .param("mission", MISSION_ID).param("faction", "delphi-council")
-                        .param("date", "2026-03-01T19:00").param("location", "Invented table 3"))
+                        .param("date", "2026-03-01T19:00").param("location", "Invented table 3")
+                        .param("maxOperatives", "5").param("reservedPlaces", "0"))
                 .andExpect(status().isSeeOther())
                 .andReturn();
         String briefing = "/briefings/" + idOf(created);
@@ -441,7 +493,7 @@ class MissionBriefingWebIT {
                 .andExpect(status().isSeeOther());
 
         // the details of a deleted briefing stay with the managers, the list offers the restore action
-        mvc.perform(get(briefing).with(login("it-commander", "COMMANDER"))).andExpect(status().isNotFound());
+        mvc.perform(get(briefing).with(login("it-commander", "COMMANDER"))).andExpect(Notices.notFound());
         mvc.perform(get("/briefings").with(login("it-commander", "COMMANDER")).queryParam("includeDeleted", "true"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString(briefing + "/restore")));
@@ -457,5 +509,86 @@ class MissionBriefingWebIT {
         mvc.perform(get(briefing).with(login("it-commander", "COMMANDER"))).andExpect(status().isOk());
         mvc.perform(post(briefing + "/delete").with(login("it-orga", "ORGA")).with(csrf()))
                 .andExpect(status().isSeeOther());
+    }
+
+    @Test
+    void theCommanderFillsAReservedPlaceAndAHandlerCannotRegisterForAFullBriefing() throws Exception {
+        MvcResult created = mvc.perform(post("/briefings/new").with(login("it-commander", "COMMANDER")).with(csrf())
+                        .param("mission", MISSION_ID).param("faction", "delphi-council")
+                        .param("date", "2026-03-02T19:00").param("location", "Invented table 4")
+                        .param("maxOperatives", "2").param("reservedPlaces", "1"))
+                .andExpect(status().isSeeOther())
+                .andReturn();
+        String id = idOf(created);
+        String briefing = "/briefings/" + id;
+        String home = operative("delphi-council", "it-player-a", "Ila Home").getId().toString();
+        String second = operative("delphi-council", "it-player-b", "Ilo Second").getId().toString();
+        String third = operative("delphi-council", "it-player-b", "Ily Third").getId().toString();
+
+        // The form shows the stored places, and an edit that sends them keeps them.
+        mvc.perform(get(briefing + "/edit").with(login("it-commander", "COMMANDER")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("name=\"maxOperatives\"")))
+                .andExpect(content().string(containsString("name=\"reservedPlaces\"")));
+        mvc.perform(post(briefing + "/edit").with(login("it-commander", "COMMANDER")).with(csrf())
+                        .param("version", "0").param("faction", "delphi-council").param("date", "2026-03-02T19:30")
+                        .param("location", "Invented table 4").param("maxOperatives", "many")
+                        .param("reservedPlaces", "1"))
+                .andExpect(status().isUnprocessableContent());
+        mvc.perform(post(briefing + "/edit").with(login("it-commander", "COMMANDER")).with(csrf())
+                        .param("version", "0").param("faction", "delphi-council").param("date", "2026-03-02T19:30")
+                        .param("location", "Invented table 4").param("maxOperatives", "2")
+                        .param("reservedPlaces", "1"))
+                .andExpect(status().isSeeOther());
+        assertThat(stored(id).getMaxOperatives()).isEqualTo(2);
+        assertThat(stored(id).getReservedPlaces()).isEqualTo(1);
+
+        // One place is open for handlers and one is reserved for the commander.
+        mvc.perform(post(briefing + "/register").with(login("it-player-a", "PLAYER")).with(csrf())
+                        .param("operative", home))
+                .andExpect(status().isSeeOther());
+        mvc.perform(post(briefing + "/confirm").with(login("it-commander", "COMMANDER")).with(csrf())
+                        .param("operative", home))
+                .andExpect(status().isSeeOther());
+        assertThat(stored(id).openPlaces()).isZero();
+
+        // The briefing is full: a handler is rejected, the commander sees the hint and the reserved place.
+        mvc.perform(post(briefing + "/register").with(login("it-player-b", "PLAYER")).with(csrf())
+                        .param("operative", second))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(content().string(containsString("alert-danger")));
+        mvc.perform(get(briefing).with(login("it-commander", "COMMANDER")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("id=\"briefing-full\"")))
+                .andExpect(content().string(containsString("id=\"add-operative\"")))
+                .andExpect(content().string(containsString(briefing + "/add")));
+        mvc.perform(get(briefing).with(login("it-player-b", "PLAYER")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("id=\"add-operative\""))))
+                .andExpect(content().string(not(containsString("id=\"register-operative\""))));
+        mvc.perform(post(briefing + "/add").with(login("it-player-b", "PLAYER")).with(csrf())
+                        .param("operative", second))
+                .andExpect(status().is4xxClientError());
+
+        // The commander adds an operative personally; that uses the reserved place.
+        mvc.perform(post(briefing + "/add").with(login("it-commander", "COMMANDER")).with(csrf())
+                        .param("operative", second))
+                .andExpect(status().isSeeOther());
+        assertThat(stored(id).getReservedPlaces()).isZero();
+        assertThat(stored(id).confirmedCount()).isEqualTo(2);
+        // Now no place is left, not even a reserved one.
+        mvc.perform(post(briefing + "/add").with(login("it-commander", "COMMANDER")).with(csrf())
+                        .param("operative", third))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(content().string(containsString("alert-danger")));
+        mvc.perform(get("/briefings").with(login("it-commander", "COMMANDER")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Open places")));
+        mvc.perform(post(briefing + "/delete").with(login("it-orga", "ORGA")).with(csrf()))
+                .andExpect(status().isSeeOther());
+    }
+
+    private Briefing stored(final String id) {
+        return briefingQuery.findByIdForRequest(UUID.fromString(id), null, true, ORGA).orElseThrow();
     }
 }

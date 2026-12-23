@@ -28,7 +28,7 @@ import java.util.List;
  * @param canAssign          whether the reader may assign factions.
  * @param canCreateBriefing  whether the reader may create a briefing for the mission.
  * @param signedIn           whether the reader is signed in; briefings are shown to signed in readers only.
- * @param briefings          the briefings of the mission.
+ * @param briefings          the briefings of the mission, with the switch to their calendar.
  * @param operatives         the confirmed operatives of the mission.
  * @param commanders         the commanders of the mission.
  * @param assignableFactions the factions that are not assigned yet.
@@ -54,7 +54,7 @@ public record MissionDetailView(
         boolean canAssign,
         boolean canCreateBriefing,
         boolean signedIn,
-        List<BriefingTileView> briefings,
+        MissionBriefingsView briefings,
         List<ParticipantView> operatives,
         List<Link> commanders,
         List<Option> assignableFactions,

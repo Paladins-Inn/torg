@@ -188,11 +188,11 @@ class ReportWebIT {
                         .param("success", "GOOD"))
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(content().string(containsString("not a valid date and time")));
-        mvc.perform(get(LIST + "/" + id + "/edit").with(login(stranger, "PLAYER"))).andExpect(status().isNotFound());
+        mvc.perform(get(LIST + "/" + id + "/edit").with(login(stranger, "PLAYER"))).andExpect(Notices.notFound());
 
         mvc.perform(post(LIST + "/" + id + "/delete").with(login(commander, "COMMANDER")).with(csrf()))
                 .andExpect(status().isSeeOther()).andExpect(redirectedUrl(LIST));
-        mvc.perform(get(LIST + "/" + id).with(login(commander, "COMMANDER"))).andExpect(status().isNotFound());
+        mvc.perform(get(LIST + "/" + id).with(login(commander, "COMMANDER"))).andExpect(Notices.notFound());
         mvc.perform(get(LIST + "/" + id).with(login(orga, "ORGA")))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Restore")));
@@ -295,18 +295,17 @@ class ReportWebIT {
         Operative own = operative(handler, HOME, "Own-" + UUID.randomUUID().toString().substring(0, 6));
         String id = handIn("Report-" + UUID.randomUUID().toString().substring(0, 8), "");
 
-        mvc.perform(get(LIST + "/" + id).with(login(stranger, "PLAYER"))).andExpect(status().isNotFound());
+        mvc.perform(get(LIST + "/" + id).with(login(stranger, "PLAYER"))).andExpect(Notices.notFound());
         mvc.perform(get(LIST + "/" + id + "/history").with(login(stranger, "PLAYER")))
-                .andExpect(status().isNotFound());
+                .andExpect(Notices.notFound());
         mvc.perform(post(LIST + "/" + id + "/team/" + own.getId() + "/confirm").with(login(stranger, "PLAYER"))
                         .with(csrf()))
-                .andExpect(status().isNotFound());
+                .andExpect(Notices.notFound());
         mvc.perform(post(LIST + "/" + id + "/team").with(login(stranger, "PLAYER")).with(csrf())
                         .param("operative", own.getId().toString()))
                 .andExpect(status().isForbidden());
         mvc.perform(get(LIST + "/" + UUID.randomUUID()).with(login(stranger, "PLAYER")))
-                .andExpect(status().isNotFound())
-                .andExpect(content().string(containsString("href=\"/reports\"")));
+                .andExpect(Notices.notFound());
     }
 
     @Test
@@ -340,7 +339,7 @@ class ReportWebIT {
         mvc.perform(get(LIST).queryParam("includeDeleted", "true").with(login(other, "COMMANDER")))
                 .andExpect(status().isOk())
                 .andExpect(content().string(not(containsString(name))));
-        mvc.perform(get(LIST + "/" + id).with(login(commander, "COMMANDER"))).andExpect(status().isNotFound());
+        mvc.perform(get(LIST + "/" + id).with(login(commander, "COMMANDER"))).andExpect(Notices.notFound());
 
         mvc.perform(post(LIST + "/" + id + "/restore").with(login(other, "COMMANDER")).with(csrf()))
                 .andExpect(status().isForbidden());
@@ -425,7 +424,7 @@ class ReportWebIT {
         // name in the token changes nothing.
         String other = "other" + commander;
         mvc.perform(get(reports).with(login(other, "COMMANDER")))
-                .andExpect(status().isNotFound())
+                .andExpect(Notices.notFound())
                 .andExpect(content().string(not(containsString(name))));
         mvc.perform(get(page).with(login(other, "COMMANDER")))
                 .andExpect(content().string(not(containsString("dcis-tab-reports"))));
@@ -433,18 +432,18 @@ class ReportWebIT {
                         .claim("preferred_username", commander))
                         .authorities(new org.springframework.security.core.authority.SimpleGrantedAuthority(
                                 "ROLE_COMMANDER"))))
-                .andExpect(status().isNotFound())
+                .andExpect(Notices.notFound())
                 .andExpect(content().string(not(containsString(name))));
         // A login without user profile has no profile of its own.
         mvc.perform(get("/user-profile/me").with(oidcLogin().idToken(token -> token.subject("sub-" + other)
                         .claim("preferred_username", other))
                         .authorities(new org.springframework.security.core.authority.SimpleGrantedAuthority(
                                 "ROLE_COMMANDER"))))
-                .andExpect(status().isNotFound());
+                .andExpect(Notices.notFound());
         // An unknown profile has no reports.
         mvc.perform(get("/user-profile/" + UUID.randomUUID() + "/reports").with(login(orga, "ORGA")))
-                .andExpect(status().isNotFound());
+                .andExpect(Notices.notFound());
         mvc.perform(get("/user-profile/" + commander + "/reports").with(login(orga, "ORGA")))
-                .andExpect(status().isNotFound());
+                .andExpect(Notices.notFound());
     }
 }

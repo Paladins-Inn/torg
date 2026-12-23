@@ -1,0 +1,32 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Places of a briefing: the number of operatives the briefing seeks and the number of places the commander reserves for
+# operatives the commander adds personally. Only confirmed registrations occupy a place. Expand step only: two columns
+# with defaults, so existing rows and the inserts of an older application get 5 and 0; nothing else changes (ADR-004,
+# ADR-011).
+# Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-23-001-expand
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: dcis-data-schema-2.1.1
+      comment: Adds the number of operatives sought and the reserved places to briefings.
+      changes:
+        - addColumn:
+            tableName: dcis_briefing
+            columns:
+              - column:
+                  name: max_operatives
+                  type: integer
+                  defaultValueNumeric: 5
+                  remarks: "The number of operatives the briefing seeks (1 to 99)."
+                  constraints:
+                    nullable: false
+              - column:
+                  name: reserved_places
+                  type: integer
+                  defaultValueNumeric: 0
+                  remarks: "The places the commander reserves for operatives the commander adds personally (0 to max_operatives)."
+                  constraints:
+                    nullable: false

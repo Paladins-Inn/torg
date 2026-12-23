@@ -45,6 +45,9 @@ class ViolationTest {
         assertThat(Violation.of("faction", Violation.FACTION_NOT_IN_NOTE).message()).contains("not assigned");
         assertThat(Violation.of("mission", Violation.MISSION_ENDED).message()).contains("mission has ended");
         assertThat(Violation.of("note", Violation.NOTE_NOT_ACTIVE).message()).contains("not active on the day");
+        assertThat(Violation.of("maxOperatives", Violation.RANGE, 1, 99).message())
+                .isEqualTo("maxOperatives: The value must be between 1 and 99.");
+        assertThat(Violation.of("operative", Violation.BRIEFING_FULL).message()).contains("no open place");
     }
 
     @Test

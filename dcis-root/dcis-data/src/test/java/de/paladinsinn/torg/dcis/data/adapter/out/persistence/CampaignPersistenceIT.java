@@ -162,6 +162,8 @@ class CampaignPersistenceIT extends DcisPersistenceTestSupport {
         assertThat(loaded.getCommander()).isEqualTo(COMMANDER);
         assertThat(loaded.getDate()).isAtSameInstantAs(BASE.plusDays(1));
         assertThat(loaded.getLocation()).isEqualTo("Synthetic table");
+        assertThat(loaded.getMaxOperatives()).isEqualTo(Briefing.DEFAULT_MAX_OPERATIVES);
+        assertThat(loaded.getReservedPlaces()).isZero();
         assertThat(loaded.getTeam()).extracting(OperativeParticipant::getOperative, OperativeParticipant::getStatus)
                 .containsExactlyInAnyOrder(tuple(playerA.getId(), ParticipationStatus.TENTATIVE),
                         tuple(playerB.getId(), ParticipationStatus.CONFIRMED));
@@ -171,13 +173,15 @@ class CampaignPersistenceIT extends DcisPersistenceTestSupport {
         Briefing changed = loaded
                 .withParticipant(registration(playerA.getId(), ParticipationStatus.DECLINED), CLOCK)
                 .withoutParticipant(playerB.getId(), CLOCK)
-                .toBuilder().location("Synthetic table 2").build();
+                .toBuilder().location("Synthetic table 2").maxOperatives(7).reservedPlaces(2).build();
         assertThat(briefings.save(changed, entry(HistoryOwnerType.BRIEFING, briefing.getId(), COMMANDER,
                 "Modified")).getVersion()).isEqualTo(1);
 
         assertThat(briefings.findById(briefing.getId()).orElseThrow()).satisfies(stored -> {
             assertThat(stored.getVersion()).isEqualTo(1);
             assertThat(stored.getLocation()).isEqualTo("Synthetic table 2");
+            assertThat(stored.getMaxOperatives()).isEqualTo(7);
+            assertThat(stored.getReservedPlaces()).isEqualTo(2);
             assertThat(stored.getTeam()).extracting(OperativeParticipant::getOperative, OperativeParticipant::getStatus)
                     .containsExactly(tuple(playerA.getId(), ParticipationStatus.DECLINED));
         });

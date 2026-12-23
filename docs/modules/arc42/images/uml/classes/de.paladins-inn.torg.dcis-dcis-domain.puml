@@ -1,6 +1,7 @@
 @startuml
 
 class Briefing {
+	{field} {static} +DEFAULT_MAX_OPERATIVES : int
 	{field} -commander : UUID
 	{field} -commanderName : String
 	{field} -created : OffsetDateTime
@@ -9,20 +10,28 @@ class Briefing {
 	{field} -faction : String
 	{field} -id : UUID
 	{field} -location : String
+	{field} -maxOperatives : int
 	{field} -mission : UUID
 	{field} -modified : OffsetDateTime
+	{field} -reservedPlaces : int
 	{field} -version : Integer
+	{method}  {static} -$default$maxOperatives () : int
+	{method}  {static} -$default$reservedPlaces () : int
 	{method} +asNew ( commander : UUID , clock : Clock ) : Briefing
 	{method}  {static} +builder () : BriefingBuilder
 	{method} #canEqual ( other : Object ) : boolean
+	{method} +confirmedCount () : int
 	{method} +delete ( clock : Clock ) : Briefing
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
 	{method} +isCommandedBy ( profile : UUID ) : boolean
+	{method} +isFull () : boolean
+	{method} +openPlaces () : int
 	{method} +participant ( operative : UUID ) : Optional
 	{method} +restore ( clock : Clock ) : Briefing
 	{method} +toBuilder () : BriefingBuilder
 	{method} +toString () : String
+	{method} +withAddedParticipant ( operative : UUID , clock : Clock ) : Briefing
 	{method} +withDetailsOf ( changes : Briefing , clock : Clock ) : Briefing
 	{method} +withParticipant ( participant : OperativeParticipant , clock : Clock ) : Briefing
 	{method} +withoutParticipant ( operative : UUID , clock : Clock ) : Briefing
@@ -38,8 +47,12 @@ class BriefingBuilder {
 	{field} -faction : String
 	{field} -id : UUID
 	{field} -location : String
+	{field} -maxOperatives$set : boolean
+	{field} -maxOperatives$value : int
 	{field} -mission : UUID
 	{field} -modified : OffsetDateTime
+	{field} -reservedPlaces$set : boolean
+	{field} -reservedPlaces$value : int
 	{field} -version : Integer
 	{method} +build () : Briefing
 	{method} +clearTeam () : BriefingBuilder
@@ -51,9 +64,11 @@ class BriefingBuilder {
 	{method} +faction ( faction : String ) : BriefingBuilder
 	{method} +id ( id : UUID ) : BriefingBuilder
 	{method} +location ( location : String ) : BriefingBuilder
+	{method} +maxOperatives ( maxOperatives : int ) : BriefingBuilder
 	{method} +mission ( mission : UUID ) : BriefingBuilder
 	{method} +modified ( modified : OffsetDateTime ) : BriefingBuilder
 	{method} +participant ( participant : OperativeParticipant ) : BriefingBuilder
+	{method} +reservedPlaces ( reservedPlaces : int ) : BriefingBuilder
 	{method} +team ( team : Collection ) : BriefingBuilder
 	{method} +toString () : String
 	{method} +version ( version : Integer ) : BriefingBuilder
@@ -62,6 +77,8 @@ class BriefingBuilder {
 
 class BriefingPolicy {
 	{field} {static} +LOCATION_MAX_LENGTH : int
+	{field} {static} +MAX_OPERATIVES_MAX : int
+	{field} {static} +MAX_OPERATIVES_MIN : int
 	{method} +violationsOf ( briefing : Briefing ) : List
 }
 
@@ -811,6 +828,7 @@ enum UserRole {
 
 
 class Violation {
+	{field} {static} +BRIEFING_FULL : String
 	{field} {static} +FACTION_MISMATCH : String
 	{field} {static} +FACTION_NOT_IN_MISSION : String
 	{field} {static} +FACTION_NOT_IN_NOTE : String
@@ -824,6 +842,7 @@ class Violation {
 	{field} {static} +PATTERN : String
 	{field} {static} +PERIOD : String
 	{field} {static} +PORTRAIT_URL : String
+	{field} {static} +RANGE : String
 	{field} {static} +REGISTRATION_BLOCKED : String
 	{field} {static} +REQUIRED : String
 	{field} {static} +RESERVED : String

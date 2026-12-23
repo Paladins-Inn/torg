@@ -42,6 +42,11 @@
                 <dt class="col-sm-3">${t.text("briefing.date")}</dt><dd class="col-sm-9">${view.date()}</dd>
                 <dt class="col-sm-3">${t.text("briefing.location")}</dt><dd class="col-sm-9">${view.location()}</dd>
                 <dt class="col-sm-3">${t.text("field.faction")}</dt><dd class="col-sm-9">${view.faction()}</dd>
+                @if(view.maxOperatives() != null)
+                    <dt class="col-sm-3">${t.text("field.maxOperatives")}</dt><dd class="col-sm-9">${view.maxOperatives()}</dd>
+                    <dt class="col-sm-3">${t.text("field.reservedPlaces")}</dt><dd class="col-sm-9">${view.reservedPlaces()}</dd>
+                    <dt class="col-sm-3">${t.text("briefing.openPlaces")}</dt><dd class="col-sm-9">${view.openPlaces()}</dd>
+                @endif
                 @if(view.commander() != null)
                     <dt class="col-sm-3">${t.text("briefing.commander")}</dt>
                     <dd class="col-sm-9"><a href="${view.commanderUrl()}">${view.commander()}</a></dd>
@@ -131,6 +136,28 @@
                     </div>
                 @endfor
             </div>
+        @endif
+
+        @if(view.full() && !view.deleted())
+            <p class="alert alert-info" role="status" id="briefing-full"><i class="bi bi-info-circle me-1" aria-hidden="true"></i>${t.text("briefing.full")}</p>
+        @endif
+        @if(!view.addable().isEmpty())
+            <section class="mb-4" aria-labelledby="briefing-add">
+                <h2 class="h5" id="briefing-add">${t.text("briefing.add.heading")}</h2>
+                <p class="small text-muted">${t.text("briefing.add.hint")}</p>
+                <form method="post" action="${view.url()}/add" class="d-flex flex-wrap gap-2 align-items-end">
+                    @if(csrf != null)<input type="hidden" name="${csrf.parameterName()}" value="${csrf.token()}">@endif
+                    <div>
+                        <label class="form-label" for="add-operative">${t.text("briefing.add.operative")}</label>
+                        <select class="form-select" id="add-operative" name="operative" required>
+                            @for(var option : view.addable())
+                                <option value="${option.value()}">${option.label()}</option>
+                            @endfor
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-person-plus me-1" aria-hidden="true"></i>${t.text("briefing.action.add")}</button>
+                </form>
+            </section>
         @endif
 
         @if(!view.myOperatives().isEmpty())

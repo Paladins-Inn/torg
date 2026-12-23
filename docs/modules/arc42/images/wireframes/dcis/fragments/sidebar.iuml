@@ -1,33 +1,21 @@
 ' Copyright (c) 2026 Roland T. Lichti
 ' SPDX-License-Identifier: AGPL-3.0-or-later
-' Fragment: DCIS sidebar (signed in). Implemented by dcis-root/dcis/src/main/jte/dcis/layout/sidebar.jte
+' Fragment: DCIS sidebar. The logo leads to the home page; each entry is one link to a list, except User Profiles (create, calendar, and
+' history actions sit in the title bar of the pages). Implemented by dcis-root/dcis/src/main/jte/dcis/layout/sidebar.jte
 ' The faction select box is the tenant switch: all operations are scoped to the selected faction.
 ' Select options (see legends of the pages): faction = all factions; language = English (UK), Deutsch, Francais, Espanol.
   {
     <b><size:16>DCIS</size></b>  <i>(logo)</i>
     ..
     {T
-      + <&book> <b>Missions
-      ++ <&list> Open Briefings
-      ++ <&plus> Create New Briefing
-      ++ <&copywriting> Report Incident
-      + <&person> <b>Operators
-      ++ <&list> List Operators
-      ++ <&plus> Register New Operator
+      + <&envelope-closed> <b>Notes to Operatives (signed in)
+      + <&map> <b>Missions
+      + <&megaphone> <b>Briefings (signed in)
+      + <&person> <b>Operatives
       + <&flag> <b>Factions
-      ++ <&list> List Factions
-      ++ <&plus> New Faction (ORGA/ADMIN)
-      + <&beaker> <b>Briefings
-      ++ <&list> List Briefings
-      ++ <&plus> Add new Briefing
-      + <&folder> <b>Debriefings
-      ++ <&list> List Debriefings
-      ++ <&beaker> Execute Debriefing
-      + <&basket> <b>Headquarter
-      ++ <&list> List Handlers
-      ++ <&plus> Register New Handler
-      ++ <&list> List Wires
-      ++ <&plus> Create Wire
+      + <&person> <b>User Profiles
+      ++ <&list> List User Profiles (signed in)
+      ++ <&person> My Profile (signed in)
     }
     .
     --

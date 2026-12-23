@@ -45,11 +45,8 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
-import java.time.Clock;
-import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.YearMonth;
-import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -85,7 +82,7 @@ public class BriefingPagesController {
     private final DcisViewMapper views;
     private final BriefingViewMapper mapper;
     private final FormDates dates;
-    private final Clock clock;
+    private final CalendarMonths months;
     private final MessageLocalizer t;
 
     /**
@@ -130,13 +127,10 @@ public class BriefingPagesController {
             final Model model) {
         OperativeCaller caller = callers.from(authentication);
         String faction = selection.current(request);
-        LocalDate today = LocalDate.now(clock.withZone(dates.zone()));
-        YearMonth shown = parse(month, YearMonth.from(today));
-        OffsetDateTime from = shown.atDay(1).atStartOfDay(dates.zone()).toOffsetDateTime();
-        OffsetDateTime to = shown.plusMonths(1).atDay(1).atStartOfDay(dates.zone()).toOffsetDateTime();
-        List<Briefing> found = briefings.search(faction, BriefingFilter.between(from, to),
-                PageSupport.pageRequest(1, CALENDAR_LIMIT), caller).content();
-        model.addAttribute("view", mapper.calendar(views.frame(request, caller, faction), shown, today, found,
+        YearMonth shown = months.shown(month);
+        List<Briefing> found = briefings.search(faction, BriefingFilter.between(months.start(shown),
+                months.end(shown)), PageSupport.pageRequest(1, CALENDAR_LIMIT), caller).content();
+        model.addAttribute("view", mapper.calendar(views.frame(request, caller, faction), shown, months.today(), found,
                 missionNames(found, caller)));
         return "dcis/pages/briefingCalendar";
     }
@@ -396,6 +390,32 @@ public class BriefingPagesController {
     }
 
     /**
+     * The commander or a manager adds an operative personally; the operative is confirmed at once and uses up a
+     * reserved place, if there is one.
+     *
+     * @param id             the briefing id.
+     * @param faction        the faction named by the request, if any.
+     * @param operative      the id of the operative.
+     * @param authentication the signed in user.
+     * @param request        the request.
+     * @param response       the response.
+     * @param model          the model.
+     * @return a redirect to the briefing, or the detail page with the errors.
+     */
+    @PostMapping(DETAIL + "/add")
+    public String add(
+            @PathVariable final UUID id,
+            @RequestParam(required = false) final String faction,
+            @RequestParam(required = false) final String operative,
+            final Authentication authentication,
+            final HttpServletRequest request,
+            final HttpServletResponse response,
+            final Model model) {
+        return change(id, faction, operative, authentication, request, response, model,
+                (caller, target) -> command.add(faction, id, target, caller));
+    }
+
+    /**
      * The commander confirms a registration; for an operative of another faction the commander has to acknowledge
      * the faction mismatch explicitly.
      *
@@ -527,8 +547,8 @@ public class BriefingPagesController {
                 : debriefs.findByBriefing(id, requestedFaction, caller);
         Frame frame = views.frame(request, caller, briefing.getFaction());
         model.addAttribute("view", mapper.briefingDetail(frame,
-                briefing, missionName(briefing, caller), team, registrable(id, requestedFaction, caller), debrief,
-                caller, errors));
+                briefing, missionName(briefing, caller), team, registrable(id, requestedFaction, caller),
+                briefings.addableOperatives(id, requestedFaction, caller), debrief, caller, errors));
         model.addAttribute(RelatedTileView.ATTRIBUTE, related(frame, briefing.getMission(), caller));
         return VIEW_DETAIL;
     }
@@ -566,10 +586,23 @@ public class BriefingPagesController {
         if (date.isEmpty() && PageSupport.blankToNull(input.date()) != null) {
             errors.add(ViolationMessages.message(Violation.of("date", Violation.REQUIRED), t));
         }
-        return Briefing.builder()
+        Briefing.BriefingBuilder builder = Briefing.builder()
                 .faction(PageSupport.blankToNull(input.faction()))
                 .date(date.orElse(null))
                 .location(PageSupport.blankToNull(input.location()));
+        number("maxOperatives", input.maxOperatives(), errors).ifPresent(builder::maxOperatives);
+        number("reservedPlaces", input.reservedPlaces(), errors).ifPresent(builder::reservedPlaces);
+        return builder;
+    }
+
+    /** A number of the form; a blank or malformed value is a violation, like a missing date. */
+    private Optional<Integer> number(final String field, final String value, final List<String> errors) {
+        try {
+            return Optional.of(Integer.parseInt(value.strip()));
+        } catch (NumberFormatException | NullPointerException invalid) {
+            errors.add(ViolationMessages.message(Violation.of(field, Violation.REQUIRED), t));
+            return Optional.empty();
+        }
     }
 
     /** The missions a briefing at the date may choose (use case), the chosen one marked; now if there is no date. */
@@ -606,14 +639,6 @@ public class BriefingPagesController {
             return Optional.of(UUID.fromString(value));
         } catch (IllegalArgumentException | NullPointerException invalid) {
             return Optional.empty();
-        }
-    }
-
-    private static YearMonth parse(final String month, final YearMonth fallback) {
-        try {
-            return month == null ? fallback : YearMonth.parse(month);
-        } catch (DateTimeParseException invalid) {
-            return fallback;
         }
     }
 

@@ -8,6 +8,8 @@ package de.paladinsinn.torg.dcis.application.port.in;
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
 
+import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -32,6 +34,21 @@ public interface ActivityQuery {
      */
     Page<Activity> activitiesOfOperative(UUID operative, String requestedFaction, boolean includeDeleted,
                                          PageRequest request, OperativeCaller caller);
+
+    /**
+     * The briefings of {@link #activitiesOfOperative(UUID, String, boolean, PageRequest, OperativeCaller)} in a range
+     * of time, without reports and without deleted briefings, the earliest date first: the calendar of the operative.
+     *
+     * @param operative        the id of the operative.
+     * @param requestedFaction the faction (tenant) slug named by the request; {@code null} if the request names none.
+     * @param from             the start of the range (inclusive).
+     * @param to               the end of the range (exclusive).
+     * @param caller           the reader.
+     * @return the briefings of the operative in the range.
+     * @throws OperativeNotFoundException if the operative does not exist or belongs to another faction.
+     */
+    List<Activity> briefingsOfOperative(UUID operative, String requestedFaction, OffsetDateTime from,
+                                        OffsetDateTime to, OperativeCaller caller);
 
     /**
      * @param faction   the faction (tenant) slug.
@@ -76,6 +93,23 @@ public interface ActivityQuery {
      * @throws OperativeAccessDeniedException if the caller is anonymous, or neither the commander nor a manager.
      */
     Page<Activity> briefingsOfCommander(String faction, UUID commander, boolean includeDeleted, PageRequest request,
+                                        OperativeCaller caller);
+
+    /**
+     * The active briefings of a commander in a range of time, the earliest date first: the calendar of the Missions
+     * tab of the user profile. The same callers as for
+     * {@link #briefingsOfCommander(String, UUID, boolean, PageRequest, OperativeCaller)} read it.
+     *
+     * @param faction   the faction (tenant) slug.
+     * @param commander the id of the user profile of the commander.
+     * @param from      the start of the range (inclusive).
+     * @param to        the end of the range (exclusive).
+     * @param caller    the reader; the commander themself or a manager.
+     * @return the briefings of the commander in the faction and the range.
+     * @throws UnknownFactionException        if the faction is not known.
+     * @throws OperativeAccessDeniedException if the caller is anonymous, or neither the commander nor a manager.
+     */
+    List<Activity> briefingsOfCommander(String faction, UUID commander, OffsetDateTime from, OffsetDateTime to,
                                         OperativeCaller caller);
 
     /**

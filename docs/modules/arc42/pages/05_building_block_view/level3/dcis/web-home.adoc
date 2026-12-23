@@ -1,0 +1,172 @@
+= Web UI of the Home Page
+include::partial$config.adoc[]
+
+This page describes the public home page of the DCIS and the redirect to it for pages that need a login or do not
+exist. Both belong to the module `dcis` (package `dcis.web`). The pages follow {adr-043}, {adr-054}, and {adr-021}.
+
+include::partial$wireframes/dcis/home.adoc[]
+
+== Home Page
+
+`GET /` is public. The page shows, from top to bottom:
+
+. The article `home`, if it exists ({adr-054}). The article lives in `dcis-data-closed`; the pod reads it from
+  `/data/articles/` through `DCIS_ARTICLES_LOCATION`. The page omits the article if it is missing.
+. The active notes to operatives of the faction that the session selected, as teasers.
+. The briefings with open places of that faction, as teasers, as a list or as a calendar of the current month. The
+  switch is the same as on the other briefing pages. The query starts at the current date: an earlier `from` is
+  clamped to now.
+
+The read port `BulletinBoardQuery` returns the teasers. A teaser holds no internal field. The location of a briefing is
+shown only to signed-in visitors; the application layer decides this, and the template does not. The links of the
+teasers lead to detail pages that need a login. An anonymous visitor sees a hint to log in.
+
+The controller `HomePagesController` and the mapper `HomeViewMapper` build the view. The bulletin board has no REST
+endpoint. It is a part of the UI only, so the OpenAPI contract of the DCIS does not change.
+
+== Pages That Need a Login or Do Not Exist
+
+The UI does not answer such a request with an error page or with the login page of the identity provider. It leads
+the visitor to the home page with a notification:
+
+[cols="<.<4m,<.<6a" frame="topbot", grid="rows"]
+|===
+| Class | Responsibility
+
+| LoginRequiredEntryPoint
+| Sends a page that needs a login to `/?notice=login-required`. It replaces the redirect of `oauth2Login` to the
+identity provider. Requests that are no page requests answer 401.
+
+| NotFoundPagesAdvice
+| Sends an unknown path to `/?notice=not-found`. Static resources, the REST API, and the actuator keep their 404.
+
+| NoticeRedirects
+| Sends the redirect (303). An HTMX request gets the header `HX-Redirect` with the original status instead.
+
+| PageRequests
+| Tells page requests from the others: a request below `/api`, `/actuator`, or a static resource, or a path with a file
+extension, is no page request.
+
+| Notice
+| The fixed list of notice codes, `login-required` and `not-found`. The page shows no free text from the request, and an
+unknown code shows no notification. It needs no session.
+|===
+
+* The notification `login-required` offers a login button. After the login, the browser returns to the requested page,
+  if it was a plain GET page request without HTMX. The DCIS saves only such requests.
+* The page handlers of the objects send an unknown object, an unknown faction, and an object that the visitor may not
+  see to `not-found`. The article page does the same for an unknown slug.
+* An anonymous visitor on an unknown path gets `login-required`, because the UI chain requires a login for everything
+  that is not public.
+* The answer 403 does not change. The REST API keeps its 401 and 404 answers.
+
+== Features
+
+=== Using the home page
+
+[quote]
+____
+As a visitor of the DCIS
+I want to see the bulletin board of the faction on the home page
+So that I can find active notes to operatives and briefings with open places
+____
+
+xref:attachment$bdd/dcis/home.feature[Feature File]
+
+==== Opening the home page without a login
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/home.feature[lines=6..12,indent=0]
+----
+
+==== Opening the home page without the article
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/home.feature[lines=14..17,indent=0]
+----
+
+==== Hiding the location from visitors that are not signed in
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/home.feature[lines=19..23,indent=0]
+----
+
+==== Showing the location to signed-in visitors
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/home.feature[lines=25..28,indent=0]
+----
+
+==== Following a teaser without a login
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/home.feature[lines=30..34,indent=0]
+----
+
+==== Returning to the requested page after the login
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/home.feature[lines=36..39,indent=0]
+----
+
+==== Switching the faction of the bulletin board
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/home.feature[lines=41..44,indent=0]
+----
+
+==== Switching between the list and the calendar
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/home.feature[lines=46..50,indent=0]
+----
+
+==== Opening a page that needs a login
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/home.feature[lines=52..62,indent=0]
+----
+
+==== Opening an object that does not exist
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/home.feature[lines=64..67,indent=0]
+----
+
+==== Opening an unknown article
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/home.feature[lines=69..72,indent=0]
+----
+
+==== Loading a page that needs a login with HTMX
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/home.feature[lines=74..77,indent=0]
+----
+
+==== Keeping the answers of the REST API
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/home.feature[lines=79..82,indent=0]
+----
+
+==== Reading a notification with an unknown code
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/home.feature[lines=84..86,indent=0]
+----

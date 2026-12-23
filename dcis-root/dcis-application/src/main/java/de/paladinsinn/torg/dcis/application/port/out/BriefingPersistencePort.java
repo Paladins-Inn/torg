@@ -42,6 +42,16 @@ public interface BriefingPersistencePort {
     Page<Briefing> search(String faction, BriefingFilter filter, UUID viewer, PageRequest request);
 
     /**
+     * The briefings anybody may see, for the bulletin board: the briefings of published missions that are not deleted.
+     *
+     * @param faction the faction (tenant) slug; always applied.
+     * @param filter  the search criteria; deleted briefings are never returned, whatever the filter asks for.
+     * @param request the requested page.
+     * @return a page of the matching briefings of published missions, the earliest date first, then by id.
+     */
+    Page<Briefing> searchOfPublishedMissions(String faction, BriefingFilter filter, PageRequest request);
+
+    /**
      * @param operative      the id of the operative.
      * @param includeDeleted whether deleted briefings are returned too.
      * @param viewer         the user profile the result is restricted to; {@code null} for no restriction.

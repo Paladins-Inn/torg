@@ -363,7 +363,10 @@ threat tables.
   below `/data/gated/` and `/data/articles/`. The credits (`credits.md`) live in `codex-data-open`, and the data
   image `codex-data-open` ships them below `/data/articles/`. The articles `changelog.md` and `imprint.md` stay in
   the application `torg-codex` on the classpath (`articles/`).
-. **One data image per pod.** Every `torg-codex` pod mounts one data image, open or closed, as a read-only image
+  The protected articles of the DCIS, such as the article `home`, are protected data too. They live in
+  `dcis-data-closed`, and the data image `dcis-data-closed` ships them below `/data/articles/`; the DCIS reads them
+  through `torg.articles.location` ({adr-054}).
+. **One data image per pod.** Every `torg-codex` and `dcis` pod mounts one data image, open or closed, as a read-only image
   volume. A Kubernetes volume mount hides the content of the container image at that path and does not merge. The
   application reads the articles of the classpath and the directory that `torg.codex.articles.location` names, in the
   cluster `/data/articles/`, and merges them in memory. Duplicate slugs or ids fail loudly at startup. The build of
@@ -538,6 +541,8 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-23
+| The rules for the files of the application cover the protected articles of the DCIS in `dcis-data-closed`.
 | 2026-12-21
 | Removed statements about the state of the implementation and the references to the specs; the ADR records the
 decision only.

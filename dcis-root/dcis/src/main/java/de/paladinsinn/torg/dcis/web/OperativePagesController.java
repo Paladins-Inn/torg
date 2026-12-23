@@ -68,15 +68,6 @@ public class OperativePagesController {
     private final MessageLocalizer t;
 
     /**
-     * @param request the request.
-     * @return a redirect to the list.
-     */
-    @GetMapping("/")
-    public String root(final HttpServletRequest request) {
-        return redirect(request, LIST);
-    }
-
-    /**
      * Stores the faction chosen with the select box of the sidebar in the session. The request is public and needs no
      * CSRF token: it changes no data, only the faction the session shows (ADR-043).
      *

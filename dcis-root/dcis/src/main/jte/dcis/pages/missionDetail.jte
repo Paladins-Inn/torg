@@ -101,15 +101,9 @@
         <div class="tab-pane fade" id="dcis-pane-briefings" role="tabpanel" aria-labelledby="dcis-tab-briefings" tabindex="0">
             <section class="mb-4" aria-labelledby="mission-briefings">
                 <h2 class="h5" id="mission-briefings">${t.text("mission.tab.briefings")}</h2>
-                @if(view.briefings().isEmpty())
-                    <p class="text-muted">${t.text("mission.briefings.empty")}</p>
-                @else
-                    <div class="dcis-tile-grid dcis-tile-grid-wide">
-                        @for(var tile : view.briefings())
-                            @template.dcis.fragments.briefingTile(tile = tile, t = t)
-                        @endfor
-                    </div>
-                @endif
+                <div aria-live="polite">
+                    @template.dcis.fragments.missionBriefings(view = view.briefings())
+                </div>
             </section>
             <section class="mb-4" aria-labelledby="mission-operatives">
                 <h2 class="h5" id="mission-operatives">${t.text("mission.operatives")}</h2>

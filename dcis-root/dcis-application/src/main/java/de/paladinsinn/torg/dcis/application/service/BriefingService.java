@@ -22,6 +22,7 @@ import de.paladinsinn.torg.dcis.application.port.in.MissionVisibility;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeBriefing;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
+import de.paladinsinn.torg.dcis.application.port.in.OperativeFilter;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeNotFoundException;
 import de.paladinsinn.torg.dcis.application.port.in.ParticipantTile;
 import de.paladinsinn.torg.dcis.application.port.in.ProfileName;
@@ -277,7 +278,28 @@ public class BriefingService implements BriefingQuery, BriefingCommand {
         }
         Optional<OperativeParticipant> existing = found.get().participant(operative);
         return BriefingVisibility.canRegister(found.get(), registrant.get(), caller)
-                && (existing.isEmpty() || (editor && existing.get().getStatus() == ParticipationStatus.DECLINED));
+                && (existing.isEmpty() || (editor && existing.get().getStatus() == ParticipationStatus.DECLINED))
+                && !found.get().isFull();
+    }
+
+    @Override
+    public List<Operative> addableOperatives(
+            final UUID briefing, final String requestedFaction, final OperativeCaller caller) {
+        Optional<Briefing> found = stored(requestedFaction, briefing)
+                .filter(stored -> !stored.isDeleted())
+                .filter(stored -> BriefingVisibility.canEdit(stored, caller));
+        if (found.isEmpty()) {
+            log.debug("No operatives to add. briefing={}, caller={}", briefing, caller.logId());
+            return List.of();
+        }
+        Briefing target = found.get();
+        List<Operative> result = SelectableEntries.of(
+                request -> operatives.search(target.getFaction(), OperativeFilter.all(), request),
+                operative -> target.participant(operative.getId())
+                        .filter(participant -> participant.getStatus() == ParticipationStatus.CONFIRMED)
+                        .isEmpty());
+        log.debug("Listed operatives to add. briefing={}, found={}", briefing, result.size());
+        return result;
     }
 
     /** {@code true} if the caller owns an operative that is not retired. */
@@ -412,6 +434,7 @@ public class BriefingService implements BriefingQuery, BriefingCommand {
         if (existing.isPresent() && !editor) {
             throw invalid(stored, Violation.of("operative", Violation.REGISTRATION_BLOCKED));
         }
+        requireOpenPlace(stored);
 
         return change(stored, OperativeParticipant.tentative(operative), HistoryAction.REGISTERED, caller);
     }
@@ -437,8 +460,41 @@ public class BriefingService implements BriefingQuery, BriefingCommand {
         if (participant.getStatus() == ParticipationStatus.CONFIRMED) {
             return stored;
         }
+        requireOpenPlace(stored);
 
         return change(stored, participant.withStatus(ParticipationStatus.CONFIRMED), HistoryAction.CONFIRMED, caller);
+    }
+
+    @Override
+    public Briefing add(
+            final String requestedFaction, final UUID briefing, final UUID operative, final OperativeCaller caller) {
+        log.debug("Adding operative. briefing={}, operative={}, caller={}", briefing, operative, caller.logId());
+        Briefing stored = requireActive(requestedFaction, briefing);
+        authorizeEdit(stored, caller);
+        Operative added = requireOperative(operative);
+        boolean crossFaction = !added.getFaction().equals(stored.getFaction());
+        if (!BriefingVisibility.canConfirm(stored, crossFaction, caller)) {
+            log.info("Operative not added: only the commander adds an operative of another faction. caller={},"
+                    + " briefing={}, operative={}", caller.logId(), briefing, operative);
+            throw new OperativeAccessDeniedException(caller.logId(), briefing);
+        }
+        if (added.isRetired()) {
+            throw invalid(stored, Violation.of("operative", Violation.RETIRED));
+        }
+        if (stored.participant(operative)
+                .filter(participant -> participant.getStatus() == ParticipationStatus.CONFIRMED).isPresent()) {
+            log.debug("Operative takes part already. briefing={}, operative={}", briefing, operative);
+            return stored;
+        }
+        if (stored.getReservedPlaces() == 0) {
+            requireOpenPlace(stored);
+        }
+
+        Briefing result = persistence.save(stored.withAddedParticipant(operative, clock),
+                history.participationEntryFor(HistoryOwner.of(stored), HistoryAction.ADDED, operative, caller));
+        log.info("Operative added. briefing={}, operative={}, reservedPlaces={}, caller={}",
+                briefing, operative, result.getReservedPlaces(), caller.logId());
+        return result;
     }
 
     @Override
@@ -637,6 +693,16 @@ public class BriefingService implements BriefingQuery, BriefingCommand {
             log.info("Operative not found. operative={}", operative);
             return new OperativeNotFoundException(null, operative);
         });
+    }
+
+    /** A full briefing takes no new registration and no new confirmation: only confirmed registrations take places. */
+    private static void requireOpenPlace(final Briefing briefing) {
+        if (briefing.isFull()) {
+            log.info("Briefing is full. briefing={}, maxOperatives={}, reservedPlaces={}, confirmed={}",
+                    briefing.getId(), briefing.getMaxOperatives(), briefing.getReservedPlaces(),
+                    briefing.confirmedCount());
+            throw invalid(briefing, Violation.of("operative", Violation.BRIEFING_FULL));
+        }
     }
 
     private static OperativeParticipant requireParticipant(final Briefing briefing, final UUID operative) {

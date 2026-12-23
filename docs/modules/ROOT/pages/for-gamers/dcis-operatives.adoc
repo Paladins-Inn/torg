@@ -55,7 +55,8 @@ read the list and the detail page of a faction, and no login is needed.
 == Logging in
 
 Click *Log in* in the sidebar. You sign in with the single sign-on of the Torganized Play. After logging in the sidebar
-also offers *Register New Operator* and *Log out*.
+also offers *Notes to Operatives*, *Briefings*, and *Log out*. The button **New operative** sits in the title bar of the
+list of operatives.
 Your first login creates your user profile (xref:for-gamers/dcis-user-profiles.adoc[]).
 The operatives that you create belong to your user profile. Each of your operatives needs a name of its own: you
 cannot have two operatives with the same name.

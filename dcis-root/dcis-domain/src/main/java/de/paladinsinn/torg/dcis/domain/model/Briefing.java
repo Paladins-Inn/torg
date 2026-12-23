@@ -29,6 +29,12 @@ import java.util.UUID;
  * too, but only the commander lets them take part. The debrief of the briefing is read in a query of its own and is
  * not part of this object, like its history (ADR-053).</p>
  *
+ * <p>Places: the briefing seeks {@link #maxOperatives} operatives, and the commander keeps {@link #reservedPlaces} of
+ * them for operatives that the commander adds personally. Only confirmed registrations occupy a place, so the open
+ * places are {@code max(0, maxOperatives - reservedPlaces - confirmed)}. A briefing without open places is full: it
+ * takes no new registration and no new confirmation; only the commander fills a reserved place
+ * ({@link #withAddedParticipant(UUID, Clock)}).</p>
+ *
  * @author klenkes74
  * @since 2.0.1
  */
@@ -38,6 +44,9 @@ import java.util.UUID;
 @EqualsAndHashCode(of = "id")
 @ToString(of = {"id", "mission", "faction", "date", "deleted"})
 public class Briefing {
+    /** The number of operatives a new briefing seeks. */
+    public static final int DEFAULT_MAX_OPERATIVES = 5;
+
     private final UUID id;
     /** The version of the stored briefing for optimistic locking; {@code null} for a new briefing. */
     private final Integer version;
@@ -64,6 +73,12 @@ public class Briefing {
     private final OffsetDateTime date;
     /** The location of the gaming table. */
     private final String location;
+    /** The number of operatives the briefing seeks; {@value #DEFAULT_MAX_OPERATIVES} unless set. */
+    @Builder.Default
+    private final int maxOperatives = DEFAULT_MAX_OPERATIVES;
+    /** The number of places the commander keeps for operatives the commander adds personally; none unless set. */
+    @Builder.Default
+    private final int reservedPlaces = 0;
     /** The registrations of the operatives, at most one per operative. */
     @Singular("participant")
     private final Set<OperativeParticipant> team;
@@ -91,8 +106,8 @@ public class Briefing {
     }
 
     /**
-     * Takes the editable data of the changes: faction, date, and location. Id, version, mission, commander, team, and
-     * the lifecycle timestamps stay.
+     * Takes the editable data of the changes: faction, date, location, the number of operatives sought, and the number
+     * of reserved places. Id, version, mission, commander, team, and the lifecycle timestamps stay.
      *
      * @param changes the changed briefing.
      * @param clock   the clock to read the time of the change from.
@@ -103,6 +118,8 @@ public class Briefing {
                 .faction(changes.getFaction())
                 .date(changes.getDate())
                 .location(changes.getLocation())
+                .maxOperatives(changes.getMaxOperatives())
+                .reservedPlaces(changes.getReservedPlaces())
                 .modified(OffsetDateTime.now(clock))
                 .build();
     }
@@ -127,6 +144,47 @@ public class Briefing {
         changed.remove(participant);
         changed.add(participant);
         return toBuilder().clearTeam().team(changed).modified(OffsetDateTime.now(clock)).build();
+    }
+
+    /**
+     * Adds an operative personally, the way of the commander to fill a place: the registration of the operative becomes
+     * confirmed, also an existing tentative or declined one, and one reserved place, if there is one, is used up. The
+     * caller checks before that the operative may take a place ({@link #reservedPlaces} or {@link #openPlaces()}).
+     *
+     * @param operative the id of the operative.
+     * @param clock     the clock to read the time of the change from.
+     * @return the changed copy of this briefing.
+     */
+    public Briefing withAddedParticipant(final UUID operative, final Clock clock) {
+        OperativeParticipant confirmed = participant(operative)
+                .orElseGet(() -> OperativeParticipant.tentative(operative))
+                .withStatus(ParticipationStatus.CONFIRMED);
+        return withParticipant(confirmed, clock).toBuilder()
+                .reservedPlaces(Math.max(0, reservedPlaces - 1))
+                .build();
+    }
+
+    /**
+     * @return the number of confirmed registrations; only they occupy a place.
+     */
+    public int confirmedCount() {
+        return (int) team.stream().filter(participant -> participant.getStatus() == ParticipationStatus.CONFIRMED)
+                .count();
+    }
+
+    /**
+     * @return the places that registrations of handlers can still take: {@code max(0, maxOperatives - reservedPlaces -
+     *         confirmedCount())}.
+     */
+    public int openPlaces() {
+        return Math.max(0, maxOperatives - reservedPlaces - confirmedCount());
+    }
+
+    /**
+     * @return {@code true} if the briefing has no open place: it takes no new registration and no new confirmation.
+     */
+    public boolean isFull() {
+        return openPlaces() == 0;
     }
 
     /**

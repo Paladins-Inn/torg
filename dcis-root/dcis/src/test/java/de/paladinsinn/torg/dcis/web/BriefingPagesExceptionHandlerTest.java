@@ -66,11 +66,10 @@ class BriefingPagesExceptionHandlerTest {
     }
 
     @Test
-    void missingObjectsGet404() {
+    void missingObjectsLeadToTheHomePageWithANotification() {
         List<RuntimeException> exceptions = List.of(new UnknownFactionException("x"),
                 new MissionNotFoundException("f", ID), new BriefingNotFoundException("f", ID),
                 new DebriefNotFoundException("f", ID), new OperativeNotFoundException("f", ID));
-        when(views.error(frame, "error.not-found.title", "error.not-found.text")).thenReturn(error);
 
         for (RuntimeException exception : exceptions) {
             MockHttpServletResponse each = new MockHttpServletResponse();
@@ -78,9 +77,11 @@ class BriefingPagesExceptionHandlerTest {
 
             String view = handler.notFound(exception, auth, request, each, eachModel);
 
-            assertThat(view).isEqualTo("dcis/pages/error");
-            assertThat(each.getStatus()).isEqualTo(404);
-            assertThat(eachModel.getAttribute("view")).isSameAs(error);
+            // the page of a missing object leads to the home page, which names the reason (no 404 page any more)
+            assertThat(view).isNull();
+            assertThat(each.getStatus()).isEqualTo(303);
+            assertThat(each.getHeader("Location")).isEqualTo("/?notice=not-found");
+            assertThat(eachModel.getAttribute("view")).isNull();
         }
     }
 

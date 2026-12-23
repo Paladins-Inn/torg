@@ -12,6 +12,7 @@ import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePersistencePort;
 import de.paladinsinn.torg.dcis.application.service.ActivityService;
 import de.paladinsinn.torg.dcis.application.service.BriefingService;
+import de.paladinsinn.torg.dcis.application.service.BulletinBoardService;
 import de.paladinsinn.torg.dcis.application.service.DebriefService;
 import de.paladinsinn.torg.dcis.application.service.FactionService;
 import de.paladinsinn.torg.dcis.application.service.HistoryService;
@@ -161,9 +162,9 @@ class DcisReadOnlyRoutingIT {
 
     @Test
     void everyUseCaseClassRunsInTransactions() {
-        assertThat(List.of(ActivityService.class, BriefingService.class, DebriefService.class, FactionService.class,
-                HistoryService.class, MissionService.class, NoteToOperativesService.class, OperativeService.class,
-                ReportService.class, UserProfileService.class))
+        assertThat(List.of(ActivityService.class, BriefingService.class, BulletinBoardService.class,
+                DebriefService.class, FactionService.class, HistoryService.class, MissionService.class,
+                NoteToOperativesService.class, OperativeService.class, ReportService.class, UserProfileService.class))
                 .allSatisfy(type -> assertThat(AopUtils.isAopProxy(context.getBean(type))).isTrue());
     }
 }

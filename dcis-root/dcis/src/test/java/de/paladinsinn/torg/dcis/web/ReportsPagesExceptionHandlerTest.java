@@ -49,25 +49,35 @@ class ReportsPagesExceptionHandlerTest {
     }
 
     @Test
-    void aMissingOrInvisibleReportIsAnotFoundPageBackToTheReports() {
+    void aMissingOrInvisibleReportLeadsToTheHomePageWithANotification() {
         request.setRequestURI("/ctx/reports/x");
 
         String view = handler.notFound(new ReportNotFoundException(null, ReportsWebFixtures.REPORT_ID), null,
                 request, response, model);
 
-        assertThat(view).isEqualTo("dcis/pages/error");
-        assertThat(response.getStatus()).isEqualTo(404);
-        assertThat(error().backUrl()).isEqualTo("/ctx/reports");
-        assertThat(error().text()).isEqualTo("reports.error.not-found.text");
+        assertThat(view).isNull();
+        assertThat(response.getStatus()).isEqualTo(303);
+        assertThat(response.getHeader("Location")).isEqualTo("/ctx/?notice=not-found");
+        assertThat(model.get("view")).isNull();
     }
 
     @Test
-    void anUnknownFactionOnTheNotePagesLeadsBackToTheNotes() {
+    void anUnknownFactionOnTheNotePagesLeadsToTheHomePageWithANotification() {
         request.setRequestURI("/ctx/notes-to-operatives");
 
         handler.notFound(new UnknownFactionException("x"), null, request, response, model);
 
-        assertThat(response.getStatus()).isEqualTo(404);
+        assertThat(response.getStatus()).isEqualTo(303);
+        assertThat(response.getHeader("Location")).isEqualTo("/ctx/?notice=not-found");
+    }
+
+    @Test
+    void anErrorPageOfTheNotePagesLeadsBackToTheNotes() {
+        request.setRequestURI("/ctx/notes-to-operatives");
+
+        handler.forbidden(new OperativeAccessDeniedException("alice", null), null, request, response, model);
+
+        assertThat(response.getStatus()).isEqualTo(403);
         assertThat(error().backUrl()).isEqualTo("/ctx/notes-to-operatives");
     }
 

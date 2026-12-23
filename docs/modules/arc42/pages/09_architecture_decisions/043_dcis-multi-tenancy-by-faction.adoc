@@ -90,6 +90,24 @@ different factions must be separated, but a single user may act in several facti
   `KeycloakGroupJwtAuthenticationConverter` applies the same group logic as `KeycloakGroupAuthoritiesMapper`.
 . **Anonymous read, SSO write:** list and detail (UI and API), `GET /api/factions`, `GET /api/cosms` and `/images/**`
   are public; every write needs a login.
+. **The home page is public and shows a bulletin board.** `GET /` shows the article `home` ({adr-054}) and below it
+  the teasers of the active notes to operatives and of the briefings with open places of the faction that the session
+  selected.
+  * A teaser carries no internal field. The location of a briefing appears only for signed-in visitors; the
+    application layer decides this, and the template does not.
+  * The links of the teasers lead to detail pages that need a login.
+  * The bulletin board has no REST endpoint. It is a part of the UI only, so the API contract does not change.
+. **Pages that need a login or do not exist lead to the home page.** The UI answers such a request with a redirect
+  (303) to `/?notice=login-required` or `/?notice=not-found`.
+  * The home page shows a notification for the notice. The code of the notice is one of a fixed list; the page never
+    shows free text from the request, and it needs no session to show the notification.
+  * A page that needs a login offers a login button on the notification. After the login, the browser returns to the
+    requested page if the request was a plain GET page request. HTMX requests receive the header `HX-Redirect`
+    instead of a redirect.
+  * The UI entry point therefore leads to the home page and no longer straight to the identity provider.
+  * An unknown object, an unknown faction, and an object that the caller may not see lead to `not-found` in the UI.
+    The REST API keeps its 401 and 404 answers, and so do static resources and `/actuator/**`. The answer 403 does
+    not change. The 404 answers of the points above hold for the API only.
 
 == Consequences
 
@@ -117,6 +135,8 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-23
+| The public home page shows the bulletin board of the selected faction, without a REST endpoint and with the location of a briefing for signed-in visitors only. UI requests for pages that need a login or do not exist redirect to the home page with a notice, and the UI entry point no longer redirects straight to the identity provider.
 | 2026-12-21
 | The global roles carry the names of the roles page: `HANDLER` and `COMMANDER` replace `PLAYER` and `GM`.
 | 2026-12-21

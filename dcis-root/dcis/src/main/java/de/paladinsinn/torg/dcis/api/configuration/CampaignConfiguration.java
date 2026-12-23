@@ -19,6 +19,7 @@ import de.paladinsinn.torg.dcis.application.port.out.ReportPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.UserProfilePersistencePort;
 import de.paladinsinn.torg.dcis.application.service.ActivityService;
 import de.paladinsinn.torg.dcis.application.service.BriefingService;
+import de.paladinsinn.torg.dcis.application.service.BulletinBoardService;
 import de.paladinsinn.torg.dcis.application.service.DebriefService;
 import de.paladinsinn.torg.dcis.application.service.HistoryService;
 import de.paladinsinn.torg.dcis.application.service.TitleImages;
@@ -272,5 +273,23 @@ public class CampaignConfiguration {
             final BriefingQuery briefings, final ReportQuery reports, final MissionPersistencePort missions,
             final UserProfilePersistencePort profiles) {
         return new ActivityService(briefings, reports, missions, profiles);
+    }
+
+    /**
+     * @param notes     the persistence of the notes to operatives.
+     * @param briefings the persistence of the briefings.
+     * @param missions  the persistence of the missions, for the names of the missions.
+     * @param catalog   the known factions.
+     * @param dcisClock the clock.
+     * @return the public bulletin board of a faction ({@code BulletinBoardQuery}).
+     */
+    @Bean
+    public BulletinBoardService bulletinBoardService(
+            final NoteToOperativesPersistencePort notes,
+            final BriefingPersistencePort briefings,
+            final MissionPersistencePort missions,
+            final CatalogReferencePort catalog,
+            final Clock dcisClock) {
+        return new BulletinBoardService(notes, briefings, missions, catalog, dcisClock);
     }
 }

@@ -44,6 +44,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 import java.time.OffsetDateTime;
 import java.time.Period;
+import java.time.YearMonth;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -69,7 +70,13 @@ public class MissionPagesController {
     private static final String EDIT = DETAIL + "/edit";
     private static final String VIEW_FORM = "dcis/pages/missionForm";
     private static final String VIEW_DETAIL = "dcis/pages/missionDetail";
+    private static final String BRIEFINGS = DETAIL + "/briefings";
+    private static final String VIEW_BRIEFINGS = "dcis/fragments/missionBriefings";
+    private static final String VIEW_CALENDAR = "dcis/fragments/calendarResults";
+    private static final String CALENDAR = "calendar";
     private static final int RELATED_LIMIT = 50;
+    /** The most briefings a calendar month of one faction shows. */
+    private static final int CALENDAR_LIMIT = 200;
 
     private final MissionQuery missions;
     private final MissionCommand command;
@@ -82,6 +89,7 @@ public class MissionPagesController {
     private final FormDates dates;
     private final MessageLocalizer t;
     private final ImageFields imageFields;
+    private final CalendarMonths months;
 
     /**
      * @param q              text searched in the name.
@@ -127,6 +135,48 @@ public class MissionPagesController {
             final Model model) {
         OperativeCaller caller = callers.from(authentication);
         return renderDetail(request, model, require(id, faction, caller), caller, List.of());
+    }
+
+    /**
+     * The briefings of the mission in its Briefings tab, as list or as calendar of one month (HTMX, ADR-021). The
+     * detail page renders the list at first; the switch and the month navigation of the calendar load this fragment.
+     * It needs a login, like the tab.
+     *
+     * @param id             the mission id.
+     * @param faction        the faction named by the request, if any; the mission must be assigned to it.
+     * @param view           {@code calendar} for the calendar; the list otherwise.
+     * @param month          the month of the calendar as {@code yyyy-MM}; the current month if missing or invalid.
+     * @param authentication the signed in user.
+     * @param request        the request.
+     * @param model          the model.
+     * @return the fragment with the list or the calendar.
+     */
+    @GetMapping(BRIEFINGS)
+    public String briefings(
+            @PathVariable final UUID id,
+            @RequestParam(required = false) final String faction,
+            @RequestParam(required = false) final String view,
+            @RequestParam(required = false) final String month,
+            final Authentication authentication,
+            final HttpServletRequest request,
+            final Model model) {
+        OperativeCaller caller = callers.from(authentication);
+        Mission mission = require(id, faction, caller);
+        Frame frame = views.frame(request, caller, selection.current(request));
+        if (!CALENDAR.equals(view)) {
+            model.addAttribute("view", mapper.missionBriefings(frame, id, briefingTiles(frame, mission, caller)));
+            return VIEW_BRIEFINGS;
+        }
+        YearMonth shown = months.shown(month);
+        List<Briefing> found = new ArrayList<>();
+        for (String assigned : mission.getFactions()) {
+            found.addAll(briefings.search(assigned, new BriefingFilter(id, null, months.start(shown),
+                    months.end(shown), false), PageSupport.pageRequest(1, CALENDAR_LIMIT), caller).content());
+        }
+        String url = BriefingViewMapper.missionBriefingsUrl(frame, id) + BriefingViewMapper.CALENDAR_VIEW;
+        model.addAttribute("view", mapper.missionCalendar(frame, id, mapper.calendar(frame, shown, months.today(),
+                found, Map.of(id, mission.getName()), url)));
+        return VIEW_CALENDAR;
     }
 
     /**
@@ -342,14 +392,12 @@ public class MissionPagesController {
             final OperativeCaller caller,
             final List<String> errors) {
         Frame frame = views.frame(request, caller, selection.current(request));
-        List<BriefingTileView> briefingTiles = new ArrayList<>();
+        List<BriefingTileView> briefingTiles = caller.isAnonymous() ? List.of()
+                : briefingTiles(frame, mission, caller);
         Map<UUID, ParticipantView> operatives = new LinkedHashMap<>();
         Map<UUID, ProfileName> commanders = new LinkedHashMap<>();
         if (!caller.isAnonymous()) {
             for (String faction : mission.getFactions()) {
-                List<Briefing> found = briefings.search(faction, BriefingFilter.ofMission(mission.getId()),
-                        PageSupport.pageRequest(1, RELATED_LIMIT), caller).content();
-                found.forEach(briefing -> briefingTiles.add(tiles.briefing(frame, briefing, mission.getName())));
                 for (ParticipantTile tile : briefings.operativesOfMission(mission.getId(), faction, caller)) {
                     operatives.putIfAbsent(tile.operative(), tiles.participant(frame, tile));
                 }
@@ -357,7 +405,6 @@ public class MissionPagesController {
                         .forEach(commander -> commanders.putIfAbsent(commander.id(), commander));
             }
         }
-        briefingTiles.sort(Comparator.comparing(BriefingTileView::date).reversed());
         // The use case names each commander by the id and the name of the user profile (ADR-056).
         List<Link> commanderLinks = commanders.values().stream()
                 .map(commander -> new Link(frame.commanderUrl(commander.id()),
@@ -368,6 +415,19 @@ public class MissionPagesController {
         model.addAttribute("view", mapper.missionDetail(frame, mission, caller, briefingTiles,
                 new ArrayList<>(operatives.values()), commanderLinks, shown));
         return VIEW_DETAIL;
+    }
+
+    /** The briefings of the mission in all its factions that the reader may see, as tiles, the latest first. */
+    private List<BriefingTileView> briefingTiles(final Frame frame, final Mission mission,
+                                                 final OperativeCaller caller) {
+        List<BriefingTileView> result = new ArrayList<>();
+        for (String faction : mission.getFactions()) {
+            briefings.search(faction, BriefingFilter.ofMission(mission.getId()),
+                            PageSupport.pageRequest(1, RELATED_LIMIT), caller).content()
+                    .forEach(briefing -> result.add(tiles.briefing(frame, briefing, mission.getName())));
+        }
+        result.sort(Comparator.comparing(BriefingTileView::date).reversed());
+        return result;
     }
 
     private Mission require(final UUID id, final String faction, final OperativeCaller caller) {

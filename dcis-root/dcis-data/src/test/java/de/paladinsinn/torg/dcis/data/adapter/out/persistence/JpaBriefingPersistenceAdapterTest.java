@@ -104,6 +104,20 @@ class JpaBriefingPersistenceAdapterTest {
 
     @Test
     @SuppressWarnings("unchecked")
+    void searchesTheBriefingsOfPublishedMissionsTheEarliestDateFirst() {
+        Pageable pageable = org.springframework.data.domain.PageRequest.of(0, 5, EARLIEST_FIRST);
+        when(repository.findAll(any(Specification.class), eq(pageable)))
+                .thenReturn(new PageImpl<>(List.of(entity(UUID.randomUUID(), UUID.randomUUID())), pageable, 1));
+
+        Page<Briefing> page = adapter.searchOfPublishedMissions(ALPHA,
+                new BriefingFilter(null, null, null, null, true, true), new PageRequest(0, 5));
+
+        assertThat(page.content()).hasSize(1);
+        assertThat(page.totalElements()).isEqualTo(1);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
     void pagesTheBriefingsOfAnOperativeTheLatestDateFirst() {
         Pageable pageable = org.springframework.data.domain.PageRequest.of(2, 1, LATEST_FIRST);
         when(repository.findAll(any(Specification.class), eq(pageable)))

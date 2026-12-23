@@ -6,7 +6,9 @@ class Briefing {
 	{field} +date : OffsetDateTime
 	{field} +faction : String
 	{field} +location : String
+	{field} +maxOperatives : int
 	{field} +mission : UUID
+	{field} +reservedPlaces : int
 	{method} #canEqual ( other : Object ) : boolean
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
@@ -55,9 +57,11 @@ class CampaignSpecifications {
 	{method}  {static} +briefings ( faction : String , filter : BriefingFilter , viewer : UUID ) : Specification
 	{method}  {static} +briefingsOf ( operative : UUID , includeDeleted : boolean , viewer : UUID ) : Specification
 	{method}  {static} +briefingsOfMission ( mission : UUID , faction : String , viewer : UUID ) : Specification
+	{method}  {static} +briefingsOfPublishedMissions ( faction : String , filter : BriefingFilter ) : Specification
 	{method}  {static} +debriefs ( faction : String , filter : DebriefFilter , viewer : UUID ) : Specification
 	{method}  {static} +missions ( faction : String , filter : MissionFilter , publishedOnly : boolean ) : Specification
 	{method}  {static} +notes ( faction : String , filter : NoteToOperativesFilter , publishedBefore : OffsetDateTime ) : Specification
+	{method}  {static} -openPlaces ( predicates : List , query : AbstractQuery , builder : CriteriaBuilder , root : Root ) : void
 	{method}  {static} -range ( predicates : List , builder : CriteriaBuilder , date : Path , from : OffsetDateTime , to : OffsetDateTime ) : void
 	{method}  {static} -reportViewer ( predicates : List , query : AbstractQuery , builder : CriteriaBuilder , root : Root , viewer : UUID ) : void
 	{method}  {static} +reports ( faction : String , filter : ReportFilter , viewer : UUID ) : Specification
@@ -246,6 +250,7 @@ class JpaBriefingPersistenceAdapter {
 	{method} +findByParticipant ( operative : UUID , includeDeleted : boolean , viewer : UUID , request : PageRequest ) : Page
 	{method} +save ( model : Briefing , entry : HistoryEntry ) : Briefing
 	{method} +search ( faction : String , filter : BriefingFilter , viewer : UUID , request : PageRequest ) : Page
+	{method} +searchOfPublishedMissions ( faction : String , filter : BriefingFilter , request : PageRequest ) : Page
 }
 
 

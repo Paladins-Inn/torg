@@ -1,5 +1,6 @@
 <%-- Copyright (c) 2026 Roland T. Lichti
      SPDX-License-Identifier: AGPL-3.0-or-later --%>
+@import de.paladinsinn.torg.dcis.web.model.Notice
 @param de.paladinsinn.torg.dcis.web.model.Frame frame
 @param String title
 @param gg.jte.Content content
@@ -30,7 +31,7 @@
 <body class="${frame.brand().themeClass()}">
 <a class="dcis-skip-link visually-hidden-focusable" href="#dcis-main">${t.text("nav.skip")}</a>
 <div class="dcis-top-bar d-flex d-lg-none align-items-center justify-content-between px-3 py-2">
-    @template.dcis.fragments.brand(brand = frame.brand(), cssClass = "dcis-brand", url = frame.listUrl())
+    @template.dcis.fragments.brand(brand = frame.brand(), cssClass = "dcis-brand", url = frame.homeUrl())
     <button class="btn btn-outline-light btn-sm" type="button" data-bs-toggle="offcanvas"
             data-bs-target="#dcisSidebar" aria-controls="dcisSidebar" aria-label="${t.text("nav.toggle")}">
         <i class="bi bi-list fs-4"></i>
@@ -40,6 +41,19 @@
     @template.dcis.layout.sidebar(frame = frame)
     <div class="d-flex flex-column flex-grow-1" style="min-width: 0;">
         <main id="dcis-main" class="dcis-main container py-4" tabindex="-1">
+            @if(frame.notice() != null)
+                <%-- The notification of a redirect, for example a page that needs a login or does not exist. Its text
+                     comes from the bundles by a fixed code, never from the request. --%>
+                <div class="alert alert-info alert-dismissible fade show d-flex flex-wrap align-items-center gap-2 dcis-notice"
+                     role="status" aria-live="polite" data-dcis-notice="${frame.notice().code()}">
+                    <i class="bi bi-info-circle" aria-hidden="true"></i>
+                    <span>${t.text(frame.notice().key())}</span>
+                    @if(frame.notice() == Notice.LOGIN_REQUIRED && !frame.signedIn())
+                        <a class="btn btn-sm btn-primary" href="${frame.loginUrl()}"><i class="bi bi-key-fill me-1" aria-hidden="true"></i>${t.text("nav.login")}</a>
+                    @endif
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="${t.text("notice.close")}"></button>
+                </div>
+            @endif
             <div class="dcis-paper p-3 p-lg-4">
                 ${content}
             </div>

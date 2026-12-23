@@ -5,15 +5,17 @@
 !{var t = view.frame().t();}
 !{var csrf = view.frame().csrf();}
 @template.dcis.layout.page(frame = view.frame(), title = view.create() ? t.text("debrief.form.new") : t.text("debrief.form.edit"), content = @`
-    <div class="d-flex flex-wrap align-items-center gap-3 mb-4">
+    <div class="dcis-page-header d-flex flex-wrap align-items-center gap-3 mb-4">
         <h1 class="h4 mb-0"><i class="bi ${view.create() ? "bi-plus-lg" : "bi-pencil"} me-2" aria-hidden="true"></i>${view.create() ? t.text("debrief.form.new") : t.text("debrief.form.edit")}</h1>
-        @if(view.historyUrl() != null)
-            <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal"
-                    data-bs-target="#dcis-history-modal" hx-get="${view.historyUrl()}"
-                    hx-target="#dcis-history-modal-body" hx-swap="innerHTML">
-                <i class="bi bi-clock me-1" aria-hidden="true"></i>${t.text("history.heading")}
-            </button>
-        @endif
+        <div class="dcis-page-actions ms-auto d-flex flex-wrap gap-2">
+            @if(view.historyUrl() != null)
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal"
+                        data-bs-target="#dcis-history-modal" hx-get="${view.historyUrl()}"
+                        hx-target="#dcis-history-modal-body" hx-swap="innerHTML">
+                    <i class="bi bi-clock me-1" aria-hidden="true"></i>${t.text("history.heading")}
+                </button>
+            @endif
+        </div>
     </div>
     <p><span class="text-muted">${t.text("debrief.briefing")}:</span> ${view.briefing()}</p>
     @template.dcis.fragments.errors(errors = view.errors(), t = t)

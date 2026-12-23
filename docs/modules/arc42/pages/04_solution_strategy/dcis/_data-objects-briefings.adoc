@@ -40,14 +40,25 @@ The commander is personal data.
 Only managers (`ORGA`, `JUDGE`, `ADMIN`), the commander, and the handlers of operatives with a registration that is
 not declined see it.
 
+| Operatives sought | {mand}
+| Integer
+| Maximum number of operatives of the briefing, 1 to 99.
+The default is 5.
+
+| Reserved places | {mand}
+| Integer
+| Number of places that the commander keeps for operatives that the commander adds personally.
+It is 0 to the maximum number of operatives, and the default is 0.
+Reserved places are not open to registrations.
+
 | Team |
 | Set<OperativeParticipant>
 | Set of operatives that registered for the briefing.
 An operative has at most one entry.
 
 The history of the briefing audits changes to the team.
-Its entries read `Registered operative <id>`, `Confirmed operative <id>`, `Declined operative <id>`, and
-`Unregistered operative <id>`.
+Its entries read `Registered operative <id>`, `Added operative <id>`, `Confirmed operative <id>`,
+`Declined operative <id>`, and `Unregistered operative <id>`.
 
 | Date | {mand}
 | DateTime
@@ -118,3 +129,23 @@ The following rules apply to the registration of operatives:
 * A change of the faction of the briefing sets confirmed registrations of operatives of other factions back to
   `TENTATIVE`.
 * An operative with the status `retired` cannot register.
+
+The following rules apply to the places of a briefing:
+
+* Only confirmed participants occupy a place. Tentative and declined registrations do not.
+* The open places are the maximum number of operatives, minus the reserved places, minus the confirmed participants.
+  The number is never negative.
+* A full briefing, that is one without an open place, rejects new registrations (`register`) and confirmations. Both
+  fail with the violation `violation.briefing-full`.
+
+The commander or a manager (`ORGA`, `JUDGE`, `ADMIN`) adds an operative to the team directly with the use case
+`BriefingCommand.add`:
+
+* The operative gets the status `CONFIRMED` at once, without a registration. The history entry reads
+  `Added operative <id>`.
+* The addition uses up one reserved place if the briefing has one. Without a reserved place, the briefing needs an
+  open place.
+* An operative of another faction is added by the commander only.
+* A retired operative cannot be added. An operative that is confirmed already stays as it is.
+* The query `BriefingQuery.addableOperatives` lists the operatives of the faction of the briefing that are not
+  confirmed yet. It is empty for a caller that may not edit the briefing.

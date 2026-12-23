@@ -8,6 +8,7 @@ package de.paladinsinn.torg.dcis.application.port.in;
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
 import de.paladinsinn.torg.dcis.domain.model.Briefing;
+import de.paladinsinn.torg.dcis.domain.model.Operative;
 
 import java.util.List;
 import java.util.Optional;
@@ -145,7 +146,7 @@ public interface BriefingQuery {
      * Tells whether {@link BriefingCommand#register} would register the operative now: the briefing is active and
      * reachable for the caller, the operative exists, is not retired, belongs to the caller (or the caller is the
      * commander or a manager), and has no registration yet, or a declined one and the caller is the commander or a
-     * manager.
+     * manager; and the briefing is not full.
      *
      * @param requestedFaction the faction (tenant) slug named by the request; {@code null} if the request names none.
      * @param briefing         the id of the briefing.
@@ -154,4 +155,16 @@ public interface BriefingQuery {
      * @return {@code true} if a registration would be created.
      */
     boolean mayRegister(String requestedFaction, UUID briefing, UUID operative, OperativeCaller caller);
+
+    /**
+     * The choices of {@link BriefingCommand#add}: the active operatives of the faction of the briefing without a
+     * confirmed registration for it, ordered by name. Only the commander and the managers get them.
+     *
+     * @param briefing         the id of the briefing.
+     * @param requestedFaction the faction (tenant) slug named by the request; {@code null} if the request names none.
+     * @param caller           the caller.
+     * @return the operatives that may be added; empty if the briefing does not exist, is deleted, belongs to another
+     *         or an unknown faction, or the caller may not change it.
+     */
+    List<Operative> addableOperatives(UUID briefing, String requestedFaction, OperativeCaller caller);
 }

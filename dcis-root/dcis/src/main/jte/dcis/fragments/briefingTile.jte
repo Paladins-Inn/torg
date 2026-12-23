@@ -19,6 +19,9 @@
             <div class="small text-muted"><i class="bi bi-geo-alt me-1" aria-hidden="true"></i>${tile.location()}</div>
         @endif
         <div class="small text-muted">${tile.factionLabel()}</div>
+        @if(tile.openPlaces() != null)
+            <div class="small"><i class="bi bi-people me-1" aria-hidden="true"></i>${t.text("briefing.openPlaces")}: ${tile.openPlaces()}</div>
+        @endif
         @if(tile.commander() != null)
             <div class="small position-relative dcis-over-link"><i class="bi bi-person-gear me-1" aria-hidden="true"></i>${t.text("briefing.commander")}: <a href="${tile.commanderUrl()}">${tile.commander()}</a></div>
         @endif

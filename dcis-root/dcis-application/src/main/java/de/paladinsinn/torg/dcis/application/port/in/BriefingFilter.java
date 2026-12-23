@@ -18,11 +18,27 @@ import java.util.UUID;
  * @param to             only briefings before this time; {@code null} for no upper bound.
  * @param includeDeleted {@code true} to include deleted briefings; only {@code ADMIN}, {@code JUDGE}, and {@code ORGA}
  *                       may ask for them (ADR-007, {@link DeletedEntries}).
+ * @param openPlacesOnly {@code true} to return only briefings with open places ({@code Briefing#openPlaces()}): fewer
+ *                       confirmed registrations than the operatives sought minus the reserved places.
  * @author klenkes74
  * @since 2.0.1
  */
 public record BriefingFilter(UUID mission, UUID commander, OffsetDateTime from, OffsetDateTime to,
-                             boolean includeDeleted) {
+                             boolean includeDeleted, boolean openPlacesOnly) {
+    /**
+     * A filter that does not ask for open places.
+     *
+     * @param mission        only briefings of this mission; {@code null} for any.
+     * @param commander      only briefings of this commander; {@code null} for any.
+     * @param from           only briefings at or after this time; {@code null} for no lower bound.
+     * @param to             only briefings before this time; {@code null} for no upper bound.
+     * @param includeDeleted {@code true} to include deleted briefings.
+     */
+    public BriefingFilter(final UUID mission, final UUID commander, final OffsetDateTime from, final OffsetDateTime to,
+                          final boolean includeDeleted) {
+        this(mission, commander, from, to, includeDeleted, false);
+    }
+
     /** @return a filter matching all active briefings. */
     public static BriefingFilter all() {
         return new BriefingFilter(null, null, null, null, false);
@@ -51,5 +67,13 @@ public record BriefingFilter(UUID mission, UUID commander, OffsetDateTime from, 
      */
     public static BriefingFilter between(final OffsetDateTime from, final OffsetDateTime to) {
         return new BriefingFilter(null, null, from, to, false);
+    }
+
+    /**
+     * @param from the earliest date (inclusive); {@code null} for no lower bound.
+     * @return a filter matching the active briefings with open places at or after the date, for the bulletin board.
+     */
+    public static BriefingFilter withOpenPlacesFrom(final OffsetDateTime from) {
+        return new BriefingFilter(null, null, from, null, false, true);
     }
 }

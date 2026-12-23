@@ -13,3 +13,4 @@
 ******* xref:05_building_block_view/level3/dcis/debrief.adoc[]
 ******* xref:05_building_block_view/level3/dcis/arbitration.adoc[]
 ******* xref:05_building_block_view/level3/dcis/web-briefings.adoc[]
+******* xref:05_building_block_view/level3/dcis/web-home.adoc[]

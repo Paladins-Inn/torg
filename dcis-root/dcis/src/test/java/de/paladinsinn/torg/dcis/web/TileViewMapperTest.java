@@ -155,6 +155,7 @@ class TileViewMapperTest {
         assertThat(with.commanderUrl()).isEqualTo("/ctx/user-profile/" + COMMANDER + "?tab=briefings");
         assertThat(with.factionLabel()).isEqualTo(t.label("faction", "delphi-council"));
         assertThat(with.deleted()).isFalse();
+        assertThat(with.openPlaces()).isEqualTo(Briefing.DEFAULT_MAX_OPERATIVES);
 
         // A commander whose profile name is unknown shows a dash (ADR-056).
         BriefingTileView unnamed = mapper.briefing(frame, briefing(COMMANDER, null, true), "Invented Mission");
