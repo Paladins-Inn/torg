@@ -10,7 +10,7 @@ include::partial$wireframes/dcis/home.adoc[]
 
 `GET /` is public. The page shows, from top to bottom:
 
-. The article `home`, if it exists ({adr-054}). The article lives in `dcis-data-closed`; the pod reads it from
+. The article `home`, if it exists ({adr-054}). The article lives in `dcis-data-open`; the pod reads it from
   `/data/articles/` through `DCIS_ARTICLES_LOCATION`. The page omits the article if it is missing.
 . The active notes to operatives of the faction that the session selected, as teasers.
 . The briefings with open places of that faction, as teasers, as a list or as a calendar of the current month. The

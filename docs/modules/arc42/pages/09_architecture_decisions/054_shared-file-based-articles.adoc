@@ -48,8 +48,8 @@ drift apart, and so would the templates that show an article.
   `torg-codex` keeps its property `torg.codex.articles.location` as an alias of `torg.articles.location`, so that
   existing deployments need no change.
 . **Articles of the DCIS.** The DCIS reads `torg.articles.location`, set in the cluster with the environment variable
-  `DCIS_ARTICLES_LOCATION` to `file:/data/articles/`. Protected articles of the DCIS, such as the article `home`,
-  live in `dcis-data-closed` ({adr-047}). The DCIS omits the part of the home page that embeds the article `home`
+  `DCIS_ARTICLES_LOCATION` to `file:/data/articles/`. The article `home` of the DCIS is open data
+  and lives in `dcis-data-open` ({adr-047}), which the closed data image holds too. The DCIS omits the part of the home page that embeds the article `home`
   when the article is missing. An unknown article slug leads to the home page with a notice, not to a 404 page
   ({adr-043}).
 . **Languages.** An article MAY exist in several languages as files `<slug>.md` (English, the default) and
@@ -123,6 +123,8 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-23
+| The article `home` of the DCIS lives in `dcis-data-open`, not in `dcis-data-closed`.
 | 2026-12-23
 | The DCIS reads `torg.articles.location`, keeps its protected articles, such as `home`, in `dcis-data-closed`, and answers an unknown article slug with a redirect to the home page.
 | 2026-12-22

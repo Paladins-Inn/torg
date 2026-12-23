@@ -18,9 +18,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Scope check (ADR-047): the open data of DCIS is the seed faction {@code delphi-council} and the factions of the
- * seven invading cosms (ADR-043, Aysle with two), each with one changeset and one load file. Its data image has the same form as the one of the Torg Codex, without articles: the metadata names
- * the system, the variant, the data version, and the schema versions the data works with, and the stage script copies
- * only files of git.
+ * seven invading cosms (ADR-043, Aysle with two), each with one changeset and one load file. Its data image has the same form as the one of the Torg Codex, with the article {@code home} below
+ * {@code articles/} (ADR-054): the metadata names the system, the variant, the data version, and the schema versions the
+ * data works with, and the stage script copies only files of git.
  */
 class OpenDataScopeTest {
     private static final Path DB = Path.of("src", "main", "resources", "db");
@@ -127,17 +127,17 @@ class OpenDataScopeTest {
                 .contains("de.paladins-inn.torg.schema-versions=\"${SCHEMA_VERSIONS}\"")
                 .contains("COPY --chown=1000:1000 --chmod=0555 db/ /data/db/")
                 .contains("COPY --chown=1000:1000 --chmod=0444 torg-data.yaml /data/torg-data.yaml")
-                .doesNotContain("COPY --chown=1000:1000 --chmod=0555 articles/");
+                .contains("COPY --chown=1000:1000 --chmod=0555 articles/ /data/articles/");
     }
 
     @Test
-    void theStageScriptCopiesOnlyTheFilesOfGitBelowDb() throws IOException {
+    void theStageScriptCopiesOnlyTheFilesOfGitBelowDbAndArticles() throws IOException {
         Path script = DOCKER.resolve("stage-open-image.sh");
 
         assertThat(Files.isExecutable(script)).isTrue();
         assertThat(Files.readString(script))
-                .contains("ls-files -z --cached --others --exclude-standard -- \"${RELATIVE}/db\")")
+                .contains("ls-files -z --cached --others --exclude-standard -- \"${RELATIVE}/db\" \"${RELATIVE}/articles\")")
                 .contains("CONTEXT=\"${MODULE}/target/docker\"")
-                .doesNotContain("${RELATIVE}/articles");
+                .contains("articles/home.md");
     }
 }

@@ -114,7 +114,7 @@ The following table describes the DCIS aggregator, its bill of materials (BOM), 
 
 | **dcis-data-schema / dcis-data-test / dcis-data-open / dcis-data-closed**
 | Schema and data modules as specified in {adr-047}: the schema changelogs, synthetic test data (test scope only),
-  open data (no data yet), and protected data (private repository `torg-data-closed`). Each data module has its own
+  open data (the factions and the article `home`), and protected data (private repository `torg-data-closed`). Each data module has its own
   master changelog and guard tests or data checks.
   Variant masters include the schema master before their own changesets.
   The test data contains only fictitious people. The schema starts with the baseline changeset

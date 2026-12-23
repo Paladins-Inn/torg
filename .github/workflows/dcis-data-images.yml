@@ -229,6 +229,7 @@ jobs:
         extract "${SCHEMA_IMAGE}:${SCHEMA_VERSION}" /schema
         extract "${OPEN_IMAGE}:${DATA_VERSION}" /data
         ls -R "${WORK}/schema" | head -n 30
+        test -f "${WORK}/data/articles/home.md"
         test -f "${WORK}/data/torg-data.yaml"
         test -f "${WORK}/schema/db/changelog/dcis-schema.changelog-master.yaml"
         # The schema has no Liquibase custom changes, so the schema image holds no jar (a jar would duplicate db/).
