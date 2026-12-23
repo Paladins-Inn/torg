@@ -433,7 +433,15 @@ class PublicationThumbnailsBrowserTest {
                 .start();
 
         HttpClient client = HttpClient.newHttpClient();
-        String wsUrl = pollPageDebuggerUrl(client, debugPort);
+        String wsUrl;
+        try {
+            wsUrl = pollPageDebuggerUrl(client, debugPort);
+        } catch (IllegalStateException e) {
+            // A runner that cannot start Chrome in time cannot run this test; that is no defect of the code.
+            ChromeProcesses.stop(chromeProcess);
+            Assumptions.abort("Headless Chrome did not open its DevTools endpoint: " + e.getMessage());
+            throw e;
+        }
         return new CdpSession(client, URI.create(wsUrl));
     }
 

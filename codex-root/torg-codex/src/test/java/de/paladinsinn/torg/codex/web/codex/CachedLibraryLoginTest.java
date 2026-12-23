@@ -13,7 +13,9 @@ import de.paladinsinn.drivethru.client.DriveThruProperties;
 import de.paladinsinn.security.ApiKeySessionAuthentication;
 import de.paladinsinn.security.SyncStatus;
 import de.paladinsinn.torg.codex.application.port.in.UserNotification;
+import de.paladinsinn.torg.codex.api.observability.MicrometerLibrarySyncMetrics;
 import de.paladinsinn.torg.codex.application.port.in.UserNotificationQuery;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -76,11 +78,18 @@ class CachedLibraryLoginTest {
     @Autowired
     private UserNotificationQuery notificationQuery;
 
+    @Autowired
+    private MeterRegistry meters;
+
     private String originalBaseUrl;
     private MockMvc mockMvc;
 
     @BeforeEach
     void setUp(final WireMockRuntimeInfo wmRuntimeInfo) {
+        // The Spring context is shared between test classes. A library sync that an earlier class started may still
+        // run and would call this class's WireMock server as soon as the base URL points to it.
+        SyncStateAwait.awaitCondition("library syncs of earlier tests to end",
+                () -> meters.get(MicrometerLibrarySyncMetrics.ACTIVE).gauge().value() == 0);
         originalBaseUrl = driveThruProperties.getBaseUrl();
         driveThruProperties.setBaseUrl(wmRuntimeInfo.getHttpBaseUrl() + "/api/vBeta");
         Cache libCache = cacheManager.getCache(DriveThruLibraryCacheConfig.LIBRARY_CACHE);
