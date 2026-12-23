@@ -128,6 +128,43 @@ management:
 The application exposes additional operational endpoints in its configuration.
 Metrics endpoints currently allow anonymous access; restrict access at the network or ingress boundary in production.
 
+=== Recording Metrics: Annotations or Observer Ports
+
+A metric is recorded either declaratively with a Micrometer annotation or explicitly through an observer port. The
+choice depends on what the metric describes.
+
+Use a Micrometer annotation (`@Timed`, `@Counted`, or `@Observed`) when all of the following apply:
+
+* The metric measures that a method runs, how long it runs, or whether it throws an exception.
+* All tags are fixed in the annotation (`extraTags`) or come from the `exception` tag.
+* One method call records exactly one meter.
+* The method is a public method of a Spring bean and is called through its proxy, not from the same class.
+
+The reader page handlers are the example: they carry `@Timed` with the meter `torg.codex.web.page`, described in the
+section about the user page timing metric below.
+
+Use an observer port when the metric describes a business outcome. This is the case when one of the following applies:
+
+* A tag value is known only inside the business logic, for example the `outcome` of a catalog detail access after the
+  censoring decision.
+* One event updates several meters, for example a granular counter and its roll-up counters.
+* The adapter MUST bound the cardinality, for example with a sentinel value instead of a requested slug.
+* The meter is a gauge or keeps state, for example the active workers of the library sync.
+
+An observer port follows the hexagonal architecture ({adr-005}):
+
+. The port is an interface in `application.port.out` of the application module, for example `CatalogUsageObserver`
+  or `LibrarySyncMetrics`. It names business events and uses domain types, not Micrometer types.
+. The port has a no-op implementation (`NO_OP` or `NONE`). Use-case services fall back to it, so their unit tests need
+  no `MeterRegistry`.
+. The Micrometer adapter lives in the inbound module, for example `CatalogUsageObservabilityAdapter` in
+  `de.paladinsinn.torg.codex.api.observability`. It registers the meters, chooses the tags, and bounds the cardinality.
+. The adapter tests use a `SimpleMeterRegistry` and assert the recorded values.
+
+Use-case services in `application.service` MUST NOT use Micrometer types or annotations. A decorator around a driving
+port, such as `ObservedEditorialCatalog`, MAY record metrics in the inbound module when the service itself stays free
+of them.
+
 === DriveThruRPG authentication and HTTP calls
 
 Each actual DriveThruRPG HTTP call records both `drivethru.http.client.duration` (Micrometer Timer)
