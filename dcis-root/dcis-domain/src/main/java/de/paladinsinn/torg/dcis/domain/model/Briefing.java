@@ -26,14 +26,15 @@ import java.util.UUID;
  *
  * <p>Immutable; state changes return modified copies. A briefing belongs to exactly one faction (tenant, ADR-043) of
  * its mission. The team holds at most one registration per operative; operatives of another faction may register
- * too, but only the commander lets them take part. The debrief of the briefing is read in a query of its own and is
- * not part of this object, like its history (ADR-053).</p>
+ * too. The owner of an operative and the commander each consent to its registration ({@link OperativeParticipant}).
+ * The debrief of the briefing is read in a query of its own and is not part of this object, like its history
+ * (ADR-053).</p>
  *
  * <p>Places: the briefing seeks {@link #maxOperatives} operatives, and the commander keeps {@link #reservedPlaces} of
  * them for operatives that the commander adds personally. Only confirmed registrations occupy a place, so the open
  * places are {@code max(0, maxOperatives - reservedPlaces - confirmed)}. A briefing without open places is full: it
  * takes no new registration and no new confirmation; only the commander fills a reserved place
- * ({@link #withAddedParticipant(UUID, Clock)}).</p>
+ * ({@link #withAddedParticipant(OperativeParticipant, Clock)}).</p>
  *
  * @author klenkes74
  * @since 2.0.1
@@ -147,19 +148,17 @@ public class Briefing {
     }
 
     /**
-     * Adds an operative personally, the way of the commander to fill a place: the registration of the operative becomes
-     * confirmed, also an existing tentative or declined one, and one reserved place, if there is one, is used up. The
-     * caller checks before that the operative may take a place ({@link #reservedPlaces} or {@link #openPlaces()}).
+     * Adds an operative personally, the way of the commander to fill a place: the registration gets the consent of the
+     * commander, and one reserved place, if there is one, is used up at once, also while the registration still waits
+     * for the consent of the owner. The caller builds the registration and checks before that the operative may take
+     * a place ({@link #reservedPlaces} or {@link #openPlaces()}).
      *
-     * @param operative the id of the operative.
-     * @param clock     the clock to read the time of the change from.
+     * @param participant the registration of the operative with the consent of the commander.
+     * @param clock       the clock to read the time of the change from.
      * @return the changed copy of this briefing.
      */
-    public Briefing withAddedParticipant(final UUID operative, final Clock clock) {
-        OperativeParticipant confirmed = participant(operative)
-                .orElseGet(() -> OperativeParticipant.tentative(operative))
-                .withStatus(ParticipationStatus.CONFIRMED);
-        return withParticipant(confirmed, clock).toBuilder()
+    public Briefing withAddedParticipant(final OperativeParticipant participant, final Clock clock) {
+        return withParticipant(participant, clock).toBuilder()
                 .reservedPlaces(Math.max(0, reservedPlaces - 1))
                 .build();
     }

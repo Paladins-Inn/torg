@@ -554,21 +554,35 @@ include::attachment$bdd/dcis/faction-participation-approval.feature[lines=29..33
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/faction-participation-approval.feature[lines=36..39,indent=0]
+include::attachment$bdd/dcis/faction-participation-approval.feature[lines=36..40,indent=0]
+----
+
+==== Approving a mismatched registration as a judge or an admin
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/faction-participation-approval.feature[lines=43..53,indent=0]
+----
+
+==== Approving a mismatched registration of the commander as its handler
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/faction-participation-approval.feature[lines=56..60,indent=0]
 ----
 
 ==== Approving a mismatched registration when the system fails
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/faction-participation-approval.feature[lines=42..45,indent=0]
+include::attachment$bdd/dcis/faction-participation-approval.feature[lines=63..66,indent=0]
 ----
 
 ==== Rechecking restrictions before cross-faction approval
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/faction-participation-approval.feature[lines=48..65,indent=0]
+include::attachment$bdd/dcis/faction-participation-approval.feature[lines=69..86,indent=0]
 ----
 
 === Reapproving briefing registrations after a faction transfer

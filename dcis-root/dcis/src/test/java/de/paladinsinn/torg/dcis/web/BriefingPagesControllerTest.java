@@ -253,15 +253,32 @@ class BriefingPagesControllerTest {
         when(debriefs.findByBriefing(briefingId, "other", commander)).thenReturn(debrief);
         Operative addable = Operative.builder().id(UUID.randomUUID()).name("Addable").build();
         when(briefings.addableOperatives(briefingId, "other", commander)).thenReturn(List.of(addable));
-        when(mapper.briefingDetail(any(), any(), any(), any(), any(), any(), any(), any(), any())).thenReturn(view);
+        when(mapper.briefingDetail(any(), any(), any(), any(), any(), any(), any(), any(), any(), any())).thenReturn(view);
 
         String name = controller.detail(briefingId, "other", authentication, request, model);
 
         assertThat(name).isEqualTo("dcis/pages/briefingDetail");
         assertThat(model.getAttribute("view")).isSameAs(view);
+        // the owner side covers every operative of the reader, also the registered one
         verify(mapper).briefingDetail(frame, briefing, "Mission One", team, List.of(registrable),
-                List.of(addable), debrief, commander, List.of());
+                Set.of(registrable.getId(), registered.getId()), List.of(addable), debrief, commander, List.of());
         verify(briefings).findByIdForRequest(briefingId, "other", false, commander);
+    }
+
+    @Test
+    void detailOffersTheOperativesOfTheOtherFactionsAfterTheOwnOnes() {
+        BriefingDetailView view = mock(BriefingDetailView.class);
+        mission("Mission One");
+        Operative own = Operative.builder().id(UUID.randomUUID()).name("Own").build();
+        Operative guest = Operative.builder().id(UUID.randomUUID()).name("Guest").build();
+        when(briefings.addableOperatives(briefingId, "other", commander)).thenReturn(List.of(own));
+        when(briefings.addableOperativesOfOtherFactions(briefingId, "other", commander)).thenReturn(List.of(guest));
+        when(mapper.briefingDetail(any(), any(), any(), any(), any(), any(), any(), any(), any(), any())).thenReturn(view);
+
+        controller.detail(briefingId, "other", authentication, request, model);
+
+        verify(mapper).briefingDetail(eq(frame), eq(briefing), any(), any(), any(), any(), eq(List.of(own, guest)),
+                any(), eq(commander), any());
     }
 
     @Test
@@ -270,14 +287,14 @@ class BriefingPagesControllerTest {
         Briefing deleted = briefing.toBuilder().deleted(NOW).build();
         when(callers.from(authentication)).thenReturn(manager);
         when(briefings.findByIdForRequest(briefingId, null, true, manager)).thenReturn(Optional.of(deleted));
-        when(mapper.briefingDetail(any(), any(), any(), any(), any(), any(), any(), any(), any())).thenReturn(view);
+        when(mapper.briefingDetail(any(), any(), any(), any(), any(), any(), any(), any(), any(), any())).thenReturn(view);
 
         controller.detail(briefingId, null, authentication, request, model);
 
         verify(briefings).participants(briefingId, null, true, manager);
         verify(debriefs, never()).findByBriefing(any(), any(), any());
-        verify(mapper).briefingDetail(frame, deleted, null, List.of(), List.of(), List.of(), Optional.empty(),
-                manager, List.of());
+        verify(mapper).briefingDetail(frame, deleted, null, List.of(), List.of(), Set.of(), List.of(),
+                Optional.empty(), manager, List.of());
     }
 
     @Test
@@ -631,29 +648,31 @@ class BriefingPagesControllerTest {
     void addRedirectsOnSuccess() {
         UUID operative = UUID.randomUUID();
 
-        String name = controller.add(briefingId, "f", operative.toString(), authentication, request, response, model);
+        String name = controller.add(briefingId, "f", operative.toString(), true, authentication, request, response,
+                model);
 
         assertThat(name).isEqualTo("redirect:/briefings/" + briefingId);
         assertThat(request.getAttribute(View.RESPONSE_STATUS_ATTRIBUTE)).isEqualTo(HttpStatus.SEE_OTHER);
-        verify(command).add("f", briefingId, operative, commander);
+        verify(command).add("f", briefingId, operative, true, commander);
     }
 
     @Test
     void addToAFullBriefingRendersTheDetailPageWithTheViolation() {
         BriefingDetailView view = mock(BriefingDetailView.class);
         UUID operative = UUID.randomUUID();
-        when(command.add(any(), any(), any(), any())).thenThrow(
+        when(command.add(any(), any(), any(), anyBoolean(), any())).thenThrow(
                 new InvalidBriefingException(List.of(Violation.of("operative", Violation.BRIEFING_FULL))));
-        when(mapper.briefingDetail(any(), any(), any(), any(), any(), any(), any(), any(), any())).thenReturn(view);
+        when(mapper.briefingDetail(any(), any(), any(), any(), any(), any(), any(), any(), any(), any())).thenReturn(view);
 
-        String name = controller.add(briefingId, null, operative.toString(), authentication, request, response,
+        String name = controller.add(briefingId, null, operative.toString(), false, authentication, request, response,
                 model);
 
         assertThat(name).isEqualTo("dcis/pages/briefingDetail");
         assertThat(response.getStatus()).isEqualTo(422);
         @SuppressWarnings("unchecked")
         ArgumentCaptor<List<String>> errors = ArgumentCaptor.forClass(List.class);
-        verify(mapper).briefingDetail(eq(frame), eq(briefing), any(), any(), any(), any(), any(), eq(commander),
+        verify(mapper).briefingDetail(eq(frame), eq(briefing), any(), any(), any(), any(), any(), any(),
+                eq(commander),
                 errors.capture());
         assertThat(errors.getValue()).hasSize(1);
     }
@@ -661,9 +680,10 @@ class BriefingPagesControllerTest {
     @Test
     void addIsDeniedForOthers() {
         UUID operative = UUID.randomUUID();
-        when(command.add(any(), any(), any(), any())).thenThrow(new OperativeAccessDeniedException("p", briefingId));
+        when(command.add(any(), any(), any(), anyBoolean(), any()))
+                .thenThrow(new OperativeAccessDeniedException("p", briefingId));
 
-        assertThatThrownBy(() -> controller.add(briefingId, null, operative.toString(), authentication, request,
+        assertThatThrownBy(() -> controller.add(briefingId, null, operative.toString(), false, authentication, request,
                 response, model)).isInstanceOf(OperativeAccessDeniedException.class);
     }
 
@@ -703,7 +723,7 @@ class BriefingPagesControllerTest {
     @Test
     void anInvalidOperativeIdRendersTheDetailPageWithAnErrorAndNoCommand() {
         BriefingDetailView view = mock(BriefingDetailView.class);
-        when(mapper.briefingDetail(any(), any(), any(), any(), any(), any(), any(), any(), any())).thenReturn(view);
+        when(mapper.briefingDetail(any(), any(), any(), any(), any(), any(), any(), any(), any(), any())).thenReturn(view);
 
         String bad = controller.register(briefingId, null, "no-uuid", authentication, request, response, model);
         MockHttpServletResponse second = new MockHttpServletResponse();
@@ -720,7 +740,7 @@ class BriefingPagesControllerTest {
         @SuppressWarnings("unchecked")
         ArgumentCaptor<List<String>> errors = ArgumentCaptor.forClass(List.class);
         verify(mapper, org.mockito.Mockito.times(2)).briefingDetail(any(), any(), any(), any(), any(), any(), any(),
-                any(), errors.capture());
+                any(), any(), errors.capture());
         assertThat(errors.getAllValues()).allSatisfy(list -> assertThat(list).hasSize(1).doesNotContainNull());
     }
 
@@ -730,7 +750,7 @@ class BriefingPagesControllerTest {
         UUID operative = UUID.randomUUID();
         when(command.confirm(any(), any(), any(), anyBoolean(), any())).thenThrow(
                 new InvalidBriefingException(List.of(Violation.of("operative", Violation.RETIRED))));
-        when(mapper.briefingDetail(any(), any(), any(), any(), any(), any(), any(), any(), any())).thenReturn(view);
+        when(mapper.briefingDetail(any(), any(), any(), any(), any(), any(), any(), any(), any(), any())).thenReturn(view);
 
         String name = controller.confirm(briefingId, null, operative.toString(), false, authentication, request,
                 response, model);
@@ -740,7 +760,8 @@ class BriefingPagesControllerTest {
         assertThat(model.getAttribute("view")).isSameAs(view);
         @SuppressWarnings("unchecked")
         ArgumentCaptor<List<String>> errors = ArgumentCaptor.forClass(List.class);
-        verify(mapper).briefingDetail(eq(frame), eq(briefing), any(), any(), any(), any(), any(), eq(commander),
+        verify(mapper).briefingDetail(eq(frame), eq(briefing), any(), any(), any(), any(), any(), any(),
+                eq(commander),
                 errors.capture());
         assertThat(errors.getValue()).hasSize(1);
         assertThat(errors.getValue().get(0)).isNotBlank();
@@ -779,7 +800,7 @@ class BriefingPagesControllerTest {
         MissionTileView tile = new MissionTileView("/m", "One", null, "start", true, "", false);
         when(missions.findByIdForRequest(eq(missionId), any(), anyBoolean(), any())).thenReturn(Optional.of(mission));
         when(mapper.missionTile(frame, mission)).thenReturn(tile);
-        when(mapper.briefingDetail(any(), any(), any(), any(), any(), any(), any(), any(), any()))
+        when(mapper.briefingDetail(any(), any(), any(), any(), any(), any(), any(), any(), any(), any()))
                 .thenReturn(mock(BriefingDetailView.class));
 
         controller.detail(briefingId, null, authentication, request, model);

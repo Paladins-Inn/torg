@@ -21,10 +21,13 @@ import java.util.List;
  * @param registerable the own operatives that can be registered now.
  * @param other        the other active operatives of the reader: they are registered already, or their registration
  *                     was declined; the form removes a registration.
+ * @param awaiting     the own operatives whose registration waits for the consent of the reader as their owner, for
+ *                     example because the commander registered them; the forms confirm or decline it.
  * @param teamUrl      the base of the team actions.
  * @param errors       the translated errors of a registration.
  * @param listUrl      the list page.
  */
+@SuppressWarnings("java:S107") // the data of one page; a parameter object would only hide it
 public record ReportRegistrationView(
         Frame frame,
         String id,
@@ -35,8 +38,19 @@ public record ReportRegistrationView(
         String commanderUrl,
         List<Option> registerable,
         List<Option> other,
+        List<Awaiting> awaiting,
         String teamUrl,
         List<String> errors,
         String listUrl
 ) {
+    /**
+     * An own operative whose registration waits for the consent of the reader.
+     *
+     * @param value                the id of the operative.
+     * @param label                the name of the operative.
+     * @param needsAcknowledgement whether the operative belongs to another faction than the report, so the
+     *                             confirmation needs the acknowledgement of the mismatch.
+     */
+    public record Awaiting(String value, String label, boolean needsAcknowledgement) {
+    }
 }

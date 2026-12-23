@@ -9,9 +9,10 @@ NOTE: Missions are the documented operations that are coordinated by the head qu
 The mission remains a separate record; the Commander creates a briefing for it.
 The workflow covers registration, confirmation, the gaming session, and the briefing's debrief.
 Separate swimlanes show Commander responsibilities and Handler/Operator responsibilities.
-Matching-faction Handler confirmation remains sufficient; additional Commander approval applies only when required.
-If the Commander registered an operative, the Handler of that operative must also be able to approve the registration.
-This approval by the Handler is planned and not implemented yet.
+A registration needs the consent of the Handler of the operative and the consent of the Commander of the briefing.
+Whoever registers gives the consent of the own side, and the other side confirms; Judges and Admins confirm at once.
+See xref:05_building_block_view/level3/dcis/briefing.adoc#_mutual_approval_of_registrations[Mutual Approval of
+Registrations].
 Membership changes make existing registrations tentative again and require Commander reapproval.
 
 .Mission, Briefing, Participation, and Debrief (BPMN)

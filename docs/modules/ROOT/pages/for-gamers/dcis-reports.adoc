@@ -42,8 +42,10 @@ When the list includes deleted reports, it offers **Restore** below the tile of 
 The **Operatives** tab shows one tile with portrait for each registered operative and its state: tentative, confirmed, or declined.
 
 * The handler of an operative registers it with **Register**; the registration is tentative.
-* The commander or a manager confirms or declines a registration.
-  The registration of an operative of another faction needs the explicit approval of the faction mismatch, and only the commander gives it.
+* A registration needs the consent of the handler and of the commander, as for a briefing: whoever registers gives the consent of the own side, and the other side clicks **Confirm** or **Decline**.
+  JUDGE and ADMIN confirm or decline every registration at once; ORGA does not.
+  See xref:for-gamers/dcis-missions-briefings.adoc#_registering_operatives[Registering operatives].
+* The registration of an operative of another faction needs the explicit acknowledgement of the faction mismatch from whoever confirms it.
 * The handler removes a registration with **Unregister**; a declined registration stays.
 * The commander or a manager writes the debrief of a confirmed operative: a description and a success state.
   The debrief is visible to the commander, to managers, and to the handler of the operative.
@@ -51,6 +53,7 @@ The **Operatives** tab shows one tile with portrait for each registered operativ
 You read a report if you are its commander, a manager, or the handler of a confirmed operative.
 A handler without that right opens the link that the commander hands out and sees only the name, faction, and date of the report, and the commander if allowed.
 This narrow page registers or unregisters your own operatives; it shows no team, debrief, or note.
+If the commander registered one of your operatives, the page lists it under **Registrations that wait for your consent** with **Confirm** and **Decline**.
 Every other caller gets the same page as for a missing report.
 
 === Note to Operatives of a Report

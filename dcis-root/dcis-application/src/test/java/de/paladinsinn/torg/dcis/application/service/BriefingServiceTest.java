@@ -1139,10 +1139,11 @@ class BriefingServiceTest {
 
     @Test
     void theCommanderAddsAnOperativeToAReservedPlace() {
-        Briefing stored = stored(briefing(published, participant(opA2, ParticipationStatus.CONFIRMED))
-                .toBuilder().maxOperatives(2).reservedPlaces(1).build());
+        // the owner registered opA, so the add (the consent of the commander) confirms it
+        Briefing stored = stored(briefing(published, participant(opA2, ParticipationStatus.CONFIRMED),
+                participant(opA, ParticipationStatus.TENTATIVE)).toBuilder().maxOperatives(2).reservedPlaces(1).build());
 
-        Briefing result = service.add(ALPHA, stored.getId(), opA.getId(), COMMANDER);
+        Briefing result = service.add(ALPHA, stored.getId(), opA.getId(), false, COMMANDER);
 
         assertThat(result.participant(opA.getId())).get().extracting(OperativeParticipant::getStatus)
                 .isEqualTo(ParticipationStatus.CONFIRMED);
@@ -1158,16 +1159,21 @@ class BriefingServiceTest {
         Briefing tentative = stored(briefing(published, participant(opA, ParticipationStatus.TENTATIVE)));
         Briefing declined = stored(briefing(published, participant(opA, ParticipationStatus.DECLINED)));
 
-        Briefing byJudge = service.add(ALPHA, tentative.getId(), opA.getId(), JUDGE);
-        Briefing byCommander = service.add(ALPHA, declined.getId(), opA.getId(), COMMANDER);
+        Briefing byJudge = service.add(ALPHA, tentative.getId(), opA.getId(), false, JUDGE);
+        Briefing byCommander = service.add(ALPHA, declined.getId(), opA.getId(), false, COMMANDER);
 
-        assertThat(List.of(byJudge, byCommander)).allSatisfy(result -> {
-            assertThat(result.getTeam()).hasSize(1);
-            assertThat(result.participant(opA.getId())).get().extracting(OperativeParticipant::getStatus)
-                    .isEqualTo(ParticipationStatus.CONFIRMED);
-            assertThat(result.getReservedPlaces()).isZero();
-            assertThat(result.openPlaces()).isEqualTo(4);
-        });
+        assertThat(byJudge.getTeam()).hasSize(1);
+        assertThat(byJudge.participant(opA.getId())).get().extracting(OperativeParticipant::getStatus)
+                .isEqualTo(ParticipationStatus.CONFIRMED);
+        assertThat(byJudge.getReservedPlaces()).isZero();
+        assertThat(byJudge.openPlaces()).isEqualTo(4);
+        // a declined registration does not count: the add of the commander starts a new one, which waits for the owner
+        assertThat(byCommander.getTeam()).hasSize(1);
+        assertThat(byCommander.participant(opA.getId())).get()
+                .extracting(OperativeParticipant::getStatus, OperativeParticipant::isOwnerConsent,
+                        OperativeParticipant::isCommanderConsent)
+                .containsExactly(ParticipationStatus.TENTATIVE, false, true);
+        assertThat(byCommander.openPlaces()).isEqualTo(5);
     }
 
     @Test
@@ -1177,9 +1183,9 @@ class BriefingServiceTest {
         Briefing taken = stored(briefing(published, participant(opA, ParticipationStatus.CONFIRMED))
                 .toBuilder().maxOperatives(1).build());
 
-        assertThat(violations(() -> service.add(ALPHA, full.getId(), opA.getId(), COMMANDER)))
+        assertThat(violations(() -> service.add(ALPHA, full.getId(), opA.getId(), false, COMMANDER)))
                 .containsExactly(tuple("operative", Violation.BRIEFING_FULL));
-        assertThat(service.add(ALPHA, taken.getId(), opA.getId(), COMMANDER)).as("takes part already")
+        assertThat(service.add(ALPHA, taken.getId(), opA.getId(), false, COMMANDER)).as("takes part already")
                 .isSameAs(taken);
         verify(persistence, never()).save(any(), any());
     }
@@ -1190,25 +1196,31 @@ class BriefingServiceTest {
         Briefing deleted = stored(briefing(published).delete(CLOCK));
         Operative retired = known(operative(PLAYER_A_ID, ALPHA).retire(CLOCK));
 
-        assertThatThrownBy(() -> service.add(ALPHA, stored.getId(), opA.getId(), PLAYER_A))
+        assertThatThrownBy(() -> service.add(ALPHA, stored.getId(), opA.getId(), false, PLAYER_A))
                 .isInstanceOf(OperativeAccessDeniedException.class);
-        assertThatThrownBy(() -> service.add(ALPHA, stored.getId(), opA.getId(), OTHER_COMMANDER))
+        assertThatThrownBy(() -> service.add(ALPHA, stored.getId(), opA.getId(), false, OTHER_COMMANDER))
                 .isInstanceOf(OperativeAccessDeniedException.class);
-        assertThatThrownBy(() -> service.add(ALPHA, stored.getId(), opB.getId(), ORGA))
+        assertThatThrownBy(() -> service.add(ALPHA, stored.getId(), opB.getId(), false, ORGA))
                 .isInstanceOf(OperativeAccessDeniedException.class);
-        assertThatThrownBy(() -> service.add(ALPHA, stored.getId(), UUID.randomUUID(), COMMANDER))
+        assertThatThrownBy(() -> service.add(ALPHA, stored.getId(), UUID.randomUUID(), false, COMMANDER))
                 .isInstanceOf(OperativeNotFoundException.class);
-        assertThatThrownBy(() -> service.add(ALPHA, deleted.getId(), opA.getId(), COMMANDER))
+        assertThatThrownBy(() -> service.add(ALPHA, deleted.getId(), opA.getId(), false, COMMANDER))
                 .isInstanceOf(BriefingNotFoundException.class);
-        assertThatThrownBy(() -> service.add(BETA, stored.getId(), opA.getId(), COMMANDER))
+        assertThatThrownBy(() -> service.add(BETA, stored.getId(), opA.getId(), false, COMMANDER))
                 .isInstanceOf(BriefingNotFoundException.class);
-        assertThat(violations(() -> service.add(ALPHA, stored.getId(), retired.getId(), COMMANDER)))
+        assertThat(violations(() -> service.add(ALPHA, stored.getId(), retired.getId(), false, COMMANDER)))
                 .containsExactly(tuple("operative", Violation.RETIRED));
         verify(persistence, never()).save(any(), any());
 
-        Briefing crossFaction = service.add(ALPHA, stored.getId(), opB.getId(), COMMANDER);
-        assertThat(crossFaction.participant(opB.getId())).get().extracting(OperativeParticipant::getStatus)
-                .isEqualTo(ParticipationStatus.CONFIRMED);
+        // Adapted with the approval of the user (2026-12-23): across factions the add needs the acknowledgement of
+        // the mismatch; with it, the add is the consent of the commander, and the owner of opB still consents.
+        assertThat(violations(() -> service.add(ALPHA, stored.getId(), opB.getId(), false, COMMANDER)))
+                .containsExactly(tuple("operative", Violation.FACTION_MISMATCH));
+        verify(persistence, never()).save(any(), any());
+        Briefing crossFaction = service.add(ALPHA, stored.getId(), opB.getId(), true, COMMANDER);
+        assertThat(crossFaction.participant(opB.getId())).get()
+                .extracting(OperativeParticipant::getStatus, OperativeParticipant::isCommanderConsent)
+                .containsExactly(ParticipationStatus.TENTATIVE, true);
     }
 
     @Test

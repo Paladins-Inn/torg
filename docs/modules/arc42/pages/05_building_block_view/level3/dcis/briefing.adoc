@@ -20,12 +20,42 @@ The briefing pages need a login and lead anonymous visitors to the home page wit
 Some scenarios of the feature file `briefing-edit.feature` are planned and not implemented yet. They carry the tag
 `@planned`:
 
-* the approval and denial of a registration by the handler of an operative that the commander registered
 * the blocking and unblocking of handlers
 * the restrictions by user profile blacklists and by the arbitration-blocklist
 * the scheduling of the gaming session
 * the notification of the commander and the handler
 ====
+
+== Mutual Approval of Registrations
+
+A registration of an operative needs two consents: the consent of the handler (owner) of the operative and the
+consent of the commander of the briefing. Whoever registers gives the consent of the own side, and the other side
+confirms. A registration is confirmed when both consents are given.
+
+* The handler registers an own operative: the commander confirms it.
+* The commander registers the operative of a handler: the handler confirms it.
+* The commander registers an own operative: both consents are given, so the registration is confirmed at once.
+* A third party, for example an orga, registers an operative: the handler and the commander both confirm it.
+* `JUDGE` and `ADMIN` confirm and decline every registration at once. `ORGA` never confirms or declines.
+* The side that consented is not asked again, so nobody confirms the own registration, unless the user is a judge or
+  an admin.
+
+Across factions the same rule applies. Every confirmation of a registration of another faction needs the
+acknowledgement of the mismatch, and so does an addition. The commander gives no consent across factions by
+registering, because the registration carries no acknowledgement: the commander confirms later with it.
+
+A decline by the commander, a judge, an admin, or the handler who still has to consent takes back both consents. Only
+the commander, a judge, or an admin lift a decline; the handler gets the violation `violation.registration-blocked`.
+A change of the faction of the briefing makes the confirmed registrations of other factions tentative again without
+the consent of the commander. The consents of tentative and declined registrations stay.
+
+The table `dcis_briefing_participant` stores the consents in the columns `owner_consent` and `commander_consent`
+(schema changeset `2026-12-23-002-expand`, {adr-047}). A row without consent data counts as registered by the
+handler.
+
+Every registration, consent, confirmation, decline, removal, and addition writes the `public` entry of the briefing and
+one or two `private` entries: one in the history of the operative and, if the acting user has a user profile, one in
+the history of that profile ({adr-053}).
 
 == Building Blocks
 
@@ -44,7 +74,7 @@ The commander is stored as the ID of a user profile ({adr-056}).
 | Driving ports `BriefingQuery` and `BriefingCommand`, the rule class `BriefingVisibility`, the common list entry `Activity` with `ActivityQuery` (also with ranged methods for the calendar), the public read port `BulletinBoardQuery`, and the driven port `BriefingPersistencePort`.
 
 | Service
-| `BriefingService` checks the faction of the briefing against its mission, applies the registration rules and the rules of the places, writes the history entries of the team changes, and resets confirmed registrations of other factions when the faction changes. `BriefingCommand.add` lets the commander or a manager add an operative as a confirmed participant. `ActivityService` builds the common list of briefings and reports. `BulletinBoardService` builds the teasers of the active notes to operatives and of the briefings with open places for the home page.
+| `BriefingService` checks the faction of the briefing against its mission, applies the registration rules and the rules of the places, writes the history entries of the team changes, and resets confirmed registrations of other factions when the faction changes. `BriefingCommand.add` lets the commander add an operative with the consent of the commander, and a judge or an admin add a confirmed participant. `ActivityService` builds the common list of briefings and reports. `BulletinBoardService` builds the teasers of the active notes to operatives and of the briefings with open places for the home page.
 
 | Adapter
 | `JpaBriefingPersistenceAdapter` with the MapStruct mapper `BriefingEntityMapper`.
@@ -60,11 +90,17 @@ default 0) for operatives that the commander adds personally. Only confirmed par
 places are the maximum, minus the reserved places, minus the confirmed participants. A full briefing rejects
 registrations and confirmations with the violation `violation.briefing-full`.
 
-The commander or a manager adds an operative with `BriefingCommand.add`. The operative is confirmed at once, the
-addition uses up a reserved place if there is one, and the history entry reads `Added operative <id>`. Only the
-commander adds an operative of another faction. The query `BriefingQuery.addableOperatives` feeds the picker of the
-detail page. The schema changeset `2026-12-23-001-expand` adds the columns `max_operatives` and `reserved_places` with
-defaults ({adr-004}).
+The commander adds an operative with `BriefingCommand.add`. The addition is the consent of the commander: it confirms
+the registration only if the handler consented already or the commander owns the operative, and otherwise the
+registration waits for the handler. The addition uses up a reserved place at once, if there is one, also while the
+registration waits. A declined registration does not count: the addition starts a new registration. A judge or an admin
+adds a confirmed participant; an orga does not add. The history entry reads `Added operative <id>`. The addition of an
+operative of another faction needs the acknowledgement of the faction mismatch; the add form offers it. A reserved place
+that an addition used up stays used up, also when the handler declines or removes the registration. The queries
+`BriefingQuery.addableOperatives` and `BriefingQuery.addableOperativesOfOtherFactions` feed the picker of the detail
+page: the operatives of the faction of the briefing first, then those of the other factions in a group per faction. The
+schema changeset `2026-12-23-001-expand` adds the columns `max_operatives` and `reserved_places` with defaults
+({adr-004}).
 
 The public read port `BulletinBoardQuery` lists the briefings with open places of a faction as teasers without
 internal fields. The location is part of a teaser, and the web adapter shows it only to signed-in visitors. The home
@@ -234,9 +270,9 @@ include::attachment$bdd/dcis/briefing-create.feature[lines=103..106,indent=0]
 
 [quote]
 ____
-As the commander of a briefing, orga, judge, or admin
+As the commander of a briefing, judge, or admin
 I want to add an operative directly to the team
-So that I can fill reserved places without a registration
+So that I can fill reserved places without waiting for a registration of the handler
 ____
 
 xref:attachment$bdd/dcis/briefing-add.feature[Feature File]
@@ -245,84 +281,112 @@ xref:attachment$bdd/dcis/briefing-add.feature[Feature File]
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-add.feature[lines=7..12,indent=0]
+include::attachment$bdd/dcis/briefing-add.feature[lines=7..14,indent=0]
 ----
 
-==== Adding an operative without a reserved place
+==== Adding an operative that its handler registered
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-add.feature[lines=15..19,indent=0]
+include::attachment$bdd/dcis/briefing-add.feature[lines=17..22,indent=0]
+----
+
+==== Adding the own operative as the commander
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/briefing-add.feature[lines=25..27,indent=0]
+----
+
+==== Adding an operative with a declined registration
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/briefing-add.feature[lines=30..33,indent=0]
 ----
 
 ==== Adding an operative of another faction
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-add.feature[lines=22..24,indent=0]
+include::attachment$bdd/dcis/briefing-add.feature[lines=36..41,indent=0]
 ----
 
-==== Adding an operative of another faction as a manager
-
-[source,gherkin]
-----
-include::attachment$bdd/dcis/briefing-add.feature[lines=27..29,indent=0]
-----
-
-==== Adding an operative as a manager
+==== Adding an operative of another faction as an orga, judge, or admin
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-add.feature[lines=32..34,indent=0]
+include::attachment$bdd/dcis/briefing-add.feature[lines=44..52,indent=0]
+----
+
+==== A used reserved place stays used after a decline or a removal
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/briefing-add.feature[lines=55..57,indent=0]
+----
+
+==== Adding an operative as a judge or an admin
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/briefing-add.feature[lines=60..62,indent=0]
+----
+
+==== Adding an operative as an orga
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/briefing-add.feature[lines=65..67,indent=0]
 ----
 
 ==== Adding an operative without permission
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-add.feature[lines=37..40,indent=0]
+include::attachment$bdd/dcis/briefing-add.feature[lines=70..73,indent=0]
 ----
 
 ==== Adding an operative to a full briefing
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-add.feature[lines=43..47,indent=0]
+include::attachment$bdd/dcis/briefing-add.feature[lines=76..80,indent=0]
 ----
 
 ==== Adding a retired operative
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-add.feature[lines=50..52,indent=0]
+include::attachment$bdd/dcis/briefing-add.feature[lines=83..85,indent=0]
 ----
 
 ==== Offering the operatives that can be added
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-add.feature[lines=55..58,indent=0]
+include::attachment$bdd/dcis/briefing-add.feature[lines=88..93,indent=0]
 ----
 
 ==== Registering for a full briefing
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-add.feature[lines=61..65,indent=0]
+include::attachment$bdd/dcis/briefing-add.feature[lines=96..100,indent=0]
 ----
 
 ==== Confirming a registration for a full briefing
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-add.feature[lines=68..73,indent=0]
+include::attachment$bdd/dcis/briefing-add.feature[lines=103..108,indent=0]
 ----
 
 ==== Open places count confirmed participants only
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-add.feature[lines=76..78,indent=0]
+include::attachment$bdd/dcis/briefing-add.feature[lines=111..113,indent=0]
 ----
 
 === Deleting a briefing
@@ -407,182 +471,217 @@ include::attachment$bdd/dcis/briefing-edit.feature[lines=29..32,indent=0]
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=35..42,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=35..43,indent=0]
 ----
 
 ==== Register an operative for a briefing as commander of the briefing
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=45..50,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=46..52,indent=0]
+----
+
+==== Register the own operative for a briefing as commander of the briefing
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/briefing-edit.feature[lines=55..60,indent=0]
+----
+
+==== Register an operative for a briefing as an orga, judge, or admin
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/briefing-edit.feature[lines=63..69,indent=0]
 ----
 
 ==== Approve registration as handler of an operative
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=54..64,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=72..79,indent=0]
 ----
 
 ==== Approve registration as commander of the briefing
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=67..73,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=82..88,indent=0]
+----
+
+==== Approve a registration of a third party
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/briefing-edit.feature[lines=91..97,indent=0]
+----
+
+==== Approving the own registration
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/briefing-edit.feature[lines=100..109,indent=0]
+----
+
+==== Approving a registration as an orga, judge, or admin
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/briefing-edit.feature[lines=112..122,indent=0]
 ----
 
 ==== Deny registration as handler of an operative
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=77..82,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=125..130,indent=0]
 ----
 
 ==== Deny registration as commander of the briefing
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=85..91,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=133..140,indent=0]
 ----
 
 ==== Remove registration of an operative as commander of the briefing
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=94..99,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=143..148,indent=0]
 ----
 
 ==== Remove registration of an operative as handler of that operative
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=102..106,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=151..155,indent=0]
 ----
 
 ==== Remove registration of an operative as an orga, judge, or admin
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=109..114,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=158..163,indent=0]
 ----
 
 ==== Block handlers from a briefing as commander
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=118..121,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=167..170,indent=0]
 ----
 
 ==== Unblock handlers from a briefing as commander
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=125..129,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=174..178,indent=0]
 ----
 
 ==== Registration fails when either user profile blacklists the other user
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=133..138,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=182..187,indent=0]
 ----
 
 ==== Registration fails when another handler blacklists the new participant
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=142..148,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=191..197,indent=0]
 ----
 
 ==== Registration fails when a user pair is on the arbitration-blocklist
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=152..157,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=201..206,indent=0]
 ----
 
 ==== Approval fails when a restriction was added after tentative registration
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=161..167,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=210..216,indent=0]
 ----
 
 ==== Scheduling a gaming session with compatible participants
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=171..179,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=220..228,indent=0]
 ----
 
 ==== Scheduling fails when participants are restricted from sharing a session
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=183..188,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=232..237,indent=0]
 ----
 
 ==== Registration fails when the handler is blocked from the briefing
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=192..197,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=241..246,indent=0]
 ----
 
 ==== Reviewing a registration from another faction
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=200..213,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=249..263,indent=0]
 ----
 
 ==== Editing a briefing with an invalid faction selection
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=216..229,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=266..279,indent=0]
 ----
 
 ==== Confirming a registration with an unapproved faction mismatch
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=232..236,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=282..286,indent=0]
 ----
 
 ==== Moving a briefing after the end of its mission
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=239..242,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=289..292,indent=0]
 ----
 
 ==== Changing the places of a briefing
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=245..249,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=295..299,indent=0]
 ----
 
 ==== Changing the places of a briefing to invalid values
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=252..255,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=302..305,indent=0]
 ----
 
 ==== Changing the faction of a briefing
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=258..264,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=308..314,indent=0]
 ----
 
 ==== Notifying the commander and the handler of registration changes
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=268..271,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=318..321,indent=0]
 ----
 
 === Listing briefings

@@ -141,7 +141,7 @@
         @if(view.full() && !view.deleted())
             <p class="alert alert-info" role="status" id="briefing-full"><i class="bi bi-info-circle me-1" aria-hidden="true"></i>${t.text("briefing.full")}</p>
         @endif
-        @if(!view.addable().isEmpty())
+        @if(!view.addable().isEmpty() || !view.addableOtherFactions().isEmpty())
             <section class="mb-4" aria-labelledby="briefing-add">
                 <h2 class="h5" id="briefing-add">${t.text("briefing.add.heading")}</h2>
                 <p class="small text-muted">${t.text("briefing.add.hint")}</p>
@@ -153,8 +153,21 @@
                             @for(var option : view.addable())
                                 <option value="${option.value()}">${option.label()}</option>
                             @endfor
+                            @for(var group : view.addableOtherFactions())
+                                <optgroup label="${group.label()}">
+                                    @for(var option : group.options())
+                                        <option value="${option.value()}">${option.label()}</option>
+                                    @endfor
+                                </optgroup>
+                            @endfor
                         </select>
                     </div>
+                    @if(!view.addableOtherFactions().isEmpty())
+                        <div class="form-check small mb-2">
+                            <input class="form-check-input" type="checkbox" name="acknowledged" value="true" id="add-acknowledged">
+                            <label class="form-check-label" for="add-acknowledged">${t.text("briefing.add.acknowledge")}</label>
+                        </div>
+                    @endif
                     <button type="submit" class="btn btn-primary"><i class="bi bi-person-plus me-1" aria-hidden="true"></i>${t.text("briefing.action.add")}</button>
                 </form>
             </section>

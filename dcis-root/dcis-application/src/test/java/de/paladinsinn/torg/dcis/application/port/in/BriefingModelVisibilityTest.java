@@ -9,6 +9,8 @@ import de.paladinsinn.torg.dcis.domain.model.Briefing;
 import de.paladinsinn.torg.dcis.domain.model.Mission;
 import de.paladinsinn.torg.dcis.domain.model.NoteToOperatives;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
+import de.paladinsinn.torg.dcis.domain.model.OperativeParticipant;
+import de.paladinsinn.torg.dcis.domain.model.OperativeReportDebrief;
 import de.paladinsinn.torg.dcis.domain.model.Report;
 import org.junit.jupiter.api.Test;
 
@@ -111,14 +113,15 @@ class BriefingModelVisibilityTest {
     }
 
     @Test
-    void handlersRegisterTheirOperativesAndOnlyTheCommanderConfirmsOtherFactions() {
+    void handlersRegisterTheirOperativesAndTheCommanderOrAJudgeOrAnAdminConfirmsTheirRegistrations() {
+        OperativeParticipant byOwner = OperativeParticipant.tentative(OPERATIVE.getId());
         assertThat(BriefingVisibility.canRegister(BRIEFING, OPERATIVE, PLAYER)).isTrue();
         assertThat(BriefingVisibility.canRegister(BRIEFING, OPERATIVE, OTHER_PLAYER)).isFalse();
         assertThat(BriefingVisibility.canRegister(BRIEFING, OPERATIVE, COMMANDER)).isTrue();
-        assertThat(BriefingVisibility.canConfirm(BRIEFING, true, COMMANDER)).isTrue();
-        assertThat(BriefingVisibility.canConfirm(BRIEFING, true, ADMIN)).isFalse();
-        assertThat(BriefingVisibility.canConfirm(BRIEFING, false, ADMIN)).isTrue();
-        assertThat(BriefingVisibility.canConfirm(BRIEFING, false, PLAYER)).isFalse();
+        assertThat(BriefingVisibility.canConfirm(BRIEFING, byOwner, false, COMMANDER)).isTrue();
+        assertThat(BriefingVisibility.canConfirm(BRIEFING, byOwner, false, ADMIN)).isTrue();
+        assertThat(BriefingVisibility.canConfirm(BRIEFING, byOwner, false, ORGA)).isFalse();
+        assertThat(BriefingVisibility.canConfirm(BRIEFING, byOwner, true, PLAYER)).isFalse();
     }
 
     @Test
@@ -144,14 +147,15 @@ class BriefingModelVisibilityTest {
     }
 
     @Test
-    void handlersRegisterForReportsAndOnlyTheCommanderConfirmsOtherFactions() {
+    void handlersRegisterForReportsAndTheCommanderOrAJudgeOrAnAdminConfirmsTheirRegistrations() {
+        OperativeReportDebrief byOwner = OperativeReportDebrief.tentative(OPERATIVE.getId());
         assertThat(ReportVisibility.canRegister(REPORT, OPERATIVE, PLAYER)).isTrue();
         assertThat(ReportVisibility.canRegister(REPORT, OPERATIVE, OTHER_PLAYER)).isFalse();
         assertThat(ReportVisibility.canRegister(REPORT, OPERATIVE, ORGA)).isTrue();
-        assertThat(ReportVisibility.canConfirm(REPORT, true, COMMANDER)).isTrue();
-        assertThat(ReportVisibility.canConfirm(REPORT, true, ORGA)).isFalse();
-        assertThat(ReportVisibility.canConfirm(REPORT, false, ORGA)).isTrue();
-        assertThat(ReportVisibility.canConfirm(REPORT, false, OTHER_COMMANDER)).isFalse();
+        assertThat(ReportVisibility.canConfirm(REPORT, byOwner, false, COMMANDER)).isTrue();
+        assertThat(ReportVisibility.canConfirm(REPORT, byOwner, false, ORGA)).isFalse();
+        assertThat(ReportVisibility.canConfirm(REPORT, byOwner, false, JUDGE)).isTrue();
+        assertThat(ReportVisibility.canConfirm(REPORT, byOwner, false, OTHER_COMMANDER)).isFalse();
     }
 
     // ---- data of the organisation ----
@@ -165,10 +169,12 @@ class BriefingModelVisibilityTest {
 
         for (OperativeCaller caller : List.of(COMMANDER, PLAYER, withoutProfile, ANONYMOUS)) {
             assertThat(BriefingVisibility.canEdit(briefing, caller)).isFalse();
-            assertThat(BriefingVisibility.canConfirm(briefing, true, caller)).isFalse();
+            assertThat(BriefingVisibility.canConfirm(briefing,
+                    OperativeParticipant.registered(operative.getId(), false, false), false, caller)).isFalse();
             assertThat(BriefingVisibility.canRegister(briefing, operative, caller)).isFalse();
             assertThat(ReportVisibility.canEdit(report, caller)).isFalse();
-            assertThat(ReportVisibility.canConfirm(report, true, caller)).isFalse();
+            assertThat(ReportVisibility.canConfirm(report,
+                    OperativeReportDebrief.registered(operative.getId(), false, false), false, caller)).isFalse();
             assertThat(ReportVisibility.canRegister(report, operative, caller)).isFalse();
             assertThat(OperativeVisibility.canEdit(operative, caller)).isFalse();
         }
@@ -182,7 +188,8 @@ class BriefingModelVisibilityTest {
         OperativeCaller namesake = new OperativeCaller("test-commander", Set.of("COMMANDER", "PLAYER"));
 
         assertThat(BriefingVisibility.canEdit(BRIEFING, namesake)).isFalse();
-        assertThat(BriefingVisibility.canConfirm(BRIEFING, true, namesake)).isFalse();
+        assertThat(BriefingVisibility.canConfirm(BRIEFING, OperativeParticipant.registered(OPERATIVE.getId(), false,
+                false), namesake.owns(OPERATIVE.getOwner()), namesake)).isFalse();
         assertThat(ReportVisibility.canEdit(REPORT, namesake)).isFalse();
         assertThat(BriefingVisibility.canRegister(BRIEFING, OPERATIVE, namesake)).isFalse();
         assertThat(OperativeVisibility.canEdit(OPERATIVE, namesake)).isFalse();

@@ -182,8 +182,10 @@ class BriefingTest {
         Briefing briefing = draft().toBuilder().maxOperatives(3).reservedPlaces(1).build()
                 .withParticipant(OperativeParticipant.tentative(ALPHA), CLOCK);
 
-        Briefing upgraded = briefing.withAddedParticipant(ALPHA, LATER);
-        Briefing added = upgraded.withAddedParticipant(BRAVO, CLOCK);
+        // the owner of ALPHA consented by registering, the add is the consent of the commander
+        Briefing upgraded = briefing.withAddedParticipant(
+                briefing.participant(ALPHA).orElseThrow().withConsent(false, true), LATER);
+        Briefing added = upgraded.withAddedParticipant(OperativeParticipant.registered(BRAVO, true, true), CLOCK);
 
         assertThat(upgraded.participant(ALPHA)).map(OperativeParticipant::getStatus)
                 .contains(ParticipationStatus.CONFIRMED);
@@ -195,5 +197,18 @@ class BriefingTest {
         assertThat(added.getReservedPlaces()).as("never negative").isZero();
         assertThat(added.confirmedCount()).isEqualTo(2);
         assertThat(added.openPlaces()).isEqualTo(1);
+    }
+
+    @Test
+    void anAddedOperativeWithoutTheConsentOfItsOwnerUsesUpTheReservedPlaceAtOnce() {
+        Briefing briefing = draft().toBuilder().maxOperatives(3).reservedPlaces(1).build();
+
+        Briefing added = briefing.withAddedParticipant(OperativeParticipant.registered(ALPHA, false, true), CLOCK);
+
+        assertThat(added.participant(ALPHA)).map(OperativeParticipant::getStatus)
+                .contains(ParticipationStatus.TENTATIVE);
+        assertThat(added.getReservedPlaces()).isZero();
+        assertThat(added.confirmedCount()).isZero();
+        assertThat(added.openPlaces()).as("the reserved place became an open place").isEqualTo(3);
     }
 }

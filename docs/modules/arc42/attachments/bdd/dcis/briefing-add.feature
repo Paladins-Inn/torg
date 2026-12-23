@@ -1,41 +1,74 @@
 Feature: Adding an operative to a briefing
-  As the commander of a briefing, orga, judge, or admin
+  As the commander of a briefing, judge, or admin
   I want to add an operative directly to the team
-  So that I can fill reserved places without a registration
+  So that I can fill reserved places without waiting for a registration of the handler
 
   Scenario: Adding an operative as the commander
     Given a user is logged in as the commander of the briefing
     And the briefing has one reserved place and an open place
+    And the operative has no registration for the briefing
     When the user adds an operative of the faction of the briefing
-    Then the operative is a confirmed participant
-    And the briefing has no reserved place any more
+    Then the operative is tentatively registered with the consent of the commander
+    And the registration waits for the consent of the handler of the operative
+    And the briefing has no reserved place any more, also while the registration waits
     And the history of the briefing reads "Added operative" with the operative
 
-  Scenario: Adding an operative without a reserved place
+  Scenario: Adding an operative that its handler registered
     Given a user is logged in as the commander of the briefing
     And the briefing has no reserved place and one open place
-    When the user adds an operative
-    Then the operative is a confirmed participant
+    And the handler of the operative registered it tentatively for the briefing
+    When the user adds the operative
+    Then the operative is a confirmed participant, because both consents are given
     And the briefing has no open place any more
+
+  Scenario: Adding the own operative as the commander
+    Given a user is logged in as the commander of the briefing and the handler of the operative
+    When the user adds the operative
+    Then the operative is a confirmed participant, because both consents are given
+
+  Scenario: Adding an operative with a declined registration
+    Given a user is logged in as the commander of the briefing
+    And the registration of the operative is declined
+    When the user adds the operative
+    Then the operative is tentatively registered anew with the consent of the commander only
 
   Scenario: Adding an operative of another faction
     Given a user is logged in as the commander of the briefing
-    When the user adds an operative of another faction
-    Then the operative is a confirmed participant
+    When the user adds an operative of another faction and acknowledges the faction mismatch
+    Then the operative is tentatively registered with the consent of the commander
+    And the handler of the operative confirms the registration with the acknowledgement of the mismatch
+    When the user adds an operative of another faction without acknowledging the faction mismatch
+    Then the user receives the violation that the mismatch must be approved explicitly and the team remains unchanged
 
-  Scenario: Adding an operative of another faction as a manager
-    Given a user is logged in as an orga, judge, or admin who does not command the briefing
-    When the user adds an operative of another faction
-    Then access is denied and the team remains unchanged
+  Scenario Outline: Adding an operative of another faction as an orga, judge, or admin
+    Given a user is logged in as an <role> who does not command the briefing
+    When the user adds an operative of another faction and acknowledges the faction mismatch
+    Then <result>
 
-  Scenario: Adding an operative as a manager
-    Given a user is logged in as an orga, judge, or admin
+    Examples:
+      | role  | result                                                  |
+      | judge | the operative is a confirmed participant                |
+      | admin | the operative is a confirmed participant                |
+      | orga  | access is denied and the team remains unchanged         |
+
+  Scenario: A used reserved place stays used after a decline or a removal
+    Given the commander added an operative and the addition used up a reserved place
+    When the handler declines or removes the registration
+    Then the reserved place stays used up
+
+  Scenario: Adding an operative as a judge or an admin
+    Given a user is logged in as a judge or an admin
     When the user adds an operative of the faction of the briefing
     Then the operative is a confirmed participant
 
+  Scenario: Adding an operative as an orga
+    Given a user is logged in as an orga who does not command the briefing
+    When the user attempts to add an operative
+    Then access is denied and the team remains unchanged, because an orga never confirms a registration
+
   Scenario: Adding an operative without permission
     Given a user is logged in
-    And the user is neither the commander of the briefing nor an orga, judge, or admin
+    And the user is neither the commander of the briefing nor a judge or an admin
     When the user attempts to add an operative
     Then access is denied and the team remains unchanged
 
@@ -54,8 +87,10 @@ Feature: Adding an operative to a briefing
   Scenario: Offering the operatives that can be added
     Given a user is logged in as the commander of the briefing
     When the user opens the briefing
-    Then the picker offers the operatives of the faction that are not confirmed participants yet
-    And a user that may not edit the briefing sees no picker
+    Then the picker offers the operatives of the faction of the briefing that are not confirmed participants yet
+    And after them the operatives of the other factions, grouped by faction
+    And the form offers the acknowledgement of the faction mismatch when operatives of other factions are offered
+    And a user who is neither the commander of the briefing nor a judge or an admin sees no picker
 
   Scenario: Registering for a full briefing
     Given a user is logged in as the handler of an operative
@@ -67,7 +102,7 @@ Feature: Adding an operative to a briefing
   Scenario: Confirming a registration for a full briefing
     Given a user is logged in as the commander of the briefing
     And the briefing has no open place
-    And an operative has a tentative registration
+    And an operative has a tentative registration of its handler
     When the user confirms the registration
     Then the user receives the violation that the briefing has no open place
     And the registration stays tentative

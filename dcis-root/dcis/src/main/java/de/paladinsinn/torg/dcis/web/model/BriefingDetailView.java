@@ -27,7 +27,10 @@ import java.util.List;
  * @param canEdit      whether the reader may change the briefing.
  * @param team         the registered operatives.
  * @param myOperatives the operatives of the reader that can be registered.
- * @param addable      the operatives the reader may add as commander or manager; empty for other readers.
+ * @param addable      the operatives of the faction of the briefing that the reader may add as commander, judge, or
+ *                     admin; empty for other readers.
+ * @param addableOtherFactions the operatives of other factions that the reader may add, grouped by faction; adding
+ *                     one of them needs the acknowledgement of the faction mismatch.
  * @param debrief      the debrief; {@code null} if there is none or the reader may not see it.
  * @param canDebrief   whether the reader may create the debrief.
  * @param limited      whether the reader sees the narrow view of a handler who may only register an operative.
@@ -52,6 +55,7 @@ public record BriefingDetailView(
         List<TeamMember> team,
         List<Option> myOperatives,
         List<Option> addable,
+        List<OptionGroup> addableOtherFactions,
         DebriefSummary debrief,
         boolean canDebrief,
         boolean limited,

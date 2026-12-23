@@ -198,9 +198,13 @@ public class ReportViewMapper {
                 tileMapper.statusLabel(status),
                 tile.crossFaction() ? t.text("reports.team.mismatch", factionLabel(tile.faction()),
                         factionLabel(report.getFaction())) : null,
-                active && !confirmed && ReportVisibility.canConfirm(report, tile.crossFaction(), caller),
-                editActive && status != ParticipationStatus.DECLINED,
-                active && (editActive || (own && status != ParticipationStatus.DECLINED)),
+                active && !confirmed && ReportVisibility.canConfirm(report, debrief, own, caller),
+                active && status != ParticipationStatus.DECLINED && ReportVisibility.canDecline(report, debrief, own,
+                        caller),
+                // Only the commander, JUDGE, or ADMIN remove a declined registration; an orga does not.
+                active && ((editActive && (status != ParticipationStatus.DECLINED
+                        || ReportVisibility.canLiftDecline(report, caller)))
+                        || (own && status != ParticipationStatus.DECLINED)),
                 editActive && confirmed, debriefVisible,
                 debriefVisible ? debrief.getDescription() : null,
                 debriefVisible && stored != null ? successLabel(stored) : null,
@@ -215,12 +219,13 @@ public class ReportViewMapper {
      * @param found      the narrow view of the report.
      * @param own        the active operatives of the reader.
      * @param registerable the ids of the own operatives that can be registered now.
+     * @param awaiting   the ids of the own operatives whose registration waits for the consent of the reader.
      * @param errors     the translated errors of a registration.
      * @return the registration page.
      */
     public ReportRegistrationView registration(final Frame frame, final RegistrationView found,
                                                final List<Operative> own, final Set<UUID> registerable,
-                                               final List<String> errors) {
+                                               final Set<UUID> awaiting, final List<String> errors) {
         String base = frame.ctx() + ReportPagesController.LIST + "/" + found.id();
         List<Option> free = own.stream().filter(op -> registerable.contains(op.getId()))
                 .map(op -> new Option(op.getId().toString(), op.getName(), false)).toList();
@@ -231,6 +236,10 @@ public class ReportViewMapper {
                 found.commander() == null ? null
                         : BriefingViewMapper.commanderLabel(t, found.commander().id(), found.commander().name()),
                 found.commander() == null ? null : commanderUrl(frame, found.commander().id()), free, taken,
+                own.stream().filter(op -> awaiting.contains(op.getId()))
+                        .map(op -> new ReportRegistrationView.Awaiting(op.getId().toString(), op.getName(),
+                                !found.faction().equals(op.getFaction())))
+                        .toList(),
                 base + "/team", errors,
                 frame.ctx() + ReportPagesController.LIST);
     }

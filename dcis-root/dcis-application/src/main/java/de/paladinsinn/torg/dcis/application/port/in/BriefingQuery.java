@@ -158,7 +158,8 @@ public interface BriefingQuery {
 
     /**
      * The choices of {@link BriefingCommand#add}: the active operatives of the faction of the briefing without a
-     * confirmed registration for it, ordered by name. Only the commander and the managers get them.
+     * confirmed registration for it, ordered by name. Only the commander, {@code JUDGE}, and {@code ADMIN} get them;
+     * {@code ORGA} does not add.
      *
      * @param briefing         the id of the briefing.
      * @param requestedFaction the faction (tenant) slug named by the request; {@code null} if the request names none.
@@ -167,4 +168,18 @@ public interface BriefingQuery {
      *         or an unknown faction, or the caller may not change it.
      */
     List<Operative> addableOperatives(UUID briefing, String requestedFaction, OperativeCaller caller);
+
+    /**
+     * The further choices of {@link BriefingCommand#add}: the active operatives of the other known factions without a
+     * confirmed registration for the briefing, ordered by faction (in the order of the catalog) and then by name.
+     * Adding one of them needs the acknowledgement of the faction mismatch. The same callers as for
+     * {@link #addableOperatives} get them.
+     *
+     * @param briefing         the id of the briefing.
+     * @param requestedFaction the faction (tenant) slug named by the request; {@code null} if the request names none.
+     * @param caller           the caller.
+     * @return the operatives of the other factions that may be added; empty in the cases of
+     *         {@link #addableOperatives}.
+     */
+    List<Operative> addableOperativesOfOtherFactions(UUID briefing, String requestedFaction, OperativeCaller caller);
 }

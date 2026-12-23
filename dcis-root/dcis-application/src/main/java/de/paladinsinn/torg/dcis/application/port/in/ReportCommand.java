@@ -91,20 +91,26 @@ public interface ReportCommand {
     Report register(String requestedFaction, UUID report, UUID operative, OperativeCaller caller);
 
     /**
-     * Confirms the registration of an operative: the operative is recorded as an operator of the report. The
-     * registration of an operative of another faction only the commander confirms, and only with the explicit approval
-     * of the faction mismatch.
+     * Gives the consent of the side of the caller to the registration of an operative ({@link ReportVisibility}): the
+     * owner of the operative or the commander. The registration is confirmed, and the operative recorded as an
+     * operator of the report, when both sides consented; {@code JUDGE} and {@code ADMIN} confirm at once, and
+     * {@code ORGA} never confirms. The owner confirms without reading the report. Every confirmation of an operative of
+     * another faction needs the explicit acknowledgement of the mismatch; an already confirmed registration stays
+     * unchanged without it.
      *
      * @param requestedFaction            the faction (tenant) slug named by the request; {@code null} if it names
      *                                    none.
      * @param report                      the id of the report.
      * @param operative                   the id of the operative.
-     * @param factionMismatchAcknowledged {@code true} if the commander reviewed the note on the faction mismatch and
+     * @param factionMismatchAcknowledged {@code true} if the caller reviewed the note on the faction mismatch and
      *                                    approves the participation despite it.
-     * @param caller                      the caller; the commander or, for an operative of the faction of the report,
-     *                                    a manager.
+     * @param caller                      the caller: the owner of the operative, the commander, a judge, or an
+     *                                    admin.
      * @return the changed report.
-     * @throws ReportNotFoundException        if the report does not exist, is deleted, or belongs to another faction.
+     * @throws ReportNotFoundException        if the report does not exist, is deleted, or belongs to another faction,
+     *                                        or if the caller may not read the report and is no party of the
+     *                                        registration (neither the commander, nor the owner of the operative, nor
+     *                                        a judge or an admin).
      * @throws OperativeNotFoundException     if the operative does not exist.
      * @throws OperativeAccessDeniedException if the caller may not confirm the registration.
      * @throws InvalidReportException         if the operative is not registered, or the faction mismatch is not
@@ -114,14 +120,18 @@ public interface ReportCommand {
                    OperativeCaller caller);
 
     /**
-     * Declines the registration of an operative: its handler cannot register it again for this report.
+     * Declines the registration of an operative and takes back both consents: its handler cannot register it again for
+     * this report. The commander, a judge, or an admin declines every registration; the owner declines one that waits
+     * for the consent of the owner, also without reading the report. {@code ORGA} never declines.
      *
      * @param requestedFaction the faction (tenant) slug named by the request; {@code null} if the request names none.
      * @param report           the id of the report.
      * @param operative        the id of the operative.
-     * @param caller           the caller; the commander or a manager.
+     * @param caller           the caller: the owner of the operative, the commander, a judge, or an admin.
      * @return the changed report.
-     * @throws ReportNotFoundException        if the report does not exist, is deleted, or belongs to another faction.
+     * @throws ReportNotFoundException        if the report does not exist, is deleted, or belongs to another faction,
+     *                                        or if the caller may not read the report and is no party of the
+     *                                        registration.
      * @throws OperativeAccessDeniedException if the caller may not decline the registration.
      * @throws InvalidReportException         if the operative is not registered.
      */

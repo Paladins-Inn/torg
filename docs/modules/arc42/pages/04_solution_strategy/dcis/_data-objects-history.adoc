@@ -37,6 +37,11 @@ A text that the user enters is stored as written.
 Entries about the registration of operatives for briefings and reports name the operative by ID and not by name,
 for example `Registered operative <id>`.
 The pseudonymisation of an operative does not rewrite these entries.
+A change of a registration also writes a `private` entry in the history of the operative, for example
+`Registered for briefing <id>`, and, if the acting user has a user profile, one in the history of that profile, for
+example `Registered operative <id> for briefing <id>`.
+The entries name the acting user profile as their creator, so the handler of the operative sees who acted on the
+registration, also when the briefing or report hides its commander elsewhere.
 
 | Created | {mand}
 | DateTime

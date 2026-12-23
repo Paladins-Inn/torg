@@ -62,8 +62,10 @@ Reserved places are not open to registrations.
 An operative has at most one entry.
 
 The history of the briefing audits changes to the team.
-Its entries read `Registered operative <id>`, `Added operative <id>`, `Confirmed operative <id>`,
-`Declined operative <id>`, and `Unregistered operative <id>`.
+Its entries read `Registered operative <id>`, `Added operative <id>`, `Approved operative <id>`,
+`Confirmed operative <id>`, `Declined operative <id>`, and `Unregistered operative <id>`.
+Each of these changes also writes a `private` entry in the history of the operative and, if the acting user has a
+user profile, one in the history of that profile.
 
 | Date | {mand}
 | DateTime
@@ -122,18 +124,36 @@ The field is not mandatory, because the system writes the entry after the briefi
 | Status | {mand}
 | Enum `TENTATIVE`, `CONFIRMED`, `DECLINED`
 | The status of the operative's participation in the briefing.
+
+| Owner consent | {mand}
+| Boolean
+| Whether the handler (owner) of the operative consented.
+`true` for a registration without consent data, which counts as registered by the handler.
+
+| Commander consent | {mand}
+| Boolean
+| Whether the commander of the briefing consented.
 |===
 
-The following rules apply to the registration of operatives:
+The following rules apply to the registration of operatives (mutual approval):
 
-* A registration always starts as `TENTATIVE`.
-  The handler (owner) of the operative, the commander, or a manager registers the operative.
-* The commander or a manager (`ORGA`, `JUDGE`, `ADMIN`) confirms or declines a registration.
-* For an operative of another faction, only the commander confirms the registration.
-  The commander MUST explicitly confirm the faction mismatch.
-* A declined registration blocks a new registration and the removal of the registration by the handler.
+* The handler (owner) of the operative, the commander, or a manager registers the operative.
+* Whoever registers gives the consent of the own side: the handler the owner consent, the commander the commander
+  consent. A registration is `CONFIRMED` when both consents are given; otherwise it is `TENTATIVE`.
+  The commander who registers an own operative gives both consents, so the registration is confirmed at once.
+  A third party, for example an orga, gives no consent.
+* Confirming gives the consent of the side of the caller. The side that consented already is not asked again, so
+  nobody confirms the own registration.
+* `JUDGE` and `ADMIN` confirm and decline every registration at once, also across factions. `ORGA` never confirms or
+  declines.
+* Every confirmation of a registration of an operative of another faction MUST explicitly acknowledge the faction
+  mismatch. The commander gives no consent across factions by registering.
+* The commander declines every registration; the handler declines a registration that waits for the owner consent.
+  A decline takes back both consents.
+* A declined registration blocks a new registration, a confirmation, and the removal of the registration by the
+  handler. Only the commander, a judge, or an admin lift the decline.
 * A change of the faction of the briefing sets confirmed registrations of operatives of other factions back to
-  `TENTATIVE`.
+  `TENTATIVE` without the commander consent. The consents of tentative and declined registrations stay.
 * An operative with the status `retired` cannot register.
 
 The following rules apply to the places of a briefing:
@@ -144,14 +164,19 @@ The following rules apply to the places of a briefing:
 * A full briefing, that is one without an open place, rejects new registrations (`register`) and confirmations. Both
   fail with the violation `violation.briefing-full`.
 
-The commander or a manager (`ORGA`, `JUDGE`, `ADMIN`) adds an operative to the team directly with the use case
-`BriefingCommand.add`:
+The commander, a judge, or an admin adds an operative to the team directly with the use case `BriefingCommand.add`:
 
-* The operative gets the status `CONFIRMED` at once, without a registration. The history entry reads
-  `Added operative <id>`.
-* The addition uses up one reserved place if the briefing has one. Without a reserved place, the briefing needs an
-  open place.
-* An operative of another faction is added by the commander only.
+* The addition of the commander is the commander consent. The registration is `CONFIRMED` only if the handler
+  consented already or the commander owns the operative; otherwise it waits for the handler. A declined registration
+  does not count: the addition starts a new one. The history entry reads `Added operative <id>`.
+* A judge or an admin adds a confirmed participant. An orga does not add.
+* The addition uses up one reserved place at once if the briefing has one, also while the registration waits.
+  Without a reserved place, the briefing needs an open place.
+* The addition of an operative of another faction MUST explicitly acknowledge the faction mismatch, whether the
+  commander, a judge, or an admin adds it.
+* A reserved place that an addition used up stays used up, also when the handler declines or removes the
+  registration.
 * A retired operative cannot be added. An operative that is confirmed already stays as it is.
 * The query `BriefingQuery.addableOperatives` lists the operatives of the faction of the briefing that are not
-  confirmed yet. It is empty for a caller that may not edit the briefing.
+  confirmed yet, and `BriefingQuery.addableOperativesOfOtherFactions` those of the other factions. Both are empty for
+  a caller who is neither the commander nor a judge or an admin.

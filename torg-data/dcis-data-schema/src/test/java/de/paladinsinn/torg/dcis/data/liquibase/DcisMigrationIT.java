@@ -66,6 +66,7 @@ class DcisMigrationIT {
                             "2026-12-21-006-expand", "2026-12-21-007-contract", "2026-12-21-010-expand",
                             "2026-12-21-011-expand", "2026-12-21-012-migrate", "2026-12-21-013-contract",
                             "2026-12-22-001-expand", "2026-12-22-002-expand", "2026-12-23-001-expand",
+                            "2026-12-23-002-expand",
                             "dcis-data-version");
             assertThat(strings(connection, "SELECT table_name FROM information_schema.tables"
                     + " WHERE table_schema = 'dcis' AND table_name LIKE 'dcis_%' ORDER BY table_name"))
@@ -154,7 +155,7 @@ class DcisMigrationIT {
                     "id", "version", "created", "modified", "deleted", "mission_id", "faction_slug",
                     "session_date", "location", "commander_profile_id", "max_operatives", "reserved_places");
             assertThat(columns(connection, "dcis_briefing_participant"))
-                    .containsExactly("briefing_id", "operative_id", "status");
+                    .containsExactly("briefing_id", "operative_id", "status", "owner_consent", "commander_consent");
             assertThat(columns(connection, "dcis_debrief")).containsExactly(
                     "id", "version", "created", "modified", "deleted", "briefing_id", "success", "description");
             assertThat(columns(connection, "dcis_operative_debrief"))
@@ -166,7 +167,8 @@ class DcisMigrationIT {
                     "id", "version", "created", "modified", "deleted", "name", "faction_slug", "note_id",
                     "report_date", "success", "commander_profile_id", "image_url");
             assertThat(columns(connection, "dcis_report_participant"))
-                    .containsExactly("report_id", "operative_id", "status", "description", "success");
+                    .containsExactly("report_id", "operative_id", "status", "description", "success",
+                            "owner_consent", "commander_consent");
             insertProfile(connection, PLAYER, "synthetic-player");
 
             UUID operative = UUID.randomUUID();
@@ -204,6 +206,12 @@ class DcisMigrationIT {
             assertThat(strings(connection, "SELECT status FROM dcis_briefing_participant"))
                     .containsExactly("TENTATIVE");
             assertThat(strings(connection, "SELECT status FROM dcis_report_participant")).containsExactly("TENTATIVE");
+            // a registration without consent data counts as registered by the owner: owner consent, no commander
+            // consent
+            assertThat(strings(connection, "SELECT owner_consent::text || '/' || commander_consent::text"
+                    + " FROM dcis_briefing_participant")).containsExactly("true/false");
+            assertThat(strings(connection, "SELECT owner_consent::text || '/' || commander_consent::text"
+                    + " FROM dcis_report_participant")).containsExactly("true/false");
             // one debrief per briefing; a briefing needs an existing mission
             try (Statement statement = connection.createStatement()) {
                 assertThatThrownBy(() -> statement.execute("INSERT INTO dcis_debrief (id, created, briefing_id,"

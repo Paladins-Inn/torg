@@ -12,6 +12,7 @@ import de.paladinsinn.torg.dcis.domain.model.Report;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -148,4 +149,16 @@ public interface ReportQuery {
      * @return {@code true} if a registration would be created.
      */
     boolean mayRegister(String requestedFaction, UUID report, UUID operative, OperativeCaller caller);
+
+    /**
+     * The own operatives whose registration waits for the consent of the caller as their owner: the narrow page of a
+     * report that the caller may not read yet offers their confirmation ({@link ReportVisibility#canConfirm}).
+     *
+     * @param report           the id of the report.
+     * @param requestedFaction the faction (tenant) slug named by the request; {@code null} if the request names none.
+     * @param caller           the caller.
+     * @return the ids of the operatives of the caller with a tentative registration without the owner consent; empty
+     *         if the report does not exist, is deleted, or belongs to another or an unknown faction.
+     */
+    Set<UUID> awaitingOwnerConsent(UUID report, String requestedFaction, OperativeCaller caller);
 }

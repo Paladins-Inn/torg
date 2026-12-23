@@ -139,6 +139,19 @@ class ArticleViewObservabilityAdapter {
 }
 
 
+class Awaiting {
+	{field} -label : String
+	{field} -needsAcknowledgement : boolean
+	{field} -value : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +label () : String
+	{method} +needsAcknowledgement () : boolean
+	{method} +toString () : String
+	{method} +value () : String
+}
+
+
 class BlacklistedProfileDto {
 	{field} -id : UUID
 	{field} -name : String
@@ -185,6 +198,7 @@ class BriefingDetailView {
 	{field} -openPlaces : Integer
 	{field} -reservedPlaces : Integer
 	{method} +addable () : List
+	{method} +addableOtherFactions () : List
 	{method} +canDebrief () : boolean
 	{method} +canEdit () : boolean
 	{method} +commander () : String
@@ -325,7 +339,7 @@ class BriefingPagesController {
 	{field} -missions : MissionQuery
 	{field} -operatives : OperativeQuery
 	{field} -t : MessageLocalizer
-	{method} +add ( id : UUID , faction : String , operative : String , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+	{method} +add ( id : UUID , faction : String , operative : String , acknowledged : boolean , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 	{method} +calendar ( month : String , authentication : Authentication , request : HttpServletRequest , model : Model ) : String
 	{method} -change ( id : UUID , faction : String , operative : String , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model , change : Change ) : String
 	{method} +confirm ( id : UUID , faction : String , operative : String , acknowledged : boolean , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
@@ -426,7 +440,7 @@ class BriefingViewMapper {
 	{method} +activities ( frame : Frame , url : String , id : String , page : Page , deleted : boolean , mayIncludeDeleted : boolean ) : ActivityListView
 	{method} +activities ( frame : Frame , url : String , id : String , page : Page , deleted : boolean , mayIncludeDeleted : boolean , calendar : boolean ) : ActivityListView
 	{method} +activityCalendar ( frame : Frame , month : YearMonth , today : LocalDate , activities : List , url : String ) : CalendarView
-	{method} +briefingDetail ( frame : Frame , briefing : Briefing , missionName : String , team : List , mine : List , addable : List , debrief : Optional , caller : OperativeCaller , errors : List ) : BriefingDetailView
+	{method} +briefingDetail ( frame : Frame , briefing : Briefing , missionName : String , team : List , mine : List , owned : Set , addable : List , debrief : Optional , caller : OperativeCaller , errors : List ) : BriefingDetailView
 	{method} +briefingForm ( frame : Frame , briefing : Briefing , input : BriefingFormInput , missions : List , missionName : String , errors : List ) : BriefingFormView
 	{method} +briefingList ( frame : Frame , mine : boolean , deleted : boolean , caller : OperativeCaller , page : Page , missionNames : Map ) : BriefingListView
 	{method} -briefingName ( briefing : Briefing , missionName : String ) : String
@@ -454,6 +468,8 @@ class BriefingViewMapper {
 	{method} +missionList ( frame : Frame , text : String , deleted : boolean , page : Page , caller : OperativeCaller ) : MissionListView
 	{method} +missionTile ( frame : Frame , mission : Mission ) : MissionTileView
 	{method}  {static} -monthUrl ( url : String , month : YearMonth ) : String
+	{method}  {static} -ofOwnFaction ( briefing : Briefing , operative : Operative ) : boolean
+	{method} -otherFactionGroups ( briefing : Briefing , addable : List ) : List
 	{method}  {static} +pageUrl ( path : String , deleted : boolean , extra : Map , page : int ) : String
 	{method} +paging ( page : Page , urlOf : IntFunction ) : Paging
 	{method} -stored ( mission : Mission ) : MissionFormInput
@@ -2478,6 +2494,16 @@ class Option {
 }
 
 
+class OptionGroup {
+	{field} -label : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +label () : String
+	{method} +options () : List
+	{method} +toString () : String
+}
+
+
 class OwnRolesView {
 	{field} -action : String
 	{method} +action () : String
@@ -2830,6 +2856,7 @@ class ReportRegistrationView {
 	{field} -listUrl : String
 	{field} -name : String
 	{field} -teamUrl : String
+	{method} +awaiting () : List
 	{method} +commander () : String
 	{method} +commanderUrl () : String
 	{method} +date () : String
@@ -2882,7 +2909,7 @@ class ReportViewMapper {
 	{method} -member ( frame : Frame , report : Report , tile : ParticipantTile , ownIds : Set , editActive : boolean , active : boolean , caller : OperativeCaller , base : String ) : TeamMemberView
 	{method} +noteReports ( frame : Frame , url : String , includeDeleted : boolean , caller : OperativeCaller , page : Page ) : NoteReportsView
 	{method} -pageUrl ( list : String , filter : ReportFilter , page : int ) : String
-	{method} +registration ( frame : Frame , found : RegistrationView , own : List , registerable : Set , errors : List ) : ReportRegistrationView
+	{method} +registration ( frame : Frame , found : RegistrationView , own : List , registerable : Set , awaiting : Set , errors : List ) : ReportRegistrationView
 	{method}  {static} -successClass ( success : ReportSuccess ) : String
 	{method} -successLabel ( success : ReportSuccess ) : String
 	{method}  {static} +successOf ( value : String ) : ReportSuccess
@@ -3541,6 +3568,7 @@ ArticlePagesController *--  FactionSelection : selection
 ArticleView *--  Frame : frame
 BriefingDetailView "1" o-- "0..*"  Option : addable
 BriefingDetailView "1" o-- "0..*"  Option : myOperatives
+BriefingDetailView "1" o-- "0..*"  OptionGroup : addableOtherFactions
 BriefingDetailView "1" o-- "0..*"  TeamMember : team
 BriefingDetailView *--  DebriefSummary : debrief
 BriefingDetailView *--  Frame : frame
@@ -3691,6 +3719,7 @@ OperativeSummaryDto *--  ClearanceDto : clearance
 OperativeSummaryDto *--  CosmDto : cosm
 OperativeTilesView "1" o-- "0..*"  Tile : tiles
 OperativeTilesView *--  Paging : paging
+OptionGroup "1" o-- "0..*"  Option : options
 OwnRolesView "1" o-- "0..*"  Option : roles
 OwnRolesView "1" o-- "0..*"  Resignation : resignation
 ParticipantView *--  CosmBadge : cosm
@@ -3717,6 +3746,7 @@ ReportPagesController *--  FactionSelection : selection
 ReportPagesController *--  ImageFields : imageFields
 ReportPagesController *--  NoteViewMapper : notes
 ReportPagesController *--  ReportViewMapper : reports
+ReportRegistrationView "1" o-- "0..*"  Awaiting : awaiting
 ReportRegistrationView "1" o-- "0..*"  Option : other
 ReportRegistrationView "1" o-- "0..*"  Option : registerable
 ReportRegistrationView *--  Frame : frame

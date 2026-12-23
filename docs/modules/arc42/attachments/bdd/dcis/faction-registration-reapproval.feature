@@ -23,7 +23,7 @@ Feature: Reapproving briefing registrations after a faction transfer
 
   Scenario: Reapproving a registration without being its commander
     Given a user is logged in
-    And the user is not the commander of the briefing
+    And the user is neither the commander of the briefing, nor a judge, nor an admin
     And an operative's registration became tentative after a faction transfer
     When the user attempts to approve the registration
     Then access is denied and the registration remains tentative

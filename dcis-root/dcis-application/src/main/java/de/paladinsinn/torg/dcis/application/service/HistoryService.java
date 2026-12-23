@@ -21,6 +21,7 @@ import de.paladinsinn.torg.dcis.application.port.out.HistoryTextPort;
 import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.HistoryType;
+import de.paladinsinn.torg.dcis.domain.model.Operative;
 import de.paladinsinn.torg.dcis.domain.model.Violation;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
@@ -188,6 +189,40 @@ public class HistoryService implements HistoryQuery, HistoryCommand {
             final HistoryOwner owner, final HistoryAction action, final UUID operative, final OperativeCaller caller) {
         String data = texts.text(action.key(), texts.text("history.owner." + owner.type().getSlug()), operative);
         return HistoryEntry.of(owner.type(), owner.id(), caller.profileId(), HistoryType.PUBLIC, data, clock);
+    }
+
+    /**
+     * Writes the {@code private} entries of a change of a registration (ADR-053): one in the history of the operative
+     * and one in the history of the user profile of the acting user, for example {@code Registered for briefing <id>}
+     * and {@code Registered operative <id> for briefing <id>}. The entries name the objects by their ids. They are
+     * {@code private}, so only {@code ADMIN}, {@code JUDGE}, {@code ORGA}, the acting user (their creator), and the
+     * owner of the operative read them. Both entries name the acting user as their creator: the owner of the operative
+     * sees who acted, also a commander, by decision of the user (2026-12-23). A caller without user profile gets no
+     * entry of a profile. The entries join the transaction of the use case, so they commit or fail with the change.
+     *
+     * @param activity  the briefing or report.
+     * @param action    the use case of the registration.
+     * @param operative the operative.
+     * @param caller    the user who changes the registration.
+     * @return the stored entries.
+     */
+    public List<HistoryEntry> recordRegistration(
+            final HistoryOwner activity, final HistoryAction action, final Operative operative,
+            final OperativeCaller caller) {
+        String type = texts.text("history.owner." + activity.type().getSlug());
+        UUID actor = caller.profileId();
+        List<HistoryEntry> entries = new ArrayList<>();
+        // The creator stays also when the actor is not the owner: the owner sees who acted (decision of the user).
+        entries.add(HistoryEntry.of(HistoryOwnerType.OPERATIVE, operative.getId(), actor, HistoryType.PRIVATE,
+                texts.text(action.operativeKey(), type, activity.id()), clock));
+        if (actor != null) {
+            entries.add(HistoryEntry.of(HistoryOwnerType.USER_PROFILE, actor, actor, HistoryType.PRIVATE,
+                    texts.text(action.profileKey(), type, operative.getId(), activity.id()), clock));
+        }
+        List<HistoryEntry> result = entries.stream().map(persistence::append).toList();
+        log.debug("Recorded registration in the histories. activity={}, action={}, operative={}, entries={}",
+                activity, action, operative.getId(), result.size());
+        return result;
     }
 
     /**

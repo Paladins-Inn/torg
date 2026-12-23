@@ -278,28 +278,57 @@ public class BriefingService implements BriefingQuery, BriefingCommand {
         }
         Optional<OperativeParticipant> existing = found.get().participant(operative);
         return BriefingVisibility.canRegister(found.get(), registrant.get(), caller)
-                && (existing.isEmpty() || (editor && existing.get().getStatus() == ParticipationStatus.DECLINED))
+                && (existing.isEmpty() || (BriefingVisibility.canLiftDecline(found.get(), caller)
+                        && existing.get().getStatus() == ParticipationStatus.DECLINED))
                 && !found.get().isFull();
     }
 
     @Override
     public List<Operative> addableOperatives(
             final UUID briefing, final String requestedFaction, final OperativeCaller caller) {
-        Optional<Briefing> found = stored(requestedFaction, briefing)
-                .filter(stored -> !stored.isDeleted())
-                .filter(stored -> BriefingVisibility.canEdit(stored, caller));
+        Optional<Briefing> found = addableTarget(briefing, requestedFaction, caller);
         if (found.isEmpty()) {
-            log.debug("No operatives to add. briefing={}, caller={}", briefing, caller.logId());
             return List.of();
         }
-        Briefing target = found.get();
-        List<Operative> result = SelectableEntries.of(
-                request -> operatives.search(target.getFaction(), OperativeFilter.all(), request),
+        List<Operative> result = addableOf(found.get(), found.get().getFaction());
+        log.debug("Listed operatives to add. briefing={}, found={}", briefing, result.size());
+        return result;
+    }
+
+    @Override
+    public List<Operative> addableOperativesOfOtherFactions(
+            final UUID briefing, final String requestedFaction, final OperativeCaller caller) {
+        Optional<Briefing> found = addableTarget(briefing, requestedFaction, caller);
+        if (found.isEmpty()) {
+            return List.of();
+        }
+        List<Operative> result = catalog.factions().stream()
+                .filter(faction -> !faction.equals(found.get().getFaction()))
+                .flatMap(faction -> addableOf(found.get(), faction).stream())
+                .toList();
+        log.debug("Listed operatives of other factions to add. briefing={}, found={}", briefing, result.size());
+        return result;
+    }
+
+    /** The active briefing whose operatives the caller may add: the commander, JUDGE, and ADMIN; ORGA does not add. */
+    private Optional<Briefing> addableTarget(final UUID briefing, final String requestedFaction,
+                                             final OperativeCaller caller) {
+        Optional<Briefing> found = stored(requestedFaction, briefing)
+                .filter(stored -> !stored.isDeleted())
+                .filter(stored -> stored.isCommandedBy(caller.profileId()) || BriefingVisibility.confirmsAlways(caller));
+        if (found.isEmpty()) {
+            log.debug("No operatives to add. briefing={}, caller={}", briefing, caller.logId());
+        }
+        return found;
+    }
+
+    /** The active operatives of the faction without a confirmed registration for the briefing. */
+    private List<Operative> addableOf(final Briefing target, final String faction) {
+        return SelectableEntries.of(
+                request -> operatives.search(faction, OperativeFilter.all(), request),
                 operative -> target.participant(operative.getId())
                         .filter(participant -> participant.getStatus() == ParticipationStatus.CONFIRMED)
                         .isEmpty());
-        log.debug("Listed operatives to add. briefing={}, found={}", briefing, result.size());
-        return result;
     }
 
     /** {@code true} if the caller owns an operative that is not retired. */
@@ -431,12 +460,18 @@ public class BriefingService implements BriefingQuery, BriefingCommand {
             log.debug("Operative is registered already. briefing={}, operative={}", briefing, operative);
             return stored;
         }
-        if (existing.isPresent() && !editor) {
+        if (existing.isPresent() && !BriefingVisibility.canLiftDecline(stored, caller)) {
+            // Only the commander, JUDGE, or ADMIN lift a decline; an orga does not.
             throw invalid(stored, Violation.of("operative", Violation.REGISTRATION_BLOCKED));
         }
         requireOpenPlace(stored);
 
-        return change(stored, OperativeParticipant.tentative(operative), HistoryAction.REGISTERED, caller);
+        // Whoever registers gives the consent of the own side. Across factions the commander consents only with the
+        // acknowledgement of the mismatch, which only the confirmation asks for.
+        boolean crossFaction = !registrant.getFaction().equals(stored.getFaction());
+        OperativeParticipant registration = OperativeParticipant.registered(operative,
+                caller.owns(registrant.getOwner()), stored.isCommandedBy(caller.profileId()) && !crossFaction);
+        return change(stored, registration, registrant, HistoryAction.REGISTERED, caller);
     }
 
     @Override
@@ -448,53 +483,90 @@ public class BriefingService implements BriefingQuery, BriefingCommand {
         OperativeParticipant participant = requireParticipant(stored, operative);
         Operative registrant = requireOperative(operative);
         boolean crossFaction = !registrant.getFaction().equals(stored.getFaction());
-        if (!BriefingVisibility.canConfirm(stored, crossFaction, caller)) {
+        boolean owns = caller.owns(registrant.getOwner());
+        boolean commands = stored.isCommandedBy(caller.profileId());
+        boolean confirmed = participant.getStatus() == ParticipationStatus.CONFIRMED;
+        boolean declined = participant.getStatus() == ParticipationStatus.DECLINED;
+        boolean party = BriefingVisibility.confirmsAlways(caller) || owns || commands;
+        if (declined && owns && !commands && !BriefingVisibility.confirmsAlways(caller)) {
+            // Only the commander, JUDGE, or ADMIN lift a decline; the owner can not confirm it away.
+            throw invalid(stored, Violation.of("operative", Violation.REGISTRATION_BLOCKED));
+        }
+        if (!BriefingVisibility.canConfirm(stored, participant, owns, caller) && !(confirmed && party)) {
             log.info("Confirmation denied. caller={}, briefing={}, operative={}, crossFaction={}",
                     caller.logId(), briefing, operative, crossFaction);
             throw new OperativeAccessDeniedException(caller.logId(), briefing);
+        }
+        if (confirmed) {
+            // Nothing to confirm: a confirmed registration needs no acknowledgement again.
+            return stored;
         }
         if (crossFaction && !factionMismatchAcknowledged) {
             throw invalid(stored, Violation.of("operative", Violation.FACTION_MISMATCH,
                     registrant.getFaction(), stored.getFaction()));
         }
-        if (participant.getStatus() == ParticipationStatus.CONFIRMED) {
-            return stored;
+
+        // A lifted decline starts without consents: a consent of an old row never completes the confirmation.
+        OperativeParticipant base = declined ? participant.declined() : participant;
+        OperativeParticipant consented = BriefingVisibility.confirmsAlways(caller) ? base.confirmed()
+                : base.withConsent(owns, commands);
+        if (consented.getStatus() != ParticipationStatus.CONFIRMED) {
+            // One side consented; the registration waits for the other side.
+            return change(stored, consented, registrant, HistoryAction.APPROVED, caller);
         }
         requireOpenPlace(stored);
-
-        return change(stored, participant.withStatus(ParticipationStatus.CONFIRMED), HistoryAction.CONFIRMED, caller);
+        return change(stored, consented, registrant, HistoryAction.CONFIRMED, caller);
     }
 
     @Override
     public Briefing add(
-            final String requestedFaction, final UUID briefing, final UUID operative, final OperativeCaller caller) {
+            final String requestedFaction, final UUID briefing, final UUID operative,
+            final boolean factionMismatchAcknowledged, final OperativeCaller caller) {
         log.debug("Adding operative. briefing={}, operative={}, caller={}", briefing, operative, caller.logId());
         Briefing stored = requireActive(requestedFaction, briefing);
-        authorizeEdit(stored, caller);
         Operative added = requireOperative(operative);
         boolean crossFaction = !added.getFaction().equals(stored.getFaction());
-        if (!BriefingVisibility.canConfirm(stored, crossFaction, caller)) {
-            log.info("Operative not added: only the commander adds an operative of another faction. caller={},"
-                    + " briefing={}, operative={}", caller.logId(), briefing, operative);
+        boolean commands = stored.isCommandedBy(caller.profileId());
+        boolean confirmsAlways = BriefingVisibility.confirmsAlways(caller);
+        // The add is the consent of the commander; JUDGE and ADMIN confirm at once. ORGA never confirms, so ORGA does
+        // not add.
+        if (!commands && !confirmsAlways) {
+            log.info("Operative not added: neither the commander nor a judge or an admin. caller={}, briefing={},"
+                    + " operative={}", caller.logId(), briefing, operative);
             throw new OperativeAccessDeniedException(caller.logId(), briefing);
         }
         if (added.isRetired()) {
             throw invalid(stored, Violation.of("operative", Violation.RETIRED));
         }
-        if (stored.participant(operative)
-                .filter(participant -> participant.getStatus() == ParticipationStatus.CONFIRMED).isPresent()) {
-            log.debug("Operative takes part already. briefing={}, operative={}", briefing, operative);
+        // A declined registration does not count: the add starts a new registration, as a new registration does.
+        Optional<OperativeParticipant> existing = stored.participant(operative)
+                .filter(participant -> participant.getStatus() != ParticipationStatus.DECLINED);
+        if (existing.filter(participant -> participant.getStatus() == ParticipationStatus.CONFIRMED
+                || (!confirmsAlways && participant.isCommanderConsent())).isPresent()) {
+            log.debug("Operative takes part already or has the consent of the commander. briefing={}, operative={}",
+                    briefing, operative);
             return stored;
+        }
+        if (crossFaction && !factionMismatchAcknowledged) {
+            throw invalid(stored, Violation.of("operative", Violation.FACTION_MISMATCH,
+                    added.getFaction(), stored.getFaction()));
         }
         if (stored.getReservedPlaces() == 0) {
             requireOpenPlace(stored);
         }
 
-        Briefing result = persistence.save(stored.withAddedParticipant(operative, clock),
+        OperativeParticipant registration = existing
+                .orElseGet(() -> OperativeParticipant.registered(operative, false, false));
+        // JUDGE and ADMIN confirm at once, also when they command the briefing (as in confirm).
+        OperativeParticipant result = confirmsAlways
+                ? registration.confirmed()
+                : registration.withConsent(caller.owns(added.getOwner()), true);
+        Briefing saved = persistence.save(stored.withAddedParticipant(result, clock),
                 history.participationEntryFor(HistoryOwner.of(stored), HistoryAction.ADDED, operative, caller));
-        log.info("Operative added. briefing={}, operative={}, reservedPlaces={}, caller={}",
-                briefing, operative, result.getReservedPlaces(), caller.logId());
-        return result;
+        history.recordRegistration(HistoryOwner.of(stored), HistoryAction.ADDED, added, caller);
+        log.info("Operative added. briefing={}, operative={}, status={}, reservedPlaces={}, caller={}",
+                briefing, operative, result.getStatus(), saved.getReservedPlaces(), caller.logId());
+        return saved;
     }
 
     @Override
@@ -503,12 +575,17 @@ public class BriefingService implements BriefingQuery, BriefingCommand {
         log.debug("Declining registration. briefing={}, operative={}, caller={}", briefing, operative, caller.logId());
         Briefing stored = requireActive(requestedFaction, briefing);
         OperativeParticipant participant = requireParticipant(stored, operative);
-        authorizeEdit(stored, caller);
+        Operative registrant = requireOperative(operative);
+        if (!BriefingVisibility.canDecline(stored, participant, caller.owns(registrant.getOwner()), caller)) {
+            log.info("Decline denied. caller={}, briefing={}, operative={}", caller.logId(), briefing, operative);
+            throw new OperativeAccessDeniedException(caller.logId(), briefing);
+        }
         if (participant.getStatus() == ParticipationStatus.DECLINED) {
             return stored;
         }
 
-        return change(stored, participant.withStatus(ParticipationStatus.DECLINED), HistoryAction.DECLINED, caller);
+        // The decline takes back both consents.
+        return change(stored, participant.declined(), registrant, HistoryAction.DECLINED, caller);
     }
 
     @Override
@@ -523,13 +600,15 @@ public class BriefingService implements BriefingQuery, BriefingCommand {
                     caller.logId(), operative);
             throw new OperativeAccessDeniedException(caller.logId(), operative);
         }
-        if (participant.getStatus() == ParticipationStatus.DECLINED && !BriefingVisibility.canEdit(stored, caller)) {
+        if (participant.getStatus() == ParticipationStatus.DECLINED
+                && !BriefingVisibility.canLiftDecline(stored, caller)) {
             // The handler can not lift the block of the commander by removing the declined registration.
             throw invalid(stored, Violation.of("operative", Violation.REGISTRATION_BLOCKED));
         }
 
         Briefing result = persistence.save(stored.withoutParticipant(operative, clock),
                 history.participationEntryFor(HistoryOwner.of(stored), HistoryAction.UNREGISTERED, operative, caller));
+        history.recordRegistration(HistoryOwner.of(stored), HistoryAction.UNREGISTERED, registrant, caller);
         log.info("Registration removed. briefing={}, operative={}, caller={}", briefing, operative, caller.logId());
         // A handler without another registered operative no longer sees the commander.
         return withVisibleCommander(result, handles(result, operativesOf(List.of(result)), caller), caller);
@@ -537,10 +616,11 @@ public class BriefingService implements BriefingQuery, BriefingCommand {
 
     // ---- helpers ----
 
-    private Briefing change(final Briefing stored, final OperativeParticipant participant, final HistoryAction action,
-                            final OperativeCaller caller) {
+    private Briefing change(final Briefing stored, final OperativeParticipant participant, final Operative registrant,
+                            final HistoryAction action, final OperativeCaller caller) {
         Briefing result = persistence.save(stored.withParticipant(participant, clock),
                 history.participationEntryFor(HistoryOwner.of(stored), action, participant.getOperative(), caller));
+        history.recordRegistration(HistoryOwner.of(stored), action, registrant, caller);
         log.info("Registration changed. briefing={}, operative={}, status={}, caller={}",
                 stored.getId(), participant.getOperative(), participant.getStatus(), caller.logId());
         return result;
@@ -548,7 +628,12 @@ public class BriefingService implements BriefingQuery, BriefingCommand {
 
     /**
      * A change of the faction must not bypass the faction rule: the confirmed registrations of operatives of another
-     * faction than the new one become tentative again, and only the commander confirms them anew.
+     * faction than the new one become tentative again without the consent of the commander, so the commander (or
+     * {@code JUDGE} or {@code ADMIN}) confirms them anew; the consent of the owner stays.
+     *
+     * <p>Only confirmed mismatching registrations lose the consent of the commander. The consents of tentative and
+     * declined registrations stay, by decision of the user (2026-12-23): an owner can therefore still complete a
+     * registration of another faction whose commander consent was given before the change.</p>
      */
     private Briefing withTentativeMismatches(final Briefing stored, final Briefing changed) {
         if (Objects.equals(stored.getFaction(), changed.getFaction())) {
@@ -558,11 +643,13 @@ public class BriefingService implements BriefingQuery, BriefingCommand {
         Briefing result = changed;
         for (OperativeParticipant participant : changed.getTeam()) {
             Operative operative = team.get(participant.getOperative());
+            // Only confirmed registrations are reset: the consents of tentative and declined registrations stay after a
+            // change of the faction, by decision of the user (2026-12-23).
             if (participant.getStatus() == ParticipationStatus.CONFIRMED && operative != null
                     && !operative.getFaction().equals(changed.getFaction())) {
                 log.info("Confirmation reset by a change of the faction. briefing={}, operative={}",
                         changed.getId(), participant.getOperative());
-                result = result.withParticipant(participant.withStatus(ParticipationStatus.TENTATIVE), clock);
+                result = result.withParticipant(participant.withoutCommanderConsent(), clock);
             }
         }
         return result;

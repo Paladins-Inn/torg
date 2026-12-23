@@ -188,6 +188,31 @@ class CampaignPersistenceIT extends DcisPersistenceTestSupport {
     }
 
     @Test
+    void roundTripsTheConsentsOfTheRegistrationsOfBriefingsAndReports() {
+        Mission mission = storedMission();
+        Briefing briefing = briefing(mission.getId(), ALPHA, COMMANDER, BASE.plusDays(1),
+                OperativeParticipant.registered(playerA.getId(), false, true),
+                OperativeParticipant.registered(playerB.getId(), false, false));
+        Report report = report("Syn Consents", ALPHA, COMMANDER, null, BASE.plusDays(2),
+                OperativeReportDebrief.registered(playerA.getId(), false, true),
+                OperativeReportDebrief.registered(playerB.getId(), true, false));
+
+        briefings.save(briefing, entry(HistoryOwnerType.BRIEFING, briefing.getId(), COMMANDER, "Created"));
+        reports.save(report, entry(HistoryOwnerType.REPORT, report.getId(), COMMANDER, "Created"));
+
+        assertThat(briefings.findById(briefing.getId()).orElseThrow().getTeam())
+                .extracting(OperativeParticipant::getOperative, OperativeParticipant::isOwnerConsent,
+                        OperativeParticipant::isCommanderConsent)
+                .containsExactlyInAnyOrder(tuple(playerA.getId(), false, true), tuple(playerB.getId(), false, false));
+        assertThat(reports.findById(report.getId()).orElseThrow().getTeam())
+                .extracting(OperativeReportDebrief::getOperative, OperativeReportDebrief::isOwnerConsent,
+                        OperativeReportDebrief::isCommanderConsent)
+                .containsExactlyInAnyOrder(tuple(playerA.getId(), false, true), tuple(playerB.getId(), true, false));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM dcis_briefing_participant WHERE briefing_id = ?"
+                + " AND commander_consent AND NOT owner_consent", Integer.class, briefing.getId())).isEqualTo(1);
+    }
+
+    @Test
     void aBriefingWithAFailingEntryIsNotStored() {
         Briefing briefing = briefing(storedMission().getId(), ALPHA, COMMANDER, BASE,
                 registration(playerA.getId(), ParticipationStatus.TENTATIVE));

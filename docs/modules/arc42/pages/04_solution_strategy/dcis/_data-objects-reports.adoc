@@ -66,6 +66,9 @@ Reports are not public.
 Managers (`ORGA`, `JUDGE`, `ADMIN`), the commander, and the handlers of operatives with a `CONFIRMED` registration
 see a report.
 A handler registers an operative without seeing the report; a tentative or declined registration grants no access.
+The owner of a registered operative confirms or declines its registration without seeing the report.
+A caller who may not see the report and is no party of the registration (neither the commander, nor the owner of the
+operative, nor `JUDGE` or `ADMIN`) gets the answer of a missing report.
 
 | Created | {mand}
 | DateTime
@@ -109,7 +112,8 @@ An operative has at most one entry in a report.
 | Status | {mand}
 | Enum `TENTATIVE`, `CONFIRMED`, `DECLINED`
 | The status of the operative's participation in the report.
-The registration rules are the same as for the <<data-objects-briefings,briefing>>.
+The registration rules are the same as for the <<data-objects-briefings,briefing>>, with the owner consent and the
+commander consent; reports have no direct addition and no places.
 
 | Description |
 | Text

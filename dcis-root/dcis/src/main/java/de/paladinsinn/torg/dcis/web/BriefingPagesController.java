@@ -52,7 +52,10 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * The pages of the briefings (ADR-020, ADR-021, ADR-043): list, calendar, detail with the team, forms, and the
@@ -396,6 +399,7 @@ public class BriefingPagesController {
      * @param id             the briefing id.
      * @param faction        the faction named by the request, if any.
      * @param operative      the id of the operative.
+     * @param acknowledged   whether the user acknowledged a faction mismatch of the operative.
      * @param authentication the signed in user.
      * @param request        the request.
      * @param response       the response.
@@ -407,12 +411,13 @@ public class BriefingPagesController {
             @PathVariable final UUID id,
             @RequestParam(required = false) final String faction,
             @RequestParam(required = false) final String operative,
+            @RequestParam(name = "acknowledged", defaultValue = "false") final boolean acknowledged,
             final Authentication authentication,
             final HttpServletRequest request,
             final HttpServletResponse response,
             final Model model) {
         return change(id, faction, operative, authentication, request, response, model,
-                (caller, target) -> command.add(faction, id, target, caller));
+                (caller, target) -> command.add(faction, id, target, acknowledged, caller));
     }
 
     /**
@@ -546,9 +551,15 @@ public class BriefingPagesController {
         var debrief = briefing.isDeleted() ? Optional.<Debrief>empty()
                 : debriefs.findByBriefing(id, requestedFaction, caller);
         Frame frame = views.frame(request, caller, briefing.getFaction());
+        // The owner side of a registration: all operatives of the reader, also the ones registered already.
+        Set<UUID> owned = operatives.findByOwner(caller.viewer()).stream().map(Operative::getId)
+                .collect(Collectors.toSet());
         model.addAttribute("view", mapper.briefingDetail(frame,
-                briefing, missionName(briefing, caller), team, registrable(id, requestedFaction, caller),
-                briefings.addableOperatives(id, requestedFaction, caller), debrief, caller, errors));
+                briefing, missionName(briefing, caller), team, registrable(id, requestedFaction, caller), owned,
+                // the own faction first, then the other factions; the mapper groups them
+                Stream.concat(briefings.addableOperatives(id, requestedFaction, caller).stream(),
+                        briefings.addableOperativesOfOtherFactions(id, requestedFaction, caller).stream()).toList(),
+                debrief, caller, errors));
         model.addAttribute(RelatedTileView.ATTRIBUTE, related(frame, briefing.getMission(), caller));
         return VIEW_DETAIL;
     }

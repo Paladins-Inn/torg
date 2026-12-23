@@ -117,25 +117,29 @@ public interface BriefingCommand {
                      OperativeCaller caller);
 
     /**
-     * Adds an operative personally, the way of the commander to fill a place: the operative gets a confirmed
-     * registration, also over an existing tentative or declined one, and uses up one reserved place if there is one.
-     * Without a reserved place, the briefing needs an open place. An operative of another faction only the commander
-     * adds; choosing it is the approval of the faction mismatch. An operative with a confirmed registration stays
-     * unchanged.
+     * Adds an operative personally, the way of the commander to fill a place. The addition of the commander is the
+     * consent of the commander: the registration is confirmed if the owner consented already or the commander owns the
+     * operative, otherwise it waits for the owner. {@code JUDGE} and {@code ADMIN} add a confirmed registration; an
+     * orga does not add. A declined registration does not count: the addition starts a new one. The addition uses up
+     * one reserved place at once if there is one; without a reserved place, the briefing needs an open place. An
+     * operative of another faction needs the acknowledgement of the faction mismatch. An operative with a confirmed
+     * registration stays unchanged.
      *
      * @param requestedFaction the faction (tenant) slug named by the request; {@code null} if the request names none.
      * @param briefing         the id of the briefing.
      * @param operative        the id of the operative.
-     * @param caller           the caller; the commander or, for an operative of the faction of the briefing, a
-     *                         manager.
+     * @param factionMismatchAcknowledged {@code true} if the caller acknowledged that the operative belongs to another
+     *                                    faction.
+     * @param caller           the caller: the commander, a judge, or an admin.
      * @return the changed briefing.
      * @throws BriefingNotFoundException      if the briefing does not exist, is deleted, or belongs to another faction.
      * @throws OperativeAccessDeniedException if the caller may not add the operative.
      * @throws OperativeNotFoundException     if the operative does not exist.
-     * @throws InvalidBriefingException       if the operative is retired, or the briefing has neither a reserved nor an
-     *                                        open place.
+     * @throws InvalidBriefingException       if the operative is retired, the faction mismatch is not acknowledged, or
+     *                                        the briefing has neither a reserved nor an open place.
      */
-    Briefing add(String requestedFaction, UUID briefing, UUID operative, OperativeCaller caller);
+    Briefing add(String requestedFaction, UUID briefing, UUID operative, boolean factionMismatchAcknowledged,
+                 OperativeCaller caller);
 
     /**
      * Declines the registration of an operative: the operative does not take part, and its handler cannot register it

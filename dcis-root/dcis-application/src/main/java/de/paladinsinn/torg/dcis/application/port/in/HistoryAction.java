@@ -23,13 +23,18 @@ public enum HistoryAction {
     RESTORED,
     /** An operative was registered for the briefing: {@code Registered operative <id>}. */
     REGISTERED,
+    /**
+     * One side (the owner or the commander) consented to the registration, which still waits for the other side:
+     * {@code Approved operative <id>}.
+     */
+    APPROVED,
     /** The registration of an operative was confirmed: {@code Confirmed operative <id>}. */
     CONFIRMED,
     /** The registration of an operative was declined: {@code Declined operative <id>}. */
     DECLINED,
     /** The registration of an operative was removed: {@code Unregistered operative <id>}. */
     UNREGISTERED,
-    /** The commander added an operative personally, with a confirmed registration: {@code Added operative <id>}. */
+    /** The commander added an operative personally, with the consent of the commander: {@code Added operative <id>}. */
     ADDED,
     /** The debrief of an operative of a report was written: {@code Debriefed operative <id>}. */
     DEBRIEFED;
@@ -40,5 +45,24 @@ public enum HistoryAction {
      */
     public String key() {
         return "history.default." + name().toLowerCase(Locale.ROOT);
+    }
+
+    /**
+     * @return the message key of the entry of a registration in the history of the operative, for example
+     *         {@code Registered for briefing <id>}; its argument {@code {0}} is the display name of the type of the
+     *         briefing or report, and {@code {1}} its id.
+     */
+    public String operativeKey() {
+        return "history.operative." + name().toLowerCase(Locale.ROOT);
+    }
+
+    /**
+     * @return the message key of the entry of a registration in the history of the user profile of the acting user,
+     *         for example {@code Registered operative <id> for briefing <id>}; its argument {@code {0}} is the display
+     *         name of the type of the briefing or report, {@code {1}} the id of the operative, and {@code {2}} the id
+     *         of the briefing or report.
+     */
+    public String profileKey() {
+        return "history.profile." + name().toLowerCase(Locale.ROOT);
     }
 }

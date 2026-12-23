@@ -570,11 +570,16 @@ class MissionBriefingWebIT {
                         .param("operative", second))
                 .andExpect(status().is4xxClientError());
 
-        // The commander adds an operative personally; that uses the reserved place.
+        // The commander adds an operative personally; that uses the reserved place at once. The addition is the consent
+        // of the commander, so the registration waits until the handler of the operative confirms it.
         mvc.perform(post(briefing + "/add").with(login("it-commander", "COMMANDER")).with(csrf())
                         .param("operative", second))
                 .andExpect(status().isSeeOther());
         assertThat(stored(id).getReservedPlaces()).isZero();
+        assertThat(stored(id).confirmedCount()).isEqualTo(1);
+        mvc.perform(post(briefing + "/confirm").with(login("it-player-b", "PLAYER")).with(csrf())
+                        .param("operative", second))
+                .andExpect(status().isSeeOther());
         assertThat(stored(id).confirmedCount()).isEqualTo(2);
         // Now no place is left, not even a reserved one.
         mvc.perform(post(briefing + "/add").with(login("it-commander", "COMMANDER")).with(csrf())
@@ -584,6 +589,41 @@ class MissionBriefingWebIT {
         mvc.perform(get("/briefings").with(login("it-commander", "COMMANDER")))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Open places")));
+        mvc.perform(post(briefing + "/delete").with(login("it-orga", "ORGA")).with(csrf()))
+                .andExpect(status().isSeeOther());
+    }
+
+    @Test
+    void theCommanderAddsAnOperativeOfAnotherFactionOnlyWithTheAcknowledgement() throws Exception {
+        MvcResult created = mvc.perform(post("/briefings/new").with(login("it-commander", "COMMANDER")).with(csrf())
+                        .param("mission", MISSION_ID).param("faction", "delphi-council")
+                        .param("date", "2026-03-03T19:00").param("location", "Invented table 5")
+                        .param("maxOperatives", "3").param("reservedPlaces", "1"))
+                .andExpect(status().isSeeOther())
+                .andReturn();
+        String briefing = "/briefings/" + idOf(created);
+        operative("delphi-council", "it-player-a", "Ina Picker");
+        String guest = operative("other-faction", "it-player-b", "Iko Guest").getId().toString();
+
+        // The picker offers the operatives of other factions in a group per faction, with the acknowledgement.
+        mvc.perform(get(briefing).with(login("it-commander", "COMMANDER")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("<optgroup label=")))
+                .andExpect(content().string(containsString("value=\"" + guest + "\"")))
+                .andExpect(content().string(containsString("id=\"add-acknowledged\"")));
+        mvc.perform(post(briefing + "/add").with(login("it-commander", "COMMANDER")).with(csrf())
+                        .param("operative", guest))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(content().string(containsString("must approve explicitly")));
+        mvc.perform(post(briefing + "/add").with(login("it-commander", "COMMANDER")).with(csrf())
+                        .param("operative", guest).param("acknowledged", "true"))
+                .andExpect(status().isSeeOther());
+        // The addition is the consent of the commander; the handler of the guest still confirms.
+        assertThat(stored(idOf(created)).confirmedCount()).isZero();
+        mvc.perform(post(briefing + "/confirm").with(login("it-player-b", "PLAYER")).with(csrf())
+                        .param("operative", guest).param("acknowledged", "true"))
+                .andExpect(status().isSeeOther());
+        assertThat(stored(idOf(created)).confirmedCount()).isEqualTo(1);
         mvc.perform(post(briefing + "/delete").with(login("it-orga", "ORGA")).with(csrf()))
                 .andExpect(status().isSeeOther());
     }

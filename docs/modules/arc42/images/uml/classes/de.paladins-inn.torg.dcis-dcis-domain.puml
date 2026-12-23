@@ -31,7 +31,7 @@ class Briefing {
 	{method} +restore ( clock : Clock ) : Briefing
 	{method} +toBuilder () : BriefingBuilder
 	{method} +toString () : String
-	{method} +withAddedParticipant ( operative : UUID , clock : Clock ) : Briefing
+	{method} +withAddedParticipant ( participant : OperativeParticipant , clock : Clock ) : Briefing
 	{method} +withDetailsOf ( changes : Briefing , clock : Clock ) : Briefing
 	{method} +withParticipant ( participant : OperativeParticipant , clock : Clock ) : Briefing
 	{method} +withoutParticipant ( operative : UUID , clock : Clock ) : Briefing
@@ -585,24 +585,39 @@ class OperativeNamingPolicy {
 
 
 class OperativeParticipant {
+	{field} -commanderConsent : boolean
 	{field} -operative : UUID
+	{field} -ownerConsent : boolean
+	{method}  {static} -$default$commanderConsent () : boolean
+	{method}  {static} -$default$ownerConsent () : boolean
 	{method}  {static} -$default$status () : ParticipationStatus
 	{method}  {static} +builder () : OperativeParticipantBuilder
 	{method} #canEqual ( other : Object ) : boolean
+	{method} +confirmed () : OperativeParticipant
+	{method} +declined () : OperativeParticipant
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
+	{method}  {static} +registered ( operative : UUID , ownerConsent : boolean , commanderConsent : boolean ) : OperativeParticipant
 	{method}  {static} +tentative ( operative : UUID ) : OperativeParticipant
 	{method} +toBuilder () : OperativeParticipantBuilder
 	{method} +toString () : String
+	{method} +withConsent ( owner : boolean , commander : boolean ) : OperativeParticipant
 	{method} +withStatus ( status : ParticipationStatus ) : OperativeParticipant
+	{method} +withoutCommanderConsent () : OperativeParticipant
 }
 
 
 class OperativeParticipantBuilder {
+	{field} -commanderConsent$set : boolean
+	{field} -commanderConsent$value : boolean
 	{field} -operative : UUID
+	{field} -ownerConsent$set : boolean
+	{field} -ownerConsent$value : boolean
 	{field} -status$set : boolean
 	{method} +build () : OperativeParticipant
+	{method} +commanderConsent ( commanderConsent : boolean ) : OperativeParticipantBuilder
 	{method} +operative ( operative : UUID ) : OperativeParticipantBuilder
+	{method} +ownerConsent ( ownerConsent : boolean ) : OperativeParticipantBuilder
 	{method} +status ( status : ParticipationStatus ) : OperativeParticipantBuilder
 	{method} +toString () : String
 }
@@ -621,28 +636,43 @@ class OperativeProfilePolicy {
 
 
 class OperativeReportDebrief {
+	{field} -commanderConsent : boolean
 	{field} -description : String
 	{field} -operative : UUID
+	{field} -ownerConsent : boolean
+	{method}  {static} -$default$commanderConsent () : boolean
+	{method}  {static} -$default$ownerConsent () : boolean
 	{method}  {static} -$default$status () : ParticipationStatus
 	{method}  {static} +builder () : OperativeReportDebriefBuilder
 	{method} #canEqual ( other : Object ) : boolean
+	{method} +confirmed () : OperativeReportDebrief
+	{method} +declined () : OperativeReportDebrief
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
+	{method}  {static} +registered ( operative : UUID , ownerConsent : boolean , commanderConsent : boolean ) : OperativeReportDebrief
 	{method}  {static} +tentative ( operative : UUID ) : OperativeReportDebrief
 	{method} +toBuilder () : OperativeReportDebriefBuilder
 	{method} +toString () : String
+	{method} +withConsent ( owner : boolean , commander : boolean ) : OperativeReportDebrief
 	{method} +withDebrief ( description : String , success : ReportSuccess ) : OperativeReportDebrief
 	{method} +withStatus ( status : ParticipationStatus ) : OperativeReportDebrief
+	{method} +withoutCommanderConsent () : OperativeReportDebrief
 }
 
 
 class OperativeReportDebriefBuilder {
+	{field} -commanderConsent$set : boolean
+	{field} -commanderConsent$value : boolean
 	{field} -description : String
 	{field} -operative : UUID
+	{field} -ownerConsent$set : boolean
+	{field} -ownerConsent$value : boolean
 	{field} -status$set : boolean
 	{method} +build () : OperativeReportDebrief
+	{method} +commanderConsent ( commanderConsent : boolean ) : OperativeReportDebriefBuilder
 	{method} +description ( description : String ) : OperativeReportDebriefBuilder
 	{method} +operative ( operative : UUID ) : OperativeReportDebriefBuilder
+	{method} +ownerConsent ( ownerConsent : boolean ) : OperativeReportDebriefBuilder
 	{method} +status ( status : ParticipationStatus ) : OperativeReportDebriefBuilder
 	{method} +success ( success : ReportSuccess ) : OperativeReportDebriefBuilder
 	{method} +toString () : String

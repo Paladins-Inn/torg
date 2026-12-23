@@ -23,6 +23,7 @@ import de.paladinsinn.torg.dcis.domain.model.DebriefSuccess;
 import de.paladinsinn.torg.dcis.domain.model.Mission;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
 import de.paladinsinn.torg.dcis.domain.model.OperativeDebrief;
+import de.paladinsinn.torg.dcis.domain.model.OperativeParticipant;
 import de.paladinsinn.torg.dcis.domain.model.ParticipationStatus;
 import de.paladinsinn.torg.dcis.support.Factions;
 import de.paladinsinn.torg.dcis.support.TestLocalizer;
@@ -139,6 +140,16 @@ class BriefingViewMapperTest {
         return Mission.builder().id(MISSION_ID).version(3).name("Invented Mission").description("Invented text.")
                 .faction("delphi-council").start(START).published(true).driveThruUrl("https://example.org/m")
                 .successCriteria("S").goodSuccessCriteria("G").outstandingSuccessCriteria("O");
+    }
+
+    /** The detail page for a reader who owns exactly the given operatives that may still register. */
+    private BriefingDetailView detail(final Frame frame, final Briefing briefing, final String missionName,
+                                      final List<ParticipantTile> team, final List<Operative> mine,
+                                      final List<Operative> addable, final Optional<Debrief> debrief,
+                                      final OperativeCaller caller, final List<String> errors) {
+        return mapper.briefingDetail(frame, briefing, missionName, team, mine,
+                mine.stream().map(Operative::getId).collect(java.util.stream.Collectors.toSet()), addable, debrief,
+                caller, errors);
     }
 
     private static Briefing.BriefingBuilder briefing() {
@@ -414,7 +425,7 @@ class BriefingViewMapperTest {
         Debrief debrief = Debrief.builder().id(DEBRIEF_ID).briefing(BRIEFING_ID).success(DebriefSuccess.GOOD).build();
         List<String> errors = List.of("error");
 
-        BriefingDetailView view = mapper.briefingDetail(frame, briefing().build(), "Invented Mission", team,
+        BriefingDetailView view = detail(frame, briefing().build(), "Invented Mission", team,
                 List.of(), List.of(), Optional.of(debrief), COMMANDER, errors);
 
         assertThat(view.frame()).isSameAs(frame);
@@ -454,9 +465,9 @@ class BriefingViewMapperTest {
         Briefing full = briefing().maxOperatives(3).reservedPlaces(3).build();
         List<Operative> addable = List.of(operative(ALPHA, "Alpha", false));
 
-        BriefingDetailView view = mapper.briefingDetail(frame, full, "M", List.of(), List.of(), addable,
+        BriefingDetailView view = detail(frame, full, "M", List.of(), List.of(), addable,
                 Optional.empty(), COMMANDER, List.of());
-        BriefingDetailView deleted = mapper.briefingDetail(frame, full.toBuilder().deleted(START).build(), "M",
+        BriefingDetailView deleted = detail(frame, full.toBuilder().deleted(START).build(), "M",
                 List.of(), List.of(), addable, Optional.empty(), COMMANDER, List.of());
 
         assertThat(view.maxOperatives()).isEqualTo(3);
@@ -469,18 +480,103 @@ class BriefingViewMapperTest {
     }
 
     @Test
-    void aManagerWhoIsNoCommanderCannotConfirmForeignOperatives() {
+    void anOrgaWhoIsNoCommanderConfirmsNothingAndAJudgeConfirmsAlsoForeignOperatives() {
         List<ParticipantTile> team = List.of(
                 tile(ALPHA, "Alpha", ParticipationStatus.TENTATIVE, false),
                 tile(BRAVO, "Bravo", ParticipationStatus.TENTATIVE, true));
 
-        BriefingDetailView view = mapper.briefingDetail(frame, briefing().build(), "Invented Mission", team,
+        BriefingDetailView view = detail(frame, briefing().build(), "Invented Mission", team,
+                List.of(), List.of(), Optional.empty(), ORGA, List.of());
+        BriefingDetailView byJudge = detail(frame, briefing().build(), "Invented Mission", team,
                 List.of(), List.of(), Optional.empty(), JUDGE, List.of());
 
         assertThat(view.canEdit()).isTrue();
-        assertThat(view.team()).extracting(BriefingDetailView.TeamMember::canConfirm).containsExactly(true, false);
+        assertThat(view.team()).extracting(BriefingDetailView.TeamMember::canConfirm,
+                BriefingDetailView.TeamMember::canDecline).containsExactly(tuple(false, false), tuple(false, false));
         assertThat(view.debrief()).isNull();
         assertThat(view.canDebrief()).isTrue();
+        assertThat(byJudge.team()).extracting(BriefingDetailView.TeamMember::canConfirm,
+                        BriefingDetailView.TeamMember::needsAcknowledgement)
+                .containsExactly(tuple(true, false), tuple(true, true));
+    }
+
+    @Test
+    void theOwnerOfARegisteredOperativeIsTheOwnerSideEvenWithoutChoicesToRegister() {
+        Briefing briefing = briefing().participant(OperativeParticipant.registered(ALPHA, false, true)).build();
+        List<ParticipantTile> team = List.of(tile(ALPHA, "Alpha", ParticipationStatus.TENTATIVE, false));
+
+        BriefingDetailView view = mapper.briefingDetail(frame, briefing, "M", team, List.of(), Set.of(ALPHA),
+                List.of(), Optional.empty(), PLAYER, List.of());
+
+        assertThat(view.team()).extracting(BriefingDetailView.TeamMember::canConfirm,
+                        BriefingDetailView.TeamMember::canDecline, BriefingDetailView.TeamMember::canUnregister)
+                .containsExactly(tuple(true, true, true));
+        assertThat(view.myOperatives()).isEmpty();
+    }
+
+    @Test
+    void thePickerShowsTheOwnFactionFirstAndTheOtherFactionsInGroups() {
+        Operative own = operative(ALPHA, "Alpha", false).toBuilder().faction("delphi-council").build();
+        Operative guest = operative(BRAVO, "Bravo", false).toBuilder().faction("tpi").build();
+        Operative second = operative(CHARLIE, "Charlie", false).toBuilder().faction("tpi").build();
+
+        BriefingDetailView view = detail(frame, briefing().build(), "M", List.of(), List.of(),
+                List.of(own, guest, second), Optional.empty(), COMMANDER, List.of());
+        BriefingDetailView deleted = detail(frame, briefing().deleted(START).build(), "M", List.of(), List.of(),
+                List.of(own, guest), Optional.empty(), COMMANDER, List.of());
+
+        assertThat(view.addable()).extracting(Option::label).containsExactly("Alpha");
+        assertThat(view.addableOtherFactions()).singleElement().satisfies(group -> {
+            assertThat(group.label()).isEqualTo(t.label("faction", "tpi"));
+            assertThat(group.options()).extracting(Option::value, Option::label)
+                    .containsExactly(tuple(BRAVO.toString(), "Bravo"), tuple(CHARLIE.toString(), "Charlie"));
+        });
+        assertThat(deleted.addableOtherFactions()).isEmpty();
+    }
+
+    @Test
+    void anOrgaRemovesNoDeclinedRegistrationButTheCommanderAndAJudgeDo() {
+        List<ParticipantTile> team = List.of(tile(BRAVO, "Bravo", ParticipationStatus.DECLINED, false),
+                tile(ALPHA, "Alpha", ParticipationStatus.TENTATIVE, false));
+
+        BriefingDetailView byOrga = detail(frame, briefing().build(), "M", team, List.of(), List.of(),
+                Optional.empty(), ORGA, List.of());
+        BriefingDetailView byJudge = detail(frame, briefing().build(), "M", team, List.of(), List.of(),
+                Optional.empty(), JUDGE, List.of());
+
+        // sorted by name: Alpha (tentative), Bravo (declined)
+        assertThat(byOrga.team()).extracting(BriefingDetailView.TeamMember::canUnregister)
+                .containsExactly(true, false);
+        assertThat(byJudge.team()).extracting(BriefingDetailView.TeamMember::canUnregister)
+                .containsExactly(true, true);
+    }
+
+    @Test
+    void theOtherSideOfARegistrationSeesTheConfirmation() {
+        Briefing briefing = briefing()
+                .participant(OperativeParticipant.registered(ALPHA, true, false))
+                .participant(OperativeParticipant.registered(BRAVO, false, true))
+                .participant(OperativeParticipant.registered(CHARLIE, false, false))
+                .build();
+        List<ParticipantTile> team = List.of(
+                tile(ALPHA, "Alpha", ParticipationStatus.TENTATIVE, false),
+                tile(BRAVO, "Bravo", ParticipationStatus.TENTATIVE, false),
+                tile(CHARLIE, "Charlie", ParticipationStatus.TENTATIVE, false));
+        List<Operative> mine = List.of(operative(ALPHA, "Alpha", false), operative(BRAVO, "Bravo", false),
+                operative(CHARLIE, "Charlie", false));
+
+        BriefingDetailView byCommander = detail(frame, briefing, "M", team, List.of(), List.of(),
+                Optional.empty(), COMMANDER, List.of());
+        BriefingDetailView byOwner = detail(frame, briefing, "M", team, mine, List.of(),
+                Optional.empty(), PLAYER, List.of());
+
+        // Alpha: registered by the owner; Bravo: registered by the commander; Charlie: by a third party
+        assertThat(byCommander.team()).extracting(BriefingDetailView.TeamMember::canConfirm,
+                        BriefingDetailView.TeamMember::canDecline)
+                .containsExactly(tuple(true, true), tuple(false, true), tuple(true, true));
+        assertThat(byOwner.team()).extracting(BriefingDetailView.TeamMember::canConfirm,
+                        BriefingDetailView.TeamMember::canDecline)
+                .containsExactly(tuple(false, false), tuple(true, true), tuple(true, true));
     }
 
     @Test
@@ -492,7 +588,7 @@ class BriefingViewMapperTest {
         List<Operative> mine = List.of(operative(ALPHA, "Alpha", false), operative(BRAVO, "Bravo", false),
                 operative(DELTA, "Delta", false), operative(ECHO, "Echo", true));
 
-        BriefingDetailView view = mapper.briefingDetail(frame, briefing().build(), "Invented Mission", team, mine,
+        BriefingDetailView view = detail(frame, briefing().build(), "Invented Mission", team, mine,
                 List.of(), Optional.empty(), PLAYER, List.of());
 
         assertThat(view.canEdit()).isFalse();
@@ -509,7 +605,7 @@ class BriefingViewMapperTest {
         List<ParticipantTile> team = List.of(tile(ALPHA, "Alpha", ParticipationStatus.TENTATIVE, false));
         Briefing noCommander = briefing().commander(null).build();
 
-        BriefingDetailView view = mapper.briefingDetail(frame, noCommander, null, team, List.of(), List.of(),
+        BriefingDetailView view = detail(frame, noCommander, null, team, List.of(), List.of(),
                 Optional.empty(), ANONYMOUS, List.of());
 
         assertThat(view.missionName()).isEqualTo(t.text("briefing.mission.unknown"));
@@ -523,7 +619,7 @@ class BriefingViewMapperTest {
         assertThat(view.myOperatives()).isEmpty();
 
         // A commander whose name is unknown, for example of a deactivated profile, shows a dash (ADR-056).
-        BriefingDetailView unnamed = mapper.briefingDetail(frame, briefing().commanderName(null).build(), "M",
+        BriefingDetailView unnamed = detail(frame, briefing().commanderName(null).build(), "M",
                 List.of(), List.of(), List.of(), Optional.empty(), ANONYMOUS, List.of());
         assertThat(unnamed.commander()).isEqualTo(t.text("operative.none"));
         assertThat(unnamed.commanderUrl()).isEqualTo("/ctx/user-profile/" + CMD + "?tab=briefings");
@@ -534,7 +630,7 @@ class BriefingViewMapperTest {
         List<ParticipantTile> team = List.of(tile(ALPHA, "Alpha", ParticipationStatus.TENTATIVE, false));
         Debrief deletedDebrief = Debrief.builder().id(DEBRIEF_ID).briefing(BRIEFING_ID).deleted(START).build();
 
-        BriefingDetailView view = mapper.briefingDetail(frame, briefing().deleted(START).build(), "Invented Mission",
+        BriefingDetailView view = detail(frame, briefing().deleted(START).build(), "Invented Mission",
                 team, List.of(operative(DELTA, "Delta", false)), List.of(), Optional.of(deletedDebrief), ORGA,
                 List.of());
 
@@ -548,7 +644,7 @@ class BriefingViewMapperTest {
                 null, true));
         assertThat(view.canDebrief()).isFalse();
 
-        BriefingDetailView noDebrief = mapper.briefingDetail(frame, briefing().deleted(START).build(), "M", team,
+        BriefingDetailView noDebrief = detail(frame, briefing().deleted(START).build(), "M", team,
                 List.of(), List.of(), Optional.empty(), ORGA, List.of());
         assertThat(noDebrief.canDebrief()).isFalse();
     }

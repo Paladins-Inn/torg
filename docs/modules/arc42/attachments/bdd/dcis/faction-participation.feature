@@ -16,7 +16,7 @@ Feature: Registering operatives for faction activities
     And the user meets the existing report participation rules
     When the user registers the operative for the report
     Then the operative receives a tentative registration for the report
-    And the operative becomes an operator of the report when the commander of the report or a manager confirms it
+    And the operative becomes an operator of the report when the commander of the report, a judge, or an admin confirms it
 
   Scenario Outline: Registering an operative for an activity of another faction
     Given a user is logged in as the handler of an operative
@@ -25,8 +25,8 @@ Feature: Registering operatives for faction activities
     When the user registers the operative for the <activity>
     Then the registration is tentative
     And a special note states that the operative belongs to another faction
-    And the operative cannot participate until the activity's commander approves the registration
-    And no orga, judge, or admin may approve it in place of the commander
+    And the operative cannot participate until the commander of the activity, a judge, or an admin approves the registration with the acknowledgement of the mismatch
+    And no orga may approve it
     And neither the operative's faction nor the activity's faction assignments change
 
     Examples:

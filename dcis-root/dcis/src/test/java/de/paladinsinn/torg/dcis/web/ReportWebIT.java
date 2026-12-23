@@ -291,6 +291,39 @@ class ReportWebIT {
     }
 
     @Test
+    void theHandlerConfirmsTheRegistrationOfTheCommanderOnTheNarrowPage() throws Exception {
+        Operative invited = operative(handler, HOME, "Invited-" + UUID.randomUUID().toString().substring(0, 6));
+        Operative refused = operative(handler, HOME, "Refused-" + UUID.randomUUID().toString().substring(0, 6));
+        String id = handIn("Report-" + UUID.randomUUID().toString().substring(0, 8), "");
+        for (Operative operative : java.util.List.of(invited, refused)) {
+            mvc.perform(post(LIST + "/" + id + "/team").with(login(commander, "COMMANDER")).with(csrf())
+                            .param("operative", operative.getId().toString()))
+                    .andExpect(status().isSeeOther());
+        }
+
+        // The handler may not read the report yet: the narrow page offers the consent of the owner.
+        mvc.perform(get(LIST + "/" + id).with(login(handler, "PLAYER")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("dcis-awaiting-consent")))
+                .andExpect(content().string(containsString("/team/" + invited.getId() + "/confirm")));
+        mvc.perform(post(LIST + "/" + id + "/team/" + refused.getId() + "/decline").with(login(handler, "PLAYER"))
+                        .with(csrf()))
+                .andExpect(status().isSeeOther())
+                .andExpect(redirectedUrl(LIST + "/" + id + "?tab=team"));
+        mvc.perform(post(LIST + "/" + id + "/team/" + invited.getId() + "/confirm").with(login(handler, "PLAYER"))
+                        .with(csrf()))
+                .andExpect(status().isSeeOther())
+                .andExpect(redirectedUrl(LIST + "/" + id + "?tab=team"));
+
+        // Both consents are given: the operative is confirmed, and the handler reads the report now.
+        mvc.perform(get(LIST + "/" + id).queryParam("tab", "team").with(login(handler, "PLAYER")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(invited.getName())))
+                .andExpect(content().string(containsString("Confirmed")))
+                .andExpect(content().string(containsString("Declined")));
+    }
+
+    @Test
     void aStrangerCanNeitherReadNorConfirmNorChangeAReport() throws Exception {
         Operative own = operative(handler, HOME, "Own-" + UUID.randomUUID().toString().substring(0, 6));
         String id = handIn("Report-" + UUID.randomUUID().toString().substring(0, 8), "");

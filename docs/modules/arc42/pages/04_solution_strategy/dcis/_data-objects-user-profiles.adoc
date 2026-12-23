@@ -114,6 +114,8 @@ Deleting deactivates the user profile; restoring activates it again.
 | History |
 | Set<HistoryEntry>
 | History of the user profile: changes, notifications sent, etc.
+Every change of a registration by the user adds a `private` entry, for example
+`Registered operative <id> for briefing <id>`.
 The system adds the first entry, with the text `Created user profile`, when it creates the user profile at the first
 login.
 The field is not mandatory, because the system writes the entry after the user profile itself.

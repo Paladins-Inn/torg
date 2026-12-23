@@ -425,7 +425,9 @@ public class ReportPagesController {
             final HttpServletRequest request,
             final HttpServletResponse response,
             final Model model) {
-        return team(id, faction, true, authentication, request, response, model,
+        // The owner confirms without reading the report: the narrow page offers the consent, and the service checks
+        // who may confirm (ReportVisibility.canConfirm).
+        return team(id, faction, false, authentication, request, response, model,
                 caller -> command.confirm(faction, id, operative, factionMismatchAcknowledged, caller));
     }
 
@@ -448,7 +450,8 @@ public class ReportPagesController {
             final HttpServletRequest request,
             final HttpServletResponse response,
             final Model model) {
-        return team(id, faction, true, authentication, request, response, model,
+        // The owner declines without reading the report, like the confirmation (ReportVisibility.canDecline).
+        return team(id, faction, false, authentication, request, response, model,
                 caller -> command.decline(faction, id, operative, caller));
     }
 
@@ -521,8 +524,9 @@ public class ReportPagesController {
             final Model model,
             final TeamAction action) {
         OperativeCaller caller = callers.from(authentication);
-        // A report the caller may not read looks like a missing one; confirming, declining, and debriefing never run
-        // on it. A handler registers and unregisters an own operative without reading the report (use case).
+        // A report the caller may not read looks like a missing one; debriefing never runs on it. A handler registers,
+        // unregisters, confirms, and declines an own operative without reading the report (use case); the redirect
+        // leads back to the narrow page while the report stays unreadable.
         if (needsRead) {
             require(id, faction, caller);
         }
@@ -553,7 +557,7 @@ public class ReportPagesController {
                 .filter(op -> query.mayRegister(faction, id, op.getId(), caller)).map(Operative::getId)
                 .collect(Collectors.toSet());
         model.addAttribute("view", reports.registration(views.frame(request, caller, found.faction()), found, own,
-                registerable, errors));
+                registerable, query.awaitingOwnerConsent(id, faction, caller), errors));
         return VIEW_REGISTRATION;
     }
 

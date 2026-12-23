@@ -68,6 +68,10 @@ databaseChangeLog:
       file: 2026-12-23-001-expand.yaml
       relativeToChangelogFile: true
   - include:
+      # Consents of the owner and of the commander to the registrations of briefings and reports.
+      file: 2026-12-23-002-expand.yaml
+      relativeToChangelogFile: true
+  - include:
       # Version tag of dcis-data-schema (ADR-047): always the last changeset of the schema master.
       file: dcis-data-version.yaml
       relativeToChangelogFile: true

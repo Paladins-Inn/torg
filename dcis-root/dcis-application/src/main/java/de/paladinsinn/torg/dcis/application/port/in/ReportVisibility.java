@@ -6,6 +6,8 @@
 package de.paladinsinn.torg.dcis.application.port.in;
 
 import de.paladinsinn.torg.dcis.domain.model.Operative;
+import de.paladinsinn.torg.dcis.domain.model.OperativeReportDebrief;
+import de.paladinsinn.torg.dcis.domain.model.ParticipationStatus;
 import de.paladinsinn.torg.dcis.domain.model.Report;
 
 /**
@@ -19,8 +21,9 @@ import de.paladinsinn.torg.dcis.domain.model.Report;
  *     confirmed registration see it, together with its commander.</li>
  *     <li>A signed-in handler registers and unregisters their own operatives without reading the report: the
  *     commander hands the id of the report to the handlers (faction-participation). A tentative or declined
- *     registration grants no reading. Only the managers and the commander confirm or decline a registration; the
- *     registration of an operative of another faction only the commander confirms.</li>
+ *     registration grants no reading. The owner of the operative and the commander each consent to a registration,
+ *     as for briefings ({@link BriefingVisibility}); {@code JUDGE} and {@code ADMIN} confirm and decline every
+ *     registration, and {@code ORGA} never does.</li>
  * </ul>
  *
  * @author klenkes74
@@ -61,12 +64,44 @@ public final class ReportVisibility {
     }
 
     /**
-     * @param report       the report.
-     * @param crossFaction {@code true} if the operative belongs to another faction than the report.
-     * @param caller       the caller.
+     * The rule of {@link BriefingVisibility#canConfirm}: confirming gives the consent of the side of the caller.
+     *
+     * @param report        the report.
+     * @param member        the registration.
+     * @param ownsOperative {@code true} if the caller owns the operative.
+     * @param caller        the caller.
      * @return {@code true} if the caller may confirm the registration.
      */
-    public static boolean canConfirm(final Report report, final boolean crossFaction, final OperativeCaller caller) {
-        return crossFaction ? report.isCommandedBy(caller.profileId()) : canEdit(report, caller);
+    public static boolean canConfirm(final Report report, final OperativeReportDebrief member,
+                                     final boolean ownsOperative, final OperativeCaller caller) {
+        return BriefingVisibility.mayConfirm(report.isCommandedBy(caller.profileId()), ownsOperative,
+                member.isOwnerConsent(), member.isCommanderConsent(),
+                member.getStatus() == ParticipationStatus.DECLINED, caller);
+    }
+
+    /**
+     * The rule of {@link BriefingVisibility#canLiftDecline}: the commander, {@code JUDGE}, and {@code ADMIN}.
+     *
+     * @param report the report.
+     * @param caller the caller.
+     * @return {@code true} if the caller may lift a decline of a registration for the report.
+     */
+    public static boolean canLiftDecline(final Report report, final OperativeCaller caller) {
+        return BriefingVisibility.confirmsAlways(caller) || report.isCommandedBy(caller.profileId());
+    }
+
+    /**
+     * The rule of {@link BriefingVisibility#canDecline}.
+     *
+     * @param report        the report.
+     * @param member        the registration.
+     * @param ownsOperative {@code true} if the caller owns the operative.
+     * @param caller        the caller.
+     * @return {@code true} if the caller may decline the registration.
+     */
+    public static boolean canDecline(final Report report, final OperativeReportDebrief member,
+                                     final boolean ownsOperative, final OperativeCaller caller) {
+        return BriefingVisibility.mayDecline(report.isCommandedBy(caller.profileId()), ownsOperative,
+                member.isOwnerConsent(), caller);
     }
 }

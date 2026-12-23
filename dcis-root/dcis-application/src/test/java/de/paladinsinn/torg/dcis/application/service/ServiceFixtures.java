@@ -84,7 +84,20 @@ final class ServiceFixtures {
             Map.entry("history.default.declined", "Declined operative {1}"),
             Map.entry("history.default.unregistered", "Unregistered operative {1}"),
             Map.entry("history.default.added", "Added operative {1}"),
-            Map.entry("history.default.debriefed", "Debriefed operative {1}"));
+            Map.entry("history.default.debriefed", "Debriefed operative {1}"),
+            Map.entry("history.default.approved", "Approved operative {1}"),
+            Map.entry("history.operative.registered", "Registered for {0} {1}"),
+            Map.entry("history.operative.approved", "Approved the registration for {0} {1}"),
+            Map.entry("history.operative.confirmed", "Confirmed the registration for {0} {1}"),
+            Map.entry("history.operative.declined", "Declined the registration for {0} {1}"),
+            Map.entry("history.operative.unregistered", "Unregistered from {0} {1}"),
+            Map.entry("history.operative.added", "Added to {0} {1}"),
+            Map.entry("history.profile.registered", "Registered operative {1} for {0} {2}"),
+            Map.entry("history.profile.approved", "Approved the registration of operative {1} for {0} {2}"),
+            Map.entry("history.profile.confirmed", "Confirmed the registration of operative {1} for {0} {2}"),
+            Map.entry("history.profile.declined", "Declined the registration of operative {1} for {0} {2}"),
+            Map.entry("history.profile.unregistered", "Unregistered operative {1} from {0} {2}"),
+            Map.entry("history.profile.added", "Added operative {1} to {0} {2}"));
 
     static final HistoryTextPort TEXTS = (key, arguments) -> MessageFormat.format(BUNDLE.get(key), arguments);
 

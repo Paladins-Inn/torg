@@ -12,12 +12,15 @@ import de.paladinsinn.torg.dcis.application.port.in.ParticipantTile;
 import de.paladinsinn.torg.dcis.application.port.in.ReportFilter;
 import de.paladinsinn.torg.dcis.domain.model.NoteToOperatives;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
+import de.paladinsinn.torg.dcis.domain.model.OperativeReportDebrief;
 import de.paladinsinn.torg.dcis.domain.model.ParticipationStatus;
 import de.paladinsinn.torg.dcis.domain.model.Report;
 import de.paladinsinn.torg.dcis.domain.model.ReportSuccess;
 import de.paladinsinn.torg.dcis.web.model.Frame;
 import de.paladinsinn.torg.dcis.web.model.Option;
 import de.paladinsinn.torg.dcis.web.model.ReportFormInput;
+import de.paladinsinn.torg.dcis.web.model.ReportRegistrationView;
+import de.paladinsinn.torg.dcis.web.model.TeamMemberView;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.i18n.LocaleContextHolder;
@@ -29,6 +32,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static de.paladinsinn.torg.dcis.web.ReportsWebFixtures.COMMANDER;
+import static org.assertj.core.groups.Tuple.tuple;
 import static de.paladinsinn.torg.dcis.web.ReportsWebFixtures.COMMANDER_ID;
 import static de.paladinsinn.torg.dcis.web.ReportsWebFixtures.ORGA_ID;
 import static de.paladinsinn.torg.dcis.web.ReportsWebFixtures.FOREIGN_ID;
@@ -305,7 +309,7 @@ class ReportViewMapperTest {
                 null);
 
         var view = mapper.registration(frame, found, List.of(operative(OWN_ID, "Own", false),
-                operative(FOREIGN_ID, "Taken", false)), java.util.Set.of(OWN_ID), List.of("Oops"));
+                operative(FOREIGN_ID, "Taken", false)), java.util.Set.of(OWN_ID), java.util.Set.of(), List.of("Oops"));
 
         assertThat(view.registerable()).extracting(Option::label).containsExactly("Own");
         assertThat(view.other()).extracting(Option::label).containsExactly("Taken");
@@ -314,6 +318,23 @@ class ReportViewMapperTest {
         assertThat(view.faction()).isEqualTo("Delphi Council");
         assertThat(view.commander()).isNull();
         assertThat(view.commanderUrl()).isNull();
+        assertThat(view.awaiting()).isEmpty();
+    }
+
+    @Test
+    void theRegistrationPageOffersTheConsentForTheRegistrationsThatWaitForTheOwner() {
+        var found = new de.paladinsinn.torg.dcis.application.port.in.RegistrationView(
+                de.paladinsinn.torg.dcis.application.port.in.ActivityType.REPORT, REPORT_ID, "Raid", HOME, NOW, null,
+                null);
+        Operative home = operative(OWN_ID, "Own", false);
+        Operative other = operative(FOREIGN_ID, "Foreign", false).toBuilder().faction(OTHER).build();
+
+        var view = mapper.registration(frame, found, List.of(home, other), java.util.Set.of(),
+                java.util.Set.of(OWN_ID, FOREIGN_ID), List.of());
+
+        assertThat(view.awaiting()).extracting(ReportRegistrationView.Awaiting::value,
+                        ReportRegistrationView.Awaiting::label, ReportRegistrationView.Awaiting::needsAcknowledgement)
+                .containsExactly(tuple(OWN_ID.toString(), "Own", false), tuple(FOREIGN_ID.toString(), "Foreign", true));
     }
 
     @Test
@@ -325,8 +346,8 @@ class ReportViewMapperTest {
                 de.paladinsinn.torg.dcis.application.port.in.ActivityType.REPORT, REPORT_ID, "Raid", HOME, NOW, null,
                 new ProfileName(COMMANDER_ID, null));
 
-        var view = mapper.registration(frame, named, List.of(), java.util.Set.of(), List.of());
-        var dash = mapper.registration(frame, unnamed, List.of(), java.util.Set.of(), List.of());
+        var view = mapper.registration(frame, named, List.of(), java.util.Set.of(), java.util.Set.of(), List.of());
+        var dash = mapper.registration(frame, unnamed, List.of(), java.util.Set.of(), java.util.Set.of(), List.of());
 
         assertThat(view.commander()).isEqualTo("Test Commander");
         assertThat(view.commanderUrl()).isEqualTo("/ctx/user-profile/" + COMMANDER_ID + "?tab=briefings");
@@ -357,6 +378,47 @@ class ReportViewMapperTest {
         assertThat(view.paging().nextUrl()).isEqualTo("/ctx/reports?page=3");
         assertThat(notes.list(frame, de.paladinsinn.torg.dcis.application.port.in.NoteToOperativesFilter.all(), ORGA,
                 new Page<>(List.of(), 1, 12, 30)).paging().previousUrl()).isEqualTo("/ctx/notes-to-operatives?page=1");
+    }
+
+    @Test
+    void anOrgaRemovesNoDeclinedReportRegistrationButTheCommanderDoes() {
+        Report report = report(member(OWN_ID, ParticipationStatus.DECLINED),
+                member(FOREIGN_ID, ParticipationStatus.TENTATIVE));
+        List<ParticipantTile> tiles = List.of(tile(OWN_ID, ParticipationStatus.DECLINED, false),
+                tile(FOREIGN_ID, ParticipationStatus.TENTATIVE, false));
+
+        var byOrga = mapper.detail(frame, report, tiles, Optional.empty(), List.of(), ORGA, "team", List.of()).team();
+        var byCommander = mapper.detail(frame, report, tiles, Optional.empty(), List.of(), COMMANDER, "team",
+                List.of()).team();
+
+        assertThat(byOrga).extracting(TeamMemberView::canUnregister).containsExactly(false, true);
+        assertThat(byCommander).extracting(TeamMemberView::canUnregister).containsExactly(true, true);
+    }
+
+    @Test
+    void theOtherSideOfAReportRegistrationSeesTheConfirmation() {
+        Report byCommander = report(OperativeReportDebrief.registered(OWN_ID, false, true));
+        Report byOwner = report(OperativeReportDebrief.registered(OWN_ID, true, false));
+        List<ParticipantTile> tiles = List.of(tile(OWN_ID, ParticipationStatus.TENTATIVE, false));
+        List<Operative> mine = List.of(operative(OWN_ID, "Own", false));
+
+        var ownerOfCommanderRegistration = mapper.detail(frame, byCommander, tiles, Optional.empty(), mine, HANDLER,
+                "details", List.of()).team().get(0);
+        var commanderOfOwnRegistration = mapper.detail(frame, byCommander, tiles, Optional.empty(), List.of(),
+                COMMANDER, "team", List.of()).team().get(0);
+        var ownerOfOwnRegistration = mapper.detail(frame, byOwner, tiles, Optional.empty(), mine, HANDLER,
+                "details", List.of()).team().get(0);
+        var orga = mapper.detail(frame, byOwner, tiles, Optional.empty(), List.of(), ORGA, "team", List.of())
+                .team().get(0);
+
+        assertThat(ownerOfCommanderRegistration.canConfirm()).isTrue();
+        assertThat(ownerOfCommanderRegistration.canDecline()).isTrue();
+        assertThat(commanderOfOwnRegistration.canConfirm()).isFalse();
+        assertThat(commanderOfOwnRegistration.canDecline()).isTrue();
+        assertThat(ownerOfOwnRegistration.canConfirm()).isFalse();
+        assertThat(ownerOfOwnRegistration.canDecline()).isFalse();
+        assertThat(orga.canConfirm()).isFalse();
+        assertThat(orga.canDecline()).isFalse();
     }
 
     @Test

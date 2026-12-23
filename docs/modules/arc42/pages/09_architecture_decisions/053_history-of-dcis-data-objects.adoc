@@ -64,9 +64,15 @@ audit log; registrations for briefings and reports replace it ({adr-033}).
   in one place, the history service of `dcis-application`.
   * Restoring a deleted object writes `Restored <type>`.
   * A change of the team of a briefing or a report writes an entry of the briefing or report: `Registered operative
-    <id>`, `Confirmed operative <id>`, `Declined operative <id>`, `Unregistered operative <id>`, or `Debriefed
-    operative <id>`. The entry names the operative by its id, because the pseudonymization of the operative rewrites
-    only the history of the operative itself ({adr-041}).
+    <id>`, `Approved operative <id>`, `Confirmed operative <id>`, `Declined operative <id>`, `Unregistered operative
+    <id>`, `Added operative <id>`, or `Debriefed operative <id>`. The entry names the operative by its id, because the
+    pseudonymization of the operative rewrites only the history of the operative itself ({adr-041}).
+  * Every registration, consent, confirmation, decline, removal, and addition of a registration also writes one or two
+    `private` entries: one in the history of the operative, for example `Registered for briefing <id>`, and, if the
+    acting user has a user profile, one in the history of that profile, for example `Registered operative <id> for
+    briefing <id>`. The entries name the objects by their ids and the acting user profile as their creator. The
+    history of an operative therefore shows the profile that acted on a registration to the owner of the operative,
+    also when the briefing or report hides its commander elsewhere.
 . **Pseudonymization changes entries once.** History entries are immutable, with one exception. When a data object is
   pseudonymized ({adr-041}), the same transaction changes every entry of that object whose creator is the profile of
   the former owner: it removes the `creator`, sets the `data` to `Removed by pseudonymization`, and sets `modified` to
@@ -142,6 +148,10 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-23
+| Every change of a registration also writes one or two `private` entries: in the history of the operative and, if the
+acting user has a user profile, in the history of that profile. The history of an operative shows the profile that
+acted, also when the briefing or report hides its commander elsewhere.
 | 2026-12-22
 | The creator is a user profile with a foreign key, and pseudonymization removes the creator of the entries of the
 former owner instead of writing `torganized-play` ({adr-056}).

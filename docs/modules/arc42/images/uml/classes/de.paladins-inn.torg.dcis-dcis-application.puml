@@ -87,7 +87,7 @@ class BlacklistEntry {
 
 
 interface BriefingCommand {
-	{method}  {abstract} +add ( requestedFaction : String , briefing : UUID , operative : UUID , caller : OperativeCaller ) : Briefing
+	{method}  {abstract} +add ( requestedFaction : String , briefing : UUID , operative : UUID , factionMismatchAcknowledged : boolean , caller : OperativeCaller ) : Briefing
 	{method}  {abstract} +confirm ( requestedFaction : String , briefing : UUID , operative : UUID , factionMismatchAcknowledged : boolean , caller : OperativeCaller ) : Briefing
 	{method}  {abstract} +create ( briefing : Briefing , historyEntry : String , caller : OperativeCaller ) : Briefing
 	{method}  {abstract} +decline ( requestedFaction : String , briefing : UUID , operative : UUID , caller : OperativeCaller ) : Briefing
@@ -140,6 +140,7 @@ interface BriefingPersistencePort {
 
 interface BriefingQuery {
 	{method}  {abstract} +addableOperatives ( briefing : UUID , requestedFaction : String , caller : OperativeCaller ) : List
+	{method}  {abstract} +addableOperativesOfOtherFactions ( briefing : UUID , requestedFaction : String , caller : OperativeCaller ) : List
 	{method}  {abstract} +briefingsOfOperative ( operative : UUID , requestedFaction : String , includeDeleted : boolean , request : PageRequest , caller : OperativeCaller ) : Page
 	{method}  {abstract} +commandersOfMission ( mission : UUID , faction : String , caller : OperativeCaller ) : List
 	{method}  {abstract} +findByIdForRequest ( id : UUID , requestedFaction : String , includeDeleted : boolean , caller : OperativeCaller ) : Optional
@@ -156,12 +157,15 @@ class BriefingService {
 	{field} -clock : Clock
 	{field} {static} -log : Logger
 	{field} -policy : BriefingPolicy
-	{method} +add ( requestedFaction : String , briefing : UUID , operative : UUID , caller : OperativeCaller ) : Briefing
+	{method} +add ( requestedFaction : String , briefing : UUID , operative : UUID , factionMismatchAcknowledged : boolean , caller : OperativeCaller ) : Briefing
+	{method} -addableOf ( target : Briefing , faction : String ) : List
 	{method} +addableOperatives ( briefing : UUID , requestedFaction : String , caller : OperativeCaller ) : List
+	{method} +addableOperativesOfOtherFactions ( briefing : UUID , requestedFaction : String , caller : OperativeCaller ) : List
+	{method} -addableTarget ( briefing : UUID , requestedFaction : String , caller : OperativeCaller ) : Optional
 	{method}  {static} -authorizeEdit ( briefing : Briefing , caller : OperativeCaller ) : void
 	{method} -briefingsOfMission ( mission : UUID , faction : String , caller : OperativeCaller ) : List
 	{method} +briefingsOfOperative ( operative : UUID , requestedFaction : String , includeDeleted : boolean , request : PageRequest , caller : OperativeCaller ) : Page
-	{method} -change ( stored : Briefing , participant : OperativeParticipant , action : HistoryAction , caller : OperativeCaller ) : Briefing
+	{method} -change ( stored : Briefing , participant : OperativeParticipant , registrant : Operative , action : HistoryAction , caller : OperativeCaller ) : Briefing
 	{method}  {static} -commanderOf ( briefing : Briefing ) : ProfileName
 	{method} +commandersOfMission ( mission : UUID , faction : String , caller : OperativeCaller ) : List
 	{method} +confirm ( requestedFaction : String , briefing : UUID , operative : UUID , factionMismatchAcknowledged : boolean , caller : OperativeCaller ) : Briefing
@@ -224,13 +228,19 @@ class BriefingTeaser {
 
 class BriefingVisibility {
 	{field} {static} +COMMANDER_ROLE : String
-	{method}  {static} +canConfirm ( briefing : Briefing , crossFaction : boolean , caller : OperativeCaller ) : boolean
+	{field} {static} +CONFIRMING_ROLES : Set
+	{method}  {static} +canConfirm ( briefing : Briefing , participant : OperativeParticipant , ownsOperative : boolean , caller : OperativeCaller ) : boolean
 	{method}  {static} +canCreate ( caller : OperativeCaller ) : boolean
+	{method}  {static} +canDecline ( briefing : Briefing , participant : OperativeParticipant , ownsOperative : boolean , caller : OperativeCaller ) : boolean
 	{method}  {static} +canEdit ( briefing : Briefing , caller : OperativeCaller ) : boolean
+	{method}  {static} +canLiftDecline ( briefing : Briefing , caller : OperativeCaller ) : boolean
 	{method}  {static} +canRead ( briefing : Briefing , mission : Mission , handlesParticipant : boolean , caller : OperativeCaller ) : boolean
 	{method}  {static} +canReadDebrief ( briefing : Briefing , handlesOperator : boolean , caller : OperativeCaller ) : boolean
 	{method}  {static} +canRegister ( briefing : Briefing , operative : Operative , caller : OperativeCaller ) : boolean
 	{method}  {static} +canSeeCommander ( briefing : Briefing , handlesParticipant : boolean , caller : OperativeCaller ) : boolean
+	{method}  {static} +confirmsAlways ( caller : OperativeCaller ) : boolean
+	{method}  {static} ~mayConfirm ( commands : boolean , ownsOperative : boolean , ownerConsent : boolean , commanderConsent : boolean , declined : boolean , caller : OperativeCaller ) : boolean
+	{method}  {static} ~mayDecline ( commands : boolean , ownsOperative : boolean , ownerConsent : boolean , caller : OperativeCaller ) : boolean
 }
 
 
@@ -413,6 +423,7 @@ class FactionSlugTakenException {
 
 enum HistoryAction {
 	{field} +ADDED
+	{field} +APPROVED
 	{field} +CONFIRMED
 	{field} +CREATED
 	{field} +DEBRIEFED
@@ -496,6 +507,7 @@ class HistoryService {
 	{method} +participationEntryFor ( owner : HistoryOwner , action : HistoryAction , operative : UUID , caller : OperativeCaller ) : HistoryEntry
 	{method} +pseudonymizationOf ( owner : HistoryOwner , caller : OperativeCaller ) : Pseudonymization
 	{method}  {static} -readsAll ( caller : OperativeCaller ) : boolean
+	{method} +recordRegistration ( activity : HistoryOwner , action : HistoryAction , operative : Operative , caller : OperativeCaller ) : List
 	{method} +violationsOf ( field : String , text : String ) : List
 }
 
@@ -1118,6 +1130,7 @@ interface ReportPersistencePort {
 
 
 interface ReportQuery {
+	{method}  {abstract} +awaitingOwnerConsent ( report : UUID , requestedFaction : String , caller : OperativeCaller ) : Set
 	{method}  {abstract} +findByIdForRequest ( id : UUID , requestedFaction : String , includeDeleted : boolean , caller : OperativeCaller ) : Optional
 	{method}  {abstract} +findForRegistration ( report : UUID , requestedFaction : String , caller : OperativeCaller ) : Optional
 	{method}  {abstract} +mayRegister ( requestedFaction : String , report : UUID , operative : UUID , caller : OperativeCaller ) : boolean
@@ -1135,7 +1148,8 @@ class ReportService {
 	{field} {static} -log : Logger
 	{field} -policy : ReportPolicy
 	{method}  {static} -authorizeEdit ( report : Report , caller : OperativeCaller ) : void
-	{method} -change ( stored : Report , member : OperativeReportDebrief , action : HistoryAction , caller : OperativeCaller ) : Report
+	{method} +awaitingOwnerConsent ( report : UUID , requestedFaction : String , caller : OperativeCaller ) : Set
+	{method} -change ( stored : Report , member : OperativeReportDebrief , registrant : Operative , action : HistoryAction , caller : OperativeCaller ) : Report
 	{method} +confirm ( requestedFaction : String , report : UUID , operative : UUID , factionMismatchAcknowledged : boolean , caller : OperativeCaller ) : Report
 	{method} +create ( report : Report , historyEntry : String , caller : OperativeCaller ) : Report
 	{method} +debrief ( requestedFaction : String , report : UUID , operative : UUID , description : String , success : ReportSuccess , caller : OperativeCaller ) : Report
@@ -1159,6 +1173,7 @@ class ReportService {
 	{method} -requireActive ( requestedFaction : String , id : UUID ) : Report
 	{method}  {static} -requireMember ( report : Report , operative : UUID ) : OperativeReportDebrief
 	{method} -requireOperative ( operative : UUID ) : Operative
+	{method} -requirePartyOrReader ( requestedFaction : String , report : UUID , operative : UUID , caller : OperativeCaller ) : Report
 	{method} +restore ( requestedFaction : String , id : UUID , caller : OperativeCaller ) : Report
 	{method} +search ( faction : String , filter : ReportFilter , request : PageRequest , caller : OperativeCaller ) : Page
 	{method} -stored ( requestedFaction : String , id : UUID ) : Optional
@@ -1170,8 +1185,10 @@ class ReportService {
 
 
 class ReportVisibility {
-	{method}  {static} +canConfirm ( report : Report , crossFaction : boolean , caller : OperativeCaller ) : boolean
+	{method}  {static} +canConfirm ( report : Report , member : OperativeReportDebrief , ownsOperative : boolean , caller : OperativeCaller ) : boolean
+	{method}  {static} +canDecline ( report : Report , member : OperativeReportDebrief , ownsOperative : boolean , caller : OperativeCaller ) : boolean
 	{method}  {static} +canEdit ( report : Report , caller : OperativeCaller ) : boolean
+	{method}  {static} +canLiftDecline ( report : Report , caller : OperativeCaller ) : boolean
 	{method}  {static} +canRead ( report : Report , handlesOperator : boolean , caller : OperativeCaller ) : boolean
 	{method}  {static} +canRegister ( report : Report , operative : Operative , caller : OperativeCaller ) : boolean
 }

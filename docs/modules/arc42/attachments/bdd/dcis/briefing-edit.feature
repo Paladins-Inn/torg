@@ -38,57 +38,106 @@ Feature: Editing a briefing
     And the operative has no registration for the briefing
     And the briefing has an open place
     When the user registers that operative for the briefing
-    Then the operative is tentatively registered for the briefing
+    Then the operative is tentatively registered for the briefing with the consent of its handler
+    And the registration waits for the consent of the commander
     And the user sees the commander of the briefing
 
   Scenario: Register an operative for a briefing as commander of the briefing
     Given a user is logged in
-    And the user is the commander of the briefing or is an orga, judge, or admin
+    And the user is the commander of the briefing
+    And the operative is not retired, belongs to the faction of the briefing, and has no registration for the briefing
+    And the briefing has an open place
+    When the user registers the operative for the briefing
+    Then the operative is tentatively registered for the briefing with the consent of the commander
+    And the registration waits for the consent of the handler of the operative
+
+  Scenario: Register the own operative for a briefing as commander of the briefing
+    Given a user is logged in
+    And the user is the commander of the briefing and the handler of the operative
+    And the operative is not retired, belongs to the faction of the briefing, and has no registration for the briefing
+    And the briefing has an open place
+    When the user registers the operative for the briefing
+    Then the operative is a confirmed participant of the briefing, because both consents are given
+
+  Scenario: Register an operative for a briefing as an orga, judge, or admin
+    Given a user is logged in
+    And the user is an orga, judge, or admin who neither commands the briefing nor handles the operative
     And the operative is not retired and has no registration for the briefing
     And the briefing has an open place
     When the user registers the operative for the briefing
-    Then the operative is tentatively registered for the briefing
+    Then the operative is tentatively registered for the briefing without consent
+    And the registration waits for the consents of the commander and of the handler, or for a judge or an admin
 
-  @planned
   Scenario: Approve registration as handler of an operative
     Given a user is logged in
     And the user is the handler of an operative that is tentatively registered for a briefing
     And the commander of the briefing registered the operative for the briefing
     And the operative and briefing belong to the same faction
-    And all session participants have active user profiles
-    And no participant's user profile blacklist contains another session participant
-    And no pair of session participants appears in the arbitration-blocklist
-    And the handler is not blocked from the briefing
+    And the briefing has an open place
     When the user approves the registration
-    Then the operative is registered for the briefing
-    And the commander of the mission is notified of that approval
+    Then the operative is a confirmed participant of the briefing
+    And the histories of the operative and of the user profile of the user record the confirmation
 
   Scenario: Approve registration as commander of the briefing
     Given a user is logged in
-    And the user is the commander of the briefing or is an orga, judge, or admin
-    And an operative is tentatively registered for the briefing
+    And the user is the commander of the briefing
+    And the handler of an operative registered the operative tentatively for the briefing
     And the operative and briefing belong to the same faction
     And the briefing has an open place
     When the user confirms the registration
     Then the operative is a confirmed participant of the briefing
 
-  @planned
+  Scenario: Approve a registration of a third party
+    Given a user is logged in
+    And an orga, judge, or admin who neither commands the briefing nor handles the operative registered the operative
+    When the handler of the operative or the commander of the briefing approves the registration
+    Then the registration stays tentative with the consent of that side
+    And the history of the briefing reads "Approved operative" with the operative
+    When the other side approves the registration too
+    Then the operative is a confirmed participant of the briefing
+
+  Scenario Outline: Approving the own registration
+    Given a user is logged in as the <registrant>
+    And the user registered an operative tentatively for the briefing
+    And the user is not a judge or an admin
+    When the user attempts to approve the registration
+    Then access is denied and the registration stays tentative
+
+    Examples:
+      | registrant                        |
+      | handler of the operative          |
+      | commander of the briefing         |
+
+  Scenario Outline: Approving a registration as an orga, judge, or admin
+    Given a user is logged in as an <role> who neither commands the briefing nor handles the operative
+    And an operative is tentatively registered for the briefing
+    And the briefing has an open place
+    When the user confirms the registration
+    Then the registration has the state <state>
+
+    Examples:
+      | role  | state     |
+      | judge | confirmed |
+      | admin | confirmed |
+      | orga  | tentative |
+
   Scenario: Deny registration as handler of an operative
     Given a user is logged in
     And the user is the handler of an operative that is tentatively registered for a briefing
-    And the commander of the briefing registered the operative for the briefing
+    And the registration waits for the consent of the handler
     When the user denies the registration
-    Then the operative is not registered for the briefing
-    And the commander of the mission is notified of that denial
+    Then the registration has the status declined without consents
+    And only the commander of the briefing, a judge, or an admin can lift the decline
 
   Scenario: Deny registration as commander of the briefing
     Given a user is logged in
-    And the user is the commander of the briefing or is an orga, judge, or admin
+    And the user is the commander of the briefing or is a judge or an admin
     And an operative is registered for the briefing
     When the user declines the registration
-    Then the registration has the status declined
-    And the handler can neither register the operative again nor remove the declined registration
-    And only the commander or an orga, judge, or admin can register the operative again
+    Then the registration has the status declined without consents
+    And the handler can neither register the operative again, nor remove or approve the declined registration
+    And only the commander, a judge, or an admin can register the operative again or lift the decline
+    And an orga can not decline a registration
 
   Scenario: Remove registration of an operative as commander of the briefing
     Given a user is logged in
@@ -204,13 +253,14 @@ Feature: Editing a briefing
     When the user acknowledges the note that names both factions
     And the user confirms the registration
     Then the registration has the state <state>
-    And only the commander of the briefing can confirm an operative of another faction
+    And an orga never confirms a registration
 
     Examples:
-      | reviewer                                                | state     |
-      | handler                                                 | tentative |
-      | orga, judge, or admin who does not command the briefing | tentative |
-      | commander                                               | confirmed |
+      | reviewer                                                     | state     |
+      | handler who registered the operative                         | tentative |
+      | orga who does not command the briefing                       | tentative |
+      | judge or admin who does not command the briefing             | confirmed |
+      | commander, with a registration of the handler of the operative | confirmed |
 
   Scenario Outline: Editing a briefing with an invalid faction selection
     Given a user is logged in as the commander of the briefing
@@ -260,8 +310,8 @@ Feature: Editing a briefing
     And an operative of faction alpha is a confirmed participant of the briefing
     When the user changes the faction of the briefing to bravo, another faction of the mission
     Then the changes are saved
-    And the registration of that operative is tentative again
-    And only the commander of the briefing can confirm it again
+    And the registration of that operative is tentative again without the consent of the commander
+    And the commander of the briefing, a judge, or an admin confirms it again, with the acknowledgement of the mismatch
 
   @planned
   Scenario: Notifying the commander and the handler of registration changes

@@ -37,7 +37,9 @@ class BriefingEntityMapperImpl {
 
 
 class BriefingParticipant {
+	{field} +commanderConsent : boolean
 	{field} +operative : UUID
+	{field} +ownerConsent : boolean
 	{field} +status : ParticipationStatus
 	{method} #canEqual ( other : Object ) : boolean
 	{method} +equals ( o : Object ) : boolean
@@ -537,8 +539,10 @@ class ReportEntityMapperImpl {
 
 
 class ReportParticipant {
+	{field} +commanderConsent : boolean
 	{field} +description : String
 	{field} +operative : UUID
+	{field} +ownerConsent : boolean
 	{field} +status : ParticipationStatus
 	{field} +success : ReportSuccess
 	{method} #canEqual ( other : Object ) : boolean

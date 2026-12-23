@@ -1,0 +1,50 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Consents of a registration of an operative for a briefing or a report: the owner (handler) of the operative and the
+# commander each consent; a registration is confirmed when both consented, or when a judge or an admin confirms it.
+# Expand step only: two columns with defaults. An existing row and the insert of an older application count as
+# registered by the owner: owner consent given, commander consent missing (ADR-004, ADR-011). The status stays the
+# source of a confirmation, so confirmed rows stay confirmed.
+# Applied changesets are immutable: never edit this file, add a new changeset instead (ADR-047).
+databaseChangeLog:
+  - changeSet:
+      id: 2026-12-23-002-expand
+      author: paladins-inn
+      # Version label (ADR-047): the version of the data module that ships the changeset.
+      labels: dcis-data-schema-2.1.1
+      comment: Adds the consents of the owner and of the commander to the registrations of briefings and reports.
+      changes:
+        - addColumn:
+            tableName: dcis_briefing_participant
+            columns:
+              - column:
+                  name: owner_consent
+                  type: boolean
+                  defaultValueBoolean: true
+                  remarks: "Whether the owner (handler) of the operative consented to the registration."
+                  constraints:
+                    nullable: false
+              - column:
+                  name: commander_consent
+                  type: boolean
+                  defaultValueBoolean: false
+                  remarks: "Whether the commander of the briefing consented to the registration."
+                  constraints:
+                    nullable: false
+        - addColumn:
+            tableName: dcis_report_participant
+            columns:
+              - column:
+                  name: owner_consent
+                  type: boolean
+                  defaultValueBoolean: true
+                  remarks: "Whether the owner (handler) of the operative consented to the registration."
+                  constraints:
+                    nullable: false
+              - column:
+                  name: commander_consent
+                  type: boolean
+                  defaultValueBoolean: false
+                  remarks: "Whether the commander of the report consented to the registration."
+                  constraints:
+                    nullable: false

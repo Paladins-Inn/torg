@@ -51,6 +51,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -211,10 +212,32 @@ public class ReportService implements ReportQuery, ReportCommand {
         if (found.isEmpty() || registrant.isEmpty() || registrant.get().isRetired()) {
             return false;
         }
-        boolean editor = ReportVisibility.canEdit(found.get(), caller);
         Optional<OperativeReportDebrief> existing = found.get().member(operative);
         return ReportVisibility.canRegister(found.get(), registrant.get(), caller)
-                && (existing.isEmpty() || (editor && existing.get().getStatus() == ParticipationStatus.DECLINED));
+                && (existing.isEmpty() || (ReportVisibility.canLiftDecline(found.get(), caller)
+                        && existing.get().getStatus() == ParticipationStatus.DECLINED));
+    }
+
+    @Override
+    public Set<UUID> awaitingOwnerConsent(
+            final UUID report, final String requestedFaction, final OperativeCaller caller) {
+        Optional<Report> found = stored(requestedFaction, report).filter(stored -> !stored.isDeleted());
+        if (found.isEmpty() || caller.isAnonymous()) {
+            return Set.of();
+        }
+        List<UUID> waiting = found.get().getTeam().stream()
+                .filter(member -> member.getStatus() == ParticipationStatus.TENTATIVE && !member.isOwnerConsent())
+                .map(OperativeReportDebrief::getOperative)
+                .toList();
+        if (waiting.isEmpty()) {
+            return Set.of();
+        }
+        Set<UUID> result = operatives.findByIds(waiting).stream()
+                .filter(operative -> caller.owns(operative.getOwner()))
+                .map(Operative::getId)
+                .collect(Collectors.toSet());
+        log.debug("Listed the registrations that wait for the owner. report={}, count={}", report, result.size());
+        return result;
     }
 
     /** {@code true} if the caller owns an operative that is not retired. */
@@ -314,7 +337,6 @@ public class ReportService implements ReportQuery, ReportCommand {
                 report, operative, caller.logId());
         Report stored = requireActive(requestedFaction, report);
         Operative registrant = requireOperative(operative);
-        boolean editor = ReportVisibility.canEdit(stored, caller);
         if (!ReportVisibility.canRegister(stored, registrant, caller)) {
             log.info("Registration denied: not the handler of the operative. caller={}, operative={}",
                     caller.logId(), operative);
@@ -329,12 +351,18 @@ public class ReportService implements ReportQuery, ReportCommand {
             log.debug("Operative is registered already. report={}, operative={}", report, operative);
             return forCaller(stored, operative, caller);
         }
-        if (existing.isPresent() && !editor) {
+        if (existing.isPresent() && !ReportVisibility.canLiftDecline(stored, caller)) {
+            // Only the commander, JUDGE, or ADMIN lift a decline; an orga does not.
             throw invalid(stored, Violation.of("operative", Violation.REGISTRATION_BLOCKED));
         }
 
-        return forCaller(change(stored, OperativeReportDebrief.tentative(operative), HistoryAction.REGISTERED, caller),
-                operative, caller);
+        // Whoever registers gives the consent of the own side. Across factions the commander consents only with the
+        // acknowledgement of the mismatch, which only the confirmation asks for.
+        boolean crossFaction = !registrant.getFaction().equals(stored.getFaction());
+        OperativeReportDebrief registration = OperativeReportDebrief.registered(operative,
+                caller.owns(registrant.getOwner()), stored.isCommandedBy(caller.profileId()) && !crossFaction);
+        return forCaller(change(stored, registration, registrant, HistoryAction.REGISTERED, caller), operative,
+                caller);
     }
 
     @Override
@@ -343,24 +371,39 @@ public class ReportService implements ReportQuery, ReportCommand {
             final boolean factionMismatchAcknowledged, final OperativeCaller caller) {
         log.debug("Confirming report registration. report={}, operative={}, caller={}",
                 report, operative, caller.logId());
-        Report stored = requireActive(requestedFaction, report);
+        Report stored = requirePartyOrReader(requestedFaction, report, operative, caller);
         OperativeReportDebrief member = requireMember(stored, operative);
         Operative registrant = requireOperative(operative);
         boolean crossFaction = !registrant.getFaction().equals(stored.getFaction());
-        if (!ReportVisibility.canConfirm(stored, crossFaction, caller)) {
+        boolean owns = caller.owns(registrant.getOwner());
+        boolean commands = stored.isCommandedBy(caller.profileId());
+        boolean confirmed = member.getStatus() == ParticipationStatus.CONFIRMED;
+        boolean declined = member.getStatus() == ParticipationStatus.DECLINED;
+        boolean party = BriefingVisibility.confirmsAlways(caller) || owns || commands;
+        if (declined && owns && !commands && !BriefingVisibility.confirmsAlways(caller)) {
+            // Only the commander, JUDGE, or ADMIN lift a decline; the owner can not confirm it away.
+            throw invalid(stored, Violation.of("operative", Violation.REGISTRATION_BLOCKED));
+        }
+        if (!ReportVisibility.canConfirm(stored, member, owns, caller) && !(confirmed && party)) {
             log.info("Confirmation denied. caller={}, report={}, operative={}, crossFaction={}",
                     caller.logId(), report, operative, crossFaction);
             throw new OperativeAccessDeniedException(caller.logId(), report);
+        }
+        if (confirmed) {
+            // Nothing to confirm: a confirmed registration needs no acknowledgement again.
+            return stored;
         }
         if (crossFaction && !factionMismatchAcknowledged) {
             throw invalid(stored, Violation.of("operative", Violation.FACTION_MISMATCH,
                     registrant.getFaction(), stored.getFaction()));
         }
-        if (member.getStatus() == ParticipationStatus.CONFIRMED) {
-            return stored;
-        }
 
-        return change(stored, member.withStatus(ParticipationStatus.CONFIRMED), HistoryAction.CONFIRMED, caller);
+        // A lifted decline starts without consents: a consent of an old row never completes the confirmation.
+        OperativeReportDebrief base = declined ? member.declined() : member;
+        OperativeReportDebrief consented = BriefingVisibility.confirmsAlways(caller) ? base.confirmed()
+                : base.withConsent(owns, commands);
+        return change(stored, consented, registrant, consented.getStatus() == ParticipationStatus.CONFIRMED
+                ? HistoryAction.CONFIRMED : HistoryAction.APPROVED, caller);
     }
 
     @Override
@@ -368,15 +411,20 @@ public class ReportService implements ReportQuery, ReportCommand {
             final String requestedFaction, final UUID report, final UUID operative, final OperativeCaller caller) {
         log.debug("Declining report registration. report={}, operative={}, caller={}",
                 report, operative, caller.logId());
-        Report stored = requireActive(requestedFaction, report);
+        Report stored = requirePartyOrReader(requestedFaction, report, operative, caller);
         OperativeReportDebrief member = requireMember(stored, operative);
-        authorizeEdit(stored, caller);
+        Operative registrant = requireOperative(operative);
+        if (!ReportVisibility.canDecline(stored, member, caller.owns(registrant.getOwner()), caller)) {
+            log.info("Decline denied. caller={}, report={}, operative={}", caller.logId(), report, operative);
+            throw new OperativeAccessDeniedException(caller.logId(), report);
+        }
         if (member.getStatus() == ParticipationStatus.DECLINED) {
             return stored;
         }
 
         // A declined operative is no operator of the report, so its debrief goes with the confirmation.
-        return change(stored, member.withStatus(ParticipationStatus.DECLINED).withDebrief(null, null),
+        // The decline takes back both consents.
+        return change(stored, member.declined().withDebrief(null, null), registrant,
                 HistoryAction.DECLINED, caller);
     }
 
@@ -393,12 +441,13 @@ public class ReportService implements ReportQuery, ReportCommand {
                     caller.logId(), operative);
             throw new OperativeAccessDeniedException(caller.logId(), operative);
         }
-        if (member.getStatus() == ParticipationStatus.DECLINED && !ReportVisibility.canEdit(stored, caller)) {
+        if (member.getStatus() == ParticipationStatus.DECLINED && !ReportVisibility.canLiftDecline(stored, caller)) {
             throw invalid(stored, Violation.of("operative", Violation.REGISTRATION_BLOCKED));
         }
 
         Report result = persistence.save(stored.withoutMember(operative, clock),
                 history.participationEntryFor(HistoryOwner.of(stored), HistoryAction.UNREGISTERED, operative, caller));
+        history.recordRegistration(HistoryOwner.of(stored), HistoryAction.UNREGISTERED, registrant, caller);
         log.info("Report registration removed. report={}, operative={}, caller={}", report, operative, caller.logId());
         return forCaller(result, operative, caller);
     }
@@ -456,10 +505,11 @@ public class ReportService implements ReportQuery, ReportCommand {
         return reduced.build();
     }
 
-    private Report change(final Report stored, final OperativeReportDebrief member, final HistoryAction action,
-                          final OperativeCaller caller) {
+    private Report change(final Report stored, final OperativeReportDebrief member, final Operative registrant,
+                          final HistoryAction action, final OperativeCaller caller) {
         Report result = persistence.save(stored.withMember(member, clock),
                 history.participationEntryFor(HistoryOwner.of(stored), action, member.getOperative(), caller));
+        history.recordRegistration(HistoryOwner.of(stored), action, registrant, caller);
         log.info("Report registration changed. report={}, operative={}, status={}, caller={}",
                 stored.getId(), member.getOperative(), member.getStatus(), caller.logId());
         return result;
@@ -467,7 +517,12 @@ public class ReportService implements ReportQuery, ReportCommand {
 
     /**
      * A change of the faction must not bypass the faction rule: the confirmed registrations of operatives of another
-     * faction than the new one become tentative again, and only the commander confirms them anew. Their debriefs stay.
+     * faction than the new one become tentative again without the consent of the commander, so the commander (or
+     * {@code JUDGE} or {@code ADMIN}) confirms them anew; the consent of the owner and the debriefs stay.
+     *
+     * <p>Only confirmed mismatching registrations lose the consent of the commander. The consents of tentative and
+     * declined registrations stay, by decision of the user (2026-12-23): an owner can therefore still complete a
+     * registration of another faction whose commander consent was given before the change.</p>
      */
     private Report withTentativeMismatches(final Report stored, final Report changed) {
         if (Objects.equals(stored.getFaction(), changed.getFaction())) {
@@ -477,11 +532,13 @@ public class ReportService implements ReportQuery, ReportCommand {
         Report result = changed;
         for (OperativeReportDebrief member : changed.getTeam()) {
             Operative operative = team.get(member.getOperative());
+            // Only confirmed registrations are reset: the consents of tentative and declined registrations stay after a
+            // change of the faction, by decision of the user (2026-12-23).
             if (member.getStatus() == ParticipationStatus.CONFIRMED && operative != null
                     && !operative.getFaction().equals(changed.getFaction())) {
                 log.info("Confirmation reset by a change of the faction. report={}, operative={}",
                         changed.getId(), member.getOperative());
-                result = result.withMember(member.withStatus(ParticipationStatus.TENTATIVE), clock);
+                result = result.withMember(member.withoutCommanderConsent(), clock);
             }
         }
         return result;
@@ -573,6 +630,32 @@ public class ReportService implements ReportQuery, ReportCommand {
     private static OperativeReportDebrief requireMember(final Report report, final UUID operative) {
         return report.member(operative)
                 .orElseThrow(() -> invalid(report, Violation.of("operative", Violation.NOT_A_PARTICIPANT)));
+    }
+
+    /**
+     * The active report for a confirmation or a decline. The owner confirms without reading the report, so the use
+     * case runs without read access; a caller who may not read the report and is no party of the registration (neither
+     * its commander, nor the owner of the operative, nor {@code JUDGE} or {@code ADMIN}) gets the answer of a missing
+     * report, so the report does not reveal that it exists.
+     */
+    private Report requirePartyOrReader(final String requestedFaction, final UUID report, final UUID operative,
+                                        final OperativeCaller caller) {
+        Report stored = requireActive(requestedFaction, report);
+        // The commander and the managers (JUDGE and ADMIN among them) read the report anyway.
+        if (ReportVisibility.canEdit(stored, caller)) {
+            return stored;
+        }
+        boolean ownsOperative = stored.member(operative)
+                .flatMap(member -> operatives.findById(member.getOperative()))
+                .filter(found -> caller.owns(found.getOwner()))
+                .isPresent();
+        if (ownsOperative || ReportVisibility.canRead(stored, handles(stored, operativesOf(List.of(stored)), caller),
+                caller)) {
+            return stored;
+        }
+        log.info("Registration change of a report that the caller may not see. report={}, caller={}",
+                report, caller.logId());
+        throw notFound(requestedFaction, report);
     }
 
     private static ReportNotFoundException notFound(final String requestedFaction, final UUID id) {

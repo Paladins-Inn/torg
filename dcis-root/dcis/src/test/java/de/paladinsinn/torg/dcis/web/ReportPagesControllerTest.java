@@ -188,6 +188,22 @@ class ReportPagesControllerTest {
     }
 
     @Test
+    void theNarrowPageOffersTheConsentForTheRegistrationsThatWaitForTheOwner() {
+        when(callers.from(authentication)).thenReturn(HANDLER);
+        when(query.findByIdForRequest(eq(REPORT_ID), any(), anyBoolean(), any())).thenReturn(Optional.empty());
+        when(query.findForRegistration(REPORT_ID, null, HANDLER)).thenReturn(Optional.of(new RegistrationView(
+                ActivityType.REPORT, REPORT_ID, "Raid", HOME, ReportsWebFixtures.NOW, null, null)));
+        when(operatives.findByOwner(ReportsWebFixtures.HANDLER_ID)).thenReturn(List.of(operative(OWN_ID, "Own", false),
+                operative(FOREIGN_ID, "Invited", false)));
+        when(query.awaitingOwnerConsent(REPORT_ID, null, HANDLER)).thenReturn(java.util.Set.of(FOREIGN_ID));
+
+        controller.detail(REPORT_ID, null, null, authentication, request, model);
+
+        ReportRegistrationView page = (ReportRegistrationView) model.get("view");
+        assertThat(page.awaiting()).extracting(ReportRegistrationView.Awaiting::label).containsExactly("Invited");
+    }
+
+    @Test
     void aReportTheCallerMayNotSeeLooksLikeAMissingOneUnlessTheCallerMayRegister() {
         when(query.findByIdForRequest(eq(REPORT_ID), any(), anyBoolean(), any())).thenReturn(Optional.empty());
         when(query.findForRegistration(any(), any(), any())).thenReturn(Optional.empty());
@@ -404,17 +420,19 @@ class ReportPagesControllerTest {
     }
 
     @Test
-    void confirmingDecliningAndDebriefingNeedAReportTheCallerMayRead() {
+    void debriefingNeedsAReportTheCallerMayReadButTheConsentOfTheOwnerDoesNot() {
+        // Adapted with the approval of the user (2026-12-23): the owner confirms or declines on the narrow page.
+        when(callers.from(authentication)).thenReturn(HANDLER);
         when(query.findByIdForRequest(eq(REPORT_ID), any(), anyBoolean(), any())).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> controller.confirm(REPORT_ID, OWN_ID, null, false, authentication, request,
-                response, model)).isInstanceOf(ReportNotFoundException.class);
-        assertThatThrownBy(() -> controller.decline(REPORT_ID, OWN_ID, null, authentication, request, response,
-                model)).isInstanceOf(ReportNotFoundException.class);
+        assertThat(controller.confirm(REPORT_ID, OWN_ID, null, true, authentication, request, response, model))
+                .isEqualTo("redirect:/reports/" + REPORT_ID + "?tab=team");
+        assertThat(controller.decline(REPORT_ID, OWN_ID, null, authentication, request, response, model))
+                .isEqualTo("redirect:/reports/" + REPORT_ID + "?tab=team");
         assertThatThrownBy(() -> controller.debrief(REPORT_ID, OWN_ID, null, "d", "GOOD", authentication, request,
                 response, model)).isInstanceOf(ReportNotFoundException.class);
-        verify(command, never()).confirm(any(), any(), any(), anyBoolean(), any());
-        verify(command, never()).decline(any(), any(), any(), any());
+        verify(command).confirm(null, REPORT_ID, OWN_ID, true, HANDLER);
+        verify(command).decline(null, REPORT_ID, OWN_ID, HANDLER);
         verify(command, never()).debrief(any(), any(), any(), any(), any(), any());
     }
 

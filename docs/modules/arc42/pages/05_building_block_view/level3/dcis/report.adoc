@@ -20,7 +20,7 @@ The commander is stored as the ID of a user profile ({adr-056}).
 | Driving ports `ReportQuery` and `ReportCommand`, the rule class `ReportVisibility`, and the driven port `ReportPersistencePort`.
 
 | Service
-| `ReportService` checks the faction against the note to operatives, applies the registration rules, and writes the history.
+| `ReportService` checks the faction against the note to operatives, applies the registration rules, and writes the history. A registration needs the consents of the handler and of the commander, like a registration of a briefing (xref:05_building_block_view/level3/dcis/briefing.adoc#_mutual_approval_of_registrations[Mutual Approval of Registrations]); the table `dcis_report_participant` stores them. Reports have no direct addition and no places. A handler who may not read the report yet confirms on the narrow page: `ReportQuery.awaitingOwnerConsent` lists the own operatives whose registration waits for the owner consent.
 
 | Adapter
 | `JpaReportPersistenceAdapter` with the MapStruct mapper `ReportEntityMapper`.
@@ -217,25 +217,39 @@ include::attachment$bdd/dcis/report-edit.feature[lines=41..46,indent=0]
 include::attachment$bdd/dcis/report-edit.feature[lines=49..53,indent=0]
 ----
 
-==== Moving a report to a day on which its note to operatives is not active
+==== Approving a report registration of the commander as handler of the operative
 
 [source,gherkin]
 ----
 include::attachment$bdd/dcis/report-edit.feature[lines=56..60,indent=0]
 ----
 
+==== Approving the own report registration
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-edit.feature[lines=63..67,indent=0]
+----
+
+==== Moving a report to a day on which its note to operatives is not active
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/report-edit.feature[lines=70..74,indent=0]
+----
+
 ==== Writing the debrief of an operative in a report
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/report-edit.feature[lines=63..68,indent=0]
+include::attachment$bdd/dcis/report-edit.feature[lines=77..82,indent=0]
 ----
 
 ==== Writing the debrief of an operative without a confirmed registration
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/report-edit.feature[lines=71..76,indent=0]
+include::attachment$bdd/dcis/report-edit.feature[lines=85..90,indent=0]
 ----
 
 === Listing reports

@@ -116,26 +116,43 @@ for operatives that the commander adds personally (**Reserved places**, default 
 
 === Adding an operative
 
-The commander and the managers (`ORGA`, `JUDGE`, `ADMIN`) add an operative without a registration:
+The commander, JUDGE, and ADMIN add an operative without waiting for a registration of its handler:
 
 1. Open the tab *Operatives* of the briefing.
 2. Choose an operative in the picker *Add an operative* and click *Add operative*.
-3. The operative is confirmed at once. If the briefing has a reserved place, the addition uses it up. Otherwise the
-   briefing needs an open place.
+3. The addition of the commander is the consent of the commander. If the handler registered the operative already, or
+   the operative is your own, the operative is confirmed at once. Otherwise the registration is *Tentative* and waits
+   until the handler clicks *Confirm*. A judge or an admin adds a confirmed operative.
+4. If the briefing has a reserved place, the addition uses it up at once, also while the registration waits.
+   Otherwise the briefing needs an open place.
 
-The picker offers the operatives of the faction of the briefing. Only the commander adds an operative of another
-faction. A retired operative cannot be added. The history of the briefing records the addition.
+The picker offers the operatives of the faction of the briefing first and then the operatives of the other factions,
+grouped by faction. To add an operative of another faction, tick the acknowledgement of the faction mismatch in the
+form. ORGA does not add operatives. A retired operative cannot be added. A reserved place that an addition used up stays
+used up, also when the handler declines or removes the registration. The history of the briefing records the addition.
 
 === Registering operatives
+
+A registration needs two consents: yours as the handler of the operative and the consent of the commander. Whoever
+registers gives the consent of the own side, and the other side confirms.
 
 1. Open the tab *Operatives* of the briefing.
 2. Choose one of your operatives and click *Register operative*. The registration is *Tentative*. A full briefing
    rejects the registration.
-3. The commander (or a manager) clicks *Confirm* or *Decline*. A full briefing cannot confirm further operatives.
-4. You can remove your registration with *Unregister*, unless the commander declined it.
+3. The commander clicks *Confirm* or *Decline*. A full briefing cannot confirm further operatives.
+4. You can remove your registration with *Unregister*, unless it was declined.
 
-An operative of another faction than the briefing is marked with a note. Only the commander of the briefing can confirm
-such a registration, and has to tick the acknowledgement of the faction mismatch first.
+If the commander registered or added your operative, you see *Confirm* and *Decline* on its tile: *Confirm* gives your
+consent, and *Decline* refuses it. A registration by somebody else, for example an orga, needs both of you. JUDGE and
+ADMIN confirm or decline every registration at once; ORGA does not. Nobody confirms the own registration, unless they
+are a judge or an admin. After a decline, only the commander, a judge, or an admin can open the registration again.
+
+An operative of another faction than the briefing is marked with a note. Whoever confirms such a registration has to
+tick the acknowledgement of the faction mismatch first.
+
+Every registration, confirmation, decline, and removal also shows in the history of the operative and of your user
+profile. The history of the operative names who acted, and only its handler, the user who acted, ORGA, JUDGE, and
+ADMIN see these entries.
 
 === Deleted briefings and debriefs
 

@@ -79,10 +79,12 @@ different factions must be separated, but a single user may act in several facti
   scoped to it. Missions and notes to operatives are assigned to a set of factions and belong to each of them. A
   briefing and a report belong to exactly one faction; the faction of a briefing is one of the factions of its
   mission. A debrief has no faction of its own: it belongs to the faction of its briefing. An operative of another
-  faction may register for a briefing or a report, but only the commander lets it take part, with an explicit
-  approval of the mismatch. The application service resolves the tenant from the request (list, creation) or from the stored
-  object (one object). An operative of another faction answers 404 when the request names a different faction, exactly
-  like a missing one. The faction is set at creation and is immutable; a transfer workflow is a follow-up.
+  faction may register for a briefing or a report. It takes part only with the consents of its handler and of the
+  commander, or with the confirmation of a judge or an admin; every confirmation and every addition explicitly
+  acknowledges the mismatch. An orga never confirms. The application service resolves the tenant from the request
+  (list, creation) or from the stored object (one object). An operative of another faction answers 404 when the
+  request names a different faction, exactly like a missing one. The faction is set at creation and is immutable; a
+  transfer workflow is a follow-up.
 . **Roles are global** (HANDLER/COMMANDER/ORGA/JUDGE/ADMIN, {adr-007}, {adr-056}); the tenant only separates data.
 . **Authentication per {adr-007}:** the UI uses `oauth2Login` (CSRF on), the API is a stateless OAuth2 resource server
   validating bearer JWTs (`/api/**`, CSRF off, fail-closed with 401 without issuer). Only tokens whose `aud` claim
@@ -135,6 +137,8 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-23
+| An operative of another faction takes part with the consents of its handler and of the commander, or with the confirmation of a judge or an admin; every confirmation and every addition acknowledges the mismatch, and an orga never confirms.
 | 2026-12-23
 | The public home page shows the bulletin board of the selected faction, without a REST endpoint and with the location of a briefing for signed-in visitors only. UI requests for pages that need a login or do not exist redirect to the home page with a notice, and the UI entry point no longer redirects straight to the identity provider.
 | 2026-12-21

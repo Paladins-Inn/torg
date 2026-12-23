@@ -52,6 +52,35 @@
         </form>
     @endif
 
+    @if(!view.awaiting().isEmpty())
+        <h2 class="h6">${t.text("reports.registration.awaiting")}</h2>
+        <ul class="list-unstyled" id="dcis-awaiting-consent">
+            @for(var option : view.awaiting())
+                <li class="mb-3">
+                    <span class="fw-semibold">${option.label()}</span>
+                    <form method="post" action="${view.teamUrl()}/${option.value()}/confirm" class="mt-1">
+                        @if(csrf != null)
+                            <input type="hidden" name="${csrf.parameterName()}" value="${csrf.token()}">
+                        @endif
+                        @if(option.needsAcknowledgement())
+                            <div class="form-check small mb-1">
+                                <input class="form-check-input" type="checkbox" name="factionMismatchAcknowledged" value="true" id="ack-${option.value()}" required>
+                                <label class="form-check-label" for="ack-${option.value()}">${t.text("reports.team.acknowledge")}</label>
+                            </div>
+                        @endif
+                        <button type="submit" class="btn btn-sm btn-success"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>${t.text("reports.team.confirm")}<span class="visually-hidden"> ${option.label()}</span></button>
+                    </form>
+                    <form method="post" action="${view.teamUrl()}/${option.value()}/decline" class="mt-1">
+                        @if(csrf != null)
+                            <input type="hidden" name="${csrf.parameterName()}" value="${csrf.token()}">
+                        @endif
+                        <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-x-lg me-1" aria-hidden="true"></i>${t.text("reports.team.decline")}<span class="visually-hidden"> ${option.label()}</span></button>
+                    </form>
+                </li>
+            @endfor
+        </ul>
+    @endif
+
     @if(!view.other().isEmpty())
         <h2 class="h6">${t.text("reports.registration.other")}</h2>
         <ul class="list-unstyled">

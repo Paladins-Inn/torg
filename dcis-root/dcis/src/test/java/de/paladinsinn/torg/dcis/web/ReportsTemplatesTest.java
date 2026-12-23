@@ -181,15 +181,32 @@ class ReportsTemplatesTest {
                 new ProfileName(COMMANDER_ID, "commander"));
         var open = List.of(operative(OWN_ID, "Own <i>", false));
         String withCommander = render("dcis/pages/reportRegistration.jte", reports.registration(frame(true), found,
-                open, Set.of(OWN_ID), List.of("Oops")));
+                open, Set.of(OWN_ID), Set.of(), List.of("Oops")));
         String bare = render("dcis/pages/reportRegistration.jte", reports.registration(frame(false),
                 new RegistrationView(ActivityType.REPORT, REPORT_ID, "Raid", HOME, NOW, null, null),
-                List.of(operative(FOREIGN_ID, "Taken", false)), Set.of(), List.of()));
+                List.of(operative(FOREIGN_ID, "Taken", false)), Set.of(), Set.of(), List.of()));
 
         assertThat(withCommander).contains("Raid &lt;b&gt;").contains("Own &lt;i&gt;").contains("Oops")
                 .contains("href=\"/ctx/user-profile/" + COMMANDER_ID + "?tab=briefings\"").contains("name=\"operative\"");
         assertThat(bare).contains("/team/" + FOREIGN_ID + "/unregister").doesNotContain("name=\"operative\"")
                 .doesNotContain("/user-profile/" + COMMANDER_ID);
+        assertThat(withCommander).doesNotContain("dcis-awaiting-consent");
+    }
+
+    @Test
+    void theRegistrationPageOffersTheConsentOfTheOwner() {
+        var found = new RegistrationView(ActivityType.REPORT, REPORT_ID, "Raid", HOME, NOW, null, null);
+        var foreign = operative(FOREIGN_ID, "Foreign", false).toBuilder().faction("tpi").build();
+        String withCsrf = render("dcis/pages/reportRegistration.jte", reports.registration(frame(true), found,
+                List.of(operative(OWN_ID, "Own", false), foreign), Set.of(), Set.of(OWN_ID, FOREIGN_ID), List.of()));
+        String withoutCsrf = render("dcis/pages/reportRegistration.jte", reports.registration(frame(false), found,
+                List.of(operative(OWN_ID, "Own", false)), Set.of(), Set.of(OWN_ID), List.of()));
+
+        assertThat(withCsrf).contains("dcis-awaiting-consent").contains("/team/" + OWN_ID + "/confirm")
+                .contains("/team/" + OWN_ID + "/decline").contains("/team/" + FOREIGN_ID + "/confirm")
+                .contains("id=\"ack-" + FOREIGN_ID + "\"").doesNotContain("id=\"ack-" + OWN_ID + "\"")
+                .contains("name=\"_csrf\"");
+        assertThat(withoutCsrf).contains("/team/" + OWN_ID + "/confirm");
     }
 
     @Test

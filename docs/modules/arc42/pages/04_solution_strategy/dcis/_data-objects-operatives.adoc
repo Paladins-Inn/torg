@@ -100,6 +100,8 @@ The personnel file has no entries of its own.
 | Set<HistoryEntry>
 | History of the operative.
 The system adds the first entry, with the default text `Created operative`, when it creates the operative.
+Every change of a registration of the operative adds a `private` entry, for example
+`Confirmed the registration for briefing <id>`, with the acting user profile as its creator.
 The field is not mandatory, because the system writes the entry after the operative itself.
 
 |===

@@ -144,7 +144,7 @@ a|
 
 a|
 * Register own operative for a briefing
-* Approve or deny the registration of own operative that the commander registered (planned)
+* Approve or deny the registration of own operative that the commander or a third party registered
 * Remove own operative's briefing registration
 |
 * xref:attachment$bdd/dcis/briefing-edit.feature[Edit Briefing and Manage Registrations]
@@ -186,7 +186,7 @@ a|
 
 a|
 * Register own operative for a briefing or report
-* Await commander approval when factions differ
+* Await the approval of the commander, a judge, or an admin when factions differ
 |
 * xref:attachment$bdd/dcis/faction-participation.feature[Register for Faction Activities]
 * xref:attachment$bdd/dcis/faction-participation-approval.feature[Approve Cross-Faction Participation]
@@ -225,7 +225,7 @@ a|
 
 a|
 * Register own operative for a briefing
-* Approve or deny the registration of own operative that the commander registered (planned)
+* Approve or deny the registration of own operative that the commander or a third party registered
 * Remove own operative's briefing registration
 |
 * xref:attachment$bdd/dcis/briefing-edit.feature[Edit Briefing and Manage Registrations]
@@ -313,7 +313,8 @@ a|
 * Manage briefings
 * View briefing calendar
 * Register an operative for a briefing
-* Approve or deny an operative's registration
+* Approve or deny the registration of an operative that its handler or a third party registered
+* Add an operative with the consent of the commander, using up a reserved place
 * Remove an operative's briefing registration
 * Block or unblock handlers from a briefing (planned)
 * Schedule the briefing's gaming session (planned)
@@ -415,7 +416,7 @@ a|
 * xref:attachment$bdd/dcis/notes_to_operatives-list.feature[List Notes to Operatives]
 
 a|
-* Manage briefings and their registrations
+* Manage briefings and remove their registrations, without approving or declining a registration
 * View the briefing calendar
 * Schedule briefing sessions (planned)
 |
@@ -531,7 +532,7 @@ a|
 
 a|
 * Manage briefings and view the briefing calendar
-* Remove an operative's briefing registration
+* Approve, deny, or remove an operative's briefing registration at once, also across factions
 * Schedule a briefing's gaming session (planned)
 |
 * xref:attachment$bdd/dcis/briefing-create.feature[Create Briefing]
@@ -641,7 +642,7 @@ a|
 
 a|
 * Manage briefings and view the briefing calendar
-* Remove an operative's briefing registration
+* Approve, deny, or remove an operative's briefing registration at once, also across factions
 * Schedule a briefing's gaming session (planned)
 |
 * xref:attachment$bdd/dcis/briefing-create.feature[Create Briefing]

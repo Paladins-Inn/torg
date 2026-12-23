@@ -24,6 +24,7 @@ import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.Mission;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
 import de.paladinsinn.torg.dcis.domain.model.OperativeDebrief;
+import de.paladinsinn.torg.dcis.domain.model.OperativeParticipant;
 import de.paladinsinn.torg.dcis.domain.model.ParticipationStatus;
 import de.paladinsinn.torg.dcis.support.Factions;
 import de.paladinsinn.torg.dcis.web.model.ActivityListView;
@@ -46,6 +47,7 @@ import de.paladinsinn.torg.dcis.web.model.MissionFormInput;
 import de.paladinsinn.torg.dcis.web.model.MissionFormView;
 import de.paladinsinn.torg.dcis.web.model.MissionListView;
 import de.paladinsinn.torg.dcis.web.model.Option;
+import de.paladinsinn.torg.dcis.web.model.OptionGroup;
 import de.paladinsinn.torg.dcis.web.model.Paging;
 import de.paladinsinn.torg.dcis.web.model.ParticipantView;
 import lombok.RequiredArgsConstructor;
@@ -337,33 +339,41 @@ public class BriefingViewMapper {
      * @param briefing    the briefing.
      * @param missionName the name of the mission; {@code null} if the reader may not see it.
      * @param team        the participants.
-     * @param mine        the operatives of the reader, active ones only.
+     * @param mine        the operatives of the reader that may register, the choices of the registration form.
+     * @param owned       the ids of all operatives of the reader: the owner side of a registration (consents,
+     *                    removal).
      * @param addable     the operatives the reader may add to the briefing; empty for readers who may not.
      * @param debrief     the debrief the reader may see.
      * @param caller      the reader.
      * @param errors      the localised errors of the last action.
      * @return the detail page.
      */
+    @SuppressWarnings("java:S107") // the data of one page; a parameter object would only hide it
     public BriefingDetailView briefingDetail(final Frame frame, final Briefing briefing, final String missionName,
                                              final List<ParticipantTile> team, final List<Operative> mine,
-                                             final List<Operative> addable,
+                                             final Set<UUID> owned, final List<Operative> addable,
                                              final Optional<Debrief> debrief, final OperativeCaller caller,
                                              final List<String> errors) {
         boolean editor = BriefingVisibility.canEdit(briefing, caller);
         boolean active = !briefing.isDeleted();
-        Set<UUID> mineIds = mine.stream().map(Operative::getId).collect(Collectors.toSet());
         List<BriefingDetailView.TeamMember> members = team.stream()
                 .sorted(Comparator.comparing(ParticipantTile::name))
                 .map(tile -> {
                     boolean declined = tile.status() == ParticipationStatus.DECLINED;
-                    boolean own = mineIds.contains(tile.operative());
+                    boolean own = owned.contains(tile.operative());
+                    // A tile without stored registration counts as registered by the owner, like a row without
+                    // consent data.
+                    OperativeParticipant registration = briefing.participant(tile.operative())
+                            .orElseGet(() -> OperativeParticipant.tentative(tile.operative()));
                     return new BriefingDetailView.TeamMember(tiles.participant(frame, tile),
                             tile.operative().toString(),
                             active && tile.status() != ParticipationStatus.CONFIRMED
-                                    && BriefingVisibility.canConfirm(briefing, tile.crossFaction(), caller),
+                                    && BriefingVisibility.canConfirm(briefing, registration, own, caller),
                             tile.crossFaction(),
-                            active && editor && !declined,
-                            active && (editor || own) && !(declined && !editor));
+                            active && !declined && BriefingVisibility.canDecline(briefing, registration, own, caller),
+                            // Only the commander, JUDGE, or ADMIN remove a declined registration; an orga does not.
+                            active && (editor || own)
+                                    && !(declined && !BriefingVisibility.canLiftDecline(briefing, caller)));
                 }).toList();
         Set<UUID> registered = team.stream().map(ParticipantTile::operative).collect(Collectors.toSet());
         List<Option> options = !active ? List.<Option>of() : mine.stream()
@@ -380,8 +390,10 @@ public class BriefingViewMapper {
                 commander == null ? null : frame.commanderUrl(commander),
                 briefing.isDeleted(), editor, members, options,
                 !active ? List.<Option>of() : addable.stream()
+                        .filter(operative -> ofOwnFaction(briefing, operative))
                         .map(operative -> new Option(operative.getId().toString(), operative.getName(), false))
                         .toList(),
+                !active ? List.<OptionGroup>of() : otherFactionGroups(briefing, addable),
                 debrief.map(found -> new BriefingDetailView.DebriefSummary(frame.debriefUrl(found.getId()),
                         successLabel(found.getSuccess()), found.isDeleted())).orElse(null),
                 active && editor && debrief.isEmpty(), false, errors);
@@ -407,7 +419,27 @@ public class BriefingViewMapper {
                 false, false, List.of(),
                 myOperatives.stream().map(operative -> new Option(operative.getId().toString(), operative.getName(),
                         false)).toList(),
-                List.of(), null, false, true, errors);
+                List.of(), List.of(), null, false, true, errors);
+    }
+
+    /** {@code true} if the operative belongs to the faction of the briefing. */
+    private static boolean ofOwnFaction(final Briefing briefing, final Operative operative) {
+        return briefing.getFaction().equals(operative.getFaction());
+    }
+
+    /**
+     * The operatives of other factions than the briefing, one group per faction in the order of the list, each group
+     * labelled with the translated faction.
+     */
+    private List<OptionGroup> otherFactionGroups(final Briefing briefing, final List<Operative> addable) {
+        Map<String, List<Option>> byFaction = new LinkedHashMap<>();
+        addable.stream()
+                .filter(operative -> !ofOwnFaction(briefing, operative))
+                .forEach(operative -> byFaction.computeIfAbsent(operative.getFaction(), faction -> new ArrayList<>())
+                        .add(new Option(operative.getId().toString(), operative.getName(), false)));
+        return byFaction.entrySet().stream()
+                .map(entry -> new OptionGroup(factionLabel(entry.getKey()), List.copyOf(entry.getValue())))
+                .toList();
     }
 
     /**

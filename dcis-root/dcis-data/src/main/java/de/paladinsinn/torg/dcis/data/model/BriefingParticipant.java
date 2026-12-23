@@ -41,4 +41,14 @@ public class BriefingParticipant {
     @Column(name = "status", length = 16, nullable = false)
     @ToString.Include
     private ParticipationStatus status;
+
+    /** Whether the owner (handler) of the operative consented; {@code true} for rows without consent data. */
+    @Column(name = "owner_consent", nullable = false)
+    @ToString.Include
+    private boolean ownerConsent = true;
+
+    /** Whether the commander of the briefing consented. */
+    @Column(name = "commander_consent", nullable = false)
+    @ToString.Include
+    private boolean commanderConsent;
 }

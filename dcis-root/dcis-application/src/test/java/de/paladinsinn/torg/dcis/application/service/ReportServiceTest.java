@@ -851,13 +851,13 @@ class ReportServiceTest {
     }
 
     @Test
-    void onlyTheCommanderConfirmsOperativesOfOtherFactionsAndOnlyExplicitly() {
+    void theCommanderConfirmsOperativesOfOtherFactionsOnlyExplicitlyAndOrgaNever() {
         Report stored = stored(report(member(opB, ParticipationStatus.TENTATIVE),
                 OperativeReportDebrief.tentative(UUID.randomUUID())));
         UUID vanished = stored.getTeam().stream().map(OperativeReportDebrief::getOperative)
                 .filter(id -> !id.equals(opB.getId())).findFirst().orElseThrow();
 
-        assertThatThrownBy(() -> service.confirm(ALPHA, stored.getId(), opB.getId(), true, ADMIN))
+        assertThatThrownBy(() -> service.confirm(ALPHA, stored.getId(), opB.getId(), true, ORGA))
                 .isInstanceOf(OperativeAccessDeniedException.class);
         assertThatThrownBy(() -> service.confirm(ALPHA, stored.getId(), opB.getId(), false, COMMANDER))
                 .isInstanceOfSatisfying(InvalidReportException.class, exception -> {
@@ -964,7 +964,8 @@ class ReportServiceTest {
 
         assertThat(service.findByIdForRequest(stored.getId(), ALPHA, false, PLAYER_A)).isEmpty();
 
-        stored(service.confirm(ALPHA, stored.getId(), opA.getId(), false, COMMANDER));
+        // the commander consented by registering; the owner confirms
+        stored(service.confirm(ALPHA, stored.getId(), opA.getId(), false, PLAYER_A));
 
         assertThat(service.findByIdForRequest(stored.getId(), ALPHA, false, PLAYER_A)).get()
                 .satisfies(report -> {
