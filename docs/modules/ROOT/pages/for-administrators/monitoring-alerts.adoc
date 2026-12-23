@@ -1,7 +1,7 @@
 = Latency monitoring and alerts
 include::partial$config.adoc[]
 :description: Response time metrics of {system} and the DCIS, the Prometheus alert rules for slow requests, and the
-Grafana dashboard of {system}.
+Grafana dashboards of {system} and the DCIS.
 
 Both applications measure the response time of every HTTP request in the metric `http_server_requests_seconds`
 (endpoint `/actuator/prometheus`). Each series carries the route template as `uri` (for example `/spells`,
@@ -242,3 +242,33 @@ A Grafana administrator shares the dashboard once:
 To stop the public access for a while, choose **Pause access**; the link stays valid. To end it, choose **Revoke
 access**; the link stops working, and a new share creates a new link. **Dashboards** › **Shared dashboards** lists
 all external shares.
+
+== Grafana Dashboard of the DCIS
+
+The Grafana dashboard **Delphi Council Information System (DCIS)** shows the state of the {dcis} like the dashboard of
+{system} shows the state of {system}: the alerts, the pods, and the response times against the SLA. Read it as
+described in <<_grafana_dashboard>>. The configuration, the wireframe, and a reference of the differences are part of
+the architecture documentation: xref:arc42:08_concepts/observability.adoc#dcis-dashboard[Observability concept, DCIS
+Dashboard]. Download the dashboard for your own Grafana there:
+xref:attachment$grafana-dashboard-dcis.json[`grafana-dashboard-dcis.json`].
+
+The dashboard shows the production instance `dcis`; the dev instance is not monitored. It has the same sections as the
+dashboard of {system}, with these differences:
+
+* **SLA Conformance** shows web and API, but not Discord.
+* **Communication** shows the database connection pool and the requests of the last 24 hours against one week earlier.
+* There is no section **Messaging**.
+* The collapsed section **Usage** shows the error pages and the views of each article.
+* The collapsed section **Categories** shows the page views of each area of the {dcis}: factions, operatives, missions,
+  briefings, debriefs, reports, notes to operatives, and user profiles. Each graph stacks the list views in blue and the
+  detail views in orange. Detail views include the forms of an area. Only `GET` requests count.
+
+=== Public Status Dashboard of the DCIS
+
+The Grafana dashboard **Delphi Council Information System Status** is the public status page of the {dcis}. It shows
+the sections **Alerting**, **SLA Conformance**, and **Communication** of the dashboard above and the graph **Requests:
+last 24 hours and one week earlier**. Anyone with its link can open it without signing in; visitors cannot use Explore
+or send their own queries. Read it as described in <<_public_status_dashboard>>. Download the dashboard for your own
+Grafana: xref:attachment$grafana-dashboard-dcis-status.json[`grafana-dashboard-dcis-status.json`]. A Grafana
+administrator shares it once, as described in <<_share_the_dashboard>>, for the dashboard **Delphi Council Information
+System Status**.

@@ -1,0 +1,57 @@
+@startsalt grafana-dashboard-dcis
+' Copyright (c) 2026 Roland T. Lichti
+' SPDX-License-Identifier: AGPL-3.0-or-later
+' Wireframe of the Grafana dashboard of the DCIS (arc42 concept observability.adoc).
+{
+  {+ <b>Delphi Council Information System (DCIS)</b> | Datasource ^Prometheus^ }
+  .
+  <b>▾ Alerting
+  {#
+    {<b>Pods
+     [■][■][■]} | {<b>Alerts (one block per alert rule, worst state first)
+                   [■][■][■][■][■][■][■][■][■][■][■][■][■][■][■][■][■][■]
+                   [■][■][■][■][■][■][■][■][■][■][■][■][■][■][■]}
+  }
+  .
+  <b>▾ SLA Conformance
+  {#
+    {<b>SLA web
+     (≤ 1.5 s) (≤ 2 s) (≤ 5 s)
+     <b>Response times web
+     mean ~~~ · max ∙ ∙ ∙
+     - - 1.5 s / 2 s / 5 s
+     requests, SLA fulfilment} | {<b>SLA API
+                                  (≤ 1.5 s) (≤ 2 s) (≤ 5 s)
+                                  <b>Response times API
+                                  …}
+  }
+  .
+  <b>▾ Communication
+  {#
+    {<b>DB pool (Hikari)
+     (active) (idle) (pending)} | {<b>Requests: last 24 hours and one week earlier
+                                   ~~~ last 24 hours · - - one week earlier}
+  }
+  .
+  <b>▸ Application</b>  (collapsed: one line per pod, then CPU, memory, network, disk I/O)
+  <b>▸ Application Support</b>  (collapsed: watcher and Redis, then their resources)
+  <b>▸ Database</b>  (collapsed: PostgreSQL instances, then their resources)
+  <b>▸ Usage</b>  (collapsed: error pages, article views)
+  <b>▾ Categories</b>  (collapsed; opened here)
+  {#
+    {<b>Legend
+     [■ list views]
+     [■ detail views]} | {<b>Factions
+                          ~~~} | {<b>Operatives
+                                  ~~~}
+    {<b>Missions
+     ~~~} | {<b>Briefings
+             ~~~} | {<b>Debriefs
+                     ~~~}
+    {<b>Reports
+     ~~~} | {<b>Notes to operatives
+             ~~~} | {<b>User profiles
+                     ~~~}
+  }
+}
+@endsalt

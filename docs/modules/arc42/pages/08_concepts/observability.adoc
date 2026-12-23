@@ -501,6 +501,14 @@ Redis, and the `PrometheusRule` objects of the production instance.
 | `gitops-paladins-inn`: `pandur/torganized-play/resources/grafana-dashboard-torg-codex-status.yml`
 | `torganized-play-resources`
 | The public Torg Codex Status dashboard as a `ConfigMap`. The external share itself is set up in Grafana, not in Git.
+
+| `gitops-paladins-inn`: `pandur/torganized-play/resources/grafana-dashboard-dcis.yml`
+| `torganized-play-resources`
+| The DCIS dashboard as a `ConfigMap`.
+
+| `gitops-paladins-inn`: `pandur/torganized-play/resources/grafana-dashboard-dcis-status.yml`
+| `torganized-play-resources`
+| The public DCIS Status dashboard as a `ConfigMap`. The external share itself is set up in Grafana, not in Git.
 |===
 
 === Metric Sources
@@ -697,6 +705,15 @@ The annotation `grafana_folder` selects the folder.
 | Torganized Play
 | `ConfigMap` `grafana-dashboard-torg-codex-status` (`gitops-paladins-inn`), shared externally without sign-in. See
 <<torg-codex-status-dashboard>>.
+
+| Delphi Council Information System (DCIS)
+| Torganized Play
+| `ConfigMap` `grafana-dashboard-dcis` (`gitops-paladins-inn`). See <<dcis-dashboard>>.
+
+| Delphi Council Information System Status
+| Torganized Play
+| `ConfigMap` `grafana-dashboard-dcis-status` (`gitops-paladins-inn`), shared externally without sign-in. See
+<<dcis-status-dashboard>>.
 
 | Keycloak troubleshooting dashboard, Keycloak capacity planning dashboard
 | Security
@@ -905,6 +922,92 @@ The dashboard is derived from the Torg Codex dashboard: a change of the sections
 **Communication** there must be carried over. Develop and check it like the Torg Codex dashboard in a local Grafana. In
 the local Grafana, check the external share as well: create it through the API
 (`POST /api/dashboards/uid/torg-codex-status/public-dashboards`) and open the public link.
+
+[[dcis-dashboard]]
+=== DCIS Dashboard
+
+The dashboard **Delphi Council Information System (DCIS)** (UID `dcis`) shows the alerts, the pods, the SLA
+conformance, and the health and resources of the DCIS and of its support services. It is derived from the Torg Codex
+dashboard and uses the same panel types, queries, and colours; read <<torg-codex-dashboard>> for the panels that this
+section does not describe. The same JSON is attached to the user guide as
+xref:ROOT:attachment$grafana-dashboard-dcis.json[`grafana-dashboard-dcis.json`].
+
+==== Variables
+
+* **Datasource**: the Prometheus data source.
+* **Alert rules** (hidden): the Infinity data source of the panel **Alerts**. The dashboard takes the first one.
+* **job** (hidden): the Prometheus `job` of the DCIS, fixed to the production instance `dcis`. The dev instance is not
+  monitored.
+* **pod**, **sup**, **db** (hidden): the pods of the sections **Application**, **Application Support**, and
+  **Database**. The dashboard has no variables for the cluster event stream, for the broker nodes, or for the
+  catalog categories.
+
+==== Layout
+
+The dashboard has eight sections. **Alerting**, **SLA Conformance**, and **Communication** are open when the dashboard
+loads; the other sections are collapsed and load their data only when they are expanded.
+
+.Wireframe of the DCIS dashboard, from top to bottom (the section **Categories** is shown open)
+[plantuml, grafana-dashboard-dcis, svg]
+----
+include::image$wireframes/grafana-dashboard-dcis.puml[]
+----
+
+The sections differ from the Torg Codex dashboard in four points:
+
+* **SLA Conformance** has the gauges and graphs for web and API, but not for Discord, because the DCIS has no Discord
+  interface.
+* **Communication** holds the connection pool and the graph **Requests: last 24 hours and one week earlier**. The
+  panels for sessions, the cluster event stream, and Redis are missing.
+* The section **Messaging** is missing.
+* **Usage** and **Categories** replace the catalog graphs.
+
+==== Usage and Categories
+
+**Usage** holds the panels **/error** (error pages by status) and **Article views**
+(`torg_dcis_article_views_total`, one line for each article).
+
+**Categories** holds a **Legend** and one graph for each area of the DCIS: **Factions**, **Operatives**, **Missions**,
+**Briefings**, **Debriefs**, **Reports**, **Notes to operatives**, and **User profiles**. The DCIS has no usage counters
+of its own for these areas. The graphs count the page views from `http_server_requests_seconds_count`, by the route
+pattern in the label `uri`, and only for `method="GET"`. Each graph stacks two lines:
+
+[cols="1,2,2",options="header"]
+|===
+| Line | Colour and legend | Selected routes
+
+| List views
+| Blue, `list views`
+| The overview page of the area, for example `/missions` and `/missions/`.
+
+| Detail views
+| Orange, `detail views`
+| Everything below the overview page, for example `/missions/+{id}+`, `/missions/new`, and the edit forms. Forms are
+counted as detail views.
+|===
+
+The label `uri` keeps the regular expression of a path variable, for example `/user-profile/+{id:[0-9a-fA-F-]{36}}+/edit`.
+The queries therefore select the routes by their prefix (`uri=~"/missions/.+"`), not by the full route pattern. An
+area that moves to another path prefix needs a change of its query, and a new area needs a panel of its own.
+
+[[dcis-status-dashboard]]
+=== DCIS Status Dashboard
+
+The dashboard **Delphi Council Information System Status** (UID `dcis-status`) is the public status page of the
+DCIS. Grafana shares it externally, so it can be opened without signing in. The same JSON is attached to the user guide
+as xref:ROOT:attachment$grafana-dashboard-dcis-status.json[`grafana-dashboard-dcis-status.json`].
+
+It is derived from the DCIS dashboard like the Torg Codex Status dashboard from the Torg Codex dashboard, and it
+follows the same limits for externally shared dashboards (see <<torg-codex-status-dashboard>>): no template variables,
+no links to Explore, a minimum interval of `1m`, and only the stored queries. The dashboard fixes the job `dcis`, and
+the data sources by their UIDs. It holds the sections **Alerting**, **SLA Conformance**, and **Communication** of the
+DCIS dashboard. **Communication** also has the panel **HTTP requests by status**. Below them, the graph **Requests:
+last 24 hours and one week earlier** shows the last 24 hours as a thick blue line and the same time one week earlier as
+a dashed grey line.
+
+The external share is set up like the share of the Torg Codex Status dashboard (see <<torg-codex-status-dashboard>>),
+for the dashboard **Delphi Council Information System Status**. A change of the sections **Alerting**, **SLA
+Conformance**, or **Communication** of the DCIS dashboard must be carried over.
 
 == ✅ Summary
 
