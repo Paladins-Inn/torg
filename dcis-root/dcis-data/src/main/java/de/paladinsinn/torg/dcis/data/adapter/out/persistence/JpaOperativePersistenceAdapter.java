@@ -35,6 +35,7 @@ import java.util.UUID;
  */
 @Slf4j
 @RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class JpaOperativePersistenceAdapter implements OperativePersistencePort {
     @NonNull
     private final OperativeRepository repository;

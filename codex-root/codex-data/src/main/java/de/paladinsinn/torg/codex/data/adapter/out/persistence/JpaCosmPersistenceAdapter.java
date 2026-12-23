@@ -10,6 +10,7 @@ import de.paladinsinn.torg.codex.data.mapper.CosmEntityMapper;
 import de.paladinsinn.torg.codex.data.repository.CosmRepository;
 import de.paladinsinn.torg.codex.domain.model.Cosm;
 import lombok.RequiredArgsConstructor;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -20,7 +21,8 @@ import java.util.UUID;
  * {@code Cosm} JPA entity via {@link CosmEntityMapper}.
  */
 @RequiredArgsConstructor
-public final class JpaCosmPersistenceAdapter implements CatalogPersistencePort<Cosm> {
+@Transactional(readOnly = true)
+public class JpaCosmPersistenceAdapter implements CatalogPersistencePort<Cosm> {
 
     private final CosmRepository repository;
     private final CosmEntityMapper mapper;

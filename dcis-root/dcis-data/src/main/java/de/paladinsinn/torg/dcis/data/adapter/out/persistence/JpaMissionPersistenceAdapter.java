@@ -33,6 +33,7 @@ import java.util.UUID;
  */
 @Slf4j
 @RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class JpaMissionPersistenceAdapter implements MissionPersistencePort {
     private static final Sort LATEST_START =
             Sort.by(Sort.Direction.DESC, "start").and(Sort.by("name")).and(Sort.by("id"));

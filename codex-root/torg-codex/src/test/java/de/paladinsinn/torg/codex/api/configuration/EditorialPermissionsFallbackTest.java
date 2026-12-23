@@ -20,13 +20,13 @@ import de.paladinsinn.torg.codex.application.service.EditorialCatalogService;
 import de.paladinsinn.torg.codex.application.service.EditorialRelationships;
 import de.paladinsinn.torg.codex.application.service.EditorialSources;
 import de.paladinsinn.torg.codex.application.service.EditorialTags;
-import de.paladinsinn.torg.codex.data.mapper.CosmEntityMapper;
-import de.paladinsinn.torg.codex.data.mapper.SpellEntityMapper;
-import de.paladinsinn.torg.codex.data.mapper.SpellListEntityMapper;
-import de.paladinsinn.torg.codex.data.repository.CosmRepository;
-import de.paladinsinn.torg.codex.data.repository.SpellListRepository;
-import de.paladinsinn.torg.codex.data.repository.SpellRepository;
 import de.paladinsinn.torg.codex.domain.catalog.CatalogArea;
+import de.paladinsinn.torg.codex.application.port.out.CatalogPersistencePort;
+import de.paladinsinn.torg.codex.data.adapter.out.persistence.JpaSpellListPersistenceAdapter;
+import de.paladinsinn.torg.codex.data.adapter.out.persistence.JpaSpellPersistenceAdapter;
+import de.paladinsinn.torg.codex.domain.access.CatalogAccessPolicy;
+import de.paladinsinn.torg.codex.domain.deck.DeckAccessPolicy;
+import de.paladinsinn.torg.codex.domain.model.Cosm;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.ObjectProvider;
@@ -61,13 +61,14 @@ class EditorialPermissionsFallbackTest {
     @Test
     void restrictedQueriesWithoutEditorialPermissionsFindNothingForEditors() {
         CatalogQueryConfiguration configuration = new CatalogQueryConfiguration(mock(CallerProductsPort.class),
-                mock(CatalogAccessObserver.class), mock(CatalogUsageObserver.class), noPermissions);
-        CosmRepository cosms = mock(CosmRepository.class);
-        SpellListRepository spellLists = mock(SpellListRepository.class);
+                mock(CatalogAccessObserver.class), mock(CatalogUsageObserver.class), noPermissions,
+                new CatalogAccessPolicy(), new DeckAccessPolicy());
+        CatalogPersistencePort<Cosm> cosms = mock();
+        JpaSpellListPersistenceAdapter spellLists = mock();
 
-        RestrictedCatalogQuery<?> cosmQuery = configuration.cosmCatalogQuery(cosms, mock(CosmEntityMapper.class));
-        RestrictedCatalogQuery<?> spellListQuery = configuration.spellListCatalogQuery(spellLists,
-                mock(SpellListEntityMapper.class), mock(SpellRepository.class), mock(SpellEntityMapper.class));
+        RestrictedCatalogQuery<?> cosmQuery = configuration.cosmCatalogQuery(cosms);
+        RestrictedCatalogQuery<?> spellListQuery =
+                configuration.spellListCatalogQuery(spellLists, mock(JpaSpellPersistenceAdapter.class));
 
         assertThat(cosmQuery.editorialSearch("", 0, 10).items()).isEmpty();
         assertThat(cosmQuery.editorialDetail(EDITOR)).isEmpty();

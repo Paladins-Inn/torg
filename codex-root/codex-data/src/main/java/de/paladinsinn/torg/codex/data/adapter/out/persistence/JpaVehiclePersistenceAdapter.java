@@ -10,6 +10,7 @@ import de.paladinsinn.torg.codex.data.mapper.VehicleEntityMapper;
 import de.paladinsinn.torg.codex.data.repository.VehicleRepository;
 import de.paladinsinn.torg.codex.domain.model.Vehicle;
 import lombok.RequiredArgsConstructor;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -20,7 +21,8 @@ import java.util.UUID;
  * {@code Vehicle} JPA entity via {@link VehicleEntityMapper}.
  */
 @RequiredArgsConstructor
-public final class JpaVehiclePersistenceAdapter implements CatalogPersistencePort<Vehicle> {
+@Transactional(readOnly = true)
+public class JpaVehiclePersistenceAdapter implements CatalogPersistencePort<Vehicle> {
 
     private final VehicleRepository repository;
     private final VehicleEntityMapper mapper;

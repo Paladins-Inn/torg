@@ -14,6 +14,7 @@ import de.paladinsinn.torg.codex.data.model.Publication;
 import de.paladinsinn.torg.codex.data.repository.CosmRepository;
 import de.paladinsinn.torg.codex.data.repository.PublicationRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -23,7 +24,8 @@ import java.util.Set;
  * Secondary adapter that resolves references through Spring Data JPA repositories.
  */
 @RequiredArgsConstructor
-public final class JpaCatalogReferenceAdapter implements CatalogReferencePersistencePort {
+@Transactional(readOnly = true)
+public class JpaCatalogReferenceAdapter implements CatalogReferencePersistencePort {
 
     private final CosmRepository cosmRepository;
     private final PublicationRepository publicationRepository;

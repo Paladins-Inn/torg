@@ -30,6 +30,9 @@ spring:
     # Lazy connections (ADR-049): a transaction takes a connection from the pool only at its first SQL statement, and a
     # transaction without SQL takes none.
     connection-fetch: lazy
+    # Read-only transactions use a pool of their own (torg-persistence, ADR-049). Its URL is the primary URL with the host
+    # <cluster>-rw replaced by the CloudNativePG service <cluster>-r (target "any") or <cluster>-ro (target "replica").
+    # A URL without such a host, as in local tests, gets no separate pool.
     hikari:
       connection-timeout: 20000
       maximum-pool-size: 5
@@ -174,6 +177,9 @@ logging:
       console: ecs
 
 torg:
+  datasource:
+    read-only:
+      target: any
   images:
     # The image upload endpoint of the shared image function lives below /api (bearer token, ADR-042).
     upload-path: /api/images

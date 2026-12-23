@@ -29,6 +29,7 @@
     <module>torg-content</module>
     <module>torg-i18n</module>
     <module>torg-observability</module>
+    <module>torg-persistence</module>
     <module>torg-notifications</module>
   </modules>
   <properties>

@@ -33,6 +33,7 @@ import java.util.UUID;
  */
 @Slf4j
 @RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class JpaUserProfilePersistenceAdapter implements UserProfilePersistencePort {
     private static final Sort BY_NAME = Sort.by(Sort.Order.asc("name").ignoreCase(), Sort.Order.asc("id"));
 

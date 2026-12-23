@@ -107,120 +107,206 @@ public class CatalogQueryConfiguration {
     private final CatalogAccessObserver observer;
     private final CatalogUsageObserver usageObserver;
     private final ObjectProvider<EditorialPermissionsPort> editorialProvider;
-    private final CatalogAccessPolicy policy = new CatalogAccessPolicy();
+    private final CatalogAccessPolicy policy;
+    private final DeckAccessPolicy deckAccessPolicy;
 
-    /** The reader access policy shared by all catalog queries and the editorial draft preview (ADR-019). */
+    // The JPA adapters are beans of their own, so that Spring can proxy them (@Transactional) and tests can replace them.
     @Bean
-    CatalogAccessPolicy catalogAccessPolicy() {
-        return policy;
+    JpaCosmPersistenceAdapter jpaCosmPersistenceAdapter(CosmRepository repository, CosmEntityMapper mapper) {
+        return new JpaCosmPersistenceAdapter(repository, mapper);
+    }
+
+    @Bean
+    JpaSpellListPersistenceAdapter jpaSpellListPersistenceAdapter(
+            SpellListRepository repository, SpellListEntityMapper mapper) {
+        return new JpaSpellListPersistenceAdapter(repository, mapper);
+    }
+
+    @Bean
+    JpaCatalogReferenceAdapter jpaCatalogReferenceAdapter(
+            CosmRepository cosmRepository, PublicationRepository publicationRepository,
+            CatalogReferenceEntityMapper referenceMapper) {
+        return new JpaCatalogReferenceAdapter(cosmRepository, publicationRepository, referenceMapper);
+    }
+
+    @Bean
+    JpaDeckPersistenceAdapter jpaDeckPersistenceAdapter(DeckRepository repository, DeckEntityMapper mapper) {
+        return new JpaDeckPersistenceAdapter(repository, mapper);
+    }
+
+    @Bean
+    JpaItemPersistenceAdapter jpaItemPersistenceAdapter(ItemRepository repository, ItemEntityMapper mapper) {
+        return new JpaItemPersistenceAdapter(repository, mapper);
+    }
+
+    @Bean
+    JpaMiracleListPersistenceAdapter jpaMiracleListPersistenceAdapter(MiracleListRepository repository, MiracleListEntityMapper mapper) {
+        return new JpaMiracleListPersistenceAdapter(repository, mapper);
+    }
+
+    @Bean
+    JpaMiraclePersistenceAdapter jpaMiraclePersistenceAdapter(MiracleRepository repository, MiracleEntityMapper mapper) {
+        return new JpaMiraclePersistenceAdapter(repository, mapper);
+    }
+
+    @Bean
+    JpaPerkGroupPersistenceAdapter jpaPerkGroupPersistenceAdapter(PerkGroupRepository repository, PerkGroupEntityMapper mapper) {
+        return new JpaPerkGroupPersistenceAdapter(repository, mapper);
+    }
+
+    @Bean
+    JpaPerkPersistenceAdapter jpaPerkPersistenceAdapter(PerkRepository repository, PerkEntityMapper mapper) {
+        return new JpaPerkPersistenceAdapter(repository, mapper);
+    }
+
+    @Bean
+    JpaPowerListPersistenceAdapter jpaPowerListPersistenceAdapter(PowerListRepository repository, PowerListEntityMapper mapper) {
+        return new JpaPowerListPersistenceAdapter(repository, mapper);
+    }
+
+    @Bean
+    JpaPowerPersistenceAdapter jpaPowerPersistenceAdapter(PowerRepository repository, PowerEntityMapper mapper) {
+        return new JpaPowerPersistenceAdapter(repository, mapper);
+    }
+
+    @Bean
+    JpaPublicationPersistenceAdapter jpaPublicationPersistenceAdapter(PublicationRepository repository, PublicationEntityMapper mapper) {
+        return new JpaPublicationPersistenceAdapter(repository, mapper);
+    }
+
+    @Bean
+    JpaRacePersistenceAdapter jpaRacePersistenceAdapter(RaceRepository repository, RaceEntityMapper mapper) {
+        return new JpaRacePersistenceAdapter(repository, mapper);
+    }
+
+    @Bean
+    JpaShardPersistenceAdapter jpaShardPersistenceAdapter(ShardRepository repository, ShardEntityMapper mapper) {
+        return new JpaShardPersistenceAdapter(repository, mapper);
+    }
+
+    @Bean
+    JpaSpellPersistenceAdapter jpaSpellPersistenceAdapter(SpellRepository repository, SpellEntityMapper mapper) {
+        return new JpaSpellPersistenceAdapter(repository, mapper);
+    }
+
+    @Bean
+    JpaTagPersistenceAdapter jpaTagPersistenceAdapter(TagRepository repository, TagEntityMapper mapper) {
+        return new JpaTagPersistenceAdapter(repository, mapper);
+    }
+
+    @Bean
+    JpaThreatPersistenceAdapter jpaThreatPersistenceAdapter(ThreatRepository repository, ThreatEntityMapper mapper) {
+        return new JpaThreatPersistenceAdapter(repository, mapper);
+    }
+
+    @Bean
+    JpaVehiclePersistenceAdapter jpaVehiclePersistenceAdapter(VehicleRepository repository, VehicleEntityMapper mapper) {
+        return new JpaVehiclePersistenceAdapter(repository, mapper);
     }
 
     @Bean
     RestrictedCatalogQuery<de.paladinsinn.torg.codex.domain.model.Cosm> cosmCatalogQuery(
-            CosmRepository repository, CosmEntityMapper mapper) {
-        return restricted(EntityType.COSM, new JpaCosmPersistenceAdapter(repository, mapper));
+            CatalogPersistencePort<de.paladinsinn.torg.codex.domain.model.Cosm> persistence) {
+        return restricted(EntityType.COSM, persistence);
     }
 
     @Bean
     RestrictedCatalogQuery<de.paladinsinn.torg.codex.domain.model.Item> itemCatalogQuery(
-            ItemRepository repository, ItemEntityMapper mapper) {
-        return restricted(EntityType.ITEM, new JpaItemPersistenceAdapter(repository, mapper));
+            JpaItemPersistenceAdapter persistence) {
+        return restricted(EntityType.ITEM, persistence);
     }
 
     @Bean
     RestrictedCatalogQuery<de.paladinsinn.torg.codex.domain.model.Miracle> miracleCatalogQuery(
-            MiracleRepository repository, MiracleEntityMapper mapper) {
-        return restricted(EntityType.MIRACLE, new JpaMiraclePersistenceAdapter(repository, mapper));
+            JpaMiraclePersistenceAdapter persistence) {
+        return restricted(EntityType.MIRACLE, persistence);
     }
 
     @Bean
     RestrictedCatalogQuery<de.paladinsinn.torg.codex.domain.model.MiracleList> miracleListCatalogQuery(
-            MiracleListRepository repository, MiracleListEntityMapper mapper,
-            MiracleRepository miracleRepository, MiracleEntityMapper miracleMapper) {
+            JpaMiracleListPersistenceAdapter persistence, JpaMiraclePersistenceAdapter referenced) {
         return RestrictedCatalogQueryService.withReferences(EntityType.MIRACLE_LIST,
-                new JpaMiracleListPersistenceAdapter(repository, mapper), accessPorts(), observer, policy,
-                new ReferencedEntryResolver<>(new JpaMiraclePersistenceAdapter(miracleRepository, miracleMapper), observer, policy),
+                persistence, accessPorts(), observer, policy,
+                new ReferencedEntryResolver<>(referenced, observer, policy),
                 usageObserver);
     }
 
     @Bean
     RestrictedCatalogQuery<de.paladinsinn.torg.codex.domain.model.Perk> perkCatalogQuery(
-            PerkRepository repository, PerkEntityMapper mapper) {
-        return restricted(EntityType.PERK, new JpaPerkPersistenceAdapter(repository, mapper));
+            JpaPerkPersistenceAdapter persistence) {
+        return restricted(EntityType.PERK, persistence);
     }
 
     @Bean
     RestrictedCatalogQuery<de.paladinsinn.torg.codex.domain.model.PerkGroup> perkGroupCatalogQuery(
-            PerkGroupRepository repository, PerkGroupEntityMapper mapper) {
-        return restricted(EntityType.GROUP, new JpaPerkGroupPersistenceAdapter(repository, mapper));
+            JpaPerkGroupPersistenceAdapter persistence) {
+        return restricted(EntityType.GROUP, persistence);
     }
 
     @Bean
     RestrictedCatalogQuery<de.paladinsinn.torg.codex.domain.model.Power> powerCatalogQuery(
-            PowerRepository repository, PowerEntityMapper mapper) {
-        return restricted(EntityType.POWER, new JpaPowerPersistenceAdapter(repository, mapper));
+            JpaPowerPersistenceAdapter persistence) {
+        return restricted(EntityType.POWER, persistence);
     }
 
     @Bean
     RestrictedCatalogQuery<de.paladinsinn.torg.codex.domain.model.PowerList> powerListCatalogQuery(
-            PowerListRepository repository, PowerListEntityMapper mapper,
-            PowerRepository powerRepository, PowerEntityMapper powerMapper) {
+            JpaPowerListPersistenceAdapter persistence, JpaPowerPersistenceAdapter referenced) {
         return RestrictedCatalogQueryService.withReferences(EntityType.POWER_LIST,
-                new JpaPowerListPersistenceAdapter(repository, mapper), accessPorts(), observer, policy,
-                new ReferencedEntryResolver<>(new JpaPowerPersistenceAdapter(powerRepository, powerMapper), observer, policy),
+                persistence, accessPorts(), observer, policy,
+                new ReferencedEntryResolver<>(referenced, observer, policy),
                 usageObserver);
     }
 
     @Bean
     CatalogQuery<de.paladinsinn.torg.codex.domain.model.Publication> publicationCatalogQuery(
-            PublicationRepository repository, PublicationEntityMapper mapper) {
-        return new CatalogQueryService<>(CatalogArea.PUBLICATION, new JpaPublicationPersistenceAdapter(repository, mapper), usageObserver);
+            JpaPublicationPersistenceAdapter persistence) {
+        return new CatalogQueryService<>(CatalogArea.PUBLICATION, persistence, usageObserver);
     }
 
     @Bean
     RestrictedCatalogQuery<de.paladinsinn.torg.codex.domain.model.Race> raceCatalogQuery(
-            RaceRepository repository, RaceEntityMapper mapper) {
-        return restricted(EntityType.RACE, new JpaRacePersistenceAdapter(repository, mapper));
+            JpaRacePersistenceAdapter persistence) {
+        return restricted(EntityType.RACE, persistence);
     }
 
     @Bean
     RestrictedCatalogQuery<de.paladinsinn.torg.codex.domain.model.Shard> shardCatalogQuery(
-            ShardRepository repository, ShardEntityMapper mapper) {
-        return restricted(EntityType.SHARD, new JpaShardPersistenceAdapter(repository, mapper));
+            JpaShardPersistenceAdapter persistence) {
+        return restricted(EntityType.SHARD, persistence);
     }
 
     @Bean
     RestrictedCatalogQuery<de.paladinsinn.torg.codex.domain.model.Spell> spellCatalogQuery(
-            SpellRepository repository, SpellEntityMapper mapper) {
-        return restricted(EntityType.SPELL, new JpaSpellPersistenceAdapter(repository, mapper));
+            JpaSpellPersistenceAdapter persistence) {
+        return restricted(EntityType.SPELL, persistence);
     }
 
     @Bean
     RestrictedCatalogQuery<de.paladinsinn.torg.codex.domain.model.SpellList> spellListCatalogQuery(
-            SpellListRepository repository, SpellListEntityMapper mapper,
-            SpellRepository spellRepository, SpellEntityMapper spellMapper) {
+            JpaSpellListPersistenceAdapter persistence, JpaSpellPersistenceAdapter referenced) {
         return RestrictedCatalogQueryService.withReferences(EntityType.SPELL_LIST,
-                new JpaSpellListPersistenceAdapter(repository, mapper), accessPorts(), observer, policy,
-                new ReferencedEntryResolver<>(new JpaSpellPersistenceAdapter(spellRepository, spellMapper), observer, policy),
+                persistence, accessPorts(), observer, policy,
+                new ReferencedEntryResolver<>(referenced, observer, policy),
                 usageObserver);
     }
 
     @Bean
     CatalogQuery<de.paladinsinn.torg.codex.domain.model.Tag> tagCatalogQuery(
-            TagRepository repository, TagEntityMapper mapper) {
-        return new CatalogQueryService<>(CatalogArea.TAG, new JpaTagPersistenceAdapter(repository, mapper), usageObserver);
+            JpaTagPersistenceAdapter persistence) {
+        return new CatalogQueryService<>(CatalogArea.TAG, persistence, usageObserver);
     }
 
     @Bean
     RestrictedCatalogQuery<de.paladinsinn.torg.codex.domain.model.Threat> threatCatalogQuery(
-            ThreatRepository repository, ThreatEntityMapper mapper) {
-        return restricted(EntityType.THREAT, new JpaThreatPersistenceAdapter(repository, mapper));
+            JpaThreatPersistenceAdapter persistence) {
+        return restricted(EntityType.THREAT, persistence);
     }
 
     @Bean
     RestrictedCatalogQuery<de.paladinsinn.torg.codex.domain.model.Vehicle> vehicleCatalogQuery(
-            VehicleRepository repository, VehicleEntityMapper mapper) {
-        return restricted(EntityType.VEHICLE, new JpaVehiclePersistenceAdapter(repository, mapper));
+            JpaVehiclePersistenceAdapter persistence) {
+        return restricted(EntityType.VEHICLE, persistence);
     }
 
     /**
@@ -231,9 +317,9 @@ public class CatalogQueryConfiguration {
      */
     @Bean
     DeckCatalogService deckCatalogService(
-            DeckRepository repository, DeckEntityMapper mapper, DeckAssetPort assets, DeckUsageObserver deckUsage) {
-        return new DeckCatalogService(new JpaDeckPersistenceAdapter(repository, mapper), assets, callerProducts,
-                new DeckAccessPolicy(), usageObserver, deckUsage);
+            JpaDeckPersistenceAdapter persistence, DeckAssetPort assets, DeckUsageObserver deckUsage) {
+        return new DeckCatalogService(persistence, assets, callerProducts,
+                deckAccessPolicy, usageObserver, deckUsage);
     }
 
     @Bean
@@ -242,12 +328,8 @@ public class CatalogQueryConfiguration {
     }
 
     @Bean
-    CatalogReferenceQuery catalogReferenceQuery(
-            CosmRepository cosmRepository, PublicationRepository publicationRepository,
-            CatalogReferenceEntityMapper referenceMapper) {
-        return new CatalogReferenceQueryService(
-                new JpaCatalogReferenceAdapter(cosmRepository, publicationRepository, referenceMapper),
-                observer, policy);
+    CatalogReferenceQuery catalogReferenceQuery(JpaCatalogReferenceAdapter persistence) {
+        return new CatalogReferenceQueryService(persistence, observer, policy);
     }
 
     private <T extends ProductBoundEntry> RestrictedCatalogQuery<T> restricted(

@@ -49,6 +49,11 @@
       </dependency>
       <dependency>
         <groupId>de.paladins-inn.torg.core</groupId>
+        <artifactId>torg-persistence</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>de.paladins-inn.torg.core</groupId>
         <artifactId>torg-notifications</artifactId>
         <version>${project.version}</version>
       </dependency>

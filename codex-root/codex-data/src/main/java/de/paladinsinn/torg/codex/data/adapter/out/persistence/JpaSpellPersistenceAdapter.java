@@ -10,6 +10,7 @@ import de.paladinsinn.torg.codex.data.mapper.SpellEntityMapper;
 import de.paladinsinn.torg.codex.data.repository.SpellRepository;
 import de.paladinsinn.torg.codex.domain.model.Spell;
 import lombok.RequiredArgsConstructor;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collection;
 import java.util.List;
@@ -21,7 +22,8 @@ import java.util.UUID;
  * {@code Spell} JPA entity via {@link SpellEntityMapper}.
  */
 @RequiredArgsConstructor
-public final class JpaSpellPersistenceAdapter implements CatalogPersistencePort<Spell> {
+@Transactional(readOnly = true)
+public class JpaSpellPersistenceAdapter implements CatalogPersistencePort<Spell> {
 
     private final SpellRepository repository;
     private final SpellEntityMapper mapper;

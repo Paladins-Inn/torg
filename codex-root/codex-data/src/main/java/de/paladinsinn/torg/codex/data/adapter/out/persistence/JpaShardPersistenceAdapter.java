@@ -10,6 +10,7 @@ import de.paladinsinn.torg.codex.data.mapper.ShardEntityMapper;
 import de.paladinsinn.torg.codex.data.repository.ShardRepository;
 import de.paladinsinn.torg.codex.domain.model.Shard;
 import lombok.RequiredArgsConstructor;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -20,7 +21,8 @@ import java.util.UUID;
  * {@code Shard} JPA entity via {@link ShardEntityMapper}.
  */
 @RequiredArgsConstructor
-public final class JpaShardPersistenceAdapter implements CatalogPersistencePort<Shard> {
+@Transactional(readOnly = true)
+public class JpaShardPersistenceAdapter implements CatalogPersistencePort<Shard> {
 
     private final ShardRepository repository;
     private final ShardEntityMapper mapper;

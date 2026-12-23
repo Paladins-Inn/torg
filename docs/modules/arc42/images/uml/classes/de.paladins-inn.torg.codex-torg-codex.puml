@@ -162,6 +162,12 @@ class Autocomplete {
 }
 
 
+class CatalogAccessConfiguration {
+	{method} ~catalogAccessPolicy () : CatalogAccessPolicy
+	{method} ~deckAccessPolicy () : DeckAccessPolicy
+}
+
+
 class CatalogAccessObservabilityAdapter {
 	{field} {static} +COUNTER_NAME : String
 	{field} -counters : Map
@@ -219,33 +225,51 @@ class CatalogPageRequest {
 
 class CatalogQueryConfiguration {
 	{field} -callerProducts : CallerProductsPort
+	{field} -deckAccessPolicy : DeckAccessPolicy
 	{field} -editorialProvider : ObjectProvider
 	{field} -observer : CatalogAccessObserver
 	{field} -policy : CatalogAccessPolicy
 	{field} -usageObserver : CatalogUsageObserver
 	{method} -accessPorts () : AccessPorts
-	{method} ~catalogAccessPolicy () : CatalogAccessPolicy
-	{method} ~catalogReferenceQuery ( cosmRepository : CosmRepository , publicationRepository : PublicationRepository , referenceMapper : CatalogReferenceEntityMapper ) : CatalogReferenceQuery
-	{method} ~cosmCatalogQuery ( repository : CosmRepository , mapper : CosmEntityMapper ) : RestrictedCatalogQuery
+	{method} ~catalogReferenceQuery ( persistence : JpaCatalogReferenceAdapter ) : CatalogReferenceQuery
+	{method} ~cosmCatalogQuery ( persistence : CatalogPersistencePort ) : RestrictedCatalogQuery
 	{method} ~deckArchiveAssembler ( assets : DeckAssetPort ) : DeckArchiveAssembler
-	{method} ~deckCatalogService ( repository : DeckRepository , mapper : DeckEntityMapper , assets : DeckAssetPort , deckUsage : DeckUsageObserver ) : DeckCatalogService
+	{method} ~deckCatalogService ( persistence : JpaDeckPersistenceAdapter , assets : DeckAssetPort , deckUsage : DeckUsageObserver ) : DeckCatalogService
 	{method} -editorialPermissions () : EditorialPermissionsPort
-	{method} ~itemCatalogQuery ( repository : ItemRepository , mapper : ItemEntityMapper ) : RestrictedCatalogQuery
-	{method} ~miracleCatalogQuery ( repository : MiracleRepository , mapper : MiracleEntityMapper ) : RestrictedCatalogQuery
-	{method} ~miracleListCatalogQuery ( repository : MiracleListRepository , mapper : MiracleListEntityMapper , miracleRepository : MiracleRepository , miracleMapper : MiracleEntityMapper ) : RestrictedCatalogQuery
-	{method} ~perkCatalogQuery ( repository : PerkRepository , mapper : PerkEntityMapper ) : RestrictedCatalogQuery
-	{method} ~perkGroupCatalogQuery ( repository : PerkGroupRepository , mapper : PerkGroupEntityMapper ) : RestrictedCatalogQuery
-	{method} ~powerCatalogQuery ( repository : PowerRepository , mapper : PowerEntityMapper ) : RestrictedCatalogQuery
-	{method} ~powerListCatalogQuery ( repository : PowerListRepository , mapper : PowerListEntityMapper , powerRepository : PowerRepository , powerMapper : PowerEntityMapper ) : RestrictedCatalogQuery
-	{method} ~publicationCatalogQuery ( repository : PublicationRepository , mapper : PublicationEntityMapper ) : CatalogQuery
-	{method} ~raceCatalogQuery ( repository : RaceRepository , mapper : RaceEntityMapper ) : RestrictedCatalogQuery
+	{method} ~itemCatalogQuery ( persistence : JpaItemPersistenceAdapter ) : RestrictedCatalogQuery
+	{method} ~jpaCatalogReferenceAdapter ( cosmRepository : CosmRepository , publicationRepository : PublicationRepository , referenceMapper : CatalogReferenceEntityMapper ) : JpaCatalogReferenceAdapter
+	{method} ~jpaCosmPersistenceAdapter ( repository : CosmRepository , mapper : CosmEntityMapper ) : JpaCosmPersistenceAdapter
+	{method} ~jpaDeckPersistenceAdapter ( repository : DeckRepository , mapper : DeckEntityMapper ) : JpaDeckPersistenceAdapter
+	{method} ~jpaItemPersistenceAdapter ( repository : ItemRepository , mapper : ItemEntityMapper ) : JpaItemPersistenceAdapter
+	{method} ~jpaMiracleListPersistenceAdapter ( repository : MiracleListRepository , mapper : MiracleListEntityMapper ) : JpaMiracleListPersistenceAdapter
+	{method} ~jpaMiraclePersistenceAdapter ( repository : MiracleRepository , mapper : MiracleEntityMapper ) : JpaMiraclePersistenceAdapter
+	{method} ~jpaPerkGroupPersistenceAdapter ( repository : PerkGroupRepository , mapper : PerkGroupEntityMapper ) : JpaPerkGroupPersistenceAdapter
+	{method} ~jpaPerkPersistenceAdapter ( repository : PerkRepository , mapper : PerkEntityMapper ) : JpaPerkPersistenceAdapter
+	{method} ~jpaPowerListPersistenceAdapter ( repository : PowerListRepository , mapper : PowerListEntityMapper ) : JpaPowerListPersistenceAdapter
+	{method} ~jpaPowerPersistenceAdapter ( repository : PowerRepository , mapper : PowerEntityMapper ) : JpaPowerPersistenceAdapter
+	{method} ~jpaPublicationPersistenceAdapter ( repository : PublicationRepository , mapper : PublicationEntityMapper ) : JpaPublicationPersistenceAdapter
+	{method} ~jpaRacePersistenceAdapter ( repository : RaceRepository , mapper : RaceEntityMapper ) : JpaRacePersistenceAdapter
+	{method} ~jpaShardPersistenceAdapter ( repository : ShardRepository , mapper : ShardEntityMapper ) : JpaShardPersistenceAdapter
+	{method} ~jpaSpellListPersistenceAdapter ( repository : SpellListRepository , mapper : SpellListEntityMapper ) : JpaSpellListPersistenceAdapter
+	{method} ~jpaSpellPersistenceAdapter ( repository : SpellRepository , mapper : SpellEntityMapper ) : JpaSpellPersistenceAdapter
+	{method} ~jpaTagPersistenceAdapter ( repository : TagRepository , mapper : TagEntityMapper ) : JpaTagPersistenceAdapter
+	{method} ~jpaThreatPersistenceAdapter ( repository : ThreatRepository , mapper : ThreatEntityMapper ) : JpaThreatPersistenceAdapter
+	{method} ~jpaVehiclePersistenceAdapter ( repository : VehicleRepository , mapper : VehicleEntityMapper ) : JpaVehiclePersistenceAdapter
+	{method} ~miracleCatalogQuery ( persistence : JpaMiraclePersistenceAdapter ) : RestrictedCatalogQuery
+	{method} ~miracleListCatalogQuery ( persistence : JpaMiracleListPersistenceAdapter , referenced : JpaMiraclePersistenceAdapter ) : RestrictedCatalogQuery
+	{method} ~perkCatalogQuery ( persistence : JpaPerkPersistenceAdapter ) : RestrictedCatalogQuery
+	{method} ~perkGroupCatalogQuery ( persistence : JpaPerkGroupPersistenceAdapter ) : RestrictedCatalogQuery
+	{method} ~powerCatalogQuery ( persistence : JpaPowerPersistenceAdapter ) : RestrictedCatalogQuery
+	{method} ~powerListCatalogQuery ( persistence : JpaPowerListPersistenceAdapter , referenced : JpaPowerPersistenceAdapter ) : RestrictedCatalogQuery
+	{method} ~publicationCatalogQuery ( persistence : JpaPublicationPersistenceAdapter ) : CatalogQuery
+	{method} ~raceCatalogQuery ( persistence : JpaRacePersistenceAdapter ) : RestrictedCatalogQuery
 	{method} -restricted ( area : EntityType , persistence : CatalogPersistencePort ) : RestrictedCatalogQuery
-	{method} ~shardCatalogQuery ( repository : ShardRepository , mapper : ShardEntityMapper ) : RestrictedCatalogQuery
-	{method} ~spellCatalogQuery ( repository : SpellRepository , mapper : SpellEntityMapper ) : RestrictedCatalogQuery
-	{method} ~spellListCatalogQuery ( repository : SpellListRepository , mapper : SpellListEntityMapper , spellRepository : SpellRepository , spellMapper : SpellEntityMapper ) : RestrictedCatalogQuery
-	{method} ~tagCatalogQuery ( repository : TagRepository , mapper : TagEntityMapper ) : CatalogQuery
-	{method} ~threatCatalogQuery ( repository : ThreatRepository , mapper : ThreatEntityMapper ) : RestrictedCatalogQuery
-	{method} ~vehicleCatalogQuery ( repository : VehicleRepository , mapper : VehicleEntityMapper ) : RestrictedCatalogQuery
+	{method} ~shardCatalogQuery ( persistence : JpaShardPersistenceAdapter ) : RestrictedCatalogQuery
+	{method} ~spellCatalogQuery ( persistence : JpaSpellPersistenceAdapter ) : RestrictedCatalogQuery
+	{method} ~spellListCatalogQuery ( persistence : JpaSpellListPersistenceAdapter , referenced : JpaSpellPersistenceAdapter ) : RestrictedCatalogQuery
+	{method} ~tagCatalogQuery ( persistence : JpaTagPersistenceAdapter ) : CatalogQuery
+	{method} ~threatCatalogQuery ( persistence : JpaThreatPersistenceAdapter ) : RestrictedCatalogQuery
+	{method} ~vehicleCatalogQuery ( persistence : JpaVehiclePersistenceAdapter ) : RestrictedCatalogQuery
 }
 
 
@@ -858,11 +882,12 @@ class DiscordCommandRegistrar {
 
 class DiscordConfiguration {
 	{field} {static} +EXECUTOR : String
-	{method} ~discordCardMapper ( censorFactory : CurrentUserCensorFactory , properties : DiscordProperties ) : DiscordCardMapper
+	{method} ~discordCardMapper ( censorFactory : CurrentUserCensorFactory , markdown : DiscordMarkdownConverter ) : DiscordCardMapper
 	{method} ~discordCatalogService ( browseQuery : CatalogBrowseQuery , cardMapper : DiscordCardMapper , sessions : DiscordSessionRegistry , transactionManager : PlatformTransactionManager ) : DiscordCatalogService
 	{method} ~discordCommandRegistrar ( messaging : DiscordMessagingPort ) : DiscordCommandRegistrar
 	{method} ~discordInteractionDispatcher ( properties : DiscordProperties , registration : DiscordRegistrationService , catalog : DiscordCatalogService , sessions : DiscordSessionRegistry , rateLimiter : DiscordRateLimiter , messaging : DiscordMessagingPort , executor : ThreadPoolTaskExecutor , meters : MeterRegistry ) : DiscordInteractionDispatcher
 	{method} ~discordInteractionExecutor ( properties : DiscordProperties ) : ThreadPoolTaskExecutor
+	{method} ~discordMarkdownConverter ( properties : DiscordProperties ) : DiscordMarkdownConverter
 	{method} ~discordMessagingPort ( properties : DiscordProperties , restClientBuilder : Builder ) : DiscordMessagingPort
 	{method} ~discordRateLimiter ( properties : DiscordProperties ) : DiscordRateLimiter
 	{method} ~discordRegistrationService ( authenticationManager : AuthenticationManager , sessions : DiscordSessionRegistry ) : DiscordRegistrationService

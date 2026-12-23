@@ -10,6 +10,7 @@ import de.paladinsinn.torg.codex.data.mapper.MiracleEntityMapper;
 import de.paladinsinn.torg.codex.data.repository.MiracleRepository;
 import de.paladinsinn.torg.codex.domain.model.Miracle;
 import lombok.RequiredArgsConstructor;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collection;
 import java.util.List;
@@ -21,7 +22,8 @@ import java.util.UUID;
  * {@code Miracle} JPA entity via {@link MiracleEntityMapper}.
  */
 @RequiredArgsConstructor
-public final class JpaMiraclePersistenceAdapter implements CatalogPersistencePort<Miracle> {
+@Transactional(readOnly = true)
+public class JpaMiraclePersistenceAdapter implements CatalogPersistencePort<Miracle> {
 
     private final MiracleRepository repository;
     private final MiracleEntityMapper mapper;

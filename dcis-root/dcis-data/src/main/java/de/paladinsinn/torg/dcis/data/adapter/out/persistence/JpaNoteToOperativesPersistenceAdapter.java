@@ -32,6 +32,7 @@ import java.util.UUID;
  */
 @Slf4j
 @RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class JpaNoteToOperativesPersistenceAdapter implements NoteToOperativesPersistencePort {
     private static final Sort LATEST_PUBLISHED =
             Sort.by(Sort.Direction.DESC, "publishDate").and(Sort.by("name")).and(Sort.by("id"));

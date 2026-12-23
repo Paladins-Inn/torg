@@ -20,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
  * a mission, a report, or a note to operatives has it as title image (ADR-042).
  */
 @RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class JpaImageReferenceAdapter implements ImageReferencePort {
     @NonNull
     private final OperativeRepository operatives;

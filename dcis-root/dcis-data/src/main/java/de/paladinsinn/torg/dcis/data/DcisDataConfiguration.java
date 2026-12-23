@@ -26,13 +26,24 @@ import java.security.SecureRandom;
 @EnableConfigurationProperties(FieldEncryptionProperties.class)
 public class DcisDataConfiguration {
     /**
+     * The source of the initialisation vectors of the field encryption, a bean so that a test can replace it.
+     *
+     * @return a cryptographically strong random number generator.
+     */
+    @Bean
+    public SecureRandom fieldEncryptionRandom() {
+        return new SecureRandom();
+    }
+
+    /**
      * The encryption of sensitive fields (ADR-009); Hibernate injects it into {@code EncryptedStringConverter}.
      *
      * @param properties the configured keys.
+     * @param random     the source of the initialisation vectors.
      * @return the field encryption.
      */
     @Bean
-    public FieldEncryption fieldEncryption(final FieldEncryptionProperties properties) {
-        return new FieldEncryption(properties, new SecureRandom());
+    public FieldEncryption fieldEncryption(final FieldEncryptionProperties properties, final SecureRandom random) {
+        return new FieldEncryption(properties, random);
     }
 }

@@ -31,6 +31,7 @@ import java.util.UUID;
  */
 @Slf4j
 @RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class JpaReportPersistenceAdapter implements ReportPersistencePort {
     private static final Sort LATEST_FIRST = Sort.by(Sort.Direction.DESC, "date").and(Sort.by("id"));
 

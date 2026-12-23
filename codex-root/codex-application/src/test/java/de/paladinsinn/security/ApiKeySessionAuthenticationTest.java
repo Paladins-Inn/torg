@@ -92,15 +92,12 @@ class ApiKeySessionAuthenticationTest {
 
     @Test
     void constructorsRequireCollaborators() {
-        assertThatThrownBy(() -> new ApiKeySessionAuthentication(null))
+        assertThatThrownBy(() -> new ApiKeySessionAuthentication(null, csrfTokenRepository, contextRepository))
                 .isInstanceOf(NullPointerException.class).hasMessage("authenticationManager");
-        assertThatThrownBy(() -> new ApiKeySessionAuthentication(authenticationManager, null))
+        assertThatThrownBy(() -> new ApiKeySessionAuthentication(authenticationManager, null, contextRepository))
                 .isInstanceOf(NullPointerException.class).hasMessage("csrfTokenRepository");
         assertThatThrownBy(() -> new ApiKeySessionAuthentication(authenticationManager, csrfTokenRepository, null))
                 .isInstanceOf(NullPointerException.class).hasMessage("contextRepository");
-        assertThat(new ApiKeySessionAuthentication(authenticationManager).getContextRepository()).isNotNull();
-        assertThat(new ApiKeySessionAuthentication(authenticationManager, csrfTokenRepository).getContextRepository())
-                .isNotNull();
         assertThat(subject.getContextRepository()).isSameAs(contextRepository);
     }
 

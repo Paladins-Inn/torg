@@ -10,6 +10,7 @@ import de.paladinsinn.torg.codex.data.mapper.PublicationEntityMapper;
 import de.paladinsinn.torg.codex.data.repository.PublicationRepository;
 import de.paladinsinn.torg.codex.domain.model.Publication;
 import lombok.RequiredArgsConstructor;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -20,7 +21,8 @@ import java.util.UUID;
  * {@code Publication} JPA entity via {@link PublicationEntityMapper}.
  */
 @RequiredArgsConstructor
-public final class JpaPublicationPersistenceAdapter implements CatalogPersistencePort<Publication> {
+@Transactional(readOnly = true)
+public class JpaPublicationPersistenceAdapter implements CatalogPersistencePort<Publication> {
 
     private final PublicationRepository repository;
     private final PublicationEntityMapper mapper;

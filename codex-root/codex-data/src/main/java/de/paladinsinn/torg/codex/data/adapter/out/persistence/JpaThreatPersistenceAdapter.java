@@ -10,6 +10,7 @@ import de.paladinsinn.torg.codex.data.mapper.ThreatEntityMapper;
 import de.paladinsinn.torg.codex.data.repository.ThreatRepository;
 import de.paladinsinn.torg.codex.domain.model.Threat;
 import lombok.RequiredArgsConstructor;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -20,7 +21,8 @@ import java.util.UUID;
  * {@code Threat} JPA entity via {@link ThreatEntityMapper}.
  */
 @RequiredArgsConstructor
-public final class JpaThreatPersistenceAdapter implements CatalogPersistencePort<Threat> {
+@Transactional(readOnly = true)
+public class JpaThreatPersistenceAdapter implements CatalogPersistencePort<Threat> {
 
     private final ThreatRepository repository;
     private final ThreatEntityMapper mapper;

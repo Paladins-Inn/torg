@@ -31,6 +31,7 @@ package "Shared Core Libraries" {
   [torg-application] as imageApplication
   [torg-content] as imageAdapter
   [torg-observability] as observability
+  [torg-persistence] as persistence
 }
 
 application --> domain
@@ -42,6 +43,7 @@ app --> data
 domain --> kernel
 app --> imageAdapter
 app --> observability
+app --> persistence
 imageAdapter --> imageApplication
 imageApplication --> kernel
 
@@ -122,7 +124,9 @@ The following table describes these modules and the related building blocks.
   profile `discord`, {adr-038}; see xref:05_building_block_view/level2/core/discord-adapter.adoc[]). In addition, it
   provides `CatalogQueryConfiguration` and `CatalogBrowseConfiguration`. The transaction boundary for read access
   (`@Transactional(readOnly = true)`) lies at this inbound boundary. The core module `torg-observability` provides
-  the log field `sessionId`.
+  the log field `sessionId`, and `torg-persistence` gives these read-only transactions the read-only connection pool
+  ({adr-049}). The catalog adapters are Spring beans of `CatalogQueryConfiguration` and read in read-only
+  transactions themselves.
 | Java 25, Spring Boot 4, JTE, Bootstrap 5, htmx, MapStruct
 
 

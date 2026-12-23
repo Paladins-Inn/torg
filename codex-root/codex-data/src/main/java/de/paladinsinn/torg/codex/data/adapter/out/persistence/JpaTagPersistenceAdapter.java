@@ -10,6 +10,7 @@ import de.paladinsinn.torg.codex.data.mapper.TagEntityMapper;
 import de.paladinsinn.torg.codex.data.repository.TagRepository;
 import de.paladinsinn.torg.codex.domain.model.Tag;
 import lombok.RequiredArgsConstructor;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -20,7 +21,8 @@ import java.util.UUID;
  * {@code Tag} JPA entity via {@link TagEntityMapper}.
  */
 @RequiredArgsConstructor
-public final class JpaTagPersistenceAdapter implements CatalogPersistencePort<Tag> {
+@Transactional(readOnly = true)
+public class JpaTagPersistenceAdapter implements CatalogPersistencePort<Tag> {
 
     private final TagRepository repository;
     private final TagEntityMapper mapper;

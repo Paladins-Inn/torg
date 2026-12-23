@@ -10,6 +10,7 @@ import de.paladinsinn.torg.codex.data.mapper.PowerEntityMapper;
 import de.paladinsinn.torg.codex.data.repository.PowerRepository;
 import de.paladinsinn.torg.codex.domain.model.Power;
 import lombok.RequiredArgsConstructor;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collection;
 import java.util.List;
@@ -21,7 +22,8 @@ import java.util.UUID;
  * {@code Power} JPA entity via {@link PowerEntityMapper}.
  */
 @RequiredArgsConstructor
-public final class JpaPowerPersistenceAdapter implements CatalogPersistencePort<Power> {
+@Transactional(readOnly = true)
+public class JpaPowerPersistenceAdapter implements CatalogPersistencePort<Power> {
 
     private final PowerRepository repository;
     private final PowerEntityMapper mapper;

@@ -10,6 +10,7 @@ import de.paladinsinn.torg.codex.data.mapper.RaceEntityMapper;
 import de.paladinsinn.torg.codex.data.repository.RaceRepository;
 import de.paladinsinn.torg.codex.domain.model.Race;
 import lombok.RequiredArgsConstructor;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -20,7 +21,8 @@ import java.util.UUID;
  * {@code Race} JPA entity via {@link RaceEntityMapper}.
  */
 @RequiredArgsConstructor
-public final class JpaRacePersistenceAdapter implements CatalogPersistencePort<Race> {
+@Transactional(readOnly = true)
+public class JpaRacePersistenceAdapter implements CatalogPersistencePort<Race> {
 
     private final RaceRepository repository;
     private final RaceEntityMapper mapper;

@@ -10,6 +10,7 @@ import de.paladinsinn.torg.codex.data.mapper.PerkEntityMapper;
 import de.paladinsinn.torg.codex.data.repository.PerkRepository;
 import de.paladinsinn.torg.codex.domain.model.Perk;
 import lombok.RequiredArgsConstructor;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -20,7 +21,8 @@ import java.util.UUID;
  * {@code Perk} JPA entity via {@link PerkEntityMapper}.
  */
 @RequiredArgsConstructor
-public final class JpaPerkPersistenceAdapter implements CatalogPersistencePort<Perk> {
+@Transactional(readOnly = true)
+public class JpaPerkPersistenceAdapter implements CatalogPersistencePort<Perk> {
 
     private final PerkRepository repository;
     private final PerkEntityMapper mapper;

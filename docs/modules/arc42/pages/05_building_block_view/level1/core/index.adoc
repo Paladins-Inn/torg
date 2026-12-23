@@ -23,6 +23,7 @@ package "core-root (aggregator)" {
   [torg-content] as images
   [torg-i18n] as i18n
   [torg-observability] as observability
+  [torg-persistence] as persistence
   [torg-notifications] as notifications
   [torg-test-support] as testSupport <<test scope only>>
 }
@@ -36,6 +37,7 @@ bom ..> application : manages version
 bom ..> images : manages version
 bom ..> i18n : manages version
 bom ..> observability : manages version
+bom ..> persistence : manages version
 bom ..> notifications : manages version
 bom ..> testSupport : manages version
 @enduml
@@ -97,6 +99,12 @@ The following table describes these modules.
   `TorgObservabilityAutoConfiguration` registers these components ({adr-022}).
   The module depends on no logging backend, and its functions are tested only here.
 | Java 25, Spring Web, SLF4J, Micrometer Tracing, context-propagation
+
+| **torg-persistence**
+| Read-only connection pool for the lazy connection proxy of Spring Boot. `ReadOnlyDataSourcePostProcessor` copies the
+  primary Hikari pool, derives the read-only URL with `ReadOnlyUrls` (CloudNativePG service `-r` or `-ro`), and gives
+  it to the proxy. `TorgPersistenceAutoConfiguration` registers the post processor ({adr-049}).
+| Java 25, Spring Boot auto-configuration, `spring-jdbc`, HikariCP
 
 | **torg-notifications**
 | Notification delivery by email and Discord behind one API ({adr-055}).

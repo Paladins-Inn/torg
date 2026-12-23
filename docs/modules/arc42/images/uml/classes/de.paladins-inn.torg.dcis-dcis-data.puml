@@ -68,7 +68,8 @@ class CampaignSpecifications {
 
 
 class DcisDataConfiguration {
-	{method} +fieldEncryption ( properties : FieldEncryptionProperties ) : FieldEncryption
+	{method} +fieldEncryption ( properties : FieldEncryptionProperties , random : SecureRandom ) : FieldEncryption
+	{method} +fieldEncryptionRandom () : SecureRandom
 }
 
 

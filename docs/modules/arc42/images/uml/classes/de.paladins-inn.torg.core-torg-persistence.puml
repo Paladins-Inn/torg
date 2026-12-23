@@ -1,0 +1,37 @@
+@startuml
+
+class ReadOnlyDataSourceProperties {
+	{field} {static} +PREFIX : String
+	{field} -enabled : boolean
+	{field} -maximumPoolSize : Integer
+	{field} -minimumIdle : Integer
+	{field} -url : String
+	{method} +enabled () : boolean
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +maximumPoolSize () : Integer
+	{method} +minimumIdle () : Integer
+	{method} +target () : ReadOnlyTarget
+	{method} +toString () : String
+	{method} +url () : String
+}
+
+
+enum ReadOnlyTarget {
+	{field} +ANY
+	{field} +REPLICA
+}
+
+
+class TorgPersistenceAutoConfiguration {
+	{method}  {static} ~readOnlyDataSourcePostProcessor ( environment : Environment ) : ReadOnlyDataSourcePostProcessor
+}
+
+
+
+
+ReadOnlyDataSourceProperties *--  ReadOnlyTarget : target
+
+hide methods
+
+@enduml

@@ -92,9 +92,14 @@ public class DiscordConfiguration {
     }
 
     @Bean
+    DiscordMarkdownConverter discordMarkdownConverter(final DiscordProperties properties) {
+        return new DiscordMarkdownConverter(properties.getPublicBaseUrl());
+    }
+
+    @Bean
     DiscordCardMapper discordCardMapper(final CurrentUserCensorFactory censorFactory,
-                                        final DiscordProperties properties) {
-        return new DiscordCardMapper(censorFactory, new DiscordMarkdownConverter(properties.getPublicBaseUrl()));
+                                        final DiscordMarkdownConverter markdown) {
+        return new DiscordCardMapper(censorFactory, markdown);
     }
 
     @Bean

@@ -10,6 +10,7 @@ import de.paladinsinn.torg.codex.data.mapper.DeckEntityMapper;
 import de.paladinsinn.torg.codex.data.repository.DeckRepository;
 import de.paladinsinn.torg.codex.domain.deck.Deck;
 import lombok.RequiredArgsConstructor;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -20,7 +21,8 @@ import java.util.UUID;
  * entity via {@link DeckEntityMapper} (ADR-032).
  */
 @RequiredArgsConstructor
-public final class JpaDeckPersistenceAdapter implements DeckPersistencePort {
+@Transactional(readOnly = true)
+public class JpaDeckPersistenceAdapter implements DeckPersistencePort {
 
     private final DeckRepository repository;
     private final DeckEntityMapper mapper;

@@ -31,6 +31,7 @@ import java.util.UUID;
  */
 @Slf4j
 @RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class JpaFactionPersistenceAdapter implements FactionPersistencePort {
     private static final Sort BY_SLUG = Sort.by("slug");
 

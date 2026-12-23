@@ -86,6 +86,12 @@
       <artifactId>torg-observability</artifactId>
     </dependency>
 
+    <!-- Read-only connection pool behind the lazy connection proxy (ADR-049) -->
+    <dependency>
+      <groupId>de.paladins-inn.torg.core</groupId>
+      <artifactId>torg-persistence</artifactId>
+    </dependency>
+
     <!-- Front matter of the article files (ADR-045); version managed by Spring Boot -->
     <dependency>
       <groupId>org.yaml</groupId>

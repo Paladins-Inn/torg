@@ -166,7 +166,9 @@ class StructuredLoggingTest {
         };
         CodexViewMapper viewMapper = new CodexViewMapper(mock(de.paladinsinn.torg.codex.api.security.CurrentUserCensorFactory.class));
         CodexAuthController authController = new CodexAuthController(
-                new de.paladinsinn.security.ApiKeySessionAuthentication(rejectingAuth), viewMapper);
+                new de.paladinsinn.security.ApiKeySessionAuthentication(rejectingAuth,
+                        new org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository(),
+                        new de.paladinsinn.security.GenerationAwareSecurityContextRepository()), viewMapper);
 
         UsernamePasswordAuthenticationToken callerAuth = UsernamePasswordAuthenticationToken.authenticated(
                 SENTINEL_PRINCIPAL, SENTINEL_API_KEY, List.of(new SimpleGrantedAuthority("ROLE_" + SENTINEL_PRODUCT)));

@@ -93,22 +93,32 @@ of Spring calls it for read-only transactions.
 
 == Decision
 
-. **Lazy connections.** The Torg Codex and the DCIS set `spring.datasource.connection-fetch: lazy` in their `application.yaml`.
-  Spring Boot wraps the bean `dataSource` in a `LazyConnectionDataSourceProxy`. A transaction takes a connection from
+. **Lazy connections.** The Torg Codex and the DCIS set `spring.datasource.connection-fetch: lazy` in their
+  `application.yaml`. Spring Boot wraps the bean `dataSource` in a `LazyConnectionDataSourceProxy`. A transaction takes a connection from
   the pool only at its first SQL statement, and a transaction without SQL takes none. The project has no own code for
   it.
 . **Read/write switch (option R4).** If a deployment uses a read-only database, the proxy gets a read-only data source
   through `LazyConnectionDataSourceProxy#setReadOnlyDataSource`. Read-only transactions
   (`@Transactional(readOnly = true)`) then use it, all others use the primary pool. Without a read-only database, all
   transactions use the service `-rw`.
-. **Configuration of R4.** Spring Boot has no property for the read-only data source of the proxy. R4 therefore needs
-  a small configuration in the application: a second Hikari pool with the settings of the primary pool and read-only
-  connections, and the call of `setReadOnlyDataSource`.
-. **Read-only URL in the cluster.** The secret `-app` of CloudNativePG holds no connection data for the services `-ro`
-  and `-r`: its keys `host`, `jdbc-uri`, `uri`, and their `fqdn-` variants all name the service `-rw`. The read-only
-  URL is therefore set in the GitOps values, for example `jdbc:postgresql://<cluster>-ro:5432/app`. The URL holds no
-  credentials: the read-only pool uses the user name and the password of the primary pool, which come from the
-  mounted secret.
+. **Configuration of R4.** Spring Boot has no property for the read-only data source of the proxy. The shared core
+  module `torg-persistence` (`TorgPersistenceAutoConfiguration`) therefore adds a bean post processor that runs after
+  the post processor of Spring Boot. It creates a second Hikari pool, copies all settings of the primary pool into it,
+  sets the pool read-only, and calls `setReadOnlyDataSource`. An application opts in by depending on the module. The
+  DCIS and the Torg Codex do so.
+. **Read-only URL derived at startup.** The secret `-app` of CloudNativePG holds no connection data for the services
+  `-r` and `-ro`: its keys `host`, `jdbc-uri`, `uri`, and their `fqdn-` variants all name the service `-rw`. The module
+  derives the read-only URL from the URL of the primary pool: it replaces the suffix `-rw` of the first label of each
+  host name by the suffix of the target, and keeps the domain, the port, the database, and all parameters. Because of
+  that, the GitOps values need no second URL, and a change of a connection parameter applies to both pools.
+. **Target.** The property `torg.datasource.read-only.target` selects the service: `any` (default) uses `-r`, so the
+  primary serves the reads while no replica is available; `replica` uses `-ro`, so read-only transactions fail without
+  a replica. The property `torg.datasource.read-only.url` replaces the derived URL as a whole. The property
+  `torg.datasource.read-only.enabled` (default `true`) switches the function off.
+. **Pool size.** The read-only pool takes the pool settings of the primary pool. Both pools of a replica count against
+  `max_connections` of the database, so a deployment MUST size them together. The properties
+  `torg.datasource.read-only.maximum-pool-size` and `torg.datasource.read-only.minimum-idle` set the values of the
+  read-only pool.
 
 == Consequences
 
@@ -117,6 +127,16 @@ of Spring calls it for read-only transactions.
   inject `HikariDataSource`; `DataSource#unwrap(HikariDataSource.class)` returns the pool.
 * **Health and metrics.** The health check of the data source and the Hikari metrics of Spring Boot unwrap the proxy,
   so they see the pool as before.
+* **Dependency on the convention of CloudNativePG.** The derivation works only while the service names of the cluster
+  follow the pattern `<cluster>-rw`, `<cluster>-r`, and `<cluster>-ro` ({cnpg-services}). A host name that does not
+  end in `-rw`, such as `localhost`, is not changed. A differently named service needs the property
+  `torg.datasource.read-only.url`.
+* **Local tests.** A URL without a host `-rw` yields the primary URL again. The module then creates no second pool, and
+  all transactions, read-only ones too, use the primary pool, as before. A test that proves the routing sets
+  `torg.datasource.read-only.url` to the same database with another `ApplicationName`, so that a statement shows which
+  pool ran it.
+* **First connection.** The proxy takes one connection of the primary pool at its first use to read the default
+  auto-commit mode and the isolation level of the connections. Later transactions without SQL take none.
 * **Replication lag (R4).** The replicas of CloudNativePG replicate asynchronously by default. A read-only transaction
   on a replica can miss a write that another transaction has just committed on the primary. Code that has to read its
   own writes MUST read in a read-write transaction. A read-only method that joins a running read-write transaction
@@ -124,8 +144,11 @@ of Spring calls it for read-only transactions.
 * **No fallback (R4).** If the read-only database is unreachable, read-only transactions fail while writes still work.
   The service `-r` or a multi-host URL (option R3) as read-only URL lets the primary serve reads as well.
 * **Dependency on the dialect (R4).** The switch works only while the JPA dialect calls `Connection#setReadOnly(true)`
-  before the first statement of a read-only transaction. A test of the R4 configuration MUST prove that a read-only
-  transaction uses the read-only data source.
+  before the first statement of a read-only transaction. Spring does so when Hibernate holds the connection
+  (`hibernate.connection.handling_mode=DELAYED_ACQUISITION_AND_HOLD`, the setting of Spring's Hibernate adapter).
+  A test of the R4 configuration MUST prove that a read-only transaction uses the read-only data source.
+* **PostgreSQL enforces the flag.** The driver turns `setReadOnly(true)` into a read-only transaction. PostgreSQL
+  rejects every write in it, also on the primary instance, so the service `-r` cannot write by accident.
 
 == Changelog
 
@@ -135,6 +158,13 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-23
+| The Torg Codex uses the read-only pool as well. Its controllers already mark their reads with
+  `@Transactional(readOnly = true)`; the catalog adapters, now Spring beans, read in read-only transactions too.
+| 2026-12-23
+| The read-only data source is implemented in the core module `torg-persistence`: the URL is derived from the primary
+  URL at startup, the target `-r` or `-ro` is configurable, and the DCIS uses it first. Added the consequences for the
+  convention of CloudNativePG, local tests, and the pool size.
 | 2026-12-23
 | The DCIS uses lazy connections as well.
 | 2026-12-21
