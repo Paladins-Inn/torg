@@ -1,0 +1,10 @@
+# RabbitMQ (ADR-003), profile "messaging". Follows the cluster manual "Messaging with Spring Boot": the application never
+# declares anything. Vhost, user, and the exchanges and queues come from the Helm chart and the Messaging Topology
+# Operator; host, port, vhost, and credentials come from the mounted configuration of the chart
+# (application-messaging.yaml outside of the jar), so no connection data is set here.
+# The DCIS has no producer or consumer of cluster events yet, so this profile declares no function definition and no
+# bindings; they arrive together with the first event.
+spring:
+  rabbitmq:
+    # The application user has no configure permission: not even an accidental Queue bean may lead to a declaration.
+    dynamic: false
