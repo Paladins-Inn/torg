@@ -555,9 +555,10 @@ class NotificationTaskDecorator {
 
 class NotificationTemplateEngines {
 	{field} {static} +FRAME_PACKAGE : String
-	{method}  {static} +frames () : TemplateEngine
-	{method}  {static} +precompiled ( packageName : String , classLoader : ClassLoader ) : TemplateEngine
-	{method}  {static} +runtime ( sourceRoot : String , classDirectory : Path , classLoader : ClassLoader ) : TemplateEngine
+	{field} -classLoader : ClassLoader
+	{method} +frames () : TemplateEngine
+	{method} +precompiled ( packageName : String ) : TemplateEngine
+	{method} +runtime ( sourceRoot : String , classDirectory : Path ) : TemplateEngine
 }
 
 
@@ -733,7 +734,8 @@ class TorgNotificationsAutoConfiguration {
 	{method} ~notificationMessageLocalizer ( messageSource : MessageSource , i18n : TorgI18nProperties ) : MessageLocalizer
 	{method} ~notificationSenderProfiles () : SenderProfiles
 	{method} ~notificationService ( channels : ObjectProvider , renderer : TemplateRenderer , profiles : SenderProfiles , executor : NotificationExecutor , events : ApplicationEventPublisher , observers : ObjectProvider ) : NotificationService
-	{method} ~notificationTemplateRenderer ( localizer : MessageLocalizer ) : TemplateRenderer
+	{method} ~notificationTemplateEngines () : NotificationTemplateEngines
+	{method} ~notificationTemplateRenderer ( localizer : MessageLocalizer , engines : NotificationTemplateEngines ) : TemplateRenderer
 }
 
 

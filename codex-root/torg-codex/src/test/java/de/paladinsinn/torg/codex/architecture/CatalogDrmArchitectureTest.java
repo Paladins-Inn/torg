@@ -55,6 +55,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.context.annotation.Import;
 import org.springframework.core.ResolvableType;
+import org.springframework.test.util.AopTestUtils;
 import org.springframework.data.repository.Repository;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -356,9 +357,11 @@ class CatalogDrmArchitectureTest {
 
     private static Class<?> persistedType(Object queryService) {
         try {
-            Field field = queryService.getClass().getDeclaredField("persistence");
+            // The use-case beans run in transactions, so the bean is a proxy; the field is in the proxied object.
+            Object target = AopTestUtils.getUltimateTargetObject(queryService);
+            Field field = target.getClass().getDeclaredField("persistence");
             field.setAccessible(true);
-            Object persistence = field.get(queryService);
+            Object persistence = field.get(target);
             return ResolvableType.forClass(persistence.getClass()).as(CatalogPersistencePort.class).resolveGeneric(0);
         } catch (ReflectiveOperationException exception) {
             throw new IllegalStateException(exception);

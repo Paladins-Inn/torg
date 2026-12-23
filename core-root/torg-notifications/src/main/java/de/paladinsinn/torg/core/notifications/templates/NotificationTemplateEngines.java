@@ -11,16 +11,28 @@ import gg.jte.resolve.ResourceCodeResolver;
 
 import java.nio.file.Path;
 
-/** Creates the JTE engines of the notifications (T1, ADR-055). */
-public final class NotificationTemplateEngines {
+/**
+ * Creates the JTE engines of the notifications (T1, ADR-055). It is a Spring bean, so that a test or an application
+ * can replace the way the engines are built. It is no engine bean itself: the JTE auto-configuration of an application
+ * provides its own {@link TemplateEngine} bean and backs off if another one exists.
+ */
+public class NotificationTemplateEngines {
     /** The package of the precompiled HTML frame of this module. */
     public static final String FRAME_PACKAGE = "de.paladinsinn.torg.core.notifications.templates.jte";
 
-    private NotificationTemplateEngines() {
+    private final ClassLoader classLoader;
+
+    /**
+     * Creates the factory.
+     *
+     * @param classLoader the class loader that finds the precompiled templates and the template sources
+     */
+    public NotificationTemplateEngines(final ClassLoader classLoader) {
+        this.classLoader = classLoader;
     }
 
     /** @return the engine with the precompiled HTML frame of the emails */
-    public static TemplateEngine frames() {
+    public TemplateEngine frames() {
         return TemplateEngine.createPrecompiled(null, ContentType.Html,
                 NotificationTemplateEngines.class.getClassLoader(), FRAME_PACKAGE);
     }
@@ -30,7 +42,7 @@ public final class NotificationTemplateEngines {
      *                    {@code ContentType.Plain}
      * @return the engine of the precompiled message templates; the native build needs it (ADR-051)
      */
-    public static TemplateEngine precompiled(String packageName, ClassLoader classLoader) {
+    public TemplateEngine precompiled(final String packageName) {
         return TemplateEngine.createPrecompiled(null, ContentType.Plain, classLoader, packageName);
     }
 
@@ -39,7 +51,7 @@ public final class NotificationTemplateEngines {
      * @param classDirectory the directory for the compiled templates
      * @return an engine that compiles the message templates at runtime, for development and tests on the JVM
      */
-    public static TemplateEngine runtime(String sourceRoot, Path classDirectory, ClassLoader classLoader) {
+    public TemplateEngine runtime(final String sourceRoot, final Path classDirectory) {
         return TemplateEngine.create(new ResourceCodeResolver(sourceRoot, classLoader), classDirectory,
                 ContentType.Plain, classLoader);
     }

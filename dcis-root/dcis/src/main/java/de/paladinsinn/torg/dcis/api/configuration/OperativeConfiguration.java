@@ -16,6 +16,7 @@ import de.paladinsinn.torg.dcis.application.port.out.OperativePersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePortraitPort;
 import de.paladinsinn.torg.dcis.application.service.FactionService;
 import de.paladinsinn.torg.dcis.application.service.HistoryService;
+import de.paladinsinn.torg.dcis.application.service.TitleImages;
 import de.paladinsinn.torg.dcis.application.service.OperativeService;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaFactionPersistenceAdapter;
 import de.paladinsinn.torg.dcis.data.adapter.out.persistence.JpaHistoryPersistenceAdapter;
@@ -119,22 +120,31 @@ public class OperativeConfiguration {
     /**
      * @param persistence the persistence port.
      * @param catalog     the known factions and cosms.
-     * @param portraits   the portrait port.
+     * @param titleImages the rules of the title images and portraits (ADR-042).
      * @param history     the history use cases.
      * @param dcisClock   the clock.
-     * @param references  the data objects that use an image, so that a used portrait is never deleted (ADR-042).
      * @return the operative use cases ({@code OperativeQuery}, {@code OperativeCommand}).
      */
     @Bean
     public OperativeService operativeService(
             final OperativePersistencePort persistence,
             final CatalogReferencePort catalog,
-            final OperativePortraitPort portraits,
+            final TitleImages titleImages,
             final HistoryService history,
-            final Clock dcisClock,
-            final ImageReferencePort references) {
-        return new OperativeService(persistence, catalog, portraits, new OperativeNamingPolicy(),
-                new OperativeProfilePolicy(), history, dcisClock, references);
+            final Clock dcisClock) {
+        return new OperativeService(persistence, catalog, titleImages, new OperativeNamingPolicy(),
+                new OperativeProfilePolicy(), history, dcisClock);
+    }
+
+    /**
+     * @param images     the stored images.
+     * @param references the data objects that use an image, so that a used image is never deleted (ADR-042).
+     * @return the rules of the title images of missions, reports, and notes to operatives and of the portraits of
+     *         operatives (ADR-042).
+     */
+    @Bean
+    public TitleImages titleImages(final OperativePortraitPort images, final ImageReferencePort references) {
+        return new TitleImages(images, references);
     }
 
     /**

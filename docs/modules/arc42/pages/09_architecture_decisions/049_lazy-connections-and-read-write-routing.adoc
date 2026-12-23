@@ -127,7 +127,9 @@ of Spring calls it for read-only transactions.
   (default `Command`) in a read-write transaction. Other methods run without a transaction of their own. The use-case
   classes keep no framework annotation, so the hexagonal rules of {adr-005} stay as they are. A command reads the state
   that it changes on the primary database, and a query reads on the read-only database. The DCIS uses this with the
-  suffixes `Command` and `Login`; the Torg Codex MAY adopt it with the same properties.
+  suffixes `Command` and `Login`. The Torg Codex uses it for the use cases in `codex-application`: the ports with the
+  suffix `Query` read only, and the editorial ports `EditorialCatalog` and `EditorialDisplayNames` read and write.
+  The notification ports work in memory, so their suffix `Command` is not a read-write suffix there.
 . **Persistence adapters as the second layer.** The persistence adapters keep their read-only transactions
   (`@Transactional(readOnly = true)` on the class, read-write on the methods that write). They serve every caller that
   is not a use case, and they join the transaction of a use case, so that its read-write transaction wins.
@@ -183,6 +185,9 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-23
+| The Torg Codex runs its use cases in transactions as well. The controllers keep their read-only transactions around a
+  page, and the transaction of a use case joins them.
 | 2026-12-23
 | Added the transactions of the use cases in `torg-persistence`, decided from the port that declares a method, and the
   persistence adapters as the second layer. Commands read on the primary database, so a write flow no longer decides on

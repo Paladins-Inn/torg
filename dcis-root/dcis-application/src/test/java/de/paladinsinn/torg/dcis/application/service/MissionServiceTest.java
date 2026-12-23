@@ -78,6 +78,7 @@ class MissionServiceTest {
     private OperativePortraitPort images;
     @Mock
     private ImageReferencePort references;
+    private TitleImages titleImages;
 
     private HistoryService history;
     private MissionService service;
@@ -85,7 +86,8 @@ class MissionServiceTest {
     @BeforeEach
     void setUp() {
         history = ServiceFixtures.history(historyPersistence);
-        service = new MissionService(persistence, CATALOG, new MissionPolicy(), history, CLOCK, images, references);
+        titleImages = new TitleImages(images, references);
+        service = new MissionService(persistence, CATALOG, new MissionPolicy(), history, CLOCK, titleImages);
         when(persistence.save(any(), any())).thenAnswer(invocation -> invocation.getArgument(0));
     }
 
@@ -94,19 +96,17 @@ class MissionServiceTest {
         MissionPolicy policy = new MissionPolicy();
 
         assertThatNullPointerException().isThrownBy(() -> new MissionService(
-                null, CATALOG, policy, history, CLOCK, images, references));
+                null, CATALOG, policy, history, CLOCK, titleImages));
         assertThatNullPointerException().isThrownBy(() -> new MissionService(
-                persistence, null, policy, history, CLOCK, images, references));
+                persistence, null, policy, history, CLOCK, titleImages));
         assertThatNullPointerException().isThrownBy(() -> new MissionService(
-                persistence, CATALOG, null, history, CLOCK, images, references));
+                persistence, CATALOG, null, history, CLOCK, titleImages));
         assertThatNullPointerException().isThrownBy(() -> new MissionService(
-                persistence, CATALOG, policy, null, CLOCK, images, references));
+                persistence, CATALOG, policy, null, CLOCK, titleImages));
         assertThatNullPointerException().isThrownBy(() -> new MissionService(
-                persistence, CATALOG, policy, history, null, images, references));
+                persistence, CATALOG, policy, history, null, titleImages));
         assertThatNullPointerException().isThrownBy(() -> new MissionService(
-                persistence, CATALOG, policy, history, CLOCK, null, references));
-        assertThatNullPointerException().isThrownBy(() -> new MissionService(
-                persistence, CATALOG, policy, history, CLOCK, images, null));
+                persistence, CATALOG, policy, history, CLOCK, null));
     }
 
     // ---- reading ----

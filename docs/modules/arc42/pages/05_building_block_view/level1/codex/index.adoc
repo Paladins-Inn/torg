@@ -126,7 +126,8 @@ The following table describes these modules and the related building blocks.
   (`@Transactional(readOnly = true)`) lies at this inbound boundary. The core module `torg-observability` provides
   the log field `sessionId`, and `torg-persistence` gives these read-only transactions the read-only connection pool
   ({adr-049}). The catalog adapters are Spring beans of `CatalogQueryConfiguration` and read in read-only
-  transactions themselves.
+  transactions themselves. The use cases of `codex-application` run in transactions that `torg-persistence` decides
+  from their driving ports: the `Query` ports read only, and the editorial ports read and write.
 | Java 25, Spring Boot 4, JTE, Bootstrap 5, htmx, MapStruct
 
 

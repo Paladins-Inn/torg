@@ -31,8 +31,6 @@ import de.paladinsinn.torg.dcis.application.port.in.UnknownFactionException;
 import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
 import de.paladinsinn.torg.dcis.application.port.out.NoteToOperativesPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePersistencePort;
-import de.paladinsinn.torg.dcis.application.port.out.ImageReferencePort;
-import de.paladinsinn.torg.dcis.application.port.out.OperativePortraitPort;
 import de.paladinsinn.torg.dcis.application.port.out.ReportPersistencePort;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.NoteToOperatives;
@@ -83,12 +81,9 @@ public class ReportService implements ReportQuery, ReportCommand {
     private final HistoryService history;
     @NonNull
     private final Clock clock;
-    /** The stored images: a replaced uploaded title image is deleted (ADR-042). */
+    /** The rules of the title image (ADR-042). */
     @NonNull
-    private final OperativePortraitPort images;
-    /** The data objects that use an image: a used image is never deleted (ADR-042). */
-    @NonNull
-    private final ImageReferencePort references;
+    private final TitleImages titleImages;
 
     // ---- reading ----
 
@@ -273,7 +268,7 @@ public class ReportService implements ReportQuery, ReportCommand {
                 history.entryFor(HistoryOwner.of(toSave), HistoryAction.MODIFIED, historyEntry, caller));
         // The image belongs to the commander or to the caller (checked when it was attached); it goes only if no data
         // object uses it anymore, so the portrait or another title image of the commander is never deleted here.
-        TitleImages.dropReplaced(images, references, stored.getImageUrl(), toSave.getImageUrl(), stored.getCommander(),
+        titleImages.dropReplaced(stored.getImageUrl(), toSave.getImageUrl(), stored.getCommander(),
                 caller.profileId());
         log.info("Report changed. report={}, caller={}", id, caller.logId());
         return result;
@@ -521,7 +516,7 @@ public class ReportService implements ReportQuery, ReportCommand {
                           final String imageBefore) {
         List<Violation> violations = new ArrayList<>(policy.violationsOf(report));
         // A newly attached upload belongs to the caller or to the commander of the report (ADR-042).
-        violations.addAll(TitleImages.violationsOfAttached(images, imageBefore, report.getImageUrl(),
+        violations.addAll(titleImages.violationsOfAttached(imageBefore, report.getImageUrl(),
                 caller.profileId(), report.getCommander()));
         String faction = report.getFaction();
         if (faction != null && !faction.isBlank() && !catalog.isKnownFaction(faction)) {

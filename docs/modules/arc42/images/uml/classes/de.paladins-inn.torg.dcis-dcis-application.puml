@@ -1122,6 +1122,14 @@ class SignedIn {
 }
 
 
+class TitleImages {
+	{field} {static} ~UPLOADED : String
+	{field} {static} -log : Logger
+	{method} +dropReplaced ( imageBefore : String , imageAfter : String , owners : UUID[] ) : void
+	{method} +violationsOfAttached ( imageBefore : String , imageAfter : String , owners : UUID[] ) : List
+}
+
+
 class UnknownFactionException {
 	{field} {static} -serialVersionUID : long
 }
@@ -1365,25 +1373,22 @@ InvalidReportException --|>  InvalidDataException
 InvalidUserProfileException --|>  InvalidDataException
 MissionService *--  CatalogReferencePort : catalog
 MissionService *--  HistoryService : history
-MissionService *--  ImageReferencePort : references
 MissionService *--  MissionPersistencePort : persistence
-MissionService *--  OperativePortraitPort : images
+MissionService *--  TitleImages : titleImages
 MissionService ..|>  MissionCommand
 MissionService ..|>  MissionQuery
 NoteToOperativesService *--  CatalogReferencePort : catalog
 NoteToOperativesService *--  HistoryService : history
-NoteToOperativesService *--  ImageReferencePort : references
 NoteToOperativesService *--  NoteToOperativesPersistencePort : persistence
 NoteToOperativesService *--  OperativePersistencePort : operatives
-NoteToOperativesService *--  OperativePortraitPort : images
 NoteToOperativesService *--  ReportPersistencePort : reports
+NoteToOperativesService *--  TitleImages : titleImages
 NoteToOperativesService ..|>  NoteToOperativesCommand
 NoteToOperativesService ..|>  NoteToOperativesQuery
 OperativeService *--  CatalogReferencePort : catalog
 OperativeService *--  HistoryService : history
-OperativeService *--  ImageReferencePort : references
 OperativeService *--  OperativePersistencePort : persistence
-OperativeService *--  OperativePortraitPort : portraits
+OperativeService *--  TitleImages : titleImages
 OperativeService ..|>  OperativeCommand
 OperativeService ..|>  OperativeQuery
 Pseudonymization *--  HistoryPseudonymization : rewrite
@@ -1391,13 +1396,14 @@ RegistrationView *--  ActivityType : type
 RegistrationView *--  ProfileName : commander
 ReportService *--  CatalogReferencePort : catalog
 ReportService *--  HistoryService : history
-ReportService *--  ImageReferencePort : references
 ReportService *--  NoteToOperativesPersistencePort : notes
 ReportService *--  OperativePersistencePort : operatives
-ReportService *--  OperativePortraitPort : images
 ReportService *--  ReportPersistencePort : persistence
+ReportService *--  TitleImages : titleImages
 ReportService ..|>  ReportCommand
 ReportService ..|>  ReportQuery
+TitleImages *--  ImageReferencePort : references
+TitleImages *--  OperativePortraitPort : images
 UserProfileService *--  CatalogReferencePort : catalog
 UserProfileService *--  HistoryService : history
 UserProfileService *--  IdentityProviderRolePort : identityProvider

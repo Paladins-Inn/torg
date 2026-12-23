@@ -72,6 +72,7 @@ class OperativeServiceTest {
     private OperativePortraitPort portraits;
     @Mock
     private ImageReferencePort references;
+    private TitleImages titleImages;
     @Mock
     private HistoryPersistencePort historyPersistence;
 
@@ -98,8 +99,9 @@ class OperativeServiceTest {
     @BeforeEach
     void setUp() {
         history = new HistoryService(historyPersistence, TEXTS, CLOCK);
-        service = new OperativeService(persistence, catalog, portraits, new OperativeNamingPolicy(),
-                new OperativeProfilePolicy(), history, CLOCK, references);
+        titleImages = new TitleImages(portraits, references);
+        service = new OperativeService(persistence, catalog, titleImages, new OperativeNamingPolicy(),
+                new OperativeProfilePolicy(), history, CLOCK);
     }
 
     @Test
@@ -108,22 +110,19 @@ class OperativeServiceTest {
         OperativeProfilePolicy profile = new OperativeProfilePolicy();
 
         assertThatNullPointerException().isThrownBy(
-                () -> new OperativeService(null, catalog, portraits, naming, profile, history, CLOCK, references));
+                () -> new OperativeService(null, catalog, titleImages, naming, profile, history, CLOCK));
         assertThatNullPointerException().isThrownBy(
-                () -> new OperativeService(persistence, null, portraits, naming, profile, history, CLOCK, references));
+                () -> new OperativeService(persistence, null, titleImages, naming, profile, history, CLOCK));
         assertThatNullPointerException().isThrownBy(
-                () -> new OperativeService(persistence, catalog, null, naming, profile, history, CLOCK, references));
+                () -> new OperativeService(persistence, catalog, null, naming, profile, history, CLOCK));
         assertThatNullPointerException().isThrownBy(
-                () -> new OperativeService(persistence, catalog, portraits, null, profile, history, CLOCK, references));
+                () -> new OperativeService(persistence, catalog, titleImages, null, profile, history, CLOCK));
         assertThatNullPointerException().isThrownBy(
-                () -> new OperativeService(persistence, catalog, portraits, naming, null, history, CLOCK, references));
+                () -> new OperativeService(persistence, catalog, titleImages, naming, null, history, CLOCK));
         assertThatNullPointerException().isThrownBy(
-                () -> new OperativeService(persistence, catalog, portraits, naming, profile, null, CLOCK, references));
+                () -> new OperativeService(persistence, catalog, titleImages, naming, profile, null, CLOCK));
         assertThatNullPointerException().isThrownBy(
-                () -> new OperativeService(persistence, catalog, portraits, naming, profile, history, null,
-                        references));
-        assertThatNullPointerException().isThrownBy(
-                () -> new OperativeService(persistence, catalog, portraits, naming, profile, history, CLOCK, null));
+                () -> new OperativeService(persistence, catalog, titleImages, naming, profile, history, null));
     }
 
     @Test

@@ -103,6 +103,7 @@ class NoteToOperativesServiceTest {
     private OperativePortraitPort images;
     @Mock
     private ImageReferencePort references;
+    private TitleImages titleImages;
 
     private final Map<UUID, NoteToOperatives> noteStore = new HashMap<>();
     private final Map<UUID, Operative> operativeStore = new HashMap<>();
@@ -113,8 +114,9 @@ class NoteToOperativesServiceTest {
     @BeforeEach
     void setUp() {
         history = ServiceFixtures.history(historyPersistence);
+        titleImages = new TitleImages(images, references);
         service = new NoteToOperativesService(persistence, reports, operatives, CATALOG, new NoteToOperativesPolicy(),
-                history, CLOCK, images, references);
+                history, CLOCK, titleImages);
         when(persistence.findById(any())).thenAnswer(call -> Optional.ofNullable(noteStore.get(call.getArgument(0))));
         when(persistence.save(any(), any())).thenAnswer(call -> call.getArgument(0));
         when(operatives.findByOwner(any(UUID.class))).thenAnswer(call -> operativeStore.values().stream()
@@ -130,23 +132,21 @@ class NoteToOperativesServiceTest {
         NoteToOperativesPolicy policy = new NoteToOperativesPolicy();
 
         assertThatNullPointerException().isThrownBy(() -> new NoteToOperativesService(
-                null, reports, operatives, CATALOG, policy, history, CLOCK, images, references));
+                null, reports, operatives, CATALOG, policy, history, CLOCK, titleImages));
         assertThatNullPointerException().isThrownBy(() -> new NoteToOperativesService(
-                persistence, null, operatives, CATALOG, policy, history, CLOCK, images, references));
+                persistence, null, operatives, CATALOG, policy, history, CLOCK, titleImages));
         assertThatNullPointerException().isThrownBy(() -> new NoteToOperativesService(
-                persistence, reports, null, CATALOG, policy, history, CLOCK, images, references));
+                persistence, reports, null, CATALOG, policy, history, CLOCK, titleImages));
         assertThatNullPointerException().isThrownBy(() -> new NoteToOperativesService(
-                persistence, reports, operatives, null, policy, history, CLOCK, images, references));
+                persistence, reports, operatives, null, policy, history, CLOCK, titleImages));
         assertThatNullPointerException().isThrownBy(() -> new NoteToOperativesService(
-                persistence, reports, operatives, CATALOG, null, history, CLOCK, images, references));
+                persistence, reports, operatives, CATALOG, null, history, CLOCK, titleImages));
         assertThatNullPointerException().isThrownBy(() -> new NoteToOperativesService(
-                persistence, reports, operatives, CATALOG, policy, null, CLOCK, images, references));
+                persistence, reports, operatives, CATALOG, policy, null, CLOCK, titleImages));
         assertThatNullPointerException().isThrownBy(() -> new NoteToOperativesService(
-                persistence, reports, operatives, CATALOG, policy, history, null, images, references));
+                persistence, reports, operatives, CATALOG, policy, history, null, titleImages));
         assertThatNullPointerException().isThrownBy(() -> new NoteToOperativesService(
-                persistence, reports, operatives, CATALOG, policy, history, CLOCK, null, references));
-        assertThatNullPointerException().isThrownBy(() -> new NoteToOperativesService(
-                persistence, reports, operatives, CATALOG, policy, history, CLOCK, images, null));
+                persistence, reports, operatives, CATALOG, policy, history, CLOCK, null));
     }
 
     // ---- reading ----

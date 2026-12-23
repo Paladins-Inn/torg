@@ -9,6 +9,8 @@ import de.paladinsinn.torg.dcis.application.port.out.ImageReferencePort;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePortraitPort;
 import de.paladinsinn.torg.dcis.domain.model.ImageUrlPolicy;
 import de.paladinsinn.torg.dcis.domain.model.Violation;
+import lombok.NonNull;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.Arrays;
@@ -34,16 +36,19 @@ import java.util.UUID;
  * @since 2.0.1
  */
 @Slf4j
-final class TitleImages {
-    // Explicit constructor: Checkstyle (HideUtilityClassConstructor) does not recognise a Lombok constructor.
-    private TitleImages() {
-    }
-
+@RequiredArgsConstructor
+public class TitleImages {
     /** The prefix of an uploaded image of the shared image function. */
     static final String UPLOADED = "/images/";
 
+    /** The port of the stored images. */
+    @NonNull
+    private final OperativePortraitPort images;
+    /** The data objects that use an image: a used image is never deleted (ADR-042). */
+    @NonNull
+    private final ImageReferencePort references;
+
     /**
-     * @param images the port of the stored images.
      * @param before the image url before the change; {@code null} for a new object or no image.
      * @param after  the image url after the change; {@code null} if there is none.
      * @param owners the user profiles of which one MUST have uploaded a newly attached image; {@code null} entries are
@@ -51,8 +56,8 @@ final class TitleImages {
      * @return the violation {@link Violation#IMAGE_FOREIGN} if the change attaches an uploaded image of somebody else;
      *         empty otherwise.
      */
-    static List<Violation> violationsOfAttached(final OperativePortraitPort images, final String imageBefore,
-                                                final String imageAfter, final UUID... owners) {
+    public List<Violation> violationsOfAttached(final String imageBefore, final String imageAfter,
+                                                final UUID... owners) {
         // Every comparison uses the canonical form, so another spelling of the same image is the same image.
         String before = ImageUrlPolicy.canonical(imageBefore);
         String after = ImageUrlPolicy.canonical(imageAfter);
@@ -68,14 +73,11 @@ final class TitleImages {
      * Deletes the old image if the change replaced or removed it and no data object uses it anymore; an unchanged
      * image stays.
      *
-     * @param images     the port of the stored images.
-     * @param references the port that tells which data objects use an image.
      * @param before     the image url before the change; {@code null} if there was none.
      * @param after      the image url after the change; {@code null} if there is none.
      * @param owners     the user profiles on whose behalf the image is deleted; {@code null} entries are ignored.
      */
-    static void dropReplaced(final OperativePortraitPort images, final ImageReferencePort references,
-                             final String imageBefore, final String imageAfter, final UUID... owners) {
+    public void dropReplaced(final String imageBefore, final String imageAfter, final UUID... owners) {
         String before = ImageUrlPolicy.canonical(imageBefore);
         String after = ImageUrlPolicy.canonical(imageAfter);
         if (before == null || before.equals(after) || !before.startsWith(UPLOADED)) {

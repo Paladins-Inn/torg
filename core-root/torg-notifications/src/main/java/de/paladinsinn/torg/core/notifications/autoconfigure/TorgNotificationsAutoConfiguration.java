@@ -74,15 +74,19 @@ public class TorgNotificationsAutoConfiguration {
 
     @Bean
     @ConditionalOnMissingBean
-    TemplateRenderer notificationTemplateRenderer(MessageLocalizer localizer) {
+    NotificationTemplateEngines notificationTemplateEngines() {
+        return new NotificationTemplateEngines(TorgNotificationsAutoConfiguration.class.getClassLoader());
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    TemplateRenderer notificationTemplateRenderer(MessageLocalizer localizer, NotificationTemplateEngines engines) {
         var templates = properties.getTemplates();
-        var classLoader = TorgNotificationsAutoConfiguration.class.getClassLoader();
         var engine = templates.isPrecompiled()
-                ? NotificationTemplateEngines.precompiled(templates.getPackageName(), classLoader)
-                : NotificationTemplateEngines.runtime(templates.getSourceRoot(),
-                Path.of(templates.getClassDirectory()), classLoader);
+                ? engines.precompiled(templates.getPackageName())
+                : engines.runtime(templates.getSourceRoot(), Path.of(templates.getClassDirectory()));
         return new JteTemplateRenderer(engine, localizer, new LinkPolicy(Set.copyOf(templates.getLinkHosts())),
-                new MailHtmlRenderer(NotificationTemplateEngines.frames()));
+                new MailHtmlRenderer(engines.frames()));
     }
 
     @Bean

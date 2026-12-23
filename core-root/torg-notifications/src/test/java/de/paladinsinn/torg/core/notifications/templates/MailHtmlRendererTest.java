@@ -15,7 +15,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /** The HTML part: sanitised Markdown in the escaping JTE frame, without tracking or remote images. */
 class MailHtmlRendererTest {
-    private final MailHtmlRenderer renderer = new MailHtmlRenderer(NotificationTemplateEngines.frames());
+    private final MailHtmlRenderer renderer = new MailHtmlRenderer(
+            new NotificationTemplateEngines(MailHtmlRendererTest.class.getClassLoader()).frames());
 
     private static SenderProfile sender(String name, String footer) {
         return new SenderProfile("faction-a", name, "noreply@example.org", null, "#336699", footer, null, null, null,

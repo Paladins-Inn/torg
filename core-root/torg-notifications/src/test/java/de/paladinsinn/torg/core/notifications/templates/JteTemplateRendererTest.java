@@ -38,10 +38,10 @@ class JteTemplateRendererTest {
         messages.setBasename("i18n/notifications-test");
         messages.setDefaultEncoding("UTF-8");
         messages.setFallbackToSystemLocale(false);
-        return new JteTemplateRenderer(NotificationTemplateEngines.runtime("notifications-jte",
-                Path.of("target/jte-test-classes"), JteTemplateRendererTest.class.getClassLoader()),
+        var engines = new NotificationTemplateEngines(JteTemplateRendererTest.class.getClassLoader());
+        return new JteTemplateRenderer(engines.runtime("notifications-jte", Path.of("target/jte-test-classes")),
                 new MessageLocalizer(messages, new TorgI18nProperties()), new LinkPolicy(Set.of("dcis.example.org")),
-                new MailHtmlRenderer(NotificationTemplateEngines.frames()));
+                new MailHtmlRenderer(engines.frames()));
     }
 
     private final JteTemplateRenderer renderer = renderer();
@@ -140,10 +140,10 @@ class JteTemplateRendererTest {
 
     @Test
     void precompiledEnginesFindOnlyPrecompiledTemplates() {
-        var engine = NotificationTemplateEngines.precompiled("de.paladinsinn.torg.test.none",
-                getClass().getClassLoader());
+        var engines = new NotificationTemplateEngines(getClass().getClassLoader());
+        var engine = engines.precompiled("de.paladinsinn.torg.test.none");
         assertThat(engine.hasTemplate("test/welcome.jte")).isFalse();
-        assertThat(NotificationTemplateEngines.frames().hasTemplate(MailHtmlRenderer.FRAME)).isTrue();
+        assertThat(engines.frames().hasTemplate(MailHtmlRenderer.FRAME)).isTrue();
         assertThat(MailFrame.direction(Locale.forLanguageTag("he"))).isEqualTo("rtl");
     }
 }

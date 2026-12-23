@@ -29,12 +29,13 @@ class TitleImagesTest {
 
     private final OperativePortraitPort images = mock(OperativePortraitPort.class);
     private final ImageReferencePort references = mock(ImageReferencePort.class);
+    private final TitleImages titleImages = new TitleImages(images, references);
 
     @Test
     void externalUnchangedAndMissingImagesNeedNoOwner() {
-        assertThat(TitleImages.violationsOfAttached(images, null, null, OWNER)).isEmpty();
-        assertThat(TitleImages.violationsOfAttached(images, UPLOAD, UPLOAD, OWNER)).isEmpty();
-        assertThat(TitleImages.violationsOfAttached(images, null, EXTERNAL, OWNER)).isEmpty();
+        assertThat(titleImages.violationsOfAttached(null, null, OWNER)).isEmpty();
+        assertThat(titleImages.violationsOfAttached(UPLOAD, UPLOAD, OWNER)).isEmpty();
+        assertThat(titleImages.violationsOfAttached(null, EXTERNAL, OWNER)).isEmpty();
         verifyNoInteractions(images);
     }
 
@@ -42,27 +43,27 @@ class TitleImagesTest {
     void anUploadNeedsOneOfTheOwners() {
         when(images.isUploadedBy(UPLOAD, OWNER)).thenReturn(true);
 
-        assertThat(TitleImages.violationsOfAttached(images, null, UPLOAD, null, OWNER)).isEmpty();
-        assertThat(TitleImages.violationsOfAttached(images, null, UPLOAD, UUID.randomUUID()))
+        assertThat(titleImages.violationsOfAttached(null, UPLOAD, null, OWNER)).isEmpty();
+        assertThat(titleImages.violationsOfAttached(null, UPLOAD, UUID.randomUUID()))
                 .containsExactly(Violation.of("imageUrl", Violation.IMAGE_FOREIGN));
-        assertThat(TitleImages.violationsOfAttached(images, null, UPLOAD))
+        assertThat(titleImages.violationsOfAttached(null, UPLOAD))
                 .containsExactly(Violation.of("imageUrl", Violation.IMAGE_FOREIGN));
     }
 
     @Test
     void onlyAReplacedUnusedUploadIsDeleted() {
-        TitleImages.dropReplaced(images, references, null, UPLOAD, OWNER);
-        TitleImages.dropReplaced(images, references, UPLOAD, UPLOAD.toUpperCase(java.util.Locale.ROOT)
+        titleImages.dropReplaced(null, UPLOAD, OWNER);
+        titleImages.dropReplaced(UPLOAD, UPLOAD.toUpperCase(java.util.Locale.ROOT)
                 .replace("/IMAGES/", "/images/"), OWNER);
-        TitleImages.dropReplaced(images, references, EXTERNAL, null, OWNER);
+        titleImages.dropReplaced(EXTERNAL, null, OWNER);
         verifyNoInteractions(images, references);
 
         when(references.isReferenced(UPLOAD)).thenReturn(true);
-        TitleImages.dropReplaced(images, references, UPLOAD, null, OWNER);
+        titleImages.dropReplaced(UPLOAD, null, OWNER);
         verifyNoInteractions(images);
 
         when(references.isReferenced(UPLOAD)).thenReturn(false);
-        TitleImages.dropReplaced(images, references, UPLOAD, EXTERNAL, OWNER, null, OWNER);
+        titleImages.dropReplaced(UPLOAD, EXTERNAL, OWNER, null, OWNER);
         verify(images).delete(UPLOAD, OWNER);
     }
 }

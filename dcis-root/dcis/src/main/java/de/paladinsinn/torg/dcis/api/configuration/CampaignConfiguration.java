@@ -15,13 +15,13 @@ import de.paladinsinn.torg.dcis.application.port.out.ImageReferencePort;
 import de.paladinsinn.torg.dcis.application.port.out.MissionPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.NoteToOperativesPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePersistencePort;
-import de.paladinsinn.torg.dcis.application.port.out.OperativePortraitPort;
 import de.paladinsinn.torg.dcis.application.port.out.ReportPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.UserProfilePersistencePort;
 import de.paladinsinn.torg.dcis.application.service.ActivityService;
 import de.paladinsinn.torg.dcis.application.service.BriefingService;
 import de.paladinsinn.torg.dcis.application.service.DebriefService;
 import de.paladinsinn.torg.dcis.application.service.HistoryService;
+import de.paladinsinn.torg.dcis.application.service.TitleImages;
 import de.paladinsinn.torg.dcis.application.service.MissionService;
 import de.paladinsinn.torg.dcis.application.service.NoteToOperativesService;
 import de.paladinsinn.torg.dcis.application.service.ReportService;
@@ -156,8 +156,7 @@ public class CampaignConfiguration {
      * @param catalog     the known factions.
      * @param history     the history use cases.
      * @param dcisClock   the clock.
-     * @param images      the stored images, for the title images (ADR-042).
-     * @param references  the data objects that use an image, so that a used image is never deleted (ADR-042).
+     * @param titleImages the rules of the title images (ADR-042).
      * @return the mission use cases ({@code MissionQuery}, {@code MissionCommand}).
      */
     @Bean
@@ -166,9 +165,8 @@ public class CampaignConfiguration {
             final CatalogReferencePort catalog,
             final HistoryService history,
             final Clock dcisClock,
-            final OperativePortraitPort images,
-            final ImageReferencePort references) {
-        return new MissionService(persistence, catalog, new MissionPolicy(), history, dcisClock, images, references);
+            final TitleImages titleImages) {
+        return new MissionService(persistence, catalog, new MissionPolicy(), history, dcisClock, titleImages);
     }
 
     /**
@@ -222,8 +220,7 @@ public class CampaignConfiguration {
      * @param catalog     the known factions.
      * @param history     the history use cases.
      * @param dcisClock   the clock.
-     * @param images      the stored images, for the title images (ADR-042).
-     * @param references  the data objects that use an image, so that a used image is never deleted (ADR-042).
+     * @param titleImages the rules of the title images (ADR-042).
      * @return the report use cases ({@code ReportQuery}, {@code ReportCommand}).
      */
     @Bean
@@ -234,10 +231,9 @@ public class CampaignConfiguration {
             final CatalogReferencePort catalog,
             final HistoryService history,
             final Clock dcisClock,
-            final OperativePortraitPort images,
-            final ImageReferencePort references) {
+            final TitleImages titleImages) {
         return new ReportService(persistence, notes, operatives, catalog, new ReportPolicy(), history, dcisClock,
-                images, references);
+                titleImages);
     }
 
     /**
@@ -247,8 +243,7 @@ public class CampaignConfiguration {
      * @param catalog     the known factions.
      * @param history     the history use cases.
      * @param dcisClock   the clock.
-     * @param images      the stored images, for the title images (ADR-042).
-     * @param references  the data objects that use an image, so that a used image is never deleted (ADR-042).
+     * @param titleImages the rules of the title images (ADR-042).
      * @return the use cases of the notes to operatives ({@code NoteToOperativesQuery},
      *         {@code NoteToOperativesCommand}).
      */
@@ -260,10 +255,9 @@ public class CampaignConfiguration {
             final CatalogReferencePort catalog,
             final HistoryService history,
             final Clock dcisClock,
-            final OperativePortraitPort images,
-            final ImageReferencePort references) {
+            final TitleImages titleImages) {
         return new NoteToOperativesService(persistence, reports, operatives, catalog, new NoteToOperativesPolicy(),
-                history, dcisClock, images, references);
+                history, dcisClock, titleImages);
     }
 
     /**

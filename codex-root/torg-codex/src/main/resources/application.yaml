@@ -102,6 +102,14 @@ torg:
   datasource:
     read-only:
       target: any
+  # Each method that a driving port declares runs in one transaction (torg-persistence, ADR-049): a method of a *Query
+  # port read-only; a method of the editorial ports read-write, so that an editor reads the state that the change
+  # builds on from the primary database. The notification ports work in memory and need no transaction. The controllers
+  # keep their read-only transactions around the page; the transaction of a use case joins them.
+  transactions:
+    use-cases:
+      service-packages: de.paladinsinn.torg.codex.application.service
+      read-write-suffixes: EditorialCatalog,EditorialDisplayNames
   articles:
     # Directory with further articles besides classpath*:articles/*.md, as a Spring resource location; in the
     # cluster the mounted data image: file:/data/articles/ (ADR-045, ADR-047). Empty or missing directory: only

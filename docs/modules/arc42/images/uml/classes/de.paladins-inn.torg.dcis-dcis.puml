@@ -452,11 +452,11 @@ class CampaignConfiguration {
 	{method} +debriefService ( persistence : DebriefPersistencePort , briefings : BriefingPersistencePort , operatives : OperativePersistencePort , catalog : CatalogReferencePort , history : HistoryService , dcisClock : Clock ) : DebriefService
 	{method} +imageReferencePort ( operatives : OperativeRepository , missions : MissionRepository , reports : ReportRepository , notes : NoteToOperativesRepository ) : ImageReferencePort
 	{method} +missionPersistenceAdapter ( repository : MissionRepository , mapper : MissionEntityMapper , history : HistoryPersistencePort ) : JpaMissionPersistenceAdapter
-	{method} +missionService ( persistence : MissionPersistencePort , catalog : CatalogReferencePort , history : HistoryService , dcisClock : Clock , images : OperativePortraitPort , references : ImageReferencePort ) : MissionService
+	{method} +missionService ( persistence : MissionPersistencePort , catalog : CatalogReferencePort , history : HistoryService , dcisClock : Clock , titleImages : TitleImages ) : MissionService
 	{method} +noteToOperativesPersistenceAdapter ( repository : NoteToOperativesRepository , mapper : NoteToOperativesEntityMapper , history : HistoryPersistencePort ) : JpaNoteToOperativesPersistenceAdapter
-	{method} +noteToOperativesService ( persistence : NoteToOperativesPersistencePort , reports : ReportPersistencePort , operatives : OperativePersistencePort , catalog : CatalogReferencePort , history : HistoryService , dcisClock : Clock , images : OperativePortraitPort , references : ImageReferencePort ) : NoteToOperativesService
+	{method} +noteToOperativesService ( persistence : NoteToOperativesPersistencePort , reports : ReportPersistencePort , operatives : OperativePersistencePort , catalog : CatalogReferencePort , history : HistoryService , dcisClock : Clock , titleImages : TitleImages ) : NoteToOperativesService
 	{method} +reportPersistenceAdapter ( repository : ReportRepository , mapper : ReportEntityMapper , history : HistoryPersistencePort ) : JpaReportPersistenceAdapter
-	{method} +reportService ( persistence : ReportPersistencePort , notes : NoteToOperativesPersistencePort , operatives : OperativePersistencePort , catalog : CatalogReferencePort , history : HistoryService , dcisClock : Clock , images : OperativePortraitPort , references : ImageReferencePort ) : ReportService
+	{method} +reportService ( persistence : ReportPersistencePort , notes : NoteToOperativesPersistencePort , operatives : OperativePersistencePort , catalog : CatalogReferencePort , history : HistoryService , dcisClock : Clock , titleImages : TitleImages ) : ReportService
 }
 
 
@@ -2077,7 +2077,8 @@ class OperativeConfiguration {
 	{method} +historyService ( history : HistoryPersistencePort , dcisClock : Clock ) : HistoryService
 	{method} +operativePersistenceAdapter ( repository : OperativeRepository , mapper : OperativeEntityMapper , history : HistoryPersistencePort ) : JpaOperativePersistenceAdapter
 	{method} +operativePortraitPort ( images : ImageCommand , profiles : UserProfilePersistencePort , query : ImageQuery ) : OperativePortraitPort
-	{method} +operativeService ( persistence : OperativePersistencePort , catalog : CatalogReferencePort , portraits : OperativePortraitPort , history : HistoryService , dcisClock : Clock , references : ImageReferencePort ) : OperativeService
+	{method} +operativeService ( persistence : OperativePersistencePort , catalog : CatalogReferencePort , titleImages : TitleImages , history : HistoryService , dcisClock : Clock ) : OperativeService
+	{method} +titleImages ( images : OperativePortraitPort , references : ImageReferencePort ) : TitleImages
 }
 
 

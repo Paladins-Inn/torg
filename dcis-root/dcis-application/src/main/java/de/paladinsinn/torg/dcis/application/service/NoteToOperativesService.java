@@ -24,8 +24,6 @@ import de.paladinsinn.torg.dcis.application.port.in.UnknownFactionException;
 import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
 import de.paladinsinn.torg.dcis.application.port.out.NoteToOperativesPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePersistencePort;
-import de.paladinsinn.torg.dcis.application.port.out.ImageReferencePort;
-import de.paladinsinn.torg.dcis.application.port.out.OperativePortraitPort;
 import de.paladinsinn.torg.dcis.application.port.out.ReportPersistencePort;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.NoteToOperatives;
@@ -72,12 +70,9 @@ public class NoteToOperativesService implements NoteToOperativesQuery, NoteToOpe
     private final HistoryService history;
     @NonNull
     private final Clock clock;
-    /** The stored images: a replaced uploaded title image is deleted (ADR-042). */
+    /** The rules of the title image (ADR-042). */
     @NonNull
-    private final OperativePortraitPort images;
-    /** The data objects that use an image: a used image is never deleted (ADR-042). */
-    @NonNull
-    private final ImageReferencePort references;
+    private final TitleImages titleImages;
 
     // ---- reading ----
 
@@ -170,7 +165,7 @@ public class NoteToOperativesService implements NoteToOperativesQuery, NoteToOpe
         log.debug("Creating note. caller={}", caller.logId());
         authorize(note.getId(), caller);
         NoteToOperatives toSave = note.asNew(clock);
-        validate(toSave, historyEntry, TitleImages.violationsOfAttached(images, null, toSave.getImageUrl(),
+        validate(toSave, historyEntry, titleImages.violationsOfAttached(null, toSave.getImageUrl(),
                 caller.profileId()));
         NoteToOperatives result = persistence.save(toSave,
                 history.entryFor(HistoryOwner.of(toSave), HistoryAction.CREATED, historyEntry, caller));
@@ -193,12 +188,12 @@ public class NoteToOperativesService implements NoteToOperativesQuery, NoteToOpe
         }
 
         NoteToOperatives toSave = stored.withDetailsOf(changes, clock).withFactions(changes.getFactions(), clock);
-        validate(toSave, historyEntry, TitleImages.violationsOfAttached(images, stored.getImageUrl(),
+        validate(toSave, historyEntry, titleImages.violationsOfAttached(stored.getImageUrl(),
                 toSave.getImageUrl(), caller.profileId()));
         NoteToOperatives result = persistence.save(toSave,
                 history.entryFor(HistoryOwner.of(toSave), HistoryAction.MODIFIED, historyEntry, caller));
         // A note has no owner: the image is deleted on behalf of the caller, so only an own upload goes.
-        TitleImages.dropReplaced(images, references, stored.getImageUrl(), toSave.getImageUrl(), caller.profileId());
+        titleImages.dropReplaced(stored.getImageUrl(), toSave.getImageUrl(), caller.profileId());
         log.info("Note changed. note={}, caller={}", id, caller.logId());
         return result;
     }
