@@ -39,9 +39,11 @@
   <b>▸ Application</b>  (collapsed: one line per pod, then CPU, memory, network, disk I/O)
   <b>▸ Application Support</b>  (collapsed: watcher and Redis, then their resources)
   <b>▸ Database</b>  (collapsed: PostgreSQL instances, then their resources)
-  <b>▸ Usage</b>  (collapsed: error pages, article views)
-  <b>▾ Categories</b>  (collapsed; opened here)
+  <b>▾ Usage</b>  (collapsed; opened here)
   {#
+    {<b>/error
+     ~~~} | {<b>Article views
+             ~~~}
     {<b>Legend
      [■ list views]
      [■ detail views]} | {<b>Factions
