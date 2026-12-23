@@ -9,7 +9,7 @@ Feature: Preview a draft with simulated ownership
     Then The block is censored
 
   Scenario: Previewing with simulated ownership
-    Given The editor selects a publication of the draft
+    Given The editor selects a publication that the draft assigns or names in a condition
     When The editor previews it
     Then The block is visible
     And The output equals the real reader output for that role

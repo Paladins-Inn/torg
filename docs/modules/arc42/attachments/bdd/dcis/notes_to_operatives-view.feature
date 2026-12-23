@@ -7,7 +7,7 @@ Feature: Viewing a note to operatives
     Given a user is not logged in
     And the note is active
     When the user opens the note detail page
-    Then access is denied and no note data is shown
+    Then the user is led to the home page with the notice that a login is needed
 
   Scenario Outline: Viewing a note as a manager
     Given a user is logged in with only the <role> role
@@ -15,7 +15,7 @@ Feature: Viewing a note to operatives
     And the note has a publish date in the future
     When the user opens the note detail page
     Then the page shows its title, content, assigned factions, and internal note
-    And edit and delete actions appear only for orga and admins
+    And edit and delete actions and the assignment to further factions appear only for orga and admins
 
     Examples:
       | role  |
@@ -36,13 +36,13 @@ Feature: Viewing a note to operatives
     And the user has an active operative of a faction of the note
     And the publish date of the note has not passed
     When the user opens the note detail page
-    Then the user receives a not-found message and no note data is shown
+    Then the user is led to the home page with the notice that the page does not exist
 
   Scenario: Viewing a note as a handler without an operative of its factions
     Given a user is logged in with only the handler role
     And the user has no active operative of any faction of the note
     When the user opens the note detail page
-    Then the user receives a not-found message and no note data is shown
+    Then the user is led to the home page with the notice that the page does not exist
 
   Scenario: Viewing a note as a commander
     Given a user is logged in with only the commander role
@@ -55,17 +55,17 @@ Feature: Viewing a note to operatives
     Given a user is logged in with only the commander role
     And the publish date of the note has not passed
     When the user opens the note detail page
-    Then the user receives a not-found message and no note data is shown
+    Then the user is led to the home page with the notice that the page does not exist
 
   Scenario: Viewing a note as a user without further role
     Given a user is logged in with only the user role
     When the user opens the note detail page
-    Then the user receives a not-found message and no note data is shown
+    Then the user is led to the home page with the notice that the page does not exist
 
   Scenario: Viewing a note that does not exist
     Given a user is logged in as an orga, judge, or admin
     When the user opens a note that does not exist
-    Then the user receives a not-found message
+    Then the user is led to the home page with the notice that the page does not exist
 
   Scenario: Reading a note without revealing its decision point associations
     Given a user is logged in with only the handler role
@@ -79,7 +79,7 @@ Feature: Viewing a note to operatives
     Given a user is neither an orga, a judge, nor an admin
     And the note is deleted
     When the user opens its detail page
-    Then the user receives a not-found message and no note data is shown
+    Then the user is led to the home page with the notice that the page does not exist
 
   Scenario Outline: Viewing a deleted note for restoration
     Given a user is logged in with only the <role> role

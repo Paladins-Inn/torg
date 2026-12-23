@@ -7,8 +7,10 @@ Feature: Forget the Discord registration
     Given A user is registered
     When The user runs /codex logout
     Then The registration is forgotten immediately
+    And Only the user sees the confirmation
 
   Scenario: Registration expires
     Given A user registered 12 hours ago
     When The user runs a command
-    Then The user has to register again
+    Then The bot shows only free content
+    And The answer carries the hint to register again with /codex register

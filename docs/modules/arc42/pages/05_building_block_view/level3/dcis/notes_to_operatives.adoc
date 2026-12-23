@@ -12,10 +12,14 @@ From the publish date, signed-in handlers with an active operative of one of the
 Signed-in commanders see it as well.
 Only orga users and admins may create, modify, delete, restore, or change the faction assignments of notes.
 Participation approval for an investigation is separate from reading its rumour document.
+The pages of the notes need a login.
+The list shows the notes of the faction selected in the sidebar as tiles.
+A signed-in user who may not read the notes of that faction gets the page `Access denied`.
+A note that the reader may not see leads to the home page with the notice `not-found`, like a missing one.
 Orga users and admins may secretly preassign notes to upcoming unrated
 xref:05_building_block_view/level3/dcis/campaign.adoc[Decision Points].
 Neither the public note nor the public decision point reveals this association.
-These features specify planned workflows, not changes to the current runtime.
+The decision points and this association are planned and not implemented; the other features below are implemented.
 
 == Building Blocks
 
@@ -73,49 +77,49 @@ xref:attachment$bdd/dcis/notes_to_operatives-create.feature[Feature File]
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/notes_to_operatives-create.feature[lines=7..14,indent=0]
+include::attachment$bdd/dcis/notes_to_operatives-create.feature[lines=7..15,indent=0]
 ----
 
 ==== Creating a note without permission
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/notes_to_operatives-create.feature[lines=17..20,indent=0]
+include::attachment$bdd/dcis/notes_to_operatives-create.feature[lines=18..21,indent=0]
 ----
 
 ==== Creating a note anonymously
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/notes_to_operatives-create.feature[lines=23..25,indent=0]
+include::attachment$bdd/dcis/notes_to_operatives-create.feature[lines=24..27,indent=0]
 ----
 
 ==== Creating a note with invalid data
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/notes_to_operatives-create.feature[lines=28..31,indent=0]
+include::attachment$bdd/dcis/notes_to_operatives-create.feature[lines=30..33,indent=0]
 ----
 
 ==== Creating a note when the system fails
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/notes_to_operatives-create.feature[lines=34..37,indent=0]
+include::attachment$bdd/dcis/notes_to_operatives-create.feature[lines=36..39,indent=0]
 ----
 
 ==== Creating a note with explicit faction assignments as an orga or admin
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/notes_to_operatives-create.feature[lines=40..53,indent=0]
+include::attachment$bdd/dcis/notes_to_operatives-create.feature[lines=42..55,indent=0]
 ----
 
 ==== Creating a note with explicit faction assignments without orga or admin permission
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/notes_to_operatives-create.feature[lines=56..61,indent=0]
+include::attachment$bdd/dcis/notes_to_operatives-create.feature[lines=58..63,indent=0]
 ----
 
 === Deleting a note to operatives
@@ -133,35 +137,35 @@ xref:attachment$bdd/dcis/notes_to_operatives-delete.feature[Feature File]
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/notes_to_operatives-delete.feature[lines=7..12,indent=0]
+include::attachment$bdd/dcis/notes_to_operatives-delete.feature[lines=7..13,indent=0]
 ----
 
 ==== Deleting a note without permission
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/notes_to_operatives-delete.feature[lines=15..18,indent=0]
+include::attachment$bdd/dcis/notes_to_operatives-delete.feature[lines=16..19,indent=0]
 ----
 
 ==== Deleting a note that does not exist
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/notes_to_operatives-delete.feature[lines=21..24,indent=0]
+include::attachment$bdd/dcis/notes_to_operatives-delete.feature[lines=22..25,indent=0]
 ----
 
 ==== Deleting a note when the system fails
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/notes_to_operatives-delete.feature[lines=27..30,indent=0]
+include::attachment$bdd/dcis/notes_to_operatives-delete.feature[lines=28..31,indent=0]
 ----
 
 ==== Deleting a note anonymously
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/notes_to_operatives-delete.feature[lines=33..35,indent=0]
+include::attachment$bdd/dcis/notes_to_operatives-delete.feature[lines=34..37,indent=0]
 ----
 
 === Editing a note to operatives
@@ -186,42 +190,42 @@ include::attachment$bdd/dcis/notes_to_operatives-edit.feature[lines=7..11,indent
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/notes_to_operatives-edit.feature[lines=14..17,indent=0]
+include::attachment$bdd/dcis/notes_to_operatives-edit.feature[lines=14..18,indent=0]
 ----
 
 ==== Saving a note changed by another user
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/notes_to_operatives-edit.feature[lines=20..25,indent=0]
+include::attachment$bdd/dcis/notes_to_operatives-edit.feature[lines=21..27,indent=0]
 ----
 
 ==== Editing a note when the system fails
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/notes_to_operatives-edit.feature[lines=28..31,indent=0]
+include::attachment$bdd/dcis/notes_to_operatives-edit.feature[lines=30..33,indent=0]
 ----
 
 ==== Changing note faction assignments as an orga or admin
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/notes_to_operatives-edit.feature[lines=34..47,indent=0]
+include::attachment$bdd/dcis/notes_to_operatives-edit.feature[lines=36..49,indent=0]
 ----
 
 ==== Changing note faction assignments without orga or admin permission
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/notes_to_operatives-edit.feature[lines=50..62,indent=0]
+include::attachment$bdd/dcis/notes_to_operatives-edit.feature[lines=52..64,indent=0]
 ----
 
 ==== Editing a note anonymously
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/notes_to_operatives-edit.feature[lines=65..67,indent=0]
+include::attachment$bdd/dcis/notes_to_operatives-edit.feature[lines=67..70,indent=0]
 ----
 
 === Listing notes to operatives
@@ -229,7 +233,7 @@ include::attachment$bdd/dcis/notes_to_operatives-edit.feature[lines=65..67,inden
 [quote]
 ____
 As an orga, judge, admin, handler, or commander
-I want to browse the notes to operatives that I may see as a list or tiles
+I want to browse the notes to operatives that I may see as tiles
 So that I can discover informal hooks in the world's history
 ____
 
@@ -239,77 +243,77 @@ xref:attachment$bdd/dcis/notes_to_operatives-list.feature[Feature File]
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/notes_to_operatives-list.feature[lines=7..9,indent=0]
+include::attachment$bdd/dcis/notes_to_operatives-list.feature[lines=7..10,indent=0]
 ----
 
 ==== Browsing notes as a manager
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/notes_to_operatives-list.feature[lines=12..26,indent=0]
+include::attachment$bdd/dcis/notes_to_operatives-list.feature[lines=13..24,indent=0]
 ----
 
 ==== Browsing notes as a handler
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/notes_to_operatives-list.feature[lines=29..39,indent=0]
+include::attachment$bdd/dcis/notes_to_operatives-list.feature[lines=27..33,indent=0]
 ----
 
 ==== Browsing notes as a handler without a fitting operative
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/notes_to_operatives-list.feature[lines=42..50,indent=0]
+include::attachment$bdd/dcis/notes_to_operatives-list.feature[lines=36..39,indent=0]
 ----
 
 ==== Browsing notes as a commander
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/notes_to_operatives-list.feature[lines=53..62,indent=0]
+include::attachment$bdd/dcis/notes_to_operatives-list.feature[lines=42..46,indent=0]
 ----
 
 ==== Browsing notes as a user without further role
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/notes_to_operatives-list.feature[lines=65..67,indent=0]
+include::attachment$bdd/dcis/notes_to_operatives-list.feature[lines=49..51,indent=0]
 ----
 
 ==== Listing deleted notes for management
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/notes_to_operatives-list.feature[lines=70..79,indent=0]
+include::attachment$bdd/dcis/notes_to_operatives-list.feature[lines=54..63,indent=0]
 ----
 
 ==== Excluding deleted notes from browsing without management permission
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/notes_to_operatives-list.feature[lines=82..85,indent=0]
+include::attachment$bdd/dcis/notes_to_operatives-list.feature[lines=66..70,indent=0]
 ----
 
 ==== Browsing notes without revealing secret decision point associations
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/notes_to_operatives-list.feature[lines=88..91,indent=0]
+include::attachment$bdd/dcis/notes_to_operatives-list.feature[lines=73..76,indent=0]
 ----
 
 ==== Listing notes when none exist
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/notes_to_operatives-list.feature[lines=94..97,indent=0]
+include::attachment$bdd/dcis/notes_to_operatives-list.feature[lines=79..82,indent=0]
 ----
 
 ==== Listing notes when the system fails
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/notes_to_operatives-list.feature[lines=100..102,indent=0]
+include::attachment$bdd/dcis/notes_to_operatives-list.feature[lines=85..87,indent=0]
 ----
 
 === Undeleting a note to operatives
@@ -327,35 +331,35 @@ xref:attachment$bdd/dcis/notes_to_operatives-undelete.feature[Feature File]
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/notes_to_operatives-undelete.feature[lines=7..12,indent=0]
+include::attachment$bdd/dcis/notes_to_operatives-undelete.feature[lines=7..13,indent=0]
 ----
 
 ==== Undeleting a note without permission
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/notes_to_operatives-undelete.feature[lines=15..18,indent=0]
+include::attachment$bdd/dcis/notes_to_operatives-undelete.feature[lines=16..19,indent=0]
 ----
 
 ==== Undeleting a note that does not exist
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/notes_to_operatives-undelete.feature[lines=21..24,indent=0]
+include::attachment$bdd/dcis/notes_to_operatives-undelete.feature[lines=22..25,indent=0]
 ----
 
 ==== Undeleting a note when the system fails
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/notes_to_operatives-undelete.feature[lines=27..30,indent=0]
+include::attachment$bdd/dcis/notes_to_operatives-undelete.feature[lines=28..31,indent=0]
 ----
 
 ==== Undeleting a note anonymously
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/notes_to_operatives-undelete.feature[lines=33..35,indent=0]
+include::attachment$bdd/dcis/notes_to_operatives-undelete.feature[lines=34..37,indent=0]
 ----
 
 === Viewing a note to operatives

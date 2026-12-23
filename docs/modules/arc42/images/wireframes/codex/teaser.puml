@@ -19,25 +19,25 @@ title Codex - Locked Entry (Teaser)
       <b><&lock-locked> Purchase Required</b> | . | <i>Spell</i>
       --
       <b><size:14>Fireball</size></b>
-      Full rules and statistics for this spell are available when you own at least one of the following publications.
+      Full rules and statistics for this spell are available when you own at least one of the following Torg: Eternity publication(s):
       {
       {+
+        <i>(logo)</i> | .
         {+ .
           <i>  thumbnail  </i>
           . }
-        <b>Sourcebook A
-        Publication
-        Core Earth
-        [Open]
+        <b><u>Sourcebook A</u>
+        Publisher
+        [<&external-link> DriveThruRPG]
       } |
       {+
+        <i>(logo)</i> | .
         {+ .
           <i>  thumbnail  </i>
           . }
-        <b>Sourcebook B
-        Publication
-        Core Earth
-        [Open]
+        <b><u>Sourcebook B</u>
+        Publisher
+        [<&external-link> DriveThruRPG]
       }
       }
       {+

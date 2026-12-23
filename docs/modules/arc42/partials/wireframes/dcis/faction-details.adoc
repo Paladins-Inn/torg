@@ -6,6 +6,8 @@ include::image$wireframes/dcis/faction-details.puml[]
 
 Read-only page::
 * The page is public. The URL takes the slug or the UUID of the faction ({adr-043}).
+* It shows the slug, the name, the cosm as a badge, the cosm ID, the system name (only if set), **Created**, **Last
+  modified**, and the description. The ID of the faction is next to the heading.
 * **Edit** and **Delete** are shown to `Orga` and `Admin` only. **Delete** asks for confirmation first.
 
 History::

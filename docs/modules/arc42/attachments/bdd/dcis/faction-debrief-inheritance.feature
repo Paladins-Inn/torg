@@ -13,10 +13,10 @@ Feature: Inheriting a briefing's faction in a debrief
 
   Scenario: Attempting to override the inherited faction
     Given a user is logged in as the commander of a briefing
-    When the user submits a debrief with a faction different from the briefing's faction
-    Then the user receives validation errors and no debrief is created
+    When the user submits a valid debrief together with a faction different from the briefing's faction
+    Then the DCIS ignores that faction and the debrief keeps the faction of its briefing
 
   Scenario: Creating a debrief without a related briefing
     Given a user is logged in as a commander
-    When the user creates a debrief without identifying its briefing
-    Then the user receives validation errors and no debrief is created
+    When the user opens the debrief form of a briefing that does not exist or that the user may not see
+    Then the user is led to the home page with the notification that the page does not exist

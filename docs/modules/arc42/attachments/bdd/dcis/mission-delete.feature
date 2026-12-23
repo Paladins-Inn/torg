@@ -20,7 +20,8 @@ Feature: Deleting a mission
     Given a user is logged in
     And the user is an orga, judge, or admin
     When the user deletes a mission that does not exist
-    Then the system behaves as if the operation succeeded
+    Then nothing changes
+    And the user is led to the home page with the notification that the page does not exist
 
   Scenario: Deleting a mission when the system fails
     Given a user is logged in

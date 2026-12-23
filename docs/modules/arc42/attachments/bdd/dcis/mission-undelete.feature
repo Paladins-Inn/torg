@@ -21,7 +21,7 @@ Feature: Undeleting a mission
     Given a user is logged in
     And the user is an orga, judge, or admin
     When the user undeletes a mission that does not exist
-    Then the user receives an error stating that the mission does not exist
+    Then the user is led to the home page with the notification that the page does not exist
 
   Scenario: Undeleting a mission when the system fails
     Given a user is logged in

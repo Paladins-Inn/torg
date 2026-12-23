@@ -1,20 +1,43 @@
 Feature: create an operative
-  As handler
+  As a logged-in user
   I want to create an operative
   So that the operative can be used for new operations
 
   Scenario: Creating an operative as handler successfully
     Given A user is logged in
     And the user has no other operative with the same name
-    And there is no operative with the same id
-    And the operator data is valid
-    When The user creates the operative
-    Then The operative is created and can be used for new operations
+    And the operative data is valid
+    When The user creates the operative with the button "Register New Operative" of the operative list
+    Then The operative is created in the faction selected in the sidebar
+    And The operative belongs to the user profile of the user
+    And The operative starts with 0 XP and without internal notes
+    And The user is led to the detail page of the new operative
+
+  Scenario: Creating an operative with XP and internal notes as an orga or admin
+    Given A user is logged in with the role orga or admin
+    When The user creates an operative with XP and internal notes
+    Then The operative is created with these XP and internal notes
+    And The operative belongs to the user profile of the user
 
   Scenario: Creating an operative fails due to insufficient permissions
     Given A user is not logged in
-    When The user attempts to create the operative
-    Then An error message is returned to the user indicating that the user is not logged in
+    When The user attempts to open the form to create an operative
+    Then The user is led to the home page with the notice that a login is needed
+    And No operative is created
+
+  Scenario: Creating an operative with invalid data
+    Given A user is logged in
+    When The user submits the form with invalid operative data
+    Then The form shows the errors and keeps the input
+    And No operative is created
+
+  Scenario: Creating an operative after the faction was switched in another window
+    Given A user is logged in
+    And The user opened the form to create an operative for faction alpha
+    And The user selected faction bravo in the sidebar since then
+    When The user submits the form
+    Then The user receives the error that the faction has changed
+    And No operative is created
 
   Scenario: Creating an operative fails due to a system error
     Given A user is logged in

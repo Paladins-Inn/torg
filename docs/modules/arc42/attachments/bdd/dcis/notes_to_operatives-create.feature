@@ -9,26 +9,28 @@ Feature: Creating a note to operatives
     And the note has a valid title and rumour content
     When the user creates the note without selecting an individual operative
     Then the note is saved with its publish date and an internal note
+    And the user is led to the detail page of the note
     And it is visible to orga, judge, and admin users at once
-    And it is visible to handlers and commanders of its factions only from the publish date
+    And it is visible from the publish date to handlers with an active operative of one of its factions and to every commander
     And the note is not addressed to a specific operative
 
   Scenario: Creating a note without permission
     Given a user is logged in
     And the user is not an orga or admin
-    When the user attempts to create a note
-    Then access is denied and no note is created
+    When the user attempts to open the form to create a note or to create a note
+    Then the user receives the page "Access denied" and no note is created
 
   Scenario: Creating a note anonymously
     Given a user is not logged in
     When the user attempts to create a note
-    Then authentication is required and no note is created
+    Then the user is led to the home page with the notice that a login is needed
+    And no note is created
 
   Scenario: Creating a note with invalid data
     Given a user is logged in
     And the user is an orga or admin
     When the user submits invalid note data
-    Then the user receives validation errors and no note is created
+    Then the form shows the errors and keeps the input, and no note is created
 
   Scenario: Creating a note when the system fails
     Given a user is logged in

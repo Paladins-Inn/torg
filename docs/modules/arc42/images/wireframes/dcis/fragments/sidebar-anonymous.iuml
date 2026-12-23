@@ -1,17 +1,15 @@
 ' Copyright (c) 2026 Roland T. Lichti
 ' SPDX-License-Identifier: AGPL-3.0-or-later
 ' Fragment: DCIS sidebar (anonymous). Implemented by dcis-root/dcis/src/main/jte/dcis/layout/sidebar.jte (anonymous branch)
-' Only read-only entries are shown; no create/register entries.
+' Only the public lists are shown: each entry is one link; no create/register entries.
   {
     <b><size:16>DCIS</size></b>  <i>(logo)</i>
     ..
     {T
-      + <&book> <b>Missions
-      ++ <&list> Open Briefings
-      + <&person> <b>Operators
-      ++ <&list> List Operators
+      + <&map> <b>Missions
+      + <&person> <b>Operatives
       + <&flag> <b>Factions
-      ++ <&list> List Factions
+      + <&person> <b>User Profiles
     }
     .
     --

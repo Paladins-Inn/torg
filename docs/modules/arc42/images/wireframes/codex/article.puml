@@ -5,8 +5,10 @@
 ' Source of truth for the implementation:
 '   codex-root/torg-codex/src/main/jte/codex/pages/article.jte
 '   codex-root/torg-codex/src/main/jte/codex/fragments/richText.jte
+'   core-root/torg-content/src/main/resources/torg-jte/torg/articles/article.jte
 '
-' State shown: desktop, anonymous visitor.
+' State shown: desktop, anonymous visitor, German session, article with an English and a German variant
+' (the language flags appear only for more than one variant).
 ' Icons: PlantUML uses OpenIconic (<&name>); the real page uses Bootstrap Icons (bi-*).
 @startsalt
 title Codex - Article
@@ -14,11 +16,11 @@ title Codex - Article
 {
 !include arc42:image$wireframes/codex/fragments/sidebar-anonymous.iuml
 } | {
-    <i>Home > Changelog</i>
+    <i>Home > Data Protection</i>
     {+
-      <b><size:14>Changelog</size></b>
+      <b><size:14>Data Protection</size></b> | . | [EN] | [<b>DE</b>]
       --
-      Article text, rendered from the file-based article (Markdown).
+      Article text, rendered from the file-based article (Markdown) and censored like catalog text.
       .
       .
       .

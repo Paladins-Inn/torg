@@ -15,8 +15,8 @@ title Codex - Not Found
 } | {
     {+
       <&compass>
-      <b><size:14>Page not found</size></b>
-      The page or entry does not exist.
+      <b><size:14>Entry Not Found</size></b>
+      The requested race could not be found.
       [<&home> Return to Codex Home]
     }
 !include arc42:image$wireframes/codex/fragments/footer.iuml

@@ -16,11 +16,11 @@ Filter by first and last day; managers (**ORGA**, **JUDGE**, **ADMIN**) also fil
 The commander filter takes the ID of the user profile of the commander. It accepts only profiles that you may see;
 any other ID is rejected.
 Every signed-in user may include deleted reports: commanders see their own deleted reports, managers see all of them.
-Commanders see their own reports and the reports their operatives took part in.
+You see the reports that you command and the reports in which one of your operatives has a confirmed registration.
 
 === Handing in a Report
 
-1. Click the create button of the list; only commanders see it.
+1. Click the create button of the list; only commanders, ORGA, JUDGE, and ADMIN see it.
 2. Enter the name, the date, and the success state: **Failed**, **Success**, **Good success**, or **Outstanding success**.
 3. Optionally select the note to operatives that the report answers. The form offers the notes that are active on the day
    of the report, or today without a date, and the choice follows the date when you change it. It shows the chosen note

@@ -4,25 +4,27 @@ Feature: Creating a report
   So that its outcome can contribute to the campaign
 
   Scenario: Creating a report successfully
-    Given a user is logged in
+    Given a user is logged in with a user profile
     And the user is a commander, orga, judge, or admin
     And the report describes an unplanned mission and contains valid data
-    And exactly one existing faction is selected
+    And a faction is selected in the sidebar
     When the user creates the report
     Then the report is saved and available to authorised campaign organisers
-    And the report belongs to the selected faction
+    And the report belongs to the faction selected in the sidebar
+    And the user becomes the commander of the report
 
   Scenario: Creating a report without permission
     Given a user is logged in
     And the user is not a commander, orga, judge, or admin
-    When the user attempts to create a report
+    When the user opens or submits the form for a new report
     Then access is denied and no report is created
+    And the report list shows the user no create button
 
   Scenario: Creating a report with invalid data
     Given a user is logged in
     And the user is a commander, orga, judge, or admin
     When the user submits invalid report data
-    Then the user receives validation errors and no report is created
+    Then the form shows the validation errors and no report is created
 
   Scenario: Creating a report when the system fails
     Given a user is logged in
@@ -30,16 +32,11 @@ Feature: Creating a report
     When the user creates the report and the operation fails
     Then the user receives an error message and no partial report is saved
 
-  Scenario Outline: Handing in a report with an invalid faction selection
+  Scenario: Handing in a report after the faction selection changed
     Given a user is logged in as a commander
-    When the user hands in the report with <selection>
-    Then the user receives a faction-validation error and no report is saved
-
-    Examples:
-      | selection                     |
-      | no faction                    |
-      | more than one faction         |
-      | a faction that does not exist |
+    And the user has opened the form for a new report
+    When the user switches the faction in the sidebar and then hands in the report
+    Then the user receives an error that the faction has changed and no report is saved
 
   Scenario: Choosing only notes to operatives that are active on the day of the report
     Given a user is logged in

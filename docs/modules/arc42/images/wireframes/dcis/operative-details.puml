@@ -1,24 +1,26 @@
 ' Copyright (c) 2026 Roland T. Lichti
 ' SPDX-License-Identifier: AGPL-3.0-or-later
-' Wireframe: DCIS - Operative Details (read-only, anonymous)
+' Wireframe: DCIS - Operative Details (read-only, signed in as the handler of the operative)
 '
 ' Source of truth for the implementation:
 '   dcis-root/dcis/src/main/jte/dcis/pages/detail.jte
 '   dcis-root/dcis/src/main/jte/dcis/layout/{page,sidebar,footer}.jte
 '
-' State shown: desktop (Bootstrap >= lg, sidebar always visible), anonymous visitor (read-only).
+' State shown: desktop (Bootstrap >= lg, sidebar always visible), signed in as the handler (owner) of the operative.
+' The page is public. Anonymous visitors see neither the tab Personnel file nor Player nor the button Edit.
+' Player and Edit appear for the owner, ORGA, and ADMIN; Internal notes for ORGA and ADMIN only.
 ' Below lg the sidebar becomes an offcanvas behind a top bar with logo and burger button.
 ' Icons: PlantUML uses OpenIconic (<&name>); the real page uses Bootstrap Icons (bi-*).
 @startsalt
-title DCIS - Operative Details (desktop, anonymous)
+title DCIS - Operative Details (desktop, signed in as handler)
 {+
 {
-!include arc42:image$wireframes/dcis/fragments/sidebar-anonymous.iuml
+!include arc42:image$wireframes/dcis/fragments/sidebar.iuml
 } | {
     {
-      <b><size:14><&person> Operative Details</size></b>
+      <b><size:14><&person> Operative Details</size></b> | . | <i>ID: 550e8400-e29b-41d4-a716-446655440000</i>
     }
-    {/ <b>Details | History }
+    {/ <b>Details | Personnel file (signed in) | History }
     {
       {+
         .
@@ -27,8 +29,8 @@ title DCIS - Operative Details (desktop, anonymous)
         .
       } |
       {
-        ID | 550e8400-e29b-41d4-a716-446655440000
         Name | Jane-Doe
+        Player (owner, ORGA, ADMIN) | Jane Doe (user profile)
         Cosm | Core Earth
         Occupation | Realm Runner
         XP | 10 (α - Alpha)
@@ -36,6 +38,7 @@ title DCIS - Operative Details (desktop, anonymous)
         Hired | 2026-01-15 10:30
         Last modified | 2026-12-01 18:12
         Retired | —
+        [<&pencil> Edit] | <i>(owner, ORGA, ADMIN)</i>
       }
     }
     {
@@ -47,181 +50,29 @@ title DCIS - Operative Details (desktop, anonymous)
       }
     }
     {
-      <color:grey><i>Internal notes (hidden for anonymous users)</i></color>
+      <color:grey><i>Internal notes (ORGA/ADMIN only)</i></color>
       {+
         <color:grey><i>Visible to ORGA/ADMIN only.</i></color>
-        <color:grey><i>Not rendered for anonymous users.</i></color>
+        <color:grey><i>Not rendered for anyone else.</i></color>
         .
       }
     }
     .
     {
-      <b><size:14><&book> Missions</size></b>
+      <b>Tab Personnel file</b> <i>(loaded at the first click)</i>
     }
     {
-      {+ ^Upcoming^ | [ ] Rated
-         {+ .
-            <i>  thumbnail  </i>
-            . } | *
-         {+
-           Handlers note for the team
-           during the mission
-           .
-         } | *
-         {+
-           Handlers note for this operator
-           during the mission
-           .
-         } | *
-         [Mission title] | [Mission date]
-         [Handlers name] | *
-          } |
-      {+ ^Success^ | [ ] Rated
-         {+ .
-            <i>  thumbnail  </i>
-            . } | *
-         {+
-           Handlers note for the team
-           during the mission
-           .
-         } | *
-         {+
-           Handlers note for this operator
-           during the mission
-           .
-         } | *
-         [Mission title] | [Mission date]
-         [Handlers name] | *
-          } |
-      {+ ^Success^ | [X] Rated
-         {+ .
-            <i>  thumbnail  </i>
-            . } | *
-         {+
-           Handlers note for the team
-           during the mission
-           .
-         } | *
-         {+
-           Handlers note for this operator
-           during the mission
-           .
-         } | *
-         [Mission title] | [Mission date]
-         [Handlers name] | *
-          } |
-      {+ ^Good Success^ | [X] Rated
-         {+ .
-            <i>  thumbnail  </i>
-            . } | *
-         {+
-           Handlers note for the team
-           during the mission
-           .
-         } | *
-         {+
-           Handlers note for this operator
-           during the mission
-           .
-         } | *
-         [Mission title] | [Mission date]
-         [Handlers name] | *
-          }
-      {+ ^Failed^ | [X] Rated
-         {+ .
-            <i>  thumbnail  </i>
-            . } | *
-         {+
-           Handlers note for the team
-           during the mission
-           .
-         } | *
-         {+
-           Handlers note for this operator
-           during the mission
-           .
-         } | *
-         [Mission title] | [Mission date]
-         [Handlers name] | *
-          } |
-      {+ ^Outstanding^ | [X] Rated
-         {+ .
-            <i>  thumbnail  </i>
-            . } | *
-         {+
-           Handlers note for the team
-           during the mission
-           .
-         } | *
-         {+
-           Handlers note for this operator
-           during the mission
-           .
-         } | *
-         [Mission title] | [Mission date]
-         [Handlers name] | *
-          } |
-      {+ ^Success^ | [X] Rated
-         {+ .
-            <i>  thumbnail  </i>
-            . } | *
-         {+
-           Handlers note for the team
-           during the mission
-           .
-         } | *
-         {+
-           Handlers note for this operator
-           during the mission
-           .
-         } | *
-         [Mission title] | [Mission date]
-         [Handlers name] | *
-          } |
-      {+ ^Success^ | [X] Rated
-         {+ .
-            <i>  thumbnail  </i>
-            . } | *
-         {+
-           Handlers note for the team
-           during the mission
-           .
-         } | *
-         {+
-           Handlers note for this operator
-           during the mission
-           .
-         } | *
-         [Mission title] | [Mission date]
-         [Handlers name] | *
-          }
-    }
-    .
-    {
-      <b><size:14><&copywriting> Incidents</size></b>
-    }
-    {
-      {+ ^Failed^ | *
-         {+ .
-            <i>  thumbnail  </i>
-            . } | *
-         {+
-           Handlers note for the team
-           during the mission
-           .
-         } | *
-         {+
-           Handlers note for this operator
-           during the mission
-           .
-         } | *
-         [Incident title] | *
-         [Handlers name] | *
-          } |
-      . |
-      . |
+      {+ <i>Briefing</i> | <b>Confirmed</b>
+         <u>Mission name</u> | 2026-11-20 19:00
+         Faction | Delphi Council
+      } |
+      {+ <i>Report</i> | <b>Tentative</b>
+         <u>Report name</u> | 2026-10-02
+         Faction | Delphi Council
+      } |
       .
     }
+    <i>Briefings and reports of the operative in one list, sorted by date, with a marker for the type.</i>
     !include arc42:image$wireframes/dcis/fragments/footer.iuml
   }
 }

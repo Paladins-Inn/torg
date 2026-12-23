@@ -20,5 +20,5 @@ Feature: Maintain tag definitions
 
   Scenario: Renaming as a plain editor
     Given An editor without ROLE_CHIEF_EDITOR
-    When The editor renames a tag
-    Then The request is denied
+    When The editor opens a tag to rename it
+    Then The not-found page is returned with status 404 and nothing changes

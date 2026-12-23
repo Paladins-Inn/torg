@@ -44,22 +44,17 @@ Feature: Managing the shared campaign as an orga
   Scenario Outline: Browsing all campaign records
     Given a user is logged in with only the orga role
     And active and deleted <record> records exist
-    When the user requests the <record> <presentation> including deleted entries
-    Then all permitted active and deleted records are shown as they would be for an admin
+    When the user requests the list of the <record> records including deleted entries
+    Then all permitted active and deleted records are shown as tiles as they would be for an admin
     And the page offers the same record management actions
 
     Examples:
-      | record             | presentation |
-      | mission            | list         |
-      | mission            | tiles        |
-      | note to operatives | list         |
-      | note to operatives | tiles        |
-      | briefing           | list         |
-      | briefing           | tiles        |
-      | debrief            | list         |
-      | debrief            | tiles        |
-      | report             | list         |
-      | report             | tiles        |
+      | record             |
+      | mission            |
+      | note to operatives |
+      | briefing           |
+      | debrief            |
+      | report             |
 
   Scenario: Scheduling without bypassing participant restrictions
     Given a user is logged in with only the orga role
@@ -72,4 +67,5 @@ Feature: Managing the shared campaign as an orga
     Given a user is logged in with only the orga role
     And the user has no separate permission to manage another user's profile
     When the user attempts to modify that user's private profile
-    Then access is denied and the profile remains unchanged
+    Then the profile is reported as not found, like a missing one, and remains unchanged
+    And a publicly visible profile of another user answers with the page "Access denied" instead

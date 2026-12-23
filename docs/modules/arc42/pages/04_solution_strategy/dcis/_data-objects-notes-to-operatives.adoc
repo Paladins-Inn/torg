@@ -92,7 +92,8 @@ Only `ORGA`, `JUDGE`, and `ADMIN` see deleted notes ({adr-007}).
 | History |
 | Set<HistoryEntry>
 | History of the note to operatives ({adr-053}).
-The system adds the first entry, with the text `Created`, when it creates the note to operatives.
+The system adds the first entry, with the default text `Created note to operatives`, when it creates the note to
+operatives.
 The field is not mandatory, because the system writes the entry after the note to operatives itself.
 
 |===

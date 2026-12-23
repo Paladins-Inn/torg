@@ -52,4 +52,4 @@ Feature: Viewing a user profile
 
   Scenario: Viewing a user profile that does not exist
     When a user opens a user profile that does not exist
-    Then the user receives a not-found message
+    Then the user is led to the home page with the notice that the page does not exist

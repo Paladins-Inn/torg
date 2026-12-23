@@ -5,12 +5,20 @@ Feature: Listing reports
 
   Scenario: Listing permitted reports
     Given a user is logged in
-    And the user owns some reports, was an operator in the reported missions, or is an orga, judge, or admin
+    And the user commands some reports, handles an operative with a confirmed registration for a report, or is an orga, judge, or admin
     When the user requests the report list
-    Then the list contains active reports the user owns or whose missions they participated in as an operator
+    Then the list contains the active reports of the faction selected in the sidebar that the user commands
+    And it contains the active reports in which an operative of the user has a confirmed registration
     And an orga, judge, or admin sees all active reports
     And each entry contains permitted report data
-    And management actions appear only for the report's owner or an orga, judge, or admin
+    And the user may filter the list by the first and the last day
+
+  Scenario: Filtering reports by commander as an orga, judge, or admin
+    Given a user is logged in
+    And the user is an orga, judge, or admin
+    When the user requests the report list for one commander
+    Then the list contains only the reports of that commander
+    And the filter accepts only a user profile that the user may see; any other one is rejected
 
   Scenario: Listing deleted reports as an orga, judge, or admin
     Given a user is logged in
@@ -25,28 +33,33 @@ Feature: Listing reports
     And the user is the commander of reports that are deleted
     When the user requests the report list including deleted entries
     Then the list includes those deleted reports in a narrow view
-    And each entry shows only the name or mission, date, location, status, and the deleted marker
+    And each entry shows only the name, date, faction, success state, and the deleted marker
     And no team, no debrief texts, and no note to operatives details are shown
-    And each entry offers a restoration action but no detail page
+    And each entry offers a restoration action
+    And the entry offers no detail page to the commander
 
   Scenario: Listing deleted reports as another user
-    Given a user is logged in or not logged in
+    Given a user is logged in
     And the user is neither an orga, a judge, an admin, nor a commander with deleted reports of their own
     When the user requests the report list including deleted entries
     Then no deleted report is listed
 
-  Scenario: Viewing report tiles
+  Scenario: Viewing the report list as tiles
     Given a user is logged in
-    And the user owns some reports, was an operator in the reported missions, or is an orga, judge, or admin
-    When the user requests the report tile page
-    Then the page shows tiles instead of a list
-    And the tiles show active reports the user owns or whose missions they participated in as an operator
-    And an orga, judge, or admin sees tiles for all active reports
-    And each tile contains permitted report data
-    And management actions appear only for the report's owner or an orga, judge, or admin
+    When the user requests the report list
+    Then the list shows each report that the user may see as a tile, with its title image if it has one
+    And each tile links to the detail page of the report
+    And no tile offers an edit action
+    And the edit actions are on the detail page, for the commander of the report or an orga, judge, or admin only
 
   Scenario: Listing non-public reports without permission
     Given a user is logged in
-    And the user owns no reports, was not an operator in the reported missions, and is not an orga, judge, or admin
-    When the user requests a list or tile page of other users' non-public reports
-    Then access is denied and no report data is shown
+    And the user commands no reports, handles no operative with a confirmed registration for a report, and is not an orga, judge, or admin
+    When the user requests the report list
+    Then the list is empty
+    And the user sees no report of other users
+
+  Scenario: Listing reports anonymously
+    Given a user is not logged in
+    When the user requests the report list
+    Then the user is led to the home page with the notification that a login is needed

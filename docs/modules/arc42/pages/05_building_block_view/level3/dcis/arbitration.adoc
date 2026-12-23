@@ -1,6 +1,9 @@
 = Level 3: Epic Arbitration
 include::partial$config.adoc[]
 
+NOTE: Arbitrations are planned and not implemented yet.
+The features below specify planned workflows.
+
 An arbitration can link a user pair to the shared blocklist to keep them out of the same gaming session.
 Every judge and admin may add or remove these entries.
 Other arbitration changes still require the preceding judge or an admin.

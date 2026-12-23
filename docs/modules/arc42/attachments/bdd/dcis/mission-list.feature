@@ -6,33 +6,35 @@ Feature: Listing missions
   Scenario: Listing missions anonymously
     Given a user is not logged in
     When the user requests the mission list
-    Then the list shows only published active missions
-    And each entry contains public data only and no management actions
+    Then the list shows only the published active missions of the faction selected in the sidebar
+    And the page offers no create button and no filter for deleted missions
 
   Scenario: Listing missions when logged in without a management role
     Given a user is logged in
     And the user is neither an orga, a judge, nor an admin
     When the user requests the mission list
-    Then the list contains only published active missions
-    And no management actions appear
+    Then the list contains only the published active missions of the faction selected in the sidebar
+    And the page offers no create button and no filter for deleted missions
 
   Scenario: Listing missions as an orga, judge, or admin
     Given a user is logged in
     And the user is an orga, judge, or admin
     When the user requests the mission list
-    Then the list contains all active missions, published or not
-    And management actions appear
+    Then the list contains all active missions of the selected faction, published or not
+    And the page offers the filter for deleted missions
+    And only an orga or admin sees the create button
 
   Scenario: Listing deleted missions
     Given a user is logged in
     And the user is an orga, judge, or admin
     When the user requests the mission list including deleted entries
     Then the list includes active and deleted missions, published or not
+    And each deleted mission offers a restore button
 
-  Scenario: Viewing mission tiles
-    Given a user is logged in
-    When the user requests the mission tile page
-    Then the page shows tiles instead of a list
-    And each tile shows an active mission that the user may see
-    And unpublished missions appear only if the user is an orga, judge, or admin
-    And management actions appear only if the user is an orga, judge, or admin
+  Scenario: Viewing the mission list as tiles
+    Given a user is logged in or not logged in
+    When the user requests the mission list
+    Then the list shows each mission that the user may see as a tile
+    And each tile links to the detail page of the mission
+    And no tile offers an edit action
+    And the edit actions are on the detail page, for an orga, judge, or admin only

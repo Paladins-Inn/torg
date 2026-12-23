@@ -5,10 +5,11 @@ include::image$wireframes/dcis/faction-list.puml[]
 ----
 
 Public page::
-* The page is public (anonymous, read-only). It lists the factions that are not deleted, ordered by slug.
+* The page is public (anonymous, read-only). It shows the factions that are not deleted as tiles, ordered by slug.
+* Each tile shows the badge **Faction**, the name, and the badge of the cosm. The slug is not shown.
 * The name is translated through the catalog bundles; a faction without a translation shows its stored name.
 * The name links to the details page, which the URL addresses by the slug, for example `/factions/delphi-council`.
 * `Orga` and `Admin` also see the button **New Faction**.
 
 Paging::
-* The list is paged with **Previous** and **Next**. HTMX replaces the table without a full page reload.
+* The list is paged with **Previous** and **Next**. HTMX replaces the tiles without a full page reload.

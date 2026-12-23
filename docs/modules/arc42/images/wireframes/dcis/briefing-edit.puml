@@ -7,7 +7,8 @@
 '   dcis-root/dcis/src/main/jte/dcis/layout/{page,sidebar,footer}.jte
 '
 ' State shown: desktop (Bootstrap >= lg, sidebar always visible), signed in as commander, existing briefing.
-' The related mission tile at the right of the fields is not drawn.
+' The related mission tile at the right of the fields is not drawn. A stored briefing shows its mission as text; only
+' the form of a new briefing offers the mission as a select that follows the date.
 ' Icons: PlantUML uses OpenIconic (<&name>); the real page uses Bootstrap Icons (bi-*).
 @startsalt
 title DCIS - Briefings (edit)
@@ -20,8 +21,9 @@ title DCIS - Briefings (edit)
   }
   .
   {
-    Mission | ^Mission of the faction^
+    Mission | <i>Mission of the faction</i>
     Faction | ^Delphi Council^
+    . | <i>Changing the faction resets the confirmations of operatives of other factions to tentative.</i>
     Date | "2026-12-30 18:00"
     Location | "Game shop, Hamburg                    "
     Operatives sought | "5 " | <i>1 to 99</i>

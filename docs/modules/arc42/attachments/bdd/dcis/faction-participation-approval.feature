@@ -8,7 +8,8 @@ Feature: Approving participation across factions
     And an operative from another faction has a tentative registration for the <activity>
     And the other registration and blocking rules permit approval
     When the commander reviews the registration
-    Then a special note identifies the operative's faction and the activity's assigned factions
+    Then a special note identifies the operative's faction
+    And the confirmation asks the commander to acknowledge the faction mismatch explicitly
     When the commander explicitly approves participation despite the faction mismatch
     Then the registration becomes approved
     And the operative may participate without changing faction
@@ -27,12 +28,13 @@ Feature: Approving participation across factions
   Scenario: Approving without the faction-mismatch note
     Given a user is logged in as the commander of an activity
     And an operative from another faction has a tentative registration
-    When the user attempts to approve without reviewing the faction-mismatch note
-    Then approval is rejected and the registration remains tentative
+    When the user attempts to approve without acknowledging the faction mismatch
+    Then approval is rejected with an error that names the faction of the operative and the faction of the activity
+    And the registration remains tentative
 
   Scenario: Approving a mismatched registration without being its commander
     Given a user is logged in
-    And the user is not the commander of the activity
+    And the user is not the commander of the activity, even if the user is an orga, a judge, or an admin
     When the user attempts to approve an operative's mismatched registration
     Then access is denied and the registration remains tentative
 

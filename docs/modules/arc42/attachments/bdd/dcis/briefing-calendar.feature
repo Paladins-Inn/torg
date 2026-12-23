@@ -5,34 +5,40 @@ Feature: Viewing the briefing calendar
 
   Scenario: Viewing scheduled briefings
     Given a user is logged in
-    And the user commands some missions or is an orga, judge, or admin
-    When the user opens the briefing calendar for a date range
-    Then the calendar shows active briefings for missions the user commands within that range
-    And an orga, judge, or admin sees all active briefings scheduled within that range
+    When the user opens the briefing calendar for a month
+    Then the calendar shows the active briefings of the faction selected in the sidebar within that month
+    And a user without a management role sees the briefings of published missions, the briefings the user commands, and the briefings with a registration of an own operative that is not declined
+    And an orga, judge, or admin sees all active briefings scheduled within that month
     And each calendar entry contains permitted briefing data
     And deleted briefings are excluded
 
   Scenario: Opening a briefing from the calendar
     Given a user is logged in
-    And the user is the commander of the mission or is an orga, judge, or admin
-    And the user is viewing the mission's briefing in the calendar
+    And the user is viewing a briefing in the calendar
     When the user selects the briefing
-    Then the permitted briefing detail page is shown
+    Then the briefing detail page is shown
 
   Scenario: Viewing a period without briefings
-    Given no permitted active briefings are scheduled in the selected date range
-    When the user opens the briefing calendar for that range
+    Given no permitted active briefings are scheduled in the selected month
+    When the user opens the briefing calendar for that month
     Then the calendar shows that no briefings are scheduled
 
-  Scenario: Viewing non-public briefings in the calendar without permission
+  Scenario: Viewing briefings of unpublished missions in the calendar without permission
     Given a user is logged in
-    And the user is not a commander, orga, judge, or admin
-    When the user opens the calendar of non-public briefings
-    Then access is denied and no briefing data is shown
+    And the user is not an orga, judge, or admin
+    And a briefing belongs to an unpublished mission
+    And the user neither commands the briefing nor handles an operative registered for it
+    When the user opens the briefing calendar
+    Then the calendar does not show that briefing
+
+  Scenario: Viewing the briefing calendar anonymously
+    Given a user is not logged in
+    When the user opens the briefing calendar
+    Then the user is led to the home page with the notification that a login is needed
+    And no briefing data is shown
 
   Scenario: Loading the calendar when the system fails
     Given a user is logged in
-    And the user commands some missions or is an orga, judge, or admin
     When the user opens the calendar and loading fails
     Then the user receives an error message rather than an empty calendar
 

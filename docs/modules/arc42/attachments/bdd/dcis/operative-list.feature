@@ -1,74 +1,53 @@
-Feature: List operators in the system
-  As a user of the system
-  I want to list all operators in the system
-  So I can handle them according to my permitted actions.
+Feature: List the operatives of a faction
+  As a visitor of the DCIS
+  I want to list the operatives of the faction selected in the sidebar as tiles
+  So that I can find an operative and open its detail page
 
   Scenario: Listing of operators when an user is not logged in
     Given A user is not logged in
-    When The user requests a list of all operators
-    Then Then the user gets a list of all active operators flagged to be visible to the public containing the public data.
-    And the list does not contain means to edit details of the operators or modify their state.
+    When The user requests the list of the operatives
+    Then The page shows a tile for each active operative of the faction selected in the sidebar
+    And Each tile shows the portrait, the name, the clearance, the cosm, and the occupation, and links to the detail page
+    And The page offers no button to create an operative
+    And No tile offers an action to edit the operative or to change its state
 
   Scenario: Listing of operators when an user is logged in but is no handler, judge, or admin
     Given A user is logged in
-    And the user does not handle any operators
-    When The user requests a list of all operators
-    Then Then the user gets a list of all active operators´
-    And the list does not contain means to edit details of the operators or modify their state.
+    When The user requests the list of the operatives
+    Then The page shows a tile for each active operative of the faction selected in the sidebar
+    And The page offers the button "Register New Operative"
+    And No tile offers an action to edit the operative or to change its state
 
   Scenario: Listing of operators when an user is a handler of some operators
     Given A user is logged in
-    And the user is the handler of some operators
-    When The user requests a list of all operators
-    Then Then the user gets a list of all active operators
-    And the list contain operations to edit details or change the state of the operators the user handles.
+    And the user is the handler of some operatives
+    When The user requests the list of the operatives
+    Then The page shows the own operatives and the operatives of other handlers of the selected faction alike
+    And No tile offers an action to edit the operative or to change its state
+    And The detail page of an own operative offers the action to edit it
 
-  Scenario: Listing of operators when the user is a judge or admin
+  Scenario: Listing of operators when the user is an orga or admin
     Given A user is logged in
-    And the user is a judge or admin
-    When The user requests a list of all operators
-    Then Then the user gets a list of all active operators´
-    And has full rights to edit details of the operators or modify their state.
+    And the user is an orga or admin
+    When The user requests the list of the operatives
+    Then The page shows a tile for each active operative of the faction selected in the sidebar
+    And No tile offers an action to edit the operative or to change its state
+    And The detail page of every operative offers the action to edit it
 
-  Scenario: Listing inactive operators when the user is a judge or admin
-    Given A user is logged in
-    And the user is a judge or admin
-    When The user requests a list of all operators including inactive ones
-    Then Then the user gets a list of all operators including inactive ones
-    And has full rights to edit details of the operators or modify their state.
+  Scenario: Listing retired operatives
+    Given A user is logged in or not
+    When The user requests the list of the operatives with the filter "Include retired"
+    Then The page shows the active and the retired operatives of the selected faction
+    And Each retired operative carries the marker "Retired"
+    And The request is never denied, whatever the role of the user
 
-  Scenario: Viewing operator tiles when not logged in
-    Given a user is not logged in
-    When the user requests the operator tile page
-    Then the page shows a tile with public data for each active operator marked as publicly visible
-    And the page does not show other operators
-    And the tiles do not offer actions to edit operators or change their state
+  Scenario: Filtering and paging the list of the operatives
+    Given A user opens the list of the operatives
+    When The user filters by name, cosm, or clearance
+    Then The page replaces the tiles with the operatives that match, without a full page reload
+    And The page shows at most 12 tiles and offers the pages "Previous" and "Next"
 
-  Scenario: Viewing operator tiles without a handler, judge, or admin role
-    Given a user is logged in
-    And the user is not a handler, judge, or admin
-    When the user requests the operator tile page
-    Then the page shows a tile with permitted data for each active operator
-    And the tiles do not offer actions to edit operators or change their state
-
-  Scenario: Viewing operator tiles as a handler
-    Given a user is logged in
-    And the user handles some operators
-    When the user requests the operator tile page
-    Then the page shows a tile with permitted data for each active operator
-    And the tiles for operators the user handles offer actions to edit them or change their state
-    And the other tiles do not offer those actions
-
-  Scenario: Viewing operator tiles as a judge or admin
-    Given a user is logged in
-    And the user is a judge or admin
-    When the user requests the operator tile page
-    Then the page shows a tile with permitted data for each active operator
-    And each tile offers actions to edit the operator or change their state
-
-  Scenario: Viewing inactive operator tiles as a judge or admin
-    Given a user is logged in
-    And the user is a judge or admin
-    When the user requests the operator tile page including inactive operators
-    Then the page shows a tile with permitted data for each operator, including inactive operators
-    And each tile offers actions to edit the operator or change their state
+  Scenario: Listing the operatives of another faction
+    Given A user opens the list of the operatives
+    When The user selects another faction in the sidebar
+    Then The page shows the operatives of the newly selected faction

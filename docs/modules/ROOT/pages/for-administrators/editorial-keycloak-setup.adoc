@@ -516,8 +516,9 @@ A chief editor receives `200` in step 3 without a ticket, because chief editors 
 | `200` | Request granted.
 | `401` without ticket | Missing, expired or invalid token (wrong issuer, wrong audience, not a `Bearer` token).
 | `401` with `UMA ... ticket=` | Valid token, but the operation needs an RPT; exchange the ticket.
-| `403` | The token is valid, but no permission covers the requested publication and operation.
-| `404` | The requested area or entry does not exist.
+| `403` | The token is valid, but the role or the operation is not allowed, for example a change that names a
+  publication outside the permissions.
+| `404` | The requested area or entry does not exist or is outside the editorial scope; both answers look the same.
 | `422` | The submitted entry is invalid; the response names the offending fields.
 | `503` | Keycloak's Authorization Services are unreachable; {system} fails closed.
 |===

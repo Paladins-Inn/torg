@@ -5,31 +5,29 @@ include::image$wireframes/dcis/operative-details.puml[]
 ----
 
 Read-only page::
-* All fields are plain text, there are no inputs and no action buttons. Editing is on the edit page (signed in).
+* All fields are plain text, there are no inputs. The page is public, also for retired operatives ({adr-041}).
+* The only action is **Edit**. It appears for the owner of the operative, `ORGA`, and `ADMIN`, and leads to the edit
+  page. **Retire** and **Pseudonymize** are on the edit page.
 * ID is the UUID of the entity.
 * XP is shown with the clearance in brackets, e.g. "10 (α - Alpha)".
 * Status is Active or Retired. Retired shows the retirement date, otherwise "—".
 * Hired = created, Last modified = modified, Retired = deleted timestamp.
 * No Faction field: the faction comes from the sidebar selection (tenant). No money is ever shown.
 * Cosm and Status are shown with their translated display names.
-* "Internal notes" is <b>visible to ORGA/ADMIN only</b> and is not rendered for anonymous users. It is drawn greyed here for documentation only.
-* Sidebar: anonymous variant with faction and language select boxes (language: English (UK), Deutsch, Français, Español).
+* "Internal notes" is <b>visible to ORGA/ADMIN only</b> and is not rendered for anybody else.
+  It is drawn greyed here for documentation only.
+* "Player", the user profile that owns the operative, is visible to the owner, `ORGA`, and `ADMIN` only.
+* The wireframe shows the page of the handler of the operative. Anonymous visitors see neither **Player**, **Edit**, nor
+  the tab **Personnel file**, and the sidebar shows its anonymous variant.
 
-Missions::
-Missions are official Torganized Play campain missions.
-* Rated is a mark if the results are considered for the shared campaign.
-* The success rating is assigned by the handler to the mission or incident given the default Torg success rating.
-* The handler's notes are read only and taken from the mission/incident report.
-* [Mission title] is a link to the official briefing.
-* [Mission date] is a link to the debriefing of the mission by the handler.
-* [Handlers name] is a link to the handler's profile.
-
-Incidents::
-  Incidents are external games that have no official mission briefing. They are reported by the handler.</i>
-* [Incident title] is a link to the handler's incident report.
+Personnel file::
+* The tab **Personnel file** appears for signed-in users only. It lists the briefings and the reports of the operative
+  in one list, sorted by date, with a marker for the type, and loads the list at the first click.
 
 Open points::
 * NAME_PATTERN currently does not allow spaces in operative names, so sample names are written "Jane-Doe".
 
 History::
-* The second tab, **History**, includes the history fragment (see xref:04_solution_strategy/dcis/data-objects.adoc#_history_entry[History Entry]). The first tab, **Details**, is the page itself.
+* The tab **History** includes the history fragment
+  (see xref:04_solution_strategy/dcis/data-objects.adoc#_history_entry[History Entry]).
+  The first tab, **Details**, is the page itself.

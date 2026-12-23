@@ -4,11 +4,11 @@
 '
 ' Source of truth for the implementation:
 '   codex-root/torg-codex/src/main/jte/codex/pages/category.jte
-'   codex-root/torg-codex/src/main/jte/codex/fragments/{filterPanel
-'   codex-root/torg-codex/src/main/jte/categoryResults
-'   codex-root/torg-codex/src/main/jte/pagination}.jte
+'   codex-root/torg-codex/src/main/jte/codex/fragments/{filterPanel,categoryResults,pagination}.jte
+'   core-root/torg-content/src/main/resources/torg-jte/torg/paging/pager.jte
 '
-' State shown: desktop, anonymous visitor.
+' State shown: desktop, anonymous visitor, Perks with an active cosm filter and more than 250 entries.
+' Only readable entries are listed; the pager appears above 250 matching entries.
 ' Icons: PlantUML uses OpenIconic (<&name>); the real page uses Bootstrap Icons (bi-*).
 @startsalt
 title Codex - Category List
@@ -17,26 +17,29 @@ title Codex - Category List
 !include arc42:image$wireframes/codex/fragments/sidebar-anonymous.iuml
 } | {
     {
-      <b><size:14><&list> Races</size></b>
+      <b><size:14><&star> Perks</size></b>
     }
     {
-      Races of the Possibility Wars
+      Special abilities, edges, and advantages available to Storm Knights.
     }
     {+
-      Name | "                          "
-      Cosm | [X] Core Earth | [ ] Aysle | [ ] Cyberpapacy
-      Tag | ^All tags^
-      [Apply] | [Reset]
+      <&magnifying-glass> | "Search by name            " | [<&reload> Reset]
+      <&caret-bottom> Filters (1) | . | .
+      Clearance | ^All clearances^ | .
+      Cosm | [X] Aysle | [ ] Cyberpapacy
+      Perk Group | ^All perk groups^ | .
+      Tag | ^All tags^ | .
+      <i>Apply appears only without JavaScript</i> | . | .
     }
     {+
-      <i>12 entries</i> | . | .
-      Name | Cosm | Clearance | Source
-      [Human] | Core Earth | α - Alpha | Core Rulebook
-      [Edeinos] | Aysle | α - Alpha | Core Rulebook
-      [Ork] | Aysle | β - Beta | <&lock-locked> locked
+      <i>Showing 1–100 of 312 accessible perks</i> | . | . | .
+      Name | Clearance | Group | Cosm
+      [Night Vision] | α - Alpha | Magic | Aysle
+      [Swift Step] | β - Beta | Magic | Aysle
+      [Arcane Spark] | α - Alpha | Magic | Aysle
     }
     {
-      [<&chevron-left> Previous] | Page 1 of 3 | [Next <&chevron-right>] | Entries per page | ^25^ | [Apply]
+      [<&media-skip-backward>] | [<&chevron-left>] | 1 | 2 | 3 | 4 | [<&chevron-right>] | [<&media-skip-forward>] | Entries per page | ^100^
     }
 !include arc42:image$wireframes/codex/fragments/footer.iuml
   }

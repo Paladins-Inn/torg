@@ -1,24 +1,28 @@
 = Level 3: Faction
 include::partial$config.adoc[]
 
-These features specify planned faction management and participation workflows.
-Orga users and admins manage factions and assign missions and notes to one or more factions.
-Handlers manage their own operatives' faction membership.
+These features specify the faction management and the participation across factions.
+Orga users and admins create, edit, and delete factions and assign notes to one or more factions.
+Orga users, judges, and admins assign missions to one or more factions.
 Briefings and reports have one faction; debriefs inherit their briefing's faction.
 For a mission assigned to several factions, the commander must explicitly choose one for each briefing.
 The briefing does not inherit every mission faction or select one automatically.
 
-Handlers may tentatively register operatives for activities of another faction.
-For briefings, notes to operatives, and reports, the commander must review a special faction-mismatch note.
-Participation requires the commander's explicit approval.
-After an operative transfers, an existing briefing registration becomes tentative.
-The briefing's commander must approve it again, with the mismatch note when factions differ.
-These workflows do not bypass other registration and blocking rules.
+Handlers may tentatively register operatives for briefings and reports of another faction.
+The team of the activity marks such an operative with the faction it belongs to.
+Only the commander of the activity confirms such a registration, and the confirmation needs an explicit
+acknowledgement of the faction mismatch.
+These workflows do not bypass the other registration rules.
+A retired operative cannot register.
+Only the commander or a manager renews a registration that the commander declined.
 
-The current configured tenant catalog and tenant isolation remain governed by {adr-043} and the
+An operative gets its faction when it is created and keeps it.
+The features on the faction membership of an operative (register, unregister, and transfer) and on the reapproval of
+registrations after a transfer are planned and not implemented.
+The restrictions by user blacklists, by the arbitration-blocklist, and by inactive user profiles are planned as well.
+
+The tenant catalog and the tenant isolation follow {adr-043} and the
 xref:08_concepts/multi-tenancy.adoc[Multi-Tenancy] concept.
-Implementation of these planned workflows requires their update and approval before changing the current behaviour.
-These feature files do not implement faction management or transfers.
 
 == Features
 
@@ -37,28 +41,35 @@ xref:attachment$bdd/dcis/faction-create.feature[Feature File]
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/faction-create.feature[lines=7..16,indent=0]
+include::attachment$bdd/dcis/faction-create.feature[lines=7..19,indent=0]
 ----
 
 ==== Creating a faction without permission
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/faction-create.feature[lines=19..22,indent=0]
+include::attachment$bdd/dcis/faction-create.feature[lines=22..25,indent=0]
+----
+
+==== Creating a faction without a login
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/faction-create.feature[lines=28..30,indent=0]
 ----
 
 ==== Creating a faction with invalid or duplicate data
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/faction-create.feature[lines=25..27,indent=0]
+include::attachment$bdd/dcis/faction-create.feature[lines=33..35,indent=0]
 ----
 
 ==== Creating a faction when the system fails
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/faction-create.feature[lines=30..32,indent=0]
+include::attachment$bdd/dcis/faction-create.feature[lines=38..40,indent=0]
 ----
 
 === Editing a faction
@@ -76,28 +87,35 @@ xref:attachment$bdd/dcis/faction-edit.feature[Feature File]
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/faction-edit.feature[lines=7..16,indent=0]
+include::attachment$bdd/dcis/faction-edit.feature[lines=7..17,indent=0]
 ----
 
 ==== Editing a faction without permission
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/faction-edit.feature[lines=19..22,indent=0]
+include::attachment$bdd/dcis/faction-edit.feature[lines=20..23,indent=0]
+----
+
+==== Editing a faction without a login
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/faction-edit.feature[lines=26..28,indent=0]
 ----
 
 ==== Editing a faction with invalid data
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/faction-edit.feature[lines=25..27,indent=0]
+include::attachment$bdd/dcis/faction-edit.feature[lines=31..33,indent=0]
 ----
 
 ==== Editing a faction when the system fails
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/faction-edit.feature[lines=30..32,indent=0]
+include::attachment$bdd/dcis/faction-edit.feature[lines=36..38,indent=0]
 ----
 
 === Registering an operative with a faction
@@ -327,7 +345,7 @@ include::attachment$bdd/dcis/faction-assign-notes-to-operatives.feature[lines=52
 
 [quote]
 ____
-As the commander of a mission
+As a commander
 I want to assign a faction when creating a briefing
 So that the briefing is offered to the selected faction
 ____
@@ -369,32 +387,32 @@ include::attachment$bdd/dcis/faction-briefing-create.feature[lines=39..42,indent
 include::attachment$bdd/dcis/faction-briefing-create.feature[lines=45..49,indent=0]
 ----
 
-=== Selecting a faction for a report
+=== Taking the faction of a report from the sidebar
 
 [quote]
 ____
 As a commander
-I want to assign a faction when handing in a report
+I want a report to belong to the faction selected in the sidebar
 So that the reported operation belongs to that faction
 ____
 
 xref:attachment$bdd/dcis/faction-report-create.feature[Feature File]
 
-==== Handing in a report with a faction
+==== Handing in a report for the selected faction
 
 [source,gherkin]
 ----
 include::attachment$bdd/dcis/faction-report-create.feature[lines=7..11,indent=0]
 ----
 
-==== Handing in a report without a faction
+==== Handing in a report after a faction switch
 
 [source,gherkin]
 ----
 include::attachment$bdd/dcis/faction-report-create.feature[lines=14..16,indent=0]
 ----
 
-==== Handing in a report with an unknown faction
+==== Changing the faction of a stored report
 
 [source,gherkin]
 ----
@@ -455,35 +473,49 @@ include::attachment$bdd/dcis/faction-participation.feature[lines=7..11,indent=0]
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/faction-participation.feature[lines=14..18,indent=0]
+include::attachment$bdd/dcis/faction-participation.feature[lines=14..19,indent=0]
 ----
 
 ==== Registering an operative for an activity of another faction
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/faction-participation.feature[lines=21..33,indent=0]
+include::attachment$bdd/dcis/faction-participation.feature[lines=22..35,indent=0]
 ----
 
 ==== Registering another handler's operative without permission
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/faction-participation.feature[lines=36..39,indent=0]
+include::attachment$bdd/dcis/faction-participation.feature[lines=38..41,indent=0]
 ----
 
 ==== Joining an activity without an operative faction
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/faction-participation.feature[lines=42..45,indent=0]
+include::attachment$bdd/dcis/faction-participation.feature[lines=44..47,indent=0]
 ----
 
 ==== Registering across factions while a restriction applies
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/faction-participation.feature[lines=48..63,indent=0]
+include::attachment$bdd/dcis/faction-participation.feature[lines=50..65,indent=0]
+----
+
+==== Registering an operative again after the commander declined it
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/faction-participation.feature[lines=68..77,indent=0]
+----
+
+==== Registering a retired operative
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/faction-participation.feature[lines=80..82,indent=0]
 ----
 
 === Approving participation across factions
@@ -501,42 +533,42 @@ xref:attachment$bdd/dcis/faction-participation-approval.feature[Feature File]
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/faction-participation-approval.feature[lines=7..19,indent=0]
+include::attachment$bdd/dcis/faction-participation-approval.feature[lines=7..20,indent=0]
 ----
 
 ==== Leaving a mismatched registration unapproved
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/faction-participation-approval.feature[lines=22..25,indent=0]
+include::attachment$bdd/dcis/faction-participation-approval.feature[lines=23..26,indent=0]
 ----
 
 ==== Approving without the faction-mismatch note
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/faction-participation-approval.feature[lines=28..31,indent=0]
+include::attachment$bdd/dcis/faction-participation-approval.feature[lines=29..33,indent=0]
 ----
 
 ==== Approving a mismatched registration without being its commander
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/faction-participation-approval.feature[lines=34..37,indent=0]
+include::attachment$bdd/dcis/faction-participation-approval.feature[lines=36..39,indent=0]
 ----
 
 ==== Approving a mismatched registration when the system fails
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/faction-participation-approval.feature[lines=40..43,indent=0]
+include::attachment$bdd/dcis/faction-participation-approval.feature[lines=42..45,indent=0]
 ----
 
 ==== Rechecking restrictions before cross-faction approval
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/faction-participation-approval.feature[lines=46..63,indent=0]
+include::attachment$bdd/dcis/faction-participation-approval.feature[lines=48..65,indent=0]
 ----
 
 === Reapproving briefing registrations after a faction transfer

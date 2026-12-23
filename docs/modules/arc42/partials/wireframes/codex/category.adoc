@@ -5,10 +5,14 @@ include::image$wireframes/codex/category.puml[]
 ----
 
 Filter panel::
-* The filter is a form with the text filter, the cosm checkboxes, the tag select box, and further facet select boxes of the area, then **Apply** and **Reset**.
+* The filter is a form with the search field and **Reset**. The cosm checkboxes, the tag select box, and further
+  facet select boxes of the area are below **Filters**, which opens and closes them.
+* The list changes at once when a value changes. **Apply** appears only without JavaScript.
 * HTMX replaces `#catalog-results` without a full page reload and pushes the URL, so filtered lists can be bookmarked.
 Result table::
 * The columns depend on the area. The column headers sort the result (ascending or descending).
-* Entries of publications that the reader does not own are shown as locked and lead to the teaser page.
-* The result is paged with First, Previous, page numbers, Next, and Last. The reader selects the number of entries per page.
+* The table lists only the entries that the reader may read. Entries of unowned publications are not listed; a
+  direct link to one of them shows the teaser page.
+* A result with more than 250 entries is paged with First, Previous, page numbers, Next, and Last. The reader selects
+  the number of entries per page for the whole session.
 * Publication lists show a thumbnail tile instead of the table.

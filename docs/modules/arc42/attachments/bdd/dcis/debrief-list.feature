@@ -5,12 +5,12 @@ Feature: Listing debriefs
 
   Scenario: Listing permitted debriefs
     Given a user is logged in
-    And the user commands some missions or was operator in it or is an orga, judge, or admin
+    And the user commands some briefings, handles an operative with a confirmed registration, or is an orga, judge, or admin
     When the user requests the debrief list
-    Then the list contains active debriefs for missions the user commands
+    Then the list contains the active debriefs of the faction selected in the sidebar for briefings the user commands
+    And it contains the active debriefs of briefings in which an operative of the user has a confirmed registration
     And an orga, judge, or admin sees all active debriefs
-    And each entry contains permitted data and identifies the related mission
-    And management actions appear only for the mission's commander or an orga, judge, or admin
+    And each entry identifies the related mission and shows the date and the success
 
   Scenario: Listing deleted debriefs as an orga, judge, or admin
     Given a user is logged in
@@ -25,28 +25,33 @@ Feature: Listing debriefs
     And the user commands briefings with debriefs that are deleted
     When the user requests the debrief list including deleted entries
     Then the list includes those deleted debriefs in a narrow view
-    And each entry shows only the name or mission, date, location, status, and the deleted marker
+    And each entry shows only the mission, date, success, and the deleted marker
     And no team, no debrief texts, and no note to operatives details are shown
-    And each entry offers a restoration action but no detail page
+    And each entry offers a restoration action
+    And the entry offers no detail page to the commander
 
   Scenario: Listing deleted debriefs as another user
-    Given a user is logged in or not logged in
+    Given a user is logged in
     And the user is neither an orga, a judge, an admin, nor a commander with deleted debriefs of their own
     When the user requests the debrief list including deleted entries
     Then no deleted debrief is listed
 
-  Scenario: Viewing debrief tiles
+  Scenario: Viewing the debrief list as tiles
     Given a user is logged in
-    And the user commands some missions or was operator in it or is an orga, judge, or admin
-    When the user requests the debrief tile page
-    Then the page shows tiles instead of a list
-    And the tiles show active debriefs for missions the user commands
-    And an orga, judge, or admin sees tiles for all active debriefs
-    And each tile contains permitted debrief data
-    And management actions appear only for the mission's commander or an orga, judge, or admin
+    When the user requests the debrief list
+    Then the list shows each debrief that the user may see as a tile
+    And each tile links to the detail page of the debrief
+    And no tile offers an edit action
+    And the edit actions are on the detail page, for the commander of the briefing or an orga, judge, or admin only
 
   Scenario: Listing non-public debriefs without permission
     Given a user is logged in
-    And the user is not a commander, orga, judge, or admin
-    When the user requests a list or tile page of non-public debriefs
-    Then access is denied and no debrief data is shown
+    And the user commands no briefing, handles no operative with a confirmed registration, and is not an orga, judge, or admin
+    When the user requests the debrief list
+    Then the list is empty
+    And the user sees no debrief of other users
+
+  Scenario: Listing debriefs anonymously
+    Given a user is not logged in
+    When the user requests the debrief list
+    Then the user is led to the home page with the notification that a login is needed

@@ -55,10 +55,10 @@ Every list has a create button at the right of the page header when you may crea
 |===
 | List | Who sees the button
 
-| Operatives | Every signed-in user (**New operative**)
+| Operatives | Every signed-in user (**Register New Operative**)
 | Missions | ORGA and ADMIN
-| Briefings | Commanders
-| Reports | Commanders
+| Briefings | Commanders, ORGA, JUDGE, and ADMIN
+| Reports | Commanders, ORGA, JUDGE, and ADMIN
 | Notes to operatives | ORGA and ADMIN
 | Factions | ORGA and ADMIN
 | Debriefs | ./. (the commander writes a debrief on its briefing)
@@ -86,6 +86,9 @@ reloads only the list of the tab. The month buttons of the briefing calendar are
 == Briefings
 
 * *List Briefings* (`/briefings`) shows tiles. The filter *Only my briefings as commander* limits the list to yours.
+* Every signed-in user sees the briefings of published missions. You also see the briefings that you command and the
+  briefings of your operatives, unless the commander declined the registration. ORGA, JUDGE, and ADMIN see all
+  briefings. Only the commander, the managers, and the handlers of registered operatives see who commands a briefing.
 * *Briefing Calendar* (`/briefings/calendar`) shows one month. Use the buttons to change the month. Each entry links to
   the briefing.
 * The buttons *List* and *Calendar* in the title bar switch between the two views. You find the same switch on the
@@ -145,7 +148,9 @@ deleted entry is open to managers only.
 * The commander (or a manager) creates the debrief on the briefing page with *Create the debrief*. A briefing has one
   debrief. It has a success (*Success*, *Good success*, or *Outstanding success*) and a description. Every confirmed
   operative gets a success and a description of their own.
-* The briefing page links to the debrief. *List Debriefs* (`/debriefs`) lists the debriefs you may read.
+* The briefing page links to the debrief. *List Debriefs* (`/debriefs`) lists the debriefs you may read: those of the
+  briefings that you command and those of the briefings in which one of your operatives was confirmed. ORGA, JUDGE, and
+  ADMIN read all debriefs.
 * The commander edits, deletes, and restores the debrief. Managers do the same.
 
 == Briefings and reports of an operative or commander

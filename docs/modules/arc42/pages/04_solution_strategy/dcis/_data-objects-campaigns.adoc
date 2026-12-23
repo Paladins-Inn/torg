@@ -2,6 +2,9 @@
 = Campaigns
 include::partial$config.adoc[]
 
+NOTE: The campaign is planned and not implemented yet; see
+xref:05_building_block_view/level3/dcis/campaign.adoc[Campaign].
+
 include::partial$wireframes/dcis/campaign-edit.adoc[]
 
 [cols="<.<4h,^.<1a,<.<6,<.<9a", options="header", frame="topbot", grid="rows"]

@@ -12,7 +12,7 @@ Feature: Editing a mission
   Scenario: Editing a mission without permission
     Given a user is logged in
     And the user is not an orga, judge, or admin
-    When the user attempts to edit the mission
+    When the user opens or submits the edit form of the mission
     Then access is denied and the mission remains unchanged
 
   Scenario: Saving a mission changed by another user
@@ -20,8 +20,8 @@ Feature: Editing a mission
     And the user is an orga, judge, or admin
     And the saved mission has changed since the user opened it
     When the user saves their changes
-    Then the user receives a conflict notification showing the intervening changes
-    And no changes are overwritten without the user's confirmation
+    Then the user receives the error page "Conflict", which asks the user to open the page again
+    And the changes of the user are not saved
 
   Scenario: Editing a mission when the system fails
     Given a user is logged in

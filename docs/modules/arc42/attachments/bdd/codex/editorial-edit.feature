@@ -11,9 +11,16 @@ Feature: Update a catalog record
   Scenario: Updating with a permission gap
     Given A proposed change adds a publication the editor may not write
     When The editor saves it
-    Then The save is denied
+    Then The save is denied with status 403
+    And The form shows the reason and nothing is saved
 
   Scenario: Updating invalid data
     Given The change violates a rule
     When The editor saves it
-    Then The form shows the diagnostic and nothing is saved
+    Then The form shows the diagnostic with status 422 and nothing is saved
+
+  Scenario: Updating an outdated revision
+    Given Another editor saved the record after the editor opened it
+    When The editor saves the changes
+    Then The save is rejected with status 412 and nothing is saved
+    And The form offers a link to the saved version

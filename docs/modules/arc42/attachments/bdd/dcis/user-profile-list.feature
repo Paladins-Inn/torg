@@ -15,7 +15,7 @@ Feature: Listing user profiles
     And the user is not a judge or admin
     When the user requests the user profile list
     Then the list contains active public user profiles and the user's own active user profile
-    And management actions appear only for the user's own user profile
+    And the action to edit appears only for the user's own user profile
     And no user blacklists are shown
 
   Scenario: Listing user profiles as a judge or admin
@@ -23,7 +23,8 @@ Feature: Listing user profiles
     And the user is a judge or admin
     When the user requests the user profile list
     Then the list contains all active user profiles
-    And each entry offers actions to edit the user profile or change its state
+    And each entry offers the action to edit the user profile
+    And the detail page of each user profile offers the action to deactivate or restore it
 
   Scenario: Listing inactive user profiles
     Given a user is logged in
@@ -66,7 +67,7 @@ Feature: Listing user profiles
     And the user is not a judge or admin
     When the user requests the user profile tile page
     Then the page shows tiles for active public user profiles and the user's own active user profile
-    And management actions appear only for the user's own user profile
+    And the action to edit appears only for the user's own user profile
     And no user blacklists are shown
 
   Scenario: Viewing user profile tiles as a judge or admin
@@ -74,4 +75,4 @@ Feature: Listing user profiles
     And the user is a judge or admin
     When the user requests the user profile tile page including inactive entries
     Then the page shows tiles instead of a list for all active and inactive user profiles
-    And each tile offers actions to edit the user profile or change its state
+    And each tile offers the action to edit the user profile, and inactive user profiles carry the marker "Deactivated"

@@ -13,16 +13,18 @@ Feature: Editing a note to operatives
   Scenario: Editing a note without permission
     Given a user is logged in
     And the user is not an orga or admin
-    When the user attempts to edit the note
-    Then access is denied and the note remains unchanged
+    When the user attempts to open the edit page of the note or to save it
+    Then the user receives the page "Access denied", or the notice that the page does not exist if the user may not see the note
+    And the note remains unchanged
 
   Scenario: Saving a note changed by another user
     Given a user is logged in
     And the user is an orga or admin
     And the saved note has changed since the user opened it
     When the user saves their changes
-    Then the user receives a conflict notification showing the intervening changes
-    And no changes are overwritten without the user's confirmation
+    Then the changes are rejected and the form shows a conflict message
+    And the saved note remains unchanged
+    And the user opens the note again to see the intervening changes before repeating their own
 
   Scenario: Editing a note when the system fails
     Given a user is logged in
@@ -64,4 +66,5 @@ Feature: Editing a note to operatives
   Scenario: Editing a note anonymously
     Given a user is not logged in
     When the user attempts to modify a note
-    Then authentication is required and the note remains unchanged
+    Then the user is led to the home page with the notice that a login is needed
+    And the note remains unchanged

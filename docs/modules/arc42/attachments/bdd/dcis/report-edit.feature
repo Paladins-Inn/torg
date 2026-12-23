@@ -1,51 +1,46 @@
 Feature: Editing a report
-  As a report owner, orga, judge, or admin
+  As the commander of a report, orga, judge, or admin
   I want to edit a report
   So that the account of the unplanned mission is accurate
 
   Scenario: Editing a report successfully
     Given a user is logged in
-    And the user owns the report or is an orga, judge, or admin
+    And the user is the commander of the report or is an orga, judge, or admin
     When the user saves valid changes to the report
     Then the changes are saved
-    And the report retains exactly one existing faction
+    And the report keeps its faction
 
   Scenario: Editing a report without permission
     Given a user is logged in
-    And the user does not own the report and is not an orga, judge, or admin
-    When the user attempts to edit the report
+    And the user is neither the commander of the report nor an orga, judge, or admin
+    When the user opens or submits the edit form of the report
     Then access is denied and the report remains unchanged
 
   Scenario: Saving a report changed by another user
     Given a user is logged in
-    And the user owns the report or is an orga, judge, or admin
+    And the user is the commander of the report or is an orga, judge, or admin
     And the saved report has changed since the user opened it
     When the user saves their changes
-    Then the user receives a conflict notification showing the intervening changes
-    And no changes are overwritten without the user's confirmation
+    Then the form shows the message that someone else changed the report and asks the user to open it again
+    And the changes of the user are not saved
 
   Scenario: Editing a report when the system fails
     Given a user is logged in
-    And the user owns the report or is an orga, judge, or admin
+    And the user is the commander of the report or is an orga, judge, or admin
     When the user saves changes and the operation fails
     Then the user receives an error message and the report remains unchanged
 
-  Scenario Outline: Editing a report with an invalid faction selection
+  Scenario: Changing the faction of a report
     Given a user is logged in
-    And the user owns the report or is an orga, judge, or admin
-    When the user saves the report with <selection>
-    Then the user receives a faction-validation error and the report remains unchanged
-
-    Examples:
-      | selection                     |
-      | no faction                    |
-      | more than one faction         |
-      | a faction that does not exist |
+    And the user is the commander of the report or is an orga, judge, or admin
+    When the user opens the edit form of the report
+    Then the form shows the faction of the report as text and offers no field to change it
+    And saving the form keeps the faction of the report
 
   Scenario: Registering an operative from another faction for a report
     Given a user is logged in as the handler of an operative
     And the operative belongs to a faction different from the report's faction
-    And the other participation and blocking checks pass
+    And the other participation checks pass
     When the user registers the operative for the report
     Then the registration is tentative and shows a special faction-mismatch note
     And the report's commander must explicitly approve before participation is recorded
@@ -53,9 +48,9 @@ Feature: Editing a report
   Scenario: Approving a report registration from another faction
     Given a user is logged in as the commander of a report
     And an operative from another faction has a tentative report registration
-    And the other participation and blocking checks pass
+    And the other participation checks pass
     When the commander reviews the faction-mismatch note and explicitly approves participation
-    Then the registration becomes approved and the operative is recorded as an operator in the report
+    Then the registration is confirmed and the operative is recorded as an operator in the report
 
   Scenario: Moving a report to a day on which its note to operatives is not active
     Given a user is logged in
@@ -63,3 +58,19 @@ Feature: Editing a report
     And the report answers a note to operatives
     When the user changes the date of the report to a day on which the note is not active
     Then the user receives a validation error that the note is not active and the report remains unchanged
+
+  Scenario: Writing the debrief of an operative in a report
+    Given a user is logged in
+    And the user is the commander of the report or is an orga, judge, or admin
+    And an operative has a confirmed registration for the report
+    When the user saves a description and a success state for the operative
+    Then the report records the debrief of the operative
+    And the debrief is visible to the commander, to an orga, judge, or admin, and to the handler of the operative
+
+  Scenario: Writing the debrief of an operative without a confirmed registration
+    Given a user is logged in
+    And the user is the commander of the report or is an orga, judge, or admin
+    And an operative has a tentative or declined registration for the report
+    When the user saves a debrief for the operative
+    Then the user receives the violation that the operative has no confirmed registration
+    And the report remains unchanged

@@ -1,11 +1,11 @@
 Feature: Editing a briefing
-  As a mission commander, orga, judge, or admin
+  As the commander of a briefing, orga, judge, or admin
   I want to edit a briefing
   So that participants receive current mission information
 
   Scenario: Editing a briefing successfully
     Given a user is logged in
-    And the user is the commander of the mission or is an orga, judge, or admin
+    And the user is the commander of the briefing or is an orga, judge, or admin
     When the user saves valid changes to the briefing
     Then the changes are saved
     And the briefing retains exactly one existing faction assigned to its mission
@@ -13,54 +13,47 @@ Feature: Editing a briefing
 
   Scenario: Editing a briefing without permission
     Given a user is logged in
-    And the user is not the commander of the mission, an orga, a judge, or an admin
-    When the user attempts to edit the briefing
+    And the user is not the commander of the briefing, an orga, a judge, or an admin
+    When the user opens or submits the edit form of the briefing
     Then access is denied and the briefing remains unchanged
 
   Scenario: Saving a briefing changed by another user
     Given a user is logged in
-    And the user is the commander of the mission or is an orga, judge, or admin
+    And the user is the commander of the briefing or is an orga, judge, or admin
     And the saved briefing has changed since the user opened it
     When the user saves their changes
-    Then the user receives a conflict notification showing the intervening changes
-    And no changes are overwritten without the user's confirmation
+    Then the user receives the error page "Conflict", which asks the user to open the page again
+    And the changes of the user are not saved
 
   Scenario: Editing a briefing when the system fails
     Given a user is logged in
-    And the user is the commander of the mission or is an orga, judge, or admin
+    And the user is the commander of the briefing or is an orga, judge, or admin
     When the user saves changes and the operation fails
     Then the user receives an error message and the briefing remains unchanged
 
   Scenario: Register an operative for a briefing as handler of that operative
     Given a user is logged in
-    And the user is the handler of an operative
-    And the operative belongs to an existing faction
-    And the handler is not blocked from registering operatives for this briefing
-    And the commander and all handlers have active user profiles
-    And neither user's user profile blacklist contains the other user
-    And no pair of session participants appears in the arbitration-blocklist
-    And no participant's user profile blacklist contains another session participant
-    When the user registers that operative for a briefing
+    And the user is the handler of an operative that is not retired
+    And the user may see the briefing
+    And the operative has no registration for the briefing
+    And the briefing has an open place
+    When the user registers that operative for the briefing
     Then the operative is tentatively registered for the briefing
-    And the commander of the mission is notified of that registration
-    
-  Scenario: Register an operative for a briefing as 
-  commander of the mission
+    And the user sees the commander of the briefing
+
+  Scenario: Register an operative for a briefing as commander of the briefing
     Given a user is logged in
-    And the user is the commander of the mission
-    And the operative belongs to an existing faction
-    And the handler of the operative is not blocked from registering operatives for this briefing
-    And the commander and all handlers have active user profiles
-    And neither user's user profile blacklist contains the other user
-    And no pair of session participants appears in the arbitration-blocklist
-    And no participant's user profile blacklist contains another session participant
-    When the user registers an operative for a briefing
+    And the user is the commander of the briefing or is an orga, judge, or admin
+    And the operative is not retired and has no registration for the briefing
+    And the briefing has an open place
+    When the user registers the operative for the briefing
     Then the operative is tentatively registered for the briefing
-    And the handler of the operative is notified of that registration
-    
+
+  @planned
   Scenario: Approve registration as handler of an operative
     Given a user is logged in
     And the user is the handler of an operative that is tentatively registered for a briefing
+    And the commander of the briefing registered the operative for the briefing
     And the operative and briefing belong to the same faction
     And all session participants have active user profiles
     And no participant's user profile blacklist contains another session participant
@@ -69,68 +62,65 @@ Feature: Editing a briefing
     When the user approves the registration
     Then the operative is registered for the briefing
     And the commander of the mission is notified of that approval
-    
-  Scenario: Approve registration as commander of the mission
+
+  Scenario: Approve registration as commander of the briefing
     Given a user is logged in
-    And the user is the commander of the mission
-    And an operative is tentatively registered for a briefing
+    And the user is the commander of the briefing or is an orga, judge, or admin
+    And an operative is tentatively registered for the briefing
     And the operative and briefing belong to the same faction
-    And all session participants have active user profiles
-    And no participant's user profile blacklist contains another session participant
-    And no pair of session participants appears in the arbitration-blocklist
-    And the handler of the operative is not blocked from the briefing
-    When the user approves the registration
-    Then the operative is registered for the briefing
-    And the handler of the operative is notified of that approval
-    
+    And the briefing has an open place
+    When the user confirms the registration
+    Then the operative is a confirmed participant of the briefing
+
+  @planned
   Scenario: Deny registration as handler of an operative
     Given a user is logged in
     And the user is the handler of an operative that is tentatively registered for a briefing
+    And the commander of the briefing registered the operative for the briefing
     When the user denies the registration
     Then the operative is not registered for the briefing
     And the commander of the mission is notified of that denial
-    
-  Scenario: Deny registration as commander of the mission
+
+  Scenario: Deny registration as commander of the briefing
     Given a user is logged in
-    And the user is the commander of the mission
-    And an operative is tentatively registered for a briefing
-    When the user denies the registration
-    Then the operative is not registered for the briefing
-    And the handler of the operative is notified of that denial
-    And the handler is blocked from registering any operatives for that briefing
-    
-  Scenario: Remove registration of an operative as commander of a mission
+    And the user is the commander of the briefing or is an orga, judge, or admin
+    And an operative is registered for the briefing
+    When the user declines the registration
+    Then the registration has the status declined
+    And the handler can neither register the operative again nor remove the declined registration
+    And only the commander or an orga, judge, or admin can register the operative again
+
+  Scenario: Remove registration of an operative as commander of the briefing
     Given a user is logged in
-    And the user is the commander of the mission
-    And an operative is registered for a briefing
+    And the user is the commander of the briefing
+    And an operative is registered for the briefing
     When the user removes the registration of that operative
     Then the operative is no longer registered for the briefing
-    And the handler of the operative is notified of that removal
-    And the handler is blocked from registering any operatives for that briefing
-    
+    And the handler may register the operative again
+
   Scenario: Remove registration of an operative as handler of that operative
     Given a user is logged in
-    And the user is the handler of an operative that is registered for a briefing
+    And the user is the handler of an operative whose registration for the briefing is not declined
     When the user removes the registration of that operative
     Then the operative is no longer registered for the briefing
-    And the commander of the mission is notified of that removal
-    
+    And the user no longer sees the commander, unless another operative of the user is registered
+
   Scenario: Remove registration of an operative as an orga, judge, or admin
     Given a user is logged in
     And the user is an orga, judge, or admin
-    And an operative is registered for a briefing
+    And an operative is registered for the briefing
     When the user removes the registration of that operative
     Then the operative is no longer registered for the briefing
-    And the handler of the operative are notified of that removal
-    And the commander of the mission is notified of that removal
-    And the handler is blocked from registering any operatives for that briefing
-    
+    And the handler may register the operative again
+
+  @planned
   Scenario: Block handlers from a briefing as commander
     Given a user is logged in
     And the user is the commander of the mission
     When the user blocks handlers from a briefing
     Then those handlers are blocked from registering any operatives for that briefing
-    
+
+  @planned
   Scenario: Unblock handlers from a briefing as commander
     Given a user is logged in
     And the user is the commander of the mission
@@ -138,6 +128,7 @@ Feature: Editing a briefing
     Then those handlers are no longer blocked by that briefing from registering their operatives
     And user profile blacklists and the arbitration-blocklist remain unchanged
 
+  @planned
   Scenario: Registration fails when either user profile blacklists the other user
     Given a user is logged in
     And the user is the handler of the operative or the commander of the mission
@@ -146,6 +137,7 @@ Feature: Editing a briefing
     Then the user receives an error message explaining that registration is blocked
     And no tentative registration is created
 
+  @planned
   Scenario: Registration fails when another handler blacklists the new participant
     Given a user is logged in
     And the user is the handler of the operative or the commander of the mission
@@ -155,6 +147,7 @@ Feature: Editing a briefing
     Then the user receives an error message explaining that registration is blocked
     And no tentative registration is created
 
+  @planned
   Scenario: Registration fails when a user pair is on the arbitration-blocklist
     Given a user is logged in
     And the user is the handler of the operative or the commander of the mission
@@ -163,6 +156,7 @@ Feature: Editing a briefing
     Then the user receives an error message explaining that registration is blocked
     And no tentative registration is created
 
+  @planned
   Scenario: Approval fails when a restriction was added after tentative registration
     Given a user is logged in
     And the user is the handler of the operative or the commander of the mission
@@ -172,6 +166,7 @@ Feature: Editing a briefing
     Then the user receives an error message explaining that registration is blocked
     And the operative's registration is not confirmed
 
+  @planned
   Scenario: Scheduling a gaming session with compatible participants
     Given a user is logged in
     And the user is the commander of the mission or is an orga, judge, or admin
@@ -183,6 +178,7 @@ Feature: Editing a briefing
     When the user saves the gaming session's schedule for the briefing
     Then the schedule is saved
 
+  @planned
   Scenario: Scheduling fails when participants are restricted from sharing a session
     Given a user is logged in
     And the user is the commander of the mission or is an orga, judge, or admin
@@ -191,6 +187,7 @@ Feature: Editing a briefing
     Then the user receives an error message explaining that the participants cannot share the session
     And the saved schedule remains unchanged
 
+  @planned
   Scenario: Registration fails when the handler is blocked from the briefing
     Given a user is logged in
     And the user is the handler of the operative or the commander of the mission
@@ -203,19 +200,20 @@ Feature: Editing a briefing
     Given a user is logged in as the <reviewer> of the briefing registration
     And the operative and briefing belong to different factions
     And the operative has a tentative registration
-    And all other registration and blocking checks pass
-    When the user reviews the special note identifying both factions
+    And all other registration checks pass
+    When the user acknowledges the note that names both factions
     And the user confirms the registration
     Then the registration has the state <state>
-    And only explicit approval by the briefing's commander authorises cross-faction participation
+    And only the commander of the briefing can confirm an operative of another faction
 
     Examples:
-      | reviewer  | state     |
-      | handler   | tentative |
-      | commander | approved  |
+      | reviewer                                                | state     |
+      | handler                                                 | tentative |
+      | orga, judge, or admin who does not command the briefing | tentative |
+      | commander                                               | confirmed |
 
   Scenario Outline: Editing a briefing with an invalid faction selection
-    Given a user is logged in as the commander of the mission
+    Given a user is logged in as the commander of the briefing
     And the mission has the following assigned factions:
       | faction |
       | alpha   |
@@ -230,12 +228,12 @@ Feature: Editing a briefing
       | a faction that does not exist       |
       | an existing faction not in the list |
 
-  Scenario: Scheduling with an unapproved faction mismatch
-    Given a user is logged in as the commander of the mission
+  Scenario: Confirming a registration with an unapproved faction mismatch
+    Given a user is logged in as the commander of the briefing
     And an operative from another faction has a tentative briefing registration
-    And all other scheduling and blocking checks pass
-    When the user schedules the operative as a participant
-    Then the user receives an approval-required error and the schedule remains unchanged
+    When the user confirms the registration without acknowledging the faction mismatch
+    Then the user receives the violation that the commander must approve explicitly
+    And the registration stays tentative
 
   Scenario: Moving a briefing after the end of its mission
     Given a user is logged in
@@ -255,3 +253,19 @@ Feature: Editing a briefing
     And the user is the commander of the briefing or is an orga, judge, or admin
     When the user saves 0 or more than 99 operatives sought, or more reserved places than operatives sought
     Then the user receives a validation error at the invalid field and the briefing remains unchanged
+
+  Scenario: Changing the faction of a briefing
+    Given a user is logged in
+    And the user is the commander of the briefing or is an orga, judge, or admin
+    And an operative of faction alpha is a confirmed participant of the briefing
+    When the user changes the faction of the briefing to bravo, another faction of the mission
+    Then the changes are saved
+    And the registration of that operative is tentative again
+    And only the commander of the briefing can confirm it again
+
+  @planned
+  Scenario: Notifying the commander and the handler of registration changes
+    Given a user is logged in
+    When the user registers, confirms, declines, or removes the registration of an operative for a briefing
+    Then the commander of the briefing is notified when the handler made the change
+    And the handler of the operative is notified when the commander or an orga, judge, or admin made the change

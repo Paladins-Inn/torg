@@ -32,6 +32,7 @@ The commander is personal data and follows the visibility of the report.
 | faction-slug
 | The one known faction that the report belongs to.
 The faction is the tenant of the report ({adr-043}).
+A new report belongs to the faction selected in the sidebar, and the faction of a report never changes.
 
 | NTO |
 | Note-to-Operative
@@ -81,7 +82,8 @@ Empty as long as the report is not deleted.
 Deletion is a soft delete.
 `ORGA`, `JUDGE`, and `ADMIN` see deleted reports, including their detail pages ({adr-007}).
 Exception to {adr-007}: a signed-in `COMMANDER` lists the own deleted reports with `includeDeleted` in a narrow view and restores them.
-The view shows the name, date, location, status, and the deleted marker, and no team, debrief text, or note to operatives details.
+The view shows the name, date, faction, success state, and the deleted marker, and no team, debrief text, or note to
+operatives details.
 The detail page of a deleted report stays with `ORGA`, `JUDGE`, and `ADMIN`.
 Handlers and anonymous users see no deleted reports.
 

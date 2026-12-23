@@ -3,7 +3,8 @@
 include::partial$config.adoc[]
 
 A handler is an <<data-objects-user-profiles,User Profile>> with the role `HANDLER`.
-Basically every user of the system is also a handler. Some have additional roles like `ADMIN` or `JUDGE`.
+Every new user profile starts with the role `HANDLER`, and the user may remove it later ({adr-056}).
+Some users have additional roles like `ADMIN` or `JUDGE`.
 
 There is no entity called `Handler`.
 The handler in the domain model is based on the user profile.

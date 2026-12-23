@@ -10,4 +10,5 @@ The commander in the domain model is based on the user profile.
 The role `COMMANDER` is the Keycloak group `commander`.
 A commander creates briefings and hands in reports.
 The briefings and reports reference the user profile of the commander, never its user name ({adr-056}).
-The page of a commander lists briefings and reports together, sorted by date.
+The user profile of a commander lists the briefings on the tab **Missions** and the reports on the tab **Reports**,
+each sorted by date.

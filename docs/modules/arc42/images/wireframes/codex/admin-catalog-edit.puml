@@ -24,16 +24,21 @@ title Codex - Administration - Catalog Edit
     {/ <b>Edit | Preview }
     {+
       Name | "Human                       "
-      Cosm | ^Core Earth^
-      Clearance | ^α - Alpha^
-      Published | [X]
-      Description
+      Publications | ^Core Rulebook (core-rulebook)^
+      Clearance level | ^α - Alpha^
+      Major race | [X]
+      Attribute limits | Strength 12 / Dexterity 12 | [<&plus> Add row]
+      Abilities
+      {+
+        Markdown editor (with DRM marker and Codex link insertion)
+        .
+      }
+      Text
       {+
         Markdown editor
         .
-        .
       }
-      Related perks | ^Realm Runner^
+      Tags | ^adventurer^
     }
   }
 }

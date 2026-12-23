@@ -99,7 +99,7 @@ The personnel file has no entries of its own.
 | History |
 | Set<HistoryEntry>
 | History of the operative.
-The system adds the first entry, with the text `Created`, when it creates the operative.
+The system adds the first entry, with the default text `Created operative`, when it creates the operative.
 The field is not mandatory, because the system writes the entry after the operative itself.
 
 |===

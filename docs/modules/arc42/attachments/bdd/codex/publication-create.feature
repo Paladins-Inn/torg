@@ -17,3 +17,8 @@ Feature: Create a publication and maintain storefront identifiers
     Given An editor without ROLE_CHIEF_EDITOR
     When The editor tries to create a publication
     Then The request is denied with status 403
+
+  Scenario: Changing a storefront identifier as a plain editor
+    Given An editor without ROLE_CHIEF_EDITOR may edit a publication
+    When The editor changes its storefront identifier
+    Then The save is denied with status 403 and nothing is saved

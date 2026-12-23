@@ -1,70 +1,77 @@
-= Level 3: Markup-Generator
+= Level 3: Markup Generator
 include::partial$config.adoc[]
 
-Verarbeitet das proprietäre Torg-Markup in Freitextfeldern der Entitäten und gibt HTML zurück.
+The markup generator turns the Torg markup in the text fields of catalog entries and in articles into safe HTML. It
+lives in `codex-domain` (package `de.paladinsinn.torg.codex.domain.markup`) and uses no framework. `MarkupConfiguration`
+in `codex-application` wires it as Spring beans ({adr-010}, {adr-016}). The syntax is described in
+xref:08_concepts/torg_data/markup-syntax.adoc[Markup Syntax], the parser in
+xref:08_concepts/torg_data/markup-parser.adoc[Markup Parser].
 
 [cols="<.<3h,<.<9a",frame="topbot",grid="rows"]
 |===
-| Klasse | Verantwortung
+| Class | Responsibility
 
 | `TorgMarkupService`
-| Einstiegspunkt; verkettet alle Prozessoren in der richtigen Reihenfolge und gibt
-finales HTML zurück.
+| Entry point. Runs the processors in the fixed order of the pipeline and sanitises the result with the OWASP Java HTML
+Sanitizer.
 
 | `Censor`
-| Filtert `<IF:product>`-Blöcke abhängig von den freigeschalteten Produkten des Nutzers;
-wird in `TorgEntity.render()` verwendet.
+| Applies the pipeline to a text field with the codex ids that the current caller owns. `CurrentUserCensorFactory`
+creates it for each request from the `ROLE_<codex-id>` authorities of the security context, which always include the
+free tier ({adr-019}). The view mappers of the reader UI, the Discord card mapper, and the REST controllers use it.
 
 | `ConditionalBlockProcessor`
-| Auflösung von `<IF:product>…</IF>`-Blöcken.
+| Resolves the conditional blocks `<IF:product>…</IF>` and `<IF:!product>…</IF>`. A block stays only if the caller owns
+the product, a negated block only if the caller does not own it.
 
 | `EntityReferenceProcessor`
-| Auflösung von `<perk:slug>`, `<item:slug>` u.ä. zu verlinkbaren HTML-Snippets.
+| Resolves references such as `<perk:slug>` or `<item:slug>` to links.
+
+| `RawHtmlProcessor`
+| Replaces raw HTML blocks `[HTML:…]` with the HTML they enclose. The sanitiser at the end still filters this HTML.
+
+| `EntityBlockProcessor`
+| Renders the info blocks `[BLOCK:area:slug]` as small cards ({adr-030}). The `BlockContentResolver` decides with the
+same mechanism as the detail page whether the caller may see the content; otherwise the block shows a locked teaser.
 
 | `GameTokenProcessor`
-| Ersetzt spielspezifische Token (z. B. Würfelsymbole) durch HTML-Darstellungen.
+| Replaces game tokens such as `[shock]` or `[wound]` with HTML icons.
 
 | `MarkdownProcessor`
-| CommonMark-basiertes Markdown-Rendering als letzter Schritt in der Pipeline.
+| Renders CommonMark with flexmark-java as the last step before the sanitiser.
 |===
 
-
-.Verarbeitungspipeline
+.Processing Pipeline
 [plantuml, markup-pipeline]
 ----
 @startuml markup-pipeline
 skinparam defaultFontSize 11
 
-|TorgEntity|
+|Caller|
 start
-:render(rawText);
-note right: aufgerufen von getText(),\ngetWorldLaws() etc.
-
-|Censor|
-:apply(rawText);
-:ConditionalBlockProcessor\n→ <IF:product>…</IF> auflösen;
+:Censor.apply(rawText);
 note right
-  Produkte aus DriveThruUserDetails
-  des aktuellen Nutzers prüfen.
-  Nicht freigeschaltete Blöcke
-  werden entfernt.
+  View mapper, Discord card mapper,
+  or REST controller of the request
 end note
 
-:EntityReferenceProcessor\n→ <perk:slug> etc. ersetzen;
+|TorgMarkupService|
+:1. ConditionalBlockProcessor\n→ resolve <IF:…>…</IF>;
 note right
-  Slug wird in entsprechenden
-  Repository-Link aufgelöst.
+  Owned codex ids from the
+  ROLE_<codex-id> authorities of
+  the security context, always
+  with the free tier
 end note
+:2. EntityReferenceProcessor\n→ replace <perk:slug> and others;
+:3. RawHtmlProcessor\n→ unwrap [HTML:…];
+:3b. EntityBlockProcessor\n→ render [BLOCK:area:slug];
+:4. GameTokenProcessor\n→ replace game tokens;
+:5. MarkdownProcessor\n→ CommonMark to HTML;
+:6. OWASP Java HTML Sanitizer;
 
-:GameTokenProcessor\n→ Spieltoken ersetzen;
-note right
-  z.B. Würfelsymbole → HTML-Icons
-end note
-
-:MarkdownProcessor\n→ CommonMark → HTML;
-
-|TorgEntity|
-:HTML zurückgeben;
+|Caller|
+:Safe HTML for the template;
 stop
 
 @enduml

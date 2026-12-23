@@ -14,8 +14,9 @@ Feature: Registering operatives for faction activities
     Given a user is logged in as the handler of an operative
     And the operative and report belong to the same faction
     And the user meets the existing report participation rules
-    When the user joins the operative to the report
-    Then the operative is recorded as an operator in the report
+    When the user registers the operative for the report
+    Then the operative receives a tentative registration for the report
+    And the operative becomes an operator of the report when the commander of the report or a manager confirms it
 
   Scenario Outline: Registering an operative for an activity of another faction
     Given a user is logged in as the handler of an operative
@@ -25,6 +26,7 @@ Feature: Registering operatives for faction activities
     Then the registration is tentative
     And a special note states that the operative belongs to another faction
     And the operative cannot participate until the activity's commander approves the registration
+    And no orga, judge, or admin may approve it in place of the commander
     And neither the operative's faction nor the activity's faction assignments change
 
     Examples:
@@ -61,3 +63,20 @@ Feature: Registering operatives for faction activities
       | briefing           | briefing-specific handler block |
       | report             | user profile blacklist         |
       | report             | arbitration-blocklist          |
+
+  Scenario Outline: Registering an operative again after the commander declined it
+    Given a user is logged in as the handler of an operative
+    And the commander of the <activity> declined the registration of the operative
+    When the user registers the operative for the <activity> again
+    Then the user receives the error that the commander declined the registration
+    And the registration remains declined
+
+    Examples:
+      | activity |
+      | briefing |
+      | report   |
+
+  Scenario: Registering a retired operative
+    Given a user is logged in as the handler of a retired operative
+    When the user attempts to register the operative for a briefing or report
+    Then the user receives the error that the operative is retired and no registration is created

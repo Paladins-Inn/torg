@@ -16,13 +16,15 @@ title DCIS - Faction Details (desktop, ORGA/ADMIN)
 !include arc42:image$wireframes/dcis/fragments/sidebar.iuml
 } | {
     {
-      <b><size:14><&flag> Faction Details</size></b>
+      <b><size:14><&flag> Faction Details</size></b> | . | <i>ID: 550e8400-e29b-41d4-a716-446655440000</i>
     }
     {/ <b>Details | History }
     {
-      Faction ID | 550e8400-e29b-41d4-a716-446655440000
       Slug | delphi-council
       Name | Delphi Council
+      Cosm | <&globe> Core Earth
+      Cosm ID | f56ffdc1-8637-4ebb-835f-4a39e24f21da
+      System name | <i>(only if set)</i>
       Created | 2026-12-21 10:30
       Last modified | 2026-12-21 18:12
     }

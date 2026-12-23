@@ -41,11 +41,14 @@ loads its list when you click it for the first time. To open a tab directly, add
 or `?tab=handler` to the address of the profile. The lists have the same pager as all other lists; see
 xref:for-gamers/dcis-missions-briefings.adoc#lists[Lists, Tiles, and Create Buttons].
 
-A profile that you may not see answers with the page **Not found**, as do its tabs and its change forms, so the page
-never reveals that the profile exists. If you see a profile but may not change it, the DCIS answers with
-**Forbidden**.
+A profile that you may not see leads you to the home page with the notice that the page does not exist.
+Its tabs and its change forms do the same, so the DCIS never reveals that the profile exists.
+If you see a profile but may not change it, the DCIS answers with **Access denied**.
 
-The list of the user profiles has no create button: the DCIS creates a profile at the first login.
+The list of the user profiles has no create button: the DCIS creates a profile at the first login. Everybody may filter
+the list with the select box **Role** (query parameter `role`, for example `/user-profile?role=commander`). The buttons
+**List** and **Tiles** (query parameter `view=tiles`) switch between a table and tiles. The list offers **Edit** for each
+profile that you may edit; **Deactivate** and **Restore** are on the details page of the profile.
 
 == Your Roles
 
@@ -117,11 +120,8 @@ again.
 
 Judges and admins see and manage every profile, deactivated ones included.
 
-* The list filters by role with the select box **Role** (query parameter `role`, for example
-  `/user-profile?role=commander`).
 * The check box **Include deactivated profiles** (query parameter `includeDeleted=true`) adds the deactivated profiles.
   Only judges and admins see it and may use it.
-* The buttons **List** and **Tiles** (query parameter `view=tiles`) switch between a table and tiles.
 * Judges and admins edit, deactivate, and restore every profile.
 
 === Changing Roles

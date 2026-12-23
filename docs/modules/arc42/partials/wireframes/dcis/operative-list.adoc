@@ -14,7 +14,7 @@ Tiles::
 * The clearance is derived from the XP. Cosm and clearance are shown with their translated display names.
 
 Filter and paging::
-* Filters: name (text), cosm (dropdown), clearance (dropdown), and include retired (checkbox, default off).
+* Filters: name (text), cosm (dropdown), clearance (dropdown), and **Include retired** (checkbox, default off).
 * HTMX loads and updates the results: a search replaces the tile area without a full page reload.
 * The result is paged with Previous and Next. The page starts with the unfiltered first page.
 

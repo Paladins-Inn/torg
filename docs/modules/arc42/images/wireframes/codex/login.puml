@@ -19,9 +19,12 @@ title Codex - Sign In
     {+
       <b><size:14><&key> DriveThruRPG Library Sign In</size></b>
       --
-      Enter your personal DriveThruRPG Application Key to unlock all publications in your library for this session.
-      DriveThruRPG Application Key | "                                  "
-      [Sign In]
+      Enter your personal DriveThruRPG Application Key to unlock all Torg: Eternity publications in your library for this session.
+      DriveThruRPG Application Key | "**************                    "
+      [<&lock-unlocked> Unlock Library]
+      [Continue with Free Tier]
+      --
+      <&question-mark> Where do I find my key? Open your <u>DriveThruRPG Account Settings</u> and copy an Application Key.
     }
 !include arc42:image$wireframes/codex/fragments/footer.iuml
   }

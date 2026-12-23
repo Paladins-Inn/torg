@@ -5,9 +5,27 @@ NOTE: The briefing is the scheduling of a mission.
 You may know it as offering to command a mission to a group of operatives.
 It's basically announcing an opportunity to go on a mission and handle the registration of operatives.
 
-The planned faction workflow requires the commander to select exactly one faction assigned to the mission.
+The commander selects exactly one faction assigned to the mission.
 For a mission assigned to several factions, the commander chooses which faction will run each briefing.
-The briefing does not inherit every mission faction or select one automatically.
+The briefing does not inherit every mission faction.
+The form preselects the faction chosen in the sidebar, but the DCIS never fills in a missing faction.
+
+Every signed-in user sees the briefings of published missions.
+The commander of a briefing, the managers (`ORGA`, `JUDGE`, `ADMIN`), and the handlers of operatives with a
+registration that is not declined also see a briefing of an unpublished mission.
+The briefing pages need a login and lead anonymous visitors to the home page with the notice `login-required`.
+
+[NOTE]
+====
+Some scenarios of the feature file `briefing-edit.feature` are planned and not implemented yet. They carry the tag
+`@planned`:
+
+* the approval and denial of a registration by the handler of an operative that the commander registered
+* the blocking and unblocking of handlers
+* the restrictions by user profile blacklists and by the arbitration-blocklist
+* the scheduling of the gaming session
+* the notification of the commander and the handler
+====
 
 == Building Blocks
 
@@ -55,9 +73,10 @@ page uses the port; see xref:05_building_block_view/level3/dcis/web-home.adoc[].
 == Choosing the Mission by Date
 
 A briefing chooses only a mission of its faction that has not ended at the date of the briefing: the mission ends at
-its start plus its period (exclusive). The query `MissionQuery.selectableForBriefing` lists these missions for the UI
-and the REST API; without a date, it takes the current time. `BriefingService` rejects a briefing whose mission has
-ended at its date with the violation `violation.mission-ended`, also when a change moves the date of the briefing.
+its start plus its period (exclusive). The query `MissionQuery.selectableForBriefing` lists these missions of the
+faction selected in the sidebar for the UI; without a date, it takes the current time. `BriefingService` rejects a
+briefing whose mission has ended at its date with the violation `violation.mission-ended`, also when a change moves
+the date of the briefing.
 The form of a new briefing reloads the mission choice when the date changes (HTMX,
 `GET /briefings/mission-options?date=<date>&mission=<id>`); a chosen mission stays chosen while it is offered.
 
@@ -85,42 +104,49 @@ include::attachment$bdd/dcis/briefing-calendar.feature[lines=7..13,indent=0]
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-calendar.feature[lines=16..20,indent=0]
+include::attachment$bdd/dcis/briefing-calendar.feature[lines=16..19,indent=0]
 ----
 
 ==== Viewing a period without briefings
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-calendar.feature[lines=23..25,indent=0]
+include::attachment$bdd/dcis/briefing-calendar.feature[lines=22..24,indent=0]
 ----
 
-==== Viewing non-public briefings in the calendar without permission
+==== Viewing briefings of unpublished missions in the calendar without permission
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-calendar.feature[lines=28..31,indent=0]
+include::attachment$bdd/dcis/briefing-calendar.feature[lines=27..32,indent=0]
+----
+
+==== Viewing the briefing calendar anonymously
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/briefing-calendar.feature[lines=35..38,indent=0]
 ----
 
 ==== Loading the calendar when the system fails
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-calendar.feature[lines=34..37,indent=0]
+include::attachment$bdd/dcis/briefing-calendar.feature[lines=41..43,indent=0]
 ----
 
 ==== Switching between the list and the calendar
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-calendar.feature[lines=39..45,indent=0]
+include::attachment$bdd/dcis/briefing-calendar.feature[lines=46..51,indent=0]
 ----
 
 === Creating a briefing
 
 [quote]
 ____
-As a mission commander, orga, judge, or admin
+As a commander, orga, judge, or admin
 I want to create a briefing
 So that participants can prepare for a mission
 ____
@@ -131,56 +157,77 @@ xref:attachment$bdd/dcis/briefing-create.feature[Feature File]
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-create.feature[lines=7..13,indent=0]
+include::attachment$bdd/dcis/briefing-create.feature[lines=7..14,indent=0]
 ----
 
 ==== Creating a briefing without permission
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-create.feature[lines=16..19,indent=0]
+include::attachment$bdd/dcis/briefing-create.feature[lines=17..21,indent=0]
 ----
 
 ==== Creating a briefing with invalid data
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-create.feature[lines=22..25,indent=0]
+include::attachment$bdd/dcis/briefing-create.feature[lines=24..27,indent=0]
 ----
 
 ==== Creating a briefing when the system fails
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-create.feature[lines=28..31,indent=0]
+include::attachment$bdd/dcis/briefing-create.feature[lines=30..33,indent=0]
 ----
 
 ==== Choosing the faction for a briefing of a multi-faction mission
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-create.feature[lines=34..46,indent=0]
+include::attachment$bdd/dcis/briefing-create.feature[lines=36..48,indent=0]
 ----
 
 ==== Creating a briefing with an invalid faction selection
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-create.feature[lines=49..63,indent=0]
+include::attachment$bdd/dcis/briefing-create.feature[lines=51..65,indent=0]
 ----
 
 ==== Choosing only missions that have not ended at the date of the briefing
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-create.feature[lines=66..72,indent=0]
+include::attachment$bdd/dcis/briefing-create.feature[lines=68..74,indent=0]
 ----
 
 ==== Creating a briefing of a mission that has ended at its date
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-create.feature[lines=75..78,indent=0]
+include::attachment$bdd/dcis/briefing-create.feature[lines=77..80,indent=0]
+----
+
+==== Creating a briefing with the default places
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/briefing-create.feature[lines=83..87,indent=0]
+----
+
+==== Creating a briefing with places outside the allowed range
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/briefing-create.feature[lines=90..100,indent=0]
+----
+
+==== Preselecting the faction of a new briefing
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/briefing-create.feature[lines=103..106,indent=0]
 ----
 
 === Adding an operative to a briefing
@@ -198,105 +245,91 @@ xref:attachment$bdd/dcis/briefing-add.feature[Feature File]
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-add.feature[lines=6..12,indent=0]
+include::attachment$bdd/dcis/briefing-add.feature[lines=7..12,indent=0]
 ----
 
 ==== Adding an operative without a reserved place
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-add.feature[lines=14..19,indent=0]
+include::attachment$bdd/dcis/briefing-add.feature[lines=15..19,indent=0]
 ----
 
 ==== Adding an operative of another faction
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-add.feature[lines=21..24,indent=0]
+include::attachment$bdd/dcis/briefing-add.feature[lines=22..24,indent=0]
 ----
 
 ==== Adding an operative of another faction as a manager
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-add.feature[lines=26..29,indent=0]
+include::attachment$bdd/dcis/briefing-add.feature[lines=27..29,indent=0]
 ----
 
 ==== Adding an operative as a manager
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-add.feature[lines=31..34,indent=0]
+include::attachment$bdd/dcis/briefing-add.feature[lines=32..34,indent=0]
 ----
 
 ==== Adding an operative without permission
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-add.feature[lines=36..40,indent=0]
+include::attachment$bdd/dcis/briefing-add.feature[lines=37..40,indent=0]
 ----
 
 ==== Adding an operative to a full briefing
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-add.feature[lines=42..47,indent=0]
+include::attachment$bdd/dcis/briefing-add.feature[lines=43..47,indent=0]
 ----
 
 ==== Adding a retired operative
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-add.feature[lines=49..52,indent=0]
+include::attachment$bdd/dcis/briefing-add.feature[lines=50..52,indent=0]
 ----
 
 ==== Offering the operatives that can be added
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-add.feature[lines=54..58,indent=0]
+include::attachment$bdd/dcis/briefing-add.feature[lines=55..58,indent=0]
 ----
 
 ==== Registering for a full briefing
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-add.feature[lines=60..65,indent=0]
+include::attachment$bdd/dcis/briefing-add.feature[lines=61..65,indent=0]
 ----
 
 ==== Confirming a registration for a full briefing
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-add.feature[lines=67..73,indent=0]
+include::attachment$bdd/dcis/briefing-add.feature[lines=68..73,indent=0]
 ----
 
-==== Counting only confirmed participants as open places
-
-[source,gherkin]
-----
-include::attachment$bdd/dcis/briefing-add.feature[lines=75..78,indent=0]
-----
-
-==== Creating a briefing with the default places
+==== Open places count confirmed participants only
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-create.feature[lines=80..85,indent=0]
-----
-
-==== Creating a briefing with places outside the allowed range
-
-[source,gherkin]
-----
-include::attachment$bdd/dcis/briefing-create.feature[lines=87..98,indent=0]
+include::attachment$bdd/dcis/briefing-add.feature[lines=76..78,indent=0]
 ----
 
 === Deleting a briefing
 
 [quote]
 ____
-As a mission commander, orga, judge, or admin
+As the commander of a briefing, orga, judge, or admin
 I want to delete a briefing
 So that it is no longer offered to participants
 ____
@@ -321,21 +354,21 @@ include::attachment$bdd/dcis/briefing-delete.feature[lines=14..17,indent=0]
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-delete.feature[lines=20..23,indent=0]
+include::attachment$bdd/dcis/briefing-delete.feature[lines=20..24,indent=0]
 ----
 
 ==== Deleting a briefing when the system fails
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-delete.feature[lines=26..29,indent=0]
+include::attachment$bdd/dcis/briefing-delete.feature[lines=27..30,indent=0]
 ----
 
 === Editing a briefing
 
 [quote]
 ____
-As a mission commander, orga, judge, or admin
+As the commander of a briefing, orga, judge, or admin
 I want to edit a briefing
 So that participants receive current mission information
 ____
@@ -374,168 +407,182 @@ include::attachment$bdd/dcis/briefing-edit.feature[lines=29..32,indent=0]
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=35..45,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=35..42,indent=0]
 ----
 
-==== Register an operative for a briefing as 
+==== Register an operative for a briefing as commander of the briefing
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=48..59,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=45..50,indent=0]
 ----
 
 ==== Approve registration as handler of an operative
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=62..71,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=54..64,indent=0]
 ----
 
-==== Approve registration as commander of the mission
+==== Approve registration as commander of the briefing
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=74..84,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=67..73,indent=0]
 ----
 
 ==== Deny registration as handler of an operative
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=87..91,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=77..82,indent=0]
 ----
 
-==== Deny registration as commander of the mission
-
-[source,gherkin]
-----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=94..100,indent=0]
-----
-
-==== Remove registration of an operative as commander of a mission
+==== Deny registration as commander of the briefing
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=103..109,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=85..91,indent=0]
+----
+
+==== Remove registration of an operative as commander of the briefing
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/briefing-edit.feature[lines=94..99,indent=0]
 ----
 
 ==== Remove registration of an operative as handler of that operative
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=112..116,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=102..106,indent=0]
 ----
 
 ==== Remove registration of an operative as an orga, judge, or admin
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=119..126,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=109..114,indent=0]
 ----
 
 ==== Block handlers from a briefing as commander
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=129..132,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=118..121,indent=0]
 ----
 
 ==== Unblock handlers from a briefing as commander
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=135..139,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=125..129,indent=0]
 ----
 
 ==== Registration fails when either user profile blacklists the other user
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=142..147,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=133..138,indent=0]
 ----
 
 ==== Registration fails when another handler blacklists the new participant
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=150..156,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=142..148,indent=0]
 ----
 
 ==== Registration fails when a user pair is on the arbitration-blocklist
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=159..164,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=152..157,indent=0]
 ----
 
 ==== Approval fails when a restriction was added after tentative registration
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=167..173,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=161..167,indent=0]
 ----
 
 ==== Scheduling a gaming session with compatible participants
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=176..184,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=171..179,indent=0]
 ----
 
 ==== Scheduling fails when participants are restricted from sharing a session
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=187..192,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=183..188,indent=0]
 ----
 
 ==== Registration fails when the handler is blocked from the briefing
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=195..200,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=192..197,indent=0]
 ----
 
 ==== Reviewing a registration from another faction
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=203..215,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=200..213,indent=0]
 ----
 
 ==== Editing a briefing with an invalid faction selection
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=218..231,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=216..229,indent=0]
 ----
 
-==== Scheduling with an unapproved faction mismatch
+==== Confirming a registration with an unapproved faction mismatch
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=234..238,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=232..236,indent=0]
 ----
 
 ==== Moving a briefing after the end of its mission
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=241..244,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=239..242,indent=0]
 ----
 
 ==== Changing the places of a briefing
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=246..251,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=245..249,indent=0]
 ----
 
 ==== Changing the places of a briefing to invalid values
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-edit.feature[lines=253..257,indent=0]
+include::attachment$bdd/dcis/briefing-edit.feature[lines=252..255,indent=0]
+----
+
+==== Changing the faction of a briefing
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/briefing-edit.feature[lines=258..264,indent=0]
+----
+
+==== Notifying the commander and the handler of registration changes
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/briefing-edit.feature[lines=268..271,indent=0]
 ----
 
 === Listing briefings
@@ -567,35 +614,42 @@ include::attachment$bdd/dcis/briefing-list.feature[lines=16..20,indent=0]
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-list.feature[lines=23..30,indent=0]
+include::attachment$bdd/dcis/briefing-list.feature[lines=23..31,indent=0]
 ----
 
 ==== Listing deleted briefings as another user
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-list.feature[lines=33..36,indent=0]
+include::attachment$bdd/dcis/briefing-list.feature[lines=34..37,indent=0]
 ----
 
-==== Viewing briefing tiles
-
-[source,gherkin]
-----
-include::attachment$bdd/dcis/briefing-list.feature[lines=39..46,indent=0]
-----
-
-==== Listing non-public briefings without permission
+==== Viewing the briefing list as tiles
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-list.feature[lines=49..52,indent=0]
+include::attachment$bdd/dcis/briefing-list.feature[lines=40..45,indent=0]
+----
+
+==== Listing briefings anonymously
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/briefing-list.feature[lines=48..51,indent=0]
+----
+
+==== Listing briefings of unpublished missions without permission
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/briefing-list.feature[lines=54..59,indent=0]
 ----
 
 === Undeleting a briefing
 
 [quote]
 ____
-As a mission commander, orga, judge, or admin
+As the commander of a briefing, orga, judge, or admin
 I want to restore a deleted briefing
 So that participants can use it again
 ____
@@ -641,7 +695,7 @@ include::attachment$bdd/dcis/briefing-undelete.feature[lines=34..38,indent=0]
 
 [quote]
 ____
-As a mission commander, orga, judge, or admin
+As a user of the system
 I want to view a briefing
 So that I can prepare for the mission
 ____
@@ -655,23 +709,37 @@ xref:attachment$bdd/dcis/briefing-view.feature[Feature File]
 include::attachment$bdd/dcis/briefing-view.feature[lines=7..11,indent=0]
 ----
 
+==== Viewing a briefing of a published mission
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/briefing-view.feature[lines=14..20,indent=0]
+----
+
 ==== Viewing a non-public briefing without permission
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-view.feature[lines=14..18,indent=0]
+include::attachment$bdd/dcis/briefing-view.feature[lines=23..29,indent=0]
 ----
 
 ==== Viewing a briefing that does not exist
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-view.feature[lines=21..24,indent=0]
+include::attachment$bdd/dcis/briefing-view.feature[lines=32..35,indent=0]
 ----
 
 ==== Viewing a deleted briefing as a commander
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/briefing-view.feature[lines=27..31,indent=0]
+include::attachment$bdd/dcis/briefing-view.feature[lines=38..43,indent=0]
+----
+
+==== Viewing a briefing anonymously
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/briefing-view.feature[lines=46..48,indent=0]
 ----

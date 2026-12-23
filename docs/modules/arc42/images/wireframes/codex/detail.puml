@@ -9,7 +9,8 @@
 '   codex-root/torg-codex/src/main/jte/richText
 '   codex-root/torg-codex/src/main/jte/imageGallery}.jte
 '
-' State shown: desktop, anonymous visitor, entry with access.
+' State shown: desktop, anonymous visitor, a vehicle with access (prose without title, embedded references,
+' attribute group in the right column).
 ' Icons: PlantUML uses OpenIconic (<&name>); the real page uses Bootstrap Icons (bi-*).
 @startsalt
 title Codex - Entry Details
@@ -17,31 +18,31 @@ title Codex - Entry Details
 {
 !include arc42:image$wireframes/codex/fragments/sidebar-anonymous.iuml
 } | {
-    <i>Home > Races > Human</i>
+    <i>Home > Vehicles > Patrol Jeep</i>
     {
-      <b><size:14>Human</size></b> | . | <i>Core Earth</i> | <i>α - Alpha</i>
+      <b><size:14>Patrol Jeep</size></b> | . | <i>Core Earth</i> | <i>α - Alpha</i>
     }
     {
-      [<&tag> adventurer] | [<&tag> core]
+      [<&tag> ground] | [<&tag> military]
     }
     --
     {
       {+
-        <b>Description
         Prose of the entry, rendered from the sanitised markup.
         .
         .
       }
       {+
-        <b>Related
-        [Realm Runner] | Perk
-        [Aysle] | Cosm
+        <b>Mounted Weaponry
+        [Machine Gun] | Item
       }
     } | {+
-      <b>Attributes
-      Strength | 8
-      Dexterity | 8
-      Spirit | 8
+      <b>Vehicle Statistics
+      Type | Ground
+      Tech Axiom | 21
+      Top Speed | 150 km/h
+      Toughness | 14
+      Wounds | 3
     }
     .
     {

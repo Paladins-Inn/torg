@@ -1,19 +1,46 @@
 Feature: Editing the detail data of an operative
-  As a handler, judge, or admin
+  As the handler of an operative, an orga, or an admin
   I want to edit the detail data of an operative
   So that I can update the data of an operative
 
   Scenario: Edit the detail data of an operative successfully
     Given A user is logged in
-    And the user is a handler, judge, or admin
-    When The user edits the detail data of an operative
+    And the user is the handler of the operative
+    When The user edits the name, description, portrait, cosm, or occupation of the operative on its edit page
     Then The detail data of the operative is updated successfully
+    And XP and internal notes cannot be changed by the handler
+    And The user is led to the detail page of the operative
+
+  Scenario Outline: Edit the detail data of an operative as orga or admin
+    Given A user is logged in with the role <role>
+    And the user is not the handler of the operative
+    When The user edits the detail data, the XP, or the internal notes of the operative on its edit page
+    Then The detail data of the operative is updated successfully
+    And The handler and the faction of the operative remain unchanged
+
+    Examples:
+      | role  |
+      | orga  |
+      | admin |
 
   Scenario: Edit the detail data of an operative fails due to insufficient permissions
     Given A user is logged in
-    And the user is not a handler of this operative, judge, or admin
-    When The user attempts to edit the detail data of an operative
-    Then The edit operation fails due to insufficient permissions
+    And the user is neither the handler of this operative, an orga, nor an admin
+    When The user attempts to open the edit page of the operative or to save it
+    Then The user receives the page "Access denied"
+    And The operative remains unchanged
+
+  Scenario: Edit the detail data of an operative without a login
+    Given A user is not logged in
+    When The user attempts to open the edit page of an operative
+    Then The user is led to the home page with the notice that a login is needed
+
+  Scenario: Edit the detail data of an operative with invalid data
+    Given A user is logged in
+    And the user is the handler of the operative, an orga, or an admin
+    When The user saves invalid detail data, for example an XP value that is not a whole number of 0 or more
+    Then The form shows the errors and keeps the input
+    And The operative remains unchanged
 
   Scenario: Edit the detail data of an operative fails due to a system error
     Given A user is logged in
@@ -43,3 +70,12 @@ Feature: Editing the detail data of an operative
       | change                  |
       | transfer to faction bravo |
       | remove its faction      |
+
+  Scenario: Keeping the faction of an operative in the editor
+    Given a user is logged in as the handler of an operative
+    And the operative belongs to faction alpha
+    When the user opens the edit page of the operative
+    Then the page offers no field to change the faction
+    When the user saves the operative with a request that names faction bravo
+    Then the user is led to the home page with the notice that the page does not exist
+    And the operative's faction and briefing registrations remain unchanged

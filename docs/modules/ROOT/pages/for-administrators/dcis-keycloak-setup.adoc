@@ -53,10 +53,6 @@ The names of the five groups are fixed.
 | Handlers (role `HANDLER`), the role of every new user: manage their own operatives and add history entries of the
   types `public` and `private` ({adr-053}).
 
-| `commander`
-| Group
-| Commanders (role `COMMANDER`): command missions and run the gaming sessions.
-
 | `orga`
 | Group
 | Organisers (role `ORGA`): organise the shared campaign and manage missions, notes to operatives, briefings, debriefs,
@@ -71,7 +67,8 @@ The names of the five groups are fixed.
 | `admin`
 | Group
 | Administrators (role `ADMIN`): full access.
-  Only admins change the roles of a user in the DCIS.
+  Admins change every role of a user in the DCIS. Orgas appoint and remove judges, and every user sets the own roles
+  `handler` and `commander` and resigns the own role `judge` or `orga` ({adr-056}).
 
 | `commander`
 | Group

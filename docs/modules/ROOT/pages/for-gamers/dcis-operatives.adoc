@@ -2,18 +2,22 @@
 include::partial$config.adoc[]
 :description: How to browse, create and edit operatives in the Delphi Council Information System (DCIS).
 
-The DCIS keeps the operatives of the Torganized Play. It is available under `https://<dcis-host>/operatives/`.
+The DCIS keeps the operatives of the Torganized Play. It is available under `https://<dcis-host>/operative`.
 Technical background: {adr-041}, {adr-043}.
 
 == Browsing without login
 
 Everybody can open the operative list and the detail page of an operative; no login is needed.
 
-* The list shows portrait tiles with the button **New operative** for every signed-in user. You can filter by name, cosm, clearance and whether retired operatives are included.
+* The list shows a portrait tile for each operative of the selected faction, and the button **Register New Operative**
+  for every signed-in user. You can filter by name, cosm, clearance and whether retired operatives are included. The
+  tiles have no edit buttons; *Edit* is on the detail page.
   The cosm appears as a badge with the logo and the colour of the cosm; the name of the cosm always stays visible as text.
 * The detail page shows portrait, name, cosm, occupation, XP and clearance, status, the dates *Hired*, *Last modified*
   and *Retired*, and the description.
 * The notes of an operative and its player are not shown to the public.
+* The tab **History** lists the changes of the operative. Signed-in users also see the tab **Personnel file**: the
+  briefings and reports of the operative in one list, sorted by date.
 
 == Faction and language
 
@@ -31,7 +35,7 @@ At the bottom of the sidebar are two select boxes.
 
 == Factions
 
-The entry *Factions* of the sidebar (*List Factions* in its menu for organisers) opens `https://<dcis-host>/factions`. Everybody may
+The entry *Factions* of the sidebar opens `https://<dcis-host>/factions`. Everybody may
 read the list and the detail page of a faction, and no login is needed.
 
 * The address of a faction contains its slug, for example `/factions/delphi-council`. The slug is fixed when the
@@ -55,8 +59,9 @@ read the list and the detail page of a faction, and no login is needed.
 == Logging in
 
 Click *Log in* in the sidebar. You sign in with the single sign-on of the Torganized Play. After logging in the sidebar
-also offers *Notes to Operatives*, *Briefings*, and *Log out*. The button **New operative** sits in the title bar of the
-list of operatives.
+also offers *Notes to Operatives*, *Briefings*, *My Profile*, and *Log out*. The button **Register New Operative** sits
+in the title bar of the list of operatives. A new operative belongs to the faction that is selected in the sidebar, and
+it keeps this faction.
 Your first login creates your user profile (xref:for-gamers/dcis-user-profiles.adoc[]).
 The operatives that you create belong to your user profile. Each of your operatives needs a name of its own: you
 cannot have two operatives with the same name.
@@ -74,7 +79,9 @@ You may change your own operatives only:
 XP and notes can be changed by the organisation (ORGA) and administrators only. They are the only ones who see the notes
 and the player of any operative; you see the player of your own operatives.
 
-An *Edit* button appears on the detail page only if you may edit that operative.
+An *Edit* button appears on the detail page only if you may edit that operative: your own operatives, and every
+operative for the organisation (ORGA) and administrators. For any other operative, the edit page answers with
+**Access denied**.
 
 == Portrait
 
@@ -87,7 +94,11 @@ xref:for-gamers/dcis-missions-briefings.adoc#title-images[Title Images]. You can
 
 == Retire and pseudonymize
 
-* *Retire* marks the operative as retired. It stays visible (with the filter *include retired*) with its history. The **History** tab of an operative lists the
+*Retire* and *Pseudonymize* are buttons of the edit page. You may use them for your own operatives; the organisation
+(ORGA) and administrators may use them for every operative.
+
+* *Retire* marks the operative as retired. A retired operative cannot be registered for briefings or reports anymore.
+  It stays visible (with the filter **Include retired**) with its history. The **History** tab of an operative lists the
   changes and events of the operative. The DCIS writes its own entries, for example `Created operative`, in English,
   whatever the language of the UI. A text that you enter yourself stays as you wrote it.
 * *Pseudonymize* is the DCIS version of "delete". After a confirmation the operative no longer belongs to you but to

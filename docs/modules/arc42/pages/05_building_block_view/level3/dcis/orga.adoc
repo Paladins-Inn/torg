@@ -2,7 +2,9 @@
 include::partial$config.adoc[]
 
 The Orga manages the shared campaign and its world history.
-These features describe planned permissions and workflows, not changes to the current runtime.
+The permissions for missions, notes to operatives, briefings, debriefs, reports, and factions are implemented.
+The arbitrations, the decision points of the campaign, and the participant restrictions of the gaming sessions are
+planned and not implemented.
 
 Orga users have the same admin permissions for missions, notes to operatives, briefings, debriefs, reports, and factions.
 They can start every available arbitration type without being an operator, owner, or existing party.
@@ -44,19 +46,19 @@ include::attachment$bdd/dcis/orga-management.feature[lines=7..42,indent=0]
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/orga-management.feature[lines=45..62,indent=0]
+include::attachment$bdd/dcis/orga-management.feature[lines=45..57,indent=0]
 ----
 
 ==== Scheduling without bypassing participant restrictions
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/orga-management.feature[lines=65..69,indent=0]
+include::attachment$bdd/dcis/orga-management.feature[lines=60..64,indent=0]
 ----
 
 ==== Keeping privileges outside campaign management unchanged
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/orga-management.feature[lines=72..75,indent=0]
+include::attachment$bdd/dcis/orga-management.feature[lines=67..71,indent=0]
 ----

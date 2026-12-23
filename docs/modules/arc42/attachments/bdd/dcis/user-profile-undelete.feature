@@ -32,7 +32,7 @@ Feature: Undeleting a user profile
     Given a user is logged in
     And the user is a judge or admin
     When the user undeletes a user profile that does not exist
-    Then the user receives an error stating that the user profile does not exist
+    Then the web UI leads the user to the home page with the notice that the page does not exist, and the REST API answers 404
 
   Scenario: Undeleting a user profile when the system fails
     Given a user is logged in

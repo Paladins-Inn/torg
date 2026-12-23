@@ -34,7 +34,7 @@ The following blocks implement the debrief ({adr-043}, {adr-053}).
 
 [quote]
 ____
-As a mission commander, orga, judge, or admin
+As the commander of a briefing, orga, judge, or admin
 I want to create a debrief
 So that the outcome of a mission is recorded
 ____
@@ -52,35 +52,42 @@ include::attachment$bdd/dcis/debrief-create.feature[lines=7..13,indent=0]
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/debrief-create.feature[lines=16..19,indent=0]
+include::attachment$bdd/dcis/debrief-create.feature[lines=16..21,indent=0]
 ----
 
 ==== Creating a debrief with invalid data
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/debrief-create.feature[lines=22..25,indent=0]
+include::attachment$bdd/dcis/debrief-create.feature[lines=24..27,indent=0]
 ----
 
 ==== Creating a debrief when the system fails
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/debrief-create.feature[lines=28..31,indent=0]
+include::attachment$bdd/dcis/debrief-create.feature[lines=30..33,indent=0]
 ----
 
-==== Creating a debrief with an invalid briefing or faction
+==== Creating a debrief with an invalid briefing
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/debrief-create.feature[lines=34..43,indent=0]
+include::attachment$bdd/dcis/debrief-create.feature[lines=36..45,indent=0]
+----
+
+==== Creating a second debrief for a briefing
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/debrief-create.feature[lines=48..51,indent=0]
 ----
 
 === Deleting a debrief
 
 [quote]
 ____
-As a mission commander, orga, judge, or admin
+As the commander of a briefing, orga, judge, or admin
 I want to delete a debrief
 So that it is no longer active
 ____
@@ -105,21 +112,21 @@ include::attachment$bdd/dcis/debrief-delete.feature[lines=14..17,indent=0]
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/debrief-delete.feature[lines=20..23,indent=0]
+include::attachment$bdd/dcis/debrief-delete.feature[lines=20..24,indent=0]
 ----
 
 ==== Deleting a debrief when the system fails
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/debrief-delete.feature[lines=26..29,indent=0]
+include::attachment$bdd/dcis/debrief-delete.feature[lines=27..30,indent=0]
 ----
 
 === Editing a debrief
 
 [quote]
 ____
-As a mission commander, orga, judge, or admin
+As the commander of a briefing, orga, judge, or admin
 I want to edit a debrief
 So that the recorded mission outcome is accurate
 ____
@@ -158,7 +165,7 @@ include::attachment$bdd/dcis/debrief-edit.feature[lines=28..31,indent=0]
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/debrief-edit.feature[lines=34..37,indent=0]
+include::attachment$bdd/dcis/debrief-edit.feature[lines=34..38,indent=0]
 ----
 
 === Listing debriefs
@@ -190,35 +197,42 @@ include::attachment$bdd/dcis/debrief-list.feature[lines=16..20,indent=0]
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/debrief-list.feature[lines=23..30,indent=0]
+include::attachment$bdd/dcis/debrief-list.feature[lines=23..31,indent=0]
 ----
 
 ==== Listing deleted debriefs as another user
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/debrief-list.feature[lines=33..36,indent=0]
+include::attachment$bdd/dcis/debrief-list.feature[lines=34..37,indent=0]
 ----
 
-==== Viewing debrief tiles
+==== Viewing the debrief list as tiles
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/debrief-list.feature[lines=39..46,indent=0]
+include::attachment$bdd/dcis/debrief-list.feature[lines=40..45,indent=0]
 ----
 
 ==== Listing non-public debriefs without permission
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/debrief-list.feature[lines=49..52,indent=0]
+include::attachment$bdd/dcis/debrief-list.feature[lines=48..52,indent=0]
+----
+
+==== Listing debriefs anonymously
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/debrief-list.feature[lines=55..57,indent=0]
 ----
 
 === Undeleting a debrief
 
 [quote]
 ____
-As a mission commander, orga, judge, or admin
+As the commander of a briefing, orga, judge, or admin
 I want to restore a deleted debrief
 So that the recorded mission outcome is available again
 ____
@@ -264,7 +278,7 @@ include::attachment$bdd/dcis/debrief-undelete.feature[lines=34..38,indent=0]
 
 [quote]
 ____
-As a mission commander, orga, judge, or admin
+As the commander of a briefing, a handler of an operative in it, an orga, a judge, or an admin
 I want to view a debrief
 So that I can review the mission outcome
 ____
@@ -282,19 +296,26 @@ include::attachment$bdd/dcis/debrief-view.feature[lines=7..11,indent=0]
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/debrief-view.feature[lines=14..18,indent=0]
+include::attachment$bdd/dcis/debrief-view.feature[lines=14..19,indent=0]
 ----
 
 ==== Viewing a debrief that does not exist
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/debrief-view.feature[lines=21..23,indent=0]
+include::attachment$bdd/dcis/debrief-view.feature[lines=22..24,indent=0]
 ----
 
 ==== Viewing a deleted debrief as a commander
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/debrief-view.feature[lines=26..30,indent=0]
+include::attachment$bdd/dcis/debrief-view.feature[lines=27..32,indent=0]
+----
+
+==== Viewing a debrief anonymously
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/debrief-view.feature[lines=35..37,indent=0]
 ----

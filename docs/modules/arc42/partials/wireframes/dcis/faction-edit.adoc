@@ -5,13 +5,16 @@ include::image$wireframes/dcis/faction-edit.puml[]
 ----
 
 Access::
-* Only `Orga` and `Admin` open the form. The page answers 403 for every other signed-in user, and anonymous visitors
-  are sent to the login.
+* Only `Orga` and `Admin` open the form. The page answers 403 for every other signed-in user. Anonymous visitors are
+  led to the home page with the notice `login-required`
+  (see xref:05_building_block_view/level3/dcis/web-home.adoc[Web UI of the Home Page]).
 
 Fields::
-* The create form (**New Faction**) has the input **Slug**. The slug cannot be changed later, so the edit form shows
-  it read-only, together with the ID, **Created**, and **Last modified**.
-* **Name** is mandatory, with at most 100 characters. **Description** is optional, with at most 5000 characters.
+* The create form (**New Faction**) has the inputs **Slug** and **Cosm**; the cosm preselects Core Earth. Slug and
+  cosm cannot be changed later, so the edit form shows them read-only, together with the ID, the cosm ID, **Created**,
+  and **Last modified**.
+* **Name** is mandatory, with at most 100 characters. **System name** is optional; the UI shows it instead of `DCIS`
+  while the faction is selected. **Description** is optional, with at most 5000 characters.
 * Invalid input shows the errors above the form and keeps the input. A slug that a faction uses, deleted ones
   included, is an error as well.
 

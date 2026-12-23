@@ -10,10 +10,10 @@ Feature: List and search records in the editorial scope
 
   Scenario: Searching
     Given An editor opens an area
-    When The editor searches for a text
+    When The editor searches for a part of a name
     Then Matching records of the scope are listed
 
   Scenario: Opening the editor without sign-in
     Given A user is not signed in
     When The user opens /admin
-    Then The user is sent to the editorial sign-in
+    Then The user is sent to the editorial sign-in at the identity provider

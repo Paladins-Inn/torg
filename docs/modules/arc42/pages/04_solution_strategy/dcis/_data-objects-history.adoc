@@ -22,7 +22,7 @@ Empty if the entry belongs to the organisation, for example after the pseudonymi
 | Type of the history entry.
 
 public::
-  Everyone can see this history entry.
+  Everyone who may see the data object can see this history entry.
 private::
   Visible to `ADMIN`, `JUDGE`, `ORGA`, the creator of this entry, and the user who controls the data object that
   this history entry belongs to.

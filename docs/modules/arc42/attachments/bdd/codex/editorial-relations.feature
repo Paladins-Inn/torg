@@ -4,14 +4,16 @@ Feature: Maintain relationships and assign tags
   So that readers can navigate between related entries
 
   Scenario: Linking records
-    Given The editor may read both endpoints
+    Given The editor may edit both records
     When The editor adds a relationship
     Then It is saved with the record
 
-  Scenario: Linking an unreadable record
-    Given The editor may not read an endpoint
-    When The editor adds the relationship
-    Then The save is denied
+  Scenario: Linking a record outside the editorial scope
+    Given The editor may not edit a record to link
+    When The editor adds the relationship and saves
+    Then The save is rejected with status 422 and a diagnostic under the field
+    And The diagnostic does not tell whether the record exists
+    And Nothing is saved
 
   Scenario: Creating a missing tag while saving
     Given An entry carries a tag that does not exist

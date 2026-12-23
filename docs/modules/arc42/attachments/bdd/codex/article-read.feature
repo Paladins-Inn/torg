@@ -14,7 +14,13 @@ Feature: Read an article
     When The reader opens the same article
     Then The passage of the owned product is visible
 
+  Scenario: Reading an article without a variant in the language of the session
+    Given An article has no variant in the language of the session
+    When The reader opens it
+    Then The English variant is shown
+    And A note says that the article is not available in the language of the session
+
   Scenario: Reading an unknown article
     Given No article with the requested slug exists
     When The reader opens it
-    Then A not-found page is returned
+    Then The not-found page is returned with status 404

@@ -3,7 +3,7 @@
 ' Wireframe: DCIS - Faction List (anonymous)
 '
 ' Source of truth for the implementation:
-'   dcis-root/dcis/src/main/jte/dcis/pages/factionList.jte  (rows: dcis/fragments/factionResults.jte)
+'   dcis-root/dcis/src/main/jte/dcis/pages/factionList.jte  (tiles: dcis/fragments/factionResults.jte, factionTile.jte)
 '   dcis-root/dcis/src/main/jte/dcis/layout/{page,sidebar,footer}.jte
 '
 ' State shown: desktop (Bootstrap >= lg, sidebar always visible), anonymous visitor (read-only).
@@ -18,10 +18,17 @@ title DCIS - Faction List (desktop, anonymous)
     {
       <b><size:14><&flag> Factions</size></b>
     }
-    {#
-      <b>Name | <b>Slug
-      <u>Delphi Council</u> | delphi-council
-      <u>Other Faction</u> | other-faction
+    {
+      {+
+        <b>Faction</b>
+        <u>Delphi Council</u>
+        <&globe> Core Earth
+      } |
+      {+
+        <b>Faction</b>
+        <u>Living Land</u>
+        <&globe> Living Land
+      }
     }
     .
       { [<&chevron-left> Previous] | Page 1 of 1 | [Next <&chevron-right>] }

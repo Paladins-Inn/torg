@@ -27,13 +27,15 @@ Feature: Deleting a user profile
   Scenario: Deleting a user profile without logging in
     Given a user is not logged in
     When the user attempts to delete a user profile
-    Then access is denied and the user profile remains unchanged
+    Then the web UI leads the user to the home page with the notice that a login is needed, and the REST API answers 401
+    And the user profile remains unchanged
 
   Scenario: Deleting a user profile that does not exist
     Given a user is logged in
     And the user is a judge or admin
     When the user deletes a user profile that does not exist
-    Then the system behaves as if the operation succeeded
+    Then the REST API answers 204, as if the operation succeeded
+    And the web UI leads the user to the home page with the notice that the page does not exist
 
   Scenario: Deleting a user profile when the system fails
     Given a user is logged in

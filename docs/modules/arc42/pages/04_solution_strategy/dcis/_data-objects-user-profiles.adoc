@@ -43,8 +43,10 @@ This is a private field that is only displayed to a user with role `ADMIN`.
 | Email
 | Email address of the user.
 
-Per default, this field is taken from the OIDC token during first registration.
-The user may edit it, but it needs to be validated by sending a confirmation email to the new address that needs to be confirmed (either by replying to the email or clicking on a link provided for the confirmation.
+The system takes it from the `email` claim of the OIDC token when it creates the user profile.
+The user cannot change it in the DCIS yet.
+Planned: the user may edit it, and the system confirms the new address by an email with a reply or a confirmation
+link.
 
 It is only displayed to the user this profile belongs to and to a user with role `ADMIN`.
 It is stored encrypted ({adr-009}).
@@ -53,8 +55,9 @@ It is stored encrypted ({adr-009}).
 | String
 | Discord ID of the user.
 
-It needs registered via using Discord Oauth2 to log into the application.
-It can be changed but needs to be verified by sending a configuration message via discord to the user that has to be confirmed by the user by replying to the message.
+The DCIS does not fill it yet.
+Planned: the user registers it with a Discord OAuth2 login, and a change is confirmed by a reply to a message that
+the system sends through Discord.
 It is stored encrypted ({adr-009}) and only displayed to the user this profile belongs to and to a user with role
 `ADMIN`.
 

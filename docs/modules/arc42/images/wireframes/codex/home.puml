@@ -34,31 +34,46 @@ title Codex - Home
     }
     {
       {+
+        <i>(logo)</i> | .
         {+ .
           <i>  thumbnail  </i>
           . }
-        <b>Sourcebook A
-        Publication
-        Core Earth
-        [Open]
+        <b><u>Sourcebook A</u>
+        Publisher
+        [<&external-link> DriveThruRPG]
       } |
       {+
+        <i>(logo)</i> | .
         {+ .
           <i>  thumbnail  </i>
           . }
-        <b>Sourcebook B
-        Publication
-        Core Earth
-        [Open]
+        <b><u>Sourcebook B</u>
+        Publisher
+        [<&external-link> DriveThruRPG]
       } |
       {+
+        <i>(logo)</i> | .
         {+ .
           <i>  thumbnail  </i>
           . }
-        <b>Sourcebook C
-        Publication
-        Core Earth
-        [Open]
+        <b><u>Sourcebook C</u>
+        Publisher
+        [<&external-link> DriveThruRPG]
+      }
+    }
+    .
+    {
+      <b><size:14><&lock-unlocked> Free Publications</size></b>
+    }
+    {
+      {+
+        <i>(logo)</i> | <&check> Owned
+        {+ .
+          <i>  thumbnail  </i>
+          . }
+        <b><u>Core Rulebook</u>
+        Publisher
+        [<&external-link> DriveThruRPG]
       }
     }
 !include arc42:image$wireframes/codex/fragments/footer.iuml

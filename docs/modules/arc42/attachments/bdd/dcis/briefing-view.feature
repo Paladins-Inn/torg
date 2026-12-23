@@ -1,31 +1,48 @@
 Feature: Viewing a briefing
-  As a mission commander, orga, judge, or admin
+  As a user of the system
   I want to view a briefing
   So that I can prepare for the mission
 
   Scenario: Viewing a briefing successfully
     Given a user is logged in
-    And the user is the commander of the mission or is an orga, judge, or admin
+    And the user is the commander of the briefing or is an orga, judge, or admin
     When the user opens the briefing detail page
-    Then the page shows permitted briefing data and the related mission
-    And the page offers actions to edit the briefing
+    Then the page shows the briefing data, its team, and the related mission
+    And the page offers actions to edit and delete the briefing, and to write its debrief while it has none
+
+  Scenario: Viewing a briefing of a published mission
+    Given a user is logged in
+    And the user is neither the commander of the briefing nor an orga, judge, or admin
+    And the mission of the briefing is published, or the user handles an operative with a registration that is not declined
+    When the user opens the briefing detail page
+    Then the page shows the briefing data, its team, and the related mission
+    And the page shows the commander only to a handler of an operative with a registration that is not declined
+    And the page offers no action to edit the briefing
 
   Scenario: Viewing a non-public briefing without permission
     Given a user is logged in
-    And the user is not the commander of the mission, an orga, a judge, or an admin
-    And the briefing is not marked as publicly visible
+    And the user is not the commander of the briefing, an orga, a judge, or an admin
+    And the mission of the briefing is not published
+    And the user handles no operative with a registration for the briefing that is not declined
     When the user opens the briefing detail page
-    Then access is denied and no briefing data is shown
+    Then the user is led to the home page with the notification that the page does not exist
+    And no briefing data is shown
 
   Scenario: Viewing a briefing that does not exist
     Given a user is logged in
     And the user is an orga, judge, or admin
     When the user opens a briefing that does not exist
-    Then the user receives a not-found message
+    Then the user is led to the home page with the notification that the page does not exist
 
   Scenario: Viewing a deleted briefing as a commander
     Given a user is logged in as a commander
     And the user is not an orga, judge, or admin
     And the briefing is deleted
     When the user opens the briefing detail page
-    Then the user receives a not-found message and no briefing data is shown
+    Then the user is led to the home page with the notification that the page does not exist
+    And no briefing data is shown
+
+  Scenario: Viewing a briefing anonymously
+    Given a user is not logged in
+    When the user opens the briefing detail page
+    Then the user is led to the home page with the notification that a login is needed

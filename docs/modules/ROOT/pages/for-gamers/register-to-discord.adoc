@@ -106,7 +106,7 @@ The commands `help`, `register`, `list` and `logout` always answer privately.
 
 If you ask for an entry of a publication that you do not own, the card is a teaser: it shows the name, the type and the publication you need to unlock it.
 
-Answers to users who are not registered carry a hint to use `/codex register` and `/codex help`.
+Answers to users who are not registered carry a hint to use `/codex register`.
 
 == Privacy
 

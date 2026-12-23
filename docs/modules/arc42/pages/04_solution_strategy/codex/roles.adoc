@@ -239,6 +239,7 @@ Editorial access uses Keycloak OpenID Connect (OIDC).
 The browser editor at `/admin` and the API at `/api/admin` use editorial credentials, not reader API keys.
 Publication editors need the appropriate `publication:read` or `publication:write` permission.
 The permission check covers stored records, proposed changes, and affected relationship endpoints ({adr-025}).
+Records outside the editorial scope behave like missing records with status `404`.
 
 Reader ownership MUST NOT grant editorial access.
 Editorial roles MUST NOT grant reader ownership.

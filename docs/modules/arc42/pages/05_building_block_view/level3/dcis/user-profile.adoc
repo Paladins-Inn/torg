@@ -1,12 +1,14 @@
 = Level 3: User Profile
 include::partial$config.adoc[]
 
-Each user has one user profile with common data and data for their current handler, commander, judge, and admin roles.
+Each user has one user profile with common data.
+The only data for a single role are the commander factions of a commander; further data for the roles are planned.
 Several roles share the same user profile.
-Creating or editing a user profile does not grant roles.
+Editing a user profile does not change its roles; only the login that creates the profile adds the role `HANDLER`.
 
 The user profile holds one private blacklist of other users.
 A gaming session MUST NOT be scheduled with two users if either user blocks the other.
+The briefings and reports do not check the blacklist yet; this check is planned.
 The rule applies regardless of their roles.
 An arbitration-blocklist also prevents listed user pairs from sharing a gaming session.
 All judges and admins may manage it through an arbitration.
@@ -75,7 +77,8 @@ of the profile into the session.
 | `UserProfilePagesController`
 | `dcis`
 | Pages of the web UI below `/user-profile`, with the tabs *Details*, *Missions*, *Reports*, *Handler*, and *History*. A
-profile that the viewer may not see answers 404, as do its sub-resources.
+profile that the viewer may not see leads to the home page with the notice `not-found`, like an unknown one, as do its
+sub-resources (xref:05_building_block_view/level3/dcis/web-home.adoc[Web UI of the Home Page]).
 
 | `UserProfileApiController`
 | `dcis`
@@ -94,7 +97,8 @@ Keycloak leads the roles of a user profile ({adr-056}).
 * `UserProfileRolePolicy` decides who grants and removes which role. An admin sets every role of every profile. An orga
   appoints judges: it grants and removes the role `JUDGE` of other profiles that it may see, never `ORGA` or `ADMIN`.
   The owner sets `HANDLER` and `COMMANDER` of the own profile (self-service) and resigns `JUDGE` or `ORGA`. A judge
-  appoints nobody. A change of another role answers `403`, and a profile that the caller may not see answers `404`.
+  appoints nobody. A change of another role answers `403`. A profile that the caller may not see answers `404` in the
+  REST API and leads to the home page with the notice `not-found` in the web UI.
 * Every change of roles takes one write path: Keycloak first and the profile afterwards. If storing the profile fails,
   the service sets the roles in Keycloak back. The change checks the version of the profile and writes a history
   entry: `Changed roles: granted <roles>; revoked <roles>`, or `Resigned the role <role>` for a resignation.
@@ -237,21 +241,21 @@ include::attachment$bdd/dcis/user-profile-delete.feature[lines=22..25,indent=0]
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/user-profile-delete.feature[lines=28..30,indent=0]
+include::attachment$bdd/dcis/user-profile-delete.feature[lines=28..31,indent=0]
 ----
 
 ==== Deleting a user profile that does not exist
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/user-profile-delete.feature[lines=33..36,indent=0]
+include::attachment$bdd/dcis/user-profile-delete.feature[lines=34..38,indent=0]
 ----
 
 ==== Deleting a user profile when the system fails
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/user-profile-delete.feature[lines=39..42,indent=0]
+include::attachment$bdd/dcis/user-profile-delete.feature[lines=41..44,indent=0]
 ----
 
 === Editing a user profile
@@ -494,49 +498,49 @@ include::attachment$bdd/dcis/user-profile-list.feature[lines=14..19,indent=0]
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/user-profile-list.feature[lines=22..26,indent=0]
+include::attachment$bdd/dcis/user-profile-list.feature[lines=22..27,indent=0]
 ----
 
 ==== Listing inactive user profiles
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/user-profile-list.feature[lines=29..32,indent=0]
+include::attachment$bdd/dcis/user-profile-list.feature[lines=30..33,indent=0]
 ----
 
 ==== Filtering user profiles by role
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/user-profile-list.feature[lines=38..49,indent=0]
+include::attachment$bdd/dcis/user-profile-list.feature[lines=39..50,indent=0]
 ----
 
 ==== Listing a user with several roles
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/user-profile-list.feature[lines=52..55,indent=0]
+include::attachment$bdd/dcis/user-profile-list.feature[lines=53..56,indent=0]
 ----
 
 ==== Viewing user profile tiles anonymously
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/user-profile-list.feature[lines=58..62,indent=0]
+include::attachment$bdd/dcis/user-profile-list.feature[lines=59..63,indent=0]
 ----
 
 ==== Viewing user profile tiles when logged in
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/user-profile-list.feature[lines=65..70,indent=0]
+include::attachment$bdd/dcis/user-profile-list.feature[lines=66..71,indent=0]
 ----
 
 ==== Viewing user profile tiles as a judge or admin
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/user-profile-list.feature[lines=73..77,indent=0]
+include::attachment$bdd/dcis/user-profile-list.feature[lines=74..78,indent=0]
 ----
 
 === Undeleting a user profile

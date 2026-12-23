@@ -7,7 +7,8 @@
 '   dcis-root/dcis/src/main/jte/dcis/layout/{page,sidebar,footer}.jte
 '
 ' State shown: desktop (Bootstrap >= lg, sidebar always visible), signed in as ORGA/ADMIN, existing faction.
-' The create form (New Faction) has an input Slug instead of the read-only facts, no History button, and no Delete.
+' The create form (New Faction) has the inputs Slug and Cosm (preselected Core Earth) instead of the read-only facts,
+' no History button, and no Delete.
 ' Icons: PlantUML uses OpenIconic (<&name>); the real page uses Bootstrap Icons (bi-*).
 @startsalt
 title DCIS - Faction Edit (desktop, ORGA/ADMIN)
@@ -16,16 +17,19 @@ title DCIS - Faction Edit (desktop, ORGA/ADMIN)
 !include arc42:image$wireframes/dcis/fragments/sidebar.iuml
 } | {
   {
-    <b><size:14><&pencil> Edit Faction</size></b> | [<&clock> History]
+    <b><size:14><&pencil> Edit Faction</size></b> | <i>ID: 550e8400-e29b-41d4-a716-446655440000</i> | [<&clock> History]
   }
   {
-    Faction ID | 550e8400-e29b-41d4-a716-446655440000
     Slug | delphi-council
+    Cosm | <&globe> Core Earth
+    Cosm ID | f56ffdc1-8637-4ebb-835f-4a39e24f21da
     Created | 2026-12-21 10:30
     Last modified | 2026-12-21 18:12
   }
   {
     Name | "Delphi Council                    "
+    System name | "                                  "
+    . | <i>Replaces the name of the system in the page header</i>
   }
   {
     Description

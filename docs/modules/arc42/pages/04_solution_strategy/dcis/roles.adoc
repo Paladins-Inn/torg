@@ -15,7 +15,7 @@ include::partial$config.adoc[]
 | A participant of the possibility wards. Storm Knight or Stormer depending on the faction they belong to.
 | A single player character.
 | Commander
-| The commander of a mission.
+| The commander of a briefing or report: a user with the role `COMMANDER`.
 | The GM running the game.
 
 | Orga
@@ -35,7 +35,9 @@ include::partial$config.adoc[]
 
 == Use Cases within the {dcis} system
 
-The faction and campaign use cases describe planned workflows, not changes to the current runtime.
+The faction management, the faction assignments, and the participation across factions are implemented.
+The faction membership of an operative (register, unregister, and transfer), the reactivation of a retired operative,
+and the campaign use cases are planned and not implemented.
 xref:05_building_block_view/level3/dcis/faction.adoc[Faction] links their feature specifications.
 xref:05_building_block_view/level3/dcis/campaign.adoc[Campaign] defines the shared timeline and its decision points.
 
@@ -62,7 +64,10 @@ Every mission has at least one faction.
 Only orga users, judges, and admins see unpublished missions.
 
 Commanders list and restore their own deleted briefings and reports, and the deleted debriefs of their briefings, in a narrow list.
-The list shows the name or mission, date, location, status, and the deleted marker, and no team, debrief text, or note to operatives details.
+The list shows the mission or name, the date, and the deleted marker.
+It adds the location and faction of a briefing, the success of a debrief, and the faction and success state of a
+report.
+It shows no team, debrief text, or note to operatives details.
 The detail page of a deleted entry stays with orga users, judges, and admins.
 Handlers and anonymous users see no deleted entries ({adr-007}).
 
@@ -78,6 +83,12 @@ a|
 * xref:attachment$bdd/dcis/campaign-view.feature[View the Campaign Timeline]
 * xref:attachment$bdd/dcis/decision-point-list.feature[List Decision Points and View Tiles]
 * xref:attachment$bdd/dcis/decision-point-view.feature[View a Decision Point]
+
+a|
+* Browse published missions as a list of tiles and view their details
+|
+* xref:attachment$bdd/dcis/mission-list.feature[List Missions]
+* xref:attachment$bdd/dcis/mission-view.feature[View Mission]
 |===
 
 .Use Case Diagram for {dcis} handlers
@@ -109,14 +120,14 @@ a|
 
 a|
 * Manage own operatives
-* Browse operative and user profile lists or tiles
+* Browse the operatives as tiles and the user profiles as a list or tiles
 |
 * xref:attachment$bdd/dcis/operative-create.feature[Create Operative]
 * xref:attachment$bdd/dcis/operative-view.feature[View Operative]
 * xref:attachment$bdd/dcis/operative-edit.feature[Edit Operative]
 * xref:attachment$bdd/dcis/operative-delete.feature[Delete Operative]
 * xref:attachment$bdd/dcis/operative-undelete.feature[Restore Operative]
-* xref:attachment$bdd/dcis/operative-list.feature[List Operatives and View Tiles]
+* xref:attachment$bdd/dcis/operative-list.feature[List Operatives]
 * xref:attachment$bdd/dcis/user-profile-list.feature[List User Profiles and View Tiles]
 
 a|
@@ -126,17 +137,32 @@ a|
 
 a|
 * Read the notes to operatives of the factions of an active own operative from their publish date
-* Browse these notes as a list or tiles
+* Browse these notes as tiles
 |
-* xref:attachment$bdd/dcis/notes_to_operatives-list.feature[List Notes to Operatives and View Tiles]
+* xref:attachment$bdd/dcis/notes_to_operatives-list.feature[List Notes to Operatives]
 * xref:attachment$bdd/dcis/notes_to_operatives-view.feature[View a Note to Operatives]
 
 a|
 * Register own operative for a briefing
-* Approve or deny registration of own operative
+* Approve or deny the registration of own operative that the commander registered (planned)
 * Remove own operative's briefing registration
 |
 * xref:attachment$bdd/dcis/briefing-edit.feature[Edit Briefing and Manage Registrations]
+
+a|
+* View the briefings of published missions and the briefing calendar
+|
+* xref:attachment$bdd/dcis/briefing-view.feature[View Briefing]
+* xref:attachment$bdd/dcis/briefing-list.feature[List Briefings]
+* xref:attachment$bdd/dcis/briefing-calendar.feature[View Briefing Calendar]
+
+a|
+* Read the debriefs and reports of own confirmed operatives
+|
+* xref:attachment$bdd/dcis/debrief-view.feature[View Debrief]
+* xref:attachment$bdd/dcis/debrief-list.feature[List Debriefs]
+* xref:attachment$bdd/dcis/report-view.feature[View Report]
+* xref:attachment$bdd/dcis/report-list.feature[List Reports]
 
 a|
 * Challenge a debrief or report involving own operative
@@ -182,7 +208,7 @@ The handler performs these actions for the operative.
 | Use Case | Features
 
 a|
-* Browse operatives as a list or tiles
+* Browse operatives as tiles
 * View operative details
 * Create an operative
 * Edit own operative details
@@ -190,7 +216,7 @@ a|
 * Reactivate own retired operative
 * Delete own operative by pseudonymising it
 |
-* xref:attachment$bdd/dcis/operative-list.feature[List Operatives and View Tiles]
+* xref:attachment$bdd/dcis/operative-list.feature[List Operatives]
 * xref:attachment$bdd/dcis/operative-view.feature[View Operative]
 * xref:attachment$bdd/dcis/operative-create.feature[Create Operative]
 * xref:attachment$bdd/dcis/operative-edit.feature[Edit Operative]
@@ -199,10 +225,25 @@ a|
 
 a|
 * Register own operative for a briefing
-* Approve or deny registration of own operative
+* Approve or deny the registration of own operative that the commander registered (planned)
 * Remove own operative's briefing registration
 |
 * xref:attachment$bdd/dcis/briefing-edit.feature[Edit Briefing and Manage Registrations]
+
+a|
+* View the briefings of published missions and the briefing calendar
+|
+* xref:attachment$bdd/dcis/briefing-view.feature[View Briefing]
+* xref:attachment$bdd/dcis/briefing-list.feature[List Briefings]
+* xref:attachment$bdd/dcis/briefing-calendar.feature[View Briefing Calendar]
+
+a|
+* Read the debriefs and reports of own confirmed operatives
+|
+* xref:attachment$bdd/dcis/debrief-view.feature[View Debrief]
+* xref:attachment$bdd/dcis/debrief-list.feature[List Debriefs]
+* xref:attachment$bdd/dcis/report-view.feature[View Report]
+* xref:attachment$bdd/dcis/report-list.feature[List Reports]
 
 a|
 * Register own operative with a faction
@@ -245,16 +286,16 @@ a|
 * xref:attachment$bdd/dcis/user-profile-undelete.feature[Restore User Profile]
 
 a|
-* Browse published missions as a list or tiles and view their details
+* Browse published missions as a list of tiles and view their details
 |
-* xref:attachment$bdd/dcis/mission-list.feature[List Missions and View Tiles]
+* xref:attachment$bdd/dcis/mission-list.feature[List Missions]
 * xref:attachment$bdd/dcis/mission-view.feature[View Mission]
 
 a|
 * Read notes to operatives from their publish date
-* Browse notes as a list or tiles
+* Browse notes as tiles
 |
-* xref:attachment$bdd/dcis/notes_to_operatives-list.feature[List Notes to Operatives and View Tiles]
+* xref:attachment$bdd/dcis/notes_to_operatives-list.feature[List Notes to Operatives]
 * xref:attachment$bdd/dcis/notes_to_operatives-view.feature[View a Note to Operatives]
 
 a|
@@ -269,20 +310,20 @@ a|
 * xref:attachment$bdd/dcis/debrief-undelete.feature[Restore Debrief]
 
 a|
-* Manage mission briefings
+* Manage briefings
 * View briefing calendar
-* Register an operative for a mission briefing
+* Register an operative for a briefing
 * Approve or deny an operative's registration
 * Remove an operative's briefing registration
-* Block or unblock handlers from a mission briefing
-* Schedule the briefing's gaming session
+* Block or unblock handlers from a briefing (planned)
+* Schedule the briefing's gaming session (planned)
 |
 * xref:attachment$bdd/dcis/briefing-create.feature[Create Briefing]
 * xref:attachment$bdd/dcis/briefing-view.feature[View Briefing]
 * xref:attachment$bdd/dcis/briefing-edit.feature[Edit Briefing, Manage Registrations, and Schedule Sessions]
 * xref:attachment$bdd/dcis/briefing-delete.feature[Delete Briefing]
 * xref:attachment$bdd/dcis/briefing-undelete.feature[Restore Briefing]
-* xref:attachment$bdd/dcis/briefing-list.feature[List Briefings and View Tiles]
+* xref:attachment$bdd/dcis/briefing-list.feature[List Briefings]
 * xref:attachment$bdd/dcis/briefing-calendar.feature[View Briefing Calendar]
 
 a|
@@ -293,19 +334,19 @@ a|
 * xref:attachment$bdd/dcis/debrief-edit.feature[Edit Debrief]
 * xref:attachment$bdd/dcis/debrief-delete.feature[Delete Debrief]
 * xref:attachment$bdd/dcis/debrief-undelete.feature[Restore Debrief]
-* xref:attachment$bdd/dcis/debrief-list.feature[List Debriefs and View Tiles]
+* xref:attachment$bdd/dcis/debrief-list.feature[List Debriefs]
 
 a|
 * Create a report
 * View, edit, delete, or restore own reports
-* Browse own active reports as a list or tiles
+* Browse own active reports
 |
 * xref:attachment$bdd/dcis/report-create.feature[Create Report]
 * xref:attachment$bdd/dcis/report-view.feature[View Report]
 * xref:attachment$bdd/dcis/report-edit.feature[Edit Report]
 * xref:attachment$bdd/dcis/report-delete.feature[Delete Report]
 * xref:attachment$bdd/dcis/report-undelete.feature[Restore Report]
-* xref:attachment$bdd/dcis/report-list.feature[List Reports and View Tiles]
+* xref:attachment$bdd/dcis/report-list.feature[List Reports]
 
 a|
 * List, view, or browse tiles of own active arbitrations
@@ -319,11 +360,11 @@ a|
 
 a|
 * Explicitly select one mission faction for each briefing, including multi-faction missions
-* Select a faction when handing in a report
+* Hand in a report for the faction selected in the sidebar
 * Create a debrief inheriting its briefing's faction
 |
 * xref:attachment$bdd/dcis/faction-briefing-create.feature[Select a Briefing Faction]
-* xref:attachment$bdd/dcis/faction-report-create.feature[Select a Report Faction]
+* xref:attachment$bdd/dcis/faction-report-create.feature[Report Faction from the Sidebar]
 * xref:attachment$bdd/dcis/faction-debrief-inheritance.feature[Inherit the Briefing Faction]
 
 a|
@@ -361,7 +402,7 @@ a|
 * xref:attachment$bdd/dcis/mission-edit.feature[Edit Mission]
 * xref:attachment$bdd/dcis/mission-delete.feature[Delete Mission]
 * xref:attachment$bdd/dcis/mission-undelete.feature[Restore Mission]
-* xref:attachment$bdd/dcis/mission-list.feature[List Missions and View Tiles]
+* xref:attachment$bdd/dcis/mission-list.feature[List Missions]
 
 a|
 * Manage notes to operatives
@@ -371,19 +412,19 @@ a|
 * xref:attachment$bdd/dcis/notes_to_operatives-edit.feature[Edit a Note to Operatives]
 * xref:attachment$bdd/dcis/notes_to_operatives-delete.feature[Delete a Note to Operatives]
 * xref:attachment$bdd/dcis/notes_to_operatives-undelete.feature[Restore a Note to Operatives]
-* xref:attachment$bdd/dcis/notes_to_operatives-list.feature[List Notes to Operatives and View Tiles]
+* xref:attachment$bdd/dcis/notes_to_operatives-list.feature[List Notes to Operatives]
 
 a|
 * Manage briefings and their registrations
 * View the briefing calendar
-* Schedule briefing sessions
+* Schedule briefing sessions (planned)
 |
 * xref:attachment$bdd/dcis/briefing-create.feature[Create Briefing]
 * xref:attachment$bdd/dcis/briefing-view.feature[View Briefing]
 * xref:attachment$bdd/dcis/briefing-edit.feature[Edit Briefing and Manage Registrations]
 * xref:attachment$bdd/dcis/briefing-delete.feature[Delete Briefing]
 * xref:attachment$bdd/dcis/briefing-undelete.feature[Restore Briefing]
-* xref:attachment$bdd/dcis/briefing-list.feature[List Briefings and View Tiles]
+* xref:attachment$bdd/dcis/briefing-list.feature[List Briefings]
 * xref:attachment$bdd/dcis/briefing-calendar.feature[View Briefing Calendar]
 
 a|
@@ -394,7 +435,7 @@ a|
 * xref:attachment$bdd/dcis/debrief-edit.feature[Edit Debrief]
 * xref:attachment$bdd/dcis/debrief-delete.feature[Delete Debrief]
 * xref:attachment$bdd/dcis/debrief-undelete.feature[Restore Debrief]
-* xref:attachment$bdd/dcis/debrief-list.feature[List Debriefs and View Tiles]
+* xref:attachment$bdd/dcis/debrief-list.feature[List Debriefs]
 
 a|
 * Manage reports without ownership
@@ -404,7 +445,7 @@ a|
 * xref:attachment$bdd/dcis/report-edit.feature[Edit Report]
 * xref:attachment$bdd/dcis/report-delete.feature[Delete Report]
 * xref:attachment$bdd/dcis/report-undelete.feature[Restore Report]
-* xref:attachment$bdd/dcis/report-list.feature[List Reports and View Tiles]
+* xref:attachment$bdd/dcis/report-list.feature[List Reports]
 
 a|
 * Manage factions and mission and note assignments
@@ -479,26 +520,26 @@ a|
 * xref:attachment$bdd/dcis/mission-edit.feature[Edit Mission]
 * xref:attachment$bdd/dcis/mission-delete.feature[Delete Mission]
 * xref:attachment$bdd/dcis/mission-undelete.feature[Restore Mission]
-* xref:attachment$bdd/dcis/mission-list.feature[List Missions and View Tiles]
+* xref:attachment$bdd/dcis/mission-list.feature[List Missions]
 * xref:attachment$bdd/dcis/faction-assign-mission.feature[Assign Missions to Factions]
 
 a|
 * Read all notes to operatives, including internal notes and notes before their publish date
 |
-* xref:attachment$bdd/dcis/notes_to_operatives-list.feature[List Notes to Operatives and View Tiles]
+* xref:attachment$bdd/dcis/notes_to_operatives-list.feature[List Notes to Operatives]
 * xref:attachment$bdd/dcis/notes_to_operatives-view.feature[View a Note to Operatives]
 
 a|
 * Manage briefings and view the briefing calendar
 * Remove an operative's briefing registration
-* Schedule a briefing's gaming session
+* Schedule a briefing's gaming session (planned)
 |
 * xref:attachment$bdd/dcis/briefing-create.feature[Create Briefing]
 * xref:attachment$bdd/dcis/briefing-view.feature[View Briefing]
 * xref:attachment$bdd/dcis/briefing-edit.feature[Edit Briefing, Manage Registrations, and Schedule Sessions]
 * xref:attachment$bdd/dcis/briefing-delete.feature[Delete Briefing]
 * xref:attachment$bdd/dcis/briefing-undelete.feature[Restore Briefing]
-* xref:attachment$bdd/dcis/briefing-list.feature[List Briefings and View Tiles]
+* xref:attachment$bdd/dcis/briefing-list.feature[List Briefings]
 * xref:attachment$bdd/dcis/briefing-calendar.feature[View Briefing Calendar]
 
 a|
@@ -509,7 +550,7 @@ a|
 * xref:attachment$bdd/dcis/debrief-edit.feature[Edit Debrief]
 * xref:attachment$bdd/dcis/debrief-delete.feature[Delete Debrief]
 * xref:attachment$bdd/dcis/debrief-undelete.feature[Restore Debrief]
-* xref:attachment$bdd/dcis/debrief-list.feature[List Debriefs and View Tiles]
+* xref:attachment$bdd/dcis/debrief-list.feature[List Debriefs]
 
 a|
 * Manage reports
@@ -519,7 +560,7 @@ a|
 * xref:attachment$bdd/dcis/report-edit.feature[Edit Report]
 * xref:attachment$bdd/dcis/report-delete.feature[Delete Report]
 * xref:attachment$bdd/dcis/report-undelete.feature[Restore Report]
-* xref:attachment$bdd/dcis/report-list.feature[List Reports and View Tiles]
+* xref:attachment$bdd/dcis/report-list.feature[List Reports]
 
 a|
 * Create own user profile
@@ -586,7 +627,7 @@ a|
 * xref:attachment$bdd/dcis/notes_to_operatives-edit.feature[Edit a Note to Operatives]
 * xref:attachment$bdd/dcis/notes_to_operatives-delete.feature[Delete a Note to Operatives]
 * xref:attachment$bdd/dcis/notes_to_operatives-undelete.feature[Restore a Note to Operatives]
-* xref:attachment$bdd/dcis/notes_to_operatives-list.feature[List Notes to Operatives and View Tiles]
+* xref:attachment$bdd/dcis/notes_to_operatives-list.feature[List Notes to Operatives]
 
 a|
 * Manage official missions
@@ -596,19 +637,19 @@ a|
 * xref:attachment$bdd/dcis/mission-edit.feature[Edit Mission]
 * xref:attachment$bdd/dcis/mission-delete.feature[Delete Mission]
 * xref:attachment$bdd/dcis/mission-undelete.feature[Restore Mission]
-* xref:attachment$bdd/dcis/mission-list.feature[List Missions and View Tiles]
+* xref:attachment$bdd/dcis/mission-list.feature[List Missions]
 
 a|
 * Manage briefings and view the briefing calendar
 * Remove an operative's briefing registration
-* Schedule a briefing's gaming session
+* Schedule a briefing's gaming session (planned)
 |
 * xref:attachment$bdd/dcis/briefing-create.feature[Create Briefing]
 * xref:attachment$bdd/dcis/briefing-view.feature[View Briefing]
 * xref:attachment$bdd/dcis/briefing-edit.feature[Edit Briefing, Manage Registrations, and Schedule Sessions]
 * xref:attachment$bdd/dcis/briefing-delete.feature[Delete Briefing]
 * xref:attachment$bdd/dcis/briefing-undelete.feature[Restore Briefing]
-* xref:attachment$bdd/dcis/briefing-list.feature[List Briefings and View Tiles]
+* xref:attachment$bdd/dcis/briefing-list.feature[List Briefings]
 * xref:attachment$bdd/dcis/briefing-calendar.feature[View Briefing Calendar]
 
 a|
@@ -619,7 +660,7 @@ a|
 * xref:attachment$bdd/dcis/debrief-edit.feature[Edit Debrief]
 * xref:attachment$bdd/dcis/debrief-delete.feature[Delete Debrief]
 * xref:attachment$bdd/dcis/debrief-undelete.feature[Restore Debrief]
-* xref:attachment$bdd/dcis/debrief-list.feature[List Debriefs and View Tiles]
+* xref:attachment$bdd/dcis/debrief-list.feature[List Debriefs]
 
 a|
 * Manage reports
@@ -629,7 +670,7 @@ a|
 * xref:attachment$bdd/dcis/report-edit.feature[Edit Report]
 * xref:attachment$bdd/dcis/report-delete.feature[Delete Report]
 * xref:attachment$bdd/dcis/report-undelete.feature[Restore Report]
-* xref:attachment$bdd/dcis/report-list.feature[List Reports and View Tiles]
+* xref:attachment$bdd/dcis/report-list.feature[List Reports]
 
 a|
 * View, edit, delete, or restore any arbitration

@@ -8,8 +8,8 @@ Feature: Maintain editor display names
     When The editor saves a unique, non-blank name
     Then The name is changed
 
-  Scenario: Using a blank or duplicate name
-    Given An editor saves a blank or duplicate name
+  Scenario: Using an invalid or duplicate name
+    Given An editor saves a blank name, a name that is too long or contains control characters, or a duplicate name
     When The form is checked
     Then It is shown again with status 422 and a diagnostic
 

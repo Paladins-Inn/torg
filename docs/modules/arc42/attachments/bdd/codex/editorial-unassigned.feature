@@ -11,4 +11,4 @@ Feature: Maintain records without publication assignment
   Scenario: Editing as a publication editor
     Given An editor holds publication permissions only
     When The editor opens the unassigned record
-    Then Access is denied
+    Then The not-found page is returned with status 404, as for a missing record

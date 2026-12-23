@@ -2,6 +2,9 @@
 = Arbitrations
 include::partial$config.adoc[]
 
+NOTE: Arbitrations are planned and not implemented yet; see
+xref:05_building_block_view/level3/dcis/arbitration.adoc[Arbitration].
+
 include::partial$wireframes/dcis/arbitration-edit.adoc[]
 
 .Data object: Arbitration

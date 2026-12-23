@@ -23,6 +23,11 @@ A change that carries an outdated version fails with a conflict (`ConcurrentChan
 | Reference to the mission that the briefing belongs to.
 The mission MUST NOT have ended at the date of the briefing (see the data object mission).
 
+Every signed-in user sees the briefings of published missions.
+The commander, the managers (`ORGA`, `JUDGE`, `ADMIN`), and the handlers of operatives with a registration that is
+not declined also see the briefings of unpublished missions.
+Anonymous users see no briefing page.
+
 | Faction | {mand}
 | faction-slug
 | The one faction that runs the briefing.
@@ -93,7 +98,8 @@ Empty as long as the briefing is not deleted.
 Deletion is a soft delete.
 `ORGA`, `JUDGE`, and `ADMIN` see deleted briefings, including their detail pages ({adr-007}).
 Exception to {adr-007}: a signed-in `COMMANDER` lists the own deleted briefings with `includeDeleted` in a narrow view and restores them.
-The view shows the mission, date, location, status, and the deleted marker, and no team, debrief text, or note to operatives details.
+The view shows the mission, date, location, faction, and the deleted marker, and no team, debrief text, or note to
+operatives details.
 The detail page of a deleted briefing stays with `ORGA`, `JUDGE`, and `ADMIN`.
 Handlers and anonymous users see no deleted briefings.
 

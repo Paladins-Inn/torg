@@ -6,8 +6,9 @@ Feature: Editing a faction
   Scenario Outline: Editing a faction successfully
     Given a user is logged in as <role>
     And the faction exists
-    When the user saves valid changes to the faction
+    When the user saves valid changes of the name, the description, or the system name of the faction
     Then the changes are saved
+    And the slug and the cosm of the faction remain unchanged
     And existing operative, mission, and note assignments remain intact
 
     Examples:
@@ -18,13 +19,18 @@ Feature: Editing a faction
   Scenario: Editing a faction without permission
     Given a user is logged in
     And the user is neither an orga nor an admin
-    When the user attempts to modify a faction
-    Then access is denied and the faction remains unchanged
+    When the user attempts to open the edit page of a faction or to modify the faction
+    Then the user receives the page "Access denied" and the faction remains unchanged
+
+  Scenario: Editing a faction without a login
+    Given a user is not logged in
+    When the user attempts to open the edit page of a faction
+    Then the user is led to the home page with the notice that a login is needed
 
   Scenario: Editing a faction with invalid data
     Given a user is logged in as an orga or admin
     When the user submits invalid faction data
-    Then the user receives validation errors and the faction remains unchanged
+    Then the form shows the errors and keeps the input, and the faction remains unchanged
 
   Scenario: Editing a faction when the system fails
     Given a user is logged in as an orga or admin
