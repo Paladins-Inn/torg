@@ -140,8 +140,8 @@ Use a Micrometer annotation (`@Timed`, `@Counted`, or `@Observed`) when all of t
 * One method call records exactly one meter.
 * The method is a public method of a Spring bean and is called through its proxy, not from the same class.
 
-The reader page handlers are the example: they carry `@Timed` with the meter `torg.codex.web.page`, described in the
-section about the user page timing metric below.
+The reader page handlers are the example: they carry `@Timed` with the meter `torg.codex.web.page` (see
+<<observability-user-page-timing>>).
 
 Use an observer port when the metric describes a business outcome. This is the case when one of the following applies:
 
@@ -229,6 +229,7 @@ Before any token request, authentication writes an `INFO` event
 `event.action=drivethru-auth-started` to the ECS JSON console stream (file logging is restricted to `dev`/`test` profiles), within the authentication trace scope.
 It contains no principal, API key, token or owned-product list.
 
+[[observability-user-page-timing,User-Page Timing Metric]]
 === User-Page Timing Metric (`torg.codex.web.page`) and Request Boundary Logging ({adr-023}, {adr-024})
 
 * **Single Page Timer (`torg.codex.web.page`)**:
