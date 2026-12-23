@@ -5,18 +5,16 @@
 
 package de.paladinsinn.torg.codex.web.admin;
 
+import de.paladinsinn.torg.codex.web.ChromeProcesses;
+
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.net.http.WebSocket;
-import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
-import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
-import java.nio.file.SimpleFileVisitor;
-import java.nio.file.attribute.BasicFileAttributes;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -24,15 +22,12 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.locks.LockSupport;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.Stream;
 
 /**
  * Minimal headless Chrome/Chromium DevTools client for the editorial browser tests, following the CDP pattern of
@@ -243,48 +238,7 @@ final class CdpBrowser implements AutoCloseable {
         } catch (Exception ignored) {
             socket.abort();
         }
-        // Chrome starts child processes (zygote, renderer, network service) that still write to the profile for a
-        // moment. The list is taken before the main process stops, because orphaned children are no descendants.
-        List<ProcessHandle> processes = Stream.concat(process.descendants(), Stream.of(process.toHandle())).toList();
-        processes.forEach(ProcessHandle::destroyForcibly);
-        for (ProcessHandle handle : processes) {
-            try {
-                handle.onExit().get(5, TimeUnit.SECONDS);
-            } catch (InterruptedException ex) {
-                Thread.currentThread().interrupt();
-                break;
-            } catch (ExecutionException | TimeoutException ignored) {
-                // Best effort: the profile is deleted anyway.
-            }
-        }
-        deleteProfile();
-    }
-
-    /** Deletes the profile, best effort; a file that disappears during the walk is no error. */
-    private void deleteProfile() throws IOException {
-        Files.walkFileTree(profile, new SimpleFileVisitor<>() {
-            @Override
-            public FileVisitResult visitFile(Path file, BasicFileAttributes attributes) {
-                file.toFile().delete();
-                return FileVisitResult.CONTINUE;
-            }
-
-            @Override
-            public FileVisitResult visitFileFailed(Path file, IOException failure) throws IOException {
-                if (failure instanceof NoSuchFileException) {
-                    return FileVisitResult.CONTINUE;
-                }
-                throw failure;
-            }
-
-            @Override
-            public FileVisitResult postVisitDirectory(Path directory, IOException failure) throws IOException {
-                if (failure != null && !(failure instanceof NoSuchFileException)) {
-                    throw failure;
-                }
-                directory.toFile().delete();
-                return FileVisitResult.CONTINUE;
-            }
-        });
+        ChromeProcesses.stop(process);
+        ChromeProcesses.deleteProfile(profile);
     }
 }

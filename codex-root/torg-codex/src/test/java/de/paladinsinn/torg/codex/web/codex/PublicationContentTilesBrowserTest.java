@@ -7,6 +7,7 @@ package de.paladinsinn.torg.codex.web.codex;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
+import de.paladinsinn.torg.codex.web.ChromeProcesses;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeEach;
@@ -35,7 +36,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.*;
@@ -100,23 +100,11 @@ class PublicationContentTilesBrowserTest {
 
     @AfterEach
     void tearDown() throws IOException {
-        if (chromeProcess != null) {
-            chromeProcess.destroyForcibly();
-        }
+        ChromeProcesses.stop(chromeProcess);
         if (server != null) {
             server.stop(0);
         }
-        if (profileDir != null && Files.exists(profileDir)) {
-            try (var paths = Files.walk(profileDir)) {
-                paths.sorted(Comparator.reverseOrder()).forEach(path -> {
-                    try {
-                        Files.deleteIfExists(path);
-                    } catch (IOException ignored) {
-                        // Best-effort temp cleanup.
-                    }
-                });
-            }
-        }
+        ChromeProcesses.deleteProfile(profileDir);
     }
 
     @Test
@@ -298,10 +286,8 @@ class PublicationContentTilesBrowserTest {
     }
 
     private void stopChrome() {
-        if (chromeProcess != null) {
-            chromeProcess.destroyForcibly();
-            chromeProcess = null;
-        }
+        ChromeProcesses.stop(chromeProcess);
+        chromeProcess = null;
     }
 
     private CdpSession launchHeadlessChrome(final String chromeBinary, final String initialUrl) throws Exception {

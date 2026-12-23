@@ -7,6 +7,7 @@ package de.paladinsinn.torg.codex.web.notification;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
+import de.paladinsinn.torg.codex.web.ChromeProcesses;
 import gg.jte.Content;
 import gg.jte.TemplateEngine;
 import gg.jte.output.StringOutput;
@@ -97,23 +98,11 @@ class SyncActionsBrowserTest {
 
     @AfterEach
     void tearDown() throws IOException {
-        if (chromeProcess != null) {
-            chromeProcess.destroyForcibly();
-        }
+        ChromeProcesses.stop(chromeProcess);
         if (server != null) {
             server.stop(0);
         }
-        if (profileDir != null && Files.exists(profileDir)) {
-            try (var paths = Files.walk(profileDir)) {
-                paths.sorted(java.util.Comparator.reverseOrder()).forEach(p -> {
-                    try {
-                        Files.deleteIfExists(p);
-                    } catch (IOException ignored) {
-                        // Best-effort temp cleanup.
-                    }
-                });
-            }
-        }
+        ChromeProcesses.deleteProfile(profileDir);
     }
 
     @Test

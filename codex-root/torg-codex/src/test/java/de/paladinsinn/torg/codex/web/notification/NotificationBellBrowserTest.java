@@ -10,6 +10,7 @@ import com.sun.net.httpserver.HttpServer;
 import de.paladinsinn.torg.codex.application.port.in.NotificationAction;
 import de.paladinsinn.torg.codex.application.port.in.NotificationSeverity;
 import de.paladinsinn.torg.codex.application.port.in.UserNotification;
+import de.paladinsinn.torg.codex.web.ChromeProcesses;
 import de.paladinsinn.torg.codex.web.codex.model.NavContextViewModel;
 import gg.jte.Content;
 import gg.jte.TemplateEngine;
@@ -39,7 +40,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -89,23 +89,11 @@ class NotificationBellBrowserTest {
 
     @AfterEach
     void tearDown() throws IOException {
-        if (chromeProcess != null) {
-            chromeProcess.destroyForcibly();
-        }
+        ChromeProcesses.stop(chromeProcess);
         if (server != null) {
             server.stop(0);
         }
-        if (profileDir != null && Files.exists(profileDir)) {
-            try (var paths = Files.walk(profileDir)) {
-                paths.sorted(Comparator.reverseOrder()).forEach(p -> {
-                    try {
-                        Files.deleteIfExists(p);
-                    } catch (IOException ignored) {
-                        // Best-effort temp cleanup.
-                    }
-                });
-            }
-        }
+        ChromeProcesses.deleteProfile(profileDir);
     }
 
     @Test
