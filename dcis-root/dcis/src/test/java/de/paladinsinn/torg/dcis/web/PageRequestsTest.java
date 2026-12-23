@@ -41,6 +41,14 @@ class PageRequestsTest {
     }
 
     @Test
+    void aPathBelowTheContextPathIsJudgedLikeARequest() {
+        assertThat(PageRequests.isPagePath("/briefings")).isTrue();
+        assertThat(PageRequests.isPagePath("/")).isTrue();
+        assertThat(PageRequests.isPagePath("/api/operative")).isFalse();
+        assertThat(PageRequests.isPagePath("/js/dcis.js")).isFalse();
+    }
+
+    @Test
     void htmxRequestsCarryTheirHeader() {
         MockHttpServletRequest request = request("", "/");
         assertThat(PageRequests.isHtmx(request)).isFalse();

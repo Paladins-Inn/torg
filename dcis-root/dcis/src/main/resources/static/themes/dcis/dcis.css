@@ -796,3 +796,98 @@ body.dcis-theme.dcis-cosm-tharkold {
     object-fit: cover;
     border: 1px solid rgba(0, 0, 0, 0.15);
 }
+
+/*
+ * Notification toasts (ADR-020, ADR-024, ADR-043): the presentation of the Torg Codex toasts. They sit at the top
+ * centre of the content column (right of the desktop sidebar, below the mobile top bar) on a solid severity colour
+ * instead of the parchment, so they stand out from the page content. INFO uses the counter colour of the DCIS, the
+ * red of the separator line between sidebar and content (--dcis-accent, #b3261e), as the Torg Codex uses its gold:
+ * white text reaches about 6.5:1. WARNING carries dark text on amber. All text colours meet WCAG AA (4.5:1).
+ */
+.dcis-toast-region {
+    z-index: 1085;
+    top: 3.5rem;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(28rem, calc(100vw - 1rem));
+}
+
+@media (min-width: 992px) {
+    .dcis-toast-region {
+        top: 0;
+        left: calc(var(--dcis-sidebar-width) + (100vw - var(--dcis-sidebar-width)) / 2);
+    }
+}
+
+.dcis-theme .dcis-toast {
+    --dcis-toast-bg: var(--dcis-brand-bg);
+    --dcis-toast-fg: #ffffff;
+    --bs-toast-max-width: 100%;
+    --bs-toast-font-size: 0.95rem;
+    --bs-toast-color: var(--dcis-toast-fg);
+    --bs-toast-header-bg: rgba(0, 0, 0, 0.14);
+    --bs-toast-header-color: var(--dcis-toast-fg);
+    --bs-toast-header-border-color: rgba(255, 255, 255, 0.22);
+    width: 100%;
+    background-color: var(--dcis-toast-bg);
+    background-image: none;
+    color: var(--dcis-toast-fg);
+    border: 0;
+    border-radius: 0.5rem;
+    box-shadow: 0 0.75rem 2rem rgba(10, 8, 4, 0.5), 0 0 0 1px rgba(0, 0, 0, 0.2);
+}
+
+.dcis-theme .dcis-toast-info {
+    --dcis-toast-bg: var(--dcis-accent);
+}
+
+.dcis-theme .dcis-toast-warning {
+    --dcis-toast-bg: #ffc107;
+    --dcis-toast-fg: #212529;
+    --bs-toast-header-bg: rgba(0, 0, 0, 0.08);
+    --bs-toast-header-border-color: rgba(0, 0, 0, 0.18);
+}
+
+.dcis-toast .toast-header {
+    font-size: 1rem;
+}
+
+.dcis-toast .toast-header .bi {
+    color: inherit !important;
+    font-size: 1.25rem;
+}
+
+.dcis-toast .toast-body .border-top {
+    border-color: rgba(255, 255, 255, 0.3) !important;
+}
+
+.dcis-toast-warning .toast-body .border-top {
+    border-color: rgba(0, 0, 0, 0.18) !important;
+}
+
+/* Light close button on the red INFO surface; WARNING keeps Bootstrap's dark one. */
+.dcis-toast-info .dcis-toast-close {
+    --bs-btn-close-filter: invert(1) grayscale(100%) brightness(200%);
+    --bs-btn-close-opacity: 0.85;
+}
+
+@keyframes dcis-toast-in {
+    from {
+        opacity: 0;
+        transform: translateY(-0.75rem) scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+.dcis-toast.show {
+    animation: dcis-toast-in 0.28s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dcis-toast.show {
+        animation: none;
+    }
+}

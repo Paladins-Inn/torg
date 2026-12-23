@@ -31,6 +31,9 @@ Periodic HTTP browser polling creates continuous idle request chatter across ope
 
 Both modes must work across the isolated public reader (`codex/...`) and administrative (`admin/...`) UI shells ({adr-020}, {adr-021}), survive `302` redirects and page navigations without dropping messages, protect acknowledgment endpoints with standard CSRF/CORS rules, and comply with Operations-First ECS logging ({adr-017}, {adr-022}).
 
+The DCIS ({adr-033}) shows notices after redirects, for example for a page that needs a login or does not exist
+({adr-043}). Users should see them in the same way as the notifications of the Torg Codex.
+
 == Decision
 
 We introduce a generic, event-driven asynchronous user notification subsystem built on **Spring Events** in-process messaging and **Server-Sent Events (`SseEmitter`)** browser push:
@@ -75,6 +78,20 @@ We introduce a generic, event-driven asynchronous user notification subsystem bu
      ({adr-003}, {adr-023}), so a reader whose next request or SSE stream lands on another replica still gets them.
    * Every replica keeps a copy of the pending toasts per channel and pushes to its local `SseEmitter`s.
 
+7. **Notifications of the DCIS**:
+   * Every notification of the DCIS UI is a Bootstrap toast with the presentation of decision 5: top centre over the
+     content column, a solid severity colour, a stronger shadow, and a short slide-in that is off under
+     `prefers-reduced-motion`. The dismissal of decision 4 applies: `INFO` toasts close themselves after `6000 ms`,
+     `WARNING` toasts stay until closed, and every toast can be closed by hand.
+   * `INFO` toasts use the counter colour of the DCIS, the red of the separator line between sidebar and content, with
+     white text (WCAG AA), as the Torg Codex uses its gold.
+   * `INFO` toasts have the role `status` with a polite live region, `WARNING` toasts the role `alert` with an
+     assertive live region. A toast never takes the focus, and its close button has a localised label.
+   * The DCIS takes over the presentation only. Its notifications are the notices of a redirect ({adr-043}): the server
+     renders them into the page from a fixed code, with the text from the bundles ({adr-044}). The DCIS has no SSE
+     stream, no buffer, no acknowledgement, and no notification history.
+   * The DCIS keeps its own copy of the markup, the styles, and the script, as {adr-020} requires.
+
 == Benefits for {system}
 
 * **Zero Polling Overhead & Instant Delivery**: Idle open browser tabs generate zero periodic HTTP requests while live notifications arrive immediately on Spring Event publication.
@@ -118,6 +135,8 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-23
+| Added the notifications of the DCIS (decision 7): toasts with the presentation of the Torg Codex, without SSE.
 | 2026-12-21
 | Removed statements about the state of the implementation; the ADR records the decision only.
 | 2026-12-16
@@ -143,6 +162,9 @@ The following table lists the changes of this ADR.
 * {adr-022}
 * {adr-023}
 * {adr-027}
+* {adr-033}
+* {adr-043}
+* {adr-044}
 * xref:08_concepts/observability.adoc[]
 
 <<<

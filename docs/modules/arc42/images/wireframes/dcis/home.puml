@@ -7,7 +7,8 @@
 '   dcis-root/dcis/src/main/jte/dcis/layout/{page,sidebar,footer}.jte
 '
 ' State shown: desktop (Bootstrap >= lg, sidebar always visible), anonymous visitor, with the notification
-' login-required (from a redirect to /?notice=login-required). The notification is absent on a plain visit.
+' login-required (from a redirect to /?notice=login-required). The notification is a toast at the top centre of the
+' content column, above the page (ADR-024); it is absent on a plain visit.
 ' Icons: PlantUML uses OpenIconic (<&name>); the real page uses Bootstrap Icons (bi-*).
 @startsalt
 title DCIS - Home Page (desktop, anonymous)
@@ -16,7 +17,9 @@ title DCIS - Home Page (desktop, anonymous)
 !include arc42:image$wireframes/dcis/fragments/sidebar-anonymous.iuml
 } | {
   {+
-    <&info> You need to log in to open this page. | [Log in] | [<&x>]
+    <&info> <b>Information</b> | [<&x>]
+    You need to log in to open this page. | .
+    [<&key> Log in] | .
   }
   {
     <b><size:14><&home> Bulletin Board</size></b>

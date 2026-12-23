@@ -50,8 +50,8 @@ drift apart, and so would the templates that show an article.
 . **Articles of the DCIS.** The DCIS reads `torg.articles.location`, set in the cluster with the environment variable
   `DCIS_ARTICLES_LOCATION` to `file:/data/articles/`. The article `home` of the DCIS is open data
   and lives in `dcis-data-open` ({adr-047}), which the closed data image holds too. The DCIS omits the part of the home page that embeds the article `home`
-  when the article is missing. An unknown article slug leads to the home page with a notice, not to a 404 page
-  ({adr-043}).
+  when the article is missing. An unknown article slug leads back to the last page, or to the home page, with a
+  notice, not to a 404 page ({adr-043}).
 . **Languages.** An article MAY exist in several languages as files `<slug>.md` (English, the default) and
   `<slug>.<lang>.md`, for example `imprint.de.md`. The reader URL stays `/articles/<slug>`. The repository chooses the
   file `<slug>.<lang>.md` when the language of the session is not English and that variant exists; otherwise it
@@ -123,6 +123,9 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-23
+| An unknown article slug of the DCIS leads back to the last page with a notice, as every missing page does
+({adr-043}).
 | 2026-12-23
 | The article `home` of the DCIS lives in `dcis-data-open`, not in `dcis-data-closed`.
 | 2026-12-23

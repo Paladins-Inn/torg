@@ -30,12 +30,12 @@ Feature: Home page of the DCIS
   Scenario: Following a teaser without a login
     Given a visitor is not logged in
     When the visitor follows the link of a teaser
-    Then the visitor is led to the home page with the notification that a login is needed
-    And the notification offers a login button
+    Then the visitor is led to the home page with the toast that a login is needed
+    And the toast offers a login button
 
   Scenario: Returning to the requested page after the login
     Given a visitor followed the link of a teaser and was led to the home page
-    When the visitor logs in with the button of the notification
+    When the visitor logs in with the button of the toast
     Then the requested page opens
 
   Scenario: Switching the faction of the bulletin board
@@ -52,7 +52,7 @@ Feature: Home page of the DCIS
   Scenario Outline: Opening a page that needs a login
     Given a visitor is not logged in
     When the visitor opens <page>
-    Then the visitor is led to the home page with the notification that a login is needed
+    Then the visitor is led to the home page with the toast that a login is needed
 
     Examples:
       | page                    |
@@ -61,20 +61,64 @@ Feature: Home page of the DCIS
       | a note to operatives    |
       | an unknown path         |
 
-  Scenario: Opening an object that does not exist
+  Scenario: Opening an object that does not exist from another page
     Given a user is logged in
-    When the user opens an object or a page that does not exist, or one that the user may not see
-    Then the user is led to the home page with the notification that the page does not exist
+    And the user is on a page of the DCIS
+    When the user follows a link to an object or a page that does not exist, or to one that the user may not see
+    Then the user is led back to the page of the link
+    And that page shows the toast that the page does not exist
+
+  Scenario: Opening an object that does not exist without a last page
+    Given a user is logged in
+    When the user opens an object or a page that does not exist directly, for example from a bookmark
+    Then the user is led to the home page with the toast that the page does not exist
 
   Scenario: Opening an unknown article
     Given a user is logged in
-    When the user opens an article that does not exist
-    Then the user is led to the home page with the notification that the page does not exist
+    And the user is on a page of the DCIS
+    When the user follows a link to an article that does not exist
+    Then the user is led back to the page of the link with the toast that the page does not exist
+
+  Scenario: Hiding whether an object exists
+    Given a user is logged in
+    And the user is on a page of the DCIS
+    When the user opens an object that does not exist and an object that the user may not see
+    Then both requests lead to the same page with the same toast
+
+  Scenario: Never leaving the DCIS for a missing page
+    Given a request for a page that does not exist
+    When the request names a page of another site, a page outside the DCIS, a resource, or the missing page itself as
+      the page it came from
+    Then the user is led to the home page with the toast that the page does not exist
+
+  Scenario: Reloading the page of a toast
+    Given a page shows a toast after a redirect
+    When the user reloads the page
+    Then the page shows the toast no more
 
   Scenario: Loading a page that needs a login with HTMX
     Given a visitor is not logged in
     When a fragment of a page that needs a login is requested with HTMX
-    Then the browser loads the home page with the notification
+    Then the browser loads the home page with the toast
+
+  Scenario: Loading a fragment that does not exist with HTMX
+    Given a user is logged in
+    When a fragment of an object that does not exist is requested with HTMX
+    Then the browser loads the home page with the toast that the page does not exist
+
+  Scenario: Failing to log in
+    Given a visitor started the login at the single sign-on
+    When the login fails or the visitor cancels it
+    Then the visitor is led to the home page with the warning toast that the login did not succeed
+    And the toast offers the login again
+    And the page shows no text of the error
+
+  Scenario: Closing a toast
+    Given a page shows a toast
+    Then an information toast closes itself after six seconds
+    And a warning toast stays until the visitor closes it
+    And the visitor closes every toast with its close button
+    And the toast takes no keyboard focus
 
   Scenario: Keeping the answers of the REST API
     Given a request to the REST API, a static resource, or the actuator
@@ -83,4 +127,4 @@ Feature: Home page of the DCIS
 
   Scenario: Reading a notification with an unknown code
     Given a visitor opens the home page with an unknown notice code
-    Then the page shows no notification
+    Then the page shows no toast

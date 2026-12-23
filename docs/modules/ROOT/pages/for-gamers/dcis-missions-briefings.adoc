@@ -33,13 +33,20 @@ login, you return to the page that you wanted.
 
 === Notifications
 
-The home page can show one notification at the top:
+A notification appears as a small box at the top centre of the page, above the content. It has a title, a text, and a
+close button (*×*) at its right. The DCIS shows these notifications:
 
-* *You need to log in to open this page.* The page that you asked for needs a login. Click the button to log in.
+* *You need to log in to open this page.* The page that you asked for needs a login. The DCIS leads you to the home
+  page, and the notification offers *Log in*.
 * *The page you asked for does not exist.* The address is wrong, the object does not exist, or you may not see it. This
-  also happens when you open an unknown article.
+  also happens when you open an unknown article. The DCIS leads you back to the page that you came from, or to the home
+  page if you opened the address directly, for example from a bookmark.
+* *The login did not succeed. Please try again.* The login at the single sign-on failed or was cancelled. The DCIS
+  leads you to the home page, and the notification offers *Log in* again.
 
-Close the notification with the button at its right.
+A red notification with the title *Information* closes itself after six seconds. It stays open while the mouse
+pointer or the keyboard focus is on it. A yellow notification with the title *Warning* stays until you close it. You
+can close every notification with its close button. A reload of the page does not show the notification again.
 
 [#lists]
 == Lists, Tiles, and Create Buttons

@@ -428,6 +428,20 @@ include::attachment$bdd/dcis/briefing-delete.feature[lines=20..24,indent=0]
 include::attachment$bdd/dcis/briefing-delete.feature[lines=27..30,indent=0]
 ----
 
+==== Leaving a deleted briefing as its commander
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/briefing-delete.feature[lines=33..37,indent=0]
+----
+
+==== Staying on a deleted briefing as a manager
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/briefing-delete.feature[lines=40..43,indent=0]
+----
+
 === Editing a briefing
 
 [quote]

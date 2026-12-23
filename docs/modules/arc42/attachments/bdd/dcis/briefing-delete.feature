@@ -28,3 +28,16 @@ Feature: Deleting a briefing
     And the user is the commander of the briefing or is an orga, judge, or admin
     When the user deletes the briefing and the operation fails
     Then the user receives an error message and the briefing remains unchanged
+
+  Scenario: Leaving a deleted briefing as its commander
+    Given a user is logged in
+    And the user is the commander of the briefing
+    When the user deletes the briefing
+    Then the user is led to the list of briefings
+    And the browser does not open the deleted briefing
+
+  Scenario: Staying on a deleted briefing as a manager
+    Given a user is logged in
+    And the user is an orga, judge, or admin
+    When the user deletes the briefing
+    Then the user is led to the deleted briefing, which offers the restore

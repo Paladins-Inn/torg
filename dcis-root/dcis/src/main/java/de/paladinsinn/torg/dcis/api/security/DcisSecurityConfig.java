@@ -10,6 +10,7 @@ import de.paladinsinn.torg.dcis.security.KeycloakGroupAuthoritiesMapper;
 import de.paladinsinn.torg.dcis.security.OperativeCallerFactory;
 import de.paladinsinn.torg.dcis.security.BearerTokenProfileResolver;
 import de.paladinsinn.torg.dcis.security.UserProfileSyncAuthoritiesMapper;
+import de.paladinsinn.torg.dcis.web.LoginFailureHandler;
 import de.paladinsinn.torg.dcis.web.LoginRequiredEntryPoint;
 import de.paladinsinn.torg.dcis.web.PageRequests;
 import lombok.extern.slf4j.Slf4j;
@@ -41,7 +42,8 @@ import org.springframework.security.web.util.matcher.RequestMatcher;
  * validating bearer JWTs, the UI uses the OIDC login with CSRF protection. Reading operatives and factions is public,
  * every write needs a login, and only {@code ORGA} and {@code ADMIN} write factions. Without an identity provider the
  * DCIS fails closed: everything that is not public is denied. A page of the UI that needs a login leads to the home
- * page with a notification ({@link LoginRequiredEntryPoint}); the REST API answers 401.
+ * page with a notification ({@link LoginRequiredEntryPoint}), and so does a failed login
+ * ({@link LoginFailureHandler}); the REST API answers 401.
  */
 @Slf4j
 @Configuration(proxyBeanMethods = false)
@@ -206,7 +208,10 @@ public class DcisSecurityConfig {
 
         if (registrations.getIfAvailable() != null) {
             log.info("OIDC login enabled.");
-            http.oauth2Login(login -> login.userInfoEndpoint(userInfo -> userInfo.userAuthoritiesMapper(mapper)))
+            // A failed login leads to the home page with a notification, instead of the default /login?error, which
+            // answers a bare 401 in the DCIS.
+            http.oauth2Login(login -> login.userInfoEndpoint(userInfo -> userInfo.userAuthoritiesMapper(mapper))
+                            .failureHandler(new LoginFailureHandler()))
                     .logout(logout -> logout.logoutSuccessUrl("/"));
         } else {
             log.warn("No OIDC client registration configured; DCIS denies all non-public requests.");

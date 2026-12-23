@@ -38,15 +38,15 @@ faction.
 | UserProfilePagesController
 | The tabs of a user profile: *Details*, *Missions*, *Reports*, *Handler*, and *History*. `?tab=briefings`,
 `?tab=reports`, and `?tab=handler` open a tab directly, and `?tab=commander` is an alias of *Missions*. A profile that
-the viewer may not see, and each sub-resource of it, answers 404 with the not-found page; a change that the viewer may
-not make on a visible profile answers 403.
+the viewer may not see, and each sub-resource of it, leads back to the last page with the notice `not-found`; a change
+that the viewer may not make on a visible profile answers 403.
 
 | DataObjectHistoryPagesController
 | The History fragments of missions, briefings, and debriefs (ADR-053).
 
 | BriefingPagesExceptionHandler
-| 403 and 409 pages of the controllers above. An unknown or invisible object leads to the home page with the notice
-`not-found` ({adr-043}).
+| 403 and 409 pages of the controllers above. An unknown or invisible object leads back to the last page, or to the
+home page, with the notice `not-found` ({adr-043}, xref:05_building_block_view/level3/dcis/web-home.adoc[]).
 |===
 
 Controllers only map HTTP to the driving ports (`MissionQuery`, `BriefingCommand`, and the others); the use cases

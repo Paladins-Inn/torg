@@ -20,8 +20,8 @@ import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 
 /**
- * Renders the error pages of the faction pages (ADR-043): an unknown or deleted faction leads to the home page with
- * the notification {@code not-found}, a change by a user who is neither {@code ORGA} nor {@code ADMIN} answers 403,
+ * Renders the error pages of the faction pages (ADR-043): an unknown or deleted faction leads back to the last page
+ * with the notification {@code not-found}, a change by a user who is neither {@code ORGA} nor {@code ADMIN} answers 403,
  * and the delete of a faction with active operatives 409. The error pages lead back to the list of the factions.
  */
 @Slf4j
@@ -41,7 +41,8 @@ public class FactionPagesExceptionHandler {
      * @param request        the request.
      * @param response       the response.
      * @param model          the model.
-     * @return {@code null}: the response leads to the home page with the notification {@code not-found}.
+     * @return {@code null}: the response leads to the last page or the home page with the notification
+     *         {@code not-found} ({@link NoticeRedirects#notFound}).
      */
     @ExceptionHandler(FactionNotFoundException.class)
     public String notFound(

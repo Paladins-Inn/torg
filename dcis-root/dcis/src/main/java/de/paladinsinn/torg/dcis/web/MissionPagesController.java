@@ -263,7 +263,8 @@ public class MissionPagesController {
      * @param faction        the faction named by the request, if any.
      * @param authentication the signed in user.
      * @param request        the request.
-     * @return a redirect to the mission.
+     * @return a redirect to the deleted mission for managers, who read deleted missions, otherwise to the list: any
+     *         other caller does not read the deleted mission (ADR-007).
      */
     @PostMapping(DETAIL + "/delete")
     public String delete(
@@ -271,8 +272,9 @@ public class MissionPagesController {
             @RequestParam(required = false) final String faction,
             final Authentication authentication,
             final HttpServletRequest request) {
-        command.delete(faction, id, callers.from(authentication));
-        return PageSupport.redirect(request, LIST + "/" + id);
+        OperativeCaller caller = callers.from(authentication);
+        command.delete(faction, id, caller);
+        return PageSupport.redirect(request, DeletedEntries.mayInclude(caller) ? LIST + "/" + id : LIST);
     }
 
     /**

@@ -28,3 +28,16 @@ Feature: Deleting a debrief
     And the user is the commander of the briefing or is an orga, judge, or admin
     When the user deletes the debrief and the operation fails
     Then the user receives an error message and the debrief remains unchanged
+
+  Scenario: Leaving a deleted debrief as the commander
+    Given a user is logged in
+    And the user is the commander of the briefing
+    When the user deletes the debrief
+    Then the user is led to the list of debriefs
+    And the browser does not open the deleted debrief
+
+  Scenario: Staying on a deleted debrief as a manager
+    Given a user is logged in
+    And the user is an orga, judge, or admin
+    When the user deletes the debrief
+    Then the user is led to the deleted debrief, which offers the restore

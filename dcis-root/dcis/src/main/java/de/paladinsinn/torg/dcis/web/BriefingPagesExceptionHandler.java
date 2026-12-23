@@ -27,7 +27,7 @@ import org.springframework.ui.Model;
 
 /**
  * The error pages of the mission, briefing, debrief, activity, and history pages: an object that does not exist or is
- * not visible leads to the home page with the notification {@code not-found}; denied access answers 403, and a
+ * not visible leads back to the last page with the notification {@code not-found}; denied access answers 403, and a
  * concurrent change 409.
  */
 @Slf4j
@@ -47,7 +47,8 @@ public class BriefingPagesExceptionHandler {
      * @param request        the request.
      * @param response       the response.
      * @param model          the model.
-     * @return {@code null}: the response leads to the home page with the notification {@code not-found}.
+     * @return {@code null}: the response leads to the last page or the home page with the notification
+     *         {@code not-found} ({@link NoticeRedirects#notFound}).
      */
     @ExceptionHandler({UnknownFactionException.class, MissionNotFoundException.class,
             BriefingNotFoundException.class, DebriefNotFoundException.class, OperativeNotFoundException.class,

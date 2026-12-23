@@ -620,14 +620,25 @@ class BriefingPagesControllerTest {
     // ---- delete and restore ----
 
     @Test
-    void deleteAndRestoreRedirectToTheBriefing() {
+    void deleteLeadsTheCommanderToTheListAndRestoreToTheBriefing() {
+        // the commander does not read the deleted briefing, so the delete leads to the list (finding 6)
         assertThat(controller.delete(briefingId, "f", authentication, request))
-                .isEqualTo("redirect:/briefings/" + briefingId);
+                .isEqualTo("redirect:/briefings");
         assertThat(controller.restore(briefingId, "f", authentication, request))
                 .isEqualTo("redirect:/briefings/" + briefingId);
 
         verify(command).delete("f", briefingId, commander);
         verify(command).restore("f", briefingId, commander);
+    }
+
+    @Test
+    void deleteLeadsAManagerToTheDeletedBriefing() {
+        when(callers.from(authentication)).thenReturn(manager);
+
+        assertThat(controller.delete(briefingId, "f", authentication, request))
+                .isEqualTo("redirect:/briefings/" + briefingId);
+
+        verify(command).delete("f", briefingId, manager);
     }
 
     // ---- registration ----

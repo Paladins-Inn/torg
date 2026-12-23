@@ -85,6 +85,23 @@ class DcisSsoSecurityIT {
     }
 
     @Test
+    void aFailedLoginLeadsToTheHomePageWithANotificationThatOffersTheLoginAgain() throws Exception {
+        // before, Spring sent the failed callback to /login?error, which answered a bare 401
+        mvc.perform(get("/login/oauth2/code/sso").queryParam("error", "access_denied").queryParam("state", "x"))
+                .andExpect(status().isSeeOther())
+                .andExpect(redirectedUrl("/?notice=login-failed"));
+        // a callback without a started login (expired or forged state) ends alike
+        mvc.perform(get("/login/oauth2/code/sso").queryParam("code", "c").queryParam("state", "x"))
+                .andExpect(status().isSeeOther())
+                .andExpect(redirectedUrl("/?notice=login-failed"));
+        mvc.perform(get("/").queryParam("notice", "login-failed"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("data-dcis-notice=\"login-failed\"")))
+                .andExpect(content().string(containsString("role=\"alert\"")))
+                .andExpect(content().string(containsString("href=\"/oauth2/authorization/sso\"")));
+    }
+
+    @Test
     void theListIsPublic() throws Exception {
         mvc.perform(get("/operative")).andExpect(status().isOk());
     }

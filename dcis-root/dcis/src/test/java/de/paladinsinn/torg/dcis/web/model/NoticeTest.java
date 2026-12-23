@@ -39,6 +39,58 @@ class NoticeTest {
     }
 
     @Test
+    void theSeverityDecidesHowTheToastBehaves() {
+        Notice.Severity info = Notice.Severity.INFO;
+        assertThat(info.cssName()).isEqualTo("info");
+        assertThat(info.key()).isEqualTo("notice.severity.info");
+        assertThat(info.icon()).isEqualTo("bi-info-circle-fill");
+        assertThat(info.ariaRole()).isEqualTo("status");
+        assertThat(info.ariaLive()).isEqualTo("polite");
+        assertThat(info.autoHide()).isTrue();
+        assertThat(info.delayMs()).isEqualTo(6000);
+
+        Notice.Severity warning = Notice.Severity.WARNING;
+        assertThat(warning.cssName()).isEqualTo("warning");
+        assertThat(warning.key()).isEqualTo("notice.severity.warning");
+        assertThat(warning.icon()).isEqualTo("bi-exclamation-triangle-fill");
+        assertThat(warning.ariaRole()).isEqualTo("alert");
+        assertThat(warning.ariaLive()).isEqualTo("assertive");
+        assertThat(warning.autoHide()).isFalse();
+        assertThat(warning.delayMs()).isZero();
+    }
+
+    @Test
+    void theHintsAreInfoToastsAndOnlyTheLoginHintOffersTheLogin() {
+        assertThat(Notice.LOGIN_REQUIRED.severity()).isEqualTo(Notice.Severity.INFO);
+        assertThat(Notice.NOT_FOUND.severity()).isEqualTo(Notice.Severity.INFO);
+        assertThat(Notice.LOGIN_REQUIRED.offersLogin()).isTrue();
+        assertThat(Notice.NOT_FOUND.offersLogin()).isFalse();
+    }
+
+    @Test
+    void aFailedLoginIsAWarningThatOffersTheLoginAgain() {
+        assertThat(Notice.of("login-failed")).contains(Notice.LOGIN_FAILED);
+        assertThat(Notice.LOGIN_FAILED.key()).isEqualTo("notice.login-failed");
+        assertThat(Notice.LOGIN_FAILED.path()).isEqualTo("/?notice=login-failed");
+        assertThat(Notice.LOGIN_FAILED.severity()).isEqualTo(Notice.Severity.WARNING);
+        assertThat(Notice.LOGIN_FAILED.offersLogin()).isTrue();
+    }
+
+    @Test
+    void everySeverityIsTranslatedInAllBundles() throws IOException {
+        for (String bundle : List.of("messages", "messages_de", "messages_fr", "messages_es")) {
+            Properties texts = new Properties();
+            try (var reader = new InputStreamReader(new ClassPathResource("i18n/" + bundle + ".properties")
+                    .getInputStream(), StandardCharsets.UTF_8)) {
+                texts.load(reader);
+            }
+            for (Notice.Severity severity : Notice.Severity.values()) {
+                assertThat(texts.getProperty(severity.key())).as(bundle + ": " + severity.key()).isNotBlank();
+            }
+        }
+    }
+
+    @Test
     void everyNotificationIsTranslatedInAllBundles() throws IOException {
         for (String bundle : List.of("messages", "messages_de", "messages_fr", "messages_es")) {
             Properties texts = new Properties();

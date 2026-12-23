@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 
 /**
  * Renders the error pages of the UI. An operative of another faction looks exactly like a missing one (multi-tenancy
- * concept: no existence leak): both lead to the home page with the notification {@code not-found}.
+ * concept: no existence leak): both lead back to the last page with the notification {@code not-found}.
  */
 @Slf4j
 @ControllerAdvice(assignableTypes = {OperativePagesController.class, OperativeHistoryPagesController.class})
@@ -40,7 +40,8 @@ public class OperativePagesExceptionHandler {
      * @param request the request.
      * @param response the response.
      * @param model the model.
-     * @return {@code null}: the response leads to the home page with the notification {@code not-found}.
+     * @return {@code null}: the response leads to the last page or the home page with the notification
+     *         {@code not-found} ({@link NoticeRedirects#notFound}).
      */
     @ExceptionHandler({UnknownFactionException.class, OperativeNotFoundException.class})
     public String notFound(

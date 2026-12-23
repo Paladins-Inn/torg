@@ -1742,6 +1742,16 @@ class ListView {
 }
 
 
+class LoginFailureHandler {
+	{field} {static} -KNOWN : Set
+	{field} {static} ~OTHER : String
+	{field} {static} -TECHNICAL : Set
+	{field} {static} -log : Logger
+	{method} +onAuthenticationFailure ( request : HttpServletRequest , response : HttpServletResponse , exception : AuthenticationException ) : void
+	{method}  {static} ~reason ( exception : AuthenticationException ) : String
+}
+
+
 class LoginRequiredEntryPoint {
 	{method} +commence ( request : HttpServletRequest , response : HttpServletResponse , authException : AuthenticationException ) : void
 }
@@ -2233,6 +2243,7 @@ class NoteViewMapper {
 
 
 enum Notice {
+	{field} +LOGIN_FAILED
 	{field} +LOGIN_REQUIRED
 	{field} +NOT_FOUND
 }
@@ -2243,6 +2254,7 @@ class NoticeRedirects {
 	{field} {static} -log : Logger
 	{method}  {static} +notFound ( request : HttpServletRequest , response : HttpServletResponse ) : String
 	{method}  {static} +send ( request : HttpServletRequest , response : HttpServletResponse , notice : Notice , status : HttpStatus ) : void
+	{method}  {static} -send ( request : HttpServletRequest , response : HttpServletResponse , notice : Notice , path : String , status : HttpStatus ) : void
 }
 
 
@@ -2535,6 +2547,7 @@ class PageRequests {
 	{field} {static} -OTHER : List
 	{method}  {static} +isHtmx ( request : HttpServletRequest ) : boolean
 	{method}  {static} +isPage ( request : HttpServletRequest ) : boolean
+	{method}  {static} +isPagePath ( path : String ) : boolean
 }
 
 
@@ -2997,6 +3010,12 @@ class Row {
 	{method} +success () : String
 	{method} +toString () : String
 	{method} +url () : String
+}
+
+
+enum Severity {
+	{field} +INFO
+	{field} +WARNING
 }
 
 

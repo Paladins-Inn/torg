@@ -366,7 +366,8 @@ class MissionBriefingWebIT {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("id=\"dcis-history\"")));
         mvc.perform(post("/debriefs/" + debriefId + "/delete").with(login("it-commander", "COMMANDER")).with(csrf()))
-                .andExpect(status().isSeeOther());
+                .andExpect(status().isSeeOther())
+                .andExpect(redirectedUrl("/debriefs"));
 
         mvc.perform(get(briefing + "/history").with(login("it-commander", "COMMANDER")))
                 .andExpect(status().isOk())
@@ -489,8 +490,10 @@ class MissionBriefingWebIT {
                 .andExpect(status().isSeeOther())
                 .andReturn();
         String briefing = "/briefings/" + idOf(created);
+        // the commander does not read the deleted briefing, so the delete leads to the list, not to its details
         mvc.perform(post(briefing + "/delete").with(login("it-commander", "COMMANDER")).with(csrf()))
-                .andExpect(status().isSeeOther());
+                .andExpect(status().isSeeOther())
+                .andExpect(redirectedUrl("/briefings"));
 
         // the details of a deleted briefing stay with the managers, the list offers the restore action
         mvc.perform(get(briefing).with(login("it-commander", "COMMANDER"))).andExpect(Notices.notFound());

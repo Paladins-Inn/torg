@@ -1,6 +1,5 @@
 <%-- Copyright (c) 2026 Roland T. Lichti
      SPDX-License-Identifier: AGPL-3.0-or-later --%>
-@import de.paladinsinn.torg.dcis.web.model.Notice
 @param de.paladinsinn.torg.dcis.web.model.Frame frame
 @param String title
 @param gg.jte.Content content
@@ -42,20 +41,38 @@
 <div class="d-flex flex-column flex-lg-row dcis-body-row">
     @template.dcis.layout.sidebar(frame = frame)
     <div class="d-flex flex-column flex-grow-1" style="min-width: 0;">
-        <main id="dcis-main" class="dcis-main container py-4" tabindex="-1">
+        <%-- Notifications are toasts at the top centre of the content column (ADR-024, ADR-043). The notification of a
+             redirect, for example a page that needs a login or does not exist, has its text from the bundles by a fixed
+             code, never from the request. The toast is rendered visible, so it shows without JavaScript as well;
+             dcis.js hands it to Bootstrap, which closes an INFO toast after its delay. --%>
+        <div id="dcis-toast-container" class="toast-container position-fixed p-3 dcis-toast-region">
             @if(frame.notice() != null)
-                <%-- The notification of a redirect, for example a page that needs a login or does not exist. Its text
-                     comes from the bundles by a fixed code, never from the request. --%>
-                <div class="alert alert-info alert-dismissible fade show d-flex flex-wrap align-items-center gap-2 dcis-notice"
-                     role="status" aria-live="polite" data-dcis-notice="${frame.notice().code()}">
-                    <i class="bi bi-info-circle" aria-hidden="true"></i>
-                    <span>${t.text(frame.notice().key())}</span>
-                    @if(frame.notice() == Notice.LOGIN_REQUIRED && !frame.signedIn())
-                        <a class="btn btn-sm btn-primary" href="${frame.loginUrl()}"><i class="bi bi-key-fill me-1" aria-hidden="true"></i>${t.text("nav.login")}</a>
-                    @endif
-                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="${t.text("notice.close")}"></button>
+                !{var severity = frame.notice().severity();}
+                <div class="toast show dcis-toast dcis-toast-${severity.cssName()} border-0 mb-2"
+                     data-dcis-notice="${frame.notice().code()}"
+                     data-toast-init="pending"
+                     role="${severity.ariaRole()}"
+                     aria-live="${severity.ariaLive()}"
+                     aria-atomic="true"
+                     data-bs-autohide="${String.valueOf(severity.autoHide())}"
+                     data-bs-delay="${severity.delayMs()}">
+                    <div class="toast-header">
+                        <i class="bi ${severity.icon()} me-2" aria-hidden="true"></i>
+                        <strong class="me-auto">${t.text(severity.key())}</strong>
+                        <button type="button" class="btn-close dcis-toast-close" data-bs-dismiss="toast" aria-label="${t.text("notice.close")}"></button>
+                    </div>
+                    <div class="toast-body">
+                        <div>${t.text(frame.notice().key())}</div>
+                        @if(frame.notice().offersLogin() && !frame.signedIn())
+                            <div class="mt-2 pt-2 border-top">
+                                <a class="btn btn-sm btn-light fw-semibold" href="${frame.loginUrl()}"><i class="bi bi-key-fill me-1" aria-hidden="true"></i>${t.text("nav.login")}</a>
+                            </div>
+                        @endif
+                    </div>
                 </div>
             @endif
+        </div>
+        <main id="dcis-main" class="dcis-main container py-4" tabindex="-1">
             <div class="dcis-paper p-3 p-lg-4">
                 ${content}
             </div>

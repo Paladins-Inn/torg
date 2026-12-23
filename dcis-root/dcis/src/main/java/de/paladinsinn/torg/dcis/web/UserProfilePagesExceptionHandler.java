@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 
 /**
  * Renders the error pages of the user profile pages (ADR-056): an unknown profile and a profile the viewer may not
- * see lead alike to the home page with the notification {@code not-found} ({@link HiddenProfiles}), a change the
+ * see lead alike back to the last page with the notification {@code not-found} ({@link HiddenProfiles}), a change the
  * viewer may not make answers 403, a concurrent change 409, and an unavailable Keycloak 503. The error pages lead back
  * to the list of the profiles.
  */
@@ -44,7 +44,8 @@ public class UserProfilePagesExceptionHandler {
      * @param request        the request.
      * @param response       the response.
      * @param model          the model.
-     * @return {@code null}: the response leads to the home page with the notification {@code not-found}.
+     * @return {@code null}: the response leads to the last page or the home page with the notification
+     *         {@code not-found} ({@link NoticeRedirects#notFound}).
      */
     @ExceptionHandler(UserProfileNotFoundException.class)
     public String notFound(

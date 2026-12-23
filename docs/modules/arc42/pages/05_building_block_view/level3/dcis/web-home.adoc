@@ -1,8 +1,9 @@
 = Web UI of the Home Page
 include::partial$config.adoc[]
 
-This page describes the public home page of the DCIS and the redirect to it for pages that need a login or do not
-exist. Both belong to the module `dcis` (package `dcis.web`). The pages follow {adr-043}, {adr-054}, and {adr-021}.
+This page describes the public home page of the DCIS, the notifications of the UI, and the redirects for pages that
+need a login or do not exist and for a failed login. All belong to the module `dcis` (package `dcis.web`). The pages
+follow {adr-043}, {adr-054}, {adr-024}, and {adr-021}.
 
 include::partial$wireframes/dcis/home.adoc[]
 
@@ -24,10 +25,46 @@ teasers lead to detail pages that need a login. An anonymous visitor sees a hint
 The controller `HomePagesController` and the mapper `HomeViewMapper` build the view. The bulletin board has no REST
 endpoint. It is a part of the UI only, so the OpenAPI contract of the DCIS does not change.
 
+== Notifications
+
+Every page of the UI shows a notification as a Bootstrap toast ({adr-020}, {adr-024}). The layout
+`dcis/layout/page.jte` holds the toast region `#dcis-toast-container` at the top centre of the content column: right
+of the desktop sidebar, and below the top bar on small screens. The request parameter `notice` names the
+notification by its code; `Frame.notice()` carries it to the layout.
+
+[cols="<.<2m,<.<2m,<.<6a" frame="topbot", grid="rows"]
+|===
+| Code | Severity | Text and action
+
+| login-required
+| INFO
+| `notice.login-required`. A visitor who is not signed in gets the button **Log in**.
+
+| not-found
+| INFO
+| `notice.not-found`.
+
+| login-failed
+| WARNING
+| `notice.login-failed`. A visitor who is not signed in gets the button **Log in**.
+|===
+
+* The text comes from the bundles by the code (`notice.<code>`), the title by the severity
+  (`notice.severity.<severity>`). The page never shows free text from the request, and an unknown code shows no toast.
+  The notification needs no session.
+* An `INFO` toast uses the counter colour of the DCIS, has the role `status` with a polite live region, and closes
+  itself after `6000` ms. A `WARNING` toast is amber, has the role `alert` with an assertive live region, and stays
+  until it is closed. Every toast has a close button with the label `notice.close`.
+* The server renders the toast visible, so it shows without JavaScript. `dcis.js` hands it to Bootstrap, which runs the
+  timer. Bootstrap pauses the timer while the pointer or the focus is on the toast. A toast never takes the focus,
+  and its slide-in animation is off under `prefers-reduced-motion`.
+* `dcis.js` removes the parameter `notice` from the address once the page shows the toast, so a reload does not show
+  it again. The language switch does not carry the parameter on.
+
 == Pages That Need a Login or Do Not Exist
 
 The UI does not answer such a request with an error page or with the login page of the identity provider. It leads
-the visitor to the home page with a notification:
+the visitor to a page with a notification:
 
 [cols="<.<4m,<.<6a" frame="topbot", grid="rows"]
 |===
@@ -38,18 +75,24 @@ the visitor to the home page with a notification:
 identity provider. Requests that are no page requests answer 401.
 
 | NotFoundPagesAdvice
-| Sends an unknown path to `/?notice=not-found`. Static resources, the REST API, and the actuator keep their 404.
+| Sends an unknown path to the last page or the home page with `not-found`. Static resources, the REST API, and the
+actuator keep their 404.
 
 | NoticeRedirects
 | Sends the redirect (303). An HTMX request gets the header `HX-Redirect` with the original status instead.
+
+| LastPage
+| Finds the page that a request came from in its `Referer` header and returns it as a path with the notification.
+
+| LoginFailureHandler
+| Sends a failed OIDC login to `/?notice=login-failed` and logs the reason.
 
 | PageRequests
 | Tells page requests from the others: a request below `/api`, `/actuator`, or a static resource, or a path with a file
 extension, is no page request.
 
 | Notice
-| The fixed list of notice codes, `login-required` and `not-found`. The page shows no free text from the request, and an
-unknown code shows no notification. It needs no session.
+| The fixed list of notice codes and their severities.
 |===
 
 * The notification `login-required` offers a login button. After the login, the browser returns to the requested page,
@@ -59,6 +102,47 @@ unknown code shows no notification. It needs no session.
 * An anonymous visitor on an unknown path gets `login-required`, because the UI chain requires a login for everything
   that is not public.
 * The answer 403 does not change. The REST API keeps its 401 and 404 answers.
+
+=== The Last Page of a Missing Page
+
+A page that does not exist leads back to the page that the request came from, and the toast `not-found` shows there.
+The browser names that page in the header `Referer`. The header is not trusted, so `LastPage` accepts it only if all
+of the following hold:
+
+. It is an absolute `http` or `https` URL without user information.
+. It has the scheme, the host, and the port of the request. Behind the ingress, the forwarded headers decide them
+  (`server.forward-headers-strategy: framework`).
+. Its normalised path is below the context path and is a page of the UI (`PageRequests`).
+. Its path is not the path of the failing request.
+
+Otherwise, the home page is the target. The target is a path below the context path, never an absolute URL, so the
+redirect cannot lead to another site. The query of the last page stays; a parameter `notice` in it is replaced by
+`notice=not-found`, never repeated.
+
+* An unknown object and an object that the visitor may not see give the identical answer, so the answer does not
+  tell whether the object exists.
+* An HTMX request always leads to the home page. The page of the fragment is still open, and loading it again could
+  repeat the failing request without end, for example for a tab that loads its fragment at once.
+* The browser keeps the original `Referer` when it follows the redirect. If the last page does not exist either, its
+  request names itself as the page it came from, so it leads to the home page and never into a loop.
+
+=== Deleting an Entry
+
+Deleting a mission, a briefing, or a debrief leads managers (`ORGA`, `JUDGE`, `ADMIN`) to the detail page of the
+deleted entry, which offers **Restore**. Every other caller, for example the commander of a briefing, may not read
+the deleted entry ({adr-007}). The delete leads such a caller to the list, so the browser never asks for the deleted
+detail page. Reports and notes to operatives lead to the list as before.
+
+== A Failed Login
+
+A failed OIDC callback, for example a login cancelled at the identity provider or a callback without a started login,
+leads to `/?notice=login-failed`. Without the handler, Spring Security sent it to `/login?error`, and the UI chain
+answered that page with a bare 401. The page never shows a text of the exception.
+
+The log line names the OAuth 2.0 error code only if it is one of a fixed list, because the identity provider and the
+callback request choose it. Any other code is logged as `other`. A failure of the identity provider, such as an
+invalid answer of its token endpoint, is logged at `WARN`. Every other failure is a domain outcome at `INFO` (see the
+logging policy). The line holds no description of the error, no token, and no user name.
 
 == Features
 
@@ -136,37 +220,86 @@ include::attachment$bdd/dcis/home.feature[lines=46..50,indent=0]
 include::attachment$bdd/dcis/home.feature[lines=52..62,indent=0]
 ----
 
-==== Opening an object that does not exist
+==== Opening an object that does not exist from another page
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/home.feature[lines=64..67,indent=0]
+include::attachment$bdd/dcis/home.feature[lines=64..69,indent=0]
+----
+
+==== Opening an object that does not exist without a last page
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/home.feature[lines=71..74,indent=0]
 ----
 
 ==== Opening an unknown article
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/home.feature[lines=69..72,indent=0]
+include::attachment$bdd/dcis/home.feature[lines=76..80,indent=0]
+----
+
+==== Hiding whether an object exists
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/home.feature[lines=82..86,indent=0]
+----
+
+==== Never leaving the DCIS for a missing page
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/home.feature[lines=88..92,indent=0]
+----
+
+==== Reloading the page of a toast
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/home.feature[lines=94..97,indent=0]
 ----
 
 ==== Loading a page that needs a login with HTMX
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/home.feature[lines=74..77,indent=0]
+include::attachment$bdd/dcis/home.feature[lines=99..102,indent=0]
+----
+
+==== Loading a fragment that does not exist with HTMX
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/home.feature[lines=104..107,indent=0]
+----
+
+==== Failing to log in
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/home.feature[lines=109..114,indent=0]
+----
+
+==== Closing a toast
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/home.feature[lines=116..121,indent=0]
 ----
 
 ==== Keeping the answers of the REST API
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/home.feature[lines=79..82,indent=0]
+include::attachment$bdd/dcis/home.feature[lines=123..126,indent=0]
 ----
 
 ==== Reading a notification with an unknown code
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/home.feature[lines=84..86,indent=0]
+include::attachment$bdd/dcis/home.feature[lines=128..130,indent=0]
 ----

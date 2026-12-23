@@ -12,8 +12,9 @@ Public page::
 * The bulletin board has no REST endpoint.
 
 Notification::
-* The notification appears after a redirect with `?notice=login-required` or `?notice=not-found`. It names the reason
-  and, for `login-required`, offers **Log in**.
+* The notification is a toast at the top centre of the content column. It appears after a redirect with
+  `?notice=login-required`, `?notice=not-found`, or `?notice=login-failed`. It names the reason and, for
+  `login-required` and `login-failed`, offers **Log in**.
 
 Presentation::
 * **List** and **Calendar** switch the briefings between the list and the calendar of the current month.

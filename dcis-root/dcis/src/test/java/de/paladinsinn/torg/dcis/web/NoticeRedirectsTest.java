@@ -51,6 +51,40 @@ class NoticeRedirectsTest {
     }
 
     @Test
+    void aMissingPageLeadsBackToTheLastPageWithTheNotification() {
+        MockHttpServletRequest request = request("GET", "/briefings/x");
+        request.addHeader("Referer", "http://localhost/dcis/briefings?mine=true&notice=not-found");
+
+        assertThat(NoticeRedirects.notFound(request, response)).isNull();
+
+        assertThat(response.getStatus()).isEqualTo(303);
+        assertThat(response.getHeader("Location")).isEqualTo("/dcis/briefings?mine=true&notice=not-found");
+    }
+
+    @Test
+    void aMissingPageWithARefererOfAnotherSiteLeadsToTheHomePage() {
+        MockHttpServletRequest request = request("GET", "/briefings/x");
+        request.addHeader("Referer", "https://evil.example.invalid/dcis/briefings");
+
+        NoticeRedirects.notFound(request, response);
+
+        assertThat(response.getHeader("Location")).isEqualTo("/dcis/?notice=not-found");
+    }
+
+    @Test
+    void htmxLeadsToTheHomePageEvenWithALastPage() {
+        // the page of the fragment is still open; loading it again could repeat the failing request without end
+        MockHttpServletRequest request = request("GET", "/user-profile/x/briefings");
+        request.addHeader("HX-Request", "true");
+        request.addHeader("Referer", "http://localhost/dcis/user-profile/x");
+
+        NoticeRedirects.notFound(request, response);
+
+        assertThat(response.getStatus()).isEqualTo(404);
+        assertThat(response.getHeader(NoticeRedirects.HX_REDIRECT)).isEqualTo("/dcis/?notice=not-found");
+    }
+
+    @Test
     void aPageThatNeedsALoginLeadsToTheHomePageAndOtherRequestsAnswerUnauthorized() {
         LoginRequiredEntryPoint entryPoint = new LoginRequiredEntryPoint();
 

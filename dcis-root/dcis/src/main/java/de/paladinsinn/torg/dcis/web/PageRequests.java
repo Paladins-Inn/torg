@@ -12,8 +12,8 @@ import java.util.List;
 /**
  * Tells the requests for pages of the UI apart from all other requests: the REST API, the actuator, the OpenAPI
  * documents, the login and logout of Spring Security, static resources, and every path whose last segment looks like
- * a file name. Only a page request leads to the home page with a notification; every other request keeps its status
- * code, for example 401 or 404.
+ * a file name. Only a page request leads to a page with a notification, and only a page is a last page to return to
+ * ({@link LastPage}); every other request keeps its status code, for example 401 or 404.
  */
 public final class PageRequests {
     /** The paths below the context path that are no pages, and the paths below them. */
@@ -31,7 +31,14 @@ public final class PageRequests {
      * @return {@code true} if the request asks for a page of the UI.
      */
     public static boolean isPage(final HttpServletRequest request) {
-        String path = request.getRequestURI().substring(request.getContextPath().length());
+        return isPagePath(request.getRequestURI().substring(request.getContextPath().length()));
+    }
+
+    /**
+     * @param path a path below the context path, starting with a slash, without query.
+     * @return {@code true} if the path is a page of the UI.
+     */
+    public static boolean isPagePath(final String path) {
         boolean other = OTHER.stream().anyMatch(prefix -> path.equals(prefix) || path.startsWith(prefix + "/"));
         return !other && !path.substring(path.lastIndexOf('/') + 1).contains(".");
     }

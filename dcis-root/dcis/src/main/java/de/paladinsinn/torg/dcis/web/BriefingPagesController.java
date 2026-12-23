@@ -338,7 +338,8 @@ public class BriefingPagesController {
      * @param faction        the faction named by the request, if any.
      * @param authentication the signed in user.
      * @param request        the request.
-     * @return a redirect to the briefing.
+     * @return a redirect to the deleted briefing for managers, who read deleted briefings, otherwise to the list: the
+     *         commander does not read the deleted briefing (ADR-007).
      */
     @PostMapping(DETAIL + "/delete")
     public String delete(
@@ -346,8 +347,9 @@ public class BriefingPagesController {
             @RequestParam(required = false) final String faction,
             final Authentication authentication,
             final HttpServletRequest request) {
-        command.delete(faction, id, callers.from(authentication));
-        return PageSupport.redirect(request, LIST + "/" + id);
+        OperativeCaller caller = callers.from(authentication);
+        command.delete(faction, id, caller);
+        return PageSupport.redirect(request, DeletedEntries.mayInclude(caller) ? LIST + "/" + id : LIST);
     }
 
     /**

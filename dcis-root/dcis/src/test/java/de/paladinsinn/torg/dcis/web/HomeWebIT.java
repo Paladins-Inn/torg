@@ -170,7 +170,8 @@ class HomeWebIT {
                 .andExpect(content().string(containsString("data-dcis-notice=\"login-required\"")))
                 .andExpect(content().string(containsString("role=\"status\"")))
                 .andExpect(content().string(containsString("You need to log in to open this page.")))
-                .andExpect(content().string(containsString("btn btn-sm btn-primary\" href=\"/oauth2/authorization/sso\"")));
+                .andExpect(content().string(containsString("class=\"toast show dcis-toast dcis-toast-info")))
+                .andExpect(content().string(containsString("btn btn-sm btn-light fw-semibold\" href=\"/oauth2/authorization/sso\"")));
         mvc.perform(get("/").queryParam("notice", "not-found").with(login("home-player", "PLAYER")))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("data-dcis-notice=\"not-found\"")))
@@ -204,6 +205,34 @@ class HomeWebIT {
         mvc.perform(get("/api/operative/" + UUID.randomUUID())).andExpect(status().isNotFound());
         mvc.perform(get("/api/no-such-resource")).andExpect(status().isUnauthorized());
         mvc.perform(get("/actuator/no-such-endpoint")).andExpect(status().is4xxClientError());
+    }
+
+    @Test
+    void aMissingPageLeadsBackToTheLastPageAndShowsTheToastThere() throws Exception {
+        String lastPage = "http://localhost/briefings?mine=true&notice=not-found";
+        // an unknown path and an unknown object give the identical answer: no existence leak
+        mvc.perform(get("/no-such-page").with(login("home-player", "PLAYER")).header("Referer", lastPage))
+                .andExpect(status().isSeeOther())
+                .andExpect(redirectedUrl("/briefings?mine=true&notice=not-found"));
+        mvc.perform(get("/briefings/" + UUID.randomUUID()).with(login("home-player", "PLAYER"))
+                        .header("Referer", lastPage))
+                .andExpect(status().isSeeOther())
+                .andExpect(redirectedUrl("/briefings?mine=true&notice=not-found"));
+        mvc.perform(get("/briefings").queryParam("mine", "true").queryParam("notice", "not-found")
+                        .with(login("home-player", "PLAYER")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("data-dcis-notice=\"not-found\"")));
+        // another site, the failing page itself, and HTMX lead to the home page
+        mvc.perform(get("/no-such-page").with(login("home-player", "PLAYER"))
+                        .header("Referer", "https://evil.example.invalid/briefings"))
+                .andExpect(Notices.notFound());
+        mvc.perform(get("/no-such-page").with(login("home-player", "PLAYER"))
+                        .header("Referer", "http://localhost/no-such-page"))
+                .andExpect(Notices.notFound());
+        mvc.perform(get("/no-such-page").with(login("home-player", "PLAYER")).header("HX-Request", "true")
+                        .header("Referer", lastPage))
+                .andExpect(status().isNotFound())
+                .andExpect(header().string("HX-Redirect", "/?notice=not-found"));
     }
 
     @Test

@@ -487,13 +487,24 @@ class DebriefPagesControllerTest {
     // ---- delete and restore ----
 
     @Test
-    void deleteAndRestoreRedirectToTheDebrief() {
+    void deleteLeadsTheCommanderToTheListAndRestoreToTheDebrief() {
+        // the commander does not read the deleted debrief, so the delete leads to the list (finding 6)
         assertThat(controller.delete(debriefId, "f", authentication, request))
-                .isEqualTo("redirect:/debriefs/" + debriefId);
+                .isEqualTo("redirect:/debriefs");
         assertThat(controller.restore(debriefId, "f", authentication, request))
                 .isEqualTo("redirect:/debriefs/" + debriefId);
 
         verify(command).delete("f", debriefId, commander);
         verify(command).restore("f", debriefId, commander);
+    }
+
+    @Test
+    void deleteLeadsAManagerToTheDeletedDebrief() {
+        when(callers.from(authentication)).thenReturn(manager);
+
+        assertThat(controller.delete(debriefId, "f", authentication, request))
+                .isEqualTo("redirect:/debriefs/" + debriefId);
+
+        verify(command).delete("f", debriefId, manager);
     }
 }

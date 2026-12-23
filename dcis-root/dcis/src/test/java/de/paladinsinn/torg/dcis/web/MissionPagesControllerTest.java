@@ -464,6 +464,16 @@ class MissionPagesControllerTest {
     }
 
     @Test
+    void deleteLeadsACommanderToTheList() {
+        // a commander does not read the deleted mission, so the delete leads to the list (finding 6)
+        OperativeCaller caller = as("COMMANDER");
+
+        expectRedirect(controller.delete(ID, "a", auth, request), "/missions");
+
+        verify(command).delete("a", ID, caller);
+    }
+
+    @Test
     void assigningFactionsRedirectsToTheMission() {
         OperativeCaller caller = as("ORGA");
 

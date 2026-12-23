@@ -24,7 +24,7 @@ import java.util.Locale;
 /**
  * The file-based articles of the UI, for example the imprint: {@code GET /articles/<slug>} (ADR-054). The pages are
  * public. The article is shown in the language of the session if a variant {@code <slug>.<lang>.md} exists, and in
- * English otherwise. An unknown slug leads to the home page with the notification {@code not-found}.
+ * English otherwise. An unknown slug leads back to the last page with the notification {@code not-found}.
  */
 @Controller
 @RequiredArgsConstructor
@@ -46,7 +46,7 @@ public class ArticlePagesController {
      * @param request        the request.
      * @param response       the response.
      * @param model          the model.
-     * @return the article page; {@code null} for an unknown slug, whose response leads to the home page.
+     * @return the article page; {@code null} for an unknown slug, whose response leads back to the last page.
      */
     @GetMapping(ARTICLES + "/{slug:[a-z0-9]+(?:-[a-z0-9]+)*}")
     public String article(
