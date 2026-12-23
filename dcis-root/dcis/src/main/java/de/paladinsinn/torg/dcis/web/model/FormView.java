@@ -34,6 +34,7 @@ import java.util.List;
  * @param historyEntry the History entry input, prefilled with the default text of the change (ADR-053).
  * @param historyUrl   the history fragment of the History modal; {@code null} on the create form.
  * @param errors       the errors to show at the top of the form.
+ * @param nameError    the error to show at the name field; {@code null} if the name is valid.
  */
 public record FormView(
         Frame frame,
@@ -58,6 +59,7 @@ public record FormView(
         boolean privileged,
         String historyEntry,
         String historyUrl,
-        List<String> errors
+        List<String> errors,
+        String nameError
 ) {
 }

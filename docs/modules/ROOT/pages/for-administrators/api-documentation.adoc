@@ -71,6 +71,11 @@ without it. An unknown faction answers `404`. A call for one object by its ID ta
 A pseudonymized operative that is still retired is frozen ({adr-041}). Every change of it answers `409` with the
 problem `Operative pseudonymized`, except its reactivation. Reactivate it first.
 
+* A name that another operative of the same owner already has answers `422` with the violation code
+  `violation.name-taken` for the field `name`. The comparison is exact, like the unique constraint of the database: it
+  is case sensitive, and retired operatives count. Another owner may use the same name. An update that keeps the
+  name of the operative is no conflict.
+
 === Factions
 
 A faction is a data object with a UUID and a slug ({adr-043}). The resource `/api/faction/+{id}+` takes the UUID or

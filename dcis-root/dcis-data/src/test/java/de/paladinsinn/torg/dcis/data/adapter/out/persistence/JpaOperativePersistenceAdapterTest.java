@@ -15,13 +15,18 @@ import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.HistoryOwnerType;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeFilter;
+import de.paladinsinn.torg.dcis.application.port.in.InvalidOperativeException;
+import de.paladinsinn.torg.dcis.domain.model.Violation;
+import org.hibernate.exception.ConstraintViolationException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 
+import java.sql.SQLException;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -30,6 +35,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatNullPointerException;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -239,6 +245,44 @@ class JpaOperativePersistenceAdapterTest {
         assertThat(stored.getValue().getMoney()).isEqualTo(400);
         assertThat(stored.getValue().getDescription()).isEqualTo("Synthetic description");
         assertThat(stored.getValue().getNotes()).isEqualTo("Synthetic notes");
+    }
+
+    @Test
+    void asksTheRepositoryWhetherTheOwnerHasAnotherOperativeWithTheName() {
+        UUID self = UUID.randomUUID();
+        when(repository.existsByOwnerAndNameAndIdNot(OWNER, "Quin-Sebastian", self)).thenReturn(true);
+        when(repository.existsByOwnerAndName(OWNER, "Quin-Sebastian")).thenReturn(false);
+
+        assertThat(adapter.existsByOwnerAndName(OWNER, "Quin-Sebastian", self)).isTrue();
+        assertThat(adapter.existsByOwnerAndName(OWNER, "Quin-Sebastian", null)).isFalse();
+    }
+
+    @Test
+    void aViolationOfTheNameConstraintIsReportedAsTheRuleViolationOfTheName() {
+        UUID id = UUID.randomUUID();
+        when(repository.findById(id)).thenReturn(Optional.empty());
+        when(repository.saveAndFlush(any())).thenThrow(new DataIntegrityViolationException("duplicate key",
+                new ConstraintViolationException("duplicate key", new SQLException("duplicate"),
+                        "dcis_operative_owner_name_uk")));
+
+        assertThatThrownBy(() -> adapter.save(domain(id)))
+                .isInstanceOfSatisfying(InvalidOperativeException.class, exception ->
+                        assertThat(exception.violationCodes())
+                                .containsExactly(Violation.of("name", Violation.NAME_TAKEN)));
+        verify(history, never()).append(any());
+    }
+
+    @Test
+    void otherIntegrityViolationsAreNotTranslated() {
+        UUID id = UUID.randomUUID();
+        when(repository.findById(id)).thenReturn(Optional.empty());
+        DataIntegrityViolationException other = new DataIntegrityViolationException("other",
+                new ConstraintViolationException("other", new SQLException("other"), "dcis_operative_faction_fk"));
+        DataIntegrityViolationException unknown = new DataIntegrityViolationException("unknown");
+        when(repository.saveAndFlush(any())).thenThrow(other).thenThrow(unknown);
+
+        assertThatThrownBy(() -> adapter.save(domain(id))).isSameAs(other);
+        assertThatThrownBy(() -> adapter.save(domain(id))).isSameAs(unknown);
     }
 
     @Test

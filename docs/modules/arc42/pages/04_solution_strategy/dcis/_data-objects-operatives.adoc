@@ -15,7 +15,9 @@ include::partial$wireframes/dcis/operative-edit.adoc[]
 | Name | {mand}
 | String
 | Name of the operative.
-It is unique among the operatives of its owner.
+It is unique among the operatives of its owner, retired ones included. The comparison is exact (case sensitive, no
+trimming), like the unique constraint of the database. The use case checks the name before it saves, and the
+persistence adapter translates a violation of the constraint into the same rule violation `violation.name-taken`.
 
 | Owner |
 | UserProfile

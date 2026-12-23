@@ -48,6 +48,8 @@ class ViolationTest {
         assertThat(Violation.of("maxOperatives", Violation.RANGE, 1, 99).message())
                 .isEqualTo("maxOperatives: The value must be between 1 and 99.");
         assertThat(Violation.of("operative", Violation.BRIEFING_FULL).message()).contains("no open place");
+        assertThat(Violation.of("name", Violation.NAME_TAKEN).message())
+                .contains("Another operative of the same owner");
     }
 
     @Test

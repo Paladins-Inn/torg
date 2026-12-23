@@ -310,6 +310,34 @@ class OperativesApiContractIT extends BearerTokenApiTestSupport {
     }
 
     @Test
+    void aNameOfTheSameOwnerAnswers422ForCreateAndUpdateButNotForOtherOwnersOrTheOperativeItself() throws Exception {
+        String name = uniqueName();
+        String id = create(alice, name);
+
+        MockHttpServletResponse duplicate = call(bearer(post(BASE), alice, "player").contentType(MEDIA_TYPE)
+                .header("Accept-Language", "de").content(body(name)), 422);
+        assertThat(duplicate.getContentType()).startsWith(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
+        assertThat((String) JsonPath.read(duplicate.getContentAsString(), "$.violations[0].field")).isEqualTo("name");
+        assertThat((String) JsonPath.read(duplicate.getContentAsString(), "$.violations[0].code"))
+                .isEqualTo("violation.name-taken");
+        assertThat((String) JsonPath.read(duplicate.getContentAsString(), "$.violations[0].message"))
+                .isEqualTo("Name: Ein anderer Operativer desselben Spielers hat bereits diesen Namen.");
+
+        // The comparison is the one of the constraint: case sensitive.
+        call(bearer(post(BASE), alice, "player").contentType(MEDIA_TYPE).content(body(name.toLowerCase())), 201);
+        // Another owner may use the name.
+        String bobs = create(bob, name);
+
+        call(bearer(put(BASE + "/" + bobs), bob, "player").contentType(MEDIA_TYPE).content(body(name)), 200);
+        String second = create(alice, uniqueName());
+        MockHttpServletResponse rename = call(bearer(put(BASE + "/" + second), alice, "player")
+                .contentType(MEDIA_TYPE).content(body(name)), 422);
+        assertThat((List<String>) JsonPath.read(rename.getContentAsString(), "$.violations[*].code"))
+                .containsExactly("violation.name-taken");
+        assertThat(id).isNotEqualTo(second);
+    }
+
+    @Test
     void malformedInputIsABadRequest() throws Exception {
         call(get(BASE + "/not-a-uuid"), 400);
         call(get(BASE).queryParam("clearance", "supreme"), 400);

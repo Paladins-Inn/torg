@@ -205,6 +205,20 @@ public class DcisViewMapper {
      */
     public FormView form(final Frame frame, final Operative operative, final OperativeFormInput input,
                          final OperativeCaller caller, final List<String> errors) {
+        return form(frame, operative, input, caller, errors, null);
+    }
+
+    /**
+     * @param frame     the layout data.
+     * @param operative the operative to edit; {@code null} when registering a new one.
+     * @param input     the submitted values to show again; {@code null} to show the stored ones.
+     * @param caller    the user.
+     * @param errors    the localized errors.
+     * @param nameError the localized error of the name field, also part of the errors; {@code null} for none.
+     * @return the create or edit form.
+     */
+    public FormView form(final Frame frame, final Operative operative, final OperativeFormInput input,
+                         final OperativeCaller caller, final List<String> errors, final String nameError) {
         boolean create = operative == null;
         OperativeFormInput values = input != null ? input : (create ? defaults() : stored(operative));
         // The History entry input starts with the default text of the change (ADR-053).
@@ -226,7 +240,7 @@ public class DcisViewMapper {
                 values.name(), cosms, values.occupation(), values.portraitUrl(),
                 create ? null : PortraitUrls.resolve(operative.getPortraitUrl(), frame.ctx()),
                 values.description(), values.xp(), values.notes(), caller.isPrivileged(), historyEntry,
-                create ? null : frame.operativeUrl(operative.getId()) + "/history", errors);
+                create ? null : frame.operativeUrl(operative.getId()) + "/history", errors, nameError);
     }
 
     /**

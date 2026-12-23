@@ -55,7 +55,12 @@
                 @endif
                 <div class="mb-3">
                     <label class="form-label" for="f-name">${t.text("operative.name")}</label>
-                    <input class="form-control" id="f-name" name="name" type="text" value="${view.name()}" required>
+                    <input class="form-control${view.nameError() != null ? " is-invalid" : ""}" id="f-name" name="name" type="text" value="${view.name()}" required
+                           aria-invalid="${view.nameError() != null ? "true" : null}"
+                           aria-describedby="${view.nameError() != null ? "f-name-error" : null}">
+                    @if(view.nameError() != null)
+                        <div class="invalid-feedback" id="f-name-error">${view.nameError()}</div>
+                    @endif
                 </div>
                 <div class="mb-3">
                     <label class="form-label" for="f-cosm">${t.text("operative.cosm")}</label>

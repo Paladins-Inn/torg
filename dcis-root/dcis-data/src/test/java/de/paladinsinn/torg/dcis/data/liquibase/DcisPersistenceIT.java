@@ -8,6 +8,7 @@ package de.paladinsinn.torg.dcis.data.liquibase;
 import de.paladinsinn.torg.core.domain.rules.ClearanceLevel;
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
+import de.paladinsinn.torg.dcis.application.port.in.InvalidOperativeException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeFilter;
 import de.paladinsinn.torg.dcis.data.DcisPersistenceTestSupport;
 import de.paladinsinn.torg.dcis.application.port.out.HistoryPseudonymization;
@@ -306,7 +307,11 @@ class DcisPersistenceIT extends DcisPersistenceTestSupport {
         adapter.save(Operative.newFor(PLAYER_A, CLOCK).toBuilder().name("Quin").build());
         Operative duplicate = Operative.newFor(PLAYER_A, CLOCK).toBuilder().name("Quin").build();
 
-        assertThatThrownBy(() -> adapter.save(duplicate)).isInstanceOf(DataIntegrityViolationException.class);
+        // the adapter translates the violation of the constraint into the rule violation of the name
+        assertThatThrownBy(() -> adapter.save(duplicate)).isInstanceOf(InvalidOperativeException.class);
+        assertThat(adapter.existsByOwnerAndName(PLAYER_A, "Quin", null)).isTrue();
+        assertThat(adapter.existsByOwnerAndName(PLAYER_A, "quin", null)).isFalse();
+        assertThat(adapter.existsByOwnerAndName(PLAYER_A, "Quin", duplicate.getId())).isTrue();
         // the same name of another owner, and of the organisation, is no conflict
         assertThat(adapter.save(Operative.newFor(PLAYER_B, CLOCK).toBuilder().name("Quin").build())).isNotNull();
         assertThat(adapter.save(Operative.newFor((UUID) null, CLOCK).toBuilder().name("Quin").build())).isNotNull();

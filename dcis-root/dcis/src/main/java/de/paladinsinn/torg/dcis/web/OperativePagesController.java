@@ -324,6 +324,7 @@ public class OperativePagesController {
             final HttpServletResponse response,
             final Model model) {
         List<String> errors = new ArrayList<>();
+        List<String> nameErrors = new ArrayList<>();
         Operative.OperativeBuilder builder = base.toBuilder()
                 .name(blankToNull(input.name()))
                 .occupation(blankToNull(input.occupation()))
@@ -346,14 +347,20 @@ public class OperativePagesController {
                 Operative saved = command.save(faction, builder.build(), input.historyEntry(), caller);
                 return redirect(request, LIST + "/" + saved.getId());
             } catch (InvalidOperativeException invalid) {
-                invalid.violationCodes().forEach(violation -> errors.add(ViolationMessages.message(violation, t)));
+                invalid.violationCodes().forEach(violation -> {
+                    String message = ViolationMessages.message(violation, t);
+                    errors.add(message);
+                    if ("name".equals(violation.field())) {
+                        nameErrors.add(message);
+                    }
+                });
             }
         }
 
         imageFields.discard(portrait, caller);
         response.setStatus(HttpStatus.UNPROCESSABLE_CONTENT.value());
         model.addAttribute("view", views.form(views.frame(request, caller, faction), create ? null : base, input,
-                caller, errors));
+                caller, errors, nameErrors.isEmpty() ? null : String.join(" ", nameErrors)));
         return VIEW_FORM;
     }
 

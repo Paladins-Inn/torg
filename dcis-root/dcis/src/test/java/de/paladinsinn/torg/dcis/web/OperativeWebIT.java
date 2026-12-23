@@ -434,6 +434,60 @@ class OperativeWebIT {
     }
 
     @Test
+    void aNameOfTheSameOwnerIsShownAsErrorAtTheNameFieldOfTheCreateForm() throws Exception {
+        String name = uniqueName();
+        persist(alice, name);
+
+        mvc.perform(post(OPERATIVE + "new").with(login(alice, "PLAYER")).with(csrf()).param("faction", HOME)
+                        .param("name", name).param("cosm", "tharkold").param("occupation", "Pilot"))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(content().string(containsString("class=\"form-control is-invalid\" id=\"f-name\"")))
+                .andExpect(content().string(containsString("aria-invalid=\"true\"")))
+                .andExpect(content().string(containsString("aria-describedby=\"f-name-error\"")))
+                .andExpect(content().string(containsString(
+                        "<div class=\"invalid-feedback\" id=\"f-name-error\">Name: another operative of the same player"
+                                + " already has this name.</div>")))
+                .andExpect(content().string(containsString("value=\"" + name + "\"")))
+                .andExpect(content().string(containsString("value=\"Pilot\"")));
+        mvc.perform(post(OPERATIVE + "new").with(login(alice, "PLAYER")).with(csrf()).param("faction", HOME)
+                        .param("lang", "de").param("name", name))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(content().string(containsString("Ein anderer Operativer desselben Spielers")));
+        mvc.perform(get(OPERATIVE + "new").with(login(alice, "PLAYER")))
+                .andExpect(content().string(not(containsString("aria-invalid"))))
+                .andExpect(content().string(not(containsString("f-name-error"))));
+    }
+
+    @Test
+    void aNameOfAnotherOwnerIsAllowedAndAnUnchangedNameIsNoConflict() throws Exception {
+        String name = uniqueName();
+        persist(alice, name);
+
+        MockHttpServletResponse other = mvc.perform(post(OPERATIVE + "new").with(login(bob, "PLAYER")).with(csrf())
+                        .param("faction", HOME).param("name", name).param("cosm", "tharkold"))
+                .andExpect(status().isSeeOther()).andReturn().getResponse();
+        mvc.perform(post(other.getRedirectedUrl() + "/edit").with(login(bob, "PLAYER")).with(csrf())
+                        .param("name", name).param("occupation", "Pilot"))
+                .andExpect(status().isSeeOther());
+    }
+
+    @Test
+    void aNameOfTheSameOwnerIsShownAsErrorAtTheNameFieldOfTheEditForm() throws Exception {
+        String name = uniqueName();
+        persist(alice, name);
+        Operative second = persist(alice, uniqueName());
+
+        mvc.perform(post(OPERATIVE + second.getId() + "/edit").with(login(alice, "PLAYER")).with(csrf())
+                        .param("name", name).param("occupation", "Pilot"))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(content().string(containsString("aria-describedby=\"f-name-error\"")))
+                .andExpect(content().string(containsString("already has this name.</div>")))
+                .andExpect(content().string(containsString("value=\"" + name + "\"")));
+        assertThat(query.findById("delphi-council", second.getId()).orElseThrow().getName())
+                .isEqualTo(second.getName());
+    }
+
+    @Test
     void portraitsCanBeUploadedAndAreRemovedWhenReplaced() throws Exception {
         MockMultipartFile file = new MockMultipartFile("portraitFile", "portrait.png", "image/png", PNG);
 

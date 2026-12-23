@@ -112,6 +112,13 @@ class DcisViewMapperOwnerTest {
     }
 
     @Test
+    void theFormCarriesTheErrorOfTheNameField() {
+        assertThat(mapper.form(frame, null, null, OWNER_CALLER, List.of("e"), "Name: taken").nameError())
+                .isEqualTo("Name: taken");
+        assertThat(mapper.form(frame, null, null, OWNER_CALLER, List.of()).nameError()).isNull();
+    }
+
+    @Test
     void theHistoryShowsTheNameOfTheCreatorProfileOrADash() {
         HistoryEntry named = HistoryEntry.builder().ownerType(HistoryOwnerType.OPERATIVE).ownerId(OWNER)
                 .creator(OWNER).creatorName("Test Player A").data("named").created(NOW).build();

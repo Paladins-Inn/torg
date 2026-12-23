@@ -79,3 +79,17 @@ Feature: Editing the detail data of an operative
     When the user saves the operative with a request that names faction bravo
     Then the user is led to the home page with the notice that the page does not exist
     And the operative's faction and briefing registrations remain unchanged
+
+  Scenario: Editing an operative fails because the owner already has another operative with this name
+    Given A user is logged in
+    And the user is the handler of the operative, an orga, or an admin
+    And the owner of the operative has another operative with the new name
+    When The user attempts to save the detail data of the operative
+    Then The form is shown again with the entered values and an error at the name field
+    And the operative is not changed
+
+  Scenario: Saving an operative with its unchanged name is no conflict
+    Given A user is logged in
+    And the user is the handler of the operative, an orga, or an admin
+    When The user saves the detail data of an operative and keeps its name
+    Then The detail data of the operative is updated successfully

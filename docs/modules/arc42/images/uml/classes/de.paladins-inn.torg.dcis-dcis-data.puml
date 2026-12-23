@@ -318,15 +318,18 @@ class JpaNoteToOperativesPersistenceAdapter {
 
 
 class JpaOperativePersistenceAdapter {
+	{field} {static} -NAME_CONSTRAINT : String
 	{field} -history : HistoryPersistencePort
 	{field} {static} -log : Logger
 	{method} +deleteById ( id : UUID ) : void
+	{method} +existsByOwnerAndName ( owner : UUID , name : String , self : UUID ) : boolean
 	{method} +findAll ( request : PageRequest ) : Page
 	{method} +findById ( id : UUID ) : Optional
 	{method} +findByIds ( ids : Collection ) : List
 	{method} +findByOwner ( owner : UUID ) : List
 	{method} +findByOwner ( owner : UUID , request : PageRequest ) : Page
 	{method} +findByOwner ( faction : String , owner : UUID , request : PageRequest ) : Page
+	{method}  {static} -isNameConflict ( conflict : DataIntegrityViolationException ) : boolean
 	{method} +pseudonymize ( operative : Operative , entry : HistoryEntry , pseudonymization : HistoryPseudonymization ) : Operative
 	{method} +save ( operative : Operative ) : Operative
 	{method} +save ( operative : Operative , entry : HistoryEntry ) : Operative
@@ -481,6 +484,8 @@ class OperativeEntityMapperImpl {
 
 interface OperativeRepository {
 	{method}  {abstract} +countByFactionSlugAndDeletedIsNull ( factionSlug : String ) : long
+	{method}  {abstract} +existsByOwnerAndName ( owner : UUID , name : String ) : boolean
+	{method}  {abstract} +existsByOwnerAndNameAndIdNot ( owner : UUID , name : String , id : UUID ) : boolean
 	{method}  {abstract} +existsByPortraitUrlIgnoreCase ( url : String ) : boolean
 	{method}  {abstract} +findByFactionSlugAndOwnerAndDeletedIsNull ( factionSlug : String , owner : UUID , pageable : Pageable ) : Page
 	{method}  {abstract} +findByOwner ( owner : UUID ) : List

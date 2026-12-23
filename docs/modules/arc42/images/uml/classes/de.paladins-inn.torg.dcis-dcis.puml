@@ -712,6 +712,7 @@ class DcisViewMapper {
 	{method} +detail ( frame : Frame , operative : Operative , caller : OperativeCaller ) : DetailView
 	{method} +error ( frame : Frame , title : String , text : String ) : ErrorView
 	{method} +form ( frame : Frame , operative : Operative , input : OperativeFormInput , caller : OperativeCaller , errors : List ) : FormView
+	{method} +form ( frame : Frame , operative : Operative , input : OperativeFormInput , caller : OperativeCaller , errors : List , nameError : String ) : FormView
 	{method} +frame ( request : HttpServletRequest , caller : OperativeCaller , faction : String ) : Frame
 	{method} +handlerOperatives ( frame : Frame , url : String , page : Page ) : OperativeTilesView
 	{method} +history ( request : HttpServletRequest , operative : Operative , caller : OperativeCaller , filter : HistoryType , includeDeleted : boolean , entries : Page , addTypes : Set , data : String , errors : List ) : HistoryView
@@ -1351,6 +1352,7 @@ class FormView {
 	{field} -id : String
 	{field} -modified : String
 	{field} -name : String
+	{field} -nameError : String
 	{field} -notes : String
 	{field} -occupation : String
 	{field} -owner : String
@@ -1376,6 +1378,7 @@ class FormView {
 	{method} +id () : String
 	{method} +modified () : String
 	{method} +name () : String
+	{method} +nameError () : String
 	{method} +notes () : String
 	{method} +occupation () : String
 	{method} +owner () : String

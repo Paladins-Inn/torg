@@ -64,7 +64,9 @@ in the title bar of the list of operatives. A new operative belongs to the facti
 it keeps this faction.
 Your first login creates your user profile (xref:for-gamers/dcis-user-profiles.adoc[]).
 The operatives that you create belong to your user profile. Each of your operatives needs a name of its own: you
-cannot have two operatives with the same name.
+cannot have two operatives with the same name. Retired operatives keep their name, and the DCIS tells upper and lower
+case apart. If you save a name that you already use, the form shows an error at the name field and keeps your entries.
+Other players may use the same name.
 
 == What you may edit
 

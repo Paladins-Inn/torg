@@ -44,3 +44,10 @@ Feature: create an operative
     When The user attempts to create the operative
     And The create operation fails due to a system error
     Then An error message is returned to the user
+
+  Scenario: Creating an operative fails because the user already has an operative with this name
+    Given A user is logged in
+    And the user has another operative with the same name
+    When The user attempts to create the operative
+    Then The form is shown again with the entered values and an error at the name field
+    And no operative is created

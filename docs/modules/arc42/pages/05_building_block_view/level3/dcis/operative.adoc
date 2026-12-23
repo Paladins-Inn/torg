@@ -19,11 +19,12 @@ The following blocks implement the operative.
 | Driving ports `OperativeQuery` and `OperativeCommand`, the rule class `OperativeVisibility`, `ActivityQuery` for the common list of the briefings and reports of an operative, and the driven port `OperativePersistencePort`.
 
 | Service
-| `OperativeService` checks the ownership. It retires, reactivates, and pseudonymizes operatives and writes their
+| `OperativeService` checks the ownership and the uniqueness of the name among the operatives of the owner (rule violation `violation.name-taken`, shown at the name field of the form and answered with `422` by the API). It retires, reactivates, and pseudonymizes operatives and writes their
 history entries ({adr-053}). `ActivityService` builds the common list that the personnel file shows: the tab on the operative page with the briefings and reports of the operative, sorted by date. The system reads briefings and reports of an operative by query through its registrations.
 
 | Adapter
 | `JpaOperativePersistenceAdapter` with the MapStruct mapper `OperativeEntityMapper`.
+The adapter also translates a violation of the unique constraint `dcis_operative_owner_name_uk` into the rule violation `violation.name-taken`.
 
 | Tables
 | `dcis_operative`, `dcis_briefing_participant`, and `dcis_report_participant`.
@@ -82,6 +83,13 @@ include::attachment$bdd/dcis/operative-create.feature[lines=35..40,indent=0]
 [source,gherkin]
 ----
 include::attachment$bdd/dcis/operative-create.feature[lines=43..46,indent=0]
+----
+
+==== Creating an operative fails because the user already has an operative with this name
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-create.feature[lines=48..53,indent=0]
 ----
 
 === Retiring and deleting an operative
@@ -240,6 +248,20 @@ include::attachment$bdd/dcis/operative-edit.feature[lines=62..72,indent=0]
 [source,gherkin]
 ----
 include::attachment$bdd/dcis/operative-edit.feature[lines=75..81,indent=0]
+----
+
+==== Editing an operative fails because the owner already has another operative with this name
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-edit.feature[lines=83..89,indent=0]
+----
+
+==== Saving an operative with its unchanged name is no conflict
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-edit.feature[lines=91..95,indent=0]
 ----
 
 === List the operatives of a faction

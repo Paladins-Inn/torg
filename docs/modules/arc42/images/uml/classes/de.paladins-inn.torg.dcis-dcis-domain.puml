@@ -871,6 +871,7 @@ class Violation {
 	{field} {static} +LENGTH : String
 	{field} {static} +MISSION_ENDED : String
 	{field} {static} +MISSION_WITHOUT_FACTION : String
+	{field} {static} +NAME_TAKEN : String
 	{field} {static} +NOTE_NOT_ACTIVE : String
 	{field} {static} +NOT_A_PARTICIPANT : String
 	{field} {static} +PATTERN : String

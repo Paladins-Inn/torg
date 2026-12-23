@@ -60,8 +60,21 @@ public interface OperativePersistencePort {
     Page<Operative> findAll(PageRequest request);
 
     /**
+     * Tells whether the owner has an operative with exactly this name. The comparison is the one of the unique
+     * constraint of the database: case sensitive and without trimming. Retired operatives count.
+     *
+     * @param owner the id of the user profile that owns the operatives.
+     * @param name  the name.
+     * @param self  the id of the operative that is checked and does not conflict with itself; may be {@code null}.
+     * @return {@code true} if another operative of the owner has this name.
+     */
+    boolean existsByOwnerAndName(UUID owner, String name, UUID self);
+
+    /**
      * @param operative the operative to create or update.
      * @return the persisted operative.
+     * @throws de.paladinsinn.torg.dcis.application.port.in.InvalidOperativeException if the owner has another
+     *         operative with this name (race with a concurrent change; the use case checks before).
      */
     Operative save(Operative operative);
 

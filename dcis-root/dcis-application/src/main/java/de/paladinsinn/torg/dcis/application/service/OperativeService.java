@@ -214,6 +214,10 @@ public class OperativeService implements OperativeQuery, OperativeCommand {
         if (tenantScoped && toSave.getCosm() != null && !catalog.isKnownCosm(toSave.getCosm())) {
             violations.add(Violation.of("cosm", Violation.UNKNOWN_COSM, toSave.getCosm()));
         }
+        if (violations.stream().noneMatch(violation -> "name".equals(violation.field()))
+                && nameTaken(toSave, stored)) {
+            violations.add(Violation.of("name", Violation.NAME_TAKEN));
+        }
         violations.addAll(history.violationsOf("historyEntry", historyEntry));
         if (!violations.isEmpty()) {
             log.info("Operative not saved: data is invalid. operative={}, errors={}", operative.getId(), violations);
@@ -229,6 +233,18 @@ public class OperativeService implements OperativeQuery, OperativeCommand {
                 toSave.getPortraitUrl(), original.getOwner()));
         log.info("Operative saved. operative={}, caller={}", result.getId(), caller.logId());
         return result;
+    }
+
+    /**
+     * The name is unique among the operatives of the owner, retired ones included (unique constraint of the database).
+     * An unchanged name of a stored operative is no conflict with itself.
+     */
+    private boolean nameTaken(final Operative toSave, final Optional<Operative> stored) {
+        // The owner of a stored operative never changes by saving it, so the name decides.
+        if (toSave.getOwner() == null || stored.map(Operative::getName).filter(toSave.getName()::equals).isPresent()) {
+            return false;
+        }
+        return persistence.existsByOwnerAndName(toSave.getOwner(), toSave.getName(), toSave.getId());
     }
 
     /** Privileged callers change everything except faction and owner (and the lifecycle timestamps). */

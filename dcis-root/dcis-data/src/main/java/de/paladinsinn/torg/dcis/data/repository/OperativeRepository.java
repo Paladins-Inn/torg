@@ -32,6 +32,21 @@ public interface OperativeRepository extends JpaRepository<Operative, UUID>, Jpa
     Page<Operative> findByOwner(UUID owner, Pageable pageable);
 
     /**
+     * @param owner the id of the user profile that owns the operatives.
+     * @param name  the name, compared exactly like the unique constraint does.
+     * @return {@code true} if the owner has an operative with this name.
+     */
+    boolean existsByOwnerAndName(UUID owner, String name);
+
+    /**
+     * @param owner the id of the user profile that owns the operatives.
+     * @param name  the name, compared exactly like the unique constraint does.
+     * @param id    the id of the operative that does not count.
+     * @return {@code true} if the owner has another operative with this name.
+     */
+    boolean existsByOwnerAndNameAndIdNot(UUID owner, String name, UUID id);
+
+    /**
      * @param factionSlug the slug of the faction.
      * @param owner       the id of the user profile that owns the operatives.
      * @param pageable    the requested page, with the order.

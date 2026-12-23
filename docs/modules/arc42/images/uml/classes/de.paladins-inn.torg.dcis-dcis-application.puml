@@ -888,6 +888,7 @@ class OperativeNotFoundException {
 
 interface OperativePersistencePort {
 	{method}  {abstract} +deleteById ( id : UUID ) : void
+	{method}  {abstract} +existsByOwnerAndName ( owner : UUID , name : String , self : UUID ) : boolean
 	{method}  {abstract} +findAll ( request : PageRequest ) : Page
 	{method}  {abstract} +findById ( id : UUID ) : Optional
 	{method}  {abstract} +findByIds ( ids : Collection ) : List
@@ -968,6 +969,7 @@ class OperativeService {
 	{method} +findByOwner ( owner : UUID ) : List
 	{method} +findByOwner ( owner : UUID , request : PageRequest ) : Page
 	{method} +findByOwner ( faction : String , owner : UUID , request : PageRequest ) : Page
+	{method} -nameTaken ( toSave : Operative , stored : Optional ) : boolean
 	{method} +newOperative ( owner : UUID ) : Operative
 	{method} +newOperative ( faction : String , owner : UUID ) : Operative
 	{method}  {static} -playerUpdate ( operative : Operative , stored : Operative ) : Operative

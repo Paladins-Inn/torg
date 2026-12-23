@@ -693,6 +693,85 @@ class OperativeServiceTest {
         verifyNoInteractions(portraits);
     }
 
+    // ---- the name is unique among the operatives of its owner ----
+
+    @Test
+    void aNewOperativeWithANameOfTheSameOwnerIsRejected() {
+        Operative fresh = service.newOperative(PLAYER_ID).toBuilder().name("Quin-Sebastian").build();
+        when(persistence.existsByOwnerAndName(eq(PLAYER_ID), eq("Quin-Sebastian"), any())).thenReturn(true);
+
+        assertThatThrownBy(() -> service.save(fresh, PLAYER))
+                .isInstanceOfSatisfying(InvalidOperativeException.class, exception ->
+                        assertThat(exception.violationCodes())
+                                .containsExactly(Violation.of("name", Violation.NAME_TAKEN)));
+        verify(persistence, never()).save(any(), any());
+    }
+
+    @Test
+    void aNewOperativeWithTheNameOfAnotherOwnerIsSaved() {
+        Operative fresh = service.newOperative(SOMEONE_ID).toBuilder().name("Quin-Sebastian").build();
+        when(persistence.save(any(), any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        assertThat(service.save(fresh, ORGA).getName()).isEqualTo("Quin-Sebastian");
+        verify(persistence).existsByOwnerAndName(eq(SOMEONE_ID), eq("Quin-Sebastian"), any());
+    }
+
+    @Test
+    void renamingToAnotherNameOfTheSameOwnerIsRejectedForPlayersAndPrivilegedCallers() {
+        Operative original = existing();
+        Operative renamed = original.toBuilder().name("Taken-Name").build();
+        when(persistence.findById(original.getId())).thenReturn(Optional.of(original));
+        when(persistence.existsByOwnerAndName(PLAYER_ID, "Taken-Name", original.getId())).thenReturn(true);
+
+        for (OperativeCaller caller : List.of(PLAYER, ORGA)) {
+            assertThatThrownBy(() -> service.save(renamed, caller))
+                    .isInstanceOfSatisfying(InvalidOperativeException.class, exception ->
+                            assertThat(exception.violationCodes())
+                                    .containsExactly(Violation.of("name", Violation.NAME_TAKEN)));
+        }
+        verify(persistence, never()).save(any(), any());
+    }
+
+    @Test
+    void renamingToAFreeNameIsSaved() {
+        Operative original = existing();
+        when(persistence.findById(original.getId())).thenReturn(Optional.of(original));
+        when(persistence.save(any(), any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        assertThat(service.save(original.toBuilder().name("Free-Name").build(), PLAYER).getName())
+                .isEqualTo("Free-Name");
+        verify(persistence).existsByOwnerAndName(PLAYER_ID, "Free-Name", original.getId());
+    }
+
+    @Test
+    void anUnchangedNameIsNoConflictWithTheOperativeItself() {
+        Operative original = existing();
+        when(persistence.findById(original.getId())).thenReturn(Optional.of(original));
+        when(persistence.save(any(), any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        service.save(original.toBuilder().description("Changed").build(), PLAYER);
+
+        verify(persistence, never()).existsByOwnerAndName(any(), any(), any());
+    }
+
+    @Test
+    void anOperativeWithoutOwnerHasNoNameConflict() {
+        Operative ownerless = existing().toBuilder().owner(null).build();
+        when(persistence.save(any(), any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        service.save(ownerless, ORGA);
+
+        verify(persistence, never()).existsByOwnerAndName(any(), any(), any());
+    }
+
+    @Test
+    void anInvalidNameIsNotLookedUp() {
+        Operative invalid = existing().toBuilder().name("1 invalid").build();
+
+        assertThatThrownBy(() -> service.save(invalid, ORGA)).isInstanceOf(InvalidOperativeException.class);
+        verify(persistence, never()).existsByOwnerAndName(any(), any(), any());
+    }
+
     private static Operative existing() {
         return Operative.builder()
                 .id(UUID.randomUUID())

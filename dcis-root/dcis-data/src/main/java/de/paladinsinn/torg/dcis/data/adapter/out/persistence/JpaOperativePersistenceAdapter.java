@@ -7,6 +7,7 @@ package de.paladinsinn.torg.dcis.data.adapter.out.persistence;
 
 import de.paladinsinn.torg.dcis.application.port.Page;
 import de.paladinsinn.torg.dcis.application.port.PageRequest;
+import de.paladinsinn.torg.dcis.application.port.in.InvalidOperativeException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeFilter;
 import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
 import de.paladinsinn.torg.dcis.application.port.out.HistoryPseudonymization;
@@ -16,9 +17,12 @@ import de.paladinsinn.torg.dcis.data.repository.OperativeRepository;
 import de.paladinsinn.torg.dcis.data.repository.OperativeSpecifications;
 import de.paladinsinn.torg.dcis.domain.model.HistoryEntry;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
+import de.paladinsinn.torg.dcis.domain.model.Violation;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.hibernate.exception.ConstraintViolationException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.transaction.annotation.Transactional;
@@ -37,6 +41,9 @@ import java.util.UUID;
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class JpaOperativePersistenceAdapter implements OperativePersistencePort {
+    /** The unique constraint of owner and name (2026-12-21-013-contract). */
+    private static final String NAME_CONSTRAINT = "dcis_operative_owner_name_uk";
+
     @NonNull
     private final OperativeRepository repository;
     @NonNull
@@ -47,6 +54,22 @@ public class JpaOperativePersistenceAdapter implements OperativePersistencePort 
     @Override
     public Optional<Operative> findById(final UUID id) {
         return repository.findById(id).map(mapper::toDomain);
+    }
+
+    @Override
+    public boolean existsByOwnerAndName(final UUID owner, final String name, final UUID self) {
+        return self == null ? repository.existsByOwnerAndName(owner, name)
+                : repository.existsByOwnerAndNameAndIdNot(owner, name, self);
+    }
+
+    private static boolean isNameConflict(final DataIntegrityViolationException conflict) {
+        for (Throwable cause = conflict; cause != null; cause = cause.getCause()) {
+            if (cause instanceof ConstraintViolationException violated
+                    && NAME_CONSTRAINT.equalsIgnoreCase(violated.getConstraintName())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @Override
@@ -99,7 +122,16 @@ public class JpaOperativePersistenceAdapter implements OperativePersistencePort 
             log.debug("Creating operative. id={}", entity.getId());
         }
 
-        return mapper.toDomain(repository.saveAndFlush(entity));
+        try {
+            return mapper.toDomain(repository.saveAndFlush(entity));
+        } catch (DataIntegrityViolationException conflict) {
+            if (!isNameConflict(conflict)) {
+                throw conflict;
+            }
+            // Safety net for a race: the use case checked the name before, but another change was faster.
+            log.info("Operative not saved: name taken. id={}", entity.getId());
+            throw InvalidOperativeException.of(List.of(Violation.of("name", Violation.NAME_TAKEN)));
+        }
     }
 
     @Override

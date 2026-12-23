@@ -19,7 +19,7 @@ import java.util.List;
  * {@code violation.unknown-note}, {@code violation.faction-not-in-note}, {@code violation.image-url},
  * {@code violation.image-foreign},
  * {@code violation.mission-ended}, {@code violation.note-not-active}, {@code violation.range} (args min, max),
- * {@code violation.briefing-full}.</p>
+ * {@code violation.briefing-full}, {@code violation.name-taken}.</p>
  *
  * @param field the name of the field violating the rule.
  * @param code  the stable violation code.
@@ -81,6 +81,11 @@ public record Violation(String field, String code, List<Object> args) {
     public static final String RANGE = "violation.range";
     /** The briefing has no open place for another registration or confirmation. */
     public static final String BRIEFING_FULL = "violation.briefing-full";
+    /**
+     * The owner has another operative, retired ones included, with exactly this name. The comparison is the one of
+     * the unique constraint of the database: case sensitive and without trimming.
+     */
+    public static final String NAME_TAKEN = "violation.name-taken";
 
     /**
      * Normalizes the arguments.
@@ -135,6 +140,7 @@ public record Violation(String field, String code, List<Object> args) {
             case NOTE_NOT_ACTIVE -> field + ": The note to operatives is not active on the day of the report.";
             case RANGE -> field + ": The value must be between " + args.get(0) + " and " + args.get(1) + ".";
             case BRIEFING_FULL -> field + ": The briefing has no open place.";
+            case NAME_TAKEN -> field + ": Another operative of the same owner has this name.";
             default -> field + ": " + code;
         };
     }
