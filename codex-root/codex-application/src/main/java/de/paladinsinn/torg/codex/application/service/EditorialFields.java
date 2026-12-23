@@ -69,7 +69,7 @@ public final class EditorialFields {
     static final String LISTS = "lists";
     static final String GROUP = "group";
     private static final UUID NEW_RECORD = new UUID(0L, 0L);
-    private static final Pattern IDENTIFIER = Pattern.compile("[a-z0-9]+(-[a-z0-9]+)*");
+    private static final Pattern IDENTIFIER = Pattern.compile("[a-z0-9]++(?:-[a-z0-9]++)*+");
     private static final int MAX_IDENTIFIER_LENGTH = 128;
     private static final Map<CatalogArea, Category> CATEGORIES = categories();
 

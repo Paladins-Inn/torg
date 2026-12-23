@@ -24,7 +24,7 @@ public record InviteRequest(String tenant, String purpose, String callerId, Stri
         Objects.requireNonNull(tenant, "tenant");
         Objects.requireNonNull(purpose, "purpose");
         Objects.requireNonNull(callerId, "callerId");
-        targetUserId = targetUserId == null ? Optional.empty() : targetUserId;
+        targetUserId = Objects.requireNonNullElse(targetUserId, Optional.empty());
         targetUserId.ifPresent(id -> {
             if (!id.matches("\\d{1,20}")) {
                 throw new IllegalArgumentException("targetUserId must be a Discord id");

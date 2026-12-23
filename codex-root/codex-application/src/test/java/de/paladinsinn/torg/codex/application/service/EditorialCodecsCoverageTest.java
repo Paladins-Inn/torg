@@ -490,6 +490,28 @@ class EditorialCodecsCoverageTest {
         }
 
         @Test
+        void sortedRowsAcceptKeysWithoutNaturalOrder() {
+            Object first = new Object() {
+                @Override
+                public String toString() {
+                    return "Magic";
+                }
+            };
+            Object second = new Object() {
+                @Override
+                public String toString() {
+                    return "Social";
+                }
+            };
+            Map<Object, Integer> axioms = new LinkedHashMap<>();
+            axioms.put(second, 16);
+            axioms.put(first, 24);
+
+            assertThat(EditorialCodecs.rows(axiom, value, true).render(axioms))
+                    .isEqualTo(List.of(row("axiom", first, "value", 24), row("axiom", second, "value", 16)));
+        }
+
+        @Test
         void numericRowsRoundTrip() {
             Codec codec = EditorialCodecs.rows(axiom, value, true);
             Map<String, Integer> axioms = new TreeMap<>(Map.of("Magic", 24, "Social", 16));

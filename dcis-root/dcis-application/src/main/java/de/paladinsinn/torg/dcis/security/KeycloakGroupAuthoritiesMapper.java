@@ -11,6 +11,7 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.authority.mapping.GrantedAuthoritiesMapper;
 import org.springframework.security.oauth2.core.user.OAuth2UserAuthority;
+import org.springframework.util.StringUtils;
 
 import java.util.Collection;
 import java.util.LinkedHashSet;
@@ -104,7 +105,8 @@ public class KeycloakGroupAuthoritiesMapper implements GrantedAuthoritiesMapper 
     }
 
     private static String normalizedParent(final String parent) {
-        return parent == null ? "" : parent.trim().replaceAll("^/+|/+$", "");
+        return parent == null ? ""
+                : StringUtils.trimTrailingCharacter(StringUtils.trimLeadingCharacter(parent.trim(), '/'), '/');
     }
 
     @Override

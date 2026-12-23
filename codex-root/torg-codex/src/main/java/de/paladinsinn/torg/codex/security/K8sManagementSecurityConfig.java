@@ -35,6 +35,9 @@ public class K8sManagementSecurityConfig {
      */
     @Bean
     @Order(Ordered.HIGHEST_PRECEDENCE)
+    // java:S4502: the chain is stateless and permits requests only on the internal management port, which the public
+    // ingress does not expose. No browser session reaches it.
+    @SuppressWarnings("java:S4502")
     public SecurityFilterChain k8sManagementSecurityFilterChain(
             final HttpSecurity http, @Value("${management.server.port}") final int managementPort) {
         return http.securityMatcher("/actuator", "/actuator/**")

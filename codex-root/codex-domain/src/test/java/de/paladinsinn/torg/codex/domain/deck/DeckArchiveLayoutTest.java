@@ -22,7 +22,7 @@ class DeckArchiveLayoutTest {
 
     // Mirrors GatedResourceController.SLUG_PATTERN / RELATIVE_PATH_PATTERN exactly.
     private static final Pattern SLUG_PATTERN = Pattern.compile("^[a-z0-9-]+$");
-    private static final Pattern RELATIVE_PATH_PATTERN = Pattern.compile("^(/[a-z0-9][a-z0-9_-]*)+\\.webp$");
+    private static final Pattern RELATIVE_PATH_PATTERN = Pattern.compile("^(?:/[a-z0-9][a-z0-9_-]*+)++\\.webp$");
 
     @ParameterizedTest
     @ValueSource(strings = {"IE-AY01", "01-A", "01", "IE-AK01"})

@@ -171,7 +171,7 @@ class ApiModelTest {
     void headerTextRemovesControlCharactersAndLimitsTheLength() {
         assertThat(HeaderText.clean(null, 10)).isEmpty();
         assertThat(HeaderText.clean("  Hello\r\nBcc: x@example.org\t ", 100)).isEqualTo("Hello Bcc: x@example.org");
-        assertThat(HeaderText.clean("A‮b\u0000c", 100)).isEqualTo("A b c");
+        assertThat(HeaderText.clean("A\u202Eb\u0000c", 100)).isEqualTo("A b c");
         assertThat(HeaderText.clean("abcdefghij", 10)).isEqualTo("abcdefghij");
         assertThat(HeaderText.clean("abcdef ghijk", 8)).isEqualTo("abcdef…");
         assertThat(HeaderText.clean("😀😀😀", 2)).isEqualTo("😀…");

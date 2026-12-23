@@ -139,6 +139,9 @@ public class DcisSecurityConfig {
      */
     @Bean
     @Order(1)
+    // java:S4502: the REST API is a stateless resource server that accepts only bearer JWTs in the Authorization
+    // header, which a browser never sends on its own. A forged cross-site request therefore carries no credential.
+    @SuppressWarnings("java:S4502")
     public SecurityFilterChain dcisApiSecurityFilterChain(
             final HttpSecurity http,
             final ObjectProvider<JwtDecoder> decoders,

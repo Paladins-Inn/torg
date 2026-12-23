@@ -28,7 +28,7 @@ public final class CatalogSlugs {
     private static final int SHORT_UUID_PREFIX_LENGTH = 8;
     private static final Pattern COMBINING_MARKS = Pattern.compile("\\p{M}+");
     private static final Pattern NON_ALPHANUMERIC = Pattern.compile("[^a-z0-9]+");
-    private static final Pattern EDGE_HYPHENS = Pattern.compile("(^-+|-+$)");
+    private static final Pattern EDGE_HYPHENS = Pattern.compile("(?:^-+)|(?:-+$)");
     private static final Pattern CANONICAL_UUID = Pattern.compile(
             "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$");
 

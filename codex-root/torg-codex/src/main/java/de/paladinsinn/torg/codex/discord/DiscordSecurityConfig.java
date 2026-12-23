@@ -26,6 +26,9 @@ public class DiscordSecurityConfig {
 
     @Bean
     @Order(0)
+    // java:S4502: Discord signs every request with Ed25519 and the endpoint verifies the signature. The chain is
+    // stateless and accepts no cookie, so a forged cross-site request carries no credential.
+    @SuppressWarnings("java:S4502")
     SecurityFilterChain discordSecurityFilterChain(final HttpSecurity http) {
         return http.securityMatcher("/discord/**")
                 .csrf(AbstractHttpConfigurer::disable)

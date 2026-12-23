@@ -22,6 +22,7 @@ import org.springframework.core.annotation.Order;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
@@ -52,6 +53,10 @@ import java.util.List;
  *       the security context so that product-gated content becomes visible.</li>
  *   <li>Sessions are used ({@link SessionCreationPolicy#IF_REQUIRED}) so that a logged-in
  *       user does not have to re-authenticate on every request.</li>
+ *   <li>The reader REST API {@code /api/**} has a chain of its own with {@code @Order(0)}. It is
+ *       stateless: it ignores browser sessions and needs no CSRF token, because only the
+ *       {@code ApiKey} header authenticates there. The browser UI chain therefore applies its CSRF
+ *       protection to every request it handles.</li>
  *   <li>Swagger UI ({@code /swagger-ui.html}) and the generated OpenAPI document
  *       ({@code /v3/api-docs}) are explicitly open without authentication (ADR-006, ADR-039).
  *       The OpenAPI document is machine-readable like {@code /api/**}, so the restrictive
@@ -168,6 +173,50 @@ public class TorgCodexSecurityConfig {
     }
 
     /**
+     * Builds the stateless {@link SecurityFilterChain} of the reader REST API {@code /api/**} (ADR-023).
+     *
+     * <p>The chain neither reads nor creates an HTTP session: a browser session cookie has no effect here, and the
+     * {@code SecurityContext} lives only for the request. A caller authenticates each request with the
+     * {@code Authorization: ApiKey <key>} header, which resolves the full ownership for this request; without it the
+     * caller is the anonymous free-tier reader. The editorial API {@code /api/admin/**} has its own chain with a
+     * higher priority. The order {@code 0} is shared with the disjoint chain of {@code /discord/**}.</p>
+     *
+     * @param http                      the security builder
+     * @param authenticationManager     the DriveThruRPG authentication manager
+     * @param uiCorsConfigurationSource the CORS source, which leaves {@code /api/**} unchanged
+     * @return the security filter chain of the reader REST API
+     */
+    @Bean
+    @Order(0)
+    // java:S4502: without a session no browser credential reaches this chain. Browsers never send the ApiKey header on
+    // their own, so a forged cross-site request runs as the anonymous free-tier reader.
+    @SuppressWarnings("java:S4502")
+    public SecurityFilterChain torgCodexApiSecurityFilterChain(
+            final HttpSecurity http,
+            final AuthenticationManager authenticationManager,
+            final CorsConfigurationSource uiCorsConfigurationSource) {
+        UserRequestLoggingFilter requestLogger = userRequestLoggingFilter.getIfAvailable();
+        if (requestLogger != null) {
+            http.addFilterBefore(requestLogger, DisableEncodeUrlFilter.class);
+        }
+        http.securityMatcher("/api", "/api/**")
+            .cors(cors -> cors.configurationSource(uiCorsConfigurationSource))
+            .csrf(AbstractHttpConfigurer::disable)
+            .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .requestCache(AbstractHttpConfigurer::disable)
+            .logout(AbstractHttpConfigurer::disable)
+            .anonymous(anon -> anon
+                .principal(NotLoggedInUserDetails.INSTANCE)
+                .authorities("ROLE_" + NotLoggedInUserDetails.FREE_PRODUCT_ID))
+            .addFilterBefore(new ApiKeyAuthenticationFilter(authenticationManager),
+                UsernamePasswordAuthenticationFilter.class)
+            .authorizeHttpRequests(auth -> auth.anyRequest().permitAll());
+
+        log.info("Torg Codex REST API security filter chain configured (order=0, stateless, ApiKey header).");
+        return http.build();
+    }
+
+    /**
      * Builds the primary {@link SecurityFilterChain} for the Torg Codex web application.
      */
     @Bean
@@ -210,8 +259,7 @@ public class TorgCodexSecurityConfig {
             .cors(cors -> cors.configurationSource(uiCorsConfigurationSource))
             .csrf(csrf -> csrf
                 .csrfTokenRepository(csrfTokenRepository)
-                .csrfTokenRequestHandler(new XorCsrfTokenRequestAttributeHandler())
-                .ignoringRequestMatchers("/api/**"))
+                .csrfTokenRequestHandler(new XorCsrfTokenRequestAttributeHandler()))
             .securityContext(sc -> sc.securityContextRepository(contextRepository))
             .sessionManagement(session ->
                 session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))

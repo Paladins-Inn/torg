@@ -92,6 +92,31 @@ class AsyncLibraryHeaderAuthenticationTest {
     }
 
     @Test
+    void apiChainIgnoresAFullyLoadedBrowserSessionAndNeedsTheApiKeyHeader() throws Exception {
+        MockHttpSession ownerSession = new MockHttpSession();
+        DrivethruToken token = new DrivethruToken();
+        token.setCustomerId("424242");
+        SecurityContext ownerContext = SecurityContextHolder.createEmptyContext();
+        ownerContext.setAuthentication(ApiKeyAuthenticationToken.authenticated(new DriveThruUserDetails(
+                token.sessionCopy(), List.of("core-rulebook", "sourcebook-aysle", "drm-third-product"))));
+        ownerSession.setAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY, ownerContext);
+
+        // The stateless API chain never reads the session: the owner session alone is the anonymous reader.
+        mockMvc.perform(get("/api/spells/" + AYSLE_SPELL_UUID).session(ownerSession))
+                .andExpect(status().isForbidden());
+
+        String apiJson = mockMvc.perform(get("/api/spells/" + AYSLE_SPELL_UUID)
+                        .session(ownerSession)
+                        .header(HttpHeaders.AUTHORIZATION, "ApiKey " + VALID_API_KEY))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(apiJson).contains("DRM-AYSLE-OWNER-ONLY");
+        assertThat(ownerSession.getAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY))
+                .isSameAs(ownerContext);
+        assertThat(ownerSession.getAttribute(ApiKeySessionAuthentication.KEY_FINGERPRINT_ATTR)).isNull();
+    }
+
+    @Test
     void headerRequestCarryingPartiallyLoadedBrowserSessionResolvesFullyWithoutClobberingNewerSession()
             throws Exception {
         MockHttpSession partialSession = new MockHttpSession();

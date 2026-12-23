@@ -141,4 +141,12 @@ class TorgMarkupServiceTest {
                 () -> assertTrue(result.contains("<img class=\"icon\" src=\"/static/icons/move_fly.svg\"")),
                 () -> assertFalse(result.contains("tracker.example")));
     }
+
+    @Test
+    void keepsDeeplyNestedLocalImagesWithoutOverflowingTheStack() {
+        // 50,000 directories overflowed the stack of the former recursive attribute pattern of the sanitizer.
+        String source = "/static/" + "a/".repeat(50_000) + "x.webp";
+        String result = service.render("[HTML:<img class=\"icon\" src=\"" + source + "\">]", Set.of());
+        assertTrue(result.contains("src=\"" + source + "\""));
+    }
 }

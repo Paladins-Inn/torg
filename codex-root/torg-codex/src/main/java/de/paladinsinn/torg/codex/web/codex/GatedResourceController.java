@@ -35,7 +35,8 @@ public class GatedResourceController {
 
     private static final String BASE_PATH = "gated/";
     private static final Pattern SLUG_PATTERN = Pattern.compile("^[a-z0-9-]+$");
-    private static final Pattern RELATIVE_PATH_PATTERN = Pattern.compile("^(/[a-z0-9][a-z0-9_-]*)+\\.webp$");
+    // Possessive quantifiers keep the match free of recursion, so a long path cannot overflow the stack.
+    private static final Pattern RELATIVE_PATH_PATTERN = Pattern.compile("^(?:/[a-z0-9][a-z0-9_-]*+)++\\.webp$");
 
     private final CallerProductsPort callerProductsPort;
 

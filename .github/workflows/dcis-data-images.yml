@@ -92,7 +92,9 @@ jobs:
         env:
           POSTGRES_DB: torgdcis
           POSTGRES_USER: torgdcis
-          POSTGRES_PASSWORD: torgdcis
+          # The throwaway database of this job accepts local connections without a password, so the workflow holds
+          # no credential at all.
+          POSTGRES_HOST_AUTH_METHOD: trust
         ports:
           - 5432:5432
         options: >-
@@ -212,7 +214,6 @@ jobs:
       env:
         PGHOST: localhost
         PGUSER: torgdcis
-        PGPASSWORD: torgdcis
         PGDATABASE: torgdcis
       run: |
         WORK="${RUNNER_TEMP}/image-content"
@@ -240,7 +241,6 @@ jobs:
             -v "${WORK}/schema:/schema:ro" -v "${WORK}/data:/data:ro" \
             -e SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/torgdcis \
             -e SPRING_DATASOURCE_USERNAME=torgdcis \
-            -e SPRING_DATASOURCE_PASSWORD=torgdcis \
             -e SPRING_LIQUIBASE_CHANGE_LOG=classpath:db/changelog/dcis-open.changelog-master.yaml \
             -e LIQUIBASE_DEFAULT_SCHEMA=dcis \
             --entrypoint java "${DB_UPDATER_IMAGE}" \

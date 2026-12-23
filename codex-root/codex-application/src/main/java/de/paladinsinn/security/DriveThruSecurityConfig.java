@@ -84,6 +84,9 @@ public class DriveThruSecurityConfig {
     @Bean
     @Order(2)
     @ConditionalOnMissingBean(SecurityFilterChain.class)
+    // java:S4502: the chain is stateless and authenticates only with the ApiKey header, which a browser never sends
+    // on its own. A forged cross-site request therefore carries no credential.
+    @SuppressWarnings("java:S4502")
     public SecurityFilterChain driveThruSecurityFilterChain(
             final HttpSecurity http,
             final AuthenticationManager authenticationManager) {

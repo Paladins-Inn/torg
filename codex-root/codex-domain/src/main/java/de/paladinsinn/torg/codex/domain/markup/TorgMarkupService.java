@@ -27,7 +27,8 @@ public class TorgMarkupService {
             .allowAttributes("class").matching(Pattern.compile("entity-block(?: entity-block-[a-z-]+)?(?: entity-block-locked)?")).onElements("table")
             .allowAttributes("colspan").matching(Pattern.compile("[0-9]+")).onElements("td", "th")
             // Catalog images are restricted to local static assets so content cannot load external resources.
-            .allowAttributes("src").matching(Pattern.compile("/static/(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+\\.(?:svg|webp|png)")).onElements("img")
+            // Possessive quantifiers keep the match free of recursion, so a long path cannot overflow the stack.
+            .allowAttributes("src").matching(Pattern.compile("/static/(?:[A-Za-z0-9_-]++/)*+[A-Za-z0-9_-]++\\.(?:svg|webp|png)")).onElements("img")
             .allowAttributes("class").matching(Pattern.compile("icon|inline-image-small")).onElements("img")
             .allowAttributes("alt").onElements("img")
             .toFactory();

@@ -62,7 +62,7 @@ We adopt an integrated architecture for asynchronous DriveThruRPG library synchr
       sign-in in a few minutes loads the rest. An incomplete snapshot is never cached, so that sign-in loads the
       library again. The metric `torg.codex.library.sync.ended` counts such runs with `reason=incomplete`.
    ** An optional publisher filter (`drivethru.library.load.publisher-ids`, a list of DriveThruRPG `royaltyPublisherId` values, empty = disabled, the default) drops library items of other publishers before they reach batches, snapshot and cache. It only narrows the input of the unchanged ownership resolution ({adr-019}); a misconfigured list can withhold entitlements and must contain every publisher whose products are mapped in the catalog (all Torg Eternity products, including Infiniverse community content, use `3444`).
-   * `GenerationAwareSecurityContextRepository` guards request-end `SecurityContext` saves and sign-out with a per-run generation and batch counter so stale requests never overwrite newer batches, resurrect logged-out sessions, or supersede a newer login. Stateless `Authorization: ApiKey` requests on `/api/**` retain full single-request ownership resolution.
+   * `GenerationAwareSecurityContextRepository` guards request-end `SecurityContext` saves and sign-out with a per-run generation and batch counter so stale requests never overwrite newer batches, resurrect logged-out sessions, or supersede a newer login. `Authorization: ApiKey` requests on the stateless `/api/**` chain (decision 5) retain full single-request ownership resolution and never use a browser session.
 2. **Key-Free Session Tokens and Refresh-Only Background Renewal**:
    * Active `HttpSession` state and background worker closures never retain the cleartext API key. Sessions store only `ApiKeyFingerprint` (lowercase hex SHA-256 of the stripped API key) and `DrivethruToken#sessionCopy()` (`applicationKey == null`).
    * Background synchronization and manual `POST /library/reload` renew expired access tokens exclusively via the refresh token (`/auth/refresh`). If renewal fails when no application key is present, existing session entitlements and valid cached snapshots remain intact, session sync status transitions to `REAUTH_REQUIRED`, and a sticky `error` toast prompts the user to sign in again.
@@ -73,7 +73,11 @@ We adopt an integrated architecture for asynchronous DriveThruRPG library synchr
    * Complete, token-free `DriveThruLibrarySnapshot` values are cached in a dedicated Caffeine cache (`"drivethru.library"`, configurable default `12h` expire-after-write, `1000` maximum entries) via Spring `@Cacheable` (normal load) and `@CachePut` (streaming reload) keyed exclusively by `libraryCacheKeyGenerator` (`ApiKeyFingerprint`), serialized per digest by `LibraryLoadCoordinator`.
    * Failed, aborted, or superseded runs throw before normal return and never populate or overwrite valid cache entries. Incomplete and cancelled runs never fill the cache either. User sign-out terminates session entitlements immediately without evicting `"drivethru.library"`. Existing `"drivethru.product"` and `"drivethru.publisher"` caches keep their semantics unchanged.
 5. **Browser UI CSRF and Restrictive CORS Protection**:
-   * Browser UI security enables `HttpSessionCsrfTokenRepository` with Spring Security's default XOR request handler and a composite session-ID + CSRF rotation strategy on login (clearing on logout), exempting only stateless `/api/**` endpoints. Deferred token resolution keeps anonymous catalog `GET` views session-free.
+   * Browser UI security enables `HttpSessionCsrfTokenRepository` with Spring Security's default XOR request handler and a composite session-ID + CSRF rotation strategy on login (clearing on logout). Deferred token resolution keeps anonymous catalog `GET` views session-free.
+   * The reader REST API `/api/**` has a security filter chain of its own. The chain is stateless: it neither reads
+     nor creates an HTTP session, so a browser session cookie grants nothing there. Only the `Authorization: ApiKey`
+     header authenticates a request; without it, the caller is the anonymous free-tier reader. The chain has no CSRF
+     protection, because no browser credential reaches it. The browser UI chain therefore exempts no path from CSRF.
    * Restrictive UI CORS (`torg.codex.web.cors.allowed-origins`, empty/same-origin by default) rejects disallowed cross-origin browser requests with `403 Forbidden` prior to state mutation while leaving `/api/**` and `/actuator/**` CORS behavior unchanged.
 6. **Single User-Page Timing Metric and Tiered Request Boundary Logging**:
    * User-facing reader pages record invocation counts and handler durations under a single Micrometer timer `torg.codex.web.page` with identical bounded tag keys (`page`, `class`, `method`, `exception`) via `@Timed` (`management.observations.annotations.enabled=true`) on the seven controller page handlers plus explicit `LogoutTimingFilter` timing on `POST /logout` (`page=logout-submit`).
@@ -154,6 +158,9 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-23
+| The reader REST API `/api/**` has a stateless security filter chain of its own without sessions and without CSRF
+  protection; the browser UI chain exempts no path from CSRF any more.
 | 2026-12-21
 | Removed statements about the state of the implementation; the ADR records the decision only.
 | 2026-12-15

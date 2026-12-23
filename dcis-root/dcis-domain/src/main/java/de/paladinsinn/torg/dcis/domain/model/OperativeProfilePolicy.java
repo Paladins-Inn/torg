@@ -20,8 +20,8 @@ import java.util.regex.Pattern;
  * @since 1.0.0
  */
 public class OperativeProfilePolicy {
-    /** The pattern of slugs. */
-    public static final String SLUG_PATTERN = "^[a-z0-9]+(-[a-z0-9]+)*$";
+    /** The pattern of slugs; possessive quantifiers keep the match free of recursion for long input. */
+    public static final String SLUG_PATTERN = "^[a-z0-9]++(?:-[a-z0-9]++)*+$";
     /** Maximum length of slugs. */
     public static final int SLUG_MAX_LENGTH = 128;
     /** Maximum length of the occupation. */

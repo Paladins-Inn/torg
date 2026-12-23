@@ -41,6 +41,9 @@ public class JpaEditorialReferenceAdapter implements EditorialReferenceLookup {
 
     @Override
     @Transactional(readOnly = true)
+    // java:S2077: the JPQL names only an entity from a switch over the enum CatalogArea and a fixed column
+    // expression; every value is a bound parameter. No caller input reaches the query text.
+    @SuppressWarnings("java:S2077")
     public Set<String> resolvableReferences(EntityType type, Set<String> identifiers) {
         if (identifiers.isEmpty()) {
             return Set.of();
@@ -57,6 +60,9 @@ public class JpaEditorialReferenceAdapter implements EditorialReferenceLookup {
 
     @Override
     @Transactional(readOnly = true)
+    // java:S2077: the JPQL names only an entity from a switch over the enum CatalogArea; every value is a bound
+    // parameter. No caller input reaches the query text.
+    @SuppressWarnings("java:S2077")
     public Set<UUID> existing(CatalogArea area, Set<UUID> ids) {
         if (ids.isEmpty()) {
             return Set.of();

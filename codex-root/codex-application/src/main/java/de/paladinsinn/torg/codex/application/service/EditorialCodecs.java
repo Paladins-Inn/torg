@@ -16,6 +16,7 @@ import de.paladinsinn.torg.codex.domain.model.VehicleWeapon;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -434,6 +435,13 @@ final class EditorialCodecs {
                 .distinct().toList();
     }
 
+    /** Orders the rows by the text of their names, so a key needs no natural order of its own. */
+    private static Map<Object, Object> byName(Map<?, ?> source) {
+        Map<Object, Object> ordered = new TreeMap<>(Comparator.comparing(String::valueOf));
+        ordered.putAll(source);
+        return ordered;
+    }
+
     /** A map rendered as repeated rows with a name column and a value column. */
     static Codec rows(Field name, Field value, boolean sorted) {
         boolean numeric = value.kind() == Kind.INTEGER;
@@ -462,7 +470,7 @@ final class EditorialCodecs {
             public Object render(Object map) {
                 List<Map<String, Object>> rows = new ArrayList<>();
                 Map<?, ?> source = map == null ? Map.of() : (Map<?, ?>) map;
-                (sorted ? new TreeMap<>(source) : source).forEach((key, item) -> {
+                (sorted ? byName(source) : source).forEach((key, item) -> {
                     Map<String, Object> row = new LinkedHashMap<>();
                     row.put(name.key(), key);
                     row.put(value.key(), item);

@@ -66,6 +66,9 @@ public class CodexEntryDetailController {
      * @return the view name or the redirect of an alias path
      */
     @Timed(value = "torg.codex.web.page", extraTags = {"page", "detail"})
+    // java:S6856: CatalogRouteRegistrar maps this handler at runtime to /<slug>/{identifier}, so the template variable
+    // exists although no mapping annotation names it.
+    @SuppressWarnings("java:S6856")
     public String viewEntryDetail(
             @PathVariable("identifier") final String identifier,
             @RequestParam final MultiValueMap<String, String> queryParams,

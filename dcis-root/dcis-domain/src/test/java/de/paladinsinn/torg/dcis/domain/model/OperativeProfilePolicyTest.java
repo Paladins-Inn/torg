@@ -63,6 +63,17 @@ class OperativeProfilePolicyTest {
     }
 
     @Test
+    void veryLongSlugsAreRejectedWithoutOverflowingTheStack() {
+        // The length check does not stop the pattern check, so the pattern must cope with any length.
+        Operative operative = Operative.builder().cosm("a-".repeat(500_000) + "a").build();
+
+        assertThat(policy.violationsOf(operative)).singleElement().satisfies(violation -> {
+            assertThat(violation.field()).isEqualTo("cosm");
+            assertThat(violation.code()).isEqualTo(Violation.LENGTH);
+        });
+    }
+
+    @Test
     void occupationIsLimitedTo100Characters() {
         assertThat(policy.violationsOf(Operative.builder().occupation("x".repeat(101)).build()))
                 .singleElement().satisfies(violation -> {

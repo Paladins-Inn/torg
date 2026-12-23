@@ -107,6 +107,9 @@ public class EditorialSecurityConfig {
 
     @Bean
     @Order(API_CHAIN_ORDER)
+    // java:S4502: the editorial API is stateless and accepts only bearer tokens in the Authorization header, which a
+    // browser never sends on its own. A forged cross-site request therefore carries no credential.
+    @SuppressWarnings("java:S4502")
     SecurityFilterChain editorialApi(HttpSecurity http, KeycloakEditorialPermissions permissions) {
         http.securityMatcher("/api/admin", "/api/admin/**")
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))

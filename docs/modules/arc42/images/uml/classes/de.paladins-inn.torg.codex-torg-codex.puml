@@ -2825,7 +2825,7 @@ class RetiredArticleEditorialApiController {
 	{method} +create () : ResponseEntity
 	{method} +draft () : ResponseEntity
 	{method}  {static} -gone () : ResponseEntity
-	{method} +update () : ResponseEntity
+	{method} +update ( id : String ) : ResponseEntity
 }
 
 
@@ -3515,6 +3515,7 @@ class TorgCodexSecurityConfig {
 	{method} +csrfTokenRepository () : HttpSessionCsrfTokenRepository
 	{method} +generationAwareSecurityContextRepository () : GenerationAwareSecurityContextRepository
 	{method}  {static} -isNonBrowserEndpoint ( request : HttpServletRequest ) : boolean
+	{method} +torgCodexApiSecurityFilterChain ( http : HttpSecurity , authenticationManager : AuthenticationManager , uiCorsConfigurationSource : CorsConfigurationSource ) : SecurityFilterChain
 	{method} +torgCodexSecurityFilterChain ( http : HttpSecurity , authenticationManager : AuthenticationManager , sessionAuthentication : ApiKeySessionAuthentication , csrfTokenRepository : HttpSessionCsrfTokenRepository , contextRepository : GenerationAwareSecurityContextRepository , uiCorsConfigurationSource : CorsConfigurationSource , synchronizer : ObjectProvider , syncRegistry : ObjectProvider , syncProperties : ObjectProvider ) : SecurityFilterChain
 	{method} +uiCorsConfigurationSource ( corsProperties : WebCorsProperties ) : CorsConfigurationSource
 }

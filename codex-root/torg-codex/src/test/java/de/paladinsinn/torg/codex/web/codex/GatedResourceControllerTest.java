@@ -105,6 +105,13 @@ class GatedResourceControllerTest {
     }
 
     @Test
+    void deeplyNestedRelativePathPassesTheAllowListWithoutOverflowingTheStack() throws Exception {
+        // 4,000 path segments (about 8 KB) overflowed the stack of the former recursive allow-list pattern.
+        mockMvc.perform(get("/gated/sourcebook-aysle" + "/a".repeat(4_000) + ".webp"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void malformedRelativePathIsRejectedAsNotFoundByTheControllersOwnAllowList() throws Exception {
         RequestPostProcessor ayslesOwner = user("gated-aysle-owner-4")
                 .authorities(List.of(new SimpleGrantedAuthority("ROLE_sourcebook-aysle")));

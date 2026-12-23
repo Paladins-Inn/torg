@@ -10,6 +10,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -44,12 +45,15 @@ public class RetiredArticleEditorialApiController {
     }
 
     /**
-     * Retired update of an article.
+     * Retired update of an article. The path keeps the variable {@code id}: a wildcard {@code /*} would rank below the
+     * generic mapping {@code {area}/{id}} and lose the {@code 410}.
      *
+     * @param id the id of the article, which the retired operation ignores
      * @return {@code 410 Gone}
      */
     @PatchMapping("/{id}")
-    public ResponseEntity<EditorialApiDtos.Problem> update() {
+    @SuppressWarnings("unused")
+    public ResponseEntity<EditorialApiDtos.Problem> update(@PathVariable("id") final String id) {
         return gone();
     }
 

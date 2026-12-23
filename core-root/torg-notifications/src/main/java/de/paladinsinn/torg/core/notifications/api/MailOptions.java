@@ -6,6 +6,7 @@
 package de.paladinsinn.torg.core.notifications.api;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -16,7 +17,7 @@ import java.util.Optional;
  */
 public record MailOptions(Optional<EmailDestination> replyTo, List<Attachment> attachments) implements ChannelOptions {
     public MailOptions {
-        replyTo = replyTo == null ? Optional.empty() : replyTo;
+        replyTo = Objects.requireNonNullElse(replyTo, Optional.empty());
         attachments = attachments == null ? List.of() : List.copyOf(attachments);
     }
 }

@@ -106,6 +106,9 @@ public class JpaEditorialRelationships implements EditorialRelationshipLookup {
 
     @Override
     @Transactional(readOnly = true)
+    // java:S2077: the JPQL names only the entity class of an enum CatalogArea and a member collection from a switch
+    // over it; every value is a bound parameter. No caller input reaches the query text.
+    @SuppressWarnings("java:S2077")
     public Set<UUID> lists(CatalogArea listArea, UUID member) {
         String members = switch (listArea) {
             case SPELL_LIST -> "spells";
@@ -127,6 +130,9 @@ public class JpaEditorialRelationships implements EditorialRelationshipLookup {
      * @throws RelatedConflictException when a related record changed meanwhile
      */
     @Transactional(propagation = Propagation.MANDATORY)
+    // java:S2077: the JPQL names only the entity class of an enum CatalogArea; every value is a bound parameter.
+    // No caller input reaches the query text.
+    @SuppressWarnings("java:S2077")
     public void guard(List<Guard> guards, UUID actor) {
         for (Guard guard : guards) {
             int advanced = entities.createQuery("UPDATE " + JpaEditorialCatalogWriter.entity(guard.area())

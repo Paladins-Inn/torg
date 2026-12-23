@@ -82,14 +82,11 @@ class EditorialApiContractIT extends EditorialTestSupport {
     private final DataSource dataSource;
     private MockMvc mvc;
 
+    /** Loads the contract and provisions the audit reviewer once; JUnit runs several {@code @BeforeAll} in no order. */
     @BeforeAll
-    static void contract() throws Exception {
+    static void contractAndReviewer(@Autowired DataSource dataSource) throws Exception {
         validator = OpenApiContract.load(SPECIFICATION);
         assertThat(validator.problems()).isEmpty();
-    }
-
-    @BeforeAll
-    static void provisionReviewer(@Autowired DataSource dataSource) throws Exception {
         try (var connection = dataSource.getConnection(); var statement = connection.createStatement()) {
             statement.execute(new ClassPathResource("operations/postgresql/provision-audit-reviewer.sql")
                     .getContentAsString(StandardCharsets.UTF_8));

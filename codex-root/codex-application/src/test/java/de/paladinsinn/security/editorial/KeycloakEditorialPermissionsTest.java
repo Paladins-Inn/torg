@@ -347,6 +347,16 @@ class KeycloakEditorialPermissionsTest {
                 Map.of("core-rulebook", "res-core")), Operation.READ)).isInstanceOf(UnavailableException.class);
     }
 
+    @Test
+    void missingBrowserRegistrationMakesTicketsUnavailable() {
+        var unconfigured = new KeycloakEditorialPermissions(new EditorialProvider(null,
+                EditorialSecurityFixtures.protection(), EditorialSecurityFixtures.jwtProperties(), mock(JwtDecoder.class)),
+                identities, publications, RestClient.builder().build());
+
+        assertThatThrownBy(() -> unconfigured.ticket(new KeycloakEditorialPermissions.Eligible(false,
+                Map.of("core-rulebook", "res-core")), Operation.READ)).isInstanceOf(UnavailableException.class);
+    }
+
     private static Authentication bearer(Jwt jwt, String... roles) {
         return new JwtAuthenticationToken(jwt, roles(roles));
     }

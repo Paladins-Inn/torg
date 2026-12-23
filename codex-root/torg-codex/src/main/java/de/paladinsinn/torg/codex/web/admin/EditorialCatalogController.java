@@ -586,6 +586,9 @@ public class EditorialCatalogController {
         return EditorialApiErrors.status(failure.reason());
     }
 
+    // javabugs:S2259: every caller passes the path variable {area}, which Spring never binds to null. The analyser
+    // infers null only from the null branch inside CatalogArea.fromPathSegment.
+    @SuppressWarnings("javabugs:S2259")
     private static String label(String area) {
         return CatalogArea.fromPathSegment(area).map(CatalogArea::displayName)
                 .orElse(area.toUpperCase(Locale.ROOT));

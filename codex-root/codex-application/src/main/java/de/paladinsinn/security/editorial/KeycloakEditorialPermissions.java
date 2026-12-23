@@ -191,7 +191,12 @@ public class KeycloakEditorialPermissions implements EditorialPermissionsPort, E
     }
 
     private String tokenUri() {
-        return provider.findByRegistrationId("editorial").getProviderDetails().getTokenUri();
+        // Without the browser registration Keycloak cannot be reached; report that instead of a NullPointerException.
+        var registration = provider.findByRegistrationId("editorial");
+        if (registration == null) {
+            throw new UnavailableException();
+        }
+        return registration.getProviderDetails().getTokenUri();
     }
 
     private static String scope(Operation op) {
