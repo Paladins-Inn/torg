@@ -61,7 +61,8 @@ public enum ClearanceLevel {
         }
 
         for (final ClearanceLevel c : values()) {
-            if (c.symbol.equals(value) || c.name().equalsIgnoreCase(value) || c.fullName.equalsIgnoreCase(value)) {
+            // The full name is the lower-case name, so the case-insensitive name check covers it.
+            if (c.symbol.equals(value) || c.name().equalsIgnoreCase(value)) {
                 return c;
             }
         }

@@ -344,6 +344,8 @@ class JpaEditorialCatalogWriter {
 	{method} -createTag ( name : String , actor : UUID ) : UUID
 	{method}  {static} -entities () : Map
 	{method}  {static} ~entity ( area : CatalogArea ) : String
+	{method}  {static} -entity ( type : Class , constructor : Supplier ) : EntityType
+	{method}  {static} -entityType ( area : CatalogArea ) : EntityType
 	{method} -exists ( query : String , key : String ) : boolean
 	{method}  {static} -instantiate ( area : CatalogArea ) : Object
 	{method} -lock ( area : CatalogArea ) : void

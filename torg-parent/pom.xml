@@ -64,6 +64,9 @@
     <spring-modulith.version>2.2.0</spring-modulith.version>
     <archunit.version>1.5.1</archunit.version>
     <jacoco.version>0.8.16</jacoco.version>
+    <!-- Default of jacoco.skip; the profile skip-tests-skips-checks and the command line set it to true. The
+         guard of the coverage gate skips with it. -->
+    <jacoco.skip>false</jacoco.skip>
     <!-- Security override of a transitive dependency (see dependencyManagement), as in spring-boot-starter-parent. -->
     <jsoup.version>1.24.1</jsoup.version>
     <!-- Environment variables the applications read. Surefire and Failsafe remove them from the forked test JVM so
@@ -202,6 +205,12 @@
           <artifactId>jacoco-maven-plugin</artifactId>
           <version>${jacoco.version}</version>
         </plugin>
+        <!-- The version that Spring Boot 4.2 manages; spring-boot-starter-parent inherits it. -->
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-enforcer-plugin</artifactId>
+          <version>3.6.3</version>
+        </plugin>
       </plugins>
     </pluginManagement>
 
@@ -264,6 +273,48 @@
                     </limit>
                   </limits>
                 </rule>
+              </rules>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <!-- Guard of the coverage gate (constitution Principle VIII): if tests ran in a module, JaCoCo MUST have written
+           execution data. jacoco:check skips a module without target/jacoco.exec silently, which happens when a
+           Surefire or Failsafe argLine replaces the @{argLine} of jacoco:prepare-agent. -DskipTests sets jacoco.skip and
+           skips the guard too. -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-enforcer-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>jacoco-data-of-tests</id>
+            <phase>verify</phase>
+            <goals>
+              <goal>enforce</goal>
+            </goals>
+            <configuration>
+              <skip>${jacoco.skip}</skip>
+              <rules>
+                <evaluateBeanshell>
+                  <condition><![CDATA[
+                    boolean testsRan(String directory) {
+                        String[] names = new java.io.File(directory).list();
+                        if (names == null) {
+                            return false;
+                        }
+                        for (String name : names) {
+                            if (name.startsWith("TEST-") && name.endsWith(".xml")) {
+                                return true;
+                            }
+                        }
+                        return false;
+                    }
+                    !(testsRan("${project.build.directory}/surefire-reports")
+                            || testsRan("${project.build.directory}/failsafe-reports"))
+                        || new java.io.File("${project.build.directory}/jacoco.exec").isFile()
+                  ]]></condition>
+                  <message>Tests ran, but JaCoCo wrote no target/jacoco.exec, so the coverage gate checked nothing. A Surefire or Failsafe argLine MUST start with @{argLine}.</message>
+                </evaluateBeanshell>
               </rules>
             </configuration>
           </execution>

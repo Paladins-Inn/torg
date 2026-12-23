@@ -120,6 +120,12 @@
             <reconcile propertyName="haltOnFailure" skipValue="false"/>
           </reconciles>
         </plugin>
+        <!-- The guard of the coverage gate (execution jacoco-data-of-tests of the parents) must have run as well. -->
+        <plugin artifactId="maven-enforcer-plugin" goal="enforce">
+          <reconciles>
+            <reconcile propertyName="skip" skipValue="true"/>
+          </reconciles>
+        </plugin>
         <plugin artifactId="maven-checkstyle-plugin" goal="check">
           <reconciles>
             <reconcile propertyName="skip" skipValue="true"/>

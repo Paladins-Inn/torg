@@ -176,8 +176,9 @@
         <artifactId>maven-surefire-plugin</artifactId>
         <version>3.7.0</version>
         <configuration>
+          <!-- @{argLine} carries the JaCoCo agent of jacoco:prepare-agent; without it the coverage gate checks nothing. -->
           <!--suppress MavenModelInspection -->
-          <argLine>-javaagent:${org.mockito:mockito-core:jar}</argLine>
+          <argLine>@{argLine} -javaagent:${org.mockito:mockito-core:jar}</argLine>
         </configuration>
       </plugin>
       <plugin>
@@ -186,7 +187,7 @@
         <version>3.7.0</version>
         <configuration>
           <!--suppress MavenModelInspection -->
-          <argLine>-javaagent:${org.mockito:mockito-core:jar}</argLine>
+          <argLine>@{argLine} -javaagent:${org.mockito:mockito-core:jar}</argLine>
         </configuration>
         <executions>
           <execution>

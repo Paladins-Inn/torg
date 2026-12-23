@@ -42,6 +42,7 @@ import java.util.Objects;
 import java.util.OptionalLong;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 /**
  * Transactional editorial writer of all 16 categories (T020, T027, T029, T034). An update atomically compares
@@ -60,31 +61,31 @@ public class JpaEditorialCatalogWriter implements EditorialCatalogWritePort {
     /** Namespace of the per-area advisory locks serializing slug seed reservations ("torg" in ASCII). */
     private static final long LOCK_PREFIX = 0x746f7267L;
     private static final long LOCK_NAMESPACE = LOCK_PREFIX << Integer.SIZE;
-    private static final Map<CatalogArea, Class<?>> ENTITIES = entities();
+    private static final Map<CatalogArea, EntityType> ENTITIES = entities();
     private final EntityManager entities;
     private final EditorialEntityMapper mapper;
     private final JpaEditorialAuditAdapter audit;
     private final JpaEditorialRelationships relationships;
     private final JpaEntryTagAdapter tags;
 
-    private static Map<CatalogArea, Class<?>> entities() {
-        Map<CatalogArea, Class<?>> types = new EnumMap<>(CatalogArea.class);
-        types.put(CatalogArea.RACE, Race.class);
-        types.put(CatalogArea.PERK, Perk.class);
-        types.put(CatalogArea.PERK_GROUP, PerkGroup.class);
-        types.put(CatalogArea.SPELL, Spell.class);
-        types.put(CatalogArea.SPELL_LIST, SpellList.class);
-        types.put(CatalogArea.MIRACLE, Miracle.class);
-        types.put(CatalogArea.MIRACLE_LIST, MiracleList.class);
-        types.put(CatalogArea.POWER, Power.class);
-        types.put(CatalogArea.POWER_LIST, PowerList.class);
-        types.put(CatalogArea.ITEM, Item.class);
-        types.put(CatalogArea.VEHICLE, Vehicle.class);
-        types.put(CatalogArea.COSM, Cosm.class);
-        types.put(CatalogArea.SHARD, Shard.class);
-        types.put(CatalogArea.THREAT, Threat.class);
-        types.put(CatalogArea.PUBLICATION, Publication.class);
-        types.put(CatalogArea.TAG, Tag.class);
+    private static Map<CatalogArea, EntityType> entities() {
+        Map<CatalogArea, EntityType> types = new EnumMap<>(CatalogArea.class);
+        types.put(CatalogArea.RACE, entity(Race.class, Race::new));
+        types.put(CatalogArea.PERK, entity(Perk.class, Perk::new));
+        types.put(CatalogArea.PERK_GROUP, entity(PerkGroup.class, PerkGroup::new));
+        types.put(CatalogArea.SPELL, entity(Spell.class, Spell::new));
+        types.put(CatalogArea.SPELL_LIST, entity(SpellList.class, SpellList::new));
+        types.put(CatalogArea.MIRACLE, entity(Miracle.class, Miracle::new));
+        types.put(CatalogArea.MIRACLE_LIST, entity(MiracleList.class, MiracleList::new));
+        types.put(CatalogArea.POWER, entity(Power.class, Power::new));
+        types.put(CatalogArea.POWER_LIST, entity(PowerList.class, PowerList::new));
+        types.put(CatalogArea.ITEM, entity(Item.class, Item::new));
+        types.put(CatalogArea.VEHICLE, entity(Vehicle.class, Vehicle::new));
+        types.put(CatalogArea.COSM, entity(Cosm.class, Cosm::new));
+        types.put(CatalogArea.SHARD, entity(Shard.class, Shard::new));
+        types.put(CatalogArea.THREAT, entity(Threat.class, Threat::new));
+        types.put(CatalogArea.PUBLICATION, entity(Publication.class, Publication::new));
+        types.put(CatalogArea.TAG, entity(Tag.class, Tag::new));
         return Map.copyOf(types);
     }
 
@@ -219,15 +220,11 @@ public class JpaEditorialCatalogWriter implements EditorialCatalogWritePort {
     }
 
     private static Object instantiate(CatalogArea area) {
-        try {
-            Object entity = type(area).getDeclaredConstructor().newInstance();
-            if (entity instanceof Publication publication) {
-                publication.setId(UUID.randomUUID());
-            }
-            return entity;
-        } catch (ReflectiveOperationException impossible) {
-            throw new IllegalStateException("Cannot instantiate " + area, impossible);
+        Object entity = entityType(area).factory().get();
+        if (entity instanceof Publication publication) {
+            publication.setId(UUID.randomUUID());
         }
+        return entity;
     }
 
     private void apply(CatalogEntry proposed, Object entity) {
@@ -253,11 +250,29 @@ public class JpaEditorialCatalogWriter implements EditorialCatalogWritePort {
     }
 
     private static Class<?> type(CatalogArea area) {
-        Class<?> type = ENTITIES.get(area);
+        return entityType(area).type();
+    }
+
+    private static EntityType entityType(CatalogArea area) {
+        EntityType type = ENTITIES.get(area);
         if (type == null) {
             throw new UnsupportedOperationException("No editorial revision for " + area);
         }
         return type;
+    }
+
+    /** The entity type of an area: the compiler checks that the constructor creates an instance of the class. */
+    private static <T> EntityType entity(Class<T> type, Supplier<T> constructor) {
+        return new EntityType(type, constructor::get);
+    }
+
+    /**
+     * The JPA entity class of an area and the constructor of a new instance.
+     *
+     * @param type    the JPA entity class
+     * @param factory the constructor of a new, empty instance of the class
+     */
+    private record EntityType(Class<?> type, Supplier<Object> factory) {
     }
 
     /** JPQL entity name of an area. */

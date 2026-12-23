@@ -10,7 +10,7 @@ import de.paladinsinn.torg.codex.data.repository.EditorialPublicationResourceRep
 import de.paladinsinn.torg.codex.data.repository.PublicationRepository;
 import de.paladinsinn.torg.codex.data.model.EditorialPublicationResource;
 import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Repository;
+import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Map;
@@ -21,8 +21,13 @@ import java.util.stream.Collectors;
 
 /**
  * Persists the mapping of publications to their Keycloak resources; never grants, roles or credentials.
+ *
+ * <p>A {@code @Component}, not a {@code @Repository}: Spring's persistence exception translation would turn the
+ * {@link IllegalArgumentException} and {@link IllegalStateException} of {@link #register(UUID, String)} into an
+ * {@code InvalidDataAccessApiUsageException}, and the caller, which handles the exceptions of the port, would miss
+ * them. The Spring Data repositories behind it still translate database errors.
  */
-@Repository
+@Component
 @RequiredArgsConstructor
 public class JpaEditorialPublicationResourceAdapter implements EditorialPublicationResources {
     private final EditorialPublicationResourceRepository resources;
