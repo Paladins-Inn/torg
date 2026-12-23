@@ -170,6 +170,32 @@ jobs:
         workflow: .github/workflows/torg-codex-container.yml
         token: ${{ github.token }}
 
+    # The tests of the build need Chromium (the browser tooling of torg-test-support); the build skips the tests if
+    # the release pull request passed them.
+    # UiBrowser downloads exactly the headless shell of Chromium that its Playwright version needs (ADR-058), so no
+    # npm playwright installs the browser here: its patch version could fetch another revision. The cache holds that
+    # download; only the operating system libraries of Chromium are installed on every run, because the cache does not
+    # hold them.
+    - name: Read the Playwright version
+      id: playwright
+      if: steps.version.outputs.build == 'true' && steps.tested.outputs.tested != 'true'
+      run: |
+        VERSION=$(./mvnw -B -q help:evaluate -pl :torg-test-support -Dexpression=playwright.version -DforceStdout)
+        echo "version=${VERSION}" >> "${GITHUB_OUTPUT}"
+
+    - name: Cache Chromium for the UI tests
+      if: steps.version.outputs.build == 'true' && steps.tested.outputs.tested != 'true'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
+    - name: Install the operating system libraries of Chromium
+      if: steps.version.outputs.build == 'true' && steps.tested.outputs.tested != 'true'
+      env:
+        PLAYWRIGHT_VERSION: ${{ steps.playwright.outputs.version }}
+      run: npx -y "playwright@${PLAYWRIGHT_VERSION}" install-deps chromium
+
     # The release run skips the tests only if the release pull request passed them on the same source.
     - name: Build torg-codex and its reactor dependencies
       if: steps.version.outputs.build == 'true'

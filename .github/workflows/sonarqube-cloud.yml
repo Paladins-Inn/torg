@@ -110,6 +110,28 @@ jobs:
         key: sonar-cache-${{ runner.os }}-${{ hashFiles('.github/workflows/sonarqube-cloud.yml') }}
         restore-keys: sonar-cache-${{ runner.os }}-
 
+    # The full build runs the UI tests and needs Chromium.
+    # UiBrowser downloads exactly the headless shell of Chromium that its Playwright version needs (ADR-058), so no
+    # npm playwright installs the browser here: its patch version could fetch another revision. The cache holds that
+    # download; only the operating system libraries of Chromium are installed on every run, because the cache does not
+    # hold them.
+    - name: Read the Playwright version
+      id: playwright
+      run: |
+        VERSION=$(./mvnw -B -q help:evaluate -pl :torg-test-support -Dexpression=playwright.version -DforceStdout)
+        echo "version=${VERSION}" >> "${GITHUB_OUTPUT}"
+
+    - name: Cache Chromium for the UI tests
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
+    - name: Install the operating system libraries of Chromium
+      env:
+        PLAYWRIGHT_VERSION: ${{ steps.playwright.outputs.version }}
+      run: npx -y "playwright@${PLAYWRIGHT_VERSION}" install-deps chromium
+
     # The full build with all tests writes the JaCoCo reports of the modules. It runs without a SonarQube Cloud token.
     - name: Build and test
       run: ./mvnw -B --no-transfer-progress -U verify

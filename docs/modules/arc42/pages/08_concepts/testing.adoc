@@ -46,6 +46,12 @@ The following table describes the kinds of tests and their data.
 | The synthetic base data of `<system>-data-test`, plus own rows for special cases.
 | any except the data variant modules
 
+| UI test
+| Pages of the running application in a real browser after a real login, for the roles and the devices of the users
+  ({adr-058}).
+| UI data of their own with the issuer of the OIDC stand-in, on top of the synthetic base data.
+| The applications; the tooling lives in `torg-test-support`.
+
 | Schema test
 | Changelogs and migrations.
 | Own rows inserted between the migration steps.
@@ -325,6 +331,144 @@ spec:
           image: { reference: quay.io/paladinsinn/codex-data-open:1.5.0 }
 ----
 
+== UI Tests
+
+A UI test starts the application on a random port, signs in as a synthetic user in a real browser, and asserts rules on
+the rendered page ({adr-058}). MockMvc tests render the HTML on the server but run no CSS, no JavaScript, and no login.
+UI tests close this gap for the role model. Layout tests for phones and tablets are planned.
+
+=== Tooling
+
+The tooling lives in the package `de.paladinsinn.torg.core.test.ui` of `torg-test-support`. The module tests it, and
+the applications MUST NOT test it again ({adr-022}).
+
+.Tooling of the UI tests
+[cols="<.<2m,<.<5a", options="header", frame="topbot", grid="rows"]
+|===
+| Class | Purpose
+
+| @UiTest
+| Marks a test class that drives a browser. It carries the JUnit tag `ui`.
+
+| UiBrowser
+| The headless shell of Chromium that the Playwright version pins. It installs the browser on first use and starts it
+  once per test JVM. A browser that cannot start fails the test: a UI test never skips itself.
+
+| UiDevice
+| The devices `phone`, `tablet`, and `desktop` with viewport, pixel ratio, touch, locale `en-GB`, and time zone `UTC`.
+
+| LayoutRules
+| Rules on a rendered page: visible, absent, no horizontal overflow, inside the viewport, and the number of tile
+  columns. The rules wait like Playwright, so they suit content that htmx swaps in.
+
+| OidcStandIn
+| `mock-oauth2-server` as a library in the test JVM, with the issuer `http://localhost:<port>/<issuer-id>`.
+  The method `prepareLogin` names the persona of the next login.
+
+| Persona
+| A synthetic user with subject, user name, display name, and groups. The anonymous persona never signs in.
+
+| UiScreenshots
+| Writes screenshots for the user documentation, only with the profile `ui-screenshots`.
+|===
+
+=== The DCIS
+
+The UI tests of the DCIS live in `dcis-root/dcis/src/test/java/de/paladinsinn/torg/dcis/ui/` and are Failsafe tests
+named `*UiIT`.
+
+* `DcisUiTestSupport` is the one base class. All UI tests share one Spring context ({adr-050}) with the profile `sso`,
+  so the DCIS uses its real OIDC login against the stand-in. Its method `open(persona, device, path)` opens a new
+  browser context on the device, signs the persona in, chooses the faction, and opens the page. The sign-in starts at
+  `/oauth2/authorization/sso`. A page that needs a login does not start the sign-in: such a page leads an anonymous
+  visitor to the home page with the notification `login-required`.
+* `DcisPersonas` defines one persona for each role: two handlers, a commander, an orga, a judge, an admin, and the
+  anonymous visitor. A persona carries its role as one group at the path that the DCIS accepts, for example `/handler`
+  ({adr-056}).
+* `DcisUiData` is the UI data. The synthetic profiles of `dcis-data-test` carry a fixed issuer, but the stand-in
+  issues the issuer of the running port. The UI data therefore holds profiles with the issuer of the stand-in, and
+  operatives, briefings, reports, and history entries around them. Its names start with `SYN-UI-`, and its ids start
+  with `9a000000-`. Each UI test class inserts the data before its first test and removes it after its last test.
+  The PostgreSQL container is shared with the other integration tests, which expect the known base data.
+
+=== Devices
+
+Each test names the device on which it opens a page. The role matrices run on `desktop`. The device list and the layout
+rules for `phone` and `tablet` are available, but no layout test uses them yet. The tests write no screenshots yet,
+and the user documentation shows none.
+
+=== Switches
+
+* **`torg.ui-tests.skip`.** Maven activates the profile `ui-tests-skipped` of `torg-parent` and
+  `spring-boot-starter-parent` only from the command-line property `-Dtorg.ui-tests.skip=true`; the default
+  `${skipTests}` in the POM never activates it. The profile excludes the tag `ui` from Surefire and Failsafe, and it
+  excludes the UI tooling from the JaCoCo coverage check, because its tests did not run. Use it for a quick local
+  build only. `-DskipTests` skips every test anyway, the UI tests included. Without the property, a missing browser
+  fails the build.
+* **`ui-screenshots`.** The profile sets `torg.ui.screenshots.dir` to `docs/modules/ROOT/images`. Only with this
+  profile, a UI test writes screenshots to `<app>/<area>/<page>-<role>-<device>.png`. A test never asserts a
+  screenshot.
+* **CI.** The workflows `dcis-container.yml`, `torg-codex-container.yml`, and `sonarqube-cloud.yml` cache
+  `~/.cache/ms-playwright` with the key `playwright-<os>-<version>`. They install the operating system libraries of
+  Chromium on every run that builds and tests, with `npx playwright@<version> install-deps chromium`. No workflow
+  sets `torg.ui-tests.skip`.
+
+=== Rules for UI Tests
+
+* **Known entry first.** Before an absence check, a UI test MUST show a known `SYN-UI-` entry on the same page. An
+  empty or wrong page then cannot pass as "the control is absent". On an error page of status 403, which shows no
+  entry, the test MUST assert the status code instead. A page that needs a login, does not exist, or shows an object
+  that the user may not see leads to the home page with a notification. There, the test MUST assert the notification
+  by its attribute `data-dcis-notice` and the URL of the home page instead. The test MUST read that URL from the
+  response, which still carries the parameter `notice`. The address bar does not show it, because `dcis.js` removes
+  it once the page shows the notification.
+* **Twin row.** Every absence check MUST be able to fail. The locator of an absent control MUST be the one that finds
+  the control in the row of another persona. This also holds on an error page: the same locator MUST be visible in
+  the test of another persona. It also holds for a notification: the `data-dcis-notice` locator that finds the
+  notification for the anonymous visitor MUST be absent for a signed-in persona in another test.
+* **Capped paging.** A UI test that walks a paged list MUST stop at a fixed number of pages. It MUST fail when it
+  reaches the cap, so a list that never ends cannot hang the build.
+* **Findings.** A row that fails because the application breaks its documented rules is a finding. A finding MUST
+  stay in the code as `@Disabled("FINDING: <description>")` until the application is fixed. No such test exists
+  today.
+* **Source of the expectations.** A UI test MUST take its expected result from the rules in the code, the ADRs, and
+  the pages of the data objects. It MUST NOT take it from the Gherkin feature files in the attachments
+  folder `bdd/dcis`, for example xref:attachment$bdd/dcis/faction-register-operative.feature[Register an Operative].
+  It MUST NOT take it from what the page happens to show.
+* **No image comparison.** A UI test MUST NOT compare screenshots ({adr-058}).
+* **Two states.** A UI test of a control that depends on the role MUST check it in one state that shows it and one
+  that hides it ({adr-058}).
+
+=== Example of a Matrix Row
+
+The role matrix of the operatives lists one row for each combination of persona, operative, and expected result. The
+first row says that handler A sees the edit control of the own operative. The second row says that handler A does not
+see it for the operative of handler B:
+
+[source,java]
+----
+static Stream<Arguments> editControl() {
+    return Stream.of(
+            Arguments.of(DcisPersonas.HANDLER_A, DcisUiData.OPERATIVE_A1, DcisUiData.OPERATIVE_A1_NAME, true),
+            Arguments.of(DcisPersonas.HANDLER_A, DcisUiData.OPERATIVE_B1, DcisUiData.OPERATIVE_B1_NAME, false));
+}
+
+@ParameterizedTest(name = "{0}: edit control of {2} shown = {3}")
+@MethodSource
+void editControl(final Persona persona, final UUID operative, final String name, final boolean expected) {
+    Page page = open(persona, DESKTOP, OPERATIVE + operative);
+
+    // The known entry first: the page is the one of the operative, so an absent control is not an empty page.
+    LayoutRules.assertVisible(page.locator("dl.dcis-facts").getByText(name));
+    Locator edit = page.locator("a[href$='" + OPERATIVE + operative + "/edit']");
+    if (expected) {
+        LayoutRules.assertVisible(edit);
+    } else {
+        LayoutRules.assertAbsent(edit);
+    }
+}
+----
+
 == Static Analysis and Quality Gate
 
 SonarQube Cloud analyses the code in addition to the tests ({adr-057}). The analysis runs in a GitHub Actions workflow
@@ -344,6 +488,7 @@ secretless analysis (GitHub OIDC) and stores no token.
 
 * {adr-047}
 * {adr-057}
+* {adr-058}
 * {adr-012}
 * {adr-019}
 * {adr-039}

@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<!--
+  ~ Copyright (c) 2026 Roland T. Lichti
+  ~ SPDX-License-Identifier: AGPL-3.0-or-later
+  -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fits</title>
+  <style>
+    body { margin: 0; padding: 16px; font-family: sans-serif; }
+    #outside-left { position: relative; left: -200px; width: 100px; }
+    #outside-right { position: relative; left: 4000px; width: 100px; }
+    .clip { overflow: hidden; }
+  </style>
+</head>
+<body>
+  <h1 id="present">A page that fits every viewport</h1>
+  <p id="inside">Some text inside the viewport.</p>
+  <div class="clip">
+    <div id="outside-left">Left of the viewport</div>
+    <div id="outside-right">Right of the viewport</div>
+  </div>
+</body>
+</html>

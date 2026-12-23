@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<!--
+  ~ Copyright (c) 2026 Roland T. Lichti
+  ~ SPDX-License-Identifier: AGPL-3.0-or-later
+  -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Swap</title>
+</head>
+<body>
+  <div id="target"><p>Loading</p></div>
+  <script>
+    // Swaps the content after 200 ms, like an htmx request does.
+    setTimeout(function () {
+      document.getElementById('target').innerHTML = '<p id="swapped">Swapped content</p>';
+    }, 200);
+  </script>
+</body>
+</html>

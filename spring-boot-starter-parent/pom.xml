@@ -97,6 +97,12 @@
     <torg.class-diagram.classes>.*</torg.class-diagram.classes>
     <skipTests>false</skipTests>
     <skipITs>${skipTests}</skipITs>
+    <!-- -Dtorg.ui-tests.skip=true on the command line activates the profile ui-tests-skipped, which skips only the
+         browser-based UI tests (tag "ui") and the browser tooling tests of torg-test-support in a quick local build
+         (ADR-058). Maven activates the profile only from a command-line property, never from this default.
+         -DskipTests skips every test anyway, the UI tests included. Without the property, a missing browser fails
+         the build: a UI test never skips itself. -->
+    <torg.ui-tests.skip>${skipTests}</torg.ui-tests.skip>
     <!-- Security overrides of transitive dependencies (see dependencyManagement). -->
     <handlebars.version>4.6.1</handlebars.version>
     <jsoup.version>1.24.1</jsoup.version>
@@ -895,6 +901,77 @@
         <jacoco.skip>true</jacoco.skip>
         <checkstyle.skip>true</checkstyle.skip>
       </properties>
+    </profile>
+    <!-- -Dtorg.ui-tests.skip=true excludes the tests with the tag "ui" from Surefire and Failsafe, and the browser
+         tooling of torg-test-support from the coverage gate, because its tests did not run (ADR-058). -->
+    <profile>
+      <id>ui-tests-skipped</id>
+      <activation>
+        <property>
+          <name>torg.ui-tests.skip</name>
+          <value>true</value>
+        </property>
+      </activation>
+      <build>
+        <pluginManagement>
+          <plugins>
+            <plugin>
+              <groupId>org.apache.maven.plugins</groupId>
+              <artifactId>maven-surefire-plugin</artifactId>
+              <configuration>
+                <excludedGroups>ui</excludedGroups>
+              </configuration>
+            </plugin>
+            <plugin>
+              <groupId>org.apache.maven.plugins</groupId>
+              <artifactId>maven-failsafe-plugin</artifactId>
+              <configuration>
+                <excludedGroups>ui</excludedGroups>
+              </configuration>
+            </plugin>
+          </plugins>
+        </pluginManagement>
+        <plugins>
+          <plugin>
+            <groupId>org.jacoco</groupId>
+            <artifactId>jacoco-maven-plugin</artifactId>
+            <configuration>
+              <excludes combine.children="append">
+                <exclude>de/paladinsinn/torg/core/test/ui/**</exclude>
+              </excludes>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+    <!-- -Pui-screenshots makes the UI tests write their screenshots for the user documentation below
+         docs/modules/ROOT/images/<app>/ of the reactor root (ADR-058). Without the profile, they write no file. -->
+    <profile>
+      <id>ui-screenshots</id>
+      <build>
+        <pluginManagement>
+          <plugins>
+            <plugin>
+              <groupId>org.apache.maven.plugins</groupId>
+              <artifactId>maven-surefire-plugin</artifactId>
+              <configuration>
+                <systemPropertyVariables>
+                  <torg.ui.screenshots.dir>${maven.multiModuleProjectDirectory}/docs/modules/ROOT/images</torg.ui.screenshots.dir>
+                </systemPropertyVariables>
+              </configuration>
+            </plugin>
+            <plugin>
+              <groupId>org.apache.maven.plugins</groupId>
+              <artifactId>maven-failsafe-plugin</artifactId>
+              <configuration>
+                <systemPropertyVariables>
+                  <torg.ui.screenshots.dir>${maven.multiModuleProjectDirectory}/docs/modules/ROOT/images</torg.ui.screenshots.dir>
+                </systemPropertyVariables>
+              </configuration>
+            </plugin>
+          </plugins>
+        </pluginManagement>
+      </build>
     </profile>
   </profiles>
 </project>

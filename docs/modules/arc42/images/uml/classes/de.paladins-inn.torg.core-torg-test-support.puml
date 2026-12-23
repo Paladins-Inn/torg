@@ -63,6 +63,28 @@ class ContractResponse {
 }
 
 
+class LayoutRules {
+	{method}  {static} +assertAbsent ( element : Locator ) : void
+	{method}  {static} +assertColumns ( tiles : Locator , expected : int ) : void
+	{method}  {static} +assertInsideViewport ( element : Locator ) : void
+	{method}  {static} +assertNoHorizontalOverflow ( page : Page ) : void
+	{method}  {static} +assertVisible ( element : Locator ) : void
+}
+
+
+class OidcStandIn {
+	{field} {static} -TOKEN_EXPIRY_SECONDS : long
+	{field} {static} -TYPE_HEADER : String
+	{field} -issuerId : String
+	{field} -login : PreparedLogin
+	{field} -server : MockOAuth2Server
+	{method} +close () : void
+	{method} +issuerUri () : String
+	{method} +prepareLogin ( persona : Persona , clientId : String ) : void
+	{method}  {static} +start ( issuerId : String ) : OidcStandIn
+}
+
+
 class OpenApiContract {
 	{field} {static} -BASE : String
 	{field} {static} -IGNORED_HEADER_PARAMETERS : Set
@@ -100,6 +122,22 @@ class OpenApiContract {
 }
 
 
+class Persona {
+	{field} -displayName : String
+	{field} -groups : List
+	{field} -subject : String
+	{field} -userName : String
+	{method}  {static} +anonymous () : Persona
+	{method} +displayName () : String
+	{method} +equals ( o : Object ) : boolean
+	{method} +groups () : List
+	{method} +hashCode () : int
+	{method} +subject () : String
+	{method} +toString () : String
+	{method} +userName () : String
+}
+
+
 class ResourceBundleCompleteness {
 	{field} {static} -PLACEHOLDER : Pattern
 	{method}  {static} -compare ( baseName : String , locale : Locale , base : Map , bundle : Map , problems : List ) : void
@@ -110,8 +148,45 @@ class ResourceBundleCompleteness {
 }
 
 
+class UiBrowser {
+	{field} {static} -INSTALL : String
+	{field} {static} -INSTALL_TIMEOUT_MINUTES : long
+	{field} {static} -SHARED : SharedBrowser
+	{field} {static} -SKIP_BROWSER_DOWNLOAD : String
+	{field} {static} -START_FAILURE : String
+	{field} -browser : Browser
+	{field} -playwright : Playwright
+	{method}  {static} ~chromiumOnly ( installer : InstallStarter , creator : Function ) : Supplier
+	{method} +close () : void
+	{method}  {static} -install ( installer : InstallStarter ) : void
+	{method} +newContext ( device : UiDevice ) : BrowserContext
+	{method}  {static} -read ( output : InputStream ) : String
+	{method}  {static} +shared () : UiBrowser
+	{method}  {static} ~startChromiumInstall () : Process
+}
 
 
+enum UiDevice {
+	{field} +DESKTOP
+	{field} +PHONE
+	{field} +TABLET
+}
+
+
+class UiScreenshots {
+	{field} {static} +DIRECTORY_PROPERTY : String
+	{field} -targetDirectory : Optional
+	{method} +capture ( page : Page , app : String , area : String , pageName : String , role : String , device : UiDevice ) : Optional
+	{method}  {static} +fromSystemProperty () : UiScreenshots
+	{method}  {static} -write ( page : Page , file : Path ) : Path
+}
+
+
+annotation UiTest
+
+
+
+Persona *--  Persona : ANONYMOUS
 
 hide methods
 

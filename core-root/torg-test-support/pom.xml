@@ -15,7 +15,7 @@
 
   <artifactId>torg-test-support</artifactId>
   <name>torg-test-support</name>
-  <description>Shared test helpers (OpenAPI contract validation, resource bundle completeness) for the self-contained systems; used in test scope only.</description>
+  <description>Shared test helpers (OpenAPI contract validation, resource bundle completeness, browser tooling and OIDC stand-in of the UI tests) for the self-contained systems; used in test scope only.</description>
 
   <properties>
     <!-- Classes of this module in its class diagram (profile class-diagrams of the parent, ADR-048). -->
@@ -25,6 +25,9 @@
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
     <swagger.version>3.0.0</swagger.version>
     <json-schema-validator.version>3.0.9</json-schema-validator.version>
+    <!-- Pins the Chromium of the UI tests too (ADR-058). -->
+    <playwright.version>1.66.1</playwright.version>
+    <mock-oauth2-server.version>8.1.0</mock-oauth2-server.version>
   </properties>
 
   <dependencyManagement>
@@ -67,6 +70,23 @@
     <dependency>
       <groupId>tools.jackson.dataformat</groupId>
       <artifactId>jackson-dataformat-yaml</artifactId>
+    </dependency>
+    <!-- Browser tooling of the UI tests (ADR-058). -->
+    <dependency>
+      <groupId>com.microsoft.playwright</groupId>
+      <artifactId>playwright</artifactId>
+      <version>${playwright.version}</version>
+    </dependency>
+    <!-- OIDC stand-in of the UI tests (ADR-058). -->
+    <dependency>
+      <groupId>no.nav.security</groupId>
+      <artifactId>mock-oauth2-server</artifactId>
+      <version>${mock-oauth2-server.version}</version>
+    </dependency>
+    <!-- The tag of the meta-annotation @UiTest. -->
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter-api</artifactId>
     </dependency>
     <dependency>
       <groupId>org.junit.jupiter</groupId>

@@ -61,6 +61,14 @@ h| Anonymous sessions from the page-size choice grow the Redis session store
 | A reader without a sign-in who chooses a page size for the catalog tables gets an HTTP session ({adr-021}). Crawlers or many readers can create many such sessions, and each one takes memory in the Redis session store ({adr-027}).
 | *Mitigation:* Only an explicit, valid `size` parameter creates a session; reading, paging, and invalid values create none. The session holds only the attribute `torg.codex.catalog.pageSize` and ends with the session timeout. The gauge `torg.codex.sessions.active.auth{auth="free-tier"}` shows the number of such sessions.
 
+.3+m| [[TR012, TR-012 Browser download and runtime of the UI tests]] TR-012
+h| Browser download and runtime of the UI tests
+| The UI tests need Chromium. The first run downloads it, so a build without network access or with a broken
+download fails ({adr-058}). The tests also make the build slower.
+| *Mitigation:* CI caches `~/.cache/ms-playwright` and keys the cache on the Playwright version. All UI tests of an
+application share one Spring context ({adr-050}) and one browser for each test JVM. `-Dtorg.ui-tests.skip=true` skips
+them in a quick local build; no workflow sets it.
+
 |===
 
 <<<

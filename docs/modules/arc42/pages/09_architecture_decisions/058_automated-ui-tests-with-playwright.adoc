@@ -79,8 +79,8 @@ The following tools were considered:
   safety net.
 * `torg-test-support` gets two new dependencies: Playwright for Java and `mock-oauth2-server`. Both are used in test
   scope only.
-* Playwright downloads Chromium on first use. The CI workflows that run tests install the browser in a step of their
-  own and cache it. A build without network access needs a filled cache.
+* The test tooling downloads Chromium on first use. The CI workflows that run tests cache the browser directory and
+  install the operating system libraries of Chromium. A build without network access needs a filled cache.
 * A new Playwright version brings a new Chromium. Dependabot updates it like any other dependency.
 * UI tests make the build slower. One shared context per application and one browser per test JVM limit the cost.
 * A role that cannot be issued by the stand-in, such as a grant of Keycloak Authorization Services, cannot be tested
@@ -99,6 +99,9 @@ The following table lists the changes of this ADR ({adr-001}).
 | Date | Change
 | 2026-12-23
 | Decision accepted.
+| 2026-12-23
+| The consequence about the CI workflows names what they do: they cache the browser directory and install the
+  operating system libraries, and the test tooling downloads the browser.
 |===
 
 <<<

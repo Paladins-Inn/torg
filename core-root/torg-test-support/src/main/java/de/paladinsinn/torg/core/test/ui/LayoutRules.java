@@ -1,0 +1,98 @@
+/*
+ * Copyright (c) 2026 Roland T. Lichti
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+package de.paladinsinn.torg.core.test.ui;
+
+import com.microsoft.playwright.Locator;
+import com.microsoft.playwright.Page;
+
+import java.util.List;
+
+import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+
+/**
+ * Rules on a rendered page that the UI tests assert instead of comparing screenshots (ADR-058).
+ *
+ * <p>The rules on locators wait like the assertions of Playwright, so they suit content that htmx swaps in. A broken
+ * rule throws an {@link AssertionError}.</p>
+ */
+public final class LayoutRules {
+    private LayoutRules() {
+    }
+
+    /**
+     * Asserts that the page does not scroll sideways. The viewport width is the width of the document without a
+     * vertical scroll bar ({@code document.documentElement.clientWidth}).
+     *
+     * @param page the rendered page
+     */
+    public static void assertNoHorizontalOverflow(Page page) {
+        List<?> widths = (List<?>) page.evaluate(
+                "() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]");
+        double scrollWidth = ((Number) widths.get(0)).doubleValue();
+        double viewportWidth = ((Number) widths.get(1)).doubleValue();
+        if (scrollWidth > viewportWidth) {
+            throw new AssertionError("The page scrolls sideways: its content is " + scrollWidth
+                    + " px wide, the viewport " + viewportWidth + " px.");
+        }
+    }
+
+    /**
+     * Asserts that the element is visible and lies horizontally inside the viewport, so it can be used without
+     * scrolling sideways. The viewport width is the one of {@link #assertNoHorizontalOverflow(Page)}.
+     *
+     * @param element the element, for example a form field
+     */
+    public static void assertInsideViewport(Locator element) {
+        assertVisible(element);
+        List<?> edges = (List<?>) element.evaluate(
+                "e => { const r = e.getBoundingClientRect();"
+                        + " return [r.left, r.right, document.documentElement.clientWidth]; }");
+        double left = ((Number) edges.get(0)).doubleValue();
+        double right = ((Number) edges.get(1)).doubleValue();
+        double viewportWidth = ((Number) edges.get(2)).doubleValue();
+        if (left < 0 || right > viewportWidth) {
+            throw new AssertionError("The element " + element + " lies outside the viewport: it spans " + left
+                    + " px to " + right + " px, the viewport 0 px to " + viewportWidth + " px.");
+        }
+    }
+
+    /**
+     * Asserts the number of columns in which the visible tiles sit. The rule waits for the first visible tile; the
+     * columns are the distinct left offsets of the visible tiles.
+     *
+     * @param tiles    the tiles, for example the tiles of a list page
+     * @param expected the expected number of columns
+     */
+    public static void assertColumns(Locator tiles, int expected) {
+        assertVisible(tiles.filter(new Locator.FilterOptions().setVisible(true)).first());
+        int columns = ((Number) tiles.evaluateAll(
+                "els => new Set(els.filter(e => e.checkVisibility())"
+                        + ".map(e => Math.round(e.getBoundingClientRect().left))).size")).intValue();
+        if (columns != expected) {
+            throw new AssertionError("The tiles " + tiles + ": expected " + expected + " columns but found "
+                    + columns + ".");
+        }
+    }
+
+    /**
+     * Asserts that the element is visible, waiting for it like Playwright does.
+     *
+     * @param element the element
+     */
+    public static void assertVisible(Locator element) {
+        assertThat(element).isVisible();
+    }
+
+    /**
+     * Asserts that the page holds no matching element, waiting for it to go like Playwright does. An element that
+     * is only hidden fails, because its content still reached the browser.
+     *
+     * @param element the element
+     */
+    public static void assertAbsent(Locator element) {
+        assertThat(element).hasCount(0);
+    }
+}

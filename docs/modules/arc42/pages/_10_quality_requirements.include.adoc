@@ -23,3 +23,4 @@
 :se06: xref:10_quality_requirements.adoc#SE06[&uparrow;SE06 Authentic Discord interactions]
 :se07: xref:10_quality_requirements.adoc#SE07[&uparrow;SE07 Credential minimisation]
 :se08: xref:10_quality_requirements.adoc#SE08[&uparrow;SE08 Limited disclosure in channels]
+:se09: xref:10_quality_requirements.adoc#SE09[&uparrow;SE09 Roles see exactly their data]

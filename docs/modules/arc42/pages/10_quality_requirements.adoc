@@ -55,6 +55,7 @@ This includes using widely used frameworks so help can be given quite easily.
 ---_ Authentic Discord interactions (SE06)
 ---_ Credential minimisation (SE07)
 ---_ Limited disclosure in channels (SE08)
+---_ Roles see exactly their data (SE09)
 
 ++ Usability (US)
 +++_ Web based (US01)
@@ -193,5 +194,10 @@ Discord user ids, tokens and role sets never appear in logs or metrics.
 |In a guild channel only the front side of a card (header and values) is posted publicly, prose only privately or in direct messages.
 Access is decided against the requester.
 A configuration switch (`torg.codex.discord.public-channel-cards`) turns public channel posts off.
+
+|[[SE09,Roles see exactly their data (SE09)]] **SE09**
+|A role sees exactly its data after a real login: it sees what its rules grant and nothing else.
+The build proves this for the DCIS with UI tests: a real browser signs in through the OIDC stand-in as each role and
+checks the visible and the absent data and controls ({adr-058}, xref:08_concepts/testing.adoc#_ui_tests[Testing]).
 
 |===
