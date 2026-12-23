@@ -31,8 +31,11 @@ import java.util.stream.IntStream;
  * <p>Content: one faction; one user profile per persona of {@link DcisPersonas} with the roles of its groups; two
  * operatives of handler A and one of handler B, whose profile is not publicly visible; one mission with a briefing of
  * the commander, its debrief, and a report of the commander, each with one operative of handler A; history entries of
- * the types {@code PUBLIC}, {@code PRIVATE}, and {@code SECRET} on that operative and on the report; and twelve further
- * operatives of handler A with names of {@value #LONG_NAME_LENGTH} characters for the list pages.</p>
+ * the types {@code PUBLIC}, {@code PRIVATE}, and {@code SECRET} on that operative and on the report; twelve further
+ * operatives of handler A with names of {@value #LONG_NAME_LENGTH} characters for the list pages; and
+ * {@value #LASTING_NOTES} notes to operatives that are active for a century plus one that is active on
+ * {@value #DATED_NOTE_DAY} only, so that the note select box of the report form has more than 20 entries and becomes
+ * searchable (ADR-034).</p>
  */
 public final class DcisUiData {
     /** The faction (tenant) of the UI data. */
@@ -80,6 +83,15 @@ public final class DcisUiData {
     public static final UUID BRIEFING = id(0x8004, 1);
     /** The debrief of the briefing. */
     public static final UUID DEBRIEF = id(0x8005, 1);
+    /** The number of the notes to operatives that are active for a century, from 2026-01-01 on. */
+    public static final int LASTING_NOTES = 21;
+    /** The note to operatives that is active on {@value #DATED_NOTE_DAY} only. */
+    public static final UUID DATED_NOTE = id(0x8008, 100);
+    /** The name of {@link #DATED_NOTE}. */
+    public static final String DATED_NOTE_NAME = "SYN-UI-Dated Rumour";
+    /** The only day on which {@link #DATED_NOTE} is active. */
+    public static final String DATED_NOTE_DAY = "2026-03-01";
+
     /** The report of the commander. */
     public static final UUID REPORT = id(0x8006, 1);
     /** The name of {@link #REPORT}. */
@@ -117,6 +129,7 @@ public final class DcisUiData {
         insertOperatives(jdbc);
         insertCampaign(jdbc);
         insertHistory(jdbc);
+        insertNotes(jdbc);
     }
 
     /**
@@ -207,6 +220,50 @@ public final class DcisUiData {
      */
     public static UUID longNameOperative(final int index) {
         return id(0x8002, 100 + index);
+    }
+
+    /**
+     * Inserts further operatives of handler A, for a test class that needs a long list of operatives, for example the
+     * picker of a briefing. {@link #remove} deletes them with the other operatives of the faction.
+     *
+     * @param jdbc  the database of the DCIS.
+     * @param count the number of the further operatives.
+     */
+    public static void insertFurtherOperatives(final JdbcTemplate jdbc, final int count) {
+        IntStream.rangeClosed(1, count).forEach(index -> insertOperative(jdbc, furtherOperative(index),
+                PROFILE_HANDLER_A, furtherOperativeName(index), "pilot", 0));
+    }
+
+    /**
+     * @param index the number of the further operative, from {@code 1} on.
+     * @return the name of the further operative, for example {@code SYN-UI-F01 Rowan Pike}.
+     */
+    public static String furtherOperativeName(final int index) {
+        return "SYN-UI-F%02d Rowan Pike".formatted(index);
+    }
+
+    /**
+     * @param index the number of the further operative, from {@code 1} on.
+     * @return the id of the further operative.
+     */
+    public static UUID furtherOperative(final int index) {
+        return id(0x8002, 200 + index);
+    }
+
+    /**
+     * @param index the number of the note that is active for a century, from {@code 1} to {@value #LASTING_NOTES}.
+     * @return the name of the note, for example {@code SYN-UI-N01 Rumour}.
+     */
+    public static String noteName(final int index) {
+        return "SYN-UI-N%02d Rumour".formatted(index);
+    }
+
+    /**
+     * @param index the number of the note that is active for a century, from {@code 1} to {@value #LASTING_NOTES}.
+     * @return the id of the note.
+     */
+    public static UUID note(final int index) {
+        return id(0x8008, index);
     }
 
     /**
@@ -301,6 +358,22 @@ public final class DcisUiData {
                 "SUCCESS");
         jdbc.update("INSERT INTO dcis_report_participant (report_id, operative_id, status, description, success)"
                 + " VALUES (?, ?, ?, ?, ?)", REPORT, OPERATIVE_A1, "CONFIRMED", "Invented performance.", "SUCCESS");
+    }
+
+    private static void insertNotes(final JdbcTemplate jdbc) {
+        IntStream.rangeClosed(1, LASTING_NOTES).forEach(index -> insertNote(jdbc, note(index), noteName(index),
+                CREATED, "P100Y"));
+        insertNote(jdbc, DATED_NOTE, DATED_NOTE_NAME, DATED_NOTE_DAY + "T00:00:00Z", "P1D");
+    }
+
+    private static void insertNote(final JdbcTemplate jdbc, final UUID id, final String name, final String start,
+                                   final String period) {
+        // Published before every run of the tests, so a commander may choose the note in the report form.
+        jdbc.update("INSERT INTO dcis_note_to_operatives (id, version, created, name, description, publish_date,"
+                        + " start_date, period) VALUES (?, 0, ?::timestamptz, ?, ?, ?::timestamptz, ?::timestamptz, ?)",
+                id, CREATED, name, "Invented note of the UI tests.", CREATED, start, period);
+        jdbc.update("INSERT INTO dcis_note_to_operatives_faction (note_id, faction_slug) VALUES (?, ?)", id,
+                FACTION_SLUG);
     }
 
     private static void insertHistory(final JdbcTemplate jdbc) {

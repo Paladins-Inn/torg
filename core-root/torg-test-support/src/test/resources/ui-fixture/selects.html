@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<!--
+  ~ Copyright (c) 2026 Roland T. Lichti
+  ~ SPDX-License-Identifier: AGPL-3.0-or-later
+  -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Selects</title>
+  <link rel="stylesheet" href="/webjars/tom-select/dist/css/tom-select.bootstrap5.min.css">
+</head>
+<body>
+  <form>
+    <label for="native-single">Native single</label>
+    <select id="native-single" name="nativeSingle">
+      <option value="">Please choose</option>
+      <option value="colour-01">Colour 01</option>
+      <option value="colour-02">Colour 02</option>
+      <option value="colour-03">Colour 03</option>
+      <option value="colour-04">Colour 04</option>
+      <option value="colour-05">Colour 05</option>
+    </select>
+
+    <label for="native-multiple">Native multiple</label>
+    <select id="native-multiple" name="nativeMultiple" multiple>
+      <option value="colour-01">Colour 01</option>
+      <option value="colour-02">Colour 02</option>
+      <option value="colour-03">Colour 03</option>
+      <option value="colour-04">Colour 04</option>
+      <option value="colour-05">Colour 05</option>
+    </select>
+
+    <label for="searchable-single">Searchable single</label>
+    <select id="searchable-single" name="searchableSingle">
+      <option value="">Please choose</option>
+      <option value="harbour-01">Harbour 01</option>
+      <option value="harbour-02">Harbour 02</option>
+      <option value="harbour-03">Harbour 03</option>
+      <option value="harbour-04">Harbour 04</option>
+      <option value="harbour-05">Harbour 05</option>
+      <option value="harbour-06">Harbour 06</option>
+      <option value="harbour-07">Harbour 07</option>
+      <option value="harbour-08">Harbour 08</option>
+      <option value="harbour-09">Harbour 09</option>
+      <option value="harbour-10">Harbour 10</option>
+      <option value="harbour-11">Harbour 11</option>
+      <option value="harbour-12">Harbour 12</option>
+      <option value="harbour-13">Harbour 13</option>
+      <option value="harbour-14">Harbour 14</option>
+      <option value="harbour-15">Harbour 15</option>
+      <option value="harbour-16">Harbour 16</option>
+      <option value="harbour-17">Harbour 17</option>
+      <option value="harbour-18">Harbour 18</option>
+      <option value="harbour-19">Harbour 19</option>
+      <option value="harbour-20">Harbour 20</option>
+      <option value="harbour-21">Harbour 21</option>
+      <option value="harbour-22">Harbour 22</option>
+      <option value="harbour-23">Harbour 23</option>
+      <option value="harbour-24">Harbour 24</option>
+      <option value="harbour-25">Harbour 25</option>
+    </select>
+
+    <label for="searchable-multiple">Searchable multiple</label>
+    <select id="searchable-multiple" name="searchableMultiple" multiple>
+      <option value="harbour-01">Harbour 01</option>
+      <option value="harbour-02">Harbour 02</option>
+      <option value="harbour-03">Harbour 03</option>
+      <option value="harbour-04">Harbour 04</option>
+      <option value="harbour-05">Harbour 05</option>
+      <option value="harbour-06">Harbour 06</option>
+      <option value="harbour-07">Harbour 07</option>
+      <option value="harbour-08">Harbour 08</option>
+      <option value="harbour-09">Harbour 09</option>
+      <option value="harbour-10">Harbour 10</option>
+      <option value="harbour-11">Harbour 11</option>
+      <option value="harbour-12">Harbour 12</option>
+      <option value="harbour-13">Harbour 13</option>
+      <option value="harbour-14">Harbour 14</option>
+      <option value="harbour-15">Harbour 15</option>
+      <option value="harbour-16">Harbour 16</option>
+      <option value="harbour-17">Harbour 17</option>
+      <option value="harbour-18">Harbour 18</option>
+      <option value="harbour-19">Harbour 19</option>
+      <option value="harbour-20">Harbour 20</option>
+      <option value="harbour-21">Harbour 21</option>
+      <option value="harbour-22">Harbour 22</option>
+      <option value="harbour-23">Harbour 23</option>
+      <option value="harbour-24">Harbour 24</option>
+      <option value="harbour-25">Harbour 25</option>
+    </select>
+
+    <label for="late-searchable">Late searchable</label>
+    <select id="late-searchable" name="lateSearchable">
+      <option value="harbour-01">Harbour 01</option>
+      <option value="harbour-02">Harbour 02</option>
+      <option value="harbour-03">Harbour 03</option>
+      <option value="harbour-04">Harbour 04</option>
+      <option value="harbour-05">Harbour 05</option>
+      <option value="harbour-06">Harbour 06</option>
+      <option value="harbour-07">Harbour 07</option>
+      <option value="harbour-08">Harbour 08</option>
+      <option value="harbour-09">Harbour 09</option>
+      <option value="harbour-10">Harbour 10</option>
+      <option value="harbour-11">Harbour 11</option>
+      <option value="harbour-12">Harbour 12</option>
+      <option value="harbour-13">Harbour 13</option>
+      <option value="harbour-14">Harbour 14</option>
+      <option value="harbour-15">Harbour 15</option>
+      <option value="harbour-16">Harbour 16</option>
+      <option value="harbour-17">Harbour 17</option>
+      <option value="harbour-18">Harbour 18</option>
+      <option value="harbour-19">Harbour 19</option>
+      <option value="harbour-20">Harbour 20</option>
+      <option value="harbour-21">Harbour 21</option>
+      <option value="harbour-22">Harbour 22</option>
+      <option value="harbour-23">Harbour 23</option>
+      <option value="harbour-24">Harbour 24</option>
+      <option value="harbour-25">Harbour 25</option>
+    </select>
+  </form>
+  <script src="/webjars/tom-select/dist/js/tom-select.complete.min.js"></script>
+  <script>
+    // Enhances the two long selects like an application does; the short ones stay native.
+    new TomSelect('#searchable-single', { maxOptions: null, allowEmptyOption: true });
+    new TomSelect('#searchable-multiple', { maxOptions: null, plugins: ['remove_button'] });
+    // Enhanced a moment later, like a select that htmx has just swapped in.
+    setTimeout(function () {
+      new TomSelect('#late-searchable', { maxOptions: null });
+    }, 200);
+  </script>
+</body>
+</html>

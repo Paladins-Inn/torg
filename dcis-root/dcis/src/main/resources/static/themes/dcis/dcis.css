@@ -353,6 +353,92 @@ body.dcis-theme.dcis-cosm-tharkold {
     color: var(--dcis-ink);
 }
 
+/*
+ * Searchable select boxes (Tom Select, ADR-034). The wrapper of the control keeps the classes of the select, so it is
+ * drawn like a native select of the theme. The focus ring of the theme surrounds the whole control instead of its small
+ * search field.
+ */
+.dcis-theme .ts-wrapper .ts-control,
+.dcis-theme .ts-wrapper .ts-control input {
+    color: var(--dcis-ink);
+}
+
+/*
+ * A single choice stays on one line, also while the search field is shown beside it, so the control keeps its height
+ * when it gets the focus. A long entry is cut with an ellipsis.
+ */
+.dcis-theme .ts-wrapper.single .ts-control {
+    flex-wrap: nowrap;
+}
+
+.dcis-theme .ts-wrapper.single .ts-control > .item {
+    display: block;
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.dcis-theme .ts-wrapper.single .ts-control > input {
+    min-width: 4rem;
+}
+
+/*
+ * A picker in a row of a form (the operatives of a briefing) has a fixed width. A searchable control would otherwise
+ * grow when it gets the focus and shrink when it loses it, and the row would move the button under the pointer.
+ */
+.dcis-theme .dcis-picker {
+    flex: 0 1 24rem;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.dcis-theme .ts-wrapper.focus {
+    border-color: var(--dcis-accent);
+    background-color: rgba(255, 253, 246, 0.85);
+}
+
+.dcis-theme .ts-wrapper.focus .ts-control {
+    box-shadow: none;
+}
+
+.dcis-theme .ts-wrapper .ts-control input:focus-visible {
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+/* Fallback without :has(): the ring follows the focus state of the control, also after a click. */
+.dcis-theme .ts-wrapper.focus {
+    outline: 3px solid #ffffff;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 5px rgba(0, 0, 0, 0.85);
+}
+
+@supports selector(:has(*)) {
+    .dcis-theme .ts-wrapper.focus {
+        outline: none;
+        box-shadow: none;
+    }
+
+    .dcis-theme .ts-wrapper:has(.ts-control input:focus-visible) {
+        outline: 3px solid #ffffff;
+        outline-offset: 2px;
+        box-shadow: 0 0 0 5px rgba(0, 0, 0, 0.85);
+    }
+}
+
+.dcis-theme .ts-dropdown {
+    background-color: var(--dcis-parchment);
+    border-color: var(--dcis-rule);
+    color: var(--dcis-ink);
+}
+
+.dcis-theme .ts-dropdown .active {
+    background-color: var(--dcis-link);
+    color: #ffffff;
+}
+
 .dcis-theme .table {
     --bs-table-bg: transparent;
     --bs-table-striped-bg: rgba(90, 65, 30, 0.07);

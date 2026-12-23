@@ -1,4 +1,4 @@
-:adr-title: Searchable Select Controls and Tabbed Preview in the Editorial UI
+:adr-title: Searchable Select Controls and the Tabbed Editorial Preview
 :adr-state: Accepted
 :adr-date: 2026-12-12
 :adr-expires: ./.
@@ -29,6 +29,10 @@ inputs holding raw slugs or UUIDs: the cosms of perks, items, vehicles, shards, 
 tag, and the weapon of a vehicle's weaponry row. The "Simulated reader" preview sat in a narrow column beside the
 form. Editors found the form hard to use and error-prone.
 
+The forms of the DCIS offer select boxes whose lists grow with the data, for example the operatives of a briefing, the
+missions, the notes to operatives, and the commanders. A native select box with dozens of entries is hard to use,
+above all on a phone.
+
 The UI stack is fixed: Bootstrap 5 without jQuery and without a Node build ({adr-020}), and server-rendered JTE
 with htmx and progressive enhancement ({adr-021}). All assets are self-hosted.
 
@@ -42,6 +46,25 @@ with htmx and progressive enhancement ({adr-021}). All assets are self-hosted.
   * single references (a tag's parent, a vehicle weapon): `<select>` with an empty choice;
   * relationships (list members, perks of a group, unlocking perks, the lists of a member, the group of a perk):
     `<select>` / `<select multiple>` showing the current members as selected options.
+. **Searchable select boxes in the DCIS.** The DCIS uses the same WebJar assets. Its layout loads them on every page.
+  Its script `searchable-selects.js` enhances every `<select>` with more than `20` entries, that is options with a
+  non-empty value; `multiple` select boxes follow the same rule. Select boxes with `20` entries or fewer stay native.
+  The script enhances the select boxes at load and in the content that htmx swaps in (`htmx:after:settle`). An
+  enhanced select box stays enhanced while the page is open:
+  * When htmx swaps the options of an enhanced select box, the control reads the options and the chosen value from it
+    again. A control whose select box has left the page is destroyed at the next swap.
+  * The original select box keeps its `name`, its `hx-*` attributes, and its value. It still receives the `change`
+    event, so htmx triggers and automatic form submission keep working. A change of the select box itself is shown
+    by the control.
+  * All options are rendered into the page; the DCIS loads no options while the user types.
+  * The texts of the control come from the resource bundles ({adr-044}).
+  * The search field takes the label, the description, the controlled elements, and the required state of the select
+    box. Its name also holds the chosen entries.
+  * A refused submission marks the search field as invalid and shows the message of the browser below the control,
+    linked as its description. The control takes the focus only if it is the first refused field of the form. A
+    choice clears the mark and the message.
+  * A polite status announces the number of matching entries while the user types. A hint says that typing filters
+    the list, and each remove button names its entry.
 . **Options as server-rendered HTML fragments.** Small, permitted sets (assignable publications, cosms) are
   rendered completely into the page. Large sets (items, tags, spells, perks, ...) are loaded while typing from
   `GET /admin/catalog/+{area}+/options/+{field}+?q=&offset=&record=`, which renders `<option>` elements through JTE
@@ -61,15 +84,19 @@ with htmx and progressive enhancement ({adr-021}). All assets are self-hosted.
   sanitized preview (`Cache-Control: no-store`, no htmx history). Its ownership switches drive the editor window
   (same-origin `postMessage`), which refreshes both previews. Draft source never appears in a URL, a cache or the
   pop-out document.
-. **Progressive enhancement.** Without JavaScript the native selects keep working. The relationship search falls
-  back to the existing CSRF-protected re-render (`POST …/relations`), which offers the matches as further options,
-  and a native preview POST renders the page with the Preview tab active.
+. **Progressive enhancement.** Without JavaScript the native selects of both applications keep working. The
+  relationship search falls back to the existing CSRF-protected re-render (`POST …/relations`), which offers the
+  matches as further options, and a native preview POST renders the page with the Preview tab active.
 . **Switches for booleans.** Single boolean fields are rendered as Bootstrap switches. The posted values (hidden
   `false`, then `true`) are unchanged.
+. **One test helper.** UI tests operate a select box through `UiSelects` of `torg-test-support` ({adr-058}). It
+  chooses an option in a native select box and in a searchable one alike, and it reads the chosen options from the
+  original select box. The module `torg-test-support` tests it ({adr-022}).
 
 == Consequences
 
-* One additional self-hosted library (about 50 kB minified). It has to be updated like the other WebJars.
+* One additional self-hosted library (about 50 kB minified). It has to be updated like the other WebJars. The DCIS
+  loads it on every page, also where no select box is long enough.
   Rejected alternatives were Choices.js (weaker remote loading and grouping), select2 (requires jQuery, contrary to
   {adr-020}) and a custom htmx dropdown (more own JavaScript and accessibility work).
 * The preview rules of {adr-026} still apply: a server-side rendering of the authorized draft, stale htmx
@@ -83,6 +110,9 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-23
+| The DCIS makes every select box with more than `20` entries searchable, and UI tests operate select boxes through
+  one helper.
 | 2026-12-21
 | Removed statements about the state of the implementation; the ADR records the decision only.
 | 2026-12-12

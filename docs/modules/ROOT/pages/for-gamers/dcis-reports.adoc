@@ -24,7 +24,8 @@ You see the reports that you command and the reports in which one of your operat
 2. Enter the name, the date, and the success state: **Failed**, **Success**, **Good success**, or **Outstanding success**.
 3. Optionally select the note to operatives that the report answers. The form offers the notes that are active on the day
    of the report, or today without a date, and the choice follows the date when you change it. It shows the chosen note
-   as a tile at the right of the fields. A note is active on every day from its start until its period ends.
+   as a tile at the right of the fields. A note is active on every day from its start until its period ends. A list
+   with more than 20 entries can be searched: type a part of a name to filter it.
 4. Optionally add a title image. See xref:for-gamers/dcis-missions-briefings.adoc#title-images[Title Images].
 5. Click **Save**.
 

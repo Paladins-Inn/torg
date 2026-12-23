@@ -204,6 +204,7 @@ class BriefingService {
 	{method} +update ( requestedFaction : String , id : UUID , changes : Briefing , historyEntry : String , caller : OperativeCaller ) : Briefing
 	{method} -validate ( briefing : Briefing , violations : List , historyEntry : String ) : void
 	{method} -visible ( briefing : Briefing , caller : OperativeCaller ) : Optional
+	{method} -visibleTo ( briefing : Briefing , caller : OperativeCaller ) : Briefing
 	{method} -withTentativeMismatches ( stored : Briefing , changed : Briefing ) : Briefing
 	{method}  {static} -withVisibleCommander ( briefing : Briefing , handles : boolean , caller : OperativeCaller ) : Briefing
 }

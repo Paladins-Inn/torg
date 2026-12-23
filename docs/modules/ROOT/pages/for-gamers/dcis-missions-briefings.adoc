@@ -126,7 +126,8 @@ for operatives that the commander adds personally (**Reserved places**, default 
 The commander, JUDGE, and ADMIN add an operative without waiting for a registration of its handler:
 
 1. Open the tab *Operatives* of the briefing.
-2. Choose an operative in the picker *Add an operative* and click *Add operative*.
+2. Choose an operative in the picker *Add an operative* and click *Add operative*. A picker with more than 20
+   operatives can be searched: type a part of the name to filter it.
 3. The addition of the commander is the consent of the commander. If the handler registered the operative already, or
    the operative is your own, the operative is confirmed at once. Otherwise the registration is *Tentative* and waits
    until the handler clicks *Confirm*. A judge or an admin adds a confirmed operative.

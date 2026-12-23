@@ -50,4 +50,21 @@ class DcisUiDataTest {
         assertThat(DcisUiData.longName(DcisUiData.LONG_NAME_OPERATIVES))
                 .hasSize(DcisUiData.LONG_NAME_LENGTH).startsWith("SYN-UI-L12 ");
     }
+
+    @Test
+    void notesHaveDistinctNamesAndIds() {
+        assertThat(DcisUiData.noteName(1)).isEqualTo("SYN-UI-N01 Rumour");
+        assertThat(DcisUiData.noteName(DcisUiData.LASTING_NOTES)).isEqualTo("SYN-UI-N21 Rumour");
+        assertThat(DcisUiData.note(1)).isNotEqualTo(DcisUiData.note(DcisUiData.LASTING_NOTES))
+                .isNotEqualTo(DcisUiData.DATED_NOTE);
+        assertThat(DcisUiData.note(1).toString()).startsWith(DcisUiData.ID_PREFIX);
+    }
+
+    @Test
+    void furtherOperativesHaveDistinctNamesAndIds() {
+        assertThat(DcisUiData.furtherOperativeName(1)).isEqualTo("SYN-UI-F01 Rowan Pike");
+        assertThat(DcisUiData.furtherOperative(1)).isNotEqualTo(DcisUiData.furtherOperative(2))
+                .isNotEqualTo(DcisUiData.longNameOperative(1));
+        assertThat(DcisUiData.furtherOperative(1).toString()).startsWith(DcisUiData.ID_PREFIX);
+    }
 }

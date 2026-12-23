@@ -361,6 +361,13 @@ the applications MUST NOT test it again ({adr-022}).
 | Rules on a rendered page: visible, absent, no horizontal overflow, inside the viewport, and the number of tile
   columns. The rules wait like Playwright, so they suit content that htmx swaps in.
 
+| UiSelects
+| Operates a select box, whether it is native or a searchable control of Tom Select ({adr-034}). It chooses an option
+  by its label, types a search text, reads the chosen labels and values from the original select box, and asserts
+  that a select box is searchable or native. Before it chooses, it waits a short time for the enhancement of a select
+  box that htmx has just swapped in. UI tests SHOULD operate select boxes through it, so that a test does not
+  depend on the length of a list.
+
 | OidcStandIn
 | `mock-oauth2-server` as a library in the test JVM, with the issuer `http://localhost:<port>/<issuer-id>`.
   The method `prepareLogin` names the persona of the next login.

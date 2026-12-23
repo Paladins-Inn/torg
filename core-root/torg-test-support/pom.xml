@@ -28,6 +28,8 @@
     <!-- Pins the Chromium of the UI tests too (ADR-058). -->
     <playwright.version>1.66.1</playwright.version>
     <mock-oauth2-server.version>8.1.0</mock-oauth2-server.version>
+    <!-- Only for the fixture pages of UiSelects; also in spring-boot-starter-parent, keep both at the same version. -->
+    <tom-select.version>2.7.0</tom-select.version>
   </properties>
 
   <dependencyManagement>
@@ -97,6 +99,19 @@
       <groupId>org.assertj</groupId>
       <artifactId>assertj-core</artifactId>
       <scope>test</scope>
+    </dependency>
+    <!-- Tom Select for the fixture pages of UiSelects (ADR-034); the complete bundle needs no further package. -->
+    <dependency>
+      <groupId>org.webjars.npm</groupId>
+      <artifactId>tom-select</artifactId>
+      <version>${tom-select.version}</version>
+      <scope>test</scope>
+      <exclusions>
+        <exclusion>
+          <groupId>*</groupId>
+          <artifactId>*</artifactId>
+        </exclusion>
+      </exclusions>
     </dependency>
   </dependencies>
 

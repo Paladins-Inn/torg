@@ -33,6 +33,11 @@ At the bottom of the sidebar are two select boxes.
   reload. Without a choice your browser language is used, otherwise English. Texts that are not translated into French
   or Spanish yet appear in English.
 
+== Searchable select boxes
+
+Every select box of the DCIS with more than 20 entries can be searched. Type a part of an entry to filter the list.
+Then choose the entry with the mouse, or with the arrow keys and Enter.
+
 == Factions
 
 The entry *Factions* of the sidebar opens `https://<dcis-host>/factions`. Everybody may

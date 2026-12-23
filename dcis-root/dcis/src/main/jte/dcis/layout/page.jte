@@ -24,6 +24,7 @@
     @endif
     <link rel="stylesheet" href="${frame.ctx()}/webjars/bootstrap/dist/css/bootstrap.min.css">
     <link rel="stylesheet" href="${frame.ctx()}/webjars/bootstrap-icons/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="${frame.ctx()}/webjars/tom-select/dist/css/tom-select.bootstrap5.min.css">
     <link rel="stylesheet" href="${frame.ctx()}/themes/dcis/dcis.css">
     @if(head != null)${head}@endif
 </head>
@@ -83,6 +84,12 @@
 <script src="${frame.ctx()}/webjars/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
 <script src="${frame.ctx()}/webjars/htmx.org/dist/htmx.min.js"></script>
 <script src="${frame.ctx()}/js/csrf.js"></script>
+<%-- Select boxes with more than 20 entries become searchable (ADR-034); the texts of the control come from the bundles,
+     with the placeholder {0} for the number of matches and the name of a chosen entry. --%>
+<script src="${frame.ctx()}/webjars/tom-select/dist/js/tom-select.complete.min.js"></script>
+<script src="${frame.ctx()}/js/searchable-selects.js" data-hint="${t.text("select.search.hint")}"
+        data-results="${t.text("select.search.results", "{0}")}" data-no-results="${t.text("select.search.no-results")}"
+        data-remove="${t.text("select.search.remove", "{0}")}"></script>
 <script src="${frame.ctx()}/js/dcis.js"></script>
 </body>
 </html>

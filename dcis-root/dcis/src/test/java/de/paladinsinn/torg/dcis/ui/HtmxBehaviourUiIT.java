@@ -28,6 +28,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 class HtmxBehaviourUiIT extends DcisUiTestSupport {
     private static final String OPERATIVE = "/operative/";
     private static final String NOTE_TILE = "/reports/note-tile";
+    /** The visible Tom Select control of the note select box. */
+    private static final String NOTE_CONTROL = "#f-note + .ts-wrapper";
     /** How long the test waits for a tile request that must not come. */
     private static final double QUIET_MILLIS = 1000;
 
@@ -58,7 +60,9 @@ class HtmxBehaviourUiIT extends DcisUiTestSupport {
     @Test
     void aNewDateOfTheReportReloadsTheNoteTile() {
         Page page = open(DcisPersonas.COMMANDER, DESKTOP, "/reports/new");
-        LayoutRules.assertVisible(page.locator("#f-note"));
+        // The note select box is searchable (ADR-034): the visible control stands for the hidden select box. Change
+        // of this old test approved by the user on 2026-12-23.
+        LayoutRules.assertVisible(page.locator(NOTE_CONTROL));
 
         // The date reloads the options of the note; after that swap the note select reloads its tile.
         Request tile = page.waitForRequest(request -> request.url().contains(NOTE_TILE),
@@ -70,7 +74,9 @@ class HtmxBehaviourUiIT extends DcisUiTestSupport {
     @Test
     void aFailedReloadOfTheNoteOptionsKeepsTheNoteTile() {
         Page page = open(DcisPersonas.COMMANDER, DESKTOP, "/reports/new");
-        LayoutRules.assertVisible(page.locator("#f-note"));
+        // The note select box is searchable (ADR-034): the visible control stands for the hidden select box. Change
+        // of this old test approved by the user on 2026-12-23.
+        LayoutRules.assertVisible(page.locator(NOTE_CONTROL));
         page.route("**/reports/note-options**", route -> route.fulfill(new Route.FulfillOptions().setStatus(500)));
         List<String> tiles = new CopyOnWriteArrayList<>();
         page.onRequest(request -> {

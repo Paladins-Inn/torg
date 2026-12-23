@@ -182,6 +182,25 @@ class UiScreenshots {
 }
 
 
+class UiSelects {
+	{field} {static} -CONTROL_IDS : String
+	{field} {static} -ENHANCED : Pattern
+	{field} {static} -ENHANCEMENT_WAIT_MILLIS : double
+	{field} {static} -SEARCHED : String
+	{method}  {static} +assertNative ( select : Locator ) : void
+	{method}  {static} +assertSearchable ( select : Locator ) : void
+	{method}  {static} -becomesSearchable ( select : Locator ) : boolean
+	{method}  {static} +choose ( select : Locator , label : String ) : void
+	{method}  {static} +chosenLabels ( select : Locator ) : List
+	{method}  {static} +chosenValues ( select : Locator ) : List
+	{method}  {static} -controlIds ( select : Locator ) : List
+	{method}  {static} ~exactly ( label : String ) : Pattern
+	{method}  {static} +isSearchable ( select : Locator ) : boolean
+	{method}  {static} +search ( select : Locator , text : String ) : Locator
+	{method}  {static} -strings ( values : Object ) : List
+}
+
+
 annotation UiTest
 
 

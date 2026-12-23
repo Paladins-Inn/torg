@@ -83,6 +83,7 @@
     <htmx.version>4.0.2</htmx.version>
     <!-- Pinned local Markdown source editor for the admin UI (ADR-026); never loaded from a CDN. -->
     <easymde.version>2.21.0</easymde.version>
+    <!-- Also in core-root/torg-test-support for the fixture pages of UiSelects; keep both at the same version. -->
     <tom-select.version>2.7.0</tom-select.version>
     <!-- Environment variables the applications read. Surefire and Failsafe remove them from the forked test JVM so
          a developer's local configuration (e.g. a .env file loaded by the IDE) cannot change test results

@@ -362,6 +362,26 @@ class OperativeWebIT {
     }
 
     @Test
+    void theLayoutLoadsThePublicAssetsOfTheSearchableSelects() throws Exception {
+        String js = "/webjars/tom-select/dist/js/tom-select.complete.min.js";
+        String css = "/webjars/tom-select/dist/css/tom-select.bootstrap5.min.css";
+        String script = "/js/searchable-selects.js";
+
+        mvc.perform(get(LIST))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("<script src=\"" + js + "\">")))
+                .andExpect(content().string(containsString("<link rel=\"stylesheet\" href=\"" + css + "\">")))
+                .andExpect(content().string(containsString("<script src=\"" + script + "\""
+                        + " data-hint=\"Type to filter the list.\"")))
+                .andExpect(content().string(containsString("data-results=\"Matching entries: {0}\"")))
+                .andExpect(content().string(containsString("data-no-results=\"No matching entry\"")))
+                .andExpect(content().string(containsString("data-remove=\"Remove {0}\"")));
+        for (String asset : new String[] {js, css, script}) {
+            mvc.perform(get(asset)).andExpect(status().isOk());
+        }
+    }
+
+    @Test
     void writingNeedsALogin() throws Exception {
         Operative operative = persist(alice, uniqueName());
 

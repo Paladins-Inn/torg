@@ -15,7 +15,7 @@ Preliminary technical assessment of the public reader interface against WCAG 2.1
 |Source revision inspected |`6f2afb4b2a99fbfb0cce006e2346f7bc34418432` (repository search result revision)
 |Scope |Public reader UI: home, category/filter/table, detail and sign-in templates; shared reader layout, navigation, notifications and reader CSS
 |Out of scope |Full administrative workflow, authenticated states requiring owner credentials, complete content corpus, third-party DriveThruRPG pages, full assistive-technology test campaign
-|Remediation status |A11Y-03, A11Y-04 and A11Y-05 were addressed after the inspected revision by {adr-029} (11 December 2026). A11Y-01, A11Y-02 and A11Y-08 were addressed in a follow-up change on the same date. The findings below are retained as the original audit record, each with a dated resolution note.
+|Remediation status |A11Y-03, A11Y-04 and A11Y-05 were addressed after the inspected revision by {adr-029} (11 December 2026). A11Y-01, A11Y-02 and A11Y-08 were addressed in a follow-up change on the same date. The findings below are retained as the original audit record, each with a dated resolution note. A11Y-11 records the check of the searchable select boxes of the DCIS on 2026-12-23.
 |Overall conclusion |AA conformance is **not demonstrated**. Several concrete remediation items are identified; several important criteria remain unverified.
 |===
 
@@ -69,6 +69,7 @@ No browser automation, DOM accessibility-tree capture, colour-sampling session, 
 |A11Y-08 |Verify focus visibility and non-text contrast across all controls |High |*Largely addressed* (11 December 2026); forced-colors mode untested |2.4.7 Focus Visible (AA); 1.4.11 Non-text Contrast (AA)
 |A11Y-09 |Audit generated and editorial rich text for semantic accessibility |High |Not tested / content-dependent |1.1.1; 1.3.1; 2.4.4; 3.1.2
 |A11Y-10 |Add repeatable automated and manual accessibility checks to CI/release |High |Process gap in inspected evidence |All applicable criteria
+|A11Y-11 |Make the searchable select boxes of the DCIS accessible |High |*Addressed* (2026-12-23); screen-reader session open |2.1.1; 2.4.3; 2.4.7; 3.3.1; 4.1.2; 4.1.3
 |===
 
 == 4. Detailed findings
@@ -498,6 +499,85 @@ The repository contains browser tests for selected UI behaviors and an existing 
 * Keyboard tests cover navigation, filters, sort links, forms, notifications and responsive navigation.
 * A human test record covers screen-reader announcements, focus order, zoom/reflow and contrast.
 * Release notes identify known exceptions and do not claim AA conformance solely from an automated score.
+
+=== A11Y-11: Make the searchable select boxes of the DCIS accessible
+
+[cols="1,3"]
+|===
+|Priority |High
+|WCAG |2.1.1 Keyboard; 2.4.3 Focus Order; 2.4.7 Focus Visible (AA); 3.3.1 Error Identification; 4.1.2 Name, Role,
+Value; 4.1.3 Status Messages (AA)
+|Affected areas |DCIS: every select box with more than `20` entries, which Tom Select makes searchable ({adr-034})
+|===
+
+On 2026-12-23, the searchable select boxes of the DCIS were checked against this concept. Shorter select boxes stay
+native. The check covers keyboard operation, the label, the `aria` attributes, the focus, the error state, and the
+announcements for screen readers.
+
+.What Tom Select provides and what the DCIS adds
+[cols="<.<2h,<.<4a,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Topic | Tom Select 2.7 | Added by the DCIS (`searchable-selects.js`, `dcis.css`)
+
+| Keyboard
+| The search field is in the tab order, and the original select box leaves it. Typing filters the list, the arrow keys
+  move through the options, Enter chooses, and Escape closes the list.
+| ./.
+
+| Name and role
+| The search field has the role `combobox` with `aria-haspopup`, `aria-expanded`, `aria-controls`, and
+  `aria-activedescendant`. The option list has the role `listbox` with `option` entries. The `<label for>` of the
+  select box is re-pointed to the search field and names it through `aria-labelledby`.
+| A visually hidden text with the chosen entries is added to `aria-labelledby`, so the name of the search field reads
+  the label and the value, for example "Note to operatives None" or "Probes Probe 02, Probe 11". The names of the
+  remove buttons are not part of it.
+
+| Description
+| Not copied.
+| The search field gets the `aria-describedby` of the select box, for example the help text of the note. It also gets
+  a visually hidden hint that typing filters the list.
+
+| States and relations
+| Not copied.
+| `aria-required` from `required`, and the `aria-controls` of the select box (for example the tile beside the report
+  form) added to the one of the search field. A select box that the server marked as invalid marks its control too.
+
+| Error
+| The browser cannot show its message at the hidden select box, and it cannot focus it.
+| A refused submission sets `aria-invalid="true"` on the search field and shows the message of the browser as visible
+  text below the control, linked through `aria-describedby`. The control takes the focus only if it is the first
+  refused field of the form, as the browser would do. A choice, also one made on the select box itself, clears the
+  mark and the message.
+
+| Announcements
+| None for the result of a search; the text for no results is English.
+| A visually hidden polite status (`role="status"`) per control announces the number of matching entries while the
+  user types and is emptied after a choice. All texts come from the resource bundles in four languages ({adr-044}).
+  Each remove button of a select box with several choices is named after its entry, for example "Remove Probe 02".
+
+| Focus
+| Its own blue ring on the control; the theme ring of the DCIS lands on the small search field.
+| The theme ring of the DCIS (white outline and dark halo, item A11Y-08) surrounds the whole control while the search
+  field matches `:focus-visible`. This is the case for the keyboard focus, and in Chromium also after a click into
+  the search field, because it is a text field. Browsers without `:has()` show the ring whenever the control has the
+  focus.
+|===
+
+The UI test `SearchableSelectsUiIT` verifies the following in Chromium:
+
+* The note select box of the report form and the operative picker of a briefing are searchable; the success select
+  box stays native.
+* The Tab key reaches the search field. Its accessible name is the label and the chosen entry.
+* Typing announces the number of matches, Enter chooses, and Escape closes the list.
+* The description and the controlled tile are kept, and the controls fit on a phone without horizontal scrolling.
+* A search, a choice, and a submission deliver the chosen note and the chosen operative.
+* On a probe form, a refused submission marks the control as invalid, shows the message, and focuses the control
+  unless an earlier field was refused. A choice clears the mark and the message. The remove buttons carry their names,
+  and the name of a select box with several choices lists the chosen entries only.
+
+No screen-reader session with NVDA or VoiceOver was performed, so the spoken output is not verified. No page of the
+DCIS has a long required select box with an empty choice in a form that the browser validates today; the error
+handling is therefore checked on the probe form only.
 
 == 5. Positive implementation evidence
 

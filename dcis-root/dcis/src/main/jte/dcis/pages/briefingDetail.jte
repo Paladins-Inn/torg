@@ -147,7 +147,9 @@
                 <p class="small text-muted">${t.text("briefing.add.hint")}</p>
                 <form method="post" action="${view.url()}/add" class="d-flex flex-wrap gap-2 align-items-end">
                     @if(csrf != null)<input type="hidden" name="${csrf.parameterName()}" value="${csrf.token()}">@endif
-                    <div>
+                    <%-- A fixed width, so that a searchable picker (ADR-034) does not move the button when it gets or
+                         loses the focus. --%>
+                    <div class="dcis-picker">
                         <label class="form-label" for="add-operative">${t.text("briefing.add.operative")}</label>
                         <select class="form-select" id="add-operative" name="operative" required>
                             @for(var option : view.addable())
@@ -179,7 +181,7 @@
                 <p class="small text-muted">${t.text("briefing.register.hint")}</p>
                 <form method="post" action="${view.url()}/register" class="d-flex flex-wrap gap-2 align-items-end">
                     @if(csrf != null)<input type="hidden" name="${csrf.parameterName()}" value="${csrf.token()}">@endif
-                    <div>
+                    <div class="dcis-picker">
                         <label class="form-label" for="register-operative">${t.text("briefing.register.operative")}</label>
                         <select class="form-select" id="register-operative" name="operative" required>
                             @for(var option : view.myOperatives())
