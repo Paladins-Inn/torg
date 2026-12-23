@@ -188,7 +188,11 @@ public class DcisViewMapper {
                 OperativeVisibility.canSeeOwner(operative, caller) ? ownerOf(operative) : null,
                 OperativeVisibility.canSeeNotes(operative, caller) ? operative.getNotes() : null,
                 PortraitUrls.resolve(operative.getPortraitUrl(), frame.ctx()),
-                OperativeVisibility.canEdit(operative, caller), base + "/edit", base + "/history");
+                // A pseudonymized, retired operative accepts only its reactivation (ADR-041).
+                !operative.isFrozen() && OperativeVisibility.canEdit(operative, caller), base + "/edit",
+                base + "/history",
+                operative.isRetired() && OperativeVisibility.canReactivate(operative, caller), base + "/reactivate",
+                !operative.isFrozen() && OperativeVisibility.canDelete(operative, caller), base + "/pseudonymize");
     }
 
     /**

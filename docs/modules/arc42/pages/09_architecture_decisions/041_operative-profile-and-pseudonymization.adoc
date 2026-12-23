@@ -44,7 +44,9 @@ API ({adr-043}) and needs a richer profile, clear edit rights and a deletion tha
   * The owner of an operative is the user profile of its handler ({adr-056}). The DCIS compares the ID of the
     profile of the caller with the owner, never a name. An operative without an owner belongs to the organisation,
     and nobody owns it.
-  * The owner or a privileged caller (ORGA/ADMIN) may edit an operative.
+  * The owner or a privileged caller (ORGA/ADMIN) may edit and retire an operative.
+  * The owner, `JUDGE`, or `ADMIN` may delete (pseudonymize) an operative and reactivate a retired one. `ORGA` may
+    not. An operative without an owner is deleted and reactivated by `JUDGE` and `ADMIN` only.
   * Players may change name, description, portrait, cosm and occupation of their own operative.
   * XP and notes may be changed only by ORGA/ADMIN. Notes are visible only to ORGA/ADMIN; the owner is visible only to
     the owner and to privileged callers. The REST API shows the owner as the ID of the profile and its name.
@@ -60,6 +62,12 @@ API ({adr-043}) and needs a richer profile, clear edit rights and a deletion tha
     user. The image function therefore refuses to delete an image of another user that was entered as portrait; that
     image stays.
   * The operative is retired. Retiring alone is a separate status change without data removal.
+  * A pseudonymized operative that is still retired is frozen: no change of it is allowed except its reactivation.
+    The DCIS recognises this state by three facts: the operative has no owner, it is retired, and its name is the
+    pseudonym of its ID. Because nothing can change in this state, nobody can change the name to defeat the check.
+    A change of a frozen operative answers `409`.
+  * A pseudonymized operative may be reactivated. It is then a normal active operative again, still without an owner
+    and with its pseudonym, and the removed data is not restored. It follows the normal rules for every change.
   * History and faction stay. The history entries that the former owner wrote lose their creator and get the text
     `Removed by pseudonymization` ({adr-053}).
 . **Retired operatives stay readable (exception to {adr-007}).** {adr-007} hides deleted entries from every caller
@@ -95,6 +103,10 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-23
+| The owner, `JUDGE`, and `ADMIN` delete (pseudonymize) and reactivate operatives; `ORGA` no longer deletes them. A
+pseudonymized operative is reactivated by `JUDGE` or `ADMIN` and is then a normal operative again. While it is
+pseudonymized and retired, it is frozen: every other change answers `409`.
 | 2026-12-22
 | The owner of an operative is the user profile of its handler, and pseudonymization removes the owner instead of
 moving the operative into the namespace `torganized-play` ({adr-056}).

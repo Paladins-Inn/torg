@@ -7,6 +7,7 @@ package de.paladinsinn.torg.dcis.web;
 
 import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeNotFoundException;
+import de.paladinsinn.torg.dcis.application.port.in.OperativePseudonymizedException;
 import de.paladinsinn.torg.dcis.application.port.in.UnknownFactionException;
 import de.paladinsinn.torg.dcis.security.OperativeCallerFactory;
 import jakarta.servlet.http.HttpServletRequest;
@@ -67,6 +68,26 @@ public class OperativePagesExceptionHandler {
             final HttpServletResponse response,
             final Model model) {
         return render(HttpStatus.FORBIDDEN, "error.forbidden.title", "error.forbidden.text", authentication,
+                request, response, model);
+    }
+
+    /**
+     * @param exception the pseudonymized, retired operative, which must be reactivated first (ADR-041).
+     * @param authentication the user, if any.
+     * @param request the request.
+     * @param response the response.
+     * @param model the model.
+     * @return the 409 page.
+     */
+    @ExceptionHandler(OperativePseudonymizedException.class)
+    public String pseudonymized(
+            final OperativePseudonymizedException exception,
+            final Authentication authentication,
+            final HttpServletRequest request,
+            final HttpServletResponse response,
+            final Model model) {
+        log.info("Operative not changed: pseudonymized. path={}", request.getRequestURI());
+        return render(HttpStatus.CONFLICT, "error.pseudonymized.title", "error.pseudonymized.text", authentication,
                 request, response, model);
     }
 

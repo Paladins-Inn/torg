@@ -187,13 +187,15 @@ paths:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Frozen'}
         '422': {$ref: '#/components/responses/Unprocessable'}
     delete:
       operationId: pseudonymizeOperative
       tags: [operatives]
       summary: >-
         Pseudonymizes the operative: it loses its owner and belongs to the organisation, the name is replaced,
-        description and portrait are deleted, the operative is retired. Needs a bearer token.
+        description and portrait are deleted, the operative is retired. The owner, JUDGE, and ADMIN may delete an
+        operative. Needs a bearer token.
       parameters:
         - $ref: '#/components/parameters/Id'
         - $ref: '#/components/parameters/ObjectFaction'
@@ -205,6 +207,7 @@ paths:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Frozen'}
   /api/operative/{id}/retirement:
     post:
       operationId: retireOperative
@@ -220,6 +223,26 @@ paths:
           content:
             application/vnd.1.3.6.1.4.1.33132.1.v1+json:
               schema: {$ref: '#/components/schemas/OperativeDetail'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Frozen'}
+    delete:
+      operationId: reactivateOperative
+      tags: [operatives]
+      summary: >-
+        Reactivates a retired operative, so it can be registered for briefings and reports again, and writes the history
+        entry "Restored operative". A pseudonymized operative becomes a normal operative again, still without owner and
+        with its pseudonym. The owner, JUDGE, and ADMIN may reactivate an operative. An active operative stays as it is,
+        without an entry. Needs a bearer token.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/ObjectFaction'
+        - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '204':
+          description: The operative is active. No body.
         '400': {$ref: '#/components/responses/BadRequest'}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
@@ -334,7 +357,14 @@ components:
     Unauthorized:
       description: No valid bearer token. No body.
     Forbidden:
-      description: The caller may not change this operative.
+      description: >-
+        The caller may not change this operative. The owner, ORGA, and ADMIN edit and retire operatives; the owner,
+        JUDGE, and ADMIN delete and reactivate them.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    Frozen:
+      description: The operative is pseudonymized and retired, so it cannot be changed. It must be reactivated first.
       content:
         application/problem+json:
           schema: {$ref: '#/components/schemas/Problem'}

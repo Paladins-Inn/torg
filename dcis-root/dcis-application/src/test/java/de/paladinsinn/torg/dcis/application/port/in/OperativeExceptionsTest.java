@@ -50,4 +50,14 @@ class OperativeExceptionsTest {
                 .hasMessageContaining("delphi-council").hasMessageContaining(id.toString());
         assertThat(new UnknownFactionException("nope")).hasMessageContaining("nope");
     }
+
+    @Test
+    void aPseudonymizedOperativeNamesFactionAndOperative() {
+        UUID id = UUID.randomUUID();
+
+        assertThat(new OperativePseudonymizedException("delphi-council", id))
+                .hasMessageContaining("pseudonymized and retired")
+                .hasMessageContaining("delphi-council")
+                .hasMessageContaining(id.toString());
+    }
 }

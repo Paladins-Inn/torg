@@ -15,7 +15,9 @@ import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCommand;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeFilter;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeNotFoundException;
+import de.paladinsinn.torg.dcis.application.port.in.OperativePseudonymizedException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeQuery;
+import de.paladinsinn.torg.dcis.application.port.in.OperativeVisibility;
 import de.paladinsinn.torg.dcis.application.port.in.UnknownFactionException;
 import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePersistencePort;
@@ -33,6 +35,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.BiPredicate;
 
 /**
  * Use cases for reading and changing operatives. The faction (tenant) is an explicit parameter of the tenant-scoped
@@ -193,8 +196,11 @@ public class OperativeService implements OperativeQuery, OperativeCommand {
     ) {
         // Ownership is checked against the submitted data and, for existing operatives, against the stored record,
         // so a foreign operative can not be changed by submitting its id with the caller's own profile as owner.
-        authorize(operative, caller);
-        stored.ifPresent(original -> authorize(original, caller));
+        authorize(operative, caller, OperativeVisibility::canEdit);
+        stored.ifPresent(original -> {
+            authorize(original, caller, OperativeVisibility::canEdit);
+            refuseFrozen(original, caller);
+        });
 
         Operative built = withId(stored
                 .map(original -> caller.isPrivileged() ? privilegedUpdate(operative, original)
@@ -283,12 +289,32 @@ public class OperativeService implements OperativeQuery, OperativeCommand {
     }
 
     private Operative retireStored(final Operative operative, final OperativeCaller caller) {
-        authorize(operative, caller);
+        authorize(operative, caller, OperativeVisibility::canRetire);
+        refuseFrozen(operative, caller);
         Operative target = withId(operative);
 
         Operative result = persistence.save(target.retire(clock),
                 history.entryFor(HistoryOwner.of(target), HistoryAction.RETIRED, null, caller));
         log.info("Operative retired. operative={}, caller={}", result.getId(), caller.logId());
+        return result;
+    }
+
+    @Override
+    public Operative reactivate(final String faction, final UUID id, final OperativeCaller caller) {
+        log.debug("Reactivating operative. faction={}, operative={}, caller={}", faction, id, caller.logId());
+        Operative stored = require(faction, id);
+        // The reactivation is the one change that a frozen (pseudonymized and retired) operative accepts (ADR-041).
+        authorize(stored, caller, OperativeVisibility::canReactivate);
+        if (!stored.isRetired()) {
+            log.info("Operative not reactivated: already active. operative={}, caller={}", id, caller.logId());
+            return stored;
+        }
+
+        // A retired operative is a deleted entry, so its reactivation writes the entry of a restore (ADR-053). A
+        // pseudonymized operative becomes a normal operative again, still without owner and with its pseudonym.
+        Operative result = persistence.save(stored.reactivate(clock),
+                history.entryFor(HistoryOwner.of(stored), HistoryAction.RESTORED, null, caller));
+        log.info("Operative reactivated. operative={}, caller={}", result.getId(), caller.logId());
         return result;
     }
 
@@ -312,7 +338,8 @@ public class OperativeService implements OperativeQuery, OperativeCommand {
     }
 
     private Operative pseudonymizeStored(final Operative target, final OperativeCaller caller) {
-        authorize(target, caller);
+        authorize(target, caller, OperativeVisibility::canDelete);
+        refuseFrozen(target, caller);
 
         // The entries of the former owner lose their creator in the same transaction (ADR-053).
         HistoryService.Pseudonymization changes = history.pseudonymizationOf(HistoryOwner.of(target), caller);
@@ -337,11 +364,25 @@ public class OperativeService implements OperativeQuery, OperativeCommand {
         return operative.getId() != null ? operative : operative.toBuilder().id(UUID.randomUUID()).build();
     }
 
-    private static void authorize(final Operative operative, final OperativeCaller caller) {
-        if (!caller.isPrivileged() && !caller.owns(operative.getOwner())) {
-            log.info("Operative access denied: not owned by the caller. caller={}, operative={}",
-                    caller.logId(), operative.getId());
+    // The rule is the one of the action, from OperativeVisibility (ADR-041).
+    private static void authorize(final Operative operative, final OperativeCaller caller,
+                                  final BiPredicate<Operative, OperativeCaller> rule) {
+        if (!rule.test(operative, caller)) {
+            log.info("Operative access denied: the rule of the action does not allow the caller. caller={}, "
+                    + "operative={}", caller.logId(), operative.getId());
             throw new OperativeAccessDeniedException(caller.logId(), operative.getId());
+        }
+    }
+
+    /**
+     * A frozen operative (pseudonymized and retired) accepts no change but its reactivation, so its name stays the
+     * pseudonym and {@link Operative#isFrozen()} stays reliable (ADR-041).
+     */
+    private static void refuseFrozen(final Operative stored, final OperativeCaller caller) {
+        if (stored.isFrozen()) {
+            log.info("Operative not changed: pseudonymized and retired. operative={}, caller={}",
+                    stored.getId(), caller.logId());
+            throw new OperativePseudonymizedException(stored.getFaction(), stored.getId());
         }
     }
 }

@@ -23,8 +23,9 @@ public interface OperativeCommand {
      * @param operative the operative to save.
      * @param caller    the caller saving the operative.
      * @return the saved operative.
-     * @throws OperativeAccessDeniedException if the caller may not change the operative.
-     * @throws InvalidOperativeException      if the operative violates the naming rules.
+     * @throws OperativeAccessDeniedException  if the caller may not change the operative.
+     * @throws InvalidOperativeException       if the operative violates the naming rules.
+     * @throws OperativePseudonymizedException if the stored operative is pseudonymized and retired (ADR-041).
      */
     Operative save(Operative operative, OperativeCaller caller);
 
@@ -32,9 +33,10 @@ public interface OperativeCommand {
      * Retires the stored state of an operative and persists the retirement.
      *
      * @param operative the operative to retire.
-     * @param caller    the caller retiring the operative; must own it or be privileged.
+     * @param caller    the caller retiring the operative; must own it or be privileged (ORGA, ADMIN).
      * @return the retired operative.
-     * @throws OperativeAccessDeniedException if the caller may not change the operative.
+     * @throws OperativeAccessDeniedException  if the caller may not change the operative.
+     * @throws OperativePseudonymizedException if the stored operative is pseudonymized and retired (ADR-041).
      */
     Operative retire(Operative operative, OperativeCaller caller);
 
@@ -42,8 +44,9 @@ public interface OperativeCommand {
      * Deletes an operative by pseudonymizing it (its registrations are kept); does nothing if it does not exist.
      *
      * @param operative the operative to delete.
-     * @param caller    the caller deleting the operative; must own it or be privileged.
-     * @throws OperativeAccessDeniedException if the caller may not change the operative.
+     * @param caller    the caller deleting the operative; must own it or be JUDGE or ADMIN (ADR-041).
+     * @throws OperativeAccessDeniedException  if the caller may not change the operative.
+     * @throws OperativePseudonymizedException if the operative is pseudonymized and retired already (ADR-041).
      */
     void delete(Operative operative, OperativeCaller caller);
 
@@ -58,10 +61,11 @@ public interface OperativeCommand {
      * @param operative the operative to save.
      * @param caller    the caller saving the operative.
      * @return the saved operative.
-     * @throws UnknownFactionException        if the faction is not known.
-     * @throws OperativeNotFoundException     if the operative belongs to another faction.
-     * @throws OperativeAccessDeniedException if the caller may not change the operative.
-     * @throws InvalidOperativeException      if the operative violates the rules.
+     * @throws UnknownFactionException         if the faction is not known.
+     * @throws OperativeNotFoundException      if the operative belongs to another faction.
+     * @throws OperativeAccessDeniedException  if the caller may not change the operative.
+     * @throws InvalidOperativeException       if the operative violates the rules.
+     * @throws OperativePseudonymizedException if the stored operative is pseudonymized and retired (ADR-041).
      */
     Operative save(String faction, Operative operative, OperativeCaller caller);
 
@@ -75,10 +79,11 @@ public interface OperativeCommand {
      *                     ({@code Created operative} or {@code Modified operative}).
      * @param caller       the caller saving the operative.
      * @return the saved operative.
-     * @throws UnknownFactionException        if the faction is not known.
-     * @throws OperativeNotFoundException     if the operative belongs to another faction.
-     * @throws OperativeAccessDeniedException if the caller may not change the operative.
-     * @throws InvalidOperativeException      if the operative violates the rules or the text is too long.
+     * @throws UnknownFactionException         if the faction is not known.
+     * @throws OperativeNotFoundException      if the operative belongs to another faction.
+     * @throws OperativeAccessDeniedException  if the caller may not change the operative.
+     * @throws InvalidOperativeException       if the operative violates the rules or the text is too long.
+     * @throws OperativePseudonymizedException if the stored operative is pseudonymized and retired (ADR-041).
      */
     Operative save(String faction, Operative operative, String historyEntry, OperativeCaller caller);
 
@@ -87,22 +92,39 @@ public interface OperativeCommand {
      *
      * @param faction the faction (tenant) slug.
      * @param id      the id of the operative.
-     * @param caller  the caller; must own the operative or be privileged.
+     * @param caller  the caller; must own the operative or be privileged (ORGA, ADMIN).
      * @return the retired operative.
+     * @throws OperativeNotFoundException      if the operative does not exist in the faction.
+     * @throws OperativeAccessDeniedException  if the caller may not change the operative.
+     * @throws OperativePseudonymizedException if the stored operative is pseudonymized and retired (ADR-041).
+     */
+    Operative retire(String faction, UUID id, OperativeCaller caller);
+
+    /**
+     * Reactivates a retired operative of a faction, so it can be registered for briefings and reports again, and
+     * writes the history entry {@code Restored operative} (ADR-053). A pseudonymized operative becomes a normal
+     * operative again, still without owner and with its pseudonym (ADR-041). An active operative stays as it is, and no
+     * entry is written.
+     *
+     * @param faction the faction (tenant) slug.
+     * @param id      the id of the operative.
+     * @param caller  the caller; must own the operative or be JUDGE or ADMIN (ADR-041).
+     * @return the active operative.
      * @throws OperativeNotFoundException     if the operative does not exist in the faction.
      * @throws OperativeAccessDeniedException if the caller may not change the operative.
      */
-    Operative retire(String faction, UUID id, OperativeCaller caller);
+    Operative reactivate(String faction, UUID id, OperativeCaller caller);
 
     /**
      * Pseudonymizes (and retires) an operative of a faction and deletes its uploaded portrait.
      *
      * @param faction the faction (tenant) slug.
      * @param id      the id of the operative.
-     * @param caller  the caller; must own the operative or be privileged.
+     * @param caller  the caller; must own the operative or be JUDGE or ADMIN (ADR-041).
      * @return the pseudonymized operative.
-     * @throws OperativeNotFoundException     if the operative does not exist in the faction.
-     * @throws OperativeAccessDeniedException if the caller may not change the operative.
+     * @throws OperativeNotFoundException      if the operative does not exist in the faction.
+     * @throws OperativeAccessDeniedException  if the caller may not change the operative.
+     * @throws OperativePseudonymizedException if the operative is pseudonymized and retired already (ADR-041).
      */
     Operative pseudonymize(String faction, UUID id, OperativeCaller caller);
 }

@@ -485,9 +485,10 @@ class OperativeWebIT {
         mvc.perform(get(url + "/edit").with(login(alice, "PLAYER")))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("value=\"" + operative.getName() + "\"")))
-                .andExpect(content().string(containsString("Pseudonymize")))
                 .andExpect(content().string(not(containsString("secret-notes"))))
                 .andExpect(content().string(not(containsString("name=\"xp\""))));
+        mvc.perform(get(url).with(login(alice, "PLAYER")))
+                .andExpect(content().string(containsString("Pseudonymize")));
         mvc.perform(post(url + "/edit").with(login(alice, "PLAYER")).with(csrf())
                         .param("name", "Renamed-" + UUID.randomUUID().toString().substring(0, 6))
                         .param("description", "New text").param("xp", "5000").param("notes", "mine"))
@@ -558,8 +559,10 @@ class OperativeWebIT {
                 .andExpect(content().string(not(containsString("dcis-retire-modal"))));
 
         mvc.perform(get(OPERATIVE + pseudonymized.getId() + "/edit").with(login(alice, "PLAYER")))
-                .andExpect(content().string(containsString("dcis-pseudonymize-modal")))
+                .andExpect(content().string(not(containsString("dcis-pseudonymize-modal"))))
                 .andExpect(content().string(containsString("dcis-retire-modal")));
+        mvc.perform(get(OPERATIVE + pseudonymized.getId()).with(login(alice, "PLAYER")))
+                .andExpect(content().string(containsString("dcis-pseudonymize-modal")));
         mvc.perform(post(OPERATIVE + pseudonymized.getId() + "/pseudonymize").with(login(alice, "PLAYER")).with(csrf()))
                 .andExpect(status().isSeeOther());
         mvc.perform(get(OPERATIVE + pseudonymized.getId()).with(login(orga, "ORGA")))
@@ -567,6 +570,123 @@ class OperativeWebIT {
                         .replace("-", ""))))
                 .andExpect(content().string(containsString("Organisation")))
                 .andExpect(content().string(not(containsString(alice))));
+    }
+
+    @Test
+    void ownersJudgesAndAdminsReactivateARetiredOperative() throws Exception {
+        Operative operative = command.retire(HOME, persist(alice, uniqueName()).getId(), caller(alice, "PLAYER"));
+        String url = OPERATIVE + operative.getId();
+        String action = "action=\"" + url + "/reactivate\"";
+
+        // Only who may reactivate sees the button.
+        mvc.perform(get(url)).andExpect(content().string(not(containsString(action))));
+        mvc.perform(get(url).with(login(bob, "PLAYER"))).andExpect(content().string(not(containsString(action))));
+        mvc.perform(get(url).with(login(orga, "ORGA"))).andExpect(content().string(not(containsString(action))));
+        mvc.perform(get(url).with(login(alice, "PLAYER")))
+                .andExpect(content().string(containsString(action)))
+                .andExpect(content().string(containsString("Reactivate")));
+
+        mvc.perform(post(url + "/reactivate").with(login(alice, "PLAYER")).with(csrf()))
+                .andExpect(status().isSeeOther()).andExpect(redirectedUrl(url));
+        assertThat(query.findById(operative.getId()).orElseThrow().isRetired()).isFalse();
+        // An active operative offers no reactivation.
+        mvc.perform(get(url).with(login(alice, "PLAYER")))
+                .andExpect(content().string(containsString("Active")))
+                .andExpect(content().string(not(containsString(action))));
+
+        for (String role : new String[] {"JUDGE", "ADMIN"}) {
+            command.retire(HOME, operative.getId(), caller(alice, "PLAYER"));
+            mvc.perform(get(url).with(login(judge, role))).andExpect(content().string(containsString(action)));
+            mvc.perform(post(url + "/reactivate").with(login(judge, role)).with(csrf()))
+                    .andExpect(status().isSeeOther()).andExpect(redirectedUrl(url));
+            assertThat(query.findById(operative.getId()).orElseThrow().isRetired()).isFalse();
+        }
+    }
+
+    @Test
+    void theReactivationIsDeniedToOthersAndReportsMissingOperatives() throws Exception {
+        Operative operative = command.retire(HOME, persist(alice, uniqueName()).getId(), caller(alice, "PLAYER"));
+        String url = OPERATIVE + operative.getId();
+
+        mvc.perform(post(url + "/reactivate").with(csrf())).andExpect(Notices.loginRequired());
+        mvc.perform(post(url + "/reactivate").with(login(alice, "PLAYER"))).andExpect(status().isForbidden());
+        for (RequestPostProcessor other : List.of(login(bob, "PLAYER"), login(orga, "ORGA"))) {
+            mvc.perform(post(url + "/reactivate").with(other).with(csrf()))
+                    .andExpect(status().isForbidden())
+                    .andExpect(content().string(containsString("Access denied")));
+        }
+        assertThat(query.findById(operative.getId()).orElseThrow().isRetired()).isTrue();
+
+        mvc.perform(post(OPERATIVE + UUID.randomUUID() + "/reactivate").with(login(alice, "PLAYER")).with(csrf()))
+                .andExpect(Notices.notFound());
+        mvc.perform(post(url + "/reactivate").param("faction", "other-faction").with(login(alice, "PLAYER"))
+                        .with(csrf()))
+                .andExpect(Notices.notFound());
+    }
+
+    @Test
+    void ownersJudgesAndAdminsDeleteOnTheDetailPageButOrgaDoesNot() throws Exception {
+        String button = "data-bs-target=\"#dcis-pseudonymize-modal\"";
+        Operative byJudge = persist(alice, uniqueName());
+        Operative byAdmin = persist(alice, uniqueName());
+
+        mvc.perform(get(OPERATIVE + byJudge.getId())).andExpect(content().string(not(containsString(button))));
+        mvc.perform(get(OPERATIVE + byJudge.getId()).with(login(orga, "ORGA")))
+                .andExpect(content().string(not(containsString(button))));
+        mvc.perform(post(OPERATIVE + byJudge.getId() + "/pseudonymize").with(login(orga, "ORGA")).with(csrf()))
+                .andExpect(status().isForbidden());
+        assertThat(query.findById(byJudge.getId()).orElseThrow().isPseudonymized()).isFalse();
+
+        mvc.perform(get(OPERATIVE + byJudge.getId()).with(login(judge, "JUDGE")))
+                .andExpect(content().string(containsString(button)))
+                .andExpect(content().string(containsString(
+                        "action=\"" + OPERATIVE + byJudge.getId() + "/pseudonymize\"")));
+        mvc.perform(post(OPERATIVE + byJudge.getId() + "/pseudonymize").with(login(judge, "JUDGE")).with(csrf()))
+                .andExpect(status().isSeeOther());
+        mvc.perform(post(OPERATIVE + byAdmin.getId() + "/pseudonymize").with(login(judge, "ADMIN")).with(csrf()))
+                .andExpect(status().isSeeOther());
+        assertThat(query.findById(byJudge.getId()).orElseThrow().isPseudonymized()).isTrue();
+        assertThat(query.findById(byAdmin.getId()).orElseThrow().isPseudonymized()).isTrue();
+    }
+
+    @Test
+    void aFrozenOperativeAcceptsOnlyItsReactivationAndIsNormalAfterwards() throws Exception {
+        Operative operative = command.pseudonymize(HOME, persist(alice, uniqueName()).getId(),
+                caller(alice, "PLAYER"));
+        String url = OPERATIVE + operative.getId();
+
+        // Frozen: no edit or delete controls, only the reactivation for JUDGE and ADMIN.
+        mvc.perform(get(url).with(login(orga, "ORGA")))
+                .andExpect(content().string(not(containsString("href=\"" + url + "/edit\""))))
+                .andExpect(content().string(not(containsString("action=\"" + url + "/reactivate\""))));
+        mvc.perform(get(url).with(login(judge, "ADMIN")))
+                .andExpect(content().string(not(containsString("href=\"" + url + "/edit\""))))
+                .andExpect(content().string(not(containsString("dcis-pseudonymize-modal"))))
+                .andExpect(content().string(containsString("action=\"" + url + "/reactivate\"")));
+        // Every other write is refused with the 409 page.
+        mvc.perform(get(url + "/edit").with(login(orga, "ORGA")).queryParam("lang", "de"))
+                .andExpect(status().isConflict())
+                .andExpect(content().string(containsString("Operative pseudonymisiert")))
+                .andExpect(content().string(containsString("Reaktivieren Sie ihn zuerst.")));
+        mvc.perform(post(url + "/edit").with(login(orga, "ORGA")).with(csrf()).param("name", "Renamed-Again"))
+                .andExpect(status().isConflict());
+        mvc.perform(post(url + "/retire").with(login(orga, "ORGA")).with(csrf())).andExpect(status().isConflict());
+        mvc.perform(post(url + "/pseudonymize").with(login(judge, "JUDGE")).with(csrf()))
+                .andExpect(status().isConflict());
+        assertThat(query.findById(operative.getId()).orElseThrow().getName()).isEqualTo(operative.getName());
+
+        mvc.perform(post(url + "/reactivate").with(login(judge, "JUDGE")).with(csrf()))
+                .andExpect(status().isSeeOther()).andExpect(redirectedUrl(url));
+        Operative active = query.findById(operative.getId()).orElseThrow();
+        assertThat(active.isRetired()).isFalse();
+        assertThat(active.getOwner()).isNull();
+
+        // Afterwards it is a normal operative without owner: ORGA edits it under the normal rules.
+        mvc.perform(get(url + "/edit").with(login(orga, "ORGA"))).andExpect(status().isOk());
+        mvc.perform(post(url + "/edit").with(login(orga, "ORGA")).with(csrf())
+                        .param("name", operative.getName()).param("occupation", "Pilot"))
+                .andExpect(status().isSeeOther()).andExpect(redirectedUrl(url));
+        assertThat(query.findById(operative.getId()).orElseThrow().getOccupation()).isEqualTo("Pilot");
     }
 
     @Test

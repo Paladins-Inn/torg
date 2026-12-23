@@ -175,6 +175,23 @@ public class OperativeApiController {
     }
 
     /**
+     * Removes the retirement of an operative: the operative is active again.
+     *
+     * @param id             the operative id.
+     * @param faction        the faction named by the request, if any; it must be the faction of the operative.
+     * @param authentication the caller.
+     * @return no content, like the other DELETE operations.
+     */
+    @DeleteMapping("/{id}/retirement")
+    public ResponseEntity<Void> reactivate(
+            @PathVariable final UUID id,
+            @RequestParam(required = false) final String faction,
+            final Authentication authentication) {
+        command.reactivate(require(id, faction).getFaction(), id, callers.from(authentication));
+        return ResponseEntity.noContent().build();
+    }
+
+    /**
      * Deleting an operative pseudonymizes it (ADR-041).
      *
      * @param id             the operative id.

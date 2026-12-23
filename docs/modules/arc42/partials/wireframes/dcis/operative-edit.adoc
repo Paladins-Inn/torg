@@ -17,10 +17,11 @@ Rights per role::
 Buttons::
 * **Save** stores the changes. **Cancel** returns to the details page.
 * **Retire** sets the operative to retired, after a confirmation dialog.
-* **Pseudonymize** asks for confirmation. It removes the owner, so that the operative belongs to the organisation. It
-  replaces the name with a pseudonym, deletes the description and the portrait (an uploaded image is removed), and
-  retires the operative ({adr-041}).
+* **Pseudonymize** and **Reactivate** are on the details page, because `JUDGE` may use them but not edit the
+  operative ({adr-041}).
 * Every action is also available in the REST API.
+* A pseudonymized operative that is still retired is frozen: the edit page answers with the page **Operative
+  pseudonymized** (`409`) until the operative is reactivated ({adr-041}).
 
 History::
 * The **History** button right of the **Edit <type>** header opens the history fragment in a modal window above the form (see xref:04_solution_strategy/dcis/data-objects.adoc#_history_entry[History Entry]). **Close** keeps the unsaved changes of the form.

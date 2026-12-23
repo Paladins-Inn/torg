@@ -115,6 +115,60 @@ class OperativeTest {
     }
 
     @Test
+    void reactivatingReturnsAnActiveCopyWithTheSameData() {
+        Operative retired = Operative.newFor(OWNER, Clock.offset(CLOCK, java.time.Duration.ofDays(-2)))
+                .toBuilder().name("Quin").xp(120).notes("internal").build()
+                .retire(Clock.offset(CLOCK, java.time.Duration.ofDays(-1)));
+
+        Operative active = retired.reactivate(CLOCK);
+
+        assertThat(active.isRetired()).isFalse();
+        assertThat(active.getDeleted()).isNull();
+        assertThat(active.getModified()).isEqualTo(NOW);
+        assertThat(active).isEqualTo(retired);
+        assertThat(active.getOwner()).isEqualTo(OWNER);
+        assertThat(active.getName()).isEqualTo("Quin");
+        assertThat(active.getXp()).isEqualTo(120);
+        assertThat(active.getNotes()).isEqualTo("internal");
+        assertThat(active.getCreated()).isEqualTo(retired.getCreated());
+        assertThat(retired.isRetired()).as("the original stays retired").isTrue();
+    }
+
+    @Test
+    void onlyAPseudonymizedOperativeIsPseudonymized() {
+        UUID id = UUID.randomUUID();
+        Operative owned = Operative.builder().id(id).owner(OWNER).name("Quin").build();
+        String pseudonym = "pseudonym-" + id.toString().replace("-", "");
+
+        assertThat(owned.pseudonymize(CLOCK).isPseudonymized()).isTrue();
+        assertThat(owned.isPseudonymized()).isFalse();
+        assertThat(owned.retire(CLOCK).isPseudonymized()).isFalse();
+        assertThat(owned.toBuilder().name(pseudonym).build().isPseudonymized())
+                .as("an operative with an owner is no pseudonym, whatever its name").isFalse();
+        assertThat(owned.toBuilder().owner(null).build().isPseudonymized())
+                .as("an operative of the organisation with a name of its own").isFalse();
+        assertThat(owned.toBuilder().owner(null).name("pseudonym-" + UUID.randomUUID().toString().replace("-", ""))
+                .build().isPseudonymized()).as("the pseudonym of another operative").isFalse();
+        assertThat(Operative.builder().name(pseudonym).build().isPseudonymized()).as("no id").isFalse();
+    }
+
+    @Test
+    void onlyAPseudonymizedRetiredOperativeIsFrozen() {
+        Operative owned = Operative.builder().id(UUID.randomUUID()).owner(OWNER).name("Quin").build();
+        Operative pseudonymized = owned.pseudonymize(CLOCK);
+
+        assertThat(pseudonymized.isFrozen()).isTrue();
+        assertThat(owned.isFrozen()).isFalse();
+        assertThat(owned.retire(CLOCK).isFrozen()).as("retired, but not pseudonymized").isFalse();
+
+        Operative reactivated = pseudonymized.reactivate(CLOCK);
+        assertThat(reactivated.isFrozen()).as("reactivated: a normal operative again").isFalse();
+        assertThat(reactivated.isPseudonymized()).as("keeps pseudonym and stays without owner").isTrue();
+        assertThat(reactivated.getOwner()).isNull();
+        assertThat(reactivated.retire(CLOCK).isFrozen()).as("retired again").isTrue();
+    }
+
+    @Test
     void equalityIsBasedOnTheId() {
         UUID id = UUID.randomUUID();
 

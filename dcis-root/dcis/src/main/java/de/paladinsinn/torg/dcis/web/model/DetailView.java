@@ -23,9 +23,14 @@ package de.paladinsinn.torg.dcis.web.model;
  *                    and privileged users.
  * @param notes       the internal notes; only for privileged users.
  * @param portraitSrc the portrait source, {@code null} for none.
- * @param canEdit     whether the viewer may edit the operative.
+ * @param canEdit     whether the viewer may edit the operative; never for a pseudonymized, retired operative.
  * @param editUrl     the edit page.
  * @param historyUrl  the history fragment, loaded by the History tab (ADR-053).
+ * @param canReactivate whether the viewer may reactivate the retired operative.
+ * @param reactivateUrl the action that reactivates the operative.
+ * @param canDelete     whether the viewer may delete (pseudonymize) the operative; never for a pseudonymized, retired
+ *                      operative.
+ * @param deleteUrl     the action that deletes (pseudonymizes) the operative.
  */
 public record DetailView(
         Frame frame,
@@ -44,6 +49,10 @@ public record DetailView(
         String portraitSrc,
         boolean canEdit,
         String editUrl,
-        String historyUrl
+        String historyUrl,
+        boolean canReactivate,
+        String reactivateUrl,
+        boolean canDelete,
+        String deleteUrl
 ) {
 }

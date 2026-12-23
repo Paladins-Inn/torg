@@ -14,6 +14,7 @@ import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCommand;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeFilter;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeNotFoundException;
+import de.paladinsinn.torg.dcis.application.port.in.OperativePseudonymizedException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeQuery;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeVisibility;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
@@ -220,6 +221,10 @@ public class OperativePagesController {
         if (!OperativeVisibility.canEdit(operative, caller)) {
             throw new OperativeAccessDeniedException(caller.logId(), id);
         }
+        if (operative.isFrozen()) {
+            // Saving the form would be refused: a pseudonymized, retired operative must be reactivated first (ADR-041).
+            throw new OperativePseudonymizedException(operative.getFaction(), id);
+        }
         model.addAttribute("view", views.form(views.frame(request, caller, operative.getFaction()), operative, null,
                 caller, List.of()));
         return VIEW_FORM;
@@ -268,6 +273,25 @@ public class OperativePagesController {
             final Authentication authentication,
             final HttpServletRequest request) {
         command.retire(require(id, faction).getFaction(), id, callers.from(authentication));
+        return redirect(request, LIST + "/" + id);
+    }
+
+    /**
+     * Reactivates a retired operative; the detail page that the redirect leads to shows the status.
+     *
+     * @param id             the operative id.
+     * @param faction        the faction named by the request, if any; it must be the faction of the operative.
+     * @param authentication the signed in user.
+     * @param request        the request.
+     * @return a redirect to the operative.
+     */
+    @PostMapping(DETAIL + "/reactivate")
+    public String reactivate(
+            @PathVariable final UUID id,
+            @RequestParam(required = false) final String faction,
+            final Authentication authentication,
+            final HttpServletRequest request) {
+        command.reactivate(require(id, faction).getFaction(), id, callers.from(authentication));
         return redirect(request, LIST + "/" + id);
     }
 

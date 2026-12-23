@@ -337,6 +337,93 @@ class OperativesApiContractIT extends BearerTokenApiTestSupport {
     }
 
     @Test
+    void ownersJudgesAndAdminsReactivateARetiredOperative() throws Exception {
+        String name = uniqueName();
+        String id = create(alice, name);
+        String url = BASE + "/" + id + "/retirement";
+        call(bearer(post(url), alice, "player"), 200);
+
+        MockHttpServletResponse reactivated = call(bearer(delete(url), alice, "player"), 204);
+
+        assertThat(reactivated.getContentAsString()).isEmpty();
+        assertThat((Boolean) JsonPath.read(call(get(BASE + "/" + id), 200).getContentAsString(), "$.retired"))
+                .isFalse();
+        assertThat((Integer) JsonPath.read(call(get(BASE).queryParam("q", name), 200).getContentAsString(),
+                "$.totalElements")).isEqualTo(1);
+        // An active operative stays as it is, without a further entry, and answers 204 as well.
+        call(bearer(delete(url), alice, "player"), 204);
+        assertThat(historyOf(id, null)).containsExactly("Restored operative", "Retired operative",
+                "Created operative");
+
+        for (String role : new String[] {"judge", "admin"}) {
+            call(bearer(post(url), alice, "player"), 200);
+            call(bearer(delete(url), bob, role), 204);
+            assertThat((Boolean) JsonPath.read(call(get(BASE + "/" + id), 200).getContentAsString(), "$.retired"))
+                    .isFalse();
+        }
+    }
+
+    @Test
+    void theReactivationIsDeniedToOthersAndReportsMissingOperatives() throws Exception {
+        String id = create(alice, uniqueName());
+        String url = BASE + "/" + id + "/retirement";
+        call(bearer(post(url), alice, "player"), 200);
+
+        call(delete(url), 401);
+        call(bearer(delete(url), bob, "player"), 403);
+        call(bearer(delete(url), orga, "orga"), 403);
+        call(bearer(delete(BASE + "/" + UUID.randomUUID() + "/retirement"), alice, "player"), 404);
+        call(bearer(delete(url), alice, "player").queryParam("faction", "other-faction"), 404);
+        call(bearer(delete(url), alice, "player").queryParam("faction", "nobody"), 404);
+        call(bearer(delete(BASE + "/not-a-uuid/retirement"), alice, "player"), 400);
+        assertThat((Boolean) JsonPath.read(call(get(BASE + "/" + id), 200).getContentAsString(), "$.retired"))
+                .isTrue();
+    }
+
+    @Test
+    void ownersJudgesAndAdminsDeleteButOrgaDoesNot() throws Exception {
+        String byJudge = create(alice, uniqueName());
+        String byAdmin = create(alice, uniqueName());
+
+        call(bearer(delete(BASE + "/" + byJudge), orga, "orga"), 403);
+        call(bearer(delete(BASE + "/" + byJudge), bob, "judge"), 204);
+        call(bearer(delete(BASE + "/" + byAdmin), bob, "admin"), 204);
+
+        assertThat((String) JsonPath.read(call(get(BASE + "/" + byAdmin), 200).getContentAsString(), "$.name"))
+                .isEqualTo("pseudonym-" + byAdmin.replace("-", ""));
+    }
+
+    @Test
+    void aFrozenOperativeAcceptsOnlyItsReactivationAndIsNormalAfterwards() throws Exception {
+        String id = create(alice, uniqueName());
+        String url = BASE + "/" + id;
+        call(bearer(delete(url), alice, "player"), 204);
+        String pseudonym = "pseudonym-" + id.replace("-", "");
+
+        MockHttpServletResponse frozen = call(bearer(put(url), orga, "orga").contentType(MEDIA_TYPE)
+                .header("Accept-Language", "de").content(body("Renamed-Again")), 409);
+        assertThat(frozen.getContentType()).startsWith(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
+        assertThat((String) JsonPath.read(frozen.getContentAsString(), "$.title"))
+                .isEqualTo("Operative pseudonymisiert");
+        call(bearer(post(url + "/retirement"), orga, "orga"), 409);
+        call(bearer(delete(url), bob, "judge"), 409);
+        // ORGA and the former owner may not reactivate it either; nobody owns it.
+        call(bearer(delete(url + "/retirement"), orga, "orga"), 403);
+        call(bearer(delete(url + "/retirement"), alice, "player"), 403);
+        assertThat((String) JsonPath.read(call(get(url), 200).getContentAsString(), "$.name")).isEqualTo(pseudonym);
+
+        call(bearer(delete(url + "/retirement"), bob, "judge"), 204);
+        assertThat(historyOf(id, null)).first().isEqualTo("Restored operative");
+
+        // Afterwards it is a normal operative without owner and with its pseudonym, changed under the normal rules.
+        String changed = call(bearer(put(url), orga, "orga").contentType(MEDIA_TYPE).content(body(pseudonym)), 200)
+                .getContentAsString();
+        assertThat((Boolean) JsonPath.read(changed, "$.retired")).isFalse();
+        assertThat((String) JsonPath.read(changed, "$.occupation")).isEqualTo("Realm Runner");
+        assertThat(changed).doesNotContain("\"owner\"");
+    }
+
+    @Test
     void deletingPseudonymizesTheOperative() throws Exception {
         String id = create(alice, uniqueName());
         String url = BASE + "/" + id;

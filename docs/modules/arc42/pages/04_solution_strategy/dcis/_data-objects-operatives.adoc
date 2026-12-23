@@ -57,6 +57,8 @@ The system does not calculate the points from debriefs.
 | Status | {mand}
 | Enum: `active`, `retired`
 | Status of the operative.
+Retiring sets the deletion date, and reactivating removes it again.
+A pseudonymized operative stays `retired` and frozen until a judge or an admin reactivates it ({adr-041}).
 
 | Creation Date | {mand}
 | DateTime
@@ -71,6 +73,7 @@ Will be displayed as `hired date` in the UI.
 | DateTime
 | Date and time of the deletion of the operative.
 Will be displayed as `retired date` in the UI.
+Empty for an active operative, also after a reactivation.
 
 | Internal Notes |
 | Text

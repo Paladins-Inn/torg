@@ -92,16 +92,24 @@ xref:for-gamers/dcis-missions-briefings.adoc#title-images[Title Images]. You can
 * *Address*: an `https://` address. Please prefer an upload: with an external address the host of the image learns the
   IP address of everybody who views the portrait.
 
-== Retire and pseudonymize
+== Retire, Reactivate, and Pseudonymize
 
-*Retire* and *Pseudonymize* are buttons of the edit page. You may use them for your own operatives; the organisation
-(ORGA) and administrators may use them for every operative.
+*Retire* is a button of the edit page. *Reactivate* and *Pseudonymize* are buttons of the detail page. You may use all
+three for your own operatives. For every operative, the organisation (ORGA) and administrators may retire it, and
+judges and administrators may reactivate and pseudonymize it. ORGA may neither reactivate nor pseudonymize an
+operative.
 
 * *Retire* marks the operative as retired. A retired operative cannot be registered for briefings or reports anymore.
   It stays visible (with the filter **Include retired**) with its history. The **History** tab of an operative lists the
   changes and events of the operative. The DCIS writes its own entries, for example `Created operative`, in English,
   whatever the language of the UI. A text that you enter yourself stays as you wrote it.
+* *Reactivate* appears on the detail page of a retired operative. It makes the operative active again at once, without
+  a confirmation, so you can register it for briefings and reports again. All data of the operative stays as it was,
+  and the history gets the entry `Restored operative`.
 * *Pseudonymize* is the DCIS version of "delete". After a confirmation the operative no longer belongs to you but to
   the organisation, and it gets the name `pseudonym-<id>`. Description and portrait are removed (an uploaded image is
   deleted), and the operative is retired. History and faction stay; the history entries that you wrote lose your name
-  and read `Removed by pseudonymization`. This cannot be undone.
+  and read `Removed by pseudonymization`. The removed data cannot be restored.
+* A pseudonymized operative that is still retired is frozen: nobody can change it, and the edit page shows
+  **Operative pseudonymized**. A judge or an administrator may reactivate it. It is then a normal operative again, with
+  its pseudonym and without an owner, and the organisation and administrators may change it again.

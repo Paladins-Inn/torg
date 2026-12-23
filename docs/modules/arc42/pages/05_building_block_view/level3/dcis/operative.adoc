@@ -3,10 +3,6 @@ include::partial$config.adoc[]
 
 NOTE: Operatives are the people operating in the field. They execute the missions. You may know them as player characters. Our Storm Knights or Stormers (depending on the organisation they are running for).
 
-NOTE: The scenarios of the feature file `operative-undelete.feature` (reactivation of a retired operative) are planned
-and not implemented yet.
-They carry the tag `@planned`.
-
 == Building Blocks
 
 The following blocks implement the operative.
@@ -23,7 +19,8 @@ The following blocks implement the operative.
 | Driving ports `OperativeQuery` and `OperativeCommand`, the rule class `OperativeVisibility`, `ActivityQuery` for the common list of the briefings and reports of an operative, and the driven port `OperativePersistencePort`.
 
 | Service
-| `OperativeService` checks the ownership and `ActivityService` builds the common list that the personnel file shows: the tab on the operative page with the briefings and reports of the operative, sorted by date. The system reads briefings and reports of an operative by query through its registrations.
+| `OperativeService` checks the ownership. It retires, reactivates, and pseudonymizes operatives and writes their
+history entries ({adr-053}). `ActivityService` builds the common list that the personnel file shows: the tab on the operative page with the briefings and reports of the operative, sorted by date. The system reads briefings and reports of an operative by query through its registrations.
 
 | Adapter
 | `JpaOperativePersistenceAdapter` with the MapStruct mapper `OperativeEntityMapper`.
@@ -91,10 +88,13 @@ include::attachment$bdd/dcis/operative-create.feature[lines=43..46,indent=0]
 
 [quote]
 ____
-As the handler of an operative, an orga, or an admin
+As the handler of an operative, an orga, a judge, or an admin
 I want to retire an operative or delete it by pseudonymizing it
 So that the operative is not active anymore and cannot be used for new operations
 ____
+
+The owner, `ORGA`, and `ADMIN` retire an operative; the owner, `JUDGE`, and `ADMIN` delete it ({adr-041}).
+A pseudonymized operative that is still retired is frozen: every change of it except the reactivation is refused.
 
 xref:attachment$bdd/dcis/operative-delete.feature[Feature File]
 
@@ -119,39 +119,53 @@ include::attachment$bdd/dcis/operative-delete.feature[lines=15..23,indent=0]
 include::attachment$bdd/dcis/operative-delete.feature[lines=26..33,indent=0]
 ----
 
-==== Deleting an operative as orga or admin by pseudonymizing it
+==== Deleting an operative as judge or admin by pseudonymizing it
 
 [source,gherkin]
 ----
 include::attachment$bdd/dcis/operative-delete.feature[lines=36..44,indent=0]
 ----
 
-==== Retiring or deleting an operative fails due to insufficient permissions
+==== Retiring an operative fails due to insufficient permissions
 
 [source,gherkin]
 ----
 include::attachment$bdd/dcis/operative-delete.feature[lines=47..51,indent=0]
 ----
 
+==== Deleting an operative fails due to insufficient permissions
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-delete.feature[lines=54..59,indent=0]
+----
+
 ==== Retiring or deleting an operative without a login
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/operative-delete.feature[lines=54..57,indent=0]
+include::attachment$bdd/dcis/operative-delete.feature[lines=62..65,indent=0]
 ----
 
 ==== Deleting an operative fails due to a system error
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/operative-delete.feature[lines=60..64,indent=0]
+include::attachment$bdd/dcis/operative-delete.feature[lines=68..72,indent=0]
 ----
 
 ==== Deleting an operative fails due to the operative not existing
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/operative-delete.feature[lines=67..71,indent=0]
+include::attachment$bdd/dcis/operative-delete.feature[lines=75..79,indent=0]
+----
+
+==== Changing a pseudonymized operative that is still retired is refused
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-delete.feature[lines=82..89,indent=0]
 ----
 
 === Editing the detail data of an operative
@@ -292,10 +306,14 @@ include::attachment$bdd/dcis/operative-list.feature[lines=51..53,indent=0]
 
 [quote]
 ____
-As handler, judge, or admin
-I want to undelete an operative
+As the handler of an operative, a judge, or an admin
+I want to reactivate a retired operative
 So that the operative is active again and can be used for new operations
 ____
+
+The reactivation removes the retirement time and writes the history entry `Restored operative` ({adr-053}).
+A pseudonymized operative becomes a normal operative again, still without an owner and with its pseudonym; the
+removed data is not restored ({adr-041}).
 
 xref:attachment$bdd/dcis/operative-undelete.feature[Feature File]
 
@@ -303,35 +321,49 @@ xref:attachment$bdd/dcis/operative-undelete.feature[Feature File]
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/operative-undelete.feature[lines=8..11,indent=0]
+include::attachment$bdd/dcis/operative-undelete.feature[lines=7..12,indent=0]
 ----
 
 ==== Undeleting an operative as judge or admin successfully
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/operative-undelete.feature[lines=15..18,indent=0]
+include::attachment$bdd/dcis/operative-undelete.feature[lines=15..23,indent=0]
 ----
 
 ==== Undeleting an operative fails due to insufficient permissions
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/operative-undelete.feature[lines=22..25,indent=0]
+include::attachment$bdd/dcis/operative-undelete.feature[lines=26..31,indent=0]
 ----
 
 ==== Undeleting an operative fails due to a system error
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/operative-undelete.feature[lines=29..33,indent=0]
+include::attachment$bdd/dcis/operative-undelete.feature[lines=34..39,indent=0]
 ----
 
 ==== Undeleting an operative fails due to the operative not existing
 
 [source,gherkin]
 ----
-include::attachment$bdd/dcis/operative-undelete.feature[lines=37..40,indent=0]
+include::attachment$bdd/dcis/operative-undelete.feature[lines=42..46,indent=0]
+----
+
+==== Undeleting a pseudonymized operative as judge or admin
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-undelete.feature[lines=49..60,indent=0]
+----
+
+==== Undeleting an active operative changes nothing
+
+[source,gherkin]
+----
+include::attachment$bdd/dcis/operative-undelete.feature[lines=63..67,indent=0]
 ----
 
 === Viewing the detail data of an operative

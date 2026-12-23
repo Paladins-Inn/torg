@@ -99,6 +99,7 @@ class ApiExceptionHandler {
 	{method} +invalidUserProfile ( exception : InvalidUserProfileException ) : ResponseEntity
 	{method} +notFound ( exception : RuntimeException ) : ResponseEntity
 	{method} -problem ( status : HttpStatus , kind : String ) : ProblemDetail
+	{method} +pseudonymized ( exception : OperativePseudonymizedException ) : ResponseEntity
 	{method}  {static} -respond ( problem : ProblemDetail ) : ResponseEntity
 	{method} +slugTaken ( exception : FactionSlugTakenException ) : ResponseEntity
 	{method} +userProfileNotFound ( exception : UserProfileNotFoundException ) : ResponseEntity
@@ -866,7 +867,10 @@ class DebriefSummary {
 
 
 class DetailView {
+	{field} -canDelete : boolean
 	{field} -canEdit : boolean
+	{field} -canReactivate : boolean
+	{field} -deleteUrl : String
 	{field} -description : String
 	{field} -editUrl : String
 	{field} -hired : String
@@ -878,11 +882,15 @@ class DetailView {
 	{field} -occupation : String
 	{field} -owner : String
 	{field} -portraitSrc : String
+	{field} -reactivateUrl : String
 	{field} -retiredAt : String
 	{field} -status : String
 	{field} -xp : String
+	{method} +canDelete () : boolean
 	{method} +canEdit () : boolean
+	{method} +canReactivate () : boolean
 	{method} +cosm () : CosmBadge
+	{method} +deleteUrl () : String
 	{method} +description () : String
 	{method} +editUrl () : String
 	{method} +equals ( o : Object ) : boolean
@@ -897,6 +905,7 @@ class DetailView {
 	{method} +occupation () : String
 	{method} +owner () : String
 	{method} +portraitSrc () : String
+	{method} +reactivateUrl () : String
 	{method} +retiredAt () : String
 	{method} +status () : String
 	{method} +toString () : String
@@ -2246,6 +2255,7 @@ class OperativeApiController {
 	{method} +get ( id : UUID , faction : String , authentication : Authentication , request : HttpServletRequest ) : OperativeDetailDto
 	{method} +list ( faction : String , q : String , cosm : String , clearance : String , includeDeleted : boolean , page : int , size : int , authentication : Authentication , request : HttpServletRequest ) : OperativePageDto
 	{method} +pseudonymize ( id : UUID , faction : String , authentication : Authentication ) : ResponseEntity
+	{method} +reactivate ( id : UUID , faction : String , authentication : Authentication ) : ResponseEntity
 	{method} -require ( id : UUID , faction : String ) : Operative
 	{method} +retire ( id : UUID , faction : String , authentication : Authentication , request : HttpServletRequest ) : OperativeDetailDto
 	{method} +update ( id : UUID , faction : String , body : OperativeWriteDto , authentication : Authentication , request : HttpServletRequest ) : OperativeDetailDto
@@ -2407,6 +2417,7 @@ class OperativePagesController {
 	{method} +newForm ( authentication : Authentication , request : HttpServletRequest , model : Model ) : String
 	{method} -parseXp ( text : String , errors : List , builder : OperativeBuilder ) : void
 	{method} +pseudonymize ( id : UUID , faction : String , authentication : Authentication , request : HttpServletRequest ) : String
+	{method} +reactivate ( id : UUID , faction : String , authentication : Authentication , request : HttpServletRequest ) : String
 	{method}  {static} -redirect ( request : HttpServletRequest , path : String ) : String
 	{method} -require ( id : UUID , faction : String ) : Operative
 	{method} +retire ( id : UUID , faction : String , authentication : Authentication , request : HttpServletRequest ) : String
@@ -2421,6 +2432,7 @@ class OperativePagesExceptionHandler {
 	{field} {static} -log : Logger
 	{method} +forbidden ( exception : OperativeAccessDeniedException , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 	{method} +notFound ( exception : RuntimeException , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
+	{method} +pseudonymized ( exception : OperativePseudonymizedException , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 	{method} +rejected ( exception : RejectedFormException , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 	{method} -render ( status : HttpStatus , title : String , text : String , authentication : Authentication , request : HttpServletRequest , response : HttpServletResponse , model : Model ) : String
 }

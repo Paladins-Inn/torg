@@ -492,11 +492,15 @@ class Operative {
 	{method} +equals ( o : Object ) : boolean
 	{method} +getClearance () : ClearanceLevel
 	{method} +hashCode () : int
+	{method} +isFrozen () : boolean
 	{method} +isOwnedBy ( profile : UUID ) : boolean
+	{method} +isPseudonymized () : boolean
 	{method} +isRetired () : boolean
 	{method}  {static} +newFor ( owner : UUID , clock : Clock ) : Operative
 	{method}  {static} +newFor ( faction : String , owner : UUID , clock : Clock ) : Operative
+	{method}  {static} -pseudonymOf ( id : UUID ) : String
 	{method} +pseudonymize ( clock : Clock ) : Operative
+	{method} +reactivate ( clock : Clock ) : Operative
 	{method} +retire ( clock : Clock ) : Operative
 	{method} +toBuilder () : OperativeBuilder
 	{method} +toString () : String

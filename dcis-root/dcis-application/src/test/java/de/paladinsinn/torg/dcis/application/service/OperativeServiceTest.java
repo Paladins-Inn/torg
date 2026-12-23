@@ -12,6 +12,7 @@ import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedExcepti
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeFilter;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeNotFoundException;
+import de.paladinsinn.torg.dcis.application.port.in.OperativePseudonymizedException;
 import de.paladinsinn.torg.dcis.application.port.in.UnknownFactionException;
 import de.paladinsinn.torg.dcis.application.port.out.CatalogReferencePort;
 import de.paladinsinn.torg.dcis.application.port.out.HistoryPersistencePort;
@@ -62,6 +63,10 @@ class OperativeServiceTest {
     private static final UUID SOMEONE_ID = UUID.fromString("00000000-0000-4000-8000-0000000000a3");
     private static final OperativeCaller PLAYER = new OperativeCaller("tester42", Set.of("PLAYER"), PLAYER_ID);
     private static final OperativeCaller ORGA = new OperativeCaller("orga-member", Set.of("ORGA"), ORGA_ID);
+    private static final UUID JUDGE_ID = UUID.fromString("00000000-0000-4000-8000-0000000000a4");
+    private static final OperativeCaller JUDGE = new OperativeCaller("judge-member", Set.of("JUDGE"), JUDGE_ID);
+    private static final OperativeCaller ADMIN =
+            new OperativeCaller("admin-member", Set.of("ADMIN"), UUID.fromString("00000000-0000-4000-8000-0000000000a5"));
 
     private static final String FACTION = "delphi-council";
     private static final String OTHER_FACTION = "other-faction";
@@ -379,15 +384,27 @@ class OperativeServiceTest {
     }
 
     @Test
-    void privilegedCallersDeleteForeignOperatives() {
+    void judgesAndAdminsDeleteForeignOperatives() {
         Operative foreign = existing().toBuilder().owner(SOMEONE_ID).build();
         when(persistence.findById(foreign.getId())).thenReturn(Optional.of(foreign));
         when(persistence.pseudonymize(any(), any(), any())).thenAnswer(invocation -> invocation.getArgument(0));
 
-        service.delete(foreign, ORGA);
+        service.delete(foreign, JUDGE);
+        service.delete(foreign, ADMIN);
 
-        verify(persistence).pseudonymize(any(), any(), any());
+        verify(persistence, org.mockito.Mockito.times(2)).pseudonymize(any(), any(), any());
         verifyNoInteractions(portraits);
+    }
+
+    @Test
+    void orgaMayNotDeleteForeignOperatives() {
+        Operative foreign = existing().toBuilder().owner(SOMEONE_ID).build();
+        when(persistence.findById(foreign.getId())).thenReturn(Optional.of(foreign));
+
+        assertThatThrownBy(() -> service.delete(foreign, ORGA)).isInstanceOf(OperativeAccessDeniedException.class);
+        assertThatThrownBy(() -> service.pseudonymize(FACTION, foreign.getId(), ORGA))
+                .isInstanceOf(OperativeAccessDeniedException.class);
+        verify(persistence, never()).pseudonymize(any(), any(), any());
     }
 
     @Test
@@ -671,7 +688,7 @@ class OperativeServiceTest {
         when(persistence.findById(stored.getId())).thenReturn(Optional.of(stored));
         when(persistence.pseudonymize(any(), any(), any())).thenAnswer(invocation -> invocation.getArgument(0));
 
-        service.pseudonymize(FACTION, stored.getId(), ORGA);
+        service.pseudonymize(FACTION, stored.getId(), JUDGE);
 
         verifyNoInteractions(portraits);
     }
@@ -756,7 +773,7 @@ class OperativeServiceTest {
         when(persistence.pseudonymize(any(), any(), any())).thenAnswer(invocation -> invocation.getArgument(0));
 
         service.retire(FACTION, stored.getId(), PLAYER);
-        service.pseudonymize(FACTION, stored.getId(), ORGA);
+        service.pseudonymize(FACTION, stored.getId(), JUDGE);
 
         ArgumentCaptor<HistoryEntry> retired = ArgumentCaptor.forClass(HistoryEntry.class);
         verify(persistence).save(any(), retired.capture());
@@ -766,9 +783,165 @@ class OperativeServiceTest {
         ArgumentCaptor<HistoryPseudonymization> rewrite = ArgumentCaptor.forClass(HistoryPseudonymization.class);
         verify(persistence).pseudonymize(any(), deleted.capture(), rewrite.capture());
         assertThat(deleted.getValue().getData()).isEqualTo("Deleted operative");
-        assertThat(deleted.getValue().getCreator()).isEqualTo(ORGA_ID);
+        assertThat(deleted.getValue().getCreator()).isEqualTo(JUDGE_ID);
         assertThat(rewrite.getValue()).isEqualTo(new HistoryPseudonymization(HistoryOwnerType.OPERATIVE,
                 stored.getId(), PLAYER_ID, "Removed by pseudonymization", NOW));
+    }
+
+    @Test
+    void theOwnerReactivatesTheRetiredOperativeWithARestoreEntry() {
+        Operative stored = existing().retire(Clock.offset(CLOCK, java.time.Duration.ofDays(-1)));
+        when(persistence.findById(stored.getId())).thenReturn(Optional.of(stored));
+        when(persistence.save(any(), any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Operative active = service.reactivate(FACTION, stored.getId(), PLAYER);
+
+        assertThat(active.isRetired()).isFalse();
+        assertThat(active.getModified()).isEqualTo(NOW);
+        assertThat(active.getName()).isEqualTo(stored.getName());
+        assertThat(active.getOwner()).isEqualTo(PLAYER_ID);
+        ArgumentCaptor<Operative> saved = ArgumentCaptor.forClass(Operative.class);
+        ArgumentCaptor<HistoryEntry> entry = ArgumentCaptor.forClass(HistoryEntry.class);
+        verify(persistence).save(saved.capture(), entry.capture());
+        assertThat(saved.getValue().getDeleted()).isNull();
+        assertThat(entry.getValue().getData()).isEqualTo("Restored operative");
+        assertThat(entry.getValue().getCreator()).isEqualTo(PLAYER_ID);
+        assertThat(entry.getValue().getOwnerId()).isEqualTo(stored.getId());
+        assertThat(entry.getValue().getType()).isEqualTo(HistoryType.PUBLIC);
+    }
+
+    @Test
+    void judgesAndAdminsReactivateEveryRetiredOperative() {
+        Operative stored = existing().toBuilder().owner(SOMEONE_ID).build().retire(CLOCK);
+        when(persistence.findById(stored.getId())).thenReturn(Optional.of(stored));
+        when(persistence.save(any(), any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        for (OperativeCaller caller : List.of(JUDGE, ADMIN)) {
+            assertThat(service.reactivate(FACTION, stored.getId(), caller).isRetired()).isFalse();
+        }
+        verify(persistence, org.mockito.Mockito.times(2)).save(any(), any());
+    }
+
+    @Test
+    void othersMayNotReactivateAnOperative() {
+        Operative stored = existing().toBuilder().owner(SOMEONE_ID).build().retire(CLOCK);
+        when(persistence.findById(stored.getId())).thenReturn(Optional.of(stored));
+        OperativeCaller commander = new OperativeCaller("commander", Set.of("COMMANDER"), UUID.randomUUID());
+
+        for (OperativeCaller caller : List.of(PLAYER, ORGA, commander, OperativeCaller.anonymous())) {
+            assertThatThrownBy(() -> service.reactivate(FACTION, stored.getId(), caller))
+                    .isInstanceOf(OperativeAccessDeniedException.class);
+        }
+        verify(persistence, never()).save(any(), any());
+    }
+
+    @Test
+    void reactivatingAMissingOrForeignOperativeIsNotFound() {
+        Operative stored = existing().retire(CLOCK);
+        when(persistence.findById(stored.getId())).thenReturn(Optional.of(stored));
+        UUID unknown = UUID.randomUUID();
+
+        assertThatThrownBy(() -> service.reactivate(OTHER_FACTION, stored.getId(), ORGA))
+                .isInstanceOf(OperativeNotFoundException.class);
+        assertThatThrownBy(() -> service.reactivate(FACTION, unknown, ORGA))
+                .isInstanceOf(OperativeNotFoundException.class);
+        verify(persistence, never()).save(any(), any());
+    }
+
+    @Test
+    void judgesAndAdminsReactivateAPseudonymizedOperative() {
+        Operative stored = existing().pseudonymize(CLOCK);
+        when(persistence.findById(stored.getId())).thenReturn(Optional.of(stored));
+        when(persistence.save(any(), any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        for (OperativeCaller caller : List.of(JUDGE, ADMIN)) {
+            Operative active = service.reactivate(FACTION, stored.getId(), caller);
+
+            assertThat(active.isRetired()).isFalse();
+            assertThat(active.isFrozen()).isFalse();
+            assertThat(active.getOwner()).as("stays without owner").isNull();
+            assertThat(active.getName()).isEqualTo(stored.getName());
+        }
+        ArgumentCaptor<HistoryEntry> entry = ArgumentCaptor.forClass(HistoryEntry.class);
+        verify(persistence, org.mockito.Mockito.times(2)).save(any(), entry.capture());
+        assertThat(entry.getAllValues()).extracting(HistoryEntry::getData)
+                .containsExactly("Restored operative", "Restored operative");
+    }
+
+    @Test
+    void orgaAndTheFormerOwnerMayNotReactivateAPseudonymizedOperative() {
+        Operative stored = existing().pseudonymize(CLOCK);
+        when(persistence.findById(stored.getId())).thenReturn(Optional.of(stored));
+
+        // Its former owner owns nothing anymore and gets the answer of every other player.
+        for (OperativeCaller caller : List.of(ORGA, PLAYER)) {
+            assertThatThrownBy(() -> service.reactivate(FACTION, stored.getId(), caller))
+                    .isInstanceOf(OperativeAccessDeniedException.class);
+        }
+        verify(persistence, never()).save(any(), any());
+    }
+
+    @Test
+    void aFrozenOperativeRefusesEveryChangeButTheReactivation() {
+        Operative stored = existing().pseudonymize(CLOCK);
+        when(persistence.findById(stored.getId())).thenReturn(Optional.of(stored));
+        Operative renamed = stored.toBuilder().name("Renamed").build();
+
+        for (OperativeCaller caller : List.of(ORGA, ADMIN)) {
+            assertThatThrownBy(() -> service.save(FACTION, renamed, caller))
+                    .isInstanceOf(OperativePseudonymizedException.class);
+            assertThatThrownBy(() -> service.save(FACTION, renamed, "Synthetic rename", caller))
+                    .isInstanceOf(OperativePseudonymizedException.class);
+            assertThatThrownBy(() -> service.save(renamed, caller))
+                    .isInstanceOf(OperativePseudonymizedException.class);
+            assertThatThrownBy(() -> service.retire(FACTION, stored.getId(), caller))
+                    .isInstanceOf(OperativePseudonymizedException.class);
+            assertThatThrownBy(() -> service.retire(renamed, caller))
+                    .isInstanceOf(OperativePseudonymizedException.class)
+                    .hasMessageContaining(stored.getId().toString());
+        }
+        for (OperativeCaller caller : List.of(JUDGE, ADMIN)) {
+            assertThatThrownBy(() -> service.pseudonymize(FACTION, stored.getId(), caller))
+                    .isInstanceOf(OperativePseudonymizedException.class);
+            assertThatThrownBy(() -> service.delete(stored, caller))
+                    .isInstanceOf(OperativePseudonymizedException.class);
+        }
+        verify(persistence, never()).save(any(), any());
+        verify(persistence, never()).pseudonymize(any(), any(), any());
+    }
+
+    @Test
+    void aReactivatedPseudonymizedOperativeIsChangedUnderTheNormalRules() {
+        Operative active = existing().pseudonymize(CLOCK).reactivate(CLOCK);
+        when(persistence.findById(active.getId())).thenReturn(Optional.of(active));
+        when(persistence.save(any(), any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        assertThat(service.save(FACTION, active.toBuilder().occupation("Pilot").build(), ORGA).getOccupation())
+                .isEqualTo("Pilot");
+        assertThat(service.retire(FACTION, active.getId(), ADMIN).isFrozen()).as("retired again").isTrue();
+        assertThatThrownBy(() -> service.save(FACTION, active.toBuilder().occupation("Pilot").build(), JUDGE))
+                .as("editing keeps its rule: owner, ORGA, ADMIN").isInstanceOf(OperativeAccessDeniedException.class);
+    }
+
+    @Test
+    void anActiveOperativeStaysAsItIsWithoutAnEntry() {
+        Operative stored = existing();
+        when(persistence.findById(stored.getId())).thenReturn(Optional.of(stored));
+
+        assertThat(service.reactivate(FACTION, stored.getId(), PLAYER)).isSameAs(stored);
+        verify(persistence, never()).save(any(), any());
+        verifyNoInteractions(historyPersistence);
+    }
+
+    @Test
+    void aFailedReactivationReachesTheCaller() {
+        Operative stored = existing().retire(CLOCK);
+        when(persistence.findById(stored.getId())).thenReturn(Optional.of(stored));
+        when(persistence.save(any(), any())).thenThrow(new IllegalStateException("database down"));
+
+        assertThatThrownBy(() -> service.reactivate(FACTION, stored.getId(), PLAYER))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("database down");
     }
 
     @Test

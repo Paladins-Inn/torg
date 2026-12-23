@@ -3,6 +3,7 @@
 @param de.paladinsinn.torg.dcis.web.model.DetailView view
 
 !{var t = view.frame().t();}
+!{var csrf = view.frame().csrf();}
 @template.dcis.layout.page(frame = view.frame(), title = view.name(), content = @`
     <div class="d-flex flex-wrap align-items-baseline gap-3 mb-4">
         <h1 class="h4 mb-0"><i class="bi bi-person me-2"></i>${t.text("detail.heading")}</h1>
@@ -56,9 +57,24 @@
                 <dt class="col-sm-4">${t.text("operative.modified")}</dt><dd class="col-sm-8">${view.modified() == null || view.modified().isEmpty() ? t.text("operative.none") : view.modified()}</dd>
                 <dt class="col-sm-4">${t.text("operative.retired")}</dt><dd class="col-sm-8">${view.retiredAt()}</dd>
             </dl>
-            @if(view.canEdit())
-                <a class="btn btn-primary" href="${view.editUrl()}"><i class="bi bi-pencil me-1"></i>${t.text("action.edit")}</a>
-            @endif
+            <div class="d-flex flex-wrap gap-2">
+                @if(view.canEdit())
+                    <a class="btn btn-primary" href="${view.editUrl()}"><i class="bi bi-pencil me-1"></i>${t.text("action.edit")}</a>
+                @endif
+                @if(view.canReactivate())
+                    <form method="post" action="${view.reactivateUrl()}">
+                        @if(csrf != null)
+                            <input type="hidden" name="${csrf.parameterName()}" value="${csrf.token()}">
+                        @endif
+                        <button type="submit" class="btn btn-outline-primary"><i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>${t.text("action.reactivate")}</button>
+                    </form>
+                @endif
+                @if(view.canDelete())
+                    <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#dcis-pseudonymize-modal">
+                        <i class="bi bi-person-x me-1" aria-hidden="true"></i>${t.text("action.pseudonymize")}
+                    </button>
+                @endif
+            </div>
         </div>
     </div>
 
@@ -84,4 +100,9 @@
         <div id="dcis-history-slot" aria-live="polite"></div>
     </div>
     </div>
+    @if(view.canDelete())
+        @template.dcis.fragments.confirmModal(modalId = "dcis-pseudonymize-modal", action = view.deleteUrl(), csrf = csrf,
+            title = t.text("confirm.pseudonymize.title"), text = t.text("confirm.pseudonymize.text"),
+            confirm = t.text("action.pseudonymize"), cancel = t.text("action.cancel"), danger = true)
+    @endif
 `)

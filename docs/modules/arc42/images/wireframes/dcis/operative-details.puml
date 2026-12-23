@@ -9,6 +9,8 @@
 ' State shown: desktop (Bootstrap >= lg, sidebar always visible), signed in as the handler (owner) of the operative.
 ' The page is public. Anonymous visitors see neither the tab Personnel file nor Player nor the button Edit.
 ' Player and Edit appear for the owner, ORGA, and ADMIN; Internal notes for ORGA and ADMIN only.
+' Reactivate (retired operatives only) and Pseudonymize appear for the owner, JUDGE, and ADMIN. A pseudonymized,
+' retired operative is frozen: it shows neither Edit nor Pseudonymize, only Reactivate.
 ' Below lg the sidebar becomes an offcanvas behind a top bar with logo and burger button.
 ' Icons: PlantUML uses OpenIconic (<&name>); the real page uses Bootstrap Icons (bi-*).
 @startsalt
@@ -39,6 +41,8 @@ title DCIS - Operative Details (desktop, signed in as handler)
         Last modified | 2026-12-01 18:12
         Retired | —
         [<&pencil> Edit] | <i>(owner, ORGA, ADMIN)</i>
+        [<&reload> Reactivate] | <i>(retired only; owner, JUDGE, ADMIN)</i>
+        [<&person> Pseudonymize] | <i>(owner, JUDGE, ADMIN; not when pseudonymized and retired)</i>
       }
     }
     {

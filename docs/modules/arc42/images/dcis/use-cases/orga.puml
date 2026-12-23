@@ -11,12 +11,14 @@ package "Campaign Records" as RecordCases {
   usecase "Manage debriefs" as Debriefs
   usecase "Manage reports without ownership" as Reports
   usecase "Schedule briefing sessions and\nremove operative registrations" as Sessions
+  usecase "Edit and retire operatives,\nbut neither delete nor reactivate them" as Operatives
 
   Missions -[hidden]down- Notes
   Notes -[hidden]down- Briefings
   Briefings -[hidden]down- Debriefs
   Debriefs -[hidden]down- Reports
   Reports -[hidden]down- Sessions
+  Sessions -[hidden]down- Operatives
 
   rectangle "Orga has the same admin permissions for these records.\nManagement covers creation, viewing, editing,\ndeletion, restoration, lists, and tiles.\nNotes to operatives are public campaign rumours,\nmodelled on aviation notices to airmen.\nThey are not directed to an individual operative.\nParticipant restrictions and commander-only\ncross-faction approval still apply." as RecordInfo
   Reports .right. RecordInfo

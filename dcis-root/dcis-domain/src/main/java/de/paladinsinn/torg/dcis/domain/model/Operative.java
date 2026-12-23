@@ -137,6 +137,43 @@ public class Operative {
     }
 
     /**
+     * Reactivates a retired operative: the retirement time is removed, so the operative can be registered for
+     * briefings and reports again. Everything else stays as it is; a pseudonymized operative keeps its pseudonym and
+     * stays without owner, and the removed data is not restored.
+     *
+     * @param clock the clock to read the time of the change from.
+     * @return an active copy of this operative.
+     */
+    public Operative reactivate(final Clock clock) {
+        return toBuilder()
+                .deleted(null)
+                .modified(OffsetDateTime.now(clock))
+                .build();
+    }
+
+    /**
+     * @return {@code true} if the operative has been pseudonymized (ADR-041): nobody owns it, and its name is the
+     *         pseudonym that {@link #pseudonymize(Clock)} gives it.
+     */
+    public boolean isPseudonymized() {
+        return owner == null && id != null && pseudonymOf(id).equals(name);
+    }
+
+    /**
+     * A pseudonymized operative that is still retired is frozen (ADR-041): nothing of it may change until it is
+     * reactivated. Because its name can not change in this state, the check by the name stays reliable.
+     *
+     * @return {@code true} if the operative is pseudonymized and retired.
+     */
+    public boolean isFrozen() {
+        return isRetired() && isPseudonymized();
+    }
+
+    private static String pseudonymOf(final UUID id) {
+        return PSEUDONYM_PREFIX + id.toString().replace("-", "");
+    }
+
+    /**
      * @param profile the id of a user profile; {@code null} for a caller without a profile.
      * @return {@code true} if the user profile owns the operative. Nobody owns an operative of the organisation.
      */
@@ -157,7 +194,7 @@ public class Operative {
         return toBuilder()
                 .owner(null)
                 .ownerName(null)
-                .name(PSEUDONYM_PREFIX + id.toString().replace("-", ""))
+                .name(pseudonymOf(id))
                 .description(null)
                 .portraitUrl(null)
                 .deleted(deleted == null ? now : deleted)

@@ -6,8 +6,15 @@ include::image$wireframes/dcis/operative-details.puml[]
 
 Read-only page::
 * All fields are plain text, there are no inputs. The page is public, also for retired operatives ({adr-041}).
-* The only action is **Edit**. It appears for the owner of the operative, `ORGA`, and `ADMIN`, and leads to the edit
-  page. **Retire** and **Pseudonymize** are on the edit page.
+* The action **Edit** appears for the owner of the operative, `ORGA`, and `ADMIN`, and leads to the edit
+  page. **Retire** is on the edit page.
+* The action **Reactivate** appears for the owner, `JUDGE`, and `ADMIN`, only on a retired operative ({adr-041}). It
+  sends the form at once, without a confirmation, and leads back to the page, which shows the status Active.
+* The action **Pseudonymize** appears for the owner, `JUDGE`, and `ADMIN` and asks for confirmation. It removes the
+  owner, so that the operative belongs to the organisation. It replaces the name with a pseudonym, deletes the
+  description and the portrait (an uploaded image is removed), and retires the operative ({adr-041}).
+* A pseudonymized operative that is still retired is frozen: the page shows neither **Edit** nor **Pseudonymize**,
+  only **Reactivate**.
 * ID is the UUID of the entity.
 * XP is shown with the clearance in brackets, e.g. "10 (α - Alpha)".
 * Status is Active or Retired. Retired shows the retirement date, otherwise "—".

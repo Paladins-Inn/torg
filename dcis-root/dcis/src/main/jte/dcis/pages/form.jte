@@ -115,9 +115,6 @@
                         <i class="bi bi-door-closed me-1"></i>${t.text("action.retire")}
                     </button>
                 @endif
-                <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#dcis-pseudonymize-modal">
-                    <i class="bi bi-person-x me-1"></i>${t.text("action.pseudonymize")}
-                </button>
             @endif
         </div>
     </form>
@@ -145,8 +142,5 @@
                 title = t.text("confirm.retire.title"), text = t.text("confirm.retire.text"),
                 confirm = t.text("action.retire"), cancel = t.text("action.cancel"), danger = false)
         @endif
-        @template.dcis.fragments.confirmModal(modalId = "dcis-pseudonymize-modal", action = view.cancelUrl() + "/pseudonymize", csrf = csrf,
-            title = t.text("confirm.pseudonymize.title"), text = t.text("confirm.pseudonymize.text"),
-            confirm = t.text("action.pseudonymize"), cancel = t.text("action.cancel"), danger = true)
     @endif
 `)

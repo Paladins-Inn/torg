@@ -16,6 +16,7 @@ import de.paladinsinn.torg.dcis.application.port.in.InvalidOperativeException;
 import de.paladinsinn.torg.dcis.application.port.in.InvalidUserProfileException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeAccessDeniedException;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeNotFoundException;
+import de.paladinsinn.torg.dcis.application.port.in.OperativePseudonymizedException;
 import de.paladinsinn.torg.dcis.application.port.in.UnknownFactionException;
 import de.paladinsinn.torg.dcis.application.port.in.UserProfileNotFoundException;
 import de.paladinsinn.torg.dcis.domain.model.Violation;
@@ -99,6 +100,16 @@ public class ApiExceptionHandler {
     public ResponseEntity<ProblemDetail> forbidden(final OperativeAccessDeniedException exception) {
         log.info("API access denied. reason={}", exception.getMessage());
         return respond(problem(HttpStatus.FORBIDDEN, "forbidden"));
+    }
+
+    /**
+     * @param exception the pseudonymized, retired operative, which must be reactivated first (ADR-041).
+     * @return 409.
+     */
+    @ExceptionHandler(OperativePseudonymizedException.class)
+    public ResponseEntity<ProblemDetail> pseudonymized(final OperativePseudonymizedException exception) {
+        log.info("API operative pseudonymized. reason={}", exception.getMessage());
+        return respond(problem(HttpStatus.CONFLICT, "operative-pseudonymized"));
     }
 
     /**

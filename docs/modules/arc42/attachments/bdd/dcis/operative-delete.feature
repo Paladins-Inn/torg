@@ -1,5 +1,5 @@
 Feature: Retiring and deleting an operative
-  As the handler of an operative, an orga, or an admin
+  As the handler of an operative, an orga, a judge, or an admin
   I want to retire an operative or delete it by pseudonymizing it
   So that the operative is not active anymore and cannot be used for new operations
 
@@ -25,29 +25,37 @@ Feature: Retiring and deleting an operative
   Scenario: Deleting an operative as handler by pseudonymizing it
     Given A user is logged in
     And the user is the handler of the operative
-    When The user pseudonymizes the operative on its edit page and confirms it
+    When The user pseudonymizes the operative on its detail page and confirms it
     Then The operative belongs to the organisation and no longer to the user
     And The operative has the name "pseudonym-<id>" and neither a description nor a portrait
     And An uploaded portrait is deleted
     And The operative is retired
     And The history entries of the former handler lose their creator and read "Removed by pseudonymization"
 
-  Scenario Outline: Deleting an operative as orga or admin by pseudonymizing it
+  Scenario Outline: Deleting an operative as judge or admin by pseudonymizing it
     Given A user is logged in with the role <role>
     And the user is not the handler of the operative
-    When The user pseudonymizes the operative on its edit page and confirms it
+    When The user pseudonymizes the operative on its detail page and confirms it
     Then The operative belongs to the organisation, has a pseudonym as its name, and is retired
 
     Examples:
       | role  |
-      | orga  |
+      | judge |
       | admin |
 
-  Scenario: Retiring or deleting an operative fails due to insufficient permissions
+  Scenario: Retiring an operative fails due to insufficient permissions
     Given A user is logged in
     And the user is neither the handler of this operative, an orga, nor an admin
-    When The user attempts to retire or pseudonymize the operative
+    When The user attempts to retire the operative
     Then The user receives the page "Access denied"
+    And The operative remains unchanged
+
+  Scenario: Deleting an operative fails due to insufficient permissions
+    Given A user is logged in
+    And the user is neither the handler of this operative, a judge, nor an admin, for example an orga
+    When The user attempts to pseudonymize the operative
+    Then The detail page offers no button "Pseudonymize"
+    And The user receives the page "Access denied" and the REST API answers 403
     And The operative remains unchanged
 
   Scenario: Retiring or deleting an operative without a login
@@ -58,14 +66,24 @@ Feature: Retiring and deleting an operative
 
   Scenario: Deleting an operative fails due to a system error
     Given A user is logged in
-    And the user is the handler of the operative, an orga, or an admin
+    And the user is the handler of the operative, a judge, or an admin
     When The user attempts to delete the operative
     And The delete operation fails due to a system error
     Then An error message is returned to the user
 
   Scenario: Deleting an operative fails due to the operative not existing
     Given A user is logged in
-    And the user is a handler, an orga, or an admin
+    And the user is a handler, an orga, a judge, or an admin
     When The user attempts to retire or pseudonymize an operative that does not exist
     Then The user is led to the home page with the notice that the page does not exist
     And The REST API answers 404
+
+  Scenario: Changing a pseudonymized operative that is still retired is refused
+    Given A user is logged in
+    And the user may change the operative under the rules above
+    And the operative is pseudonymized and retired
+    When The user attempts to edit, retire, or pseudonymize the operative
+    Then The detail page offers neither the button "Edit" nor the button "Pseudonymize"
+    And The user receives the page "Operative pseudonymized", which says that the operative must be reactivated first
+    And The REST API answers 409
+    And The operative remains unchanged

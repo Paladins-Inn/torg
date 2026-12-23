@@ -36,8 +36,8 @@ include::partial$config.adoc[]
 == Use Cases within the {dcis} system
 
 The faction management, the faction assignments, and the participation across factions are implemented.
-The faction membership of an operative (register, unregister, and transfer), the reactivation of a retired operative,
-and the campaign use cases are planned and not implemented.
+The faction membership of an operative (register, unregister, and transfer) and the campaign use cases are planned and
+not implemented.
 xref:05_building_block_view/level3/dcis/faction.adoc[Faction] links their feature specifications.
 xref:05_building_block_view/level3/dcis/campaign.adoc[Campaign] defines the shared timeline and its decision points.
 
@@ -416,6 +416,14 @@ a|
 * xref:attachment$bdd/dcis/notes_to_operatives-list.feature[List Notes to Operatives]
 
 a|
+* View and edit operative details
+* Retire operatives, but neither delete nor reactivate them
+|
+* xref:attachment$bdd/dcis/operative-view.feature[View Operative]
+* xref:attachment$bdd/dcis/operative-edit.feature[Edit Operative]
+* xref:attachment$bdd/dcis/operative-delete.feature[Retire Operative]
+
+a|
 * Manage briefings and remove their registrations, without approving or declining a registration
 * View the briefing calendar
 * Schedule briefing sessions (planned)
@@ -495,6 +503,14 @@ The following table links the judge use cases to their feature specifications.
 [cols="<.<8h,<.<12a",frame="topbot",grid="rows"]
 |===
 | Use Case | Features
+
+a|
+* Delete operatives by pseudonymising them
+* Reactivate retired operatives, pseudonymized ones included
+|
+* xref:attachment$bdd/dcis/operative-view.feature[View Operative]
+* xref:attachment$bdd/dcis/operative-delete.feature[Delete Operative]
+* xref:attachment$bdd/dcis/operative-undelete.feature[Restore Operative]
 
 a|
 * List or browse tiles of all active and deleted arbitrations

@@ -8,12 +8,16 @@ package de.paladinsinn.torg.dcis.application.port.in;
 import de.paladinsinn.torg.dcis.domain.model.Operative;
 import org.junit.jupiter.api.Test;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 class OperativeVisibilityTest {
+    private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-12-12T10:15:30Z"), ZoneOffset.UTC);
     private static final UUID OWNER_PROFILE = UUID.fromString("00000000-0000-4000-8000-0000000000a1");
     private static final Operative OPERATIVE = Operative.builder().owner(OWNER_PROFILE).name("Quin").build();
     private static final OperativeCaller OWNER = new OperativeCaller("tester42", Set.of("PLAYER"), OWNER_PROFILE);
@@ -31,6 +35,34 @@ class OperativeVisibilityTest {
             assertThat(OperativeVisibility.canEdit(OPERATIVE, caller)).isFalse();
             assertThat(OperativeVisibility.canSeeOwner(OPERATIVE, caller)).isFalse();
         }
+    }
+
+    @Test
+    void ownersJudgesAndAdminsDeleteAndReactivateButOrgaDoesNot() {
+        OperativeCaller admin = new OperativeCaller("admin", Set.of("ADMIN"));
+        OperativeCaller judge = new OperativeCaller("judge", Set.of("JUDGE"));
+        Operative ownerless = OPERATIVE.toBuilder().id(UUID.randomUUID()).build().pseudonymize(CLOCK);
+
+        for (OperativeCaller caller : new OperativeCaller[] {OWNER, judge, admin}) {
+            assertThat(OperativeVisibility.canDelete(OPERATIVE, caller)).isTrue();
+            assertThat(OperativeVisibility.canReactivate(OPERATIVE, caller)).isTrue();
+        }
+        for (OperativeCaller caller : new OperativeCaller[] {ORGA, OTHER, OperativeCaller.anonymous()}) {
+            assertThat(OperativeVisibility.canDelete(OPERATIVE, caller)).isFalse();
+            assertThat(OperativeVisibility.canReactivate(OPERATIVE, caller)).isFalse();
+        }
+        // Nobody owns a pseudonymized operative: only JUDGE and ADMIN.
+        assertThat(OperativeVisibility.canReactivate(ownerless, judge)).isTrue();
+        assertThat(OperativeVisibility.canReactivate(ownerless, OWNER)).isFalse();
+        assertThat(OperativeVisibility.canDelete(ownerless, ORGA)).isFalse();
+    }
+
+    @Test
+    void ownersAndPrivilegedCallersRetireButJudgesDoNot() {
+        assertThat(OperativeVisibility.canRetire(OPERATIVE, OWNER)).isTrue();
+        assertThat(OperativeVisibility.canRetire(OPERATIVE, ORGA)).isTrue();
+        assertThat(OperativeVisibility.canRetire(OPERATIVE, new OperativeCaller("judge", Set.of("JUDGE")))).isFalse();
+        assertThat(OperativeVisibility.canRetire(OPERATIVE, OTHER)).isFalse();
     }
 
     @Test

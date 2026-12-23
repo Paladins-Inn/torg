@@ -46,9 +46,16 @@ without it. An unknown faction answers `404`. A call for one object by its ID ta
   owner.
 
 | `POST /api/operative?faction` | login | Create; `201` with `Location`
-| `PUT /api/operative/+{id}+` | login | Update
-| `POST /api/operative/+{id}+/retirement` | login | Retire
-| `DELETE /api/operative/+{id}+` | login | Pseudonymize; `204`
+| `PUT /api/operative/+{id}+` | login | Update by the owner, `ORGA`, or `ADMIN`; `409` while the operative is frozen
+| `POST /api/operative/+{id}+/retirement` | login
+| Retire by the owner, `ORGA`, or `ADMIN`; `409` while the operative is frozen
+| `DELETE /api/operative/+{id}+/retirement` | login
+| Reactivate a retired operative; `204` without a body, and the history entry `Restored operative`. The owner,
+  `JUDGE`, and `ADMIN` may reactivate an operative; other users, `ORGA` included, get `403`. An active operative stays
+  as it is, without an entry, and answers `204` as well. A pseudonymized operative becomes a normal operative again,
+  still without an owner and with its pseudonym.
+| `DELETE /api/operative/+{id}+` | login
+| Pseudonymize by the owner, `JUDGE`, or `ADMIN`; `204`. `ORGA` gets `403`. `409` while the operative is frozen
 
 | `GET /api/operative/+{id}+/history?type&includeDeleted&page&size` | anonymous
 | History (audit log) of the operative, newest first. Entries of the types `private` and `secret` are visible only to
@@ -60,6 +67,9 @@ without it. An unknown faction answers `404`. A call for one object by its ID ta
 | Add a history entry (`type`, `data`). `JUDGE` and `ADMIN` may add every type, `ORGA` `private` and `secret`,
   `HANDLER` `public` and `private`. Other users get `403`.
 |===
+
+A pseudonymized operative that is still retired is frozen ({adr-041}). Every change of it answers `409` with the
+problem `Operative pseudonymized`, except its reactivation. Reactivate it first.
 
 === Factions
 

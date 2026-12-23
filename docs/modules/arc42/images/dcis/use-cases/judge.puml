@@ -66,11 +66,13 @@ package "User Profiles" as ProfileCases {
   usecase "Manage own user blacklist" as Blacklist
   usecase "Browse user profile lists or tiles" as BrowseProfiles
   usecase "View public operative details" as Operatives
+  usecase "Delete operatives by pseudonymising\nthem and reactivate retired ones" as OperativeDeletion
 
   CreateProfile -[hidden]right- Profiles
   Profiles -[hidden]right- Blacklist
   Blacklist -[hidden]right- BrowseProfiles
   BrowseProfiles -[hidden]right- Operatives
+  Operatives -[hidden]down- OperativeDeletion
 
   rectangle "User profiles for all roles may\nbe viewed, edited, deactivated, and restored.\nRole-specific fields follow the profile owner's roles.\nEach user has one user profile and one blacklist." as ProfilesInfo
   ProfilesInfo .down. Profiles

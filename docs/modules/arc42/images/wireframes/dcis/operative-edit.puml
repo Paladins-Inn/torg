@@ -62,7 +62,7 @@ title DCIS - Operative Edit (desktop, signed in)
       History entry | "Modified operative                    "
     }
     {
-      [Save] | [Cancel] | [Retire] | [Pseudonymize]
+      [Save] | [Cancel] | [Retire]
     }
     !include arc42:image$wireframes/dcis/fragments/footer.iuml
   }

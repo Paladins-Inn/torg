@@ -26,7 +26,7 @@ package "Operative Lifecycle" as OperativeCases {
   rectangle "The handler edits only their own operative.\nEditable fields: name, description,\nportrait, cosm, and occupation.\nXP changes require orga/admin.\nPublic campaign notes are separate documents.\nOperative actions use the selected faction." as EditInfo
   EditInfo .right. Edit
 
-  rectangle "Deletion removes personal operative data\nand retires the operative.\nHistory and faction remain.\nReactivation does not restore removed data." as DeleteInfo
+  rectangle "Deletion removes personal operative data\nand retires the operative.\nHistory and faction remain.\nReactivating a pseudonymized operative\nmakes it a normal operative again\nwithout restoring the removed data." as DeleteInfo
   DeleteInfo .right. Delete
 
   rectangle "An operative is managed by a handler.\nThe operative is not a DCIS user role.\nOperative data is separate from the user profile.\nEvery write requires the handler to log in." as HandlerInfo

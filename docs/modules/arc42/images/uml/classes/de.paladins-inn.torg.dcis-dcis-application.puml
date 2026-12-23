@@ -856,6 +856,7 @@ class OperativeCallerFactory {
 interface OperativeCommand {
 	{method}  {abstract} +delete ( operative : Operative , caller : OperativeCaller ) : void
 	{method}  {abstract} +pseudonymize ( faction : String , id : UUID , caller : OperativeCaller ) : Operative
+	{method}  {abstract} +reactivate ( faction : String , id : UUID , caller : OperativeCaller ) : Operative
 	{method}  {abstract} +retire ( operative : Operative , caller : OperativeCaller ) : Operative
 	{method}  {abstract} +retire ( faction : String , id : UUID , caller : OperativeCaller ) : Operative
 	{method}  {abstract} +save ( operative : Operative , caller : OperativeCaller ) : Operative
@@ -906,6 +907,11 @@ interface OperativePortraitPort {
 }
 
 
+class OperativePseudonymizedException {
+	{field} {static} -serialVersionUID : long
+}
+
+
 interface OperativeQuery {
 	{method}  {abstract} +findActiveById ( id : UUID ) : Optional
 	{method}  {abstract} +findAll ( request : PageRequest ) : Page
@@ -951,7 +957,7 @@ class OperativeService {
 	{field} {static} -log : Logger
 	{field} -namingPolicy : OperativeNamingPolicy
 	{field} -profilePolicy : OperativeProfilePolicy
-	{method}  {static} -authorize ( operative : Operative , caller : OperativeCaller ) : void
+	{method}  {static} -authorize ( operative : Operative , caller : OperativeCaller , rule : BiPredicate ) : void
 	{method}  {static} -createFor ( faction : String , operative : Operative , caller : OperativeCaller ) : Operative
 	{method} +delete ( operative : Operative , caller : OperativeCaller ) : void
 	{method} +findActiveById ( id : UUID ) : Optional
@@ -968,6 +974,8 @@ class OperativeService {
 	{method}  {static} -privilegedUpdate ( operative : Operative , stored : Operative ) : Operative
 	{method} +pseudonymize ( faction : String , id : UUID , caller : OperativeCaller ) : Operative
 	{method} -pseudonymizeStored ( target : Operative , caller : OperativeCaller ) : Operative
+	{method} +reactivate ( faction : String , id : UUID , caller : OperativeCaller ) : Operative
+	{method}  {static} -refuseFrozen ( stored : Operative , caller : OperativeCaller ) : void
 	{method} -require ( faction : String , id : UUID ) : Operative
 	{method} +retire ( operative : Operative , caller : OperativeCaller ) : Operative
 	{method} +retire ( faction : String , id : UUID , caller : OperativeCaller ) : Operative
@@ -983,10 +991,15 @@ class OperativeService {
 
 
 class OperativeVisibility {
+	{field} {static} +DELETE_AND_REACTIVATE_ROLES : Set
+	{method}  {static} +canDelete ( operative : Operative , caller : OperativeCaller ) : boolean
 	{method}  {static} +canEdit ( operative : Operative , caller : OperativeCaller ) : boolean
 	{method}  {static} +canEditXpAndNotes ( operative : Operative , caller : OperativeCaller ) : boolean
+	{method}  {static} +canReactivate ( operative : Operative , caller : OperativeCaller ) : boolean
+	{method}  {static} +canRetire ( operative : Operative , caller : OperativeCaller ) : boolean
 	{method}  {static} +canSeeNotes ( operative : Operative , caller : OperativeCaller ) : boolean
 	{method}  {static} +canSeeOwner ( operative : Operative , caller : OperativeCaller ) : boolean
+	{method}  {static} -ownerJudgeOrAdmin ( operative : Operative , caller : OperativeCaller ) : boolean
 }
 
 
