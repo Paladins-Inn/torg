@@ -27,6 +27,9 @@ spring:
       - org.springframework.cloud.stream.config.BindingsEndpointAutoConfiguration
 
   datasource:
+    # Lazy connections (ADR-049): a transaction takes a connection from the pool only at its first SQL statement, and a
+    # transaction without SQL takes none.
+    connection-fetch: lazy
     hikari:
       connection-timeout: 20000
       maximum-pool-size: 5
@@ -49,6 +52,12 @@ spring:
     error:
       whitelabel:
         enabled: false
+
+  jackson:
+    datatype:
+      enum:
+        write-enums-using-to-string: true
+        read-enums-using-to-string: true
 
   # UI texts and slug display names come from resource bundles packaged at build time (ADR-044). The server's own
   # locale must never leak into the rendering, hence no fallback to the system locale.
@@ -127,25 +136,37 @@ management:
         liveness:
           include:
             - livenessState
+          show-details: always
         readiness:
           include:
             - readinessState
             - db
+          show-details: always
       probes:
         enabled: true
+      show-details: always
       validate-group-membership: false
       cache:
         time-to-live: 5s
     info:
       cache:
         time-to-live: 5s
+    metrics:
+      cache:
+        time-to-live: 5s
+    loggers:
+      access: read_only
   endpoints:
     web:
+      discovery:
+        enabled: true
       exposure:
         include:
-          - health
           - info
+          - health
+          - metrics
           - prometheus
+          - loggers
 
 logging:
   structured:

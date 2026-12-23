@@ -93,7 +93,7 @@ of Spring calls it for read-only transactions.
 
 == Decision
 
-. **Lazy connections.** The Torg Codex sets `spring.datasource.connection-fetch: lazy` in its `application.yaml`.
+. **Lazy connections.** The Torg Codex and the DCIS set `spring.datasource.connection-fetch: lazy` in their `application.yaml`.
   Spring Boot wraps the bean `dataSource` in a `LazyConnectionDataSourceProxy`. A transaction takes a connection from
   the pool only at its first SQL statement, and a transaction without SQL takes none. The project has no own code for
   it.
@@ -135,6 +135,8 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-23
+| The DCIS uses lazy connections as well.
 | 2026-12-21
 | Removed statements about the state of the implementation; the ADR records the decision only.
 | 2026-12-17

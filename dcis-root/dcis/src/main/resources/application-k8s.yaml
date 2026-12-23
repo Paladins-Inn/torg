@@ -18,3 +18,15 @@ server:
 management:
   server:
     port: 8081
+  endpoint:
+    shutdown:
+      access: none
+  endpoints:
+    web:
+      exposure:
+        include:
+          - health
+          - info
+          - metrics
+          - prometheus
+          - shutdown
