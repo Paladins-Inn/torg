@@ -442,24 +442,49 @@ version, for example `1.6.24`. The merge is a push to `main` by a user. GitHub.c
 .. It creates the tag `<component>/v<version>` in Git, for example `codex/v1.6.24` or `codex-data-schema/v1.5.1`, and
    the GitHub release.
 .. It calls the image workflows of the released component with the input `release: true`. They build the images
-   from the release commit and push only the images with a release version, tagged `1.6.24` and `latest`.
+   from the release commit and push only the images with a release version, tagged `1.6.24` and `latest`. An image
+   workflow skips its Maven tests if the release pull request passed the same workflow on the same source (see
+   <<release_tests>>).
 .. It merges the snapshot pull request. The snapshot commit sets the next patch `-SNAPSHOT` version in the POMs of
    the component, in the version properties that other components use, and in the version files of the data modules,
    for example `1.6.25-SNAPSHOT` after the release `1.6.24`. The step merges only pull requests of release-please
    whose title ends with `-SNAPSHOT`. Their commits have the type `chore` and start no release.
 * `maven-packages.yml` publishes the release artefacts to GitHub Packages.
-* The image workflows of the push itself build and check the images, but push none: the versions carry no
-  `-SNAPSHOT`.
+* The image workflows of the push itself build nothing: the merge of a release pull request carries release versions,
+  so they could push no image. The release run builds the release images instead. `sonarqube-cloud.yml` skips the
+  merge too, because it changes only versions and changelogs ({adr-057}).
 
 The developers then pull `main` and continue with the development push. Pushes to `main` can continue during a
 release: a push between the merge of the release pull request and the merge of the snapshot pull request pushes no
 image, because its versions carry no `-SNAPSHOT`, so it cannot overwrite the tags of a release image. The merge of
 the snapshot pull request by the GitHub App is a push to `main`, so it builds the new snapshots and snapshot images.
 
+[[release_tests,Tests of a Release]]
+=== Tests of a Release
+
+The release pull request already ran the checks of the image workflows on the source of the release. The release run
+therefore skips the tests only if it can prove this. The shared action `.github/actions/tested-pull-request` answers
+yes only if all of the following hold:
+
+. The release commit is the merge of a pull request into `main`.
+. The release commit and the head of that pull request have the same Git tree.
+. The latest run of the same image workflow for that head and the event `pull_request` succeeded.
+
+The Git tree describes the content of the source, not its history. The same tree therefore proves that the pull
+request checked exactly this source, whichever way the merge took. If `main` moved between the check and the merge,
+the trees differ, and the release run builds with all tests. The same happens if an API call fails. With the
+answer yes, the image workflows build with `-DskipTests`, which also skips the JaCoCo check and Checkstyle. The smoke
+tests of the data images run in every case ({adr-048}).
+
 == Rules
 
 * A push to `main` pushes only images whose version ends with `-SNAPSHOT`. Only the release run of
   `release-please.yml` pushes images with a release version.
+* The push of a merged pull request of release-please builds no image that it could not push. The shared action
+  `.github/actions/release-please-merge` recognises such a push from its pull request (branch, origin, and author),
+  never from the commit message.
+* The release run skips the tests of an image workflow only if the release pull request passed the same workflow on
+  the same Git tree (<<release_tests>>).
 * Release pull requests are merged by hand. Snapshot pull requests are merged by the release run, except during a
   release train: while the repository variable `RELEASE_TRAIN` is `true`, they stay open until the end of the train
   ({adr-048}).

@@ -140,6 +140,17 @@ components have the type `chore`, so they start no release there.
   released component with the input `release: true`; they build from the release commit and push only images with
   a release version. A push between a release and its snapshot pull request therefore never overwrites the tags of a
   release image, and developers need not hold their pushes during a release.
+. **No build without a push.** The push of a merged pull request of release-please builds no image if all versions
+  of the workflow are release versions, because it could push none. The release run builds these images. Every other
+  push builds and checks as before, even with release versions, for example during a release train. Whether a run
+  belongs to a pull request of release-please follows from the pull request itself: its branch starts with
+  `release-please--`, it comes from this repository, and its author runs release-please. The shared action
+  `.github/actions/release-please-merge` checks this. A commit message never decides it.
+. **Tests run once for a release.** The release run skips the tests of an image workflow if the release pull request
+  passed the same workflow on the same source. The same source means that the release commit and the head of its
+  pull request have the same Git tree, and the latest run of the workflow for that head succeeded. The shared action
+  `.github/actions/tested-pull-request` checks this through the GitHub API. If any part of the check fails, the release
+  run builds with all tests. The smoke tests of the data images always run.
 . **Snapshot pull requests merge automatically.** `release-please.yml` merges every open pull request of release-please
   whose title ends with `-SNAPSHOT`. Its commit has the type `chore` and starts no release. Release pull requests stay
   manual. The merge by the app is a push to `main`, so it starts `maven-packages.yml` and the image workflows, which
@@ -231,6 +242,10 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-23
+| Project owner decision: the push of a merged release pull request builds no image that it could not push, and the
+release run skips the tests that the release pull request already passed on the same source. No new branch model is
+needed for this.
 | 2026-12-22
 | Project owner decision: release-please owns the changelog of the Torg Codex and of the DCIS. Its output is the
 article `articles/changelog.md` of the application (`changelog-path`); the applications show it. The reader

@@ -331,9 +331,9 @@ SonarQube Cloud analyses the code in addition to the tests ({adr-057}). The anal
 with the Maven plugin `sonar-maven-plugin` and reads the JaCoCo reports of the build. It authenticates with the
 secretless analysis (GitHub OIDC) and stores no token.
 
-* **Public repositories.** The analysis runs on every push to `main` and on every pull request. The quality gate
-  reports findings in new code. The coverage gate of the build ({adr-039}) stays the binding gate; the quality gate
-  does not replace it.
+* **Public repositories.** The analysis runs on every push to `main` and on every pull request, except the pull
+  requests of release-please and their merges. The quality gate reports findings in new code. The coverage gate of
+  the build ({adr-039}) stays the binding gate; the quality gate does not replace it.
 * **Private repositories.** The scanner indexes only the files of an allowlist (`sonar.inclusions`): Java source files
   outside tests and outside resource directories. A guard checks the allowlist before every scan, and the analysis
   starts by hand only. See xref:08_concepts/data-protection.adoc#section-concepts-external-analysis[External Code Analysis].

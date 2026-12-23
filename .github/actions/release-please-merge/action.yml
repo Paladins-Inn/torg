@@ -1,0 +1,74 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Tells whether the current run belongs to a pull request of release-please (ADR-048): a pull_request run of such a
+# pull request, or the push of its merge into main. The answer comes from the pull request itself, never from a commit
+# message. It is 'true' only if all of the following hold:
+#
+# 1. The pull request comes from a branch of this repository, not from a fork.
+# 2. Its branch starts with release-please--.
+# 3. Its author is one of the given bot accounts that run release-please.
+#
+# Every other result, including a failed API call, answers 'false', so the caller builds and checks as usual. The
+# action itself never fails the job.
+
+name: Release-please merge
+description: Tells whether the run belongs to a pull request of release-please or to the push of its merge.
+
+inputs:
+  token:
+    description: Token with the permissions contents and pull-requests (read)
+    required: true
+  authors:
+    description: Logins that open the pull requests of release-please, separated by blanks
+    required: false
+    # The GitHub App of release-please.yml, and the Actions bot of its fallback to the GITHUB_TOKEN.
+    default: kaiserpfalz-edv-builder[bot] github-actions[bot]
+
+outputs:
+  release-please:
+    description: "'true' if the run belongs to a pull request of release-please, otherwise 'false'"
+    value: ${{ steps.check.outputs.release-please }}
+
+runs:
+  using: composite
+  steps:
+  - name: Find the pull request of the run
+    id: check
+    shell: bash
+    env:
+      GH_TOKEN: ${{ inputs.token }}
+      AUTHORS: ${{ inputs.authors }}
+    run: |
+      # Inside the condition of an if, errexit does not apply, so every call returns on its own error.
+      check() {
+        local pull repo ref author
+        case "${GITHUB_EVENT_NAME}" in
+          pull_request)
+            pull=$(jq -r '.pull_request | "\(.head.repo.full_name) \(.head.ref) \(.user.login)"' "${GITHUB_EVENT_PATH}") \
+              || return 1
+            ;;
+          push)
+            pull=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}/pulls" \
+              --jq '[.[] | select(.merged_at != null and .base.ref == "main")][0]
+                    | "\(.head.repo.full_name) \(.head.ref) \(.user.login)"') || return 1
+            ;;
+          *)
+            return 1
+            ;;
+        esac
+        read -r repo ref author <<< "${pull}"
+        if [[ "${repo}" != "${GITHUB_REPOSITORY}" || "${ref}" != release-please--* ]]; then
+          return 1
+        fi
+        if [[ " ${AUTHORS} " != *" ${author} "* ]]; then
+          echo "::notice::The branch ${ref} has the author ${author}, who does not run release-please."
+          return 1
+        fi
+        echo "::notice::The run belongs to the pull request of release-please on ${ref}."
+      }
+      if check; then
+        echo "release-please=true" >> "${GITHUB_OUTPUT}"
+      else
+        echo "release-please=false" >> "${GITHUB_OUTPUT}"
+      fi

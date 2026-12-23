@@ -56,7 +56,7 @@
     <bpmn:task id="re_tag" name="release-please.yml: create the tag and the GitHub release"><bpmn:incoming>f_re_split_re_tag</bpmn:incoming><bpmn:outgoing>f_re_tag_re_release_images</bpmn:outgoing><bpmn:dataOutputAssociation id="a_release_4"><bpmn:targetRef>re_tag_obj</bpmn:targetRef></bpmn:dataOutputAssociation></bpmn:task>
     <bpmn:dataObject id="re_tag_obj_obj" />
     <bpmn:dataObjectReference id="re_tag_obj" name="Tag &lt;component&gt;/v&lt;version&gt;" dataObjectRef="re_tag_obj_obj" />
-    <bpmn:task id="re_release_images" name="Release run: build, test, and push the release images"><bpmn:incoming>f_re_tag_re_release_images</bpmn:incoming><bpmn:outgoing>f_re_release_images_re_automerge</bpmn:outgoing><bpmn:outgoing>f_re_release_images_re_store</bpmn:outgoing></bpmn:task>
+    <bpmn:task id="re_release_images" name="Release run: build (tests unless the pull request passed them) and push the release images"><bpmn:incoming>f_re_tag_re_release_images</bpmn:incoming><bpmn:outgoing>f_re_release_images_re_automerge</bpmn:outgoing><bpmn:outgoing>f_re_release_images_re_store</bpmn:outgoing></bpmn:task>
     <bpmn:task id="re_automerge" name="Release run: merge the snapshot pull request"><bpmn:incoming>f_re_release_images_re_automerge</bpmn:incoming><bpmn:outgoing>f_re_automerge_re_main2</bpmn:outgoing><bpmn:dataInputAssociation id="a_release_8"><bpmn:sourceRef>re_snap_pr</bpmn:sourceRef></bpmn:dataInputAssociation></bpmn:task>
     <bpmn:dataObject id="re_snap_pr_obj" />
     <bpmn:dataObjectReference id="re_snap_pr" name="Snapshot pull request" dataObjectRef="re_snap_pr_obj" />
@@ -64,7 +64,7 @@
     <bpmn:dataStoreReference id="re_packages_store" name="GitHub Packages" />
     <bpmn:task id="re_packages" name="maven-packages.yml: publish the release artefacts"><bpmn:incoming>f_re_split_re_packages</bpmn:incoming><bpmn:outgoing>f_re_packages_re_packages_end</bpmn:outgoing><bpmn:dataOutputAssociation id="a_release_5"><bpmn:targetRef>re_packages_store</bpmn:targetRef></bpmn:dataOutputAssociation></bpmn:task>
     <bpmn:endEvent id="re_packages_end" name="Release artefacts published"><bpmn:incoming>f_re_packages_re_packages_end</bpmn:incoming></bpmn:endEvent>
-    <bpmn:task id="re_skip" name="Image workflows of the push: build and test, push nothing (no -SNAPSHOT)"><bpmn:incoming>f_re_split_re_skip</bpmn:incoming><bpmn:outgoing>f_re_skip_re_skip_end</bpmn:outgoing></bpmn:task>
+    <bpmn:task id="re_skip" name="Image workflows of the push: build nothing (release versions)"><bpmn:incoming>f_re_split_re_skip</bpmn:incoming><bpmn:outgoing>f_re_skip_re_skip_end</bpmn:outgoing></bpmn:task>
     <bpmn:endEvent id="re_skip_end" name="No image pushed"><bpmn:incoming>f_re_skip_re_skip_end</bpmn:incoming></bpmn:endEvent>
     <bpmn:task id="re_store" name="Store the release images"><bpmn:incoming>f_re_release_images_re_store</bpmn:incoming><bpmn:outgoing>f_re_store_re_closed</bpmn:outgoing><bpmn:dataOutputAssociation id="a_release_6"><bpmn:targetRef>re_registry</bpmn:targetRef></bpmn:dataOutputAssociation></bpmn:task>
     <bpmn:dataStoreReference id="re_registry" name="quay.io/paladinsinn" />

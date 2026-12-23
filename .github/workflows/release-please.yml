@@ -101,6 +101,8 @@ jobs:
 
   # The release images come from the release run, built from the release commit, and only images with a release
   # version are pushed. A push to main builds and pushes only -SNAPSHOT images (see the image workflows).
+  # The image workflows skip their tests if the release pull request passed them on the same source. To find out,
+  # they read the pull request and the workflow runs of the release commit (actions and pull-requests: read).
   torg-codex-release-image:
     name: Release image of torg-codex
     needs: release-please
@@ -110,6 +112,8 @@ jobs:
       packages: write
       attestations: write
       id-token: write
+      actions: read
+      pull-requests: read
     uses: ./.github/workflows/torg-codex-container.yml
     with:
       release: true
@@ -124,6 +128,8 @@ jobs:
       packages: write
       attestations: write
       id-token: write
+      actions: read
+      pull-requests: read
     uses: ./.github/workflows/dcis-container.yml
     with:
       release: true
@@ -135,6 +141,8 @@ jobs:
     if: needs.release-please.outputs.codex-data == 'true'
     permissions:
       contents: read
+      actions: read
+      pull-requests: read
     uses: ./.github/workflows/codex-data-images.yml
     with:
       release: true
@@ -146,6 +154,8 @@ jobs:
     if: needs.release-please.outputs.dcis-data == 'true'
     permissions:
       contents: read
+      actions: read
+      pull-requests: read
     uses: ./.github/workflows/dcis-data-images.yml
     with:
       release: true

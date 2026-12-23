@@ -80,6 +80,8 @@ on:
   # The release run of release-please.yml calls this workflow for a released component (release: true). It builds the
   # images from the release commit and pushes only images with a release version; a push to main pushes only
   # -SNAPSHOT images. A push between a release and its snapshot pull request therefore never overwrites a release tag.
+  # The push of a merged release pull request builds nothing, because it could push no image; the release run builds
+  # it. The release run skips the tests if the release pull request passed this workflow on the same source (ADR-048).
   workflow_call:
     inputs:
       release:
@@ -110,9 +112,13 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      # The release run reads the runs and the pull request of the release commit (tested-pull-request).
+      actions: read
+      pull-requests: read
     outputs:
       release-version: ${{ steps.version.outputs.release-version }}
       short-sha: ${{ steps.version.outputs.short-sha }}
+      build: ${{ steps.version.outputs.build }}
 
     steps:
     - name: Checkout repository
@@ -127,24 +133,60 @@ jobs:
         distribution: 'temurin'
         cache: maven
 
+    # Only a push outside the release run can skip the build; the action finds out whether it is the merge of a pull
+    # request of release-please, from the pull request itself.
+    - name: Check whether the push is the merge of a release-please pull request
+      id: release-please
+      if: github.event_name == 'push' && env.RELEASE_RUN != 'true'
+      uses: ./.github/actions/release-please-merge
+      with:
+        token: ${{ github.token }}
+
+    # The push of a merged pull request of release-please with a release version builds nothing: it could push no
+    # image, and the release run of release-please.yml builds the release image. Any other push still builds and
+    # checks, even with a release version (for example during a release train).
     - name: Get torg-codex POM Version
       id: version
+      env:
+        RELEASE_PLEASE: ${{ steps.release-please.outputs.release-please }}
       run: |
         POM_VERSION=$(./mvnw -B -q help:evaluate -pl ":${MODULE}" -Dexpression=project.version -DforceStdout)
         SHORT_SHA=$(git rev-parse --short HEAD)
         echo "release-version=${POM_VERSION}" >> $GITHUB_OUTPUT
         echo "short-sha=${SHORT_SHA}" >> $GITHUB_OUTPUT
+        BUILD=true
+        if [[ "${GITHUB_EVENT_NAME}" == push && "${RELEASE_RUN}" != true && "${POM_VERSION}" != *-SNAPSHOT ]] \
+          && [[ "${RELEASE_PLEASE}" == true ]]; then
+          BUILD=false
+          echo "::notice::${MODULE} ${POM_VERSION} is a release; the release run of release-please.yml builds its image."
+        fi
+        echo "build=${BUILD}" >> "${GITHUB_OUTPUT}"
 
+    - name: Check whether the release pull request passed this workflow
+      id: tested
+      if: env.RELEASE_RUN == 'true'
+      uses: ./.github/actions/tested-pull-request
+      with:
+        workflow: .github/workflows/torg-codex-container.yml
+        token: ${{ github.token }}
+
+    # The release run skips the tests only if the release pull request passed them on the same source.
     - name: Build torg-codex and its reactor dependencies
-      run: ./mvnw package -U --batch-mode --no-transfer-progress -pl :torg-codex -am
+      if: steps.version.outputs.build == 'true'
+      run: |
+        # shellcheck disable=SC2086 # SKIP_TESTS is empty or one Maven argument.
+        ./mvnw package -U --batch-mode --no-transfer-progress -pl :torg-codex -am ${SKIP_TESTS}
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        SKIP_TESTS: ${{ steps.tested.outputs.tested == 'true' && '-DskipTests' || '' }}
 
     # Optional: Uploads the full dependency graph to GitHub to improve the quality of Dependabot alerts this repository can receive
     - name: Update dependency graph
+      if: steps.version.outputs.build == 'true'
       uses: advanced-security/maven-dependency-submission-action@a64327a7329c9939cf675e458452febe1894a70c # v6.0.1
 
     - name: Upload application jar
+      if: steps.version.outputs.build == 'true'
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
         name: torg-codex-jar
@@ -156,6 +198,7 @@ jobs:
     name: Build & Push Container
     runs-on: ubuntu-latest
     needs: build
+    if: needs.build.outputs.build == 'true'
     permissions:
       contents: read
       packages: write

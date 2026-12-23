@@ -6,6 +6,7 @@
 # stay off for this project, because only the build supplies the coverage.
 #
 # * A push to main analyses the main branch. A pull request analyses the changes and reports the quality gate.
+#   The pull requests of release-please and their merges are skipped: they change only versions and changelogs.
 # * The workflow stores no SonarQube Cloud token. It uses the secretless analysis: the job exchanges its GitHub OIDC
 #   identity token for a short-lived token of this project. The organisation setting "Enable secretless analysis for
 #   GitHub Actions" MUST be on.
@@ -48,13 +49,38 @@ env:
   SONAR_PROJECT_KEY: Paladins-Inn_torg
 
 jobs:
+  # The pull requests of release-please and their merges change only versions and changelogs, so they are not analysed
+  # again (ADR-057). The action decides from the pull request itself (branch, origin, and author), never from a commit
+  # message.
+  scope:
+    name: Find release-please changes
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      release-please: ${{ steps.release-please.outputs.release-please }}
+    steps:
+    - name: Checkout the shared actions
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        sparse-checkout: .github/actions
+
+    - name: Check whether the run belongs to a release-please pull request
+      id: release-please
+      uses: ./.github/actions/release-please-merge
+      with:
+        token: ${{ github.token }}
+
   analysis:
     name: Build and Analyse
+    needs: scope
     runs-on: ubuntu-latest
     timeout-minutes: 90
     # Forks and Dependabot get no OIDC token for the secretless analysis.
     if: >-
-      github.actor != 'dependabot[bot]'
+      needs.scope.outputs.release-please != 'true'
+      && github.actor != 'dependabot[bot]'
       && (github.event_name != 'pull_request'
           || github.event.pull_request.head.repo.full_name == github.repository)
     permissions:

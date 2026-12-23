@@ -45,7 +45,9 @@ kinds of text files. Protected data MUST NOT leave the private repository throug
   The organisation enables the secretless analysis for GitHub Actions. The job requests the token after the build and
   passes it only to the analysis step, so the tests run without it.
 . **Public repositories.** `torg` is analysed on every push to `main` and on every pull request to `main`. A run that
-  gets no OIDC token, such as one of a fork or of Dependabot, skips the analysis.
+  gets no OIDC token, such as one of a fork or of Dependabot, skips the analysis. The pull requests of release-please
+  and their merges skip the analysis too: they change only versions and changelogs. The workflow recognises them
+  from the pull request, not from a commit message ({adr-048}).
 . **Coverage.** The scanner reads the JaCoCo reports of the build. The JaCoCo check of the build ({adr-039}) stays the
   gate for the coverage. The quality gate of SonarQube Cloud adds findings in new code and does not replace it.
 . **Private repositories use an allowlist.** A private repository names the files that the scanner indexes with
@@ -92,6 +94,8 @@ The following table lists the changes of this ADR ({adr-001}).
 | Decision accepted.
 | 2026-12-23
 | The secretless analysis with GitHub OIDC replaces the stored token of each repository.
+| 2026-12-23
+| Project owner decision: the pull requests of release-please and their merges are not analysed.
 |===
 
 

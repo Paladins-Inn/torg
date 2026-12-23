@@ -1,0 +1,71 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Tells the release run whether the tests of a workflow already passed on the source of the release commit (ADR-048).
+# The answer is 'true' only if all of the following hold:
+#
+# 1. The current commit is the merge of a pull request into main.
+# 2. The current commit and the head of that pull request have the same Git tree, so the source is byte for byte the
+#    one that the pull request checked.
+# 3. The latest run of the given workflow for that head and the event pull_request succeeded.
+#
+# Every other result, including a failed API call, answers 'false', and the caller builds with its tests. The action
+# itself never fails the job.
+
+name: Tested pull request
+description: Tells whether a workflow already passed on the pull request whose merge is the current commit.
+
+inputs:
+  workflow:
+    description: Path of the workflow whose pull request run counts, for example .github/workflows/dcis-container.yml
+    required: true
+  token:
+    description: Token with the permissions actions, contents, and pull-requests (read)
+    required: true
+
+outputs:
+  tested:
+    description: "'true' if the same source passed the workflow in its pull request, otherwise 'false'"
+    value: ${{ steps.check.outputs.tested }}
+
+runs:
+  using: composite
+  steps:
+  - name: Compare the release commit with its tested pull request
+    id: check
+    shell: bash
+    env:
+      GH_TOKEN: ${{ inputs.token }}
+      WORKFLOW: ${{ inputs.workflow }}
+    run: |
+      # Inside the condition of an if, errexit does not apply, so every call returns on its own error.
+      check() {
+        local tree pull pr head head_tree conclusion
+        tree=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}" --jq '.commit.tree.sha') || return 1
+        pull=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}/pulls" \
+          --jq '[.[] | select(.merged_at != null and .base.ref == "main")][0] | "\(.number) \(.head.sha)"') || return 1
+        pr=${pull%% *}
+        head=${pull##* }
+        if [[ ! "${pr}" =~ ^[0-9]+$ || ! "${head}" =~ ^[0-9a-f]{40}$ ]]; then
+          echo "::notice::${GITHUB_SHA} is no merge of a pull request into main."
+          return 1
+        fi
+        head_tree=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${head}" --jq '.commit.tree.sha') || return 1
+        if [[ -z "${tree}" || "${tree}" != "${head_tree}" ]]; then
+          echo "::notice::The source of ${GITHUB_SHA} differs from the head ${head} of pull request #${pr}."
+          return 1
+        fi
+        conclusion=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs?head_sha=${head}&event=pull_request&per_page=100" \
+          --jq '[.workflow_runs[] | select(.path == env.WORKFLOW)] | sort_by(.created_at) | last | .conclusion // ""') \
+          || return 1
+        if [[ "${conclusion}" != "success" ]]; then
+          echo "::notice::The latest run of ${WORKFLOW} for pull request #${pr} has no success (${conclusion:-none})."
+          return 1
+        fi
+        echo "::notice::Pull request #${pr} passed ${WORKFLOW} on the same source as ${GITHUB_SHA}."
+      }
+      if check; then
+        echo "tested=true" >> "${GITHUB_OUTPUT}"
+      else
+        echo "tested=false" >> "${GITHUB_OUTPUT}"
+      fi

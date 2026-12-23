@@ -49,6 +49,9 @@ on:
   # The release run of release-please.yml calls this workflow for a released component (release: true). It builds the
   # images from the release commit and pushes only images with a release version; a push to main pushes only
   # -SNAPSHOT images. A push between a release and its snapshot pull request therefore never overwrites a release tag.
+  # The push of a merged release pull request builds nothing if both versions are releases, because it could push no
+  # image; the release run builds them. The release run skips the Maven tests if the release pull request passed this
+  # workflow on the same source; the smoke test always runs (ADR-048).
   workflow_call:
     inputs:
       release:
@@ -79,6 +82,9 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      # The release run reads the runs and the pull request of the release commit (tested-pull-request).
+      actions: read
+      pull-requests: read
 
     services:
       postgres:
@@ -108,10 +114,25 @@ jobs:
         distribution: 'temurin'
         cache: maven
 
+    # Only a push outside the release run can skip the build; the action finds out whether it is the merge of a pull
+    # request of release-please, from the pull request itself.
+    - name: Check whether the push is the merge of a release-please pull request
+      id: release-please
+      if: github.event_name == 'push' && env.RELEASE_RUN != 'true'
+      uses: ./.github/actions/release-please-merge
+      with:
+        token: ${{ github.token }}
+
     # The versions are evaluated inside the reactor, because the shared parent imports the BOM torg-root, which exists
     # only in the reactor. The schema image has the version of dcis-data-schema, the data image the version of
     # dcis-data-open.
+    #
+    # The push of a merged pull request of release-please builds nothing if both versions are releases: it could
+    # push no image, and the release run of release-please.yml builds the release images. Any other push still
+    # builds and checks, even with release versions (for example during a release train).
     - name: Get Versions
+      env:
+        RELEASE_PLEASE: ${{ steps.release-please.outputs.release-please }}
       run: |
         SCHEMA_VERSION=$(./mvnw -B -q help:evaluate -pl :dcis-data-schema -Dexpression=project.version -DforceStdout)
         DATA_VERSION=$(./mvnw -B -q help:evaluate -pl :dcis-data-open -Dexpression=project.version -DforceStdout)
@@ -120,21 +141,44 @@ jobs:
         echo "DATA_VERSION=${DATA_VERSION}" >> "$GITHUB_ENV"
         echo "SCHEMA_VERSIONS=${SCHEMA_VERSIONS}" >> "$GITHUB_ENV"
         echo "SHORT_SHA=$(git rev-parse --short HEAD)" >> "$GITHUB_ENV"
+        BUILD=true
+        if [[ "${GITHUB_EVENT_NAME}" == push && "${RELEASE_RUN}" != true \
+              && "${SCHEMA_VERSION}" != *-SNAPSHOT && "${DATA_VERSION}" != *-SNAPSHOT ]] \
+          && [[ "${RELEASE_PLEASE}" == true ]]; then
+          BUILD=false
+          echo "::notice::Both versions are releases; the release run of release-please.yml builds their images."
+        fi
+        echo "BUILD=${BUILD}" >> "$GITHUB_ENV"
+
+    - name: Check whether the release pull request passed this workflow
+      id: tested
+      if: env.RELEASE_RUN == 'true'
+      uses: ./.github/actions/tested-pull-request
+      with:
+        workflow: .github/workflows/dcis-data-images.yml
+        token: ${{ github.token }}
 
     # verify runs the guards and schema tests of dcis-data-schema and the guards and data checks of dcis-data-open
     # (Testcontainers). DCIS has no open data yet, so its checks do not use the persistence code of dcis-data; -am
     # builds the modules that the two depend on.
+    # The release run skips the tests only if the release pull request passed them on the same source.
     - name: Build and check dcis-data-schema and dcis-data-open
-      run: ./mvnw verify -U --batch-mode --no-transfer-progress -pl :dcis-data-schema,:dcis-data-open -am
+      if: env.BUILD == 'true'
+      run: |
+        # shellcheck disable=SC2086 # SKIP_TESTS is empty or one Maven argument.
+        ./mvnw verify -U --batch-mode --no-transfer-progress -pl :dcis-data-schema,:dcis-data-open -am ${SKIP_TESTS}
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        SKIP_TESTS: ${{ steps.tested.outputs.tested == 'true' && '-DskipTests' || '' }}
 
     - name: Stage the build contexts
+      if: env.BUILD == 'true'
       run: |
         torg-data/dcis-data-schema/src/main/docker/stage-schema-image.sh
         torg-data/dcis-data-open/src/main/docker/stage-open-image.sh
 
     - name: Build the schema image
+      if: env.BUILD == 'true'
       # A release gets only its version x.y.z (and latest); a snapshot also gets the tag with the short commit SHA.
       run: |
         SHA_TAG=()
@@ -148,6 +192,7 @@ jobs:
           "${SCHEMA_CONTEXT}"
 
     - name: Build the open data image
+      if: env.BUILD == 'true'
       # A release gets only its version x.y.z (and latest); a snapshot also gets the tag with the short commit SHA.
       run: |
         SHA_TAG=()
@@ -163,6 +208,7 @@ jobs:
     # The images are FROM scratch and hold no program, so the smoke test copies their content out of a stopped
     # container and mounts the two directories at /schema and /data like the image volumes of the job.
     - name: Smoke-test against an empty database
+      if: env.BUILD == 'true'
       env:
         PGHOST: localhost
         PGUSER: torgdcis
@@ -232,7 +278,7 @@ jobs:
         test "$(applied)" = "${FIRST}"
 
     - name: Login to Quay.io
-      if: github.event_name != 'pull_request'
+      if: github.event_name != 'pull_request' && env.BUILD == 'true'
       uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
       with:
         registry: quay.io
@@ -241,9 +287,9 @@ jobs:
 
     # A snapshot only from a push to main, a release version only from the release run of release-please.yml.
     - name: Push the schema image
-      if: github.event_name != 'pull_request' && (env.RELEASE_RUN == 'true') != endsWith(env.SCHEMA_VERSION, '-SNAPSHOT')
+      if: github.event_name != 'pull_request' && env.BUILD == 'true' && (env.RELEASE_RUN == 'true') != endsWith(env.SCHEMA_VERSION, '-SNAPSHOT')
       run: docker push --all-tags "${REGISTRY}/${SCHEMA_IMAGE}"
 
     - name: Push the open data image
-      if: github.event_name != 'pull_request' && (env.RELEASE_RUN == 'true') != endsWith(env.DATA_VERSION, '-SNAPSHOT')
+      if: github.event_name != 'pull_request' && env.BUILD == 'true' && (env.RELEASE_RUN == 'true') != endsWith(env.DATA_VERSION, '-SNAPSHOT')
       run: docker push --all-tags "${REGISTRY}/${OPEN_IMAGE}"
