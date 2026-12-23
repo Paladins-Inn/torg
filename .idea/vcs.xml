@@ -9,7 +9,6 @@
   </component>
   <component name="VcsDirectoryMappings">
     <mapping directory="$PROJECT_DIR$/../../kaiserpfalz-edv/cluster-gitops" vcs="Git" />
-    <mapping directory="$PROJECT_DIR$/../../kaiserpfalz-edv/gitops-foundryvtt" vcs="Git" />
     <mapping directory="$PROJECT_DIR$/../../kaiserpfalz-edv/gitops-kaiserpfalz-edv" vcs="Git" />
     <mapping directory="$PROJECT_DIR$/../../kaiserpfalz-edv/gitops-paladins-inn" vcs="Git" />
     <mapping directory="$PROJECT_DIR$/../db-updater" vcs="Git" />
