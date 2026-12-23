@@ -30,7 +30,10 @@
   {#
     {<b>DB pool (Hikari)
      (active) (idle) (pending)} | {<b>Requests: last 24 hours and one week earlier
-                                   ~~~ last 24 hours · - - one week earlier}
+                                   ~~~ last 24 hours · - - one week earlier} | {<b>Redis memory
+                                                                                 (== 1 %)}
+    . | . | {<b>Redis reads
+             [hits|misses]}
   }
   .
   <b>▸ Application</b>  (collapsed: one line per pod, then CPU, memory, network, disk I/O)
