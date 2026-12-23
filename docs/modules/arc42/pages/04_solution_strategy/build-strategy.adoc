@@ -1,0 +1,127 @@
+= Build Strategy
+include::partial$config.adoc[]
+
+This page describes how the Maven reactor of `Paladins-Inn/torg` is built: during development, before a merge, in
+the GitHub workflows, for a release, and for the private repository `torg-data-closed`. The reactor has the
+aggregators `core-root`, `codex-root`, `dcis-root`, and `torg-data` ({adr-036}, {adr-047}). `CONTRIBUTING.md`, section
+"Scoped and Cached Builds", lists the commands of each system and the rules of the build cache in full. The concept
+xref:08_concepts/release-workflow.adoc[Release Workflow] describes the releases ({adr-048}).
+
+== Kinds of Builds
+
+The following table lists the builds and when to run them:
+
+.Kinds of Builds
+[cols="<.<2h,<.<3a,<.<3a", options="header", frame="topbot", grid="rows"]
+|===
+| Build | When | Command
+
+| Scoped build
+| While you work on one system or module.
+| `./mvnw clean verify -pl :<module> -am`, for example `-pl :torg-codex -am` or `-pl :dcis -am`
+
+| Full reactor build
+| Before a merge into `main`, and after a change of `core-root/`, of the root `pom.xml`, of `.mvn/`, or of `mvnw`.
+| `./mvnw clean verify`
+
+| Install for another repository
+| Before a local build of `torg-data-closed`.
+| `./mvnw -pl :codex-data-open,:dcis-data-open,:codex-bom,:dcis-bom,:torg-core-bom -am clean install -DskipTests`
+
+| Check of the closed data
+| Before the first merge of a release train.
+| `tools/check-against-snapshots.sh <public checkout>` in `torg-data-closed`, or its workflow
+`check-against-snapshots.yml` (<<closed_data_check>>)
+
+| CI build
+| On every push to `main` and on every pull request, for the workflows whose path filters match.
+| The workflows of `.github/workflows/` (<<ci_builds>>)
+
+| Release build
+| In the release run of `release-please.yml`, after the merge of a release pull request.
+| The image workflows with the input `release: true` (<<release_builds>>)
+|===
+
+== Running a Build
+
+A developer builds a change in the following steps:
+
+. Pull `main`.
+. Run the scoped build of the system that you change. `-am` adds the modules that the selected module depends on.
+. Repeat the scoped build until it passes. It runs the unit tests, the integration tests with Testcontainers, the
+  JaCoCo gate of 100 % coverage, and Checkstyle (constitution, Principle VIII).
+. Run the full reactor build once before the merge, to show that no other system breaks.
+. Commit and push. The GitHub workflows build the change again (<<ci_builds>>).
+
+The Maven Build Cache Extension is active in every local build. It restores a module whose inputs did not change and
+skips its plugins. It never reuses an entry from a build that skipped tests or checks, so `-DskipTests` never replaces
+a build with tests. `-DskipTests` also skips the JaCoCo gate and Checkstyle (profile `skip-tests-skips-checks`). Build
+with `clean` before you install modules for another repository; otherwise a JAR file can contain files of deleted
+sources.
+
+[[ci_builds,Builds in CI]]
+== Builds in CI
+
+Each workflow builds only what a change affects. Its path filter lists the inputs of what it builds.
+
+* `torg-codex-container.yml` and `dcis-container.yml` build their application with `-pl :<module> -am` and the unit
+  tests, then the application image.
+* `codex-data-images.yml` and `dcis-data-images.yml` build the schema and open data modules of their system with all
+  checks, the two data images, and run a smoke test of the database updater against an empty database.
+* `maven-packages.yml` builds the data modules and BOMs with their reactor dependencies and all tests, and publishes
+  them to GitHub Packages for `torg-data-closed`.
+* `sonarqube-cloud.yml` builds the full reactor with all tests and sends the JaCoCo reports to SonarQube Cloud
+  ({adr-057}).
+* `release-please.yml` keeps the release pull requests up to date and builds nothing itself.
+
+CI switches the build cache off (`MAVEN_ARGS: -Dmaven.build.cache.enabled=false`): a runner starts with an empty cache,
+and a release or an image MUST come from a full build.
+
+[[release_builds,Release Builds]]
+== Release Builds
+
+A release builds and tests each component once. The checks of the release pull request build and test the source of
+the release. After its merge, the release run of `release-please.yml` builds the release images. It skips the Maven
+tests if the release pull request passed the same workflow on the same Git tree; the smoke tests of the data images
+always run. The push of the merge builds no image that it could not push, and SonarQube Cloud skips release-please
+pull requests and their merges. The concept xref:08_concepts/release-workflow.adoc#release_tests[Tests of a Release]
+explains the check ({adr-048}).
+
+[[closed_data_check,Check of the Closed Data]]
+== Check of the Closed Data
+
+The private repository `torg-data-closed` builds against released public artefacts: its `pom.xml` pins the versions
+of `core-root`, `codex-root`, `dcis-root`, and the public data components. A change of the public repository that
+breaks the closed data therefore shows only after its release, in the data checks of `torg-data-closed`. The check of
+the closed data finds such a change before the release train. It runs the data checks of `torg-data-closed` against
+the current snapshots of the public repository.
+
+The script `tools/check-against-snapshots.sh` of `torg-data-closed` runs the check in four steps:
+
+. It installs the build parent `torg-parent` in the version that `torg-data-closed` pins, from the Git tag
+  `torg-parent/v<version>` of the public checkout. Maven cannot replace a parent version on the command line.
+. It installs the snapshots of the public data modules, the BOMs, and their reactor dependencies
+  (`clean install -DskipTests`).
+. It reads the snapshot versions of the public components from the public checkout.
+. It runs `./mvnw clean verify` of `torg-data-closed` with these versions as properties and without the profile
+  `github-packages`, so all public artefacts come from the local Maven repository.
+
+A snapshot holds the same content as the release that follows it. A green run therefore shows that the closed data
+fits the planned releases. Run the check in one of two ways:
+
+* **Locally:** run `tools/check-against-snapshots.sh ../torg` in a checkout of `torg-data-closed`. The argument is the
+  checkout of the public repository.
+* **On GitHub:** start the workflow `check-against-snapshots.yml` of `torg-data-closed` with the input
+  **public-ref**, by default `main`. It clones the public repository, runs the same script, needs no secret, and
+  pushes nothing.
+
+The check does not cover a change of the build parent itself: `torg-data-closed` keeps the pinned parent until the
+parent version there is updated. The check reads protected data, but only on the machine or runner that runs it.
+
+== Further Reading
+
+* xref:08_concepts/release-workflow.adoc[Release Workflow]
+* xref:08_concepts/testing.adoc[Testing]
+* {adr-036}
+* {adr-047}
+* {adr-048}

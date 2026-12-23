@@ -419,6 +419,12 @@ include::image$bpmn/release-workflow/release.bpmn[]
 
 The release manager works in the following steps:
 
+. Before the first merge of a release train, check that the last workflows of `main` are green. A broken `main`
+  blocks every release pull request.
+. Before the first merge of a release train, check the closed data against the snapshots of `main`: start the
+  workflow `check-against-snapshots.yml` of `torg-data-closed`, or run `tools/check-against-snapshots.sh` there
+  locally. A green run shows that the closed data fits the planned releases. Fix a failure before the train starts
+  (see xref:04_solution_strategy/build-strategy.adoc#closed_data_check[Check of the Closed Data]).
 . Review the release pull request: the new version, the changelog entry, and its checks. release-please creates it
   with the token of the GitHub App, so the checks run as on every pull request ({adr-048}).
 . Merge the release pull request. Release components that others depend on come first, because a release MUST NOT
@@ -485,6 +491,8 @@ tests of the data images run in every case ({adr-048}).
   never from the commit message.
 * The release run skips the tests of an image workflow only if the release pull request passed the same workflow on
   the same Git tree (<<release_tests>>).
+* A release train starts only on a green `main` and after a green check of the closed data against the snapshots of
+  `main` (`check-against-snapshots.yml` of `torg-data-closed`).
 * Release pull requests are merged by hand. Snapshot pull requests are merged by the release run, except during a
   release train: while the repository variable `RELEASE_TRAIN` is `true`, they stay open until the end of the train
   ({adr-048}).

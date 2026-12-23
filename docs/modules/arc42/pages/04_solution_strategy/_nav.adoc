@@ -1,6 +1,7 @@
 *** xref:04_solution_strategy/index.adoc[]
 **** xref:04_solution_strategy/hexagonal.adoc[]
 **** xref:04_solution_strategy/container-image-strategy.adoc[]
+**** xref:04_solution_strategy/build-strategy.adoc[]
 **** {codex}
 include::./codex/_nav.adoc[]
 **** {dcis}
