@@ -20,7 +20,7 @@ import java.util.Properties;
 /**
  * Builds the answer of {@code /codex help} from {@code discord/help.properties} (US06).
  */
-public final class DiscordHelpResponder {
+public class DiscordHelpResponder {
 
     private static final String BUNDLE = "discord/help.properties";
     private static final int HELP_COLOR = 0x2980B9;

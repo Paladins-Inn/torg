@@ -11,7 +11,7 @@ import java.util.List;
  * Failure of an editorial operation. Messages and issues are safe to show: they never contain protected source,
  * credentials or the existence of records outside the caller's scope.
  */
-public final class EditorialCatalogException extends RuntimeException {
+public class EditorialCatalogException extends RuntimeException {
 
     /** Outcome categories shared by both admin surfaces. */
     public enum Reason {

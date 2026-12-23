@@ -22,7 +22,7 @@ import java.util.List;
  * @author klenkes74
  * @since 2.0.1
  */
-public final class NoteToOperativesPolicy {
+public class NoteToOperativesPolicy {
     /** Maximum length of the name. */
     public static final int NAME_MAX_LENGTH = 100;
     /** Maximum length of the description and of the internal note. */

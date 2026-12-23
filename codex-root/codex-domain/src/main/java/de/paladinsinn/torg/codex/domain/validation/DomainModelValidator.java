@@ -24,7 +24,7 @@ import java.util.Set;
  * than implicitly during construction.
  */
 @RequiredArgsConstructor
-public final class DomainModelValidator {
+public class DomainModelValidator {
 
     private final Validator validator;
 

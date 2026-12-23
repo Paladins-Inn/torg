@@ -602,7 +602,7 @@ public class DriveThruLibrarySynchronizer {
     }
 
     /** Thrown inside the worker when the reader cancelled the run. */
-    private static final class RunCancelledException extends RuntimeException {
+    private static class RunCancelledException extends RuntimeException {
         private static final long serialVersionUID = 1L;
 
         // Explicit constructor: it only passes a fixed message to super(...) without a stack trace; Lombok has no feature for that.
@@ -614,7 +614,7 @@ public class DriveThruLibrarySynchronizer {
     /**
      * A run executed by a worker on this replica: its identity, the token it uses and what it found so far.
      */
-    static final class Run {
+    static class Run {
         private final UUID runId;
         private final String channelId;
         private final ApiKeyFingerprint fingerprint;

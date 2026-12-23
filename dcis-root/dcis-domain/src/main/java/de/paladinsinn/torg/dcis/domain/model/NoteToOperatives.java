@@ -36,7 +36,7 @@ import java.util.UUID;
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 @EqualsAndHashCode(of = "id")
 @ToString(of = {"id", "name", "factions", "publishDate", "deleted"})
-public final class NoteToOperatives {
+public class NoteToOperatives {
     /** The period of a new note: one month. */
     public static final Period DEFAULT_PERIOD = Period.ofMonths(1);
 

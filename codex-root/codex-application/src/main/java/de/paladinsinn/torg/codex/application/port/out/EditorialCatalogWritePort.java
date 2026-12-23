@@ -123,7 +123,7 @@ public interface EditorialCatalogWritePort {
     UUID create(CatalogArea area, CatalogEntry proposed, Relations relations, UUID actor);
 
     /** A unique identifier of the change is already used by another record; nothing was written. */
-    final class ConflictException extends RuntimeException {
+    class ConflictException extends RuntimeException {
         private final String field;
 
         // Explicit constructor: it passes a fixed message to super(...) without a stack trace, which Lombok cannot express.
@@ -138,7 +138,7 @@ public interface EditorialCatalogWritePort {
     }
 
     /** A related record touched by the save changed after validation; nothing was written. */
-    final class RelatedConflictException extends RuntimeException {
+    class RelatedConflictException extends RuntimeException {
         // Explicit constructor: it only passes a fixed message to super(...) without a stack trace; Lombok has no feature for that.
         public RelatedConflictException() {
             super("Related editorial record changed", null, false, false);
@@ -146,7 +146,7 @@ public interface EditorialCatalogWritePort {
     }
 
     /** The expected revision is no longer current. */
-    final class StaleRevisionException extends RuntimeException {
+    class StaleRevisionException extends RuntimeException {
         // Explicit constructor: it only passes a fixed message to super(...) without a stack trace; Lombok has no feature for that.
         public StaleRevisionException() {
             super("Stale editorial revision", null, false, false);
@@ -154,7 +154,7 @@ public interface EditorialCatalogWritePort {
     }
 
     /** The record no longer exists. */
-    final class MissingRecordException extends RuntimeException {
+    class MissingRecordException extends RuntimeException {
         // Explicit constructor: it only passes a fixed message to super(...) without a stack trace; Lombok has no feature for that.
         public MissingRecordException() {
             super("Missing editorial record", null, false, false);
@@ -162,7 +162,7 @@ public interface EditorialCatalogWritePort {
     }
 
     /** The store rejected the values; the transaction was rolled back. */
-    final class RejectedWriteException extends RuntimeException {
+    class RejectedWriteException extends RuntimeException {
         // Explicit constructor: it only passes a fixed message to super(...) without a stack trace; Lombok has no feature for that.
         public RejectedWriteException() {
             super("Rejected editorial write", null, false, false);

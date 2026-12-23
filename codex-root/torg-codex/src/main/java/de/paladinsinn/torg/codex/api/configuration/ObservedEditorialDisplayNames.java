@@ -29,7 +29,7 @@ import java.util.function.Supplier;
  */
 @Slf4j
 @RequiredArgsConstructor
-final class ObservedEditorialDisplayNames implements EditorialDisplayNames {
+class ObservedEditorialDisplayNames implements EditorialDisplayNames {
     /** Micrometer name of the display-name operation timer. */
     static final String METRIC = "torg.codex.editorial.editors";
     private final EditorialDisplayNames names;

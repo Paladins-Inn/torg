@@ -5,13 +5,29 @@
 
 package de.paladinsinn.torg.dcis;
 
+import de.paladinsinn.torg.dcis.application.port.in.FactionCommand;
+import de.paladinsinn.torg.dcis.application.port.in.FactionNotFoundException;
+import de.paladinsinn.torg.dcis.application.port.in.FactionQuery;
+import de.paladinsinn.torg.dcis.application.port.in.OperativeCaller;
 import de.paladinsinn.torg.dcis.application.port.out.OperativePersistencePort;
+import de.paladinsinn.torg.dcis.application.service.ActivityService;
+import de.paladinsinn.torg.dcis.application.service.BriefingService;
+import de.paladinsinn.torg.dcis.application.service.DebriefService;
+import de.paladinsinn.torg.dcis.application.service.FactionService;
+import de.paladinsinn.torg.dcis.application.service.HistoryService;
+import de.paladinsinn.torg.dcis.application.service.MissionService;
+import de.paladinsinn.torg.dcis.application.service.NoteToOperativesService;
+import de.paladinsinn.torg.dcis.application.service.OperativeService;
+import de.paladinsinn.torg.dcis.application.service.ReportService;
+import de.paladinsinn.torg.dcis.application.service.UserProfileService;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.junit.jupiter.api.Test;
+import org.springframework.aop.support.AopUtils;
 import org.springframework.beans.DirectFieldAccessor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataAccessException;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -26,6 +42,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -48,6 +66,12 @@ class DcisReadOnlyRoutingIT {
     private DataSource dataSource;
     @Autowired
     private OperativePersistencePort operatives;
+    @Autowired
+    private FactionQuery factionQuery;
+    @Autowired
+    private FactionCommand factionCommand;
+    @Autowired
+    private ApplicationContext context;
     @PersistenceContext
     private EntityManager entities;
 
@@ -87,13 +111,7 @@ class DcisReadOnlyRoutingIT {
                 .hasMessageContaining("read-only transaction");
     }
 
-    /**
-     * A derived query method of a Spring Data repository has no transaction of its own. The read-only transaction of
-     * the adapter class makes the read go to the read-only pool. The test counts the connections that the proxy takes
-     * from the read-only pool.
-     */
-    @Test
-    void anAdapterReadsOnTheReadOnlyPool() throws SQLException {
+    private int readOnlyConnectionsDuring(final Runnable action) {
         LazyConnectionDataSourceProxy proxy = AopTestUtils.getUltimateTargetObject(dataSource);
         DataSource readOnlyPool = (DataSource) new DirectFieldAccessor(proxy).getPropertyValue("readOnlyDataSource");
         AtomicInteger connections = new AtomicInteger();
@@ -105,11 +123,47 @@ class DcisReadOnlyRoutingIT {
             }
         });
         try {
-            operatives.findByOwner(UUID.randomUUID());
+            action.run();
         } finally {
             proxy.setReadOnlyDataSource(readOnlyPool);
         }
+        return connections.get();
+    }
 
-        assertThat(connections).hasValueGreaterThan(0);
+    /**
+     * A derived query method of a Spring Data repository has no transaction of its own. The read-only transaction of
+     * the adapter class makes the read go to the read-only pool. The test counts the connections that the proxy takes
+     * from the read-only pool.
+     */
+    @Test
+    void anAdapterReadsOnTheReadOnlyPool() {
+        assertThat(readOnlyConnectionsDuring(() -> operatives.findByOwner(UUID.randomUUID()))).isGreaterThan(0);
+    }
+
+    @Test
+    void aQueryUseCaseReadsOnTheReadOnlyPool() {
+        assertThat(readOnlyConnectionsDuring(() -> factionQuery.findById(UUID.randomUUID()))).isGreaterThan(0);
+    }
+
+    /**
+     * A command loads the state that it changes in its own read-write transaction, so it never decides on the state of a
+     * replica. Without the transaction of the use case, the adapter would read the faction in a read-only transaction.
+     */
+    @Test
+    void aCommandUseCaseReadsOnThePrimaryPool() {
+        OperativeCaller admin = new OperativeCaller("admin", Set.of("ADMIN"));
+
+        int connections = readOnlyConnectionsDuring(() -> assertThatThrownBy(
+                () -> factionCommand.delete(UUID.randomUUID(), admin)).isInstanceOf(FactionNotFoundException.class));
+
+        assertThat(connections).isZero();
+    }
+
+    @Test
+    void everyUseCaseClassRunsInTransactions() {
+        assertThat(List.of(ActivityService.class, BriefingService.class, DebriefService.class, FactionService.class,
+                HistoryService.class, MissionService.class, NoteToOperativesService.class, OperativeService.class,
+                ReportService.class, UserProfileService.class))
+                .allSatisfy(type -> assertThat(AopUtils.isAopProxy(context.getBean(type))).isTrue());
     }
 }

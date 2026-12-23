@@ -22,7 +22,7 @@ import java.util.UUID;
  * (ADR-045). Lookups run over the (cached) full list; there are only a handful of articles.
  */
 @RequiredArgsConstructor
-public final class ArticleQueryService implements ArticleQuery {
+public class ArticleQueryService implements ArticleQuery {
     private static final Comparator<Article> BY_TITLE = Comparator.comparing(Article::title, String.CASE_INSENSITIVE_ORDER)
             .thenComparing(Article::slug);
 

@@ -19,7 +19,7 @@ import java.util.Optional;
  * {@code DrivethruToken#sessionCopy()} only; the API key itself is never stored. Entries expire after the configured
  * time to live and vanish on restart.
  */
-public final class DiscordSessionRegistry {
+public class DiscordSessionRegistry {
 
     private final Cache<String, Authentication> sessions;
 

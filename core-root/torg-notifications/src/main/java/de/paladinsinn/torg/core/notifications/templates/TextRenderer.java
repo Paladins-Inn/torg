@@ -41,7 +41,7 @@ import java.util.Locale;
  * and turns tables into code blocks.
  */
 @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
-public final class TextRenderer {
+public class TextRenderer {
     private static final int MAX_HASH_HEADING_LEVEL = 3;
     private static final int CAPACITY_MARGIN = 16;
     /** The plain-text renderer for emails. */

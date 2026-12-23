@@ -39,7 +39,7 @@ import java.util.stream.Collectors;
  * security scope of the requester.</p>
  */
 @RequiredArgsConstructor
-public final class DiscordCardMapper {
+public class DiscordCardMapper {
 
     /** Discord limits for embeds and messages. */
     static final int MAX_TITLE = 256;

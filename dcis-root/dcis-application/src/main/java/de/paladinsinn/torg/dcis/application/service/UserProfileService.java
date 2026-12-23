@@ -68,7 +68,7 @@ import java.util.stream.Collectors;
  */
 @Slf4j
 @RequiredArgsConstructor
-public final class UserProfileService implements UserProfileQuery, UserProfileCommand, UserProfileLogin {
+public class UserProfileService implements UserProfileQuery, UserProfileCommand, UserProfileLogin {
     /** The default text of the history entry of a change of the roles; arguments: granted and revoked roles. */
     static final String ROLES_CHANGED = "Changed roles: granted %s; revoked %s";
     /** The text of the history entry of a synchronization at the login; arguments: granted and revoked roles. */

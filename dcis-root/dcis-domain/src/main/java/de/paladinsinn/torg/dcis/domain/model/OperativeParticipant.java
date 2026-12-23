@@ -26,7 +26,7 @@ import java.util.UUID;
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 @EqualsAndHashCode(of = "operative")
 @ToString
-public final class OperativeParticipant {
+public class OperativeParticipant {
     /** The id of the operative. */
     private final UUID operative;
     /** The status of the participation. */

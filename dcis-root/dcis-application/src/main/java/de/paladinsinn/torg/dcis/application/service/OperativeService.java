@@ -45,7 +45,7 @@ import java.util.UUID;
  */
 @Slf4j
 @RequiredArgsConstructor
-public final class OperativeService implements OperativeQuery, OperativeCommand {
+public class OperativeService implements OperativeQuery, OperativeCommand {
     @NonNull
     private final OperativePersistencePort persistence;
     @NonNull

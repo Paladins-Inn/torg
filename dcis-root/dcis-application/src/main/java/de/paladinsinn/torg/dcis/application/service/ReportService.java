@@ -68,7 +68,7 @@ import java.util.stream.Collectors;
  */
 @Slf4j
 @RequiredArgsConstructor
-public final class ReportService implements ReportQuery, ReportCommand {
+public class ReportService implements ReportQuery, ReportCommand {
     @NonNull
     private final ReportPersistencePort persistence;
     @NonNull

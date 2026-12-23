@@ -14,6 +14,7 @@ class Briefing {
 	{field} -version : Integer
 	{method} +asNew ( commander : UUID , clock : Clock ) : Briefing
 	{method}  {static} +builder () : BriefingBuilder
+	{method} #canEqual ( other : Object ) : boolean
 	{method} +delete ( clock : Clock ) : Briefing
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
@@ -75,6 +76,7 @@ class Debrief {
 	{field} -version : Integer
 	{method} +asNewFor ( briefing : UUID , clock : Clock ) : Debrief
 	{method}  {static} +builder () : DebriefBuilder
+	{method} #canEqual ( other : Object ) : boolean
 	{method} +delete ( clock : Clock ) : Debrief
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
@@ -139,6 +141,7 @@ class Faction {
 	{field} -systemName : String
 	{method}  {static} -blankToNull ( value : String ) : String
 	{method}  {static} +builder () : FactionBuilder
+	{method} #canEqual ( other : Object ) : boolean
 	{method} +delete ( clock : Clock ) : Faction
 	{method} +displaySystemName ( defaultName : String ) : String
 	{method} +equals ( o : Object ) : boolean
@@ -211,6 +214,7 @@ class HistoryEntry {
 	{method}  {static} -$default$id () : UUID
 	{method}  {static} -$default$type () : HistoryType
 	{method}  {static} +builder () : HistoryEntryBuilder
+	{method} #canEqual ( other : Object ) : boolean
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
 	{method}  {static} +of ( ownerType : HistoryOwnerType , ownerId : UUID , creator : UUID , type : HistoryType , data : String , clock : Clock ) : HistoryEntry
@@ -302,6 +306,7 @@ class Mission {
 	{method}  {static} -$default$period () : Period
 	{method} +asNew ( clock : Clock ) : Mission
 	{method}  {static} +builder () : MissionBuilder
+	{method} #canEqual ( other : Object ) : boolean
 	{method} +delete ( clock : Clock ) : Mission
 	{method} +equals ( o : Object ) : boolean
 	{method} +getEnd () : OffsetDateTime
@@ -386,6 +391,7 @@ class NoteToOperatives {
 	{method}  {static} -$default$period () : Period
 	{method} +asNew ( clock : Clock ) : NoteToOperatives
 	{method}  {static} +builder () : NoteToOperativesBuilder
+	{method} #canEqual ( other : Object ) : boolean
 	{method} +delete ( clock : Clock ) : NoteToOperatives
 	{method} +equals ( o : Object ) : boolean
 	{method} +getEnd () : OffsetDateTime
@@ -465,6 +471,7 @@ class Operative {
 	{method}  {static} -$default$cosm () : String
 	{method}  {static} -$default$faction () : String
 	{method}  {static} +builder () : OperativeBuilder
+	{method} #canEqual ( other : Object ) : boolean
 	{method} +equals ( o : Object ) : boolean
 	{method} +getClearance () : ClearanceLevel
 	{method} +hashCode () : int
@@ -530,6 +537,7 @@ class OperativeDebrief {
 	{field} -description : String
 	{field} -operative : UUID
 	{method}  {static} +builder () : OperativeDebriefBuilder
+	{method} #canEqual ( other : Object ) : boolean
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
 	{method} +toBuilder () : OperativeDebriefBuilder
@@ -563,6 +571,7 @@ class OperativeParticipant {
 	{field} -operative : UUID
 	{method}  {static} -$default$status () : ParticipationStatus
 	{method}  {static} +builder () : OperativeParticipantBuilder
+	{method} #canEqual ( other : Object ) : boolean
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
 	{method}  {static} +tentative ( operative : UUID ) : OperativeParticipant
@@ -599,6 +608,7 @@ class OperativeReportDebrief {
 	{field} -operative : UUID
 	{method}  {static} -$default$status () : ParticipationStatus
 	{method}  {static} +builder () : OperativeReportDebriefBuilder
+	{method} #canEqual ( other : Object ) : boolean
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
 	{method}  {static} +tentative ( operative : UUID ) : OperativeReportDebrief
@@ -644,6 +654,7 @@ class Report {
 	{field} -version : Integer
 	{method} +asNew ( commander : UUID , clock : Clock ) : Report
 	{method}  {static} +builder () : ReportBuilder
+	{method} #canEqual ( other : Object ) : boolean
 	{method} +delete ( clock : Clock ) : Report
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
@@ -723,6 +734,7 @@ class UserProfile {
 	{field} -userName : String
 	{field} -version : Integer
 	{method}  {static} +builder () : UserProfileBuilder
+	{method} #canEqual ( other : Object ) : boolean
 	{method}  {static} -copyOf ( roles : Set ) : Set
 	{method} +delete ( clock : Clock ) : UserProfile
 	{method} +equals ( o : Object ) : boolean

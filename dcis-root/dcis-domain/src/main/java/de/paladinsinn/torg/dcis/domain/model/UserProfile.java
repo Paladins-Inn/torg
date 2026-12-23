@@ -43,7 +43,7 @@ import java.util.UUID;
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 @EqualsAndHashCode(of = "id")
 @ToString(of = {"id", "roles", "deleted"})
-public final class UserProfile {
+public class UserProfile {
     private final UUID id;
     /** The version of the stored profile for optimistic locking; {@code null} for a new profile. */
     private final Integer version;

@@ -21,7 +21,7 @@ import java.util.Map;
  * command registration uses the bot token. Neither the token nor the URL is ever logged.</p>
  */
 @RequiredArgsConstructor
-public final class DiscordRestClientAdapter implements DiscordMessagingPort {
+public class DiscordRestClientAdapter implements DiscordMessagingPort {
 
     private final RestClient restClient;
     private final String applicationId;

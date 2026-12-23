@@ -122,7 +122,7 @@ public class LibraryLoadCoordinator {
         }
     }
 
-    private static final class RefCountedLock {
+    private static class RefCountedLock {
         private final ReentrantLock lock = new ReentrantLock();
         private int refCount;
     }

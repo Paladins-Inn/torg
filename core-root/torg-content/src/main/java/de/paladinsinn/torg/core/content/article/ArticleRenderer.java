@@ -19,7 +19,7 @@ import java.util.regex.Pattern;
  * emulation profile, as the Torg markup pipeline does, but knows no Torg tokens, entity references, or censoring. The
  * OWASP sanitiser removes everything that the policy does not name, so the templates only receive safe HTML.
  */
-public final class ArticleRenderer {
+public class ArticleRenderer {
     private static final Pattern BULLET_POINT = Pattern.compile("^• ", Pattern.MULTILINE);
     private static final PolicyFactory POLICY = new HtmlPolicyBuilder()
             .allowElements("p", "br", "hr", "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "li", "strong", "b", "em",

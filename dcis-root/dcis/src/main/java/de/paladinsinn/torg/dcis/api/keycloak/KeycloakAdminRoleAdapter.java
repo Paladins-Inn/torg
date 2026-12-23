@@ -45,7 +45,7 @@ import java.util.function.Supplier;
  * several groups that fails half-way sets back the calls it made before. Logs carry no subject and no user name.</p>
  */
 @Slf4j
-public final class KeycloakAdminRoleAdapter implements IdentityProviderRolePort {
+public class KeycloakAdminRoleAdapter implements IdentityProviderRolePort {
     /** The token is renewed this many seconds before it expires. */
     static final long TOKEN_MARGIN_SECONDS = 30;
     private static final ParameterizedTypeReference<List<Map<String, Object>>> GROUPS =

@@ -34,7 +34,7 @@ import java.util.List;
  * their text; images become their alternative text, so an email never loads a remote image.
  */
 @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
-public final class MarkdownMessage {
+public class MarkdownMessage {
     /** The parser options shared by all renderers. */
     public static final DataHolder OPTIONS = new MutableDataSet()
             .setFrom(ParserEmulationProfile.COMMONMARK)

@@ -32,7 +32,7 @@ import java.util.function.Supplier;
  * filtered with the same editorial grants: chiefs see everything, scoped editors only their own publications.
  */
 @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
-public final class EditorialSources {
+public class EditorialSources {
     private final Map<CatalogArea, Source> sources;
     private final Supplier<List<Publication>> publications;
 
@@ -68,7 +68,7 @@ public final class EditorialSources {
 
     /** Composition of the editorial sources. */
     @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
-    public static final class Builder {
+    public static class Builder {
         private final Map<CatalogArea, Source> sources = new EnumMap<>(CatalogArea.class);
         private final Supplier<List<Publication>> publications;
         private final EditorialPermissionsPort permissions;

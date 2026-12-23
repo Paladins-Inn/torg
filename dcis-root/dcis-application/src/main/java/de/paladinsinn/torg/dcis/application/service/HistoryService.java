@@ -45,7 +45,7 @@ import java.util.UUID;
  */
 @Slf4j
 @RequiredArgsConstructor
-public final class HistoryService implements HistoryQuery, HistoryCommand {
+public class HistoryService implements HistoryQuery, HistoryCommand {
     /** Roles that read every entry. */
     public static final Set<String> READ_ALL_ROLES = Set.of("ADMIN", "JUDGE", "ORGA");
 

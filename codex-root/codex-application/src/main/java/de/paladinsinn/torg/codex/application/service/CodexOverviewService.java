@@ -25,7 +25,7 @@ import java.util.Objects;
  * Framework-free use case computing landing-page category counts and owned/missing publications
  * without triggering {@code usage.category} browse counter spikes (FR-015, Guarantee O1).
  */
-public final class CodexOverviewService implements CodexOverviewQuery {
+public class CodexOverviewService implements CodexOverviewQuery {
 
     private static final double FULL_PERCENTAGE = 100.0;
 

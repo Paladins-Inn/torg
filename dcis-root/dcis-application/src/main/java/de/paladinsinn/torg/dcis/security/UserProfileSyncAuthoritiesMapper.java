@@ -49,7 +49,7 @@ import java.util.stream.Collectors;
  */
 @Slf4j
 @RequiredArgsConstructor
-public final class UserProfileSyncAuthoritiesMapper implements GrantedAuthoritiesMapper {
+public class UserProfileSyncAuthoritiesMapper implements GrantedAuthoritiesMapper {
     /** The OAuth2 error code of a login whose user name belongs to the profile of another identity. */
     public static final String USER_NAME_TAKEN = "user_name_taken";
 

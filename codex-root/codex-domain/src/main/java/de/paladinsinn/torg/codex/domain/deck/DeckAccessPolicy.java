@@ -26,7 +26,7 @@ import java.util.TreeSet;
  * source publication is {@code Granted}, carrying a copy whose cards are filtered to only the owned
  * publications; otherwise the decision is {@code Teaser}.
  */
-public final class DeckAccessPolicy {
+public class DeckAccessPolicy {
 
     /**
      * Decides whether, and how much of, the given deck the owner of the given products may access.

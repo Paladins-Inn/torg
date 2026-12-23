@@ -43,7 +43,7 @@ import java.util.UUID;
  * ownership itself.
  */
 @RequiredArgsConstructor
-public final class DeckCatalogService implements DeckCatalogQuery, DeckDownloadQuery {
+public class DeckCatalogService implements DeckCatalogQuery, DeckDownloadQuery {
 
     @NonNull
     private final DeckPersistencePort persistence;

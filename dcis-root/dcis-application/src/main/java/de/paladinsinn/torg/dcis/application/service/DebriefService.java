@@ -57,7 +57,7 @@ import java.util.UUID;
  */
 @Slf4j
 @RequiredArgsConstructor
-public final class DebriefService implements DebriefQuery, DebriefCommand {
+public class DebriefService implements DebriefQuery, DebriefCommand {
     @NonNull
     private final DebriefPersistencePort persistence;
     @NonNull

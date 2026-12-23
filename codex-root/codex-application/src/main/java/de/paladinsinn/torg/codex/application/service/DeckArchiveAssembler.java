@@ -35,7 +35,7 @@ import java.util.zip.ZipOutputStream;
  * bytes, not the whole archive.
  */
 @RequiredArgsConstructor
-public final class DeckArchiveAssembler {
+public class DeckArchiveAssembler {
 
     private static final FileTime EPOCH = FileTime.fromMillis(0);
 

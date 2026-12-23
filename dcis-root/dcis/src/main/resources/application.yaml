@@ -180,6 +180,13 @@ torg:
   datasource:
     read-only:
       target: any
+  # Each method that a driving port declares runs in one transaction (torg-persistence, ADR-049): a method of a *Query
+  # port read-only, a method of a *Command or *Login port read-write. A command reads on the primary database, a query on
+  # the read-only database. The use-case classes stay free of framework annotations.
+  transactions:
+    use-cases:
+      service-packages: de.paladinsinn.torg.dcis.application.service
+      read-write-suffixes: Command,Login
   images:
     # The image upload endpoint of the shared image function lives below /api (bearer token, ADR-042).
     upload-path: /api/images

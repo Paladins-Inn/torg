@@ -23,7 +23,7 @@ import org.springframework.security.core.Authentication;
  */
 @Slf4j
 @RequiredArgsConstructor
-public final class DiscordRegistrationService {
+public class DiscordRegistrationService {
 
     private final AuthenticationManager authenticationManager;
     private final DiscordSessionRegistry sessions;

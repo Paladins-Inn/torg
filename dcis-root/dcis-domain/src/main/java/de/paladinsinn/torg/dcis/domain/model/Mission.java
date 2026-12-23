@@ -34,7 +34,7 @@ import java.util.UUID;
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 @EqualsAndHashCode(of = "id")
 @ToString(of = {"id", "name", "factions", "start", "period", "published", "deleted"})
-public final class Mission {
+public class Mission {
     /** The period of a new mission: three months. */
     public static final Period DEFAULT_PERIOD = Period.ofMonths(3);
 

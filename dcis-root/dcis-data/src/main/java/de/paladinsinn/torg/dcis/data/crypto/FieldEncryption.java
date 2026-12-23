@@ -31,7 +31,7 @@ import java.util.regex.Pattern;
  * sensitive value is ever stored in plain text. Keys and values never reach a log.</p>
  */
 @Slf4j
-public final class FieldEncryption {
+public class FieldEncryption {
     /** The prefix of the format version. */
     static final String VERSION = "v1";
     private static final int PARTS = 3;

@@ -57,7 +57,7 @@ import java.util.stream.Collectors;
  */
 @Slf4j
 @RequiredArgsConstructor
-public final class NoteToOperativesService implements NoteToOperativesQuery, NoteToOperativesCommand {
+public class NoteToOperativesService implements NoteToOperativesQuery, NoteToOperativesCommand {
     @NonNull
     private final NoteToOperativesPersistencePort persistence;
     @NonNull

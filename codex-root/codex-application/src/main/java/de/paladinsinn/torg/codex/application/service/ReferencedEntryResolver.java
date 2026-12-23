@@ -33,7 +33,7 @@ import java.util.stream.Collectors;
  * @param <L> the referencing entry type
  */
 @RequiredArgsConstructor
-public final class ReferencedEntryResolver<L extends ProductBoundEntry & ReferencesEntries<L>> {
+public class ReferencedEntryResolver<L extends ProductBoundEntry & ReferencesEntries<L>> {
 
     private final CatalogPersistencePort<? extends ProductBoundEntry> referenced;
     private final CatalogAccessObserver observer;

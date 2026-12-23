@@ -31,7 +31,7 @@ import java.util.UUID;
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 @EqualsAndHashCode(of = "id")
 @ToString(of = {"id", "faction", "owner", "name", "cosm", "xp", "money", "deleted"})
-public final class Operative {
+public class Operative {
     /** Slug of Core Earth; the default cosm of new operatives. */
     public static final String CORE_EARTH = "core-earth";
     /** Slug of the Delphi Council; the default faction (tenant) of operatives. */

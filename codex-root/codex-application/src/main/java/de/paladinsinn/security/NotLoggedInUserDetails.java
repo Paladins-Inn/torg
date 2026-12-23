@@ -36,7 +36,7 @@ import java.util.List;
  */
 @NullMarked
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
-public final class NotLoggedInUserDetails implements UserDetails, DriveThruPublicationOwner {
+public class NotLoggedInUserDetails implements UserDetails, DriveThruPublicationOwner {
 
     /** Display name shown for unauthenticated users. */
     public static final String USERNAME = "Not Logged In";

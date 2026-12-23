@@ -27,7 +27,7 @@ import java.util.UUID;
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 @EqualsAndHashCode(of = "operative")
 @ToString(of = {"operative", "status", "success"})
-public final class OperativeReportDebrief {
+public class OperativeReportDebrief {
     /** The id of the operative. */
     private final UUID operative;
     /** The status of the registration. */

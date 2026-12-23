@@ -119,6 +119,18 @@ of Spring calls it for read-only transactions.
   `max_connections` of the database, so a deployment MUST size them together. The properties
   `torg.datasource.read-only.maximum-pool-size` and `torg.datasource.read-only.minimum-idle` set the values of the
   read-only pool.
+. **Transactions of the use cases.** An application MAY let the module run each use case in one transaction. The
+  property `torg.transactions.use-cases.service-packages` names the packages of the use-case classes, and
+  `UseCaseTransactionAutoConfiguration` of `torg-persistence` adds an advisor for them. The advisor decides the
+  transaction of a method from the driving port that declares it: a method that only a port with the suffix `Query`
+  declares runs in a read-only transaction, a method of a port with a suffix of `torg.transactions.use-cases.read-write-suffixes`
+  (default `Command`) in a read-write transaction. Other methods run without a transaction of their own. The use-case
+  classes keep no framework annotation, so the hexagonal rules of {adr-005} stay as they are. A command reads the state
+  that it changes on the primary database, and a query reads on the read-only database. The DCIS uses this with the
+  suffixes `Command` and `Login`; the Torg Codex MAY adopt it with the same properties.
+. **Persistence adapters as the second layer.** The persistence adapters keep their read-only transactions
+  (`@Transactional(readOnly = true)` on the class, read-write on the methods that write). They serve every caller that
+  is not a use case, and they join the transaction of a use case, so that its read-write transaction wins.
 
 == Consequences
 
@@ -141,6 +153,19 @@ of Spring calls it for read-only transactions.
   on a replica can miss a write that another transaction has just committed on the primary. Code that has to read its
   own writes MUST read in a read-write transaction. A read-only method that joins a running read-write transaction
   uses the connection of that transaction and therefore the primary.
+* **Reads of a write flow.** A use case that loads state, checks it, and saves it MUST run in a read-write
+  transaction, so that the load reads the primary database. The transactions of the use cases guarantee this for every
+  method of a `Command` port. Without them, the load would read a replica, and a check on stale state could grant a role
+  that another transaction has just removed. The optimistic lock does not catch this: a persistence adapter loads the
+  entity again in the transaction of its save and takes over its current version.
+* **One transaction for a use case.** All steps of a command, the history entry included, commit or roll back together.
+  A call of another system inside a command, such as the identity provider, keeps the connection of the transaction while
+  it runs. The pools therefore need the size for the concurrent commands. An error that only the commit reports
+  occurs after the use case has returned, so a compensation inside the use case does not see it; adapters that save with
+  `saveAndFlush` report constraint errors earlier.
+* **Class-based proxies.** The advisor creates class-based proxies, so the use-case classes MUST NOT be `final` and
+  need a visible constructor for the proxy. A call inside a use-case class (`this`) does not pass the proxy and runs in
+  the transaction of the outer call.
 * **No fallback (R4).** If the read-only database is unreachable, read-only transactions fail while writes still work.
   The service `-r` or a multi-host URL (option R3) as read-only URL lets the primary serve reads as well.
 * **Dependency on the dialect (R4).** The switch works only while the JPA dialect calls `Connection#setReadOnly(true)`
@@ -158,6 +183,10 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-23
+| Added the transactions of the use cases in `torg-persistence`, decided from the port that declares a method, and the
+  persistence adapters as the second layer. Commands read on the primary database, so a write flow no longer decides on
+  the state of a replica. The DCIS uses them first.
 | 2026-12-23
 | The Torg Codex uses the read-only pool as well. Its controllers already mark their reads with
   `@Transactional(readOnly = true)`; the catalog adapters, now Spring beans, read in read-only transactions too.

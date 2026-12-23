@@ -21,7 +21,7 @@ import java.time.Instant;
  * Selects the editorial registrations; signature, issuer and audiences are validated by Boot's decoder.
  */
 @lombok.RequiredArgsConstructor
-final class EditorialProvider {
+class EditorialProvider {
     private final ClientRegistration browser;
     final ClientRegistration protection;
     private final OAuth2ResourceServerProperties.Jwt properties;

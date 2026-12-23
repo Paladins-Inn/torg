@@ -34,7 +34,7 @@ import java.util.regex.Pattern;
  * with {@link MarkdownEscapingOutput}, parses it once, and renders each output format from the same syntax tree.
  */
 @RequiredArgsConstructor
-public final class JteTemplateRenderer implements TemplateRenderer {
+public class JteTemplateRenderer implements TemplateRenderer {
     /** The longest subject. */
     public static final int SUBJECT_LENGTH = 200;
     private static final Pattern TEMPLATE_ID = Pattern.compile("[a-z0-9][a-z0-9_/-]*");

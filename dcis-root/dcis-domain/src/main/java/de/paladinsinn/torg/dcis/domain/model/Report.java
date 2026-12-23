@@ -36,7 +36,7 @@ import java.util.UUID;
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 @EqualsAndHashCode(of = "id")
 @ToString(of = {"id", "name", "faction", "date", "success", "deleted"})
-public final class Report {
+public class Report {
     private final UUID id;
     /** The version of the stored report for optimistic locking; {@code null} for a new report. */
     private final Integer version;

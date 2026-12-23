@@ -16,7 +16,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  * Limits the number of commands a single Discord user may issue per minute (TR-005). The window starts with the
  * first command of a user and lasts one minute.
  */
-public final class DiscordRateLimiter {
+public class DiscordRateLimiter {
 
     private static final Duration WINDOW = Duration.ofMinutes(1);
 

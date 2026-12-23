@@ -21,7 +21,7 @@ import java.util.regex.Pattern;
  * @author klenkes74
  * @since 2.0.1
  */
-public final class FactionNamingPolicy {
+public class FactionNamingPolicy {
     /** Minimum length of the name. */
     public static final int NAME_MIN_LENGTH = 1;
     /** Maximum length of the name. */

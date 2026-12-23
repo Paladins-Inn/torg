@@ -57,7 +57,7 @@ import static de.paladinsinn.torg.codex.application.service.EditorialFields.UNLO
  * save compares and advances in its transaction.
  */
 @RequiredArgsConstructor
-public final class EditorialRelationships {
+public class EditorialRelationships {
     private static final String ID = "id";
     private static final String NAME = "name";
     private static final String EDITABLE = "editable";

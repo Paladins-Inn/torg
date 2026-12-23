@@ -51,7 +51,7 @@ import java.util.UUID;
  */
 @Slf4j
 @RequiredArgsConstructor
-public final class MissionService implements MissionQuery, MissionCommand {
+public class MissionService implements MissionQuery, MissionCommand {
     @NonNull
     private final MissionPersistencePort persistence;
     @NonNull

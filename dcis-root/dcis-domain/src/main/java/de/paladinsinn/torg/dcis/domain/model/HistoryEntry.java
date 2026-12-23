@@ -29,7 +29,7 @@ import java.util.UUID;
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 @EqualsAndHashCode(of = "id")
 @ToString(of = {"id", "ownerType", "ownerId", "creator", "type", "created"})
-public final class HistoryEntry {
+public class HistoryEntry {
     /** The longest text of an entry. */
     public static final int MAX_DATA_LENGTH = 5000;
     /**

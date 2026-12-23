@@ -21,7 +21,7 @@ import java.util.concurrent.CompletableFuture;
  */
 @Slf4j
 @RequiredArgsConstructor
-public final class EditorialPublicationReconciler implements ApplicationListener<ApplicationReadyEvent> {
+public class EditorialPublicationReconciler implements ApplicationListener<ApplicationReadyEvent> {
     private final EditorialPublicationRegistry registry;
 
     @Override

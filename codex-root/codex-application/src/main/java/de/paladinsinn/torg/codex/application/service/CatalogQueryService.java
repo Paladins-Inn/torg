@@ -27,7 +27,7 @@ import java.util.UUID;
  * @param <T> the entry type
  */
 @RequiredArgsConstructor
-public final class CatalogQueryService<T> implements CatalogQuery<T> {
+public class CatalogQueryService<T> implements CatalogQuery<T> {
 
     private final CatalogArea area;
     /** Field name {@code persistence} is inspected by {@code CatalogDrmArchitectureTest} (A6). */

@@ -34,7 +34,7 @@ import java.util.Set;
  * <p>Every read runs in a read-only transaction inside the {@link DiscordSecurityScope} of the requesting Discord
  * user, so access decisions and censoring come from the single mechanism of the core.</p>
  */
-public final class DiscordCatalogService {
+public class DiscordCatalogService {
 
     /** Discord accepts at most 25 autocomplete choices. */
     static final int MAX_CHOICES = 25;

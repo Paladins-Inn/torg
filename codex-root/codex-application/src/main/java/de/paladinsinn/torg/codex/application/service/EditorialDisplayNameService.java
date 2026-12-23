@@ -24,7 +24,7 @@ import java.util.UUID;
  * enforces uniqueness; a duplicate is reported as a field diagnostic and leaves the stored name unchanged.
  */
 @RequiredArgsConstructor
-public final class EditorialDisplayNameService implements EditorialDisplayNames {
+public class EditorialDisplayNameService implements EditorialDisplayNames {
     private final EditorialActorPort actors;
     private final EditorialPermissionsPort permissions;
     private final EditorialIdentityPort identities;

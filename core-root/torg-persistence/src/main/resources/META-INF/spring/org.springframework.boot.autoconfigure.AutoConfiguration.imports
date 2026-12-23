@@ -1,1 +1,2 @@
 de.paladinsinn.torg.core.persistence.TorgPersistenceAutoConfiguration
+de.paladinsinn.torg.core.persistence.UseCaseTransactionAutoConfiguration

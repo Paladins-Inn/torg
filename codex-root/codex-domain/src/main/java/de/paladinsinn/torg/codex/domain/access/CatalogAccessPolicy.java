@@ -17,7 +17,7 @@ import java.util.Set;
  * {@link AccessDecision#UNASSIGNED}; an entry with at least one owned product is
  * {@link AccessDecision#GRANTED}; otherwise the decision is {@link AccessDecision#TEASER}.
  */
-public final class CatalogAccessPolicy {
+public class CatalogAccessPolicy {
 
     /**
      * Decides whether the owner of the given products may read the given entry.

@@ -46,7 +46,7 @@ import java.util.UUID;
  * @param <T> the product-bound entry type
  */
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
-public final class RestrictedCatalogQueryService<T extends ProductBoundEntry> implements RestrictedCatalogQuery<T> {
+public class RestrictedCatalogQueryService<T extends ProductBoundEntry> implements RestrictedCatalogQuery<T> {
 
     private final EntityType area;
     private final CatalogPersistencePort<T> persistence;

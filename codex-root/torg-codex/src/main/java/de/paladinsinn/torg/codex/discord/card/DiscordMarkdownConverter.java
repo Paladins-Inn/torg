@@ -22,7 +22,7 @@ import java.util.List;
  * game tokens become {@code [name]}, site-relative links become absolute links to the web reader and tables become
  * code blocks because Discord does not render Markdown tables.</p>
  */
-public final class DiscordMarkdownConverter {
+public class DiscordMarkdownConverter {
 
     private static final String TOKEN_CLASS_PREFIX = "game-token-";
     private static final String CODE_FENCE = "```";

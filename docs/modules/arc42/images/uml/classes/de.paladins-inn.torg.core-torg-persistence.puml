@@ -28,6 +28,37 @@ class TorgPersistenceAutoConfiguration {
 }
 
 
+class UseCaseTransactionAttributeSource {
+	{field} -attributes : ConcurrentMap
+	{field} -readOnlySuffixes : List
+	{field} -readWriteSuffixes : List
+	{field} -servicePackages : List
+	{method}  {static} -endsWithAny ( name : String , suffixes : List ) : boolean
+	{method} +getTransactionAttribute ( method : Method , targetClass : Class ) : TransactionAttribute
+	{method} +isCandidateClass ( targetClass : Class ) : boolean
+	{method} -resolve ( key : CacheKey ) : TransactionAttribute
+}
+
+
+class UseCaseTransactionAutoConfiguration {
+	{method}  {static} ~torgUseCaseTransactionAdvisor ( environment : Environment , beanFactory : BeanFactory ) : BeanFactoryTransactionAttributeSourceAdvisor
+}
+
+
+class UseCaseTransactionProperties {
+	{field} {static} +PREFIX : String
+	{field} -readOnlySuffixes : List
+	{field} -readWriteSuffixes : List
+	{field} -servicePackages : List
+	{method} +equals ( o : Object ) : boolean
+	{method} +hashCode () : int
+	{method} +readOnlySuffixes () : List
+	{method} +readWriteSuffixes () : List
+	{method} +servicePackages () : List
+	{method} +toString () : String
+}
+
+
 
 
 ReadOnlyDataSourceProperties *--  ReadOnlyTarget : target

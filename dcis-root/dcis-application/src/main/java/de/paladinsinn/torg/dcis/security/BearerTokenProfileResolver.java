@@ -35,7 +35,7 @@ import java.util.UUID;
  * @since 2.0.1
  */
 @Slf4j
-public final class BearerTokenProfileResolver {
+public class BearerTokenProfileResolver {
     /** The default number of identities the resolver remembers. */
     public static final int DEFAULT_CAPACITY = 1024;
     /** The initial table size of the memory (the default of the map). */

@@ -15,7 +15,7 @@ import java.util.Optional;
  * client supplied type), and a maximum size. SVG and everything else is rejected.
  */
 @RequiredArgsConstructor
-public final class ImagePolicy {
+public class ImagePolicy {
     /** Default maximum image size: 1 MiB. */
     public static final long DEFAULT_MAX_SIZE = 1_048_576L;
 

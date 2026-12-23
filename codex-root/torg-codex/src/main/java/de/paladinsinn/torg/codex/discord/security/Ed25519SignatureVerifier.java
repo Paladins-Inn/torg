@@ -23,7 +23,7 @@ import java.util.HexFormat;
  * {@code X-Signature-Ed25519} and the timestamp (Unix seconds) in {@code X-Signature-Timestamp}. Requests with a
  * missing, malformed or wrong signature, or with a timestamp older than the configured maximum age, are rejected.</p>
  */
-public final class Ed25519SignatureVerifier {
+public class Ed25519SignatureVerifier {
 
     /** DER prefix of an X.509 SubjectPublicKeyInfo for a raw 32 byte Ed25519 key. */
     private static final byte[] X509_ED25519_PREFIX = HexFormat.of().parseHex("302a300506032b6570032100");

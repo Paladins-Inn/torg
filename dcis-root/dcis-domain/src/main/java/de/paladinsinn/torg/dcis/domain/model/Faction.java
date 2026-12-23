@@ -31,7 +31,7 @@ import java.util.UUID;
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 @EqualsAndHashCode(of = "id")
 @ToString(of = {"id", "slug", "name", "cosm", "deleted"})
-public final class Faction {
+public class Faction {
     /** The slug of the default cosm. */
     public static final String DEFAULT_COSM = "core-earth";
     /** The ID of the default cosm in the Torg Codex. */

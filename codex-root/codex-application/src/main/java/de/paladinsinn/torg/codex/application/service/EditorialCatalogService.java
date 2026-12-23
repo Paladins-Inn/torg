@@ -60,7 +60,7 @@ import java.util.function.Function;
  * draft: those it assigns or names in a condition, within the caller's grants.
  */
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
-public final class EditorialCatalogService implements EditorialCatalog {
+public class EditorialCatalogService implements EditorialCatalog {
     private static final Set<CatalogArea> CHIEF_ONLY = EnumSet.of(CatalogArea.PUBLICATION, CatalogArea.TAG);
     private static final Set<CatalogArea> BY_ID = EnumSet.of(CatalogArea.ITEM, CatalogArea.TAG);
     private static final String OUT_OF_SCOPE = "The change refers to publications outside your editorial scope.";

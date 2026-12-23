@@ -67,7 +67,7 @@ import java.util.stream.Collectors;
  */
 @Slf4j
 @RequiredArgsConstructor
-public final class BriefingService implements BriefingQuery, BriefingCommand {
+public class BriefingService implements BriefingQuery, BriefingCommand {
     @NonNull
     private final BriefingPersistencePort persistence;
     @NonNull

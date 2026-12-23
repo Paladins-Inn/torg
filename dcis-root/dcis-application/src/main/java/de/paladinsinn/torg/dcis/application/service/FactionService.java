@@ -43,7 +43,7 @@ import java.util.UUID;
  */
 @Slf4j
 @RequiredArgsConstructor
-public final class FactionService implements FactionQuery, FactionCommand {
+public class FactionService implements FactionQuery, FactionCommand {
     @NonNull
     private final FactionPersistencePort persistence;
     @NonNull

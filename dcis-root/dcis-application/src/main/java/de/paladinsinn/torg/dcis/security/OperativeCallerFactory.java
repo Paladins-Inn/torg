@@ -24,7 +24,7 @@ import java.util.stream.Collectors;
  * @author klenkes74
  * @since 1.0.0
  */
-public final class OperativeCallerFactory {
+public class OperativeCallerFactory {
     /**
      * @param authentication the authentication of the current request; {@code null}, anonymous or not authenticated
      *                       yields {@link OperativeCaller#anonymous()}.

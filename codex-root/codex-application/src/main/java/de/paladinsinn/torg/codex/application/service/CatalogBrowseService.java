@@ -67,7 +67,7 @@ import java.util.function.Function;
  * ({@link #browseMembers(CatalogArea, String, CatalogFilterCriteria)}) are read through the same sources
  * (ADR-019).
  */
-public final class CatalogBrowseService implements CatalogBrowseQuery {
+public class CatalogBrowseService implements CatalogBrowseQuery {
 
     /** Deckless default for callers that predate ADR-032 and construct this service directly. */
     static final DeckCatalogQuery NO_DECKS = new DeckCatalogQuery() {

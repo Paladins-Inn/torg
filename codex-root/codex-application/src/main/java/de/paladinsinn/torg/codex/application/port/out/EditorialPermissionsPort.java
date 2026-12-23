@@ -30,7 +30,7 @@ public interface EditorialPermissionsPort {
      * The authorization service required to establish the effective grants is unavailable. Callers fail closed and
      * report the outage without retrying under weaker permissions.
      */
-    final class UnavailableException extends RuntimeException {
+    class UnavailableException extends RuntimeException {
         // Explicit constructor: it only passes a fixed message to super(...) without a stack trace; Lombok has no feature for that.
         public UnavailableException() {
             super("Editorial authorization service unavailable", null, false, false);

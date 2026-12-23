@@ -177,7 +177,7 @@ public class InMemoryUserNotificationStoreAdapter implements UserNotificationSto
      * Pending notifications and acknowledged ids of one channel. Every change checks the channel's tombstone under the
      * queue's lock, so a thread still holding a queue that {@link #clear(String)} just removed cannot fill it again.
      */
-    private static final class ChannelQueue {
+    private static class ChannelQueue {
 
         private final Map<UUID, UserNotification> entries = new LinkedHashMap<>();
         private final Map<UUID, Instant> acknowledged = new HashMap<>();

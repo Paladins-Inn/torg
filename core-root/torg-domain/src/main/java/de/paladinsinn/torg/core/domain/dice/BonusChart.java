@@ -11,7 +11,7 @@ package de.paladinsinn.torg.core.domain.dice;
  * @author klenkes74
  * @since 1.0.0
  */
-public final class BonusChart implements LookupTable {
+public class BonusChart implements LookupTable {
     private static final int BONUS_CHART_STEP = 5;
 
     @Override

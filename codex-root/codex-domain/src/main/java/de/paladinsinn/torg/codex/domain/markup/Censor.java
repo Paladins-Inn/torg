@@ -31,7 +31,7 @@ import java.util.Set;
  * }</pre>
  */
 @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
-public final class Censor {
+public class Censor {
 
     private final TorgMarkupService markupService;
     private final Set<String> ownedProducts;

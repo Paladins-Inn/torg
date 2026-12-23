@@ -19,7 +19,7 @@ import java.util.List;
  * @author klenkes74
  * @since 2.0.1
  */
-public final class DebriefPolicy {
+public class DebriefPolicy {
     /** Maximum length of the descriptions. */
     public static final int TEXT_MAX_LENGTH = 5000;
 

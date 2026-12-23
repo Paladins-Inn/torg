@@ -104,7 +104,8 @@ The following table describes the DCIS aggregator, its bill of materials (BOM), 
 | JPA entities for the tables of the operatives, factions, missions, briefings, debriefs, reports, notes to operatives,
   and history entries (for example `dcis_mission`, `dcis_briefing`, `dcis_report`, and `dcis_operative_history`),
   Spring Data repositories, MapStruct mappers, and the persistence adapters `Jpa*PersistenceAdapter`
-  (transaction boundary for write access).
+  (read-only transactions for reads, own transactions for writes; the use cases run in transactions of their own, see
+  {adr-049}).
   `JpaUserProfilePersistenceAdapter` stores the user profiles in `dcis_user_profile`, `dcis_user_profile_role`, and
   `dcis_user_profile_blacklist`.
   It holds no changelogs and no data

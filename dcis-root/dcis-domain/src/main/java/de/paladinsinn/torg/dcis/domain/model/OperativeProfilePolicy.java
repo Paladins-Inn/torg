@@ -19,7 +19,7 @@ import java.util.regex.Pattern;
  * @author klenkes74
  * @since 1.0.0
  */
-public final class OperativeProfilePolicy {
+public class OperativeProfilePolicy {
     /** The pattern of slugs. */
     public static final String SLUG_PATTERN = "^[a-z0-9]+(-[a-z0-9]+)*$";
     /** Maximum length of slugs. */

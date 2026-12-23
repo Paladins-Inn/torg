@@ -34,7 +34,7 @@ import java.util.UUID;
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 @EqualsAndHashCode(of = "id")
 @ToString(of = {"id", "briefing", "success", "deleted"})
-public final class Debrief {
+public class Debrief {
     private final UUID id;
     /** The version of the stored debrief for optimistic locking; {@code null} for a new debrief. */
     private final Integer version;

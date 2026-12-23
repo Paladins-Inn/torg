@@ -33,7 +33,7 @@ import java.util.UUID;
  */
 @Slf4j
 @RequiredArgsConstructor
-public final class KeycloakEditorialPublicationRegistry implements EditorialPublicationRegistry {
+public class KeycloakEditorialPublicationRegistry implements EditorialPublicationRegistry {
     private static final String RESOURCE_TYPE = "urn:torg-codex:publication";
     private static final List<String> SCOPES = List.of("publication:read", "publication:write");
     private final EditorialProvider provider;

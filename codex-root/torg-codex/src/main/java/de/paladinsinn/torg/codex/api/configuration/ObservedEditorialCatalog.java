@@ -31,7 +31,7 @@ import java.util.function.Supplier;
  */
 @Slf4j
 @RequiredArgsConstructor
-final class ObservedEditorialCatalog implements EditorialCatalog, EditorialPreview {
+class ObservedEditorialCatalog implements EditorialCatalog, EditorialPreview {
     /** Micrometer name of the editorial operation timer. */
     static final String METRIC = "torg.codex.editorial.operations";
     private static final String UNKNOWN_AREA = "unknown";

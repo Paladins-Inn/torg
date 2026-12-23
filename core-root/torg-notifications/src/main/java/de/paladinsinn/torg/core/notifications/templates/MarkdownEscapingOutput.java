@@ -17,7 +17,7 @@ import gg.jte.TemplateOutput;
  * in the same way. A value inside a code span or code block is not supported, because CommonMark does not unescape
  * there.
  */
-public final class MarkdownEscapingOutput implements TemplateOutput {
+public class MarkdownEscapingOutput implements TemplateOutput {
     private static final int CAPACITY_MARGIN = 16;
     private final StringBuilder target = new StringBuilder();
 

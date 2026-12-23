@@ -38,7 +38,7 @@ import java.util.function.Supplier;
  * tag paths ({@link TagPaths}).
  */
 @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
-public final class EditorialTags {
+public class EditorialTags {
     /** Field key of an entry's tags. */
     static final String FIELD = "tags";
     /** Value prefix of a proposed new tag. */

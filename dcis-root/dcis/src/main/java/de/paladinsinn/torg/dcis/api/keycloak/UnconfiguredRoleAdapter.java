@@ -15,7 +15,7 @@ import java.util.Set;
  * The roles at the identity provider without a configured admin client (ADR-056): every call fails, so no role changes
  * and the login works with the roles of the token only.
  */
-public final class UnconfiguredRoleAdapter implements IdentityProviderRolePort {
+public class UnconfiguredRoleAdapter implements IdentityProviderRolePort {
     /** The reason of every failure. */
     static final String NOT_CONFIGURED = "The Keycloak admin client is not configured.";
 

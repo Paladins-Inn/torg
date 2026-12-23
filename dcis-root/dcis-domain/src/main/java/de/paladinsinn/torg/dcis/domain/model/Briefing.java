@@ -37,7 +37,7 @@ import java.util.UUID;
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 @EqualsAndHashCode(of = "id")
 @ToString(of = {"id", "mission", "faction", "date", "deleted"})
-public final class Briefing {
+public class Briefing {
     private final UUID id;
     /** The version of the stored briefing for optimistic locking; {@code null} for a new briefing. */
     private final Integer version;

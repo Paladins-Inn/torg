@@ -18,7 +18,7 @@ import java.util.Set;
  * @author klenkes74
  * @since 2.0.1
  */
-public final class UserProfilePolicy {
+public class UserProfilePolicy {
     /** Maximum length of the name. */
     public static final int NAME_MAX_LENGTH = 100;
     /** Maximum length of the email address (RFC 5321). */

@@ -31,7 +31,7 @@ import java.util.Set;
  * @since 1.0.0
  */
 @Slf4j
-public final class KeycloakGroupAuthoritiesMapper implements GrantedAuthoritiesMapper {
+public class KeycloakGroupAuthoritiesMapper implements GrantedAuthoritiesMapper {
     /** The default claim containing the groups. */
     public static final String DEFAULT_GROUP_CLAIM = "groups";
     /** The prefix of Spring Security roles. */

@@ -51,7 +51,7 @@ public class EditorialApiErrors implements HandlerExceptionResolver, Ordered {
     private final EditorialApiMapper mapper;
 
     /** An update without the required {@code If-Match} precondition. */
-    static final class MissingRevisionException extends RuntimeException {
+    static class MissingRevisionException extends RuntimeException {
         MissingRevisionException() {
             super("Missing If-Match", null, false, false);
         }

@@ -34,7 +34,7 @@ import java.util.stream.Collectors;
  * an authority or stored, and it is applied only to this draft, never to read further records.
  */
 @RequiredArgsConstructor
-public final class EditorialDraftPreview implements EditorialPreview {
+public class EditorialDraftPreview implements EditorialPreview {
     /** Reader visibility per access decision; UNASSIGNED drafts are rejected as invalid before rendering. */
     private static final Map<AccessDecision, Visibility> VISIBILITY = new EnumMap<>(Map.of(
             AccessDecision.GRANTED, Visibility.READABLE,

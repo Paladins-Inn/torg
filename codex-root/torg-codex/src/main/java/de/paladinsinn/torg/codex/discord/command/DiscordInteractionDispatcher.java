@@ -36,7 +36,7 @@ import static de.paladinsinn.torg.codex.discord.client.DiscordCommandRegistrar.*
  * the bounded Discord worker executor via the messaging port.</p>
  */
 @Slf4j
-public final class DiscordInteractionDispatcher {
+public class DiscordInteractionDispatcher {
 
     /** Modal id of the registration form. */
     public static final String REGISTER_MODAL = "codex-register";

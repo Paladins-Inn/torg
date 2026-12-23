@@ -19,7 +19,7 @@ import java.util.List;
  * @author klenkes74
  * @since 2.0.1
  */
-public final class BriefingPolicy {
+public class BriefingPolicy {
     /** Maximum length of the location. */
     public static final int LOCATION_MAX_LENGTH = 200;
 

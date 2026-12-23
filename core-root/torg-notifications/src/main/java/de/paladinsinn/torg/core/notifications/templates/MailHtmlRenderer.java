@@ -21,7 +21,7 @@ import java.util.Locale;
  * sanitizer with the mail policy, and the JTE HTML frame. Raw HTML of a template is escaped, not rendered.
  */
 @RequiredArgsConstructor
-public final class MailHtmlRenderer {
+public class MailHtmlRenderer {
     /** The name of the HTML frame of the emails. */
     public static final String FRAME = "torg/notifications/mail-frame.jte";
 

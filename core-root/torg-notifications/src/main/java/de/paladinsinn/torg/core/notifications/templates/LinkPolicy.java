@@ -15,7 +15,7 @@ import java.util.stream.Collectors;
  * Allows links only with {@code https} to the configured hosts, and {@code mailto} (ADR-055). Without configured hosts
  * every {@code https} host is allowed.
  */
-public final class LinkPolicy {
+public class LinkPolicy {
     private final Set<String> hosts;
 
     /** @param hosts the allowed hosts; empty allows every {@code https} host */

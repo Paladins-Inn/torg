@@ -38,7 +38,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 @RequiredArgsConstructor
-public final class KeycloakEditorialPermissions implements EditorialPermissionsPort, EditorialActorPort {
+public class KeycloakEditorialPermissions implements EditorialPermissionsPort, EditorialActorPort {
     private static final String CHIEF = "ROLE_CHIEF_EDITOR";
     private static final String EDITOR = "ROLE_EDITOR_";
     private final EditorialProvider provider;

@@ -47,7 +47,7 @@ import java.util.stream.Collectors;
  */
 @Slf4j
 @RequiredArgsConstructor
-public final class ActivityService implements ActivityQuery {
+public class ActivityService implements ActivityQuery {
     /** The page size for reading the complete lists. */
     static final int CHUNK = 100;
 

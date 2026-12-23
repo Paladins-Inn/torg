@@ -103,7 +103,10 @@ The following table describes these modules.
 | **torg-persistence**
 | Read-only connection pool for the lazy connection proxy of Spring Boot. `ReadOnlyDataSourcePostProcessor` copies the
   primary Hikari pool, derives the read-only URL with `ReadOnlyUrls` (CloudNativePG service `-r` or `-ro`), and gives
-  it to the proxy. `TorgPersistenceAutoConfiguration` registers the post processor ({adr-049}).
+  it to the proxy. `TorgPersistenceAutoConfiguration` registers the post processor. `UseCaseTransactionAutoConfiguration`
+  runs the use cases of an application in transactions that `UseCaseTransactionAttributeSource` decides from the driving
+  port of each method: a `Query` port reads on the read-only database, a `Command` port reads and writes on the primary
+  ({adr-049}).
 | Java 25, Spring Boot auto-configuration, `spring-jdbc`, HikariCP
 
 | **torg-notifications**

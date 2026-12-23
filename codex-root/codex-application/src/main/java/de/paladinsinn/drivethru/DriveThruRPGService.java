@@ -78,7 +78,7 @@ public class DriveThruRPGService {
      * DriveThruRPG did not deliver a library page: transport failure, timeout, or an error status other than
      * {@code 401} and {@code 403}, after the client's retries.
      */
-    private static final class LibraryPageUnavailableException extends AuthenticationServiceException {
+    private static class LibraryPageUnavailableException extends AuthenticationServiceException {
 
         private static final long serialVersionUID = 1L;
 

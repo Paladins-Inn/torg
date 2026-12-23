@@ -39,7 +39,7 @@ import java.util.stream.Collectors;
  * issuer or subject, or a profile that cannot be stored, leaves the request without a profile: it owns nothing.</p>
  */
 @RequiredArgsConstructor
-public final class KeycloakGroupJwtAuthenticationConverter implements Converter<Jwt, AbstractAuthenticationToken> {
+public class KeycloakGroupJwtAuthenticationConverter implements Converter<Jwt, AbstractAuthenticationToken> {
     /** The claim holding the user name. */
     public static final String PRINCIPAL_CLAIM = "preferred_username";
 

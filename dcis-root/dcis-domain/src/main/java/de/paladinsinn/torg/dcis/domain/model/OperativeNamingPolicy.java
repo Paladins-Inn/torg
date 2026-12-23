@@ -18,7 +18,7 @@ import java.util.regex.Pattern;
  * @author klenkes74
  * @since 1.0.0
  */
-public final class OperativeNamingPolicy {
+public class OperativeNamingPolicy {
     /** The pattern the name has to match. */
     public static final String NAME_PATTERN = "^[a-zA-Z][-a-zA-Z0-9]{1,61}(.[a-zA-Z][-a-zA-Z0-9]{1,61}){0,4}$";
     /** Minimum length of the name. */

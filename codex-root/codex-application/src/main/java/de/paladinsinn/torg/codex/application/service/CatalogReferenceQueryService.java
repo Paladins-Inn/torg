@@ -29,7 +29,7 @@ import java.util.Set;
  * {@link CatalogAccessObserver} (ADR-019, FR-008/FR-016).
  */
 @RequiredArgsConstructor
-public final class CatalogReferenceQueryService implements CatalogReferenceQuery {
+public class CatalogReferenceQueryService implements CatalogReferenceQuery {
 
     private final CatalogReferencePersistencePort persistence;
     private final CatalogAccessObserver observer;

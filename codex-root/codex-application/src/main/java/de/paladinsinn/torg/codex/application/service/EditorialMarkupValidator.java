@@ -35,7 +35,7 @@ import java.util.stream.IntStream;
  * named publication or the reference target, and the source itself is never rewritten.
  */
 @RequiredArgsConstructor
-public final class EditorialMarkupValidator {
+public class EditorialMarkupValidator {
     /** Issue code of a new condition naming a known publication outside the caller's editorial scope. */
     public static final String OUT_OF_SCOPE = "out-of-scope";
     private static final Pattern CONDITION = Pattern.compile("<IF:!?([a-z0-9-]+)>");
