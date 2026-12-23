@@ -163,6 +163,7 @@ The project is a Maven Reactor with strict Hexagonal Architecture boundaries enf
 | 054 | `054_shared-file-based-articles.adoc` |
 | 055 | `055_notification-delivery-by-email-and-discord.adoc` |
 | 056 | `056_dcis-user-profiles-and-role-synchronisation.adoc` |
+| 057 | `057_sonarqube-cloud-code-analysis.adoc` |
 
 > This index MUST be kept in sync whenever an ADR is added, renamed, or superseded.
 

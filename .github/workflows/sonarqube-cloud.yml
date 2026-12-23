@@ -1,0 +1,111 @@
+# Copyright (c) 2026 Roland T. Lichti
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Analyses the code with SonarQube Cloud (ADR-057): the full Maven build with tests and the JaCoCo reports of the
+# modules, then the analysis with the Maven plugin sonar-maven-plugin. The Automatic Analysis of SonarQube Cloud MUST
+# stay off for this project, because only the build supplies the coverage.
+#
+# * A push to main analyses the main branch. A pull request analyses the changes and reports the quality gate.
+# * The workflow stores no SonarQube Cloud token. It uses the secretless analysis: the job exchanges its GitHub OIDC
+#   identity token for a short-lived token of this project. The organisation setting "Enable secretless analysis for
+#   GitHub Actions" MUST be on.
+# * Pull requests of forks and of Dependabot get no OIDC token with write permission and are skipped.
+# * The JaCoCo check of the build (ADR-039) stays the binding coverage gate. The quality gate of SonarQube Cloud
+#   adds the findings in new code.
+#
+# The repository is public, so its code MAY be uploaded. The private repository torg-data-closed follows other rules
+# (allowlist and guard, ADR-057).
+
+name: SonarQube Cloud
+
+on:
+  push:
+    branches: [ "main" ]
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
+      - '**/CHANGELOG.md'
+  pull_request:
+    branches: [ "main" ]
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
+  workflow_dispatch:
+
+# A newer run of the same pull request replaces the older one. Runs on main are never cancelled.
+concurrency:
+  group: sonarqube-cloud-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Every Maven call builds fully and stores nothing in the build cache: the runner starts with an empty cache, and the
+  # analysis needs the reports of a full build (CONTRIBUTING.md, section "Scoped and Cached Builds").
+  MAVEN_ARGS: -Dmaven.build.cache.enabled=false
+  # Version of sonar-maven-plugin. Dependabot does not read it here: update it by hand with the other plugins.
+  SONAR_MAVEN_PLUGIN: org.sonarsource.scanner.maven:sonar-maven-plugin:5.9.0.7382
+  SONAR_HOST_URL: https://sonarcloud.io
+  SONAR_ORGANIZATION: paladins-inn
+  SONAR_PROJECT_KEY: Paladins-Inn_torg
+
+jobs:
+  analysis:
+    name: Build and Analyse
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    # Forks and Dependabot get no OIDC token for the secretless analysis.
+    if: >-
+      github.actor != 'dependabot[bot]'
+      && (github.event_name != 'pull_request'
+          || github.event.pull_request.head.repo.full_name == github.repository)
+    permissions:
+      contents: read
+      pull-requests: read
+      # Lets the job request a GitHub OIDC identity token for the secretless analysis.
+      id-token: write
+
+    steps:
+    # The analysis needs the full history to assign new code and to blame lines.
+    - name: Checkout repository
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        fetch-depth: 0
+
+    - name: Set up JDK 25
+      uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      with:
+        java-version: '25'
+        distribution: 'temurin'
+        cache: maven
+
+    - name: Cache the SonarQube Cloud analyser
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.sonar/cache
+        key: sonar-cache-${{ runner.os }}-${{ hashFiles('.github/workflows/sonarqube-cloud.yml') }}
+        restore-keys: sonar-cache-${{ runner.os }}-
+
+    # The full build with all tests writes the JaCoCo reports of the modules. It runs without a SonarQube Cloud token.
+    - name: Build and test
+      run: ./mvnw -B --no-transfer-progress -U verify
+
+    # The token lives 30 minutes, so the job requests it only after the build. export-env is off: only the analysis
+    # step gets the token.
+    - name: Authenticate at SonarQube Cloud
+      id: sonar-auth
+      uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad # v1.2.0
+      with:
+        project-key: ${{ env.SONAR_PROJECT_KEY }}
+        export-env: false
+
+    # test-compile lets Maven resolve the modules of the reactor from their class directories and leaves the JaCoCo
+    # reports of the build in place. A call with the goal sonar alone cannot resolve them. The exclusions follow the
+    # JaCoCo excludes of torg-parent (generated code) and leave out the Liquibase changelogs.
+    - name: Analyse
+      run: >-
+        ./mvnw -B --no-transfer-progress test-compile "${SONAR_MAVEN_PLUGIN}:sonar"
+        -Dsonar.host.url="${SONAR_HOST_URL}"
+        -Dsonar.organization="${SONAR_ORGANIZATION}"
+        -Dsonar.projectKey="${SONAR_PROJECT_KEY}"
+        -Dsonar.exclusions="**/Jte*Generated*,**/*MapperImpl.java,**/db/changelog/**,**/db/*.sql"
+      env:
+        SONAR_TOKEN: ${{ steps.sonar-auth.outputs.sonar-token }}

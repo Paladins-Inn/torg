@@ -325,9 +325,25 @@ spec:
           image: { reference: quay.io/paladinsinn/codex-data-open:1.5.0 }
 ----
 
+== Static Analysis and Quality Gate
+
+SonarQube Cloud analyses the code in addition to the tests ({adr-057}). The analysis runs in a GitHub Actions workflow
+with the Maven plugin `sonar-maven-plugin` and reads the JaCoCo reports of the build. It authenticates with the
+secretless analysis (GitHub OIDC) and stores no token.
+
+* **Public repositories.** The analysis runs on every push to `main` and on every pull request. The quality gate
+  reports findings in new code. The coverage gate of the build ({adr-039}) stays the binding gate; the quality gate
+  does not replace it.
+* **Private repositories.** The scanner indexes only the files of an allowlist (`sonar.inclusions`): Java source files
+  outside tests and outside resource directories. A guard checks the allowlist before every scan, and the analysis
+  starts by hand only. See xref:08_concepts/data-protection.adoc#section-concepts-external-analysis[External Code Analysis].
+* **Generated code.** The analysis excludes generated code, as the JaCoCo check does: precompiled JTE templates and
+  MapStruct implementations.
+
 == Related Pages
 
 * {adr-047}
+* {adr-057}
 * {adr-012}
 * {adr-019}
 * {adr-039}

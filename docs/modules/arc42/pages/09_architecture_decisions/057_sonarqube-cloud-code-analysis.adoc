@@ -1,0 +1,98 @@
+:adr-title: Code Analysis with SonarQube Cloud
+:adr-state: Accepted
+:adr-date: 2026-12-21
+:adr-expires: ./.
+:adr-author: klenkes74
+:adr-body: klenkes74
+:adr-seq: 057
+:adr-short: ADR-{adr-seq}
+= {adr-short} -- {adr-title}
+include::partial$config.adoc[]
+
+[cols="<.<8h,<.<12a", frame="topbot", grid="rows"]
+|===
+| ADR | {adr-short}
+| Title | {adr-title}
+| State | {adr-state}
+| Author | {adr-author}
+| Decision Body | {adr-body}
+| Valid from | {adr-date}
+| Expires | {adr-expires}
+|===
+
+== Context
+
+The build checks the code with tests and a coverage gate of 100 % ({adr-039}). It has no static analysis for
+maintainability, bugs, and security hotspots, no history of the quality over time, and no quality gate on a pull
+request.
+
+SonarQube covers these needs. Self-hosting does not fit the cluster `pandur`: SonarQube runs its own Elasticsearch,
+which an Elasticsearch operator cannot replace, and needs about 4 GiB of memory in one pod. No worker has that much
+memory left in its requests. The free Community Build of SonarQube analyses the main branch only, so it has no pull
+request analysis. SonarQube Cloud analyses pull requests, is free for public repositories, and needs no operation.
+
+The repository `Paladins-Inn/torg` is public. The private repository `Paladins-Inn/torg-data-closed` holds protected
+publication texts ({adr-047}). The scanner uploads the source files that it indexes, and its text analysers read many
+kinds of text files. Protected data MUST NOT leave the private repository through this upload.
+
+== Decision
+
+. **SonarQube Cloud with a build-based analysis.** A GitHub Actions workflow runs the analysis with the Maven plugin
+  `sonar-maven-plugin`. The Automatic Analysis of SonarQube Cloud stays off for every project, because only the build
+  supplies the coverage of the tests.
+. **Secretless analysis.** The workflows store no SonarQube Cloud token. A job exchanges its GitHub OpenID Connect
+  (OIDC) identity token for a short-lived token of its project with the action `SonarSource/sonarqube-auth-action`.
+  The organisation enables the secretless analysis for GitHub Actions. The job requests the token after the build and
+  passes it only to the analysis step, so the tests run without it.
+. **Public repositories.** `torg` is analysed on every push to `main` and on every pull request to `main`. A run that
+  gets no OIDC token, such as one of a fork or of Dependabot, skips the analysis.
+. **Coverage.** The scanner reads the JaCoCo reports of the build. The JaCoCo check of the build ({adr-039}) stays the
+  gate for the coverage. The quality gate of SonarQube Cloud adds findings in new code and does not replace it.
+. **Private repositories use an allowlist.** A private repository names the files that the scanner indexes with
+  `sonar.inclusions`, never with an exclusion list alone. The list MUST contain only Java source files outside tests
+  and outside resource directories. A new path for data is then outside the analysis without further action.
+  `torg-data-closed` uses this rule.
+. **Guard before the scan.** The workflow of a private repository runs a guard before the scan. The guard fails the
+  run if the allowlist covers a file that is no Java source file, a file of a test or resource directory, or a Java
+  file with a string literal longer than 30 characters that comes from protected data.
+. **Start by hand in private repositories.** The analysis of `torg-data-closed` starts only by hand, like the other
+  workflows of this repository ({adr-047}).
+. **No stored tokens.** A repository MUST NOT hold a SonarQube Cloud token as a secret. A personal access token
+  MUST NOT be used for the analysis.
+. **Other repositories.** A further repository of the organisation follows the same rules when its pipeline is
+  aligned. Private repositories count against the free limit of private lines of code of the organisation.
+
+== Consequences
+
+* The cluster `pandur` needs no memory and no operator for the analysis.
+* Source code of `torg` goes to SonarQube Cloud. This is no loss of confidentiality, because the repository is public.
+* Protected data reaches the service only if the allowlist, the guard, and the review of both fail. The allowlist and
+  the guard are therefore part of the repository `torg-data-closed` and change only with a review.
+* No token can leak or expire unnoticed, and no token needs rotation. A token lives 30 minutes by default and is valid
+  for one project only.
+* SonarQube Cloud trusts every workflow of a bound repository, on every branch. It cannot limit the token to one
+  workflow or branch. In `torg-data-closed`, a changed workflow could upload files outside the allowlist. Changes of
+  its workflows therefore need the same review as the allowlist and the guard.
+* The Java files of `torg-data-closed` outside tests are few, so its analysis finds little. The setup protects future
+  code and keeps all repositories in one overview.
+* The free plan limits private code and may limit the branches that it analyses. The plan is checked again before the
+  analysis of a pull request becomes a required check.
+* The workflows depend on a third-party service and on its terms. A change of the free plan MAY make a move to a
+  self-hosted SonarQube necessary.
+
+== Changelog
+
+The following table lists the changes of this ADR ({adr-001}).
+
+.Changes of ADR-057
+[cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Date | Change
+| 2026-12-21
+| Decision accepted.
+| 2026-12-23
+| The secretless analysis with GitHub OIDC replaces the stored token of each repository.
+|===
+
+
+<<<

@@ -290,6 +290,18 @@ Data loads of the data images ({adr-047}) contain no personal data and no runtim
 portraits, which users maintain, and is not distributed either.
 
 
+[[section-concepts-external-analysis]]
+=== External Code Analysis
+
+Source code leaves a repository for an external analysis service only under the rules of {adr-057}.
+
+* A public repository MAY upload its source code.
+* A private repository MUST name the uploaded files with an allowlist of Java source files outside tests and outside
+  resource directories. It MUST NOT upload data files, articles, test resources, or media.
+* A guard fails the run if the allowlist covers anything else, or a string longer than 30 characters from protected
+  data ({adr-047}).
+
+
 [[section-concepts-retention-period]]
 == Retention Period
 
