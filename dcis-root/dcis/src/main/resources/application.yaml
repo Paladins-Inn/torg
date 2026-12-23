@@ -26,6 +26,12 @@ spring:
       - org.springframework.cloud.stream.config.ChannelsEndpointAutoConfiguration
       - org.springframework.cloud.stream.config.BindingsEndpointAutoConfiguration
 
+  # The caches (@EnableCaching) stay local in every profile. Without this setting Spring Boot picks the Redis cache as
+  # soon as the profile "redis" is active; its keys lie outside the ACL of the session store user (~spring:session:*)
+  # and every request that reads a cache fails with NOPERM (HTTP 500). Redis only holds the sessions (ADR-027).
+  cache:
+    type: caffeine
+
   datasource:
     # Lazy connections (ADR-049): a transaction takes a connection from the pool only at its first SQL statement, and a
     # transaction without SQL takes none.

@@ -73,6 +73,15 @@ class DcisAutoConfigurationProfileMatrixTest {
     }
 
     @Test
+    void cachesStayLocalInEveryProfileCombination() {
+        // A Redis cache would write keys outside ~spring:session:* of the ACL of the session store user (ADR-027).
+        for (final String profiles : new String[] {null, "redis", "messaging", "redis,messaging"}) {
+            runner(profiles).run(context ->
+                    assertThat(context.getEnvironment().getProperty("spring.cache.type")).isEqualTo("caffeine"));
+        }
+    }
+
+    @Test
     void messagingProfileDeclaresNothingOnTheBroker() {
         runner("messaging").run(context -> {
             var environment = context.getEnvironment();
