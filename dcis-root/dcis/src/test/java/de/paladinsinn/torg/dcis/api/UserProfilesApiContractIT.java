@@ -21,6 +21,7 @@ import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.RequestBuilder;
 import org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
@@ -31,6 +32,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.IntFunction;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
@@ -168,8 +170,36 @@ class UserProfilesApiContractIT extends BearerTokenApiTestSupport {
                         + "\",\"publiclyVisible\":true,\"blacklist\":[" + list + "]}"), 200);
     }
 
-    private List<String> listedIds(final RequestBuilder request) throws Exception {
-        return JsonPath.read(call(request, 200).getContentAsString(), "$.content[*].id");
+    /**
+     * Calls a list request for every page and returns the bodies of all pages. All test contexts share one database,
+     * and the list is sorted by name, so the profiles of other tests can push the profiles of this test beyond the
+     * first page.
+     */
+    private List<String> allPages(final IntFunction<MockHttpServletRequestBuilder> request) throws Exception {
+        List<String> pages = new ArrayList<>();
+        int totalPages = 1;
+        for (int page = 0; page < totalPages; page++) {
+            String body = call(request.apply(page).queryParam("page", String.valueOf(page))
+                    .queryParam("size", "100"), 200).getContentAsString();
+            pages.add(body);
+            totalPages = JsonPath.read(body, "$.totalPages");
+        }
+        return pages;
+    }
+
+    /** The values of a JSON path over all pages of a list request. */
+    private <T> List<T> listed(final IntFunction<MockHttpServletRequestBuilder> request, final String path)
+            throws Exception {
+        List<T> values = new ArrayList<>();
+        for (String page : allPages(request)) {
+            List<T> onPage = JsonPath.read(page, path);
+            values.addAll(onPage);
+        }
+        return values;
+    }
+
+    private List<String> listedIds(final IntFunction<MockHttpServletRequestBuilder> request) throws Exception {
+        return listed(request, "$.content[*].id");
     }
 
     @Test
@@ -189,25 +219,21 @@ class UserProfilesApiContractIT extends BearerTokenApiTestSupport {
         publish(gone, goneUser, "SYN Gone " + run);
         call(owner(delete(BASE + "/" + gone), goneUser, "handler"), 204);
 
-        List<String> anonymous = listedIds(get(BASE).queryParam("size", "100").accept(MEDIA_TYPE));
+        List<String> anonymous = listedIds(page -> get(BASE).accept(MEDIA_TYPE));
         assertThat(anonymous).contains(visible).doesNotContain(hidden, gone);
 
         // The owner sees the own active profile in addition; JUDGE sees every active profile.
-        assertThat(listedIds(owner(get(BASE), hiddenUser, "handler").queryParam("size", "100")))
+        assertThat(listedIds(page -> owner(get(BASE), hiddenUser, "handler")))
                 .contains(visible, hidden).doesNotContain(gone);
-        assertThat(listedIds(bearer(get(BASE), user("judge"), "judge").queryParam("size", "100")))
+        assertThat(listedIds(page -> bearer(get(BASE), user("judge"), "judge")))
                 .contains(visible, hidden).doesNotContain(gone);
 
         // The role filter.
-        String commanders = call(get(BASE).queryParam("role", "COMMANDER").queryParam("size", "100"), 200)
-                .getContentAsString();
-        List<String> commanderIds = JsonPath.read(commanders, "$.content[*].id");
-        assertThat(commanderIds).contains(visible);
-        List<List<String>> roles = JsonPath.read(commanders, "$.content[*].roles");
+        assertThat(listedIds(page -> get(BASE).queryParam("role", "COMMANDER"))).contains(visible);
+        List<List<String>> roles = listed(page -> get(BASE).queryParam("role", "COMMANDER"), "$.content[*].roles");
         assertThat(roles).allSatisfy(names -> assertThat(names).contains("HANDLER", "COMMANDER"));
-        assertThat(listedIds(get(BASE).queryParam("role", "JUDGE").queryParam("size", "100")))
-                .doesNotContain(visible);
-        assertThat(listedIds(get(BASE).queryParam("role", " ").queryParam("size", "100"))).contains(visible);
+        assertThat(listedIds(page -> get(BASE).queryParam("role", "JUDGE"))).doesNotContain(visible);
+        assertThat(listedIds(page -> get(BASE).queryParam("role", " "))).contains(visible);
     }
 
     @Test
@@ -222,13 +248,12 @@ class UserProfilesApiContractIT extends BearerTokenApiTestSupport {
         call(bearer(get(BASE), user("orga"), "orga").queryParam("includeDeleted", "true"), 403);
 
         for (String role : List.of("judge", "admin")) {
-            String page = call(bearer(get(BASE), user(role), role).queryParam("includeDeleted", "true")
-                    .queryParam("size", "100"), 200).getContentAsString();
-            List<String> ids = JsonPath.read(page, "$.content[*].id");
-            assertThat(ids).contains(gone);
-            List<Boolean> deleted = JsonPath.read(page, "$.content[?(@.id == '" + gone + "')].deleted");
+            IntFunction<MockHttpServletRequestBuilder> request =
+                    page -> bearer(get(BASE), user(role), role).queryParam("includeDeleted", "true");
+            assertThat(listedIds(request)).contains(gone);
+            List<Boolean> deleted = listed(request, "$.content[?(@.id == '" + gone + "')].deleted");
             assertThat(deleted).containsExactly(true);
-            List<String> deletedAt = JsonPath.read(page, "$.content[?(@.id == '" + gone + "')].deletedAt");
+            List<String> deletedAt = listed(request, "$.content[?(@.id == '" + gone + "')].deletedAt");
             assertThat(deletedAt).hasSize(1);
         }
     }
