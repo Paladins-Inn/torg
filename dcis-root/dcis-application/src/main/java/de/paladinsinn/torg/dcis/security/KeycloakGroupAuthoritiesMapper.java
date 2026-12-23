@@ -11,7 +11,6 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.authority.mapping.GrantedAuthoritiesMapper;
 import org.springframework.security.oauth2.core.user.OAuth2UserAuthority;
-import org.springframework.util.StringUtils;
 
 import java.util.Collection;
 import java.util.LinkedHashSet;
@@ -104,9 +103,21 @@ public class KeycloakGroupAuthoritiesMapper implements GrantedAuthoritiesMapper 
                 .filter(role -> rolePath(roleGroupParent, role).equalsIgnoreCase(path));
     }
 
+    /** Strips blanks and the slashes at both ends, without a regular expression and without nullable helpers. */
     private static String normalizedParent(final String parent) {
-        return parent == null ? ""
-                : StringUtils.trimTrailingCharacter(StringUtils.trimLeadingCharacter(parent.trim(), '/'), '/');
+        if (parent == null) {
+            return "";
+        }
+        String trimmed = parent.trim();
+        int start = 0;
+        int end = trimmed.length();
+        while (start < end && trimmed.charAt(start) == '/') {
+            start++;
+        }
+        while (end > start && trimmed.charAt(end - 1) == '/') {
+            end--;
+        }
+        return trimmed.substring(start, end);
     }
 
     @Override

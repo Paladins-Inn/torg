@@ -64,4 +64,12 @@ class KeycloakRoleGroupsTest {
         assertThat(KeycloakGroupAuthoritiesMapper.roleOf("", "/team/commander")).isEmpty();
         assertThat(KeycloakGroupAuthoritiesMapper.roleOf("", "/player")).isEmpty();
     }
+
+    @Test
+    void theParentLosesOnlyItsOuterSlashes() {
+        assertThat(KeycloakGroupAuthoritiesMapper.rolePath("///", UserRole.ADMIN)).isEqualTo("/admin");
+        assertThat(KeycloakGroupAuthoritiesMapper.rolePath("dcis", UserRole.ADMIN)).isEqualTo("/dcis/admin");
+        assertThat(KeycloakGroupAuthoritiesMapper.rolePath(" //dcis/team// ", UserRole.ADMIN))
+                .isEqualTo("/dcis/team/admin");
+    }
 }
