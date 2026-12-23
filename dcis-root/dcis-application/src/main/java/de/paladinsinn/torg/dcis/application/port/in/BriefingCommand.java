@@ -149,7 +149,8 @@ public interface BriefingCommand {
      * @param briefing         the id of the briefing.
      * @param operative        the id of the operative.
      * @param caller           the caller; the commander or a manager.
-     * @return the changed briefing.
+     * @return the changed briefing; without the commander if the caller no longer handles a registered operative
+     *         and may not edit the briefing.
      * @throws BriefingNotFoundException      if the briefing does not exist, is deleted, or belongs to another faction.
      * @throws OperativeAccessDeniedException if the caller may not decline the registration.
      * @throws InvalidBriefingException       if the operative is not registered.

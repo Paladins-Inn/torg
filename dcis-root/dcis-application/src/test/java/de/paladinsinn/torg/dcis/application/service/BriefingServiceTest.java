@@ -1046,6 +1046,20 @@ class BriefingServiceTest {
                 .containsExactly(tuple("operative", Violation.NOT_A_PARTICIPANT));
     }
 
+    @Test
+    void anOwnerWhoDeclinesTheLastRegistrationNoLongerSeesTheCommander() {
+        Briefing waiting = stored(briefing(published,
+                OperativeParticipant.registered(opA.getId(), false, false)));
+        Briefing declined = stored(briefing(published, OperativeParticipant.tentative(opA.getId()).declined()));
+        Briefing kept = stored(briefing(published, OperativeParticipant.registered(opA.getId(), false, false),
+                participant(opA2, ParticipationStatus.CONFIRMED)));
+
+        assertThat(service.decline(ALPHA, waiting.getId(), opA.getId(), PLAYER_A).getCommander()).isNull();
+        assertThat(service.decline(ALPHA, declined.getId(), opA.getId(), PLAYER_A).getCommander()).isNull();
+        assertThat(service.decline(ALPHA, kept.getId(), opA.getId(), PLAYER_A).getCommander())
+                .isEqualTo(COMMANDER_ID);
+    }
+
     // ---- unregister ----
 
     @Test

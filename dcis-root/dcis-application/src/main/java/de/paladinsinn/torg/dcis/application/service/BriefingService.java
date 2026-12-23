@@ -581,11 +581,11 @@ public class BriefingService implements BriefingQuery, BriefingCommand {
             throw new OperativeAccessDeniedException(caller.logId(), briefing);
         }
         if (participant.getStatus() == ParticipationStatus.DECLINED) {
-            return stored;
+            return visibleTo(stored, caller);
         }
 
         // The decline takes back both consents.
-        return change(stored, participant.declined(), registrant, HistoryAction.DECLINED, caller);
+        return visibleTo(change(stored, participant.declined(), registrant, HistoryAction.DECLINED, caller), caller);
     }
 
     @Override
@@ -670,6 +670,11 @@ public class BriefingService implements BriefingQuery, BriefingCommand {
     private static ProfileName commanderOf(final Briefing briefing) {
         return briefing.getCommander() == null ? null
                 : new ProfileName(briefing.getCommander(), briefing.getCommanderName());
+    }
+
+    /** The briefing as the caller may see it; a handler who declined the last registration no longer sees the commander. */
+    private Briefing visibleTo(final Briefing briefing, final OperativeCaller caller) {
+        return withVisibleCommander(briefing, handles(briefing, operativesOf(List.of(briefing)), caller), caller);
     }
 
     private static Briefing withVisibleCommander(

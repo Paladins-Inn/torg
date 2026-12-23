@@ -1007,6 +1007,84 @@ class ReportServiceTest {
         assertThat(full.getTeam()).extracting(OperativeReportDebrief::getOperative).containsExactly(opA2.getId());
     }
 
+    @Test
+    void anOwnerWithoutReadingGetsTheReducedReportBackFromAConfirmation() {
+        Report waiting = stored(report(OperativeReportDebrief.registered(opA.getId(), false, false),
+                member(opB, ParticipationStatus.CONFIRMED)));
+
+        Report reduced = service.confirm(ALPHA, waiting.getId(), opA.getId(), false, PLAYER_A);
+
+        assertThat(reduced.getId()).isEqualTo(waiting.getId());
+        assertThat(reduced.getVersion()).isEqualTo(waiting.getVersion());
+        assertThat(reduced.getFaction()).isEqualTo(ALPHA);
+        assertThat(reduced.getName()).isNull();
+        assertThat(reduced.getCommander()).isNull();
+        assertThat(reduced.getTeam()).extracting(OperativeReportDebrief::getOperative).containsExactly(opA.getId());
+        assertThat(reduced.member(opA.getId())).get().extracting(OperativeReportDebrief::getStatus)
+                .isEqualTo(ParticipationStatus.TENTATIVE);
+    }
+
+    @Test
+    void anOwnerWhoCompletesTheConfirmationReadsTheReportAndGetsItFullBack() {
+        Report waiting = stored(report(OperativeReportDebrief.registered(opA.getId(), false, true),
+                member(opB, ParticipationStatus.CONFIRMED)));
+
+        Report full = service.confirm(ALPHA, waiting.getId(), opA.getId(), false, PLAYER_A);
+
+        assertThat(full.getName()).isEqualTo("SYN Report");
+        assertThat(full.getCommander()).isEqualTo(COMMANDER_ID);
+        assertThat(full.getTeam()).hasSize(2);
+    }
+
+    @Test
+    void aConfirmationThatChangesNothingGivesTheReadingCallerTheFullReport() {
+        Report confirmed = stored(report(member(opA, ParticipationStatus.CONFIRMED),
+                member(opB, ParticipationStatus.CONFIRMED)));
+
+        Report full = service.confirm(ALPHA, confirmed.getId(), opA.getId(), false, PLAYER_A);
+        Report byCommander = service.confirm(ALPHA, confirmed.getId(), opA.getId(), false, COMMANDER);
+
+        assertThat(full.getName()).isEqualTo("SYN Report");
+        assertThat(full.getTeam()).hasSize(2);
+        assertThat(byCommander).isSameAs(confirmed);
+        verify(persistence, never()).save(any(), any());
+    }
+
+    @Test
+    void anOwnerWithoutReadingGetsTheReducedReportBackFromADecline() {
+        Report waiting = stored(report(OperativeReportDebrief.registered(opA.getId(), false, false),
+                member(opB, ParticipationStatus.CONFIRMED)));
+        Report declined = stored(report(OperativeReportDebrief.tentative(opA.getId()).declined(),
+                member(opB, ParticipationStatus.CONFIRMED)));
+
+        Report changed = service.decline(ALPHA, waiting.getId(), opA.getId(), PLAYER_A);
+        Report unchanged = service.decline(ALPHA, declined.getId(), opA.getId(), PLAYER_A);
+
+        for (Report reduced : List.of(changed, unchanged)) {
+            assertThat(reduced.getFaction()).isEqualTo(ALPHA);
+            assertThat(reduced.getName()).isNull();
+            assertThat(reduced.getCommander()).isNull();
+            assertThat(reduced.getTeam()).extracting(OperativeReportDebrief::getOperative)
+                    .containsExactly(opA.getId());
+            assertThat(reduced.member(opA.getId())).get().extracting(OperativeReportDebrief::getStatus)
+                    .isEqualTo(ParticipationStatus.DECLINED);
+        }
+        assertThat(changed.getId()).isEqualTo(waiting.getId());
+        assertThat(unchanged.getId()).isEqualTo(declined.getId());
+    }
+
+    @Test
+    void anOwnerWhoReadsTheReportGetsItFullBackFromADecline() {
+        Report waiting = stored(report(OperativeReportDebrief.registered(opA.getId(), false, false),
+                member(opA2, ParticipationStatus.CONFIRMED)));
+
+        Report full = service.decline(ALPHA, waiting.getId(), opA.getId(), PLAYER_A);
+
+        assertThat(full.getName()).isEqualTo("SYN Report");
+        assertThat(full.getCommander()).isEqualTo(COMMANDER_ID);
+        assertThat(full.getTeam()).hasSize(2);
+    }
+
     // ---- debriefs of operatives ----
 
     @Test

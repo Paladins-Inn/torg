@@ -106,7 +106,8 @@ public interface ReportCommand {
      *                                    approves the participation despite it.
      * @param caller                      the caller: the owner of the operative, the commander, a judge, or an
      *                                    admin.
-     * @return the changed report.
+     * @return the changed report if the caller may read it; otherwise a reduced report with only its id, version, and
+     *         faction, and the entry of the operative.
      * @throws ReportNotFoundException        if the report does not exist, is deleted, or belongs to another faction,
      *                                        or if the caller may not read the report and is no party of the
      *                                        registration (neither the commander, nor the owner of the operative, nor
@@ -128,7 +129,8 @@ public interface ReportCommand {
      * @param report           the id of the report.
      * @param operative        the id of the operative.
      * @param caller           the caller: the owner of the operative, the commander, a judge, or an admin.
-     * @return the changed report.
+     * @return the changed report if the caller may read it; otherwise a reduced report with only its id, version, and
+     *         faction, and the entry of the operative.
      * @throws ReportNotFoundException        if the report does not exist, is deleted, or belongs to another faction,
      *                                        or if the caller may not read the report and is no party of the
      *                                        registration.

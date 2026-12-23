@@ -391,7 +391,7 @@ public class ReportService implements ReportQuery, ReportCommand {
         }
         if (confirmed) {
             // Nothing to confirm: a confirmed registration needs no acknowledgement again.
-            return stored;
+            return forCaller(stored, operative, caller);
         }
         if (crossFaction && !factionMismatchAcknowledged) {
             throw invalid(stored, Violation.of("operative", Violation.FACTION_MISMATCH,
@@ -402,8 +402,8 @@ public class ReportService implements ReportQuery, ReportCommand {
         OperativeReportDebrief base = declined ? member.declined() : member;
         OperativeReportDebrief consented = BriefingVisibility.confirmsAlways(caller) ? base.confirmed()
                 : base.withConsent(owns, commands);
-        return change(stored, consented, registrant, consented.getStatus() == ParticipationStatus.CONFIRMED
-                ? HistoryAction.CONFIRMED : HistoryAction.APPROVED, caller);
+        return forCaller(change(stored, consented, registrant, consented.getStatus() == ParticipationStatus.CONFIRMED
+                ? HistoryAction.CONFIRMED : HistoryAction.APPROVED, caller), operative, caller);
     }
 
     @Override
@@ -419,13 +419,13 @@ public class ReportService implements ReportQuery, ReportCommand {
             throw new OperativeAccessDeniedException(caller.logId(), report);
         }
         if (member.getStatus() == ParticipationStatus.DECLINED) {
-            return stored;
+            return forCaller(stored, operative, caller);
         }
 
         // A declined operative is no operator of the report, so its debrief goes with the confirmation.
         // The decline takes back both consents.
-        return change(stored, member.declined().withDebrief(null, null), registrant,
-                HistoryAction.DECLINED, caller);
+        return forCaller(change(stored, member.declined().withDebrief(null, null), registrant,
+                HistoryAction.DECLINED, caller), operative, caller);
     }
 
     @Override
