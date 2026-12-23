@@ -55,7 +55,7 @@ Will be used to calculate the `clearance level` of the operative.
 The system does not calculate the points from debriefs.
 
 | Status | {mand}
-| Enum: `active`, `inactive`, `retired`
+| Enum: `active`, `retired`
 | Status of the operative.
 
 | Creation Date | {mand}

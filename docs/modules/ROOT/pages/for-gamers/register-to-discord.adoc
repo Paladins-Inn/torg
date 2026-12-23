@@ -115,7 +115,8 @@ Answers to users who are not registered carry a hint to use `/codex register`.
 * The bot remembers only the result of the registration (which publications you own) together with your Discord user id.
   This lives only in the memory of the service, not in a database.
 * Your registration expires after *12 hours*.
-  It is also gone after a restart of the service and when your DriveThruRPG token expires.
+  It is also gone after a restart of the service.
+  The bot does not check how long your DriveThruRPG token stays valid: only the 12 hours count.
   Then you simply register again with `/codex register`.
 * `/codex logout` deletes your registration immediately.
 * The Discord user id is personal data.
@@ -163,7 +164,7 @@ If you exceed the limit, the bot answers _Too many requests. Please wait a minut
   Try again; if it persists, tell the operator of the bot.
 
 | I registered but still see only free content
-| Your registration may have expired (12 hours, restart or expired DriveThruRPG token).
+| Your registration may have expired (12 hours or a restart of the service).
   Register again.
   If the publication is still missing, check that DriveThruRPG lists it in your library.
 

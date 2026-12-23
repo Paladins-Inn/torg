@@ -74,8 +74,9 @@ to every interaction within 3 seconds and signs every request with Ed25519.
   (`DriveThruAuthenticationProvider`, shared `drivethru.library` cache). The adapter keeps only the resulting
   authentication, whose `DrivethruToken` is the key-free `sessionCopy()`. Sessions live in an in-memory cache
   keyed by the Discord user id with a 12-hour time to live, like the library cache. The cleartext key is never
-  stored, logged or put into metrics ({adr-023}). A restart, the time to live or an expired refresh token require
-  a new registration. Unregistered users are treated as anonymous readers with the free tier.
+  stored, logged or put into metrics ({adr-023}). A restart or the end of the time to live requires a new
+  registration. The adapter does not watch the expiry of the DriveThruRPG token: a registration ends only after the
+  12 hours, however long the token itself stays valid. Unregistered users are treated as anonymous readers with the free tier.
 . **Single censoring mechanism.** For each interaction the adapter sets the stored authentication (or the
   anonymous free-tier authentication) into the `SecurityContext` of the worker thread and clears it afterwards via
   a `TaskDecorator`. Access decisions and censoring therefore come from the core, exactly as for the web reader.
@@ -111,6 +112,9 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-23
+| A registration ends with the time to live of 12 hours, a restart, or `/codex logout`; the expiry of the DriveThruRPG
+  token does not end it.
 | 2026-12-21
 | Removed statements about the state of the implementation; the ADR records the decision only.
 | 2026-12-16

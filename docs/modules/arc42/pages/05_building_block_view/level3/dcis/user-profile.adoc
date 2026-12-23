@@ -251,6 +251,10 @@ include::attachment$bdd/dcis/user-profile-delete.feature[lines=28..31,indent=0]
 include::attachment$bdd/dcis/user-profile-delete.feature[lines=34..38,indent=0]
 ----
 
+The REST API treats deleting as idempotent: `DELETE /api/user-profile/{id}` answers `204` for a profile that does not
+exist, so a repeated request or a request for a profile that the caller may not see reveals nothing. The web UI has no
+such need and leads to the home page with the notice `not-found`.
+
 ==== Deleting a user profile when the system fails
 
 [source,gherkin]
