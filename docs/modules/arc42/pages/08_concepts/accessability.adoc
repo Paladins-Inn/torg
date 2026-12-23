@@ -120,11 +120,12 @@ model.matchingCount() == 0
                 + " accessible " + model.area().displayName().toLowerCase() + "."
 ----
 
-The shared reader shell (`page.jte`) reads this attribute on `htmx:afterSwap` and copies it into
-`#catalog-status`, updating the live region once per completed request. It also listens for
-`htmx:responseError` and `htmx:sendError` and announces a generic failure message, addressing the
-"announce errors separately" part of the recommendation. The full results table itself is never
-marked as a live region, so results are not re-announced wholesale.
+The shared reader shell (`page.jte`) reads this attribute on `htmx:after:swap` and copies it into `#catalog-status`,
+updating the live region once per completed request that swapped content. It also listens for `htmx:response:error`
+and `htmx:error` and announces a generic failure message, addressing the "announce errors separately" part of the
+recommendation. htmx also fires `htmx:after:swap` when it swaps nothing, for example after an error response; the
+shell then keeps the failure message. The full results table itself is never marked as a live region, so results are
+not re-announced wholesale.
 
 This was exercised in a real browser: triggering a sort request against a server that returned a
 non-2xx response produced "Could not update results. Please try again." in `#catalog-status`, and a

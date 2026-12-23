@@ -57,7 +57,13 @@
     }
 
     // htmx replaces the publication overview tiles on search and filter changes.
-    document.addEventListener("htmx:afterSwap", function (event) {
-        initAll(event.target);
+    // htmx fires htmx:after:swap also when nothing was swapped (swap "none", for example after an error response).
+    document.addEventListener("htmx:after:swap", function (event) {
+        var ctx = event.detail && event.detail.ctx;
+        if (!ctx || String(ctx.swap || "").trim().split(/\s+/)[0] === "none"
+            || (ctx.response && ctx.response.status >= 400)) {
+            return;
+        }
+        initAll(ctx.target ? ctx.target : document);
     });
 })();

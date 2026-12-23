@@ -34,21 +34,23 @@
         }
     }
 
-    document.addEventListener('htmx:configRequest', function (event) {
-        var detail = event && event.detail;
-        if (!detail || !detail.headers) {
+    // htmx 4 hands the request over as event.detail.ctx.request (method, action, headers).
+    document.addEventListener('htmx:config:request', function (event) {
+        var ctx = event && event.detail && event.detail.ctx;
+        var request = ctx && ctx.request;
+        if (!request || !request.headers) {
             return;
         }
-        var verb = String(detail.verb || 'GET').toUpperCase();
+        var verb = String(request.method || 'GET').toUpperCase();
         if (SAFE_METHODS[verb]) {
             return;
         }
-        if (!isSameOrigin(detail.path)) {
+        if (!isSameOrigin(request.action)) {
             return;
         }
         var csrf = readToken();
         if (csrf) {
-            detail.headers[csrf.headerName] = csrf.token;
+            request.headers[csrf.headerName] = csrf.token;
         }
     });
 

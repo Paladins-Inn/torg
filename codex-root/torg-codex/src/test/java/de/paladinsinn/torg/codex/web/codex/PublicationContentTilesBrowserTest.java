@@ -166,7 +166,7 @@ class PublicationContentTilesBrowserTest {
             assertThat(cdp.evalString("window.location.search")).contains("publication=" + PAID_A_UUID);
 
             // Failed partial request leaves current results and URL intact
-            cdp.evalString("(() => { window.__hxErrors = 0; document.body.addEventListener('htmx:responseError', () => { window.__hxErrors++; }); return 'ok'; })()");
+            cdp.evalString("(() => { window.__hxErrors = 0; document.body.addEventListener('htmx:response:error', () => { window.__hxErrors++; }); return 'ok'; })()");
             failNextHx.set(true);
             cdp.evalString("(() => { document.querySelector('#catalog-results thead a[href*=\"sort=name\"]').click(); return 'ok'; })()");
             awaitJsTrue(cdp, "window.__hxErrors === 1 && " + HTMX_SETTLED);
@@ -209,6 +209,50 @@ class PublicationContentTilesBrowserTest {
             awaitJsTrue(cdp, "document.readyState === 'complete' && window.location.search.includes('publication=" + PAID_A_UUID + "') && document.querySelector('#catalog-results') !== null");
             assertThat(cdp.evalString("document.querySelector('#catalog-results').textContent"))
                     .contains("PCT Paid Sourcebook A");
+        } finally {
+            stopChrome();
+        }
+    }
+
+    @Test
+    void aFailedTableUpdateKeepsItsErrorAnnouncement() throws Exception {
+        String chromeBinary = findChromeBinary();
+        Assumptions.assumeTrue(chromeBinary != null, "Headless Chrome/Chromium binary is required for browser test");
+
+        AtomicBoolean signedIn = new AtomicBoolean(true);
+        AtomicBoolean failNextHx = new AtomicBoolean(false);
+        server.createContext("/", exchange -> {
+            try {
+                handleExchange(exchange, signedIn, failNextHx);
+            } catch (Exception e) {
+                byte[] msg = e.toString().getBytes(StandardCharsets.UTF_8);
+                exchange.sendResponseHeaders(HTTP_INTERNAL_ERROR, msg.length);
+                try (OutputStream out = exchange.getResponseBody()) {
+                    out.write(msg);
+                }
+            }
+        });
+        server.start();
+        String baseUrl = "http://127.0.0.1:" + server.getAddress().getPort();
+        String sortLink = "document.querySelector('#catalog-results thead a[href*=\"sort=name\"]')";
+        String status = "document.getElementById('catalog-status').textContent";
+
+        try (CdpSession cdp = launchHeadlessChrome(chromeBinary, baseUrl + "/spells?publication=" + PAID_A_UUID)) {
+            awaitJsTrue(cdp, "document.querySelector('#catalog-results') !== null && " + HTMX_SETTLED);
+
+            // A successful update announces its results.
+            cdp.evalString("(() => { " + sortLink + ".click(); return 'ok'; })()");
+            awaitJsTrue(cdp, "window.location.search.includes('sort=name') && " + HTMX_SETTLED);
+            assertThat(cdp.evalString(status)).startsWith("Showing ");
+            String search = cdp.evalString("window.location.search");
+
+            // A failed update swaps nothing; the error stays announced and is not replaced by the old results.
+            failNextHx.set(true);
+            cdp.evalString("(() => { " + sortLink + ".click(); return 'ok'; })()");
+            awaitJsTrue(cdp, status + " === 'Could not update results. Please try again.' && " + HTMX_SETTLED);
+            assertThat(failNextHx).as("simulated partial error must have been consumed by an htmx request").isFalse();
+            assertThat(cdp.evalString(status)).isEqualTo("Could not update results. Please try again.");
+            assertThat(cdp.evalString("window.location.search")).isEqualTo(search);
         } finally {
             stopChrome();
         }

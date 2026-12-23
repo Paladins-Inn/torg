@@ -254,7 +254,7 @@ class ReportsTemplatesTest {
         // the date reloads the notes, the select and the reload of the options reload the tile beside the fields
         assertThat(html).contains("hx-get=\"/ctx/reports/note-options")
                 .contains("hx-get=\"/ctx/reports/note-tile\"")
-                .contains("hx-trigger=\"change, htmx:after:swap from:#f-date\"")
+                .contains("hx-trigger=\"change, htmx:after:settle\"")
                 .contains("id=\"dcis-related-tile\"")
                 .contains("dcis-note-tile")
                 .contains("enctype=\"multipart/form-data\"")

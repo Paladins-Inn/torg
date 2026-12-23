@@ -65,6 +65,8 @@ class EditorialEditorBrowserIT extends EditorialTestSupport {
     private static final String OWNED = "preview.owned";
     private static final String SLOW = "SlowPreviewMarker";
     private static final long LATE_MILLIS = 1500;
+    /** A request body with this marker gets a server error from the proxy, without reaching the application. */
+    private static final String FAIL = "FailingPreviewMarker";
     private static final String SOURCE = "Draft. <IF:" + B + ">Owned passage.</IF><IF:!" + B + ">Alternative.</IF>";
     private static final Set<String> FORWARDED = Set.of("content-type", "accept", "hx-request", "hx-target",
             "hx-trigger", "hx-current-url");
@@ -445,6 +447,28 @@ class EditorialEditorBrowserIT extends EditorialTestSupport {
         }
     }
 
+    @Test
+    void aFailedPreviewKeepsTheEditTabAndSaysThePreviewIsUnavailable() throws Exception {
+        String chrome = CdpBrowser.findChrome();
+        Assumptions.assumeTrue(chrome != null, "Headless Chrome/Chromium is required");
+        session = browserLogin(mvc, "browser-chief-failure", List.of(CHIEF));
+        String edit = "/admin/catalog/spells/" + spell(5);
+
+        try (var browser = CdpBrowser.launch(chrome, base + edit)) {
+            awaitEditor(browser);
+            browser.eval(EDITOR + ".value(" + EDITOR + ".value() + ' " + FAIL + "')");
+
+            // A server error swaps nothing: the editor stays on the Edit tab, and the preview says it is unavailable.
+            browser.eval("document.getElementById('editorial-preview-button').click()");
+            browser.await("document.getElementById('editorial-preview').textContent"
+                    + ".includes('The preview is unavailable.') && document.querySelector('.htmx-request') === null");
+            assertThat(browser.eval("document.getElementById('editorial-tab-edit').classList.contains('active')"))
+                    .isEqualTo("true");
+            assertThat(browser.eval("document.getElementById('editorial-tab-preview').classList.contains('active')"))
+                    .isEqualTo("false");
+        }
+    }
+
     private static String readerProse(CdpBrowser browser, String marker) {
         browser.await("document.readyState === 'complete' && [...document.querySelectorAll('.codex-prose')]"
                 + ".some(e => e.innerHTML.includes(" + quoted(marker) + "))");
@@ -504,6 +528,10 @@ class EditorialEditorBrowserIT extends EditorialTestSupport {
             byte[] body = exchange.getRequestBody().readAllBytes();
             if (body.length > 0) {
                 builder.content(body);
+            }
+            if (new String(body, java.nio.charset.StandardCharsets.UTF_8).contains(FAIL)) {
+                exchange.sendResponseHeaders(500, -1);
+                return;
             }
             if (new String(body, java.nio.charset.StandardCharsets.UTF_8).contains(SLOW)) {
                 Thread.sleep(LATE_MILLIS);

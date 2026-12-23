@@ -40,7 +40,6 @@ import de.paladinsinn.torg.dcis.web.model.NoteTile;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
@@ -109,7 +108,7 @@ public class ReportPagesController {
      * @param to             the last day of the filter.
      * @param includeDeleted whether deleted reports are listed: all for managers, the own ones for commanders.
      * @param page           the page, starting at 1.
-     * @param htmx           set by HTMX requests, which only need the result fragment.
+     * @param htmx           set by HTMX requests, which only need the result fragment, unless they restore the history.
      * @param authentication the user.
      * @param request        the request.
      * @param response       the response.
@@ -142,8 +141,8 @@ public class ReportPagesController {
                 : List.of();
         model.addAttribute("view", reports.list(views.frame(request, caller, faction), filter, commanderOptions,
                 caller, found));
-        response.addHeader(HttpHeaders.VARY, "HX-Request");
-        return htmx == null ? "dcis/pages/reportList" : "dcis/fragments/reportResults";
+        HtmxRequests.vary(response);
+        return HtmxRequests.partial(htmx, request) ? "dcis/fragments/reportResults" : "dcis/pages/reportList";
     }
 
     /**

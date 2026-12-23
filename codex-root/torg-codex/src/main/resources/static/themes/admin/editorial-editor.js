@@ -104,8 +104,9 @@
         var area = picker.querySelector('[data-link-area]').value;
         var query = picker.querySelector('[data-link-search]').value;
         if (window.htmx && results) {
+            // The results element is the source, so its hx-status rules let refusals swap.
             window.htmx.ajax('GET', '/admin/catalog/' + encodeURIComponent(area) + '/links?q='
-                + encodeURIComponent(query), { target: results, swap: 'innerHTML' });
+                + encodeURIComponent(query), { source: results, target: results, swap: 'innerHTML' });
         }
     }
 
@@ -203,23 +204,38 @@
         });
     });
 
-    document.addEventListener('htmx:configRequest', function (event) {
-        event.detail.headers['X-Editorial-Generation'] = String(generation);
+    function htmxTarget(event) {
+        return event.detail && event.detail.ctx ? event.detail.ctx.target : null;
+    }
+
+    function refused(event) {
+        var response = event.detail && event.detail.ctx ? event.detail.ctx.response : null;
+        var status = response ? response.status : 0;
+        return status === 403 || status === 409 || status === 422;
+    }
+
+    // htmx fires htmx:after:swap also when nothing was swapped (swap "none", for example after an error response).
+    // Refusals (403, 409, 422) are swapped on purpose by the hx-status rules.
+    function swapped(event) {
+        var ctx = event.detail && event.detail.ctx;
+        var status = ctx && ctx.response ? ctx.response.status : 0;
+        return !!ctx && String(ctx.swap || '').trim().split(/\s+/)[0] !== 'none' && (status < 400 || refused(event));
+    }
+
+    document.addEventListener('htmx:config:request', function (event) {
+        event.detail.ctx.request.headers['X-Editorial-Generation'] = String(generation);
     });
 
-    document.addEventListener('htmx:beforeSwap', function (event) {
-        if (!event.detail.target || event.detail.target.id !== 'editorial-preview') {
+    // Refused previews (403, 409, 422) carry their safe reason in the fragment; the hx-status rules of the preview
+    // button swap them. A preview of an older generation is dropped.
+    document.addEventListener('htmx:before:swap', function (event) {
+        var target = htmxTarget(event);
+        if (!target || target.id !== 'editorial-preview') {
             return;
         }
-        var sent = event.detail.requestConfig && event.detail.requestConfig.headers
-            ? event.detail.requestConfig.headers['X-Editorial-Generation'] : null;
-        var status = event.detail.xhr ? event.detail.xhr.status : 0;
+        var sent = event.detail.ctx.request.headers['X-Editorial-Generation'];
         if (sent !== String(generation)) {
-            event.detail.shouldSwap = false;
-        } else if (status === 403 || status === 409 || status === 422) {
-            // Refused previews carry their safe reason in the fragment.
-            event.detail.shouldSwap = true;
-            event.detail.isError = false;
+            event.preventDefault();
         }
     });
 
@@ -238,9 +254,10 @@
         }
     }
 
-    document.addEventListener('htmx:afterSwap', function (event) {
-        if (event.detail.target && event.detail.target.id === 'editorial-preview') {
-            event.detail.target.classList.remove('editorial-preview-stale');
+    document.addEventListener('htmx:after:swap', function (event) {
+        var target = htmxTarget(event);
+        if (target && target.id === 'editorial-preview' && swapped(event)) {
+            target.classList.remove('editorial-preview-stale');
             previewTab();
             refreshWindow();
         }
@@ -292,9 +309,9 @@
         }
     });
 
-    document.addEventListener('htmx:responseError', function (event) {
-        var target = event.detail.target;
-        if (target && target.id === 'editorial-preview') {
+    document.addEventListener('htmx:response:error', function (event) {
+        var target = htmxTarget(event);
+        if (target && target.id === 'editorial-preview' && !refused(event)) {
             target.classList.remove('editorial-preview-stale');
             target.textContent = 'The preview is unavailable. Reload the entry to continue editing.';
         }
@@ -379,17 +396,6 @@
         }
         new window.TomSelect(select, settings);
     }
-
-    document.addEventListener('htmx:beforeSwap', function (event) {
-        var target = event.detail.target;
-        var status = event.detail.xhr ? event.detail.xhr.status : 0;
-        if (target && target.matches && target.matches('[data-link-results]')
-            && (status === 403 || status === 409 || status === 422)) {
-            // Refused link searches carry their safe reason, shown below the search box (FR-021).
-            event.detail.shouldSwap = true;
-            event.detail.isError = false;
-        }
-    });
 
     document.querySelectorAll('[data-relationship-fallback]').forEach(function (fallback) {
         if (typeof window.TomSelect === 'function') {
@@ -507,9 +513,18 @@
         }
     }
 
-    document.addEventListener('htmx:afterSwap', function (event) {
-        var target = event.detail.target;
-        if (!target) {
+    // htmx fires htmx:after:swap also when nothing was swapped (swap "none", for example after an error response);
+    // refusals (403, 409, 422) are swapped on purpose and carry the diagnostics.
+    function swappedOrRefused(event) {
+        var ctx = event.detail && event.detail.ctx;
+        var status = ctx && ctx.response ? ctx.response.status : 0;
+        var refusal = status === 403 || status === 409 || status === 422;
+        return !!ctx && String(ctx.swap || '').trim().split(/\s+/)[0] !== 'none' && (status < 400 || refusal);
+    }
+
+    document.addEventListener('htmx:after:swap', function (event) {
+        var target = event.detail && event.detail.ctx ? event.detail.ctx.target : null;
+        if (!target || !swappedOrRefused(event)) {
             return;
         }
         if (target.id === 'editorial-preview') {

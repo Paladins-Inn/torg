@@ -67,9 +67,25 @@ final class CatalogPages {
         return NOT_FOUND_VIEW;
     }
 
+    /**
+     * Whether a request is an htmx request for the results of a catalog table. htmx names the target in
+     * {@code HX-Target} as {@code <tag>#<id>}, for example {@code div#catalog-results}; the bare id counts as well. A
+     * history restore targets {@code body} and so gets the full page.
+     *
+     * @param request the current request
+     * @return {@code true} for an htmx request that targets {@code #catalog-results}
+     */
     static boolean isPartialResultsRequest(final HttpServletRequest request) {
         return "true".equalsIgnoreCase(request.getHeader("HX-Request"))
-                && CATALOG_RESULTS_TARGET.equals(request.getHeader("HX-Target"));
+                && CATALOG_RESULTS_TARGET.equals(targetId(request.getHeader("HX-Target")));
+    }
+
+    private static String targetId(final String target) {
+        if (target == null) {
+            return null;
+        }
+        int hash = target.indexOf('#');
+        return hash < 0 ? target : target.substring(hash + 1);
     }
 
     static CatalogFilterCriteria parseCriteria(

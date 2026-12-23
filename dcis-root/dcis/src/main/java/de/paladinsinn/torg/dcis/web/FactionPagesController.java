@@ -22,7 +22,6 @@ import de.paladinsinn.torg.dcis.web.model.Frame;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
@@ -69,7 +68,7 @@ public class FactionPagesController {
 
     /**
      * @param page           the page, starting at 1.
-     * @param htmx           set by HTMX requests, which only need the result fragment.
+     * @param htmx           set by HTMX requests, which only need the result fragment, unless they restore the history.
      * @param authentication the user, if any.
      * @param request        the request.
      * @param response       the response.
@@ -86,8 +85,8 @@ public class FactionPagesController {
             final Model model) {
         var found = query.list(new PageRequest(Math.max(page, 1) - 1, FactionViewMapper.PAGE_SIZE));
         model.addAttribute("view", factions.list(frame(request, callers.from(authentication)), found));
-        response.addHeader(HttpHeaders.VARY, "HX-Request");
-        return htmx == null ? "dcis/pages/factionList" : "dcis/fragments/factionResults";
+        HtmxRequests.vary(response);
+        return HtmxRequests.partial(htmx, request) ? "dcis/fragments/factionResults" : "dcis/pages/factionList";
     }
 
     /**

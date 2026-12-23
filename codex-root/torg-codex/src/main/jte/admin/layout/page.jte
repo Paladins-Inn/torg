@@ -22,7 +22,7 @@
         <meta name="_csrf_parameter" content="${csrf.parameterName()}">
     @endif
     <title>${title}</title>
-    <meta name="htmx-config" content='{"historyCacheSize":0,"refreshOnHistoryMiss":true}'>
+    <meta name="htmx-config" content='{"history":"reload"}'>
     <link rel="icon" href="/themes/codex/img/favicon.ico" sizes="48x48 32x32">
     <link rel="stylesheet" href="/webjars/bootstrap/dist/css/bootstrap.min.css">
     <link rel="stylesheet" href="/webjars/bootstrap-icons/font/bootstrap-icons.min.css">
@@ -32,7 +32,9 @@
         ${head}
     @endif
 </head>
-<body class="codex-reader-theme codex-admin-theme" hx-history="false">
+<body class="codex-reader-theme codex-admin-theme" hx-history="false" hx-sync:inherited="queue last"
+      hx-status:4xx:inherited="swap:none push:false replace:false"
+      hx-status:5xx:inherited="swap:none push:false replace:false">
 <a class="codex-skip-link visually-hidden-focusable" href="#admin-main">Skip to main content</a>
 @if(navigation)
     <div class="codex-top-bar d-flex d-lg-none align-items-center justify-content-between px-3 py-2">

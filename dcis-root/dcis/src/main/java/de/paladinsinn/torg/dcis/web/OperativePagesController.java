@@ -24,7 +24,6 @@ import de.paladinsinn.torg.dcis.web.model.OperativeFormInput;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
@@ -99,7 +98,7 @@ public class OperativePagesController {
      * @param clearance      the clearance level.
      * @param includeDeleted whether retired operatives are listed; open to every caller (ADR-041).
      * @param page           the page, starting at 1.
-     * @param htmx           set by HTMX requests, which only need the result fragment.
+     * @param htmx           set by HTMX requests, which only need the result fragment, unless they restore the history.
      * @param authentication the user, if any.
      * @param request        the request.
      * @param response       the response.
@@ -124,8 +123,8 @@ public class OperativePagesController {
         var found = query.search(faction, filter, new PageRequest(Math.max(page, 1) - 1, DcisViewMapper.PAGE_SIZE));
         model.addAttribute("view", views.list(
                 views.frame(request, callers.from(authentication), faction), filter, found));
-        response.addHeader(HttpHeaders.VARY, "HX-Request");
-        return htmx == null ? "dcis/pages/list" : "dcis/fragments/results";
+        HtmxRequests.vary(response);
+        return HtmxRequests.partial(htmx, request) ? "dcis/fragments/results" : "dcis/pages/list";
     }
 
     /**

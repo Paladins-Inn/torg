@@ -44,6 +44,31 @@ class CatalogPagesTest {
         assertThat(CatalogPages.categorySegment(request)).isEqualTo(segment);
     }
 
+    @ParameterizedTest(name = "[{index}] HX-Request \"{0}\", HX-Target \"{1}\" → {2}")
+    @CsvSource(delimiter = '|', nullValues = "null", value = {
+            "true | div#catalog-results     | true",
+            "true | section#catalog-results | true",
+            "true | catalog-results         | true",
+            "TRUE | div#catalog-results     | true",
+            "true | body                    | false",
+            "true | div#catalog-results-x   | false",
+            "true | main#codex-main         | false",
+            "true | null                    | false",
+            "null | div#catalog-results     | false",
+    })
+    void onlyAnHtmxRequestForTheCatalogResultsIsAPartialRequest(final String hxRequest, final String hxTarget,
+                                                                final boolean partial) {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/spells");
+        if (hxRequest != null) {
+            request.addHeader("HX-Request", hxRequest);
+        }
+        if (hxTarget != null) {
+            request.addHeader("HX-Target", hxTarget);
+        }
+
+        assertThat(CatalogPages.isPartialResultsRequest(request)).isEqualTo(partial);
+    }
+
     @Test
     void categorySegmentWithoutContextPathUsesTheWholeUri() {
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/items/sword");

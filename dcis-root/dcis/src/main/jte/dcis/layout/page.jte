@@ -28,7 +28,9 @@
     <link rel="stylesheet" href="${frame.ctx()}/themes/dcis/dcis.css">
     @if(head != null)${head}@endif
 </head>
-<body class="${frame.brand().themeClass()}">
+<body class="${frame.brand().themeClass()}" hx-sync:inherited="queue last"
+      hx-status:4xx:inherited="swap:none push:false replace:false"
+      hx-status:5xx:inherited="swap:none push:false replace:false">
 <a class="dcis-skip-link visually-hidden-focusable" href="#dcis-main">${t.text("nav.skip")}</a>
 <div class="dcis-top-bar d-flex d-lg-none align-items-center justify-content-between px-3 py-2">
     @template.dcis.fragments.brand(brand = frame.brand(), cssClass = "dcis-brand", url = frame.homeUrl())

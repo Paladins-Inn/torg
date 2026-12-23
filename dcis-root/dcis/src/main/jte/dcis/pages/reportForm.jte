@@ -79,11 +79,12 @@
                 <div class="mb-3">
                     <label class="form-label" for="f-note">${t.text("reports.form.note")}</label>
                     <%-- The tile beside the fields follows the choice (HTMX): on a change of the select, and after the
-                         date reloaded the options, which may drop the chosen note. Without JavaScript it shows after
-                         saving. --%>
+                         date reloaded the options, which may drop the chosen note (htmx:after:settle of the select
+                         fires only when new options were swapped in, not after a failed request). Without JavaScript it
+                         shows after saving. --%>
                     <select class="form-select" id="f-note" name="note" aria-describedby="f-note-help"
                             aria-controls="dcis-related-tile" hx-get="${view.frame().url("/reports/note-tile")}"
-                            hx-trigger="change, htmx:after:swap from:#f-date" hx-target="#dcis-related-tile" hx-swap="innerHTML">
+                            hx-trigger="change, htmx:after:settle" hx-target="#dcis-related-tile" hx-swap="innerHTML">
                         @for(var option : view.notes())
                             <option value="${option.value()}" selected="${option.selected()}">${option.label()}</option>
                         @endfor

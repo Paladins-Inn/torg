@@ -29,9 +29,11 @@
             <div class="mb-3">
                 <label class="form-label" for="f-mission">${t.text("briefing.mission")}</label>
                 <%-- The tile beside the fields follows the choice (HTMX): on a change of the select, and after the date
-                     reloaded the options, which may drop the chosen mission. Without JavaScript it shows after saving. --%>
+                     reloaded the options, which may drop the chosen mission (htmx:after:settle of the select fires only
+                     when new options were swapped in, not after a failed request). Without JavaScript it shows after
+                     saving. --%>
                 <select class="form-select" id="f-mission" name="mission" required aria-controls="dcis-related-tile"
-                        hx-get="${view.frame().url("/briefings/mission-tile")}" hx-trigger="change, htmx:after:swap from:#f-date"
+                        hx-get="${view.frame().url("/briefings/mission-tile")}" hx-trigger="change, htmx:after:settle"
                         hx-target="#dcis-related-tile" hx-swap="innerHTML">
                     <option value="">${t.text("form.choose")}</option>
                     @for(var option : view.missions())

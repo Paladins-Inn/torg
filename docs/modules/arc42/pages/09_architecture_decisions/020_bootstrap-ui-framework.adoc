@@ -70,7 +70,7 @@ We adopt **Bootstrap 5** as the CSS and UI component framework, paired with **Bo
 
 * **Payload Size**: The full Bootstrap 5 CSS and Bootstrap Icons stylesheet are larger than minimal classless CSS frameworks; mitigated via HTTP compression, fingerprinted static asset caching, and serving assets locally from the application.
 * **Recognizable Default Styling**: Uncustomized Bootstrap looks generic; mitigated through custom CSS variables, Torg cosm color tokens, and clean typography.
-* **JS Re-initialization on Partial Swaps**: Interactive Bootstrap JS plugins (such as `Tooltip` or `Popover`) inside htmx-swapped fragments require initialization on the `htmx:afterSwap` / `htmx:load` event when used.
+* **JS Re-initialization on Partial Swaps**: Interactive Bootstrap JS plugins (such as `Tooltip` or `Popover`) inside htmx-swapped fragments require initialization on the `htmx:after:swap` / `htmx:after:process` event when used.
 
 == Evaluated Options
 
@@ -119,6 +119,9 @@ The following table lists the changes of this ADR.
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-23
+| Bootstrap plugins in swapped fragments are initialised on the htmx events `htmx:after:swap` and
+  `htmx:after:process`.
 | 2026-12-16
 | The facets of the reader filter panel are inside a native `<details>` disclosure with a count badge.
 | 2026-12-14

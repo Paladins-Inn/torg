@@ -26,7 +26,9 @@
     <link rel="stylesheet" href="/themes/codex/codex.css">
     @if(head != null)${head}@endif
 </head>
-<body class="codex-reader-theme">
+<body class="codex-reader-theme" hx-sync:inherited="queue last"
+      hx-status:4xx:inherited="swap:none push:false replace:false"
+      hx-status:5xx:inherited="swap:none push:false replace:false">
 <a class="codex-skip-link visually-hidden-focusable" href="#codex-main">Skip to main content</a>
 <div class="codex-top-bar d-flex d-lg-none align-items-center justify-content-between px-3 py-2">
     <a class="codex-sidebar-brand" href="/">
@@ -86,15 +88,27 @@
         announceCatalogStatus(target, source ? source.getAttribute('data-announce') : '');
     }
     document.addEventListener('DOMContentLoaded', function () { initCodexTooltips(document); });
-    document.body.addEventListener('htmx:afterSwap', function (evt) {
-        initCodexTooltips(evt.detail.elt);
-        announceCatalogResults(evt.detail.target);
+    function htmxTarget(evt) {
+        return evt.detail && evt.detail.ctx ? evt.detail.ctx.target : null;
+    }
+    // htmx fires htmx:after:swap also when nothing was swapped (swap "none", for example after an error response).
+    function htmxSwapped(evt) {
+        var ctx = evt.detail && evt.detail.ctx;
+        var status = ctx && ctx.response ? ctx.response.status : 0;
+        return !!ctx && String(ctx.swap || '').trim().split(/\s+/)[0] !== 'none' && status < 400;
+    }
+    document.body.addEventListener('htmx:after:swap', function (evt) {
+        if (!htmxSwapped(evt)) {
+            return;
+        }
+        initCodexTooltips(htmxTarget(evt));
+        announceCatalogResults(htmxTarget(evt));
     });
-    document.body.addEventListener('htmx:responseError', function (evt) {
-        announceCatalogStatus(evt.detail.target, 'Could not update results. Please try again.');
+    document.body.addEventListener('htmx:response:error', function (evt) {
+        announceCatalogStatus(htmxTarget(evt), 'Could not update results. Please try again.');
     });
-    document.body.addEventListener('htmx:sendError', function (evt) {
-        announceCatalogStatus(evt.detail.target, 'Could not update results. Please try again.');
+    document.body.addEventListener('htmx:error', function (evt) {
+        announceCatalogStatus(htmxTarget(evt), 'Could not update results. Please try again.');
     });
 </script>
 </body>

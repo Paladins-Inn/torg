@@ -570,9 +570,13 @@
         resumeIfInterrupted();
     });
 
-    document.body.addEventListener('htmx:afterSwap', function (evt) {
+    // htmx fires htmx:after:swap also when nothing was swapped (swap "none", for example after an error response).
+    document.body.addEventListener('htmx:after:swap', function (evt) {
         var container = findToastContainer();
-        if (container && evt && evt.detail && evt.detail.target === container) {
+        var ctx = evt && evt.detail ? evt.detail.ctx : null;
+        var swapped = !!ctx && String(ctx.swap || '').trim().split(/\s+/)[0] !== 'none'
+            && !(ctx.response && ctx.response.status >= 400);
+        if (container && swapped && ctx.target === container) {
             initContainerToasts(container);
         }
     });

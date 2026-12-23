@@ -44,7 +44,8 @@ head = @`
         </button>
         <button id="editorial-preview-button" class="btn btn-outline-info" type="submit" form="editorial-form"
                 formaction="${page.previewPath()}" hx-post="${page.previewPath()}" hx-include="#editorial-form"
-                hx-target="#editorial-preview" hx-swap="innerHTML" hx-sync="#editorial-form:replace">
+                hx-target="#editorial-preview" hx-swap="innerHTML" hx-sync="#editorial-form:replace"
+                hx-status:403="swap:innerHTML" hx-status:409="swap:innerHTML" hx-status:422="swap:innerHTML">
             <i class="bi bi-eye me-1"></i>Preview
         </button>
         <button id="editorial-preview-window" class="btn btn-outline-info" type="submit" form="editorial-form"

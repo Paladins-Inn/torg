@@ -182,6 +182,21 @@ class OperativeWebIT {
     }
 
     @Test
+    void aHistoryRestoreOfHtmxGetsTheFullListPage() throws Exception {
+        String name = uniqueName();
+        persist(alice, name);
+
+        // Back and forward: htmx loads the pushed URL again and swaps the answer into the whole body.
+        mvc.perform(get(LIST).queryParam("q", name).header("HX-Request", "true")
+                        .header("HX-History-Restore-Request", "true"))
+                .andExpect(status().isOk())
+                .andExpect(header().stringValues(HttpHeaders.VARY,
+                        org.hamcrest.Matchers.hasItems("HX-Request", "HX-History-Restore-Request")))
+                .andExpect(content().string(containsString("<html")))
+                .andExpect(content().string(containsString(name)));
+    }
+
+    @Test
     void theListIsPagedAndKeepsTheFilter() throws Exception {
         String prefix = "Page" + UUID.randomUUID().toString().substring(0, 6);
         for (int i = 0; i < 13; i++) {

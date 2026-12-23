@@ -39,8 +39,10 @@ ${input.value()}</textarea>
                         <input class="form-control" type="search" id="${input.id()}-link-search" data-link-search
                                placeholder="Search by name" autocomplete="off">
                     </div>
+                    <%-- Refused link searches carry their safe reason, shown below the search box (FR-021). --%>
                     <div class="list-group list-group-flush mt-1 editorial-link-results" data-link-results
-                         aria-live="polite"></div>
+                         aria-live="polite" hx-status:403="swap:innerHTML" hx-status:409="swap:innerHTML"
+                         hx-status:422="swap:innerHTML"></div>
                 </div>
             @endif
         </div>

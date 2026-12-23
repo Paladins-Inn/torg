@@ -28,7 +28,6 @@ import de.paladinsinn.torg.dcis.web.model.UserProfileDetailView;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
@@ -81,7 +80,7 @@ public class UserProfilePagesController {
      * @param includeDeleted whether deactivated profiles are listed too (JUDGE and ADMIN only).
      * @param view           {@code tiles} for tiles, a table otherwise.
      * @param page           the page, starting at 1.
-     * @param htmx           set by HTMX requests, which only need the result fragment.
+     * @param htmx           set by HTMX requests, which only need the result fragment, unless they restore the history.
      * @param authentication the user, if any.
      * @param request        the request.
      * @param response       the response.
@@ -105,8 +104,8 @@ public class UserProfilePagesController {
                 caller);
         model.addAttribute("view", profiles.list(frame(request, caller), filter, "tiles".equals(view), found,
                 caller));
-        response.addHeader(HttpHeaders.VARY, "HX-Request");
-        return htmx == null ? VIEW_LIST : VIEW_RESULTS;
+        HtmxRequests.vary(response);
+        return HtmxRequests.partial(htmx, request) ? VIEW_RESULTS : VIEW_LIST;
     }
 
     /**

@@ -27,7 +27,6 @@ import de.paladinsinn.torg.dcis.web.model.NoteFormInput;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
@@ -82,7 +81,7 @@ public class NotePagesController {
      * @param q              the text searched in the name.
      * @param includeDeleted whether deleted notes are listed (ADMIN, JUDGE, and ORGA only).
      * @param page           the page, starting at 1.
-     * @param htmx           set by HTMX requests, which only need the result fragment.
+     * @param htmx           set by HTMX requests, which only need the result fragment, unless they restore the history.
      * @param authentication the user.
      * @param request        the request.
      * @param response       the response.
@@ -105,8 +104,8 @@ public class NotePagesController {
         var found = query.search(faction, filter, new PageRequest(Math.max(page, 1) - 1, NoteViewMapper.PAGE_SIZE),
                 caller);
         model.addAttribute("view", notes.list(views.frame(request, caller, faction), filter, caller, found));
-        response.addHeader(HttpHeaders.VARY, "HX-Request");
-        return htmx == null ? "dcis/pages/noteList" : "dcis/fragments/noteResults";
+        HtmxRequests.vary(response);
+        return HtmxRequests.partial(htmx, request) ? "dcis/fragments/noteResults" : "dcis/pages/noteList";
     }
 
     /**
