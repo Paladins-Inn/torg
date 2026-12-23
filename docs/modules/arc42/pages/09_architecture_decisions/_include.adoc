@@ -55,3 +55,4 @@
 :adr-055: xref:arc42:page$09_architecture_decisions/055_notification-delivery-by-email-and-discord.adoc[&uparrow;ADR-055]
 :adr-056: xref:arc42:page$09_architecture_decisions/056_dcis-user-profiles-and-role-synchronisation.adoc[&uparrow;ADR-056]
 :adr-057: xref:arc42:page$09_architecture_decisions/057_sonarqube-cloud-code-analysis.adoc[&uparrow;ADR-057]
+:adr-058: xref:arc42:page$09_architecture_decisions/058_automated-ui-tests-with-playwright.adoc[&uparrow;ADR-058]

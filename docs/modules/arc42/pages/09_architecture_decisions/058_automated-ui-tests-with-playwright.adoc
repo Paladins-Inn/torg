@@ -1,0 +1,104 @@
+:adr-title: Automated UI Tests with Playwright
+:adr-state: Accepted
+:adr-date: 2026-12-23
+:adr-expires: ./.
+:adr-author: klenkes74
+:adr-body: klenkes74
+:adr-seq: 058
+:adr-short: ADR-{adr-seq}
+= {adr-short} -- {adr-title}
+include::partial$config.adoc[]
+
+[cols="<.<8h,<.<12a", frame="topbot", grid="rows"]
+|===
+| ADR | {adr-short}
+| Title | {adr-title}
+| State | {adr-state}
+| Author | {adr-author}
+| Decision Body | {adr-body}
+| Valid from | {adr-date}
+| Expires | {adr-expires}
+|===
+
+== Context
+
+The applications test their web layer with MockMvc. MockMvc renders the HTML on the server, but it runs no browser,
+no CSS, no JavaScript, and no real login. Two kinds of error stay invisible:
+
+* A role sees data that it must not see, or misses data that it must see, after the real OpenID Connect (OIDC) login,
+  the session, and the htmx requests.
+* A list, a tile, or a form breaks on a phone or a tablet. It overflows to the side, hides a control, or stacks
+  wrongly. Only a browser that applies the CSS breakpoints of Bootstrap ({adr-020}) shows this.
+
+The Torg Codex has some browser tests. They start a locally installed Chrome and drive it through the Chrome DevTools
+Protocol (CDP) with a client of their own. They test single htmx fragments that MockMvc renders, not whole pages of a
+running application. They skip themselves when no Chrome is installed, so a run without a browser passes. The
+Delphi Council Information System (DCIS) has no browser tests. Its role model (handler, commander, orga, judge, and
+admin) and the history types `public`, `private`, and `secret` ({adr-053}) decide what each user sees.
+
+The following tools were considered:
+
+* **Playwright for Java** has device profiles with viewport, pixel ratio, and touch. Its locators wait until an
+  element is ready, which suits htmx swaps. It pins the browser version to its own version.
+* **Selenium with the browser in a Testcontainer** renders identical pixels on every machine. This matters only for
+  image comparison. The browser in the container reaches an OIDC stand-in under another host name than the
+  application, so the issuer of the tokens no longer matches.
+* **The own CDP client** needs no new dependency. Waiting, device emulation, and locators would have to be built and
+  maintained in this repository, and the browser is whatever Chrome a machine has installed.
+
+== Decision
+
+. **Playwright for Java.** UI tests use Playwright for Java with the Chromium that the Playwright version pins. The
+  browser runs headless on the machine of the build, not in a container.
+. **Real application.** A UI test starts the application with `@SpringBootTest(webEnvironment = RANDOM_PORT)`, the
+  Testcontainers PostgreSQL of the application, and synthetic data ({adr-047}). The application runs its normal
+  security chains.
+. **OIDC stand-in.** The identity provider is `mock-oauth2-server`, started as a library in the test JVM. Application
+  and browser reach it under the same `localhost` URL, so the issuer matches. A test signs in as a synthetic persona
+  with a subject, a user name, and groups. Other external services stay mocked with WireMock ({adr-012}).
+. **Rules, no image comparison.** A UI test asserts rules on the rendered page: an element is visible or absent, the
+  page does not scroll sideways, tiles stack as the breakpoint demands, and form fields lie inside the viewport. A UI
+  test MUST NOT compare screenshots.
+. **Devices.** UI tests check pages on three devices: `phone`, `tablet`, and `desktop`.
+. **Visibility proof.** A UI test of an element that depends on the role checks it in at least two states: one that
+  shows it and one that hides it.
+. **No silent skip.** A UI test MUST fail when its browser cannot start.
+. **Shared tooling.** The browser fixture, the device list, the OIDC stand-in, the layout rules, and the screenshot
+  writer live in `torg-test-support` and are tested there ({adr-022}). The applications MUST NOT test them again.
+. **Few contexts.** All UI tests of an application share one Spring test context through one abstract base class
+  ({adr-050}). UI tests are Failsafe tests named `*UiIT`.
+. **Screenshots for the user documentation.** In the Maven profile `ui-screenshots`, UI tests write screenshots to
+  `docs/modules/ROOT/images/<app>/<area>/<page>-<role>-<device>.png`. Without the profile, a UI test writes no file.
+  A screenshot shows synthetic data only.
+. **Existing browser tests.** The CDP-based browser tests of the Torg Codex stay until a separate decision moves them
+  to Playwright.
+
+== Consequences
+
+* Errors of roles and of the responsive layout show up in the build, before a release. The upgrade to htmx 4 gets a
+  safety net.
+* `torg-test-support` gets two new dependencies: Playwright for Java and `mock-oauth2-server`. Both are used in test
+  scope only.
+* Playwright downloads Chromium on first use. The CI workflows that run tests install the browser in a step of their
+  own and cache it. A build without network access needs a filled cache.
+* A new Playwright version brings a new Chromium. Dependabot updates it like any other dependency.
+* UI tests make the build slower. One shared context per application and one browser per test JVM limit the cost.
+* A role that cannot be issued by the stand-in, such as a grant of Keycloak Authorization Services, cannot be tested
+  this way. The DCIS reads its roles from the group claim and has no such grant.
+* The user documentation gets screenshots that the build can regenerate. Their file names are stable, so the pages
+  that include them do not change.
+* Chromium with device emulation does not prove the behaviour of Safari. A later change of this ADR can add WebKit.
+
+== Changelog
+
+The following table lists the changes of this ADR ({adr-001}).
+
+.Changes of ADR-058
+[cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
+|===
+| Date | Change
+| 2026-12-23
+| Decision accepted.
+|===
+
+<<<

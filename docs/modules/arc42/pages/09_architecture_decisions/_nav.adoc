@@ -1,3 +1,4 @@
+**** xref:09_architecture_decisions/058_automated-ui-tests-with-playwright.adoc[]
 **** xref:09_architecture_decisions/057_sonarqube-cloud-code-analysis.adoc[]
 **** xref:09_architecture_decisions/056_dcis-user-profiles-and-role-synchronisation.adoc[]
 **** xref:09_architecture_decisions/055_notification-delivery-by-email-and-discord.adoc[]
