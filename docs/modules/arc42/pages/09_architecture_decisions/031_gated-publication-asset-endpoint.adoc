@@ -60,8 +60,9 @@ The handler:
   check identically and return `403 Forbidden`. The free tier (`core-rulebook`) is always included,
   so its assets remain readable without a session, consistent with how every other free-tier
   catalog entry already behaves.
-. Loads `ClassPathResource("gated/" + slug + relativePath)` and returns `404` when it does not
-  exist, `200` with `Content-Type: image/webp` and `Cache-Control: no-store` otherwise.
+. Reads the asset `slug + relativePath` through the driven port `GatedAssetPort` below the gated asset location
+  ({adr-046}) and returns `404` when it does not exist, `200` with `Content-Type: image/webp` and
+  `Cache-Control: no-store` otherwise.
 
 No new repository lookup or database round trip is introduced: ownership is authority-based only,
 resolved through the same port `CurrentUserCensorFactory` uses. `TorgCodexSecurityConfig` already
@@ -101,6 +102,9 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-24
+| The endpoint reads the asset through `GatedAssetPort` below `torg.codex.gated.location` instead of
+`ClassPathResource` ({adr-046}). Paths, status codes, and headers are unchanged.
 | 2026-12-21
 | Removed statements about the state of the implementation; the ADR records the decision only.
 | 2026-12-14

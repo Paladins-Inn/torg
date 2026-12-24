@@ -233,8 +233,8 @@ class CatalogQueryConfiguration {
 	{method} -accessPorts () : AccessPorts
 	{method} ~catalogReferenceQuery ( persistence : JpaCatalogReferenceAdapter ) : CatalogReferenceQuery
 	{method} ~cosmCatalogQuery ( persistence : CatalogPersistencePort ) : RestrictedCatalogQuery
-	{method} ~deckArchiveAssembler ( assets : DeckAssetPort ) : DeckArchiveAssembler
-	{method} ~deckCatalogService ( persistence : JpaDeckPersistenceAdapter , assets : DeckAssetPort , deckUsage : DeckUsageObserver ) : DeckCatalogService
+	{method} ~deckArchiveAssembler ( assets : GatedAssetPort ) : DeckArchiveAssembler
+	{method} ~deckCatalogService ( persistence : JpaDeckPersistenceAdapter , assets : GatedAssetPort , deckUsage : DeckUsageObserver ) : DeckCatalogService
 	{method} -editorialPermissions () : EditorialPermissionsPort
 	{method} ~itemCatalogQuery ( persistence : JpaItemPersistenceAdapter ) : RestrictedCatalogQuery
 	{method} ~jpaCatalogReferenceAdapter ( cosmRepository : CosmRepository , publicationRepository : PublicationRepository , referenceMapper : CatalogReferenceEntityMapper ) : JpaCatalogReferenceAdapter
@@ -347,12 +347,6 @@ class Chrome {
 	{method} +title () : String
 	{method} +toString () : String
 	{method} +toasts () : ToastRegionViewModel
-}
-
-
-class ClassPathDeckAssetAdapter {
-	{method} +exists ( classpathPath : String ) : boolean
-	{method} +read ( classpathPath : String ) : Optional
 }
 
 
@@ -1502,10 +1496,10 @@ class GallerySectionViewModel {
 
 
 class GatedResourceController {
-	{field} {static} -BASE_PATH : String
 	{field} {static} -RELATIVE_PATH_PATTERN : Pattern
 	{field} {static} -SLUG_PATTERN : Pattern
 	{field} -callerProductsPort : CallerProductsPort
+	{field} -gatedAssets : GatedAssetPort
 	{method} +serveGatedAsset ( slug : String , relativePath : String ) : ResponseEntity
 }
 
@@ -2904,6 +2898,16 @@ class RequiredProductDto {
 	{method} +hashCode () : int
 	{method} +publication () : PublicationRefDto
 	{method} +toString () : String
+}
+
+
+class ResourceLoaderGatedAssetAdapter {
+	{field} {static} -ASSET_PATH : Pattern
+	{field} -location : String
+	{field} -resourceLoader : ResourceLoader
+	{method} +exists ( assetPath : String ) : boolean
+	{method} +read ( assetPath : String ) : Optional
+	{method} -resolve ( assetPath : String ) : Resource
 }
 
 

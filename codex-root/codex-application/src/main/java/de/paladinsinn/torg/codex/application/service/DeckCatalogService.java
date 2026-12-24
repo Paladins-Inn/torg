@@ -14,7 +14,7 @@ import de.paladinsinn.torg.codex.application.port.in.DeckDownloadResult;
 import de.paladinsinn.torg.codex.application.port.in.PublicationDeckContribution;
 import de.paladinsinn.torg.codex.application.port.out.CallerProductsPort;
 import de.paladinsinn.torg.codex.application.port.out.CatalogUsageObserver;
-import de.paladinsinn.torg.codex.application.port.out.DeckAssetPort;
+import de.paladinsinn.torg.codex.application.port.out.GatedAssetPort;
 import de.paladinsinn.torg.codex.application.port.out.DeckPersistencePort;
 import de.paladinsinn.torg.codex.application.port.out.DeckUsageObserver;
 import de.paladinsinn.torg.codex.domain.access.OwnedProducts;
@@ -48,7 +48,7 @@ public class DeckCatalogService implements DeckCatalogQuery, DeckDownloadQuery {
     @NonNull
     private final DeckPersistencePort persistence;
     @NonNull
-    private final DeckAssetPort assets;
+    private final GatedAssetPort assets;
     @NonNull
     private final CallerProductsPort callerProducts;
     @NonNull
@@ -61,7 +61,7 @@ public class DeckCatalogService implements DeckCatalogQuery, DeckDownloadQuery {
     // Explicit constructor: it supplies a no-op deck usage observer as default, which Lombok cannot express.
     public DeckCatalogService(
             final DeckPersistencePort persistence,
-            final DeckAssetPort assets,
+            final GatedAssetPort assets,
             final CallerProductsPort callerProducts,
             final DeckAccessPolicy policy,
             final CatalogUsageObserver usageObserver) {
@@ -184,23 +184,23 @@ public class DeckCatalogService implements DeckCatalogQuery, DeckDownloadQuery {
     private PlannedEntry plannedEntry(
             final DeckCard card, final String deckSlug, final String extension, final String entryName) {
         String fileName = DeckArchiveLayout.cardAssetFileName(card, extension);
-        String classpathPath = DeckArchiveLayout.classpathAssetPath(card.publicationCodexId(), deckSlug, fileName);
-        requireAsset(classpathPath, deckSlug, card.code());
-        return new PlannedEntry(entryName, classpathPath);
+        String assetPath = DeckArchiveLayout.assetPath(card.publicationCodexId(), deckSlug, fileName);
+        requireAsset(assetPath, deckSlug, card.code());
+        return new PlannedEntry(entryName, assetPath);
     }
 
     private PlannedEntry backEntry(
             final String publicationCodexId, final String deckSlug, final String extension, final String entryName) {
         String fileName = DeckArchiveLayout.backAssetFileName(extension);
-        String classpathPath = DeckArchiveLayout.classpathAssetPath(publicationCodexId, deckSlug, fileName);
-        requireAsset(classpathPath, deckSlug, "back");
-        return new PlannedEntry(entryName, classpathPath);
+        String assetPath = DeckArchiveLayout.assetPath(publicationCodexId, deckSlug, fileName);
+        requireAsset(assetPath, deckSlug, "back");
+        return new PlannedEntry(entryName, assetPath);
     }
 
-    private void requireAsset(final String classpathPath, final String deckSlug, final String code) {
-        if (!assets.exists(classpathPath)) {
+    private void requireAsset(final String assetPath, final String deckSlug, final String code) {
+        if (!assets.exists(assetPath)) {
             throw new IllegalStateException(
-                    "Missing deck asset: deck=" + deckSlug + " code=" + code + " path=" + classpathPath);
+                    "Missing deck asset: deck=" + deckSlug + " code=" + code + " path=" + assetPath);
         }
     }
 

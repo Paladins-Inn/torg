@@ -7,7 +7,7 @@ package de.paladinsinn.torg.codex.application.service;
 
 import de.paladinsinn.torg.codex.application.port.in.DeckArchivePlan.PlannedEntry;
 import de.paladinsinn.torg.codex.application.port.in.DeckArchivePlan;
-import de.paladinsinn.torg.codex.application.port.out.DeckAssetPort;
+import de.paladinsinn.torg.codex.application.port.out.GatedAssetPort;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 
@@ -40,7 +40,7 @@ public class DeckArchiveAssembler {
     private static final FileTime EPOCH = FileTime.fromMillis(0);
 
     @NonNull
-    private final DeckAssetPort assets;
+    private final GatedAssetPort assets;
 
     /**
      * Writes the plan's entries, then its manifest, to {@code out}. The caller owns {@code out}
@@ -54,8 +54,8 @@ public class DeckArchiveAssembler {
     public void write(final DeckArchivePlan plan, final OutputStream out) throws IOException {
         ZipOutputStream zip = new ZipOutputStream(out);
         for (PlannedEntry entry : plan.entries()) {
-            byte[] data = assets.read(entry.classpathPath())
-                    .orElseThrow(() -> new IOException("Deck asset vanished mid-stream: " + entry.classpathPath()));
+            byte[] data = assets.read(entry.assetPath())
+                    .orElseThrow(() -> new IOException("Deck asset vanished mid-stream: " + entry.assetPath()));
             writeStoredEntry(zip, entry.entryName(), data);
         }
         writeManifestEntry(zip, plan.manifestEntryName(), plan.manifestText());

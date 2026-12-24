@@ -115,7 +115,7 @@ any byte of the response is written:
 . `DeckAccessPolicy.decide(...)` yielding `Teaser` or `Absent` resolves to `403` with an empty body
   (a binary endpoint, matching {adr-031}'s choice over a teaser page);
 . for `Granted`, the archive plan is built from only the owned cards, and every planned entry is
-  read once by `DeckAssetPort` before the response is constructed -- a missing asset fails `500`
+  read once by `GatedAssetPort` ({adr-046}) before the response is constructed -- a missing asset fails `500`
   before any streaming starts, which is the only way to signal that failure at all, since a ZIP
   truncated mid-stream cannot carry an HTTP status;
 . only then is `ResponseEntity<StreamingResponseBody>` returned.
@@ -206,6 +206,8 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-24
+| The deck archives read their assets through `GatedAssetPort`, which replaces `DeckAssetPort` ({adr-046}).
 | 2026-12-21
 | Removed statements about the state of the implementation; the ADR records the decision only.
 | 2026-12-16

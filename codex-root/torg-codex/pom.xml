@@ -123,6 +123,17 @@
 
   <build>
     <plugins>
+      <!-- The jar holds no gated assets (ADR-046): the cluster reads them from the data image codex-data-closed, and a
+           local working copy may keep the real assets in src/main/resources/gated/ for development. -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-jar-plugin</artifactId>
+        <configuration>
+          <excludes>
+            <exclude>gated/**</exclude>
+          </excludes>
+        </configuration>
+      </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-resources-plugin</artifactId>

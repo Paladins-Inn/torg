@@ -6,10 +6,10 @@
 package de.paladinsinn.torg.codex.domain.deck;
 
 /**
- * The single place that knows where a deck's card art lives, on the classpath and over HTTP
- * (ADR-032, ADR-031).
+ * The single place that knows where a deck's card art lives, below the asset root and over HTTP
+ * (ADR-032, ADR-031, ADR-046).
  *
- * <p>Layout: {@code <classpath-root>gated/<publicationCodexId>/decks/<deckSlug>/<fileName>},
+ * <p>Layout: {@code <asset-root>/<publicationCodexId>/decks/<deckSlug>/<fileName>},
  * mirroring every other gated asset. {@code fileName} must already be the lowercased asset file
  * name ({@link DeckCard#assetFileName()}) -- {@code GatedResourceController}'s path allow-list
  * rejects uppercase segments.
@@ -21,16 +21,16 @@ public final class DeckArchiveLayout {
     }
 
     /**
-     * The classpath-relative path of a deck asset, for {@code ClassPathResource} lookups.
+     * The path of a deck asset relative to the asset root, for the gated asset port (ADR-046).
      *
      * @param publicationCodexId the owning publication's codex id
      * @param deckSlug           the deck's slug
      * @param fileName           the lowercased file name, with extension (e.g. {@code "01.webp"})
-     * @return the classpath-relative path
+     * @return the path relative to the asset root
      */
-    public static String classpathAssetPath(
+    public static String assetPath(
             final String publicationCodexId, final String deckSlug, final String fileName) {
-        return "gated/" + publicationCodexId + "/decks/" + deckSlug + "/" + fileName;
+        return publicationCodexId + "/decks/" + deckSlug + "/" + fileName;
     }
 
     /**

@@ -47,9 +47,9 @@ class DeckArchiveLayoutTest {
     }
 
     @Test
-    void classpathAssetPathHasNoLeadingSlashAndStartsWithGated() {
-        String path = DeckArchiveLayout.classpathAssetPath("deck-core", "aysle-cosm", "01.webp");
-        assertThat(path).isEqualTo("gated/deck-core/decks/aysle-cosm/01.webp");
+    void assetPathIsRelativeToTheAssetRootAndStartsWithTheCodexId() {
+        String path = DeckArchiveLayout.assetPath("deck-core", "aysle-cosm", "01.webp");
+        assertThat(path).isEqualTo("deck-core/decks/aysle-cosm/01.webp");
     }
 
     @Test

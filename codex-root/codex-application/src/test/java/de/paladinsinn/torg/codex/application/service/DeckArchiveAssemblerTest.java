@@ -8,7 +8,7 @@ package de.paladinsinn.torg.codex.application.service;
 import de.paladinsinn.torg.codex.application.port.in.DeckArchiveFormat;
 import de.paladinsinn.torg.codex.application.port.in.DeckArchivePlan;
 import de.paladinsinn.torg.codex.application.port.in.DeckArchivePlan.PlannedEntry;
-import de.paladinsinn.torg.codex.application.port.out.DeckAssetPort;
+import de.paladinsinn.torg.codex.application.port.out.GatedAssetPort;
 import org.junit.jupiter.api.Test;
 
 import java.io.ByteArrayOutputStream;
@@ -26,27 +26,27 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class DeckArchiveAssemblerTest {
 
-    private static final DeckAssetPort FIXED_ASSETS = new DeckAssetPort() {
+    private static final GatedAssetPort FIXED_ASSETS = new GatedAssetPort() {
         private final Map<String, byte[]> files = Map.of(
-                "gated/deck-core/decks/aysle-cosm/01.webp", new byte[]{1, 2, 3},
-                "gated/deck-core/decks/aysle-cosm/02.webp", new byte[]{4, 5});
+                "deck-core/decks/aysle-cosm/01.webp", new byte[]{1, 2, 3},
+                "deck-core/decks/aysle-cosm/02.webp", new byte[]{4, 5});
 
         @Override
-        public boolean exists(final String classpathPath) {
-            return files.containsKey(classpathPath);
+        public boolean exists(final String assetPath) {
+            return files.containsKey(assetPath);
         }
 
         @Override
-        public Optional<byte[]> read(final String classpathPath) {
-            return Optional.ofNullable(files.get(classpathPath));
+        public Optional<byte[]> read(final String assetPath) {
+            return Optional.ofNullable(files.get(assetPath));
         }
     };
 
     private DeckArchivePlan samplePlan() {
         return new DeckArchivePlan("aysle-cosm", DeckArchiveFormat.CARDS_WEBP, "torg-codex-aysle-cosm-webp.zip",
                 List.of(
-                        new PlannedEntry("aysle-cosm/01.webp", "gated/deck-core/decks/aysle-cosm/01.webp"),
-                        new PlannedEntry("aysle-cosm/02.webp", "gated/deck-core/decks/aysle-cosm/02.webp")),
+                        new PlannedEntry("aysle-cosm/01.webp", "deck-core/decks/aysle-cosm/01.webp"),
+                        new PlannedEntry("aysle-cosm/02.webp", "deck-core/decks/aysle-cosm/02.webp")),
                 "README.txt", "Torg Codex - Aysle - Cosm Deck\n");
     }
 

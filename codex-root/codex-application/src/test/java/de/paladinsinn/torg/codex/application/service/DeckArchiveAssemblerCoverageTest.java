@@ -7,7 +7,7 @@ package de.paladinsinn.torg.codex.application.service;
 import de.paladinsinn.torg.codex.application.port.in.DeckArchiveFormat;
 import de.paladinsinn.torg.codex.application.port.in.DeckArchivePlan;
 import de.paladinsinn.torg.codex.application.port.in.DeckArchivePlan.PlannedEntry;
-import de.paladinsinn.torg.codex.application.port.out.DeckAssetPort;
+import de.paladinsinn.torg.codex.application.port.out.GatedAssetPort;
 import org.junit.jupiter.api.Test;
 
 import java.io.ByteArrayOutputStream;
@@ -23,17 +23,17 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  */
 class DeckArchiveAssemblerCoverageTest {
 
-    private static final String VANISHED_PATH = "gated/deck-core/decks/aysle-cosm/01.webp";
+    private static final String VANISHED_PATH = "deck-core/decks/aysle-cosm/01.webp";
 
     /** Reports every asset as present but returns nothing on read -- the asset "vanished". */
-    private static final DeckAssetPort VANISHING_ASSETS = new DeckAssetPort() {
+    private static final GatedAssetPort VANISHING_ASSETS = new GatedAssetPort() {
         @Override
-        public boolean exists(final String classpathPath) {
+        public boolean exists(final String assetPath) {
             return true;
         }
 
         @Override
-        public Optional<byte[]> read(final String classpathPath) {
+        public Optional<byte[]> read(final String assetPath) {
             return Optional.empty();
         }
     };

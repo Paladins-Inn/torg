@@ -10,7 +10,7 @@ import de.paladinsinn.torg.codex.application.port.in.DeckDownloadResult;
 import de.paladinsinn.torg.codex.application.port.in.PublicationDeckContribution;
 import de.paladinsinn.torg.codex.application.port.out.CallerProductsPort;
 import de.paladinsinn.torg.codex.application.port.out.CatalogUsageObserver;
-import de.paladinsinn.torg.codex.application.port.out.DeckAssetPort;
+import de.paladinsinn.torg.codex.application.port.out.GatedAssetPort;
 import de.paladinsinn.torg.codex.application.port.out.DeckPersistencePort;
 import de.paladinsinn.torg.codex.domain.access.OwnedProducts;
 import de.paladinsinn.torg.codex.domain.catalog.CatalogArea;
@@ -60,14 +60,14 @@ class DeckCatalogServiceTest {
         };
     }
 
-    private static final DeckAssetPort EXISTING_ASSETS = new DeckAssetPort() {
+    private static final GatedAssetPort EXISTING_ASSETS = new GatedAssetPort() {
         @Override
-        public boolean exists(final String classpathPath) {
+        public boolean exists(final String assetPath) {
             return true;
         }
 
         @Override
-        public Optional<byte[]> read(final String classpathPath) {
+        public Optional<byte[]> read(final String assetPath) {
             return Optional.of(new byte[]{1});
         }
     };
@@ -222,14 +222,14 @@ class DeckCatalogServiceTest {
 
     @Test
     void prepareFailsWhenAPlannedAssetIsMissing() {
-        DeckAssetPort missing = new DeckAssetPort() {
+        GatedAssetPort missing = new GatedAssetPort() {
             @Override
-            public boolean exists(final String classpathPath) {
+            public boolean exists(final String assetPath) {
                 return false;
             }
 
             @Override
-            public Optional<byte[]> read(final String classpathPath) {
+            public Optional<byte[]> read(final String assetPath) {
                 return Optional.empty();
             }
         };
