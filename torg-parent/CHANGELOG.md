@@ -4,6 +4,19 @@ All notable changes of the build parent of `core-root`, `codex-root`, `dcis-root
 `torg-data-closed` (ADR-048). release-please writes the entries of each release from the Conventional Commits. The
 entries up to the first automated release were written by hand.
 
+## [1.0.3](https://github.com/Paladins-Inn/torg/compare/torg-parent/v1.0.2...torg-parent/v1.0.3) (2026-12-24)
+
+
+### Bugfixes
+
+* **codex:** measure the coverage of codex-data and guard the gate in every module ([1207744](https://github.com/Paladins-Inn/torg/commit/1207744e3b0c3c6587a5af59ec7100c618981820))
+
+
+### Dependencies
+
+* Bump the maven-minor-and-patch group with 3 updates ([#64](https://github.com/Paladins-Inn/torg/issues/64)) ([08596de](https://github.com/Paladins-Inn/torg/commit/08596de95308d81107f38e53109ed9cc88214455))
+* update Spring Boot to 4.2.1 (Tomcat 11.0.30) ([f7b8925](https://github.com/Paladins-Inn/torg/commit/f7b8925d8581d58e0f40342e838ceaf698aed2a6))
+
 ## [1.0.2](https://github.com/Paladins-Inn/torg/compare/torg-parent/v1.0.1...torg-parent/v1.0.2) (2026-12-22)
 
 
