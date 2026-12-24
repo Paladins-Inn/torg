@@ -3,7 +3,7 @@
   "spring-boot-starter-parent": "5.1.0",
   "core-root": "2.0.0",
   "core-root/torg-keycloak-theme": "1.0.0",
-  "codex-root": "1.6.0",
+  "codex-root": "2.0.0",
   "dcis-root": "2.1.0",
   "torg-data/codex-data-schema": "2.0.0",
   "torg-data/codex-data-open": "1.5.2",
