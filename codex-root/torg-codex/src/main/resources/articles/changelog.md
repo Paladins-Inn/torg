@@ -6,6 +6,13 @@ id: b3a08d46-d21c-48f4-a733-db747f9051f3
 All notable changes of the Torg Codex. release-please writes the entries of each release from the Conventional
 Commits (ADR-048). The entries up to the first automated release were written by hand.
 
+## [2.0.1](https://github.com/Paladins-Inn/torg/compare/codex/v2.0.0...codex/v2.0.1) (2026-12-24)
+
+
+### Bugfixes
+
+* **codex:** read the gated assets from the configurable location torg.codex.gated.location ([#79](https://github.com/Paladins-Inn/torg/issues/79)) ([7699550](https://github.com/Paladins-Inn/torg/commit/769955097e5922b66d8a4407b44a96c1406dcda1))
+
 ## [2.0.0](https://github.com/Paladins-Inn/torg/compare/codex/v1.6.0...codex/v2.0.0) (2026-12-24)
 
 
