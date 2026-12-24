@@ -14,6 +14,7 @@ import de.paladinsinn.security.DriveThruUserDetails;
 import de.paladinsinn.security.SyncStatus;
 import de.paladinsinn.torg.codex.application.port.in.CatalogReferenceQuery;
 import de.paladinsinn.torg.codex.application.port.in.CatalogPublicationReference;
+import de.paladinsinn.torg.codex.api.observability.MicrometerLibrarySyncMetrics;
 import io.micrometer.core.instrument.MeterRegistry;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -75,8 +76,8 @@ class CodexAuthControllerTest {
     private static final String SLOW_LIBRARY_KEY = "9988776655443322110099887766554433221100";
     private static final String INVALID_FILE_KEY = "deadbeefdeadbeefdeadbeefdeadbeefdeadbeef";
     private static final String INVALID_401_KEY = "1122334455667788990011223344556677889900";
-    // Well above the login deadline, but below the read timeout of the DriveThruRPG client (30 s): the library sync of
-    // the slow login ends before CachedLibraryLoginTest waits for the syncs of earlier tests in the shared context.
+    // Well above the login deadline and well below the wait of SyncStateAwait (10 s), so the test can wait for the
+    // end of the slow library sync before its WireMock server stops.
     private static final int SLOW_LIBRARY_DELAY_MS = 5_000;
     private static final long LOGIN_DEADLINE_NANOS = Duration.ofSeconds(3).toNanos();
     private static final Pattern CSRF_INPUT_PATTERN = Pattern.compile(
@@ -283,6 +284,12 @@ class CodexAuthControllerTest {
 
         mockMvc.perform(post("/logout").session(session).with(csrf()))
                 .andExpect(status().isFound());
+
+        // The slow library request must end while this class's WireMock server still runs. Once the server stops,
+        // the delayed response never comes, and the worker would wait for the read timeout of the client (30 s) in
+        // the shared context, longer than later tests wait for the syncs of earlier tests.
+        SyncStateAwait.awaitCondition("the slow library sync to end",
+                () -> meters.get(MicrometerLibrarySyncMetrics.ACTIVE).gauge().value() == 0);
     }
 
     @Test
