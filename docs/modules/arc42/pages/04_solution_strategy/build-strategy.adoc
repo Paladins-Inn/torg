@@ -70,8 +70,8 @@ workflows ignore the POMs: a version file of the component starts them for its r
   tests, then the application image.
 * `codex-data-images.yml` and `dcis-data-images.yml` build the schema and open data modules of their system with all
   checks, the two data images, and run a smoke test of the database updater against an empty database.
-* `maven-packages.yml` builds the data modules and BOMs with their reactor dependencies and all tests, and publishes
-  them to GitHub Packages for `torg-data-closed`.
+* `maven-packages.yml` builds the data modules, the BOMs, and `torg-content` with their reactor dependencies and all
+  tests, and publishes them to GitHub Packages for `torg-data-closed`.
 * `sonarqube-cloud.yml` builds the full reactor with all tests and sends the JaCoCo reports to SonarQube Cloud
   ({adr-057}). It also tests the pull requests of Dependabot and of forks, without the analysis.
 * `release-please.yml` keeps the release pull requests up to date and builds nothing itself.

@@ -5,6 +5,8 @@
 #   need from this reactor (Maven -am), including the build parent torg-parent. The test data modules codex-data-test
 #   and dcis-data-test and the aggregator torg-data are never published;
 # * the BOMs torg-core-bom, codex-bom, and dcis-bom (ADR-048);
+# * torg-content and what it needs (torg-application): the data checks of torg-data-closed read the changelogs of
+#   torg-images and torg-system-information from it in test scope;
 # * the shared parent spring-boot-starter-parent (ADR-039).
 #
 # torg-root, the aggregator of the reactor, is never published.
@@ -15,6 +17,12 @@
 # GitHub Packages already holds. This happens between the merge of a release pull
 # request and the merge of the following snapshot pull request of release-please (release-please.yml), and during a
 # whole release train, while RELEASE_TRAIN holds the snapshot pull requests back.
+#
+# A run started by hand with the input "modules" delivers modules of a release that GitHub Packages lacks, for
+# example after a module was added to the list above: started on a ref with the release version (a branch made from
+# the release tag), it builds exactly these modules with their reactor dependencies and all tests, and deploys only
+# these modules. The other modules of the component stay as they are, because GitHub Packages refuses to overwrite
+# them.
 #
 # No POM of this repository holds a distributionManagement: the deploy target exists only in this workflow. The
 # private repository inherits the shared parent, and an inherited deploy target could publish protected data there.
@@ -37,6 +45,11 @@ on:
       - 'mvnw'
       - '.github/workflows/maven-packages.yml'
   workflow_dispatch:
+    inputs:
+      modules:
+        description: "Deliver only these modules of a release (Maven -pl list, for example :torg-content); empty for a normal run"
+        type: string
+        default: ''
 
 # One deploy at a time: two runs must not interleave the snapshot metadata of a version.
 concurrency:
@@ -49,7 +62,7 @@ env:
   MAVEN_ARGS: -Dmaven.build.cache.enabled=false
   PACKAGES_ID: github-torg
   PACKAGES_URL: https://maven.pkg.github.com/${{ github.repository }}
-  DATA_MODULES: ':codex-data-schema,:codex-data-open,:dcis-data-schema,:dcis-data-open,:torg-core-bom,:codex-bom,:dcis-bom'
+  DATA_MODULES: ':codex-data-schema,:codex-data-open,:dcis-data-schema,:dcis-data-open,:torg-core-bom,:codex-bom,:dcis-bom,:torg-content'
 
 jobs:
   deploy:
@@ -84,6 +97,7 @@ jobs:
     # For every release component: is its version a release that GitHub Packages already holds? The POM of the
     # component root (or of a parent) stands for the whole component.
     - name: Find published release versions
+      if: ${{ !inputs.modules }}
       id: published
       run: |
         published() { # <module> <group path> <artifactId>
@@ -115,6 +129,7 @@ jobs:
 
     # With all tests: only a green build is published.
     - name: Deploy the data modules and their reactor dependencies
+      if: ${{ !inputs.modules }}
       env:
         SKIP_FLAGS: ${{ steps.published.outputs.skip-flags }}
       run: |
@@ -123,7 +138,25 @@ jobs:
           -DaltDeploymentRepository="${PACKAGES_ID}::${PACKAGES_URL}"
 
     - name: Deploy the shared parent
-      if: steps.published.outputs.parent == 'true'
+      if: ${{ !inputs.modules && steps.published.outputs.parent == 'true' }}
       run: |
         ./mvnw -B -ntp deploy -pl :spring-boot-starter-parent \
+          -DaltDeploymentRepository="${PACKAGES_ID}::${PACKAGES_URL}"
+
+    # Delivery of single modules of a release (input "modules"): install them with their reactor dependencies and all
+    # tests, then deploy only them. Only release versions are delivered; snapshots come from the normal run.
+    - name: Deliver single modules of a release
+      if: ${{ inputs.modules }}
+      env:
+        MODULES: ${{ inputs.modules }}
+      run: |
+        for module in ${MODULES//,/ }; do
+          version="$(./mvnw -B -q help:evaluate -pl "${module}" -Dexpression=project.version -DforceStdout)"
+          if [[ "${version}" == *-SNAPSHOT ]]; then
+            echo "::error::${module} has the snapshot version ${version}; deliver only release versions."
+            exit 1
+          fi
+        done
+        ./mvnw -B -ntp -U install -pl "${MODULES}" -am
+        ./mvnw -B -ntp deploy -pl "${MODULES}" -DskipTests \
           -DaltDeploymentRepository="${PACKAGES_ID}::${PACKAGES_URL}"

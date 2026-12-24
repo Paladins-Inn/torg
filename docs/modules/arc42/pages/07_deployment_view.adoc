@@ -338,8 +338,10 @@ Packages of this repository (`https://maven.pkg.github.com/Paladins-Inn/torg`). 
 `codex-data-schema`, `codex-data-open`, `dcis-data-schema`, `dcis-data-open`, their reactor dependencies, and the
 shared parent `spring-boot-starter-parent` ({adr-039}), after a full build with tests. It never deploys
 `codex-data-test`, `dcis-data-test`, or the aggregator `torg-data`. A release version is published once. The
-workflow also publishes the build parent `torg-parent` and the BOMs `torg-core-bom`, `codex-bom`, and `dcis-bom`
-({adr-048}). The deploy target exists only in the workflow, so the private repository cannot inherit it.
+workflow also publishes the build parent `torg-parent`, the BOMs `torg-core-bom`, `codex-bom`, and `dcis-bom`
+({adr-048}), and `torg-content` with `torg-application`, whose changelogs the data checks of `torg-data-closed` read in
+test scope. Started by hand with the input `modules`, it delivers only the named modules of a release that GitHub
+Packages lacks. The deploy target exists only in the workflow, so the private repository cannot inherit it.
 
 == Discord
 

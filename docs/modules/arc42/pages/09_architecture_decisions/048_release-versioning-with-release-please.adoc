@@ -223,7 +223,9 @@ deploy-skip property.
   Packages and sets the property to `true` for a release version that is already published. A new component MUST
   set both properties. `torg-data`, `codex-data-test`, and `dcis-data-test` are never published
   (`maven.deploy.skip=true`). A release MUST NOT depend on a `-SNAPSHOT` version, so a component is released after
-  the components it depends on.
+  the components it depends on. A module that a component publishes later, for example `torg-content`, is delivered
+  for an existing release by a run of the workflow with the input `modules` on a branch made from the release tag: it
+  builds these modules with all tests and deploys only them.
 . **Start versions.** The first automated release of each component has a fixed version: `1.0.0` for `torg-parent`,
   `5.0.0` for the shared parent, `1.0.0` for `core-root` and `keycloak-theme`, `1.5.0` for `codex-root`, and `2.0.0` for
   `dcis-root`, `dcis-data-schema`, and `dcis-data-open`. `codex-data-schema` and `codex-data-open` continue the
@@ -261,6 +263,9 @@ The following table lists the changes of this ADR ({adr-001}).
 [cols="<.<1h,<.<4a", options="header", frame="topbot", grid="rows"]
 |===
 | Date | Change
+| 2026-12-24
+| Project owner decision: `maven-packages.yml` also publishes `torg-content` and `torg-application`, which the data
+checks of `torg-data-closed` need in test scope. The input `modules` delivers single modules of an existing release.
 | 2026-12-24
 | Project owner decision: the path filters of the image workflows ignore the POMs. A version file of each image
 component starts its image workflow for the release and snapshot pull requests of the component, so a release pull
