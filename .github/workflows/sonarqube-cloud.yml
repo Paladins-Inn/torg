@@ -10,9 +10,10 @@
 # * The workflow stores no SonarQube Cloud token. It uses the secretless analysis: the job exchanges its GitHub OIDC
 #   identity token for a short-lived token of this project. The organisation setting "Enable secretless analysis for
 #   GitHub Actions" MUST be on.
-# * Pull requests of forks and of Dependabot get no OIDC token with write permission. They run the full build with all
-#   tests, but skip the analysis. The image workflows ignore the POMs, so this build is the only one that tests a
-#   dependency update of Dependabot (ADR-048, ADR-057).
+# * Pull requests of forks and of Dependabot run the full build with all tests in the job "Build and Test", which has
+#   only read access and no OIDC token: the build runs code of the updated dependencies. They skip the analysis. The
+#   image workflows ignore the POMs, so this build is the only one that tests a dependency update of Dependabot
+#   (ADR-048, ADR-057).
 # * The JaCoCo check of the build (ADR-039) stays the binding coverage gate. The quality gate of SonarQube Cloud
 #   adds the findings in new code.
 # * The screenshots of the UI tests for the user documentation (ADR-058) are off by default, because they make the build
@@ -82,19 +83,68 @@ jobs:
       with:
         token: ${{ github.token }}
 
+  # The pull requests of Dependabot and of forks: the full build with all tests, without the analysis. The job has only
+  # read access and no OIDC token, because the build runs code of the updated dependencies or of the fork.
+  test:
+    name: Build and Test
+    needs: scope
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    if: >-
+      needs.scope.outputs.release-please != 'true'
+      && github.event_name == 'pull_request'
+      && (github.actor == 'dependabot[bot]'
+          || github.event.pull_request.user.login == 'dependabot[bot]'
+          || github.event.pull_request.head.repo.full_name != github.repository)
+    permissions:
+      contents: read
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+
+    - name: Set up JDK 25
+      uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      with:
+        java-version: '25'
+        distribution: 'temurin'
+        cache: maven
+
+    # The full build runs the UI tests and needs Chromium, as in the job "Build and Analyse".
+    - name: Read the Playwright version
+      id: playwright
+      run: |
+        VERSION=$(./mvnw -B -q help:evaluate -pl :torg-test-support -Dexpression=playwright.version -DforceStdout)
+        echo "version=${VERSION}" >> "${GITHUB_OUTPUT}"
+
+    - name: Cache Chromium for the UI tests
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
+    - name: Install the operating system libraries of Chromium
+      env:
+        PLAYWRIGHT_VERSION: ${{ steps.playwright.outputs.version }}
+      run: npx -y "playwright@${PLAYWRIGHT_VERSION}" install-deps chromium
+
+    - name: Build and test
+      run: ./mvnw -B --no-transfer-progress -U verify
+
   analysis:
     name: Build and Analyse
     needs: scope
     runs-on: ubuntu-latest
     timeout-minutes: 90
-    if: needs.scope.outputs.release-please != 'true'
-    # Forks and Dependabot get no OIDC token for the secretless analysis: they build and test, but skip the analysis.
-    env:
-      ANALYSE: >-
-        ${{ github.actor != 'dependabot[bot]'
-        && (github.event_name != 'pull_request'
-        || (github.event.pull_request.head.repo.full_name == github.repository
-        && github.event.pull_request.user.login != 'dependabot[bot]')) }}
+    # Forks and Dependabot never get an OIDC token: the job "Build and Test" builds and tests them without one.
+    if: >-
+      needs.scope.outputs.release-please != 'true'
+      && github.actor != 'dependabot[bot]'
+      && (github.event_name != 'pull_request'
+          || (github.event.pull_request.head.repo.full_name == github.repository
+              && github.event.pull_request.user.login != 'dependabot[bot]'))
     permissions:
       contents: read
       pull-requests: read
@@ -163,7 +213,6 @@ jobs:
     # step gets the token.
     - name: Authenticate at SonarQube Cloud
       id: sonar-auth
-      if: env.ANALYSE == 'true'
       uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad # v1.2.0
       with:
         project-key: ${{ env.SONAR_PROJECT_KEY }}
@@ -173,7 +222,6 @@ jobs:
     # reports of the build in place. A call with the goal sonar alone cannot resolve them. The exclusions follow the
     # JaCoCo excludes of torg-parent (generated code) and leave out the Liquibase changelogs.
     - name: Analyse
-      if: env.ANALYSE == 'true'
       run: >-
         ./mvnw -B --no-transfer-progress test-compile "${SONAR_MAVEN_PLUGIN}:sonar"
         -Dsonar.host.url="${SONAR_HOST_URL}"

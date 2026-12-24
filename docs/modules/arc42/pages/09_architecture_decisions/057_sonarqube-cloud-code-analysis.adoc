@@ -45,9 +45,10 @@ kinds of text files. Protected data MUST NOT leave the private repository throug
   The organisation enables the secretless analysis for GitHub Actions. The job requests the token after the build and
   passes it only to the analysis step, so the tests run without it.
 . **Public repositories.** `torg` is analysed on every push to `main` and on every pull request to `main`. A run that
-  gets no OIDC token, such as one of a fork or of Dependabot, runs the full build with all tests and skips only the
-  analysis. This build tests the dependency updates of Dependabot, because the image workflows ignore the POMs
-  ({adr-048}). The pull requests of release-please
+  gets no OIDC token, such as one of a fork or of Dependabot, runs the full build with all tests in a job of its own
+  and skips the analysis. That job has only read access and no OIDC token, because the build runs code of the
+  updated dependencies or of the fork. It tests the dependency updates of Dependabot, because the image workflows
+  ignore the POMs ({adr-048}). The pull requests of release-please
   and their merges skip the analysis too: they change only versions and changelogs. The workflow recognises them
   from the pull request, not from a commit message ({adr-048}).
 . **Coverage.** The scanner reads the JaCoCo reports of the build. The JaCoCo check of the build ({adr-039}) stays the
@@ -99,8 +100,9 @@ The following table lists the changes of this ADR ({adr-001}).
 | 2026-12-23
 | Project owner decision: the pull requests of release-please and their merges are not analysed.
 | 2026-12-24
-| Project owner decision: the pull requests of Dependabot and of forks run the full build with all tests and skip
-only the analysis, because the image workflows ignore the POMs ({adr-048}).
+| Project owner decision: the pull requests of Dependabot and of forks run the full build with all tests in a job
+with only read access and no OIDC token, and skip the analysis, because the image workflows ignore the POMs
+({adr-048}).
 |===
 
 
