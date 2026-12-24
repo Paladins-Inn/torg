@@ -11,17 +11,21 @@ import de.paladinsinn.torg.dcis.TestcontainersConfiguration;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeCommand;
 import de.paladinsinn.torg.dcis.application.port.in.OperativeQuery;
 import de.paladinsinn.torg.dcis.application.port.in.UserProfileLogin;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 import static org.hamcrest.Matchers.containsString;
@@ -55,6 +59,10 @@ class NoteWebIT {
     private OperativeQuery operativeQuery;
     @Autowired
     private UserProfileLogin profileLogin;
+    @Autowired
+    private JdbcTemplate jdbc;
+
+    private final List<UUID> reportIds = new ArrayList<>();
 
     private MockMvc mvc;
     private String handler;
@@ -68,6 +76,17 @@ class NoteWebIT {
     }
 
     /** The web login with the user profile of the user (ADR-056). */
+    // The database is shared with the other tests: a report of this test lies in the time window of the synthetic
+    // decision points, so it must not outlive the test (DecisionPointUiIT counts the rows of that window).
+    @AfterEach
+    void removeTestData() {
+        for (UUID report : reportIds) {
+            jdbc.update("DELETE FROM history_entry WHERE owner_id = ?", report);
+            jdbc.update("DELETE FROM dcis_report WHERE id = ?", report);
+        }
+        reportIds.clear();
+    }
+
     private RequestPostProcessor login(final String name, final String... roles) {
         return users.get(name).login(roles);
     }
@@ -199,6 +218,7 @@ class NoteWebIT {
                         // The seed note is active in January 2026 only; a report answers a note on an active day.
                         .param("note", SEED_NOTE).param("date", "2026-01-15").param("success", "GOOD"))
                 .andExpect(status().isSeeOther()).andReturn().getResponse());
+        reportIds.add(UUID.fromString(reportId));
         mvc.perform(post("/reports/" + reportId + "/delete").with(login(commander, "COMMANDER")).with(csrf()))
                 .andExpect(status().isSeeOther());
         String url = LIST + "/" + SEED_NOTE + "/reports";
