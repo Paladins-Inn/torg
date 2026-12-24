@@ -6,6 +6,70 @@ id: 29b91164-0abb-4551-b007-539e84b80b56
 All notable changes of the Delphi Council Information System. release-please writes the entries of each release from
 the Conventional Commits (ADR-048). The entries up to the first automated release were written by hand.
 
+## [3.0.0](https://github.com/Paladins-Inn/torg/compare/dcis/v2.1.0...dcis/v3.0.0) (2026-12-24)
+
+
+### ⚠ BREAKING CHANGES
+
+* **dcis:** a JUDGE can no longer delete missions; ORGA and ADMIN delete them as a soft delete.
+* **core:** the default time zone torg.i18n.time-zone is UTC instead of Europe/Berlin.
+* **dcis:** the user profile REST API (contract 2.0.0) no longer carries the version of a user profile.
+* **dcis:** add arbitrations, decision points, API keys, system information, and time zones
+
+### Features
+
+* **codex:** include the time zone script and exclude /torg/js from language and request logs ([5021033](https://github.com/Paladins-Inn/torg/commit/5021033ea63585b042d60691678631b186fe7303))
+* **codex:** run the use cases in transactions and provide factories as beans ([2c151cb](https://github.com/Paladins-Inn/torg/commit/2c151cb71782efe6c6d08c5bfb0dda527632ba0e))
+* **codex:** show the system information in a bar and let the editor-in-chief maintain it ([5021033](https://github.com/Paladins-Inn/torg/commit/5021033ea63585b042d60691678631b186fe7303))
+* **core:** add time zone resolution and date, time, and period functions to torg-i18n ([5021033](https://github.com/Paladins-Inn/torg/commit/5021033ea63585b042d60691678631b186fe7303))
+* **core:** fail the start without a delivery channel if torg.notifications.require-channel is set ([5021033](https://github.com/Paladins-Inn/torg/commit/5021033ea63585b042d60691678631b186fe7303))
+* **core:** name the author of system information written through the REST API by the user profile ([5021033](https://github.com/Paladins-Inn/torg/commit/5021033ea63585b042d60691678631b186fe7303))
+* **core:** route read-only database access to the read-only pool with torg-persistence ([6f1bf88](https://github.com/Paladins-Inn/torg/commit/6f1bf8840d55ef13a8d17a7fcfc314c016af37af))
+* **core:** share the system information of the admins as a core function of torg-content ([5021033](https://github.com/Paladins-Inn/torg/commit/5021033ea63585b042d60691678631b186fe7303))
+* **core:** store the author of the system information and fail the start clearly without a mail host ([5021033](https://github.com/Paladins-Inn/torg/commit/5021033ea63585b042d60691678631b186fe7303))
+* **dcis:** add a public home page with the open briefings and active notes to operatives ([ab1bebc](https://github.com/Paladins-Inn/torg/commit/ab1bebc978b479a9b15cd610c79387407bb96cda))
+* **dcis:** add arbitrations with automatic judge assignment, parties, blocklists, a REST API, and a web UI ([5021033](https://github.com/Paladins-Inn/torg/commit/5021033ea63585b042d60691678631b186fe7303))
+* **dcis:** add arbitrations, decision points, API keys, system information, and time zones ([5021033](https://github.com/Paladins-Inn/torg/commit/5021033ea63585b042d60691678631b186fe7303))
+* **dcis:** add decision points of the campaign with ratings, faction XP accounts, and pie charts ([5021033](https://github.com/Paladins-Inn/torg/commit/5021033ea63585b042d60691678631b186fe7303))
+* **dcis:** align connection-fetch, Jackson enums, health details, and actuator endpoints with the Torg Codex ([ee09ce0](https://github.com/Paladins-Inn/torg/commit/ee09ce069ec6f23fd47dfd7260e989b8faf90c6d))
+* **dcis:** assign owners to operatives without owner and show the owner to judges ([5021033](https://github.com/Paladins-Inn/torg/commit/5021033ea63585b042d60691678631b186fe7303))
+* **dcis:** give factions a logo, a favicon, and a symbol image and reference images in articles ([5021033](https://github.com/Paladins-Inn/torg/commit/5021033ea63585b042d60691678631b186fe7303))
+* **dcis:** let ORGA and ADMIN delete missions as a soft delete and add the missions REST API ([5021033](https://github.com/Paladins-Inn/torg/commit/5021033ea63585b042d60691678631b186fe7303))
+* **dcis:** let the owner and the commander approve each other's registrations ([d1c240a](https://github.com/Paladins-Inn/torg/commit/d1c240a96275b35ca055942a0e91594312cfcb50))
+* **dcis:** make select boxes with more than 20 entries searchable ([e97ca25](https://github.com/Paladins-Inn/torg/commit/e97ca25672b721fbc89443b3a50be3eb7f63ccd4))
+* **dcis:** note a blacklisted presiding judge in the arbitration history as a private entry ([5021033](https://github.com/Paladins-Inn/torg/commit/5021033ea63585b042d60691678631b186fe7303))
+* **dcis:** notify the users of arbitrations by Discord and email ([5021033](https://github.com/Paladins-Inn/torg/commit/5021033ea63585b042d60691678631b186fe7303))
+* **dcis:** opt-in Redis session store and RabbitMQ profiles like the Torg Codex ([c212d6f](https://github.com/Paladins-Inn/torg/commit/c212d6f9af7882aa76eba174cb175375d41f2905))
+* **dcis:** reactivate retired operatives ([01bd1e5](https://github.com/Paladins-Inn/torg/commit/01bd1e5ac8e39013bf8f86127b533b961e5d8c64))
+* **dcis:** rebuild the sidebar, add one live region, and show a missing object in place ([5021033](https://github.com/Paladins-Inn/torg/commit/5021033ea63585b042d60691678631b186fe7303))
+* **dcis:** refuse deleting missions for every role and align docs and operations ([5021033](https://github.com/Paladins-Inn/torg/commit/5021033ea63585b042d60691678631b186fe7303))
+* **dcis:** remove the version from the user profile REST API ([5021033](https://github.com/Paladins-Inn/torg/commit/5021033ea63585b042d60691678631b186fe7303))
+* **dcis:** run the use cases in transactions decided from their driving ports ([efac8ee](https://github.com/Paladins-Inn/torg/commit/efac8ee232cc0c6c30350c59c91ae11574afe6c8))
+* **dcis:** show notifications as toasts and lead a missing page back to the last page ([695998a](https://github.com/Paladins-Inn/torg/commit/695998a15d2149f05f647716d93d220235f2e088))
+* **dcis:** show the decision points on a timeline and serve them below /history ([5021033](https://github.com/Paladins-Inn/torg/commit/5021033ea63585b042d60691678631b186fe7303))
+* **dcis:** show the system information bar and maintain it in an admin menu ([5021033](https://github.com/Paladins-Inn/torg/commit/5021033ea63585b042d60691678631b186fe7303))
+* **dcis:** show times in the time zone of the user and add date, time, zone, and period inputs ([5021033](https://github.com/Paladins-Inn/torg/commit/5021033ea63585b042d60691678631b186fe7303))
+* **dcis:** sign in to the REST API with API keys with roles, maximum lifetimes, and a rate limit ([5021033](https://github.com/Paladins-Inn/torg/commit/5021033ea63585b042d60691678631b186fe7303))
+
+
+### Bugfixes
+
+* address the security and reliability findings of SonarCloud ([0460e35](https://github.com/Paladins-Inn/torg/commit/0460e350505c03db476ec0a2255c7920474bfe9a))
+* **dcis:** address German visitors formally in the login hint and the login notice ([f752777](https://github.com/Paladins-Inn/torg/commit/f7527777aeeee30147256aab6457916af4f7d71e))
+* **dcis:** give the caller only the report he may read after a consent ([b55baad](https://github.com/Paladins-Inn/torg/commit/b55baadd6c67dac8fd39829ea742ba3eee7734fb))
+* **dcis:** hand the arbitrations of a judge over when an API key finds the role revoked ([5021033](https://github.com/Paladins-Inn/torg/commit/5021033ea63585b042d60691678631b186fe7303))
+* **dcis:** keep the caches local so the Redis profile does not break every cached request ([a866eaa](https://github.com/Paladins-Inn/torg/commit/a866eaad18ac143d280ce89dba9734478adb957a))
+* **dcis:** label the imprint link "Imprint" in the English footer ([7824ce9](https://github.com/Paladins-Inn/torg/commit/7824ce9a9bb99025a27ec5859186f083251715e0))
+* **dcis:** show a duplicate operative name as form error at the name field ([1b39c15](https://github.com/Paladins-Inn/torg/commit/1b39c15bc0303ff8b6517f832b9dc57215af0cb4))
+* **dcis:** show a rejected manual history entry of missions, briefings, and debriefs instead of failing ([5021033](https://github.com/Paladins-Inn/torg/commit/5021033ea63585b042d60691678631b186fe7303))
+* **dcis:** trim the role group parent without nullable string helpers ([6550acc](https://github.com/Paladins-Inn/torg/commit/6550accf551dfdf0e588258d6943705fe361b7ab))
+
+
+### Dependencies
+
+* update htmx from 2.0.8 to 4.0.2 ([d0755db](https://github.com/Paladins-Inn/torg/commit/d0755dbda4e75c5fe11b83cf57e0bb0cd2d04d57))
+* update Spring Boot to 4.2.1 (Tomcat 11.0.30) ([f7b8925](https://github.com/Paladins-Inn/torg/commit/f7b8925d8581d58e0f40342e838ceaf698aed2a6))
+
 ## [2.1.0](https://github.com/Paladins-Inn/torg/compare/dcis/v2.0.0...dcis/v2.1.0) (2026-12-22)
 
 
