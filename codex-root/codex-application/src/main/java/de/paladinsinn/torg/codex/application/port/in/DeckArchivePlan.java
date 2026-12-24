@@ -36,8 +36,8 @@ public record DeckArchivePlan(
      * One image entry of the archive.
      *
      * @param entryName     the final zip entry name
-     * @param classpathPath the classpath-relative source asset path
+     * @param assetPath the source asset path relative to the asset root (ADR-046)
      */
-    public record PlannedEntry(String entryName, String classpathPath) {
+    public record PlannedEntry(String entryName, String assetPath) {
     }
 }

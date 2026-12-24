@@ -9,7 +9,7 @@ package de.paladinsinn.torg.codex.application.service;
 import de.paladinsinn.torg.codex.application.port.in.DeckArchiveFormat;
 import de.paladinsinn.torg.codex.application.port.in.DeckDownloadResult;
 import de.paladinsinn.torg.codex.application.port.out.CatalogUsageObserver;
-import de.paladinsinn.torg.codex.application.port.out.DeckAssetPort;
+import de.paladinsinn.torg.codex.application.port.out.GatedAssetPort;
 import de.paladinsinn.torg.codex.application.port.out.DeckPersistencePort;
 import de.paladinsinn.torg.codex.domain.access.OwnedProducts;
 import de.paladinsinn.torg.codex.domain.catalog.CatalogArea;
@@ -44,7 +44,7 @@ class DeckCatalogServiceCoverageTest {
             List.of());
 
     private final DeckPersistencePort persistence = mock(DeckPersistencePort.class);
-    private final DeckAssetPort assets = mock(DeckAssetPort.class);
+    private final GatedAssetPort assets = mock(GatedAssetPort.class);
     private final CatalogUsageObserver usage = mock(CatalogUsageObserver.class);
 
     private DeckCatalogService service(final String... owned) {

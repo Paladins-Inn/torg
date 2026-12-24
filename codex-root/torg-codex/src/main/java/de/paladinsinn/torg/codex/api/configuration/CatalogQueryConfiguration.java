@@ -65,7 +65,7 @@ import de.paladinsinn.torg.codex.application.port.out.CallerProductsPort;
 import de.paladinsinn.torg.codex.application.port.out.CatalogAccessObserver;
 import de.paladinsinn.torg.codex.application.port.out.CatalogPersistencePort;
 import de.paladinsinn.torg.codex.application.port.out.CatalogUsageObserver;
-import de.paladinsinn.torg.codex.application.port.out.DeckAssetPort;
+import de.paladinsinn.torg.codex.application.port.out.GatedAssetPort;
 import de.paladinsinn.torg.codex.application.port.out.DeckUsageObserver;
 import de.paladinsinn.torg.codex.application.service.CatalogQueryService;
 import de.paladinsinn.torg.codex.application.service.CatalogReferenceQueryService;
@@ -317,13 +317,13 @@ public class CatalogQueryConfiguration {
      */
     @Bean
     DeckCatalogService deckCatalogService(
-            JpaDeckPersistenceAdapter persistence, DeckAssetPort assets, DeckUsageObserver deckUsage) {
+            JpaDeckPersistenceAdapter persistence, GatedAssetPort assets, DeckUsageObserver deckUsage) {
         return new DeckCatalogService(persistence, assets, callerProducts,
                 deckAccessPolicy, usageObserver, deckUsage);
     }
 
     @Bean
-    de.paladinsinn.torg.codex.application.service.DeckArchiveAssembler deckArchiveAssembler(DeckAssetPort assets) {
+    de.paladinsinn.torg.codex.application.service.DeckArchiveAssembler deckArchiveAssembler(GatedAssetPort assets) {
         return new de.paladinsinn.torg.codex.application.service.DeckArchiveAssembler(assets);
     }
 

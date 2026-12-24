@@ -332,9 +332,9 @@ class DeckAccessPolicy {
 
 
 class DeckArchiveLayout {
+	{method}  {static} +assetPath ( publicationCodexId : String , deckSlug : String , fileName : String ) : String
 	{method}  {static} +backAssetFileName ( extension : String ) : String
 	{method}  {static} +cardAssetFileName ( card : DeckCard , extension : String ) : String
-	{method}  {static} +classpathAssetPath ( publicationCodexId : String , deckSlug : String , fileName : String ) : String
 	{method}  {static} +gatedUrl ( publicationCodexId : String , deckSlug : String , fileName : String ) : String
 }
 

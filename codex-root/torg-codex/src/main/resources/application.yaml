@@ -148,6 +148,11 @@ torg:
     web:
       cors:
         allowed-origins: ${TORG_CODEX_WEB_CORS_ALLOWED_ORIGINS:}
+    gated:
+      # Base location of the gated publication assets (card art), as a Spring resource location (ADR-046). The jar
+      # holds no assets: tests read the fixtures of the class path, and the cluster sets file:/data/gated/, the
+      # mounted data image codex-data-closed.
+      location: ${TORG_CODEX_GATED_LOCATION:classpath:gated/}
   system-information:
     # The system information of the administrators: a bar above the content of every page for all visitors, anonymous
     # ones included (ADR-059). The Codex keeps its own messages in the schema codex (torg_system_information, included

@@ -453,12 +453,6 @@ class DeckArchivePlan {
 }
 
 
-interface DeckAssetPort {
-	{method}  {abstract} +exists ( classpathPath : String ) : boolean
-	{method}  {abstract} +read ( classpathPath : String ) : Optional
-}
-
-
 interface DeckCatalogQuery {
 	{method}  {abstract} +contributionsOf ( publicationCodexId : String ) : List
 	{method}  {abstract} +findByIdentifier ( slugOrId : String ) : DeckAccess
@@ -478,7 +472,7 @@ class DeckCatalogService {
 	{method} +peekDecks () : List
 	{method} -plannedEntry ( card : DeckCard , deckSlug : String , extension : String , entryName : String ) : PlannedEntry
 	{method} +prepare ( slugOrId : String , format : DeckArchiveFormat ) : DeckDownloadResult
-	{method} -requireAsset ( classpathPath : String , deckSlug : String , code : String ) : void
+	{method} -requireAsset ( assetPath : String , deckSlug : String , code : String ) : void
 	{method} -resolve ( slugOrId : String ) : Optional
 }
 
@@ -1280,6 +1274,12 @@ class FoundryDeckDescriptor {
 }
 
 
+interface GatedAssetPort {
+	{method}  {abstract} +exists ( assetPath : String ) : boolean
+	{method}  {abstract} +read ( assetPath : String ) : Optional
+}
+
+
 class GenerationAwareSecurityContextRepository {
 	{field} {static} -LOADED_REVISION_ATTR : String
 	{field} -delegate : HttpSessionSecurityContextRepository
@@ -1829,9 +1829,9 @@ class Page {
 
 
 class PlannedEntry {
-	{field} -classpathPath : String
+	{field} -assetPath : String
 	{field} -entryName : String
-	{method} +classpathPath () : String
+	{method} +assetPath () : String
 	{method} +entryName () : String
 	{method} +equals ( o : Object ) : boolean
 	{method} +hashCode () : int
@@ -2391,14 +2391,14 @@ CodexHomeOverview "1" o-- "0..*"  CategorySummary : categories
 CodexOverviewService "1" o-- "0..*"  AreaSource : sources
 CodexOverviewService *--  CallerProductsPort : callerProducts
 CodexOverviewService ..|>  CodexOverviewQuery
-DeckArchiveAssembler *--  DeckAssetPort : assets
+DeckArchiveAssembler *--  GatedAssetPort : assets
 DeckArchivePlan "1" o-- "0..*"  PlannedEntry : entries
 DeckArchivePlan *--  DeckArchiveFormat : format
 DeckCatalogService *--  CallerProductsPort : callerProducts
 DeckCatalogService *--  CatalogUsageObserver : usageObserver
-DeckCatalogService *--  DeckAssetPort : assets
 DeckCatalogService *--  DeckPersistencePort : persistence
 DeckCatalogService *--  DeckUsageObserver : deckUsageObserver
+DeckCatalogService *--  GatedAssetPort : assets
 DeckCatalogService ..|>  DeckCatalogQuery
 DeckCatalogService ..|>  DeckDownloadQuery
 DeckUsageObserver *--  DeckUsageObserver : NO_OP
