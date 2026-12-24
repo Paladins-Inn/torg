@@ -27,7 +27,7 @@
     <maven.deploy.skip>${torg.deploy.skip.dcis-data-open}</maven.deploy.skip>
     <!-- Version of dcis-data-schema that this data uses; release-please updates it with each release of
          dcis-data-schema. -->
-    <dcis-data-schema.version>3.0.0</dcis-data-schema.version>
+    <dcis-data-schema.version>3.0.1-SNAPSHOT</dcis-data-schema.version>
     <!-- Schema versions (versions of dcis-data-schema) this data applies to, as a Maven version range. The data image
          declares it in /data/torg-data.yaml and in the label de.paladins-inn.torg.schema-versions (ADR-047). -->
     <torg.data.schema-versions>[3.0.0,3.1.0)</torg.data.schema-versions>
